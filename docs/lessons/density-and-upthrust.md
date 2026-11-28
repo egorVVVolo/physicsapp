@@ -81,3 +81,16 @@ Task D10. The puzzle (the level falls 1.36 cm) and its recap are unchanged. 14 s
 | text `rules` | one sentence, with a figure |
 
 `volume` (choice), `deeper` and `denser` (explores) stay. Skill check: **build** (the helium balloon, `U = ρ × V × g` with the air's density, 0.141 N; wrong chip: helium's 0.180 kg m⁻³), **sort** (U > W, U = W or U < W for six situations), **choice** (a ship moving from sea to river sits lower), **exam card** on a block of ice in sea water: (a) Calculate the volume under the surface [2] (893 cm³), (b) Calculate the percentage under the surface [2] (89.3 %). The stone's density by weighing and the room of air are gone.
+
+## v3.1 changes (28 Nov)
+
+Polish (V3 task L10). The puzzle and its answer are unchanged. 13 screens + 4 Skill check.
+
+| Was | Now | Why |
+|---|---|---|
+| text `density` straight after the prediction | "what is the block's volume" first (its question says density = mass ÷ volume); the text follows | something to do right after the prediction |
+| build of the upthrust: the equation given | the learner picks U = ρ(water) × V × g (against the steel's density and leaving out g) | the equation is a choice |
+| the story ended on text `rules` | removed; the story ends on the density slider | no text at the end |
+| builds: one chip per unit | 6080 m³ (m × ρ); 0.05 cm² (m² not converted); 12 m³ (litres); 920 kg (the density's number) | no answering by units |
+
+Also fixed in the rules test: a chip written as "× 10ⁿ" and a plain number now count as the same unit.

@@ -59,7 +59,7 @@ export const densityAndUpthrust: Lesson = {
   minutes: 11,
   chapters: [
     { title: 'The puzzle', from: 'intro' },
-    { title: 'Density and upthrust', from: 'density' },
+    { title: 'Density and upthrust', from: 'volume' },
     { title: 'Back to the tank', from: 'hook-again' },
   ],
   cast: ['Sam'],
@@ -85,18 +85,9 @@ export const densityAndUpthrust: Lesson = {
       after: "Let's find out",
     },
     {
-      id: 'density',
-      kind: 'text',
-      body: [
-        '**Density** is mass per unit volume: ρ = m ÷ V, in kg m⁻³. Water is 1000 kg m⁻³, steel about 7800 kg m⁻³.',
-        'Watch the units: 1 g cm⁻³ = 1000 kg m⁻³, and 1 cm³ = 10⁻⁶ m³. Work in kg and m³.',
-      ],
-      card: { term: 'Density', text: 'ρ = m ÷ V: mass per unit volume, in kg m⁻³. Water: 1000 kg m⁻³.' },
-    },
-    {
       id: 'volume',
       kind: 'choice',
-      prompt: `The ${BLOCK.m} kg steel block has a density of ${BLOCK.rho} kg m⁻³. What is its volume?`,
+      prompt: `Density is mass ÷ volume. The ${BLOCK.m} kg steel block has a density of ${BLOCK.rho} kg m⁻³. What is its volume?`,
       fig: dunk({ overflow: 'afterCheck' }),
       options: [
         { id: 'times', label: `${sig(X.volume.times)}${NB}m³`, hint: 'That is m × ρ. Rearrange ρ = m ÷ V: V = m ÷ ρ.' },
@@ -105,6 +96,15 @@ export const densityAndUpthrust: Lesson = {
         { id: 'gcm3', label: `${sig(X.volume.gcm3)}${NB}m³`, hint: `That uses 7.8 g cm⁻³ with kg. In SI units steel is ${BLOCK.rho} kg m⁻³.` },
       ],
       why: `V = m ÷ ρ = ${BLOCK.m} ÷ ${BLOCK.rho} = ${M3(X.volume.right)}, or ${CM3(V)}. Under water the block pushes out exactly its own volume.`,
+    },
+    {
+      id: 'density',
+      kind: 'text',
+      body: [
+        '**Density** is mass per unit volume: ρ = m ÷ V, in kg m⁻³. Water is 1000 kg m⁻³, steel about 7800 kg m⁻³.',
+        'Watch the units: 1 g cm⁻³ = 1000 kg m⁻³, and 1 cm³ = 10⁻⁶ m³. Work in kg and m³.',
+      ],
+      card: { term: 'Density', text: 'ρ = m ÷ V: mass per unit volume, in kg m⁻³. Water: 1000 kg m⁻³.' },
     },
     {
       id: 'upthrust',
@@ -120,6 +120,14 @@ export const densityAndUpthrust: Lesson = {
       kind: 'build',
       prompt: `In air the newtonmeter reads ${N(W)}. Build the upthrust on the block now that it is under water.`,
       fig: dunk({ inAir: true, reading: 'afterCheck', overflow: 'shown' }),
+      choose: {
+        prompt: 'Upthrust is the weight of the water the block pushes aside. Which equation gives it?',
+        options: [
+          { id: 'right', label: 'U = ρ(water) × V × g', correct: true },
+          { id: 'steel', label: 'U = ρ(steel) × V × g', hint: 'That is the weight of the block itself. Upthrust is the weight of the water.' },
+          { id: 'mass', label: 'U = ρ(water) × V', hint: 'That is the mass of the water. Multiply by g for its weight.' },
+        ],
+      },
       equation: 'U = {ρ} × {V} × {g}',
       boxes: { 'ρ': 'water', V: 'volume', g: 'field' },
       chips: [
@@ -128,6 +136,7 @@ export const densityAndUpthrust: Lesson = {
         { id: 'field', label: G9 },
         { id: 'steel', label: RHO(BLOCK.rho), hint: 'That is the steel’s density. Upthrust uses the density of the water displaced.' },
         { id: 'weight', label: N(W), hint: 'That is the block’s weight in air, not the upthrust.' },
+        { id: 'times', label: `${sig(X.volume.times)}${NB}m³`, hint: 'That is m × ρ. The volume is m ÷ ρ.' },
       ],
       result: { symbol: 'U', value: U, unit: 'N' },
       why: `It displaces ${CM3(V)} of water: ${sig(X.weigh.mass)} kg, weighing ${N(U)}. So the newtonmeter reads ${sig(W)} − ${sig(U)} = ${N(X.weigh.reading)}.`,
@@ -212,6 +221,7 @@ export const densityAndUpthrust: Lesson = {
         { id: 'area', label: `${TANK.area * 1e4}${NB}cm²` },
         { id: 'sum', label: CM3(X.puzzle.sum), hint: 'The block’s own volume still counts on the bottom: subtract it, do not add.' },
         { id: 'mass', label: `${BLOCK.m}${NB}kg`, hint: 'That is the block’s mass. The equation needs volumes.' },
+        { id: 'm2', label: `${TANK.area}${NB}cm²`, hint: `That is the area in m² with cm² written after it. ${TANK.area} m² = ${TANK.area * 1e4} cm².` },
       ],
       result: { symbol: 'Δh', value: X.puzzle.right * 100, unit: 'cm' },
       why: `On board: ${CM3(onBoard)} displaced. On the bottom: ${CM3(V)}. ${sig((onBoard - V) * 1e6)} cm³ less over ${TANK.area * 1e4} cm²: the level falls ${CM(X.puzzle.right)}.`,
@@ -232,12 +242,6 @@ export const densityAndUpthrust: Lesson = {
         right: `Right: ${BLOCK.m} kg of it takes up ${CM3(onBoard)}, exactly the water it displaced on board. The denser the block, the bigger the fall.`,
       },
     },
-    {
-      id: 'rules',
-      kind: 'text',
-      body: ['Upthrust = ρVg. A floating body displaces its own weight of fluid.'],
-      fig: tank({ compare: true }),
-    },
   ],
   skillCheck: [
     {
@@ -251,6 +255,7 @@ export const densityAndUpthrust: Lesson = {
         { id: 'volume', label: M3(BALLOON.V) },
         { id: 'field', label: G9 },
         { id: 'helium', label: RHO(BALLOON.helium), hint: 'That is the helium’s density. Upthrust uses the air the balloon displaces.' },
+        { id: 'litres', label: `${BALLOON.V * 1000}${NB}m³`, hint: `That is the volume in litres. ${BALLOON.V * 1000} L = ${BALLOON.V} m³.` },
       ],
       result: { symbol: 'U', value: X.balloon.right, unit: 'N' },
       why: `The balloon displaces ${BALLOON.V} m³ of air: U = ρVg = ${fixed(BALLOON.air, 2)} × ${BALLOON.V} × ${G} = ${N(X.balloon.right)}. Use the air’s density, not the helium’s.`,
@@ -304,6 +309,7 @@ export const densityAndUpthrust: Lesson = {
               { id: 'mass', label: `${fixed(ICE.m, 2)}${NB}kg` },
               { id: 'sea', label: RHO(ICE.sea) },
               { id: 'ice', label: RHO(ICE.rho), hint: 'That is the ice’s density. Floating, it displaces its weight of sea water.' },
+              { id: 'rhoKg', label: `${ICE.rho}${NB}kg`, hint: `That is the density’s number. The mass is ${fixed(ICE.m, 2)} kg.` },
             ],
             result: { symbol: 'V', value: X.ice.below * 1e6, unit: 'cm³' },
           },

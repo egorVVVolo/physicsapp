@@ -81,3 +81,15 @@ Task D10. The puzzle (54.0 W → 432 W, eight times) and its recap are unchanged
 | text `rules` | one sentence, with a figure |
 
 `per-second` (choice) and the two explores stay. Skill check: **build** (the car's resistive force, `F = P ÷ v`, 1.20 kN), **order** (why efficiency never exceeds 100 %), **choice** (a lift's useful power: weight × speed), **exam card** on a crane: (a) Calculate the useful power [2] (2.94 kW), (b) Calculate the efficiency [1] (58.9 %). The stairs, the electric motor and the e-bike are gone. The new Ek–v and P–v graphs share `PlotFigure` (`kind: 'plot'`).
+
+## v3.1 changes (28 Nov)
+
+Polish (V3 task L10). The puzzle and its answer are unchanged. 14 screens + 4 Skill check.
+
+| Was | Now | Why |
+|---|---|---|
+| text `power` straight after the prediction | "how much work against the air each second" first; the text follows | something to do right after the prediction |
+| return to the puzzle on screen 10 of 15, then the winch | the winch, its efficiency and the load slider come first; the P–v reasoning, graph and estimate lead into the puzzle, now the last screen | the puzzle comes back late, as the climax |
+| build P = F × v: the equation given | the learner picks it (against F ÷ v and F × s) | the equation is a choice |
+| the story ended on text `rules` | removed | no text at the end |
+| builds: one chip per unit | the winch and the crane card: the weight's number in kg, the rise per second in m, the time per metre in s (g written into the equation to keep 7 chips); the car: 75 kW taken in and 90 (km/h) as m s⁻¹ | no answering by units |

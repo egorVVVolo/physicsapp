@@ -392,10 +392,10 @@ test('the v3 rules catch every kind of break', () => {
 // ── Polish rules (docs/V3_TASKS.md, lesson checklist 1–8) ─────────────────────────────────
 
 /** Lessons already polished: every polish rule must hold for them. The last task (L12) drops the set. */
-const POLISHED = new Set<string>(['vectors-signs', 'motion-graphs', 'suvat', 'up-stop-down', 'resolving', 'projectiles', 'free-body', 'f-ma', 'normal-reaction', 'terminal-velocity', 'momentum', 'collisions', 'moments', 'balance', 'work', 'ke-gpe', 'conservation']);
+const POLISHED = new Set<string>(['vectors-signs', 'motion-graphs', 'suvat', 'up-stop-down', 'resolving', 'projectiles', 'free-body', 'f-ma', 'normal-reaction', 'terminal-velocity', 'momentum', 'collisions', 'moments', 'balance', 'work', 'ke-gpe', 'conservation', 'power', 'density-upthrust']);
 
-/** "−200 m" → "# m", "9.81 N kg⁻¹" → "# N kg⁻¹", "2.0 × 10⁻³" → "#": a chip's label with its number taken out. */
-const unitOf = (label: string) => label.replace(/[−\-+]?[\d.,]+(\s| )?(×\s?10[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)?/g, '#').replace(/\s+/g, ' ').trim();
+/** "−200 m" → "#m", "9.81 N kg⁻¹" → "#Nkg⁻¹", "2.0 × 10⁻³" → "#": a chip's label with its number taken out. */
+const unitOf = (label: string) => label.replace(/[−\-+]?[\d.,]+(\s| )?(×\s?10[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)?/g, '#').replace(/\s+/g, '');
 
 const words = (text: string) => text.replaceAll('**', '').split(/[ \n]+/).filter(Boolean).length;
 
@@ -502,4 +502,5 @@ test('the polish rules catch every kind of break', () => {
   assert.equal(unitOf('−200 m'), unitOf('800 m'));
   assert.notEqual(unitOf('200 s'), unitOf('800 m'));
   assert.equal(unitOf('2.0 × 10⁻³'), '#');
+  assert.equal(unitOf('1.00 × 10⁻⁴ m³'), unitOf('6080 m³'));
 });

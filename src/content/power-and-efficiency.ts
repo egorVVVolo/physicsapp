@@ -31,7 +31,7 @@ export const SPEEDS = { min: 2, max: 14 }; // m s⁻¹, the explore's slider and
 export const WINCH = { m: 120, h: 8.0, t: 12, input: 1200 }; // kg, m, s, W
 export const LOAD = { min: 40, max: 240 }; // kg, the explore's slider
 // Skill check.
-export const CAR = { P: 30000, v: 25 };
+export const CAR = { P: 30000, v: 25, input: 75000 }; // W useful, m s⁻¹, W taken in
 export const CRANE = { m: 400, h: 6.0, t: 8.0, input: 5000 }; // kg, m, s, W
 
 const D1 = dragForce(RIDE.k, RIDE.v);
@@ -81,8 +81,8 @@ export const powerAndEfficiency: Lesson = {
   minutes: 11,
   chapters: [
     { title: 'The puzzle', from: 'intro' },
-    { title: 'Power', from: 'power' },
-    { title: 'Back to Kira', from: 'hook-again' },
+    { title: 'Power', from: 'per-second' },
+    { title: 'Back to Kira', from: 'why-cube' },
   ],
   cast: ['Kira'],
   story: [
@@ -107,15 +107,6 @@ export const powerAndEfficiency: Lesson = {
       after: "Let's find out",
     },
     {
-      id: 'power',
-      kind: 'text',
-      body: [
-        '**Power** is the rate of doing work: the work done, or the energy transferred, each second. P = ΔW ÷ Δt.',
-        'It is measured in **watts**: 1 W = 1 J s⁻¹. A 600 W blender transfers 600 J of energy every second.',
-      ],
-      card: { term: 'Power', text: 'P = ΔW ÷ Δt: the work done, or energy transferred, per second. 1 W = 1 J s⁻¹.' },
-    },
-    {
       id: 'per-second',
       kind: 'choice',
       prompt: `The posts are ${fixed(RIDE.v, 1)} m apart, so Kira passes one each second. How much work does she do against the air each second?`,
@@ -127,6 +118,15 @@ export const powerAndEfficiency: Lesson = {
         { id: 'fOverV', label: J(X.perSecond.fOverV), hint: 'Work is force × distance, not force ÷ speed.' },
       ],
       why: `Each second she pushes ${fixed(D1, 1)} N through ${fixed(RIDE.v, 1)} m: ΔW = FΔs = ${J(X.perSecond.right)}. So her power is ${W(X.perSecond.power)}.`,
+    },
+    {
+      id: 'power',
+      kind: 'text',
+      body: [
+        '**Power** is the rate of doing work: the work done, or the energy transferred, each second. P = ΔW ÷ Δt.',
+        'It is measured in **watts**: 1 W = 1 J s⁻¹. A 600 W blender transfers 600 J of energy every second.',
+      ],
+      card: { term: 'Power', text: 'P = ΔW ÷ Δt: the work done, or energy transferred, per second. 1 W = 1 J s⁻¹.' },
     },
     {
       id: 'fv',
@@ -150,6 +150,65 @@ export const powerAndEfficiency: Lesson = {
           { id: 'same', label: `It stays ${fixed(D1, 1)} N: her speed is steady`, hint: 'A faster steady speed means more air resistance, steadily.' },
         ],
         right: `Right: D = kv², so ${fixed(D1, 1)} N becomes ${fixed(D2, 1)} N. And each second she now pushes it twice as far.`,
+      },
+    },
+    {
+      id: 'efficiency',
+      kind: 'text',
+      body: [
+        'No machine turns all the energy it takes in into useful work. Some is wasted, mostly **heating** the machine and its surroundings.',
+        '**Efficiency** = useful energy output ÷ total energy input. Divide both by the time: useful power output ÷ total power input.',
+      ],
+      card: { term: 'Efficiency', text: 'Useful output ÷ total input, for energies or for powers. Often a percentage; never more than 100%.' },
+    },
+    {
+      id: 'winch',
+      kind: 'build',
+      prompt: `A winch lifts ${WINCH.m} kg of bricks ${fixed(WINCH.h, 1)} m in ${WINCH.t} s at a steady speed. Build the useful power it gives.`,
+      fig: winch({ play: true, useful: 'afterCheck' }),
+      equation: 'P = {m} × 9.81 × {h} ÷ {t}',
+      boxes: { m: 'mass', h: 'height', t: 'time' },
+      chips: [
+        { id: 'mass', label: `${WINCH.m}${NB}kg` },
+        { id: 'height', label: `${fixed(WINCH.h, 1)}${NB}m` },
+        { id: 'time', label: `${WINCH.t}${NB}s` },
+        { id: 'input', label: KW(WINCH.input), hint: 'That is the power the motor takes in. The useful power is what lifts the bricks.' },
+        { id: 'weightKg', label: `${fixed(X.winch.weight, 0)}${NB}kg`, hint: 'That is the weight, in newtons. Put in the mass.' },
+        { id: 'perSecond', label: `${fixed(WINCH.h / WINCH.t, 2)}${NB}m`, hint: 'That is how far it rises each second. Put in the whole height.' },
+        { id: 'perMetre', label: `${fixed(WINCH.t / WINCH.h, 1)}${NB}s`, hint: 'That is the time for each metre. Put in the whole time.' },
+      ],
+      result: { symbol: 'P', value: X.winch.right, unit: 'W' },
+      why: `Useful work = mgΔh = ${WINCH.m} × ${G} × ${fixed(WINCH.h, 1)} = ${J(liftWork)} in ${WINCH.t} s: P = ${W(X.winch.right)}.`,
+    },
+    {
+      id: 'efficient',
+      kind: 'build',
+      prompt: `The winch’s motor takes ${WINCH.input}${NB}W from the mains. Build its efficiency.`,
+      fig: winch({ play: true, useful: 'shown', efficiency: 'afterCheck' }),
+      equation: 'efficiency = {useful} ÷ {input}',
+      boxes: { useful: 'useful', input: 'input' },
+      chips: [
+        { id: 'useful', label: W(useful) },
+        { id: 'input', label: `${WINCH.input}${NB}W` },
+        { id: 'heat', label: W(X.efficient.heat), hint: 'That is the power that heats the motor. Efficiency uses the useful power.' },
+      ],
+      result: { symbol: 'efficiency', value: X.efficient.right * 100, unit: '%' },
+      why: `Efficiency = useful ÷ total = ${sig(useful)} ÷ ${WINCH.input} = ${fixed(X.efficient.right, 3)}, or ${PC(X.efficient.right)}. The other ${W(X.efficient.heat)} heats the motor.`,
+    },
+    {
+      id: 'heavier',
+      kind: 'explore',
+      instruction: `Drag the slider to change the load. The motor gives the same useful power, ${W(useful)}, every time.`,
+      fig: winch({ useful: 'shown' }),
+      slider: { min: LOAD.min, max: LOAD.max, step: 10, tick: 40, label: 'Load on the pallet', unit: 'kg', symbol: 'm', dp: 0, start: WINCH.m },
+      question: {
+        prompt: `The winch now lifts twice the load, ${2 * WINCH.m} kg. How fast does the pallet rise?`,
+        options: [
+          { id: 'same', label: `As before, ${MS(X.heavier.v)}: it is the same motor`, hint: 'The power is the same, and P = Tv: twice the pull leaves less speed.' },
+          { id: 'right', label: 'At half the speed', correct: true },
+          { id: 'quarter', label: 'At a quarter of the speed', hint: 'The pull T = mg only doubles, so v = P ÷ T halves.' },
+        ],
+        right: `Right: P = Tv, and T = mg is twice as big, so v halves to ${MS(X.heavier.double)}. The same power: twice the force, half the speed.`,
       },
     },
     {
@@ -193,6 +252,14 @@ export const powerAndEfficiency: Lesson = {
       kind: 'build',
       prompt: `Back to Kira. Build the power she must give to ride at a steady ${RIDE.fast} m s⁻¹.`,
       fig: ride({ v: RIDE.fast, power: 'afterCheck' }),
+      choose: {
+        prompt: 'At a steady speed her push equals the air resistance. Which equation gives her power?',
+        options: [
+          { id: 'right', label: 'P = F × v', correct: true },
+          { id: 'divide', label: 'P = F ÷ v', hint: 'Power is force × distance each second, and each second she moves v metres.' },
+          { id: 'work', label: 'P = F × s', hint: 'That is work, not power. Per second she moves v metres: P = Fv.' },
+        ],
+      },
       equation: 'P = {F} × {v}',
       boxes: { F: 'drag', v: 'fast' },
       chips: [
@@ -204,82 +271,20 @@ export const powerAndEfficiency: Lesson = {
       result: { symbol: 'P', value: X.puzzle.right, unit: 'W' },
       why: `P = Dv = ${fixed(D2, 1)} × ${RIDE.fast} = ${W(X.puzzle.right)}: eight times ${W(X.puzzle.same)}. Four times the force, twice the distance each second.`,
     },
-    {
-      id: 'efficiency',
-      kind: 'text',
-      body: [
-        'No machine turns all the energy it takes in into useful work. Some is wasted, mostly **heating** the machine and its surroundings.',
-        '**Efficiency** = useful energy output ÷ total energy input. Divide both by the time: useful power output ÷ total power input.',
-      ],
-      card: { term: 'Efficiency', text: 'Useful output ÷ total input, for energies or for powers. Often a percentage; never more than 100%.' },
-    },
-    {
-      id: 'winch',
-      kind: 'build',
-      prompt: `A winch lifts ${WINCH.m} kg of bricks ${fixed(WINCH.h, 1)} m in ${WINCH.t} s at a steady speed. Build the useful power it gives.`,
-      fig: winch({ play: true, useful: 'afterCheck' }),
-      equation: 'P = {m} × {g} × {h} ÷ {t}',
-      boxes: { m: 'mass', g: 'field', h: 'height', t: 'time' },
-      chips: [
-        { id: 'mass', label: `${WINCH.m}${NB}kg` },
-        { id: 'field', label: G9 },
-        { id: 'height', label: `${fixed(WINCH.h, 1)}${NB}m` },
-        { id: 'time', label: `${WINCH.t}${NB}s` },
-        { id: 'input', label: KW(WINCH.input), hint: 'That is the power the motor takes in. The useful power is what lifts the bricks.' },
-        { id: 'weight', label: KN(X.winch.weight), hint: 'That is the weight, mg. The equation multiplies the mass by g itself.' },
-      ],
-      result: { symbol: 'P', value: X.winch.right, unit: 'W' },
-      why: `Useful work = mgΔh = ${WINCH.m} × ${G} × ${fixed(WINCH.h, 1)} = ${J(liftWork)} in ${WINCH.t} s: P = ${W(X.winch.right)}.`,
-    },
-    {
-      id: 'efficient',
-      kind: 'build',
-      prompt: `The winch’s motor takes ${WINCH.input}${NB}W from the mains. Build its efficiency.`,
-      fig: winch({ play: true, useful: 'shown', efficiency: 'afterCheck' }),
-      equation: 'efficiency = {useful} ÷ {input}',
-      boxes: { useful: 'useful', input: 'input' },
-      chips: [
-        { id: 'useful', label: W(useful) },
-        { id: 'input', label: `${WINCH.input}${NB}W` },
-        { id: 'heat', label: W(X.efficient.heat), hint: 'That is the power that heats the motor. Efficiency uses the useful power.' },
-      ],
-      result: { symbol: 'efficiency', value: X.efficient.right * 100, unit: '%' },
-      why: `Efficiency = useful ÷ total = ${sig(useful)} ÷ ${WINCH.input} = ${fixed(X.efficient.right, 3)}, or ${PC(X.efficient.right)}. The other ${W(X.efficient.heat)} heats the motor.`,
-    },
-    {
-      id: 'heavier',
-      kind: 'explore',
-      instruction: `Drag the slider to change the load. The motor gives the same useful power, ${W(useful)}, every time.`,
-      fig: winch({ useful: 'shown' }),
-      slider: { min: LOAD.min, max: LOAD.max, step: 10, tick: 40, label: 'Load on the pallet', unit: 'kg', symbol: 'm', dp: 0, start: WINCH.m },
-      question: {
-        prompt: `The winch now lifts twice the load, ${2 * WINCH.m} kg. How fast does the pallet rise?`,
-        options: [
-          { id: 'same', label: `As before, ${MS(X.heavier.v)}: it is the same motor`, hint: 'The power is the same, and P = Tv: twice the pull leaves less speed.' },
-          { id: 'right', label: 'At half the speed', correct: true },
-          { id: 'quarter', label: 'At a quarter of the speed', hint: 'The pull T = mg only doubles, so v = P ÷ T halves.' },
-        ],
-        right: `Right: P = Tv, and T = mg is twice as big, so v halves to ${MS(X.heavier.double)}. The same power: twice the force, half the speed.`,
-      },
-    },
-    {
-      id: 'rules',
-      kind: 'text',
-      body: ['P = Fv: twice the speed against air, eight times the power.'],
-      fig: ride({ compare: RIDE.fast }),
-    },
   ],
   skillCheck: [
     {
       id: 'car',
       kind: 'build',
-      prompt: `A car travels at a steady ${CAR.v} m s⁻¹ on a level road, its engine giving a useful power of ${CAR.P / 1000} kW. Build the total resistive force.`,
+      prompt: `A car travels at a steady ${CAR.v} m s⁻¹ (${CAR.v * 3.6} km/h) on a level road. Its engine takes in ${CAR.input / 1000} kW and gives ${CAR.P / 1000} kW of useful power. Build the resistive force.`,
       equation: 'F = {P} ÷ {v}',
       boxes: { P: 'power', v: 'speed' },
       chips: [
         { id: 'power', label: KW(CAR.P) },
         { id: 'speed', label: `${CAR.v}${NB}m s⁻¹` },
         { id: 'field', label: G9, hint: 'This is a level road: g does not come into it.' },
+        { id: 'input', label: KW(CAR.input), hint: 'That is the power the engine takes in. The useful power drives the car.' },
+        { id: 'kmh', label: `${CAR.v * 3.6}${NB}m s⁻¹`, hint: `That is the speed in km/h. In m s⁻¹ it is ${CAR.v}.` },
       ],
       result: { symbol: 'F', value: X.car.right / 1000, unit: 'kN' },
       why: `At a steady speed the driving force equals the resistance: F = P ÷ v = ${CAR.P} ÷ ${CAR.v} = ${KN(X.car.right)}.`,
@@ -321,11 +326,13 @@ export const powerAndEfficiency: Lesson = {
           marks: 2,
           kind: 'build',
           build: {
-            equation: 'P = {m} × {g} × {h} ÷ {t}',
-            boxes: { m: 'mass', g: 'field', h: 'height', t: 'time' },
+            equation: 'P = {m} × 9.81 × {h} ÷ {t}',
+            boxes: { m: 'mass', h: 'height', t: 'time' },
             chips: [
               { id: 'mass', label: `${CRANE.m}${NB}kg` },
-              { id: 'field', label: G9 },
+              { id: 'weightKg', label: `${fixed(CRANE.m * G, 0)}${NB}kg`, hint: 'That is the weight, in newtons. Put in the mass.' },
+              { id: 'perSecond', label: `${fixed(CRANE.h / CRANE.t, 2)}${NB}m`, hint: 'That is how far it rises each second. Put in the whole height.' },
+              { id: 'perMetre', label: `${fixed(CRANE.t / CRANE.h, 2)}${NB}s`, hint: 'That is the time for each metre. Put in the whole time.' },
               { id: 'height', label: `${fixed(CRANE.h, 1)}${NB}m` },
               { id: 'time', label: `${fixed(CRANE.t, 1)}${NB}s` },
               { id: 'input', label: KW(CRANE.input), hint: 'That is the power the motor takes in. Useful power comes from the lift.' },

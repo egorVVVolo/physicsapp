@@ -79,9 +79,10 @@ test('the winch built: 785 W useful from 1.20 kW, 65.4 % efficient', () => {
   const b = build('winch');
   near(b.result.value, (WINCH.m * g * WINCH.h) / WINCH.t, 1e-9);
   near(b.result.value, 785, 0.5);
-  assert.deepEqual(b.boxes, { m: 'mass', g: 'field', h: 'height', t: 'time' });
+  assert.deepEqual(b.boxes, { m: 'mass', h: 'height', t: 'time' });
   assert.equal(chip(b, 'input'), `1.20${NB}kW`);
-  assert.equal(chip(b, 'weight'), `1.18${NB}kN`);
+  assert.equal(chip(b, 'weightKg'), `1177${NB}kg`);
+  assert.equal(chip(b, 'perSecond'), `0.67${NB}m`);
   const e = build('efficient');
   near(e.result.value, (100 * b.result.value) / WINCH.input, 1e-9);
   near(e.result.value, 65.4, 0.05);
