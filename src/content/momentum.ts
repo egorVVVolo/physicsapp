@@ -97,7 +97,7 @@ export const momentumLesson: Lesson = {
   minutes: 11,
   chapters: [
     { title: 'The puzzle', from: 'intro' },
-    { title: 'What momentum is', from: 'p' },
+    { title: 'What momentum is', from: 'first-p' },
     { title: 'Changes and totals', from: 'change' },
   ],
   cast: ['Ravi'],
@@ -123,18 +123,9 @@ export const momentumLesson: Lesson = {
       after: "Let's find out",
     },
     {
-      id: 'p',
-      kind: 'text',
-      body: [
-        "A moving body's **momentum** is its mass times its velocity: **p = mv**. Its unit is kg m s⁻¹.",
-        'A heavy, fast body has a lot of it. Momentum is a **vector**: it points the same way as the velocity.',
-      ],
-      card: { term: 'Momentum', text: 'p = mv, mass × velocity, in kg m s⁻¹. A vector, in the direction of the velocity.' },
-    },
-    {
       id: 'first-p',
       kind: 'choice',
-      prompt: `Trolley A, ${fixed(M, 2)} kg, rolls towards the wall at ${ms(U)}. What is its momentum?`,
+      prompt: `Momentum is mass times velocity. Trolley A, ${fixed(M, 2)} kg, rolls towards the wall at ${ms(U)}. What is its momentum?`,
       fig: wall({ p: 'afterCheck' }),
       options: [
         { id: 'm-over-v', label: kgms(X.first.mOverV, 3), hint: 'That is m ÷ v. Momentum is mass times velocity.' },
@@ -143,6 +134,15 @@ export const momentumLesson: Lesson = {
         { id: 'v-over-m', label: kgms(X.first.vOverM), hint: 'That is v ÷ m. Multiply the mass by the velocity.' },
       ],
       why: `p = mv = ${fixed(M, 2)} kg × ${ms(U)} = ${kgms(p0)}, pointing towards the wall.`,
+    },
+    {
+      id: 'p',
+      kind: 'text',
+      body: [
+        "A moving body's **momentum** is its mass times its velocity: **p = mv**. Its unit is kg m s⁻¹.",
+        'A heavy, fast body has a lot of it. Momentum is a **vector**: it points the same way as the velocity.',
+      ],
+      card: { term: 'Momentum', text: 'p = mv, mass × velocity, in kg m s⁻¹. A vector, in the direction of the velocity.' },
     },
     {
       id: 'heavy-fast',
@@ -161,7 +161,7 @@ export const momentumLesson: Lesson = {
       kind: 'text',
       body: [
         "Choose a positive direction: here **towards the wall is +**. A's bounce reverses its velocity, so its momentum turns negative.",
-        'The **change in momentum** is final minus initial: **Δp = mv − mu**, each momentum with its sign.',
+        'The **change in momentum** is final momentum minus initial momentum, each with its sign.',
       ],
       card: { term: 'Change in momentum', text: 'Δp = mv − mu: final momentum minus initial momentum, each with its sign.' },
     },
@@ -170,6 +170,14 @@ export const momentumLesson: Lesson = {
       kind: 'build',
       prompt: `Trolley B hits the wall at ${ms(U)} and stops dead. Towards the wall is positive. Build its change in momentum.`,
       fig: wall({ trolleys: ['B'], at: 'after', ledger: 'afterCheck' }),
+      choose: {
+        prompt: 'Final momentum minus initial momentum. Which equation is that?',
+        options: [
+          { id: 'right', label: 'Δp = m(v − u)', correct: true },
+          { id: 'flipped', label: 'Δp = m(u − v)', hint: 'That is initial minus final. A change is final minus initial.' },
+          { id: 'final', label: 'Δp = mv', hint: 'That is only the final momentum. The change compares it with the start.' },
+        ],
+      },
       equation: 'Δp = {m} × ({v} − {u})',
       boxes: { m: 'mass', v: 'final', u: 'initial' },
       chips: [
@@ -178,16 +186,44 @@ export const momentumLesson: Lesson = {
         { id: 'initial', label: vel(U) },
         { id: 'wrongway', label: vel(-U), hint: 'B rolled towards the wall, the positive way: u = +1.5.' },
         { id: 'p', label: kgms(p0), hint: 'That is a momentum. The equation multiplies the mass by the velocities itself.' },
+        { id: 'both', label: `${fixed(2 * M, 2)}${NB}kg`, hint: 'That is both trolleys together. Only B is in this sum.' },
       ],
       result: { symbol: 'Δp', value: dpB, unit: 'kg m s⁻¹' },
       why: `Δp = ${fixed(M, 2)} × (0 − (+${fixed(U, 1)})) = ${sgn(dpB)}. The change points away from the wall: the wall pushed B back.`,
+    },
+    {
+      id: 'total',
+      kind: 'text',
+      body: [
+        'Several bodies have a **total momentum**: add each momentum with its sign.',
+        'Momenta that point opposite ways partly cancel, like velocities do.',
+      ],
+      card: { term: 'Total momentum', text: 'The sum of the momentum of every body, each with its sign. Opposite momenta can cancel.' },
+    },
+    {
+      id: 'head-on',
+      kind: 'build',
+      prompt: `Trolley A (${fixed(M, 2)} kg) rolls right at ${ms(U)}. Trolley C (${fixed(C.m, 2)} kg) rolls left at ${ms(-C.v)}. Right is positive. Build their total momentum.`,
+      fig: headOn,
+      equation: 'Σp = {m₁} × {u₁} + {m₂} × {u₂}',
+      boxes: { 'm₁': 'mA', 'u₁': 'uA', 'm₂': 'mC', 'u₂': 'uC' },
+      chips: [
+        { id: 'mA', label: `${fixed(M, 2)}${NB}kg` },
+        { id: 'uA', label: vel(U) },
+        { id: 'mC', label: `${fixed(C.m, 2)}${NB}kg` },
+        { id: 'uC', label: vel(C.v) },
+        { id: 'plusC', label: vel(-C.v), hint: 'C rolls left, the negative way: its velocity is −1.0.' },
+        { id: 'total', label: `${fixed(M + C.m, 2)}${NB}kg`, hint: 'That is both trolleys together. Each momentum uses its own mass.' },
+      ],
+      result: { symbol: 'Σp', value: X.headOn.right, unit: 'kg m s⁻¹' },
+      why: `A: +${fixed(p0, 2)}. C: ${fixed(C.m, 2)} × (${signed(C.v, 1)}) = ${signed(momentum(C.m, C.v), 2)}. They cancel: two moving trolleys, zero total. More on that next lesson.`,
     },
     {
       id: 'bounce',
       kind: 'explore',
       instruction: 'Drag the slider to change how fast trolley A bounces back. Watch Δp on the momentum line.',
       fig: wall({ p: 'shown', ledger: 'shown', play: true }),
-      slider: { min: 0, max: U, step: 0.1, tick: 0.5, label: 'Bounce speed', unit: 'm s⁻¹', symbol: 'v', dp: 1, start: BACK },
+      slider: { min: 0, max: U, step: 0.1, tick: 0.5, label: 'Bounce speed', unit: 'm s⁻¹', symbol: 'v', dp: 1, start: 0 },
       question: {
         prompt: 'Which landing changes the momentum the most?',
         options: [
@@ -221,38 +257,6 @@ export const momentumLesson: Lesson = {
       ],
       why: `With v = ${signed(-BACK, 1)} the change is ${sgn(dpA)}. With the sign dropped, ${sgn(X.bounce.sizes)} makes the bounce look gentler than B's dead stop.`,
     },
-    {
-      id: 'total',
-      kind: 'text',
-      body: [
-        'Several bodies have a **total momentum**: add each momentum with its sign.',
-        'Momenta that point opposite ways partly cancel, like velocities do.',
-      ],
-      card: { term: 'Total momentum', text: 'The sum of the momentum of every body, each with its sign. Opposite momenta can cancel.' },
-    },
-    {
-      id: 'head-on',
-      kind: 'build',
-      prompt: `Trolley A (${fixed(M, 2)} kg) rolls right at ${ms(U)}. Trolley C (${fixed(C.m, 2)} kg) rolls left at ${ms(-C.v)}. Right is positive. Build their total momentum.`,
-      fig: headOn,
-      equation: 'Σp = {m₁} × {u₁} + {m₂} × {u₂}',
-      boxes: { 'm₁': 'mA', 'u₁': 'uA', 'm₂': 'mC', 'u₂': 'uC' },
-      chips: [
-        { id: 'mA', label: `${fixed(M, 2)}${NB}kg` },
-        { id: 'uA', label: vel(U) },
-        { id: 'mC', label: `${fixed(C.m, 2)}${NB}kg` },
-        { id: 'uC', label: vel(C.v) },
-        { id: 'plusC', label: vel(-C.v), hint: 'C rolls left, the negative way: its velocity is −1.0.' },
-      ],
-      result: { symbol: 'Σp', value: X.headOn.right, unit: 'kg m s⁻¹' },
-      why: `A: +${fixed(p0, 2)}. C: ${fixed(C.m, 2)} × (${signed(C.v, 1)}) = ${signed(momentum(C.m, C.v), 2)}. They cancel: two moving trolleys, zero total. More on that next lesson.`,
-    },
-    {
-      id: 'rules',
-      kind: 'text',
-      body: ["A bounce changes momentum more than a dead stop: the wall stops A, then pushes it back."],
-      fig: wall({ trolleys: ['A', 'B'], at: 'after', ledger: 'shown' }),
-    },
   ],
   skillCheck: [
     {
@@ -267,6 +271,7 @@ export const momentumLesson: Lesson = {
         { id: 'mB', label: `${SKATERS.b.m}${NB}kg` },
         { id: 'uB', label: vel(SKATERS.b.v) },
         { id: 'plusB', label: vel(-SKATERS.b.v), hint: 'The second skater glides west, the negative way: −4.0.' },
+        { id: 'total', label: `${SKATERS.a.m + SKATERS.b.m}${NB}kg`, hint: 'That is both skaters together. Each momentum uses its own mass.' },
       ],
       result: { symbol: 'Σp', value: X.skaters.right, unit: 'kg m s⁻¹' },
       why: `East +: ${SKATERS.a.m} × ${fixed(SKATERS.a.v, 1)} + ${SKATERS.b.m} × (${signed(SKATERS.b.v, 1)}) = ${momentum(SKATERS.a.m, SKATERS.a.v)} − ${-momentum(SKATERS.b.m, SKATERS.b.v)} = +${fixed(X.skaters.right, 0)} kg m s⁻¹, east.`,
@@ -279,7 +284,6 @@ export const momentumLesson: Lesson = {
         { id: 'data', text: `u = 0, a = ${G} m s⁻², t = ${fixed(DROP.t, 1)} s, m = ${fixed(DROP.m, 2)} kg`, hint: 'That line only copies the data.' },
         { id: 'v', text: `v = u + at = 0 + ${G} × ${fixed(DROP.t, 1)} = ${ms(X.drop.v, 1)}`, hint: 'That is right: the speed just before it lands.' },
         { id: 'p', text: `p = m × t = ${fixed(DROP.m, 2)} × ${fixed(DROP.t, 1)} = ${kgms(X.drop.mt)}`, wrong: true, fix: `p = m × v = ${fixed(DROP.m, 2)} × ${fixed(X.drop.v, 1)} = ${kgms(X.drop.right)}` },
-        { id: 'end', text: `So its momentum on landing is ${kgms(X.drop.mt)} downward.`, hint: 'This follows from the line above. Check the formula used there.' },
       ],
       why: `Momentum is mass times velocity, not mass times time. The ball lands at ${ms(X.drop.v, 1)}, so p = ${kgms(X.drop.right)}, downward.`,
     },
@@ -298,7 +302,7 @@ export const momentumLesson: Lesson = {
     {
       id: 'rebound',
       kind: 'examCard',
-      context: `A ${fixed(REBOUND.m, 2)} kg trolley rolls towards a wall at ${ms(REBOUND.u)} and rebounds at ${ms(REBOUND.back)}. Towards the wall is positive.`,
+      context: `A ${fixed(REBOUND.m * 1000, 0)} g trolley rolls towards a wall at ${ms(REBOUND.u)} and rebounds at ${ms(REBOUND.back)}. Towards the wall is positive.`,
       parts: [
         {
           id: 'a',
@@ -315,6 +319,7 @@ export const momentumLesson: Lesson = {
               { id: 'initial', label: vel(REBOUND.u) },
               { id: 'plus', label: vel(REBOUND.back), hint: 'It rebounds, so it moves the negative way: −0.6.' },
               { id: 'minus', label: vel(-REBOUND.u), hint: 'It starts towards the wall, the positive way: +1.4.' },
+              { id: 'grams', label: `${fixed(REBOUND.m * 1000, 0)}${NB}kg`, hint: 'That is the number of grams. 500 g is 0.50 kg.' },
             ],
             result: { symbol: 'Δp', value: X.rebound.right, unit: 'kg m s⁻¹' },
           },

@@ -95,3 +95,16 @@ Task D6. The puzzle (four cake cases, twice the speed: 1.20 → 2.40 m s⁻¹) a
 Skill check: **build** (the cyclist, `v = v₀ × √(F ÷ D₀)`, 16.0 m s⁻¹), **graphPick** (Ines tucks in at 15 s: the speed rises again to 60 m s⁻¹; wrong: it stays flat, it falls), **choice** (the ball thrown down faster than terminal velocity), **exam card** on a shuttlecock: (a) Calculate its acceleration [2] (5.81 m s⁻²), (b) Explain why it stops speeding up [3] (order). The old shuttlecock, cyclist and heavier-diver choices became the build, the card and nothing (the diver one is gone).
 
 New: figure kind `fallVt` (`src/figures/FallVtGraph.tsx`): one v–t curve of a skydive on a full sheet, three variants (`model`, `stop`, `straight`, `flat`) drawn from `fallVtCurve` in `src/physics/drag.ts`, same axes in one question. Found while building: the figure with the graph beside the diver gave away the answer of the build (50 m s⁻¹ dashed on the axis), so that screen shows the diver only.
+
+## v3.1 changes (28 Nov)
+
+Polish (V3 task L6). The puzzle and its answer are unchanged. 14 screens + 4 Skill check.
+
+| Was | Now | Why |
+|---|---|---|
+| text `drag` straight after the prediction | "her acceleration at the moment she lets go" first; the drag text follows | something to do right after the prediction |
+| return to the puzzle on screen 10 of 15, then the parachute | the parachute comes first; D = kv² and the terminal-velocity build lead straight into the puzzle, which is now the last screen | the puzzle comes back late, as the climax |
+| build of the terminal velocity: "kv² = mg" written in its question | the learner picks v = √(mg ÷ k) (against mg ÷ k and √(k ÷ mg)) | the equation is a choice, not given |
+| the story ended on text `rules` | removed | no text at the end |
+| builds: one chip in kg | 687 kg (her weight's number as a mass); on the exam card 5.0 kg (grams not converted) | no answering by units |
+| chapters 2 and 3: "Why the speed levels off", "The parachute" | "Drag and the parachute" from the first question, "Back to the cases" from D = kv² | the chapters follow the new order |

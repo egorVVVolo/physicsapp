@@ -91,3 +91,17 @@ Task D6. The puzzle (A bounces, B stops dead: Δp = −2.00 against −1.20 kg m
 Skill check: **build** (two skaters, east positive, +10 kg m s⁻¹), **spotError** (a dropped ball: p = m × t instead of m × v), **choice** (a tennis ball rebounds: 3.02 kg m s⁻¹ away from the wall; wrong: sizes only, momentum before, the wrong direction), **exam card** on a trolley that rebounds: (a) Calculate Δp [2] (−1.00 kg m s⁻¹), (b) Explain why it is bigger than the momentum before [2] (order). The car choice is gone.
 
 Fixed on the way: the estimate bubble was too narrow for "Δp = −1.0 kg m s⁻¹" (it wrapped; now `BUBBLE_W` = 190 in `src/ui/Slider.tsx`), units in estimate sentences no longer break inside "kg m s⁻¹", and `sig()` now writes floating-point dust (2.2 × 10⁻¹⁶) as 0, so `0.80 × 1.5 + 1.20 × (−1.0)` shows 0.
+
+## v3.1 changes (28 Nov)
+
+Polish (V3 task L6). The puzzle and its answer are unchanged. 12 screens + 4 Skill check.
+
+| Was | Now | Why |
+|---|---|---|
+| text `p` straight after the prediction | "what is trolley A's momentum" first (its question says p = mass × velocity); the text follows | something to do right after the prediction |
+| text `change` gave Δp = mv − mu | it says "final minus initial, each with its sign"; the build asks the learner to pick Δp = m(v − u) (against m(u − v) and mv) | the equation is a choice |
+| total momentum after the return to the puzzle | before it; after the return only Ravi's spot-the-error | at most 3 screens after the puzzle returns |
+| the bounce slider started at the puzzle's 1.0 m s⁻¹ | starts at 0 (a dead stop) | the slider must not show the puzzle's answer before the estimate |
+| the story ended on text `rules` | removed | no text at the end |
+| mass boxes: one chip in kg | both bodies' total mass (1.60 kg, 2.00 kg, 120 kg); the exam card trolley is now 500 g, with 500 kg as the unconverted chip | no answering by units |
+| Skill check, the dropped ball: wrong line in the middle | the last line (p = m × t); the repeated conclusion removed | one spot-the-error has its wrong line at an end |

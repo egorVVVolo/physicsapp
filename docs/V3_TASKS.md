@@ -99,7 +99,7 @@
 | L3 | «Up, stop, down» и «Splitting a vector» | ✅ |
 | L4 | «Two motions at once» и «Drawing the forces» | ✅ |
 | L5 | «Force and acceleration» и «The push from the floor» | ✅ |
-| L6 | «Falling through air» и «Momentum» | |
+| L6 | «Falling through air» и «Momentum» | ✅ |
 | L7 | «Collisions» и «Turning forces» | |
 | L8 | «Keeping balance» и «Work done» | |
 | L9 | «Kinetic and potential energy» и «Where the energy goes» | |
