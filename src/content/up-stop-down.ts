@@ -108,20 +108,6 @@ export const upStopDown: Lesson = {
       after: "Let's find out",
     },
     {
-      id: 'signs',
-      kind: 'text',
-      body: [`Take **up as positive**. Ball A starts with ${is('u', vel(U))}, ball B with ${is('u', vel(-U))}.`],
-      fig: throwFig({ signs: true, values: true }),
-    },
-    {
-      id: 'weight',
-      kind: 'text',
-      body: [
-        'Once a ball leaves your hand, the only force on it is its **weight**, pulling down. (We ignore air resistance.)',
-        'Ball A slows down on the way up, stops at the top for an instant, then falls back.',
-      ],
-    },
-    {
       id: 'top',
       kind: 'tapFig',
       prompt: 'At the top, ball A stops for an instant. Which way does its acceleration point there?',
@@ -133,6 +119,14 @@ export const upStopDown: Lesson = {
         { id: 'down', label: 'Downward', correct: true },
       ],
       why: `The weight still acts at the top, so a = ${acc(-G)}. v is zero for an instant, but it keeps changing: from + to −.`,
+    },
+    {
+      id: 'weight',
+      kind: 'text',
+      body: [
+        'Once a ball leaves your hand, the only force on it is its **weight**, pulling down. (We ignore air resistance.)',
+        'Ball A slows down on the way up, stops at the top for an instant, then falls back.',
+      ],
     },
     {
       id: 'scrub',
@@ -170,6 +164,12 @@ export const upStopDown: Lesson = {
       card: { term: 'Free fall', text: 'Moving under gravity alone: a = g downward the whole time, even at the top where v = 0.' },
     },
     {
+      id: 'signs',
+      kind: 'text',
+      body: [`Take **up as positive**. Ball A starts with ${is('u', vel(U))}, ball B with ${is('u', vel(-U))}.`],
+      fig: throwFig({ signs: true, values: true }),
+    },
+    {
       id: 'rise',
       kind: 'estimate',
       prompt: `You throw ball A up at ${speed(U)}. Drag to how high above your hand it rises.`,
@@ -185,6 +185,14 @@ export const upStopDown: Lesson = {
       kind: 'build',
       prompt: 'Now build it. Up is positive. What goes into the equation?',
       fig: throwFig({ balls: ['A'], at: 'top', trail: true }),
+      choose: {
+        prompt: 'You know u and a, and at the top v = 0. You want s. Which equation fits?',
+        options: [
+          { id: 'right', label: 'v² = u² + 2as', correct: true },
+          { id: 'sut', label: 's = ut + ½at²', hint: 'That needs t, and nobody has given you the time.' },
+          { id: 'vuat', label: 'v = u + at', hint: 'That has no s in it, and s is what you want.' },
+        ],
+      },
       equation: 's = ({v}² − {u}²) ÷ (2 × {a})',
       boxes: { v: 'v0', u: 'uUp', a: 'aDown' },
       chips: [
@@ -197,6 +205,18 @@ export const upStopDown: Lesson = {
       ],
       result: { symbol: 's', value: x.rise, unit: 'm' },
       why: `At the top v = 0: s = (0 − ${fixed(U * U, 0)}) ÷ (2 × (${fixed(-G, 2)})) = ${metres(x.rise)} above your hand.`,
+    },
+    {
+      id: 'roots',
+      kind: 'choice',
+      prompt: `For ball A the equation gives ${is('t', secs(x.tA))} or ${is('t', secs(x.tNeg))}. When does ball A hit the ground?`,
+      options: [
+        { id: 'unsigned', label: `${secs(x.roots.unsigned)} after the throw`, hint: "That's the negative root without its sign. A negative time is before the throw." },
+        { id: 'back', label: `${secs(x.tBack)} after the throw`, hint: `That's when ball A passes your hand. It still has ${metres(H)} to fall.` },
+        { id: 'right', label: `${secs(x.roots.right)} after the throw`, correct: true },
+        { id: 'sum', label: `${secs(x.roots.sum)} after the throw`, hint: 'Only one root is the landing. The other one is before the throw.' },
+      ],
+      why: `t = ${secs(x.tNeg)} would be before the throw, so it is not the answer. Ball A lands ${secs(x.tA)} after you throw it.`,
     },
     {
       id: 'vt',
@@ -225,24 +245,15 @@ export const upStopDown: Lesson = {
       why: `v² = ${fixed(U, 1)}² + 2 × (${fixed(-G, 2)}) × (${fixed(-H, 1)}), so v = ${speed(x.impact.right)} for both. u is squared, so up or down makes no difference.`,
     },
     {
-      id: 'roots',
-      kind: 'choice',
-      prompt: `For ball A the equation gives ${is('t', secs(x.tA))} or ${is('t', secs(x.tNeg))}. When does ball A hit the ground?`,
-      options: [
-        { id: 'unsigned', label: `${secs(x.roots.unsigned)} after the throw`, hint: "That's the negative root without its sign. A negative time is before the throw." },
-        { id: 'back', label: `${secs(x.tBack)} after the throw`, hint: `That's when ball A passes your hand. It still has ${metres(H)} to fall.` },
-        { id: 'right', label: `${secs(x.roots.right)} after the throw`, correct: true },
-        { id: 'sum', label: `${secs(x.roots.sum)} after the throw`, hint: 'Only one root is the landing. The other one is before the throw.' },
-      ],
-      why: `t = ${secs(x.tNeg)} would be before the throw, so it is not the answer. Ball A lands ${secs(x.tA)} after you throw it.`,
-    },
-    {
       id: 'cp1',
-      kind: 'text',
-      body: [
-        'In Core Practical 1 you measure g. Drop a ball **from rest** through a height h and time the fall: s = ut + ½at² becomes **h = ½gt²**.',
-        'So a graph of h against t² is a straight line through the origin.',
+      kind: 'choice',
+      prompt: 'Core Practical 1: drop a ball from rest through a height h and time the fall. Which graph is a straight line through the origin?',
+      options: [
+        { id: 'right', label: 'h against t²', correct: true },
+        { id: 't', label: 'h against t', hint: 'From rest h = ½gt²: h grows with t², so h against t curves.' },
+        { id: 'inverse', label: 'h against 1/t', hint: 'A longer fall takes longer: h grows as t grows.' },
       ],
+      why: 'From rest, s = ut + ½at² becomes h = ½gt². So h against t² is a straight line through the origin, and its gradient is ½g.',
     },
   ],
   skillCheck: [
@@ -258,6 +269,7 @@ export const upStopDown: Lesson = {
         { id: 'aDown', label: `${signed(-G, 2)}${NB}m${NB}s⁻²` },
         { id: 'aUp', label: `${signed(G, 2)}${NB}m${NB}s⁻²`, hint: 'Gravity pulls down. With up positive, a is negative.' },
         { id: 'zero', label: zero, hint: `The stone leaves the hand at ${speed(CLIFF.u)}, not from rest.` },
+        { id: 'rise', label: metres(x.cliff.noCliff), hint: 'That is the rise above the cliff. This box is the height of the cliff itself.' },
       ],
       result: { symbol: 'h', value: x.cliff.right, unit: 'm' },
       why: `At the top v = 0: the rise is ${fixed(x.cliff.noCliff, 2)}${NB}m above the cliff, so ${metres(x.cliff.right)} above the sea.`,

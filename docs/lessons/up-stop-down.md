@@ -78,3 +78,15 @@ Task D3. The puzzle (both balls land at 17.3 m s⁻¹) and its recap are unchang
 | choice "student's g from the gradient" | moved to the exam card |
 
 Skill check: **build** (the stone on the cliff, 21.8 m), **spotError** (Zara uses a = +9.81 and gets a negative time), **choice** (the drone's parcel, kept), **exam card** CP1: (a) State what the gradient of h against t² represents [1] (½g), (b) Determine g [2] (`g = 2 × gradient`, 9.74 m s⁻²). Deviation from the task text: the graph pick is about the v–t graph of the flight, not h–t², because the h–t² figure can only draw one straight line (it is the exam card's picture).
+
+## v3.1 changes (28 Nov)
+
+Polish (V3 task L3). The puzzle and its answer are unchanged. 14 screens + 4 Skill check.
+
+| Was | Now | Why |
+|---|---|---|
+| text `signs` and `weight` straight after the prediction | the tap "which way is a at the top" comes first; the texts follow it | something to do right after the prediction |
+| build of the rise: the equation given | the learner picks v² = u² + 2as first (s = ut + ½at² needs t; v = u + at has no s) | the equation is a choice |
+| roots question after the return to the puzzle | before the v–t graph pick | no three choice screens in a row |
+| the story ended on text `cp1` | a question: which graph of a fall from rest is a straight line (h against t²) | Core Practical 1 asked, not told |
+| Skill check, the cliff: one chip in metres | 1.8 m (the rise above the cliff) as a same-unit wrong chip | no answering by units |

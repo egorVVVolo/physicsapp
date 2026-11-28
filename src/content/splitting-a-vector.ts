@@ -79,7 +79,7 @@ export const ANSWERS = (() => {
       size: sizeAtRightAngles(PARTS.x, PARTS.y),
     },
     skier: { weight: w, right: skier.along, into: skier.into, noG: SKIER.m * Math.sin(SKIER.angle * rad) },
-    ramp: { weight: wRamp, right: ramp.along, into: ramp.into },
+    ramp: { weight: wRamp, right: ramp.along, into: ramp.into, massSin: RAMP.m * Math.sin(RAMP.angle * rad) /* sin taken twice */ },
     climbFromVertical: 90 - CLIMB.angle,
     tow: { right: 2 * rope.along, added: 2 * TOW.tension, sin: 2 * rope.across, one: rope.along, sideways: rope.across },
   };
@@ -112,7 +112,7 @@ export const splittingAVector: Lesson = {
   minutes: 11,
   chapters: [
     { title: 'The puzzle', from: 'intro' },
-    { title: 'Cos and sin', from: 'parts' },
+    { title: 'Cos and sin', from: 'which-part' },
     { title: 'Back to the sledges', from: 'hook-again' },
   ],
   cast: ['Ana', 'Ben', 'Theo', 'Iris'],
@@ -138,15 +138,6 @@ export const splittingAVector: Lesson = {
       after: "Let's find out",
     },
     {
-      id: 'parts',
-      kind: 'text',
-      body: [
-        "Ana's rope pulls forward and upward at once. Only the forward part moves the sledge along the snow; the upward part lifts it a little.",
-        'So split the pull into two **components**: one along the snow, one straight up.',
-      ],
-      card: { term: 'Components', text: 'Two vectors at right angles that add tip to tail to give the original vector. Finding them is called resolving.' },
-    },
-    {
       id: 'which-part',
       kind: 'tapFig',
       prompt: "Which arrow is the part of Ana's pull that moves the sledge forward?",
@@ -160,10 +151,27 @@ export const splittingAVector: Lesson = {
       why: 'Only the part along the snow moves the sledge forward. The pull is that part and the upward part, added tip to tail.',
     },
     {
+      id: 'parts',
+      kind: 'text',
+      body: [
+        "Ana's rope pulls forward and upward at once. Only the forward part moves the sledge along the snow; the upward part lifts it a little.",
+        'So split the pull into two **components**: one along the snow, one straight up. Calculate them, or measure them on a scale drawing.',
+      ],
+      card: { term: 'Components', text: 'Two vectors at right angles that add tip to tail to give the original vector. Finding them is called resolving.' },
+    },
+    {
       id: 'forward',
       kind: 'build',
-      prompt: `The forward component is the side next to the ${deg(ANGLE)} angle. Build it.`,
+      prompt: "Build the forward component of Ana's pull.",
       fig: sledge({ split: 'box', forward: 'afterCheck' }),
+      choose: {
+        prompt: `The forward side is next to the ${deg(ANGLE)} angle. Which equation gives it?`,
+        options: [
+          { id: 'right', label: 'F = pull × cos θ', correct: true },
+          { id: 'sin', label: 'F = pull × sin θ', hint: 'Sin goes with the side opposite the angle: that is the upward part.' },
+          { id: 'divide', label: 'F = pull ÷ cos θ', hint: 'Dividing makes F bigger than the pull. A component is always smaller.' },
+        ],
+      },
       equation: 'F = {pull} × cos {θ}',
       boxes: { pull: 'pull', θ: 'angle' },
       chips: [
@@ -174,19 +182,6 @@ export const splittingAVector: Lesson = {
       ],
       result: { symbol: 'F', value: x.forward, unit: 'N' },
       why: `Next to the angle: ${PULL} × cos ${deg(ANGLE)} = ${N(x.forward)}. Only half of Ana's pull goes forward.`,
-    },
-    {
-      id: 'hook-again',
-      kind: 'choice',
-      revisitOf: 'hook',
-      prompt: `Back to the two sledges. Ben pushes forward with ${N(PUSH, 0)}. Which sledge gets the larger forward force?`,
-      fig: both({ split: 'forward', forward: 'afterCheck' }),
-      options: [
-        { id: 'ana', label: 'The one Ana pulls', hint: `Ana pulls with ${N(PULL, 0)}, but only ${N(x.forward)} of it is forward.` },
-        { id: 'ben', label: 'The one Ben pushes', correct: true },
-        { id: 'same', label: 'They get the same', hint: `Compare ${N(x.forward)} forward with Ben's ${N(PUSH, 0)}.` },
-      ],
-      why: `Ben's: ${N(PUSH, 0)} against ${N(x.forward)}. A smaller push beats a bigger pull when the pull is slanted.`,
     },
     {
       id: 'jobs',
@@ -204,17 +199,6 @@ export const splittingAVector: Lesson = {
         { id: 'ben', label: `Ben's whole ${N(PUSH, 0)} push`, bin: 'forward', hint: "Ben's push is already along the snow: all of it moves the sledge." },
       ],
       why: `Along the snow, ${N(x.forward)}, moves the sledge. Straight up, ${N(x.up)}, lifts it. Ben's push has no upward part.`,
-    },
-    {
-      id: 'match',
-      kind: 'estimate',
-      prompt: `Ana wants as much forward force as Ben, ${N(PUSH, 0)}. Drag to the angle of her rope above the snow.`,
-      fig: both(),
-      after: sledge({ who: 'A', angle: x.sameAsBen, split: 'box', forward: 'shown', up: 'shown' }),
-      scale: { min: 0, max: 90, step: 1, tick: 15, unit: '°', symbol: 'θ', dp: 0, label: "Angle of Ana's rope" },
-      answer: x.sameAsBen,
-      tolerance: 5,
-      why: `cos θ = ${PUSH} ÷ ${PULL}, so θ = ${deg(x.sameAsBen, 1)}. The lower the rope, the more of the pull goes forward.`,
     },
     {
       id: 'angle',
@@ -235,6 +219,7 @@ export const splittingAVector: Lesson = {
     {
       id: 'from-vertical',
       kind: 'text',
+      card: { term: 'Resolving a vector F', text: 'Next to the angle θ: F cos θ. Opposite the angle: F sin θ. The two components add tip to tail back to F.' },
       body: [
         'Cos goes with the side **next to** the angle, sin with the side opposite. Where the angle is drawn decides which side is which.',
         `Measured from the vertical, Ana's rope is at ${deg(FROM_VERTICAL)}. The forward side is now opposite it: ${PULL} × sin ${deg(FROM_VERTICAL)} = ${N(x.fromVertical)}, as before.`,
@@ -277,13 +262,28 @@ export const splittingAVector: Lesson = {
       why: `Opposite the ${deg(HILL.angle)} at W: ${HILL.weight} × sin ${deg(HILL.angle)} = ${N(x.hill.right)} down the slope. Into it: ${N(x.hill.into)}.`,
     },
     {
-      id: 'rules',
-      kind: 'text',
-      body: [
-        'To resolve, draw a rectangle with the vector as its diagonal. Check: each component is smaller than the vector.',
-        'By drawing: make a **scale drawing** of the rectangle, then measure both sides with a ruler.',
+      id: 'hook-again',
+      kind: 'choice',
+      revisitOf: 'hook',
+      prompt: `Back to the two sledges. Ben pushes forward with ${N(PUSH, 0)}. Which sledge gets the larger forward force?`,
+      fig: both({ split: 'forward', forward: 'afterCheck' }),
+      options: [
+        { id: 'ana', label: 'The one Ana pulls', hint: `Ana pulls with ${N(PULL, 0)}, but only ${N(x.forward)} of it is forward.` },
+        { id: 'ben', label: 'The one Ben pushes', correct: true },
+        { id: 'same', label: 'They get the same', hint: `Compare ${N(x.forward)} forward with Ben's ${N(PUSH, 0)}.` },
       ],
-      card: { term: 'Resolving a vector F', text: 'Next to the angle θ: F cos θ. Opposite the angle: F sin θ. The two components add tip to tail back to F.' },
+      why: `Ben's: ${N(PUSH, 0)} against ${N(x.forward)}. A smaller push beats a bigger pull when the pull is slanted.`,
+    },
+    {
+      id: 'match',
+      kind: 'estimate',
+      prompt: `Ana wants as much forward force as Ben, ${N(PUSH, 0)}. Drag to the angle of her rope above the snow.`,
+      fig: both(),
+      after: sledge({ who: 'A', angle: x.sameAsBen, split: 'box', forward: 'shown', up: 'shown' }),
+      scale: { min: 0, max: 90, step: 1, tick: 15, unit: '°', symbol: 'θ', dp: 0, label: "Angle of Ana's rope" },
+      answer: x.sameAsBen,
+      tolerance: 5,
+      why: `cos θ = ${PUSH} ÷ ${PULL}, so θ = ${deg(x.sameAsBen, 1)}. The lower the rope, the more of the pull goes forward.`,
     },
   ],
   skillCheck: [
@@ -307,14 +307,14 @@ export const splittingAVector: Lesson = {
       kind: 'spotError',
       prompt: `A skier of mass ${SKIER.m}${NB}kg stands on a ${deg(SKIER.angle)} slope. Iris finds the component of the weight along the slope. Which line of her working is wrong?`,
       lines: [
-        { id: 'w', text: `W = mg = ${SKIER.m} × 9.81 = ${N(x.skier.weight, 0)}`, hint: 'That line is right: the weight is mass times g.' },
         {
-          id: 'cos',
-          text: `Along the slope: W cos ${deg(SKIER.angle)} = ${fixed(x.skier.weight, 0)} × ${fixed(Math.cos(SKIER.angle * rad), 3)} = ${N(x.skier.into, 0)}`,
+          id: 'next',
+          text: `The part along the slope is next to the ${deg(SKIER.angle)} at W, so it is W cos ${deg(SKIER.angle)}.`,
           wrong: true,
-          fix: `Along the slope: W sin ${deg(SKIER.angle)} = ${fixed(x.skier.weight, 0)} × ${fixed(Math.sin(SKIER.angle * rad), 3)} = ${N(x.skier.right, 0)}`,
+          fix: `Along the slope is opposite the ${deg(SKIER.angle)} at W: W sin ${deg(SKIER.angle)} = ${N(x.skier.right, 0)}.`,
         },
-        { id: 'end', text: `So ${N(x.skier.into, 0)} acts down the slope.`, hint: 'This follows from the line above. Check which side is next to the angle.' },
+        { id: 'w', text: `W = mg = ${SKIER.m} × 9.81 = ${N(x.skier.weight, 0)}`, hint: 'That line is right: the weight is mass times g.' },
+        { id: 'cos', text: `Along the slope: ${fixed(x.skier.weight, 0)} × cos ${deg(SKIER.angle)} = ${N(x.skier.into, 0)}`, hint: 'The sum is right for the rule in line 1. Is that rule right?' },
       ],
       why: `The angle at W is the slope's, so the part along the slope is opposite it: W sin ${deg(SKIER.angle)} = ${N(x.skier.right, 0)}. ${N(x.skier.into, 0)} presses into the slope.`,
     },
@@ -365,6 +365,7 @@ export const splittingAVector: Lesson = {
               { id: 'angle', label: deg(RAMP.angle) },
               { id: 'other', label: deg(90 - RAMP.angle), hint: `That is the angle from the vertical. At W the angle is the ramp's: ${deg(RAMP.angle)}.` },
               { id: 'weight', label: N(x.ramp.weight, 0), hint: 'That is the whole weight. The box has mass 40 kg: use m × g.' },
+              { id: 'massSin', label: `${fixed(x.ramp.massSin, 1)}${NB}kg`, hint: 'That is m × sin θ already. The sin is in the equation once: put m here.' },
             ],
             result: { symbol: 'F', value: x.ramp.right, unit: 'N' },
           },

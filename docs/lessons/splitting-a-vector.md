@@ -89,3 +89,16 @@ Task D3. The puzzle (Ben's 60 N push beats Ana's slanted 100 N pull: 50.0 N forw
 | choice "kicked ball" | removed (velocity components return in the next lesson) |
 
 Skill check: **build** (the aircraft's vertical velocity, 49.9 m s⁻¹), **spotError** (Iris uses cos for the skier's weight along the slope, 666 N instead of 166 N), **choice** on what is true of components (by idea, replacing the two numeric choices), **exam card** on a 40 kg box on a 25° ramp: (a) State which component makes it slide [1], (b) Calculate it [2] (`F = m × g × sin θ` = 166 N). The task's "estimate: angle for 50 N forward, answer 60°" was changed to Ben's 60 N (53°): at 60° the intro and the hook already say 50 N.
+
+## v3.1 changes (28 Nov)
+
+Polish (V3 task L3). The puzzle and its answer are unchanged. 13 screens + 4 Skill check.
+
+| Was | Now | Why |
+|---|---|---|
+| text `parts` straight after the prediction | the tap "which arrow moves the sledge forward" first; the text (now also naming scale drawing) follows | something to do right after the prediction |
+| build of the forward part: "the side next to the angle" written in the question | the learner picks F = pull × cos θ (against × sin θ and ÷ cos θ) | the equation is a choice, not given |
+| return to the puzzle on screen 6 of 14 | screen 12 of 13; the sort, the slider, the kite and the slope come before it | the puzzle comes back late |
+| text `rules` at the end | removed; its card moved to `from-vertical`; the story ends on the estimate "at what angle does Ana match Ben" | no text at the end |
+| Iris's skier: wrong line in the middle (same place as Theo's kite) | the wrong line is the first, the rule "next to the angle, so cos"; the sums follow it | the two spot-the-error screens differ |
+| exam card (b): one chip in kg | 16.9 kg (m × sin θ, the sin taken twice) | no answering by units |

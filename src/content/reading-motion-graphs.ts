@@ -178,7 +178,7 @@ export const readingMotionGraphs: Lesson = {
         { id: 'v', label: speed(x.strip.v) },
         { id: 'dt', label: secs(x.strip.dt) },
         { id: 'end', label: secs(STRIP.to), hint: `That is the end time. The strip is ${secs(x.strip.dt)} wide.` },
-        { id: 'last', label: speed(x.strip.edge), hint: `That is the velocity at ${secs(T_SHOWN)}, the edge of the graph. The strip runs from ${secs(STRIP.from)} to ${secs(STRIP.to)}.` },
+        { id: 'last', label: speed(x.strip.edge), hint: `That is v at ${secs(T_SHOWN)}, the edge of the graph. The strip runs from ${secs(STRIP.from)} to ${secs(STRIP.to)}.` },
         { id: 'a', label: acc(AB), hint: 'That is the gradient: the acceleration, not a velocity.' },
       ],
       result: { symbol: 's', value: x.strip.right, unit: 'm' },

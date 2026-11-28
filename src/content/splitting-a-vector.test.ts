@@ -82,8 +82,10 @@ test('Skill check: climb 49.9 m s⁻¹ (built), skier 166 N (Iris used cos: 666 
   assert.equal(chip(b, 'angle'), '12°');
   assert.equal(chip(b, 'vertical'), '78°');
   near(X.skier.right, SKIER.m * 9.81 * Math.sin(SKIER.angle * rad));
-  const wrong = spot('skier').lines.find((l) => l.wrong)!;
-  assert.ok(wrong.text.includes(`666${NB}N`) && wrong.fix!.includes(`166${NB}N`));
+  const lines = spot('skier').lines;
+  const wrong = lines.find((l) => l.wrong)!;
+  assert.equal(lines.indexOf(wrong), 0, 'the wrong line is the rule, before the sums');
+  assert.ok(lines[2].text.includes(`666${NB}N`) && wrong.fix!.includes(`166${NB}N`));
   assert.equal(right('components-true'), 'right');
 });
 
@@ -101,6 +103,8 @@ test('Skill check: the exam card, 166 N of the 40 kg box’s weight acts along a
     assert.equal(chip(b.build, 'field'), `9.81${NB}N${NB}kg⁻¹`);
     assert.equal(chip(b.build, 'angle'), '25°');
     assert.equal(chip(b.build, 'other'), '65°');
+    near(X.ramp.massSin, 40 * Math.sin(25 * rad));
+    assert.equal(chip(b.build, 'massSin'), `16.9${NB}kg`);
   }
   assert.equal(a.marks + b.marks, 3);
 });
