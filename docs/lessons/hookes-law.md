@@ -66,3 +66,15 @@ Task D11. The puzzle (the half stretches 3.0 cm) and its recap are unchanged. 12
 | text `rules` | one sentence, with a figure |
 
 `pull` (choice) and `graph` (explore) stay. Skill check: **build** (the launcher, `F = k × Δx`, 12.0 N), **spotError** (the pair of readings: Δx left in cm, 0.40 N m⁻¹), **choice** (springs P and Q with 30 and 10 coils), **exam card** on the two halves side by side: (a) Calculate the extension of each half [2] (1.5 cm), (b) Calculate the stiffness of the pair [1] (200 N m⁻¹). Different from the task: the check keeps a choice (the v3 rules need one build, one of order/spotError/sort/graphPick, one choice, then the exam card), so the graph pick lives in the story. The `view: 'lines'` of `SpringFigure` is no longer used by any lesson.
+
+## v3.1 changes (28 Nov)
+
+Polish (V3 task L11). The puzzle and its answer are unchanged. 12 screens + 4 Skill check.
+
+| Was | Now | Why |
+|---|---|---|
+| text `law` straight after the prediction | the stiffness build first: the learner picks k = ΔF ÷ Δx with Δx the extension (against ÷ length and Δx ÷ ΔF); the text follows | something to do right after the prediction; the equation is a choice |
+| return to the puzzle on screen 8 of 12, then Aisha's mistake | Aisha's mistake and the "k belongs to the object" text come first; the puzzle is on screen 10 | the puzzle comes back late |
+| Aisha's 16.0 cm: wrong line in the middle (same place as the Skill check's) | the first line; in the Skill check the last line (the extra "so the spring is very soft" removed) | the two spot-the-error screens differ |
+| the story ended on text `rules` | a transfer question: a short and a long piece of the same climbing rope | the idea in a new situation, no numbers |
+| builds: one chip per unit | stiffness: 29.4 N (3.0 N × g) and 0.160 m (the length); the half: 1.5 N; launcher: 4 N m⁻¹ (per cm); exam card: the uncut 50 N m⁻¹ and one half's 0.030 m | no answering by units |

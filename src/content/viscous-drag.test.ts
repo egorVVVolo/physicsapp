@@ -107,7 +107,7 @@ test('Skill check: castor oil 0.987 Pa s (built), Stokes sort, the bubble, the f
   const b = build('castor');
   near(X.castor.right, (2 * CASTOR.r ** 2 * (7800 - CASTOR.rho) * g) / (9 * CASTOR.v), 1e-12);
   near(b.result.value, 0.987, 0.0005);
-  assert.deepEqual(b.boxes, { r: 'radius', 'ρ₁': 'steel', 'ρ₂': 'oil', g: 'field', v: 'speed' });
+  assert.deepEqual(b.boxes, { r: 'radius', 'ρ₁': 'steel', 'ρ₂': 'oil', v: 'speed' });
   assert.equal(chip(b, 'radius'), `0.0015${NB}m`);
   assert.equal(chip(b, 'diameter'), `0.0030${NB}m`);
   assert.equal(chip(b, 'speed'), `0.034${NB}m${NB}s⁻¹`);

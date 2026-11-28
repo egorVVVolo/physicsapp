@@ -81,3 +81,14 @@ Task D11. The puzzle (the big ball sinks at 4.04 cm s⁻¹, four times as fast) 
 | text `rules` | one sentence, with a figure |
 
 `flowTap` (tap), `heavier` and `hook-again` (choices) and `warm` (explore) stay. Chips are short plain decimals (`0.000269 N`, `0.0101 m s⁻¹`): a chip is at most 14 characters, so `1.01 × 10⁻² m s⁻¹` does not fit. Skill check: **build** (castor oil, `η = 2r²(ρ₁ − ρ₂)g ÷ 9v`, 0.987 Pa s), **sort** (does Stokes' law apply: a bead in treacle, a cricket ball in air, …), **choice** (the rising bubble: U = W + F), **exam card** on the falling-ball method: (a) Explain why the marks are set well below the surface [2] (order), (b) Calculate η [2] (1.41 Pa s). The glass bead and the turbulent-water question are gone.
+
+## v3.1 changes (28 Nov)
+
+Polish (V3 task L11). The puzzle and its answer are unchanged. 13 screens + 4 Skill check.
+
+| Was | Now | Why |
+|---|---|---|
+| text `viscosity` straight after the prediction | "twice as wide: how many times heavier" first (pure geometry, the key to the puzzle); the text follows | something to do right after the prediction |
+| lab build: "r = 1.0 mm" in its question, the equation given | "radius 1.0 mm"; the learner picks η = F ÷ (6πrv) (against 6πrv ÷ F and the diameter) | the formula is not spelled out; the equation is a choice |
+| the story ended on text `rules` | removed; the story ends on the temperature slider | no text at the end |
+| builds: one chip per unit | lab: 1.01 (cm s⁻¹) written as m s⁻¹; castor oil: water's 1000 kg m⁻³ and 3.4 (cm s⁻¹) as m s⁻¹, with g written into the equation to keep 7 chips; exam card: time ÷ distance as a speed | no answering by units |
