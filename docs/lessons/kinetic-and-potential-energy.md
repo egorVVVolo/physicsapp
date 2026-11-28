@@ -82,3 +82,16 @@ Task D9. The puzzle (60.0 kJ, then 180 kJ) and its recap are unchanged. 14 scree
 `ke10`, `van` (choices) and the two explores stay. Skill check: **build** (Arjun's cricket ball, 98.0 J), **order** (why twice the speed needs four times the braking distance), **choice** (a van with twice the mass at half the speed: half the car's energy), **exam card** on a tennis serve: (a) Calculate the speed [2] (49.1 m s⁻¹, wrong chip 58 kg), (b) Calculate the height all that energy would lift it [2] (123 m). The walker (ΔEp) and the two trolleys are gone.
 
 New figure: `src/figures/PlotFigure.tsx` (`kind: 'plot'`): one curve on plain axes from points the lesson computes with `src/physics` (title, largest value and tick gap of each axis in the figure). Made generic so D10 can reuse it for P against v.
+
+## v3.1 changes (28 Nov)
+
+Polish (V3 task L9). The puzzle and its answer are unchanged. 13 screens + 4 Skill check.
+
+| Was | Now | Why |
+|---|---|---|
+| text `kinetic` straight after the prediction | "how much Ek at 10 m s⁻¹" first (its question says Ek = ½mv²); the text follows | something to do right after the prediction |
+| return to the puzzle on screen 9 of 14, then GPE, the car park, the crane and the van | GPE comes first; the energy square, the estimate and the build close the story | the puzzle comes back late, as the climax |
+| build of the second stage: the equation given | the learner picks W = ½m(v² − u²) (against ½m(v − u)² and ½mv²) | the equation is a choice |
+| the story ended on text `rules` | removed | no text at the end |
+| builds: one chip per unit | the van's 2400 kg and the average speed 15 m s⁻¹; the car park: the weight's number in kg; cricket: 160 kg (grams) and v² = 1225; exam card: half the energy, 35 J, and 58 kg | no answering by units |
+| chapters 2 and 3 started at `kinetic` and `hook-again` | at `ke10` ("Kinetic and potential") and `square` | the chapters follow the new order |

@@ -81,3 +81,16 @@ Task D9. The puzzle (every stone 23.2 m s⁻¹) and its recap are unchanged. 14 
 | text `rules` | one sentence, with a figure |
 
 `drop` (choice), `flight` and `longer` (explores) stay. Skill check: **build** (the coaster, 18.8 m s⁻¹, from the 18 m the car is below its start), **spotError** (Marco's ramp: the ½ dropped when the mass cancels), **choice** (steep and gentle frictionless ramps, same speed), **exam card** on Petra's freewheel: (a) Calculate the energy transferred to the surroundings [2] (3.30 kJ), (b) Calculate the average resistive force [2] (11.0 N). The ball with air resistance is gone.
+
+## v3.1 changes (28 Nov)
+
+Polish (V3 task L9). The puzzle and its answer are unchanged. 13 screens + 4 Skill check.
+
+| Was | Now | Why |
+|---|---|---|
+| text `conserve` straight after the prediction | "a dropped stone's speed at the sea" first; the text follows | something to do right after the prediction |
+| return to the puzzle on screen 8 of 14, then friction and the slide | friction, the slide and its length come first; the start speed, the estimate and the build close the story, then Chen's mistake | the puzzle comes back late |
+| build v = √(u² + 2gh): the equation given | the learner picks it (against √(2gh) and u + √(2gh)) | the equation is a choice |
+| the story ended on text `rules` | removed | no text at the end |
+| Marco's skater: wrong line in the middle, one line with numbers | the wrong line is the first ("m cancels: gh = v²"); a check line with numbers is added | the two spot-the-error screens differ; numbers to check |
+| builds: one chip per unit | the puzzle: 19.8 m s⁻¹ (a dropped stone) and 40 m (2h); the slide: her weight's number in kg; the exam card: 785 kg and the gain in speed, 9.00 m s⁻¹ (g written into the equation to keep 7 chips) | no answering by units |
