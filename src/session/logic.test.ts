@@ -113,17 +113,17 @@ test('a run keeps the time, outcomes, wrong picks and whether the prediction was
 test('chapters: which one a story screen is in, and how full each is', () => {
   const at = (id: string) => L.story.findIndex((x) => x.id === id);
   assert.equal(chapterOf(L, 0), 0);
-  assert.equal(chapterOf(L, at('weight') - 1), 0);
-  assert.equal(chapterOf(L, at('weight')), 1);
-  assert.equal(chapterOf(L, at('slider')), 2);
+  assert.equal(chapterOf(L, at('at-rest') - 1), 0);
+  assert.equal(chapterOf(L, at('at-rest')), 1);
+  assert.equal(chapterOf(L, at('reading')), 2);
   assert.equal(chapterOf(L, L.story.length - 1), 2);
   assert.equal(chapterOf(L, L.story.length), null); // the Skill check splash
   assert.equal(chapterOf({ ...L, chapters: undefined } as never, 0), null);
 
   const shares = (index: number) => progressOf({ ...startState, index }, L).chapters.map((c) => c.share);
   assert.deepEqual(shares(0), [0, 0, 0]);
-  assert.deepEqual(shares(at('weight')), [1, 0, 0]);
-  const mid = shares(at('weight') + 1);
+  assert.deepEqual(shares(at('at-rest')), [1, 0, 0]);
+  const mid = shares(at('at-rest') + 1);
   assert.ok(mid[1] > 0 && mid[1] < 1 && mid[2] === 0);
   assert.deepEqual(shares(L.story.length), [1, 1, 1]);
   assert.deepEqual(progressOf(startState, { ...L, chapters: undefined } as never).chapters, []);

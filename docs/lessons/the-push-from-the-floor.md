@@ -16,3 +16,15 @@ Task D5. The puzzle and its recap are unchanged. 15 screens + 4 Skill check; cha
 | tapFig "third-law partner of N" | **sort** `pair-sort`: third-law pair / balanced forces (five pairs) |
 
 Skill check: **build** (the person going down and slowing, `+2.0 m s⁻²`, 886 N), **sort** (forces on the person / on the scales), **choice** (free fall: 0 N, kept), **exam card** on a passenger in a lift starting down at 1.0 m s⁻²: (a) State the direction of the resultant force [1] (down), (b) Calculate the normal reaction [2] (485 N). The trip graph and the book questions were dropped.
+
+## v3.1 changes (28 Nov)
+
+Polish (V3 task L5). The puzzle and its answer are unchanged. 14 screens + 4 Skill check.
+
+| Was | Now | Why |
+|---|---|---|
+| texts `weight` and `fbd` straight after the prediction | "at rest, how does N compare with W" comes first; the free-body dot is explained in its answer; `fbd` removed | something to do right after the prediction |
+| four texts close together (weight, spring, what scales read, second law) | the slider and the "slowing down" tap sit between them | less reading in a row |
+| text `second-law` gave N = m(g + a) | it stops at N − W = ma; the build asks the learner to pick N = m(g + a) (against m(g − a) and mg) | two steps, the equation is a choice |
+| builds: one chip in kg | the scales' reading N ÷ g in kg (76.4 kg for Imran, and the same mistake on the Skill check and the exam card) | no answering by units |
+| chapters 2 and 3 started at `weight` and `slider` | at `at-rest` and `reading` | the chapters follow the new order |

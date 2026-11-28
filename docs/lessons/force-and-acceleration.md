@@ -101,3 +101,14 @@ Task D5. The puzzle (twice the pull, four times the acceleration: 1.25 → 5.00 
 | choice "what does the trolley do next" | **order** `slack`: the string goes slack → nothing pulls → ΣF = 0 → it rolls on at 1.40 m s⁻¹ |
 
 Skill check: **build** (the rocket, `a = (thrust − weight) ÷ mass`, 6.19 m s⁻²), **graphPick** (a book sliding to rest), **choice** (the puck at steady speed: no resultant force), **exam card** on the tow: (a) Calculate the acceleration [2] (1.50 m s⁻²), (b) Explain why the tension is less than the driving force [2] (order, T = 750 N).
+
+## v3.1 changes (28 Nov)
+
+Polish (V3 task L5). The puzzle and its answer are unchanged. 12 screens + 4 Skill check.
+
+| Was | Now | Why |
+|---|---|---|
+| texts `law` and `fbd` straight after the prediction | the first build comes first: the learner picks a = (pull − friction) ÷ m (against pull ÷ m and pull + friction); `law` follows it and also says "no resultant force, no change in velocity"; `fbd` removed | something to do right after the prediction; the equation is a choice |
+| the lab after the return to the puzzle | before it; after the return only the pull slider | the puzzle comes back on screen 11 of 12 |
+| the story ended on text `rules` | removed; the story ends on the slider (ΣF = 0 at 100 N) | no text at the end |
+| first build: one chip in kg | 392 kg (the weight's number written as a mass) | no answering by units |

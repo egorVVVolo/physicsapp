@@ -47,7 +47,8 @@ test('what tripped you up: only questions not right first time, with the first w
   assert.equal(t.length, 1);
   assert.equal(t[0].id, choice.id);
   assert.ok(t[0].prompt.length <= 80);
-  assert.equal(t[0].picked, wrongOpt.label.length <= 90 ? wrongOpt.label : t[0].picked);
+  const plain = (x: string | null) => x?.replace(/\u00A0/g, ' ');
+  assert.equal(plain(t[0].picked), wrongOpt.label.length <= 90 ? plain(wrongOpt.label) : plain(t[0].picked));
   assert.equal(t[0].note, wrongOpt.hint);
 });
 
