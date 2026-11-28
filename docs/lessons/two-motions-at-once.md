@@ -86,3 +86,14 @@ Task D4. The puzzle (Mia 30° and Leo 60° both land 35.3 m away) and its recap 
 | choices "faster ball C", "speed at the top", "how high Leo's ball rises" | removed (the hook-again and the explore keep the ideas that matter) |
 
 Skill check: **build** (the cliff stone, `s = u × √(2h ÷ g)`, 30.3 m), **graphPick** (the same stone's sideways velocity is flat), **choice** (the package from the plane, kept), **exam card** on a golf ball at 25 m s⁻¹, 40°: (a) Calculate the time in the air [2] (3.28 s), (b) Calculate the range [2] (62.7 m).
+
+## v3.1 changes (28 Nov)
+
+Polish (V3 task L4). The puzzle and its answer are unchanged. 14 screens + 4 Skill check.
+
+| Was | Now | Why |
+|---|---|---|
+| text `two-motions` straight after the prediction | the bench race "which ball lands first" comes first; the text and its card follow | something to do right after the prediction |
+| build of the fall time: the equation given | the learner picks t = √(2h ÷ g) (against h ÷ u and 2h ÷ g) | the equation is a choice |
+| the story ended on text `rules` | removed (the card "Independent motions" stays); the story ends on the angle slider | no text at the end |
+| Skill check builds: one chip per speed | 23.8 m s⁻¹ (the downward speed on landing) on the cliff; u cos θ on the golf card's range | no answering by units |

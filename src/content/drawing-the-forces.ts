@@ -83,7 +83,7 @@ export const drawingTheForces: Lesson = {
   minutes: 12,
   chapters: [
     { title: 'The puzzle', from: 'intro' },
-    { title: 'Every force', from: 'fbd' },
+    { title: 'Every force', from: 'forces' },
     { title: 'Back to the crate', from: 'hook-again' },
   ],
   cast: ['Rose', 'Hugo'],
@@ -109,18 +109,9 @@ export const drawingTheForces: Lesson = {
       after: "Let's find out",
     },
     {
-      id: 'fbd',
-      kind: 'text',
-      body: [
-        'To find a force, draw the crate on its own, with one arrow for **every force acting on it**. The longer the arrow, the bigger the force.',
-        'The crate slides without turning, so we can treat it as a **particle**: a dot, with every arrow starting from it.',
-      ],
-      card: { term: 'Free-body diagram', text: 'One object on its own, with every force acting on it, and nothing else.' },
-    },
-    {
       id: 'forces',
       kind: 'sort',
-      prompt: "Sort these forces. Which belong on the crate's free-body diagram?",
+      prompt: 'Sort these forces: which act on the crate, and which does the crate exert on something else?',
       fig: crate({ forces: ALL }),
       bins: [
         { id: 'on', label: 'On the crate' },
@@ -137,15 +128,24 @@ export const drawingTheForces: Lesson = {
       why: "A free-body diagram holds only the forces acting on the crate. The crate's own pushes and pulls act on other bodies: Newton's third law partners, drawn on their diagrams.",
     },
     {
+      id: 'fbd',
+      kind: 'text',
+      body: [
+        'To find a force, draw the crate on its own, with one arrow for **every force acting on it**. The longer the arrow, the bigger the force.',
+        'The crate slides without turning, so we can treat it as a **particle**: a dot, with every arrow starting from it.',
+      ],
+      card: { term: 'Free-body diagram', text: 'One object on its own, with every force acting on it, and nothing else.' },
+    },
+    {
       id: 'motion',
       kind: 'spotError',
       prompt: "Rose lets go and the crate slides on. Hugo draws its forces. His working has one mistake. Which line?",
       fig: crate({ by: 'none', forces: ['W', 'N', 'F'], fbdAfterCheck: true, play: true }),
       lines: [
         { id: 'data', text: 'Rose lets go: the crate slides on and slows down.', hint: 'That line only describes what happens.' },
-        { id: 'forces', text: 'Forces on the crate: weight W, N and friction F.', hint: 'That line is right: the Earth and the floor both act.' },
+        { id: 'forces', text: `On the crate: W = ${n0(W)} down, N = ${n0(W)} up, friction F back.`, hint: 'That line is right: the Earth and the floor both act.' },
         { id: 'forward', text: 'It also has a forward force, to keep it moving.', wrong: true, fix: 'No forward force: nothing touches the front. Friction slows it.' },
-        { id: 'end', text: 'So the diagram has W, N, F and a forward force.', hint: 'This follows from the line above. A force needs a push or a pull.' },
+        { id: 'end', text: 'So the diagram has 4 forces: W, N, F and a forward force.', hint: 'This follows from the line above. A force needs a push or a pull.' },
       ],
       why: 'Only the Earth and the floor act on the crate now. It needs no forward force to keep moving: friction is the reason it slows down.',
     },
@@ -154,6 +154,38 @@ export const drawingTheForces: Lesson = {
       kind: 'text',
       body: ['Steady speed means no acceleration, so the forces **balance up and down, and side to side**.'],
       fig: crate({ forces: ALL, values: true, split: true, ask: [{ force: 'N', answer: 'unknown' }, { force: 'F', answer: 'unknown' }] }),
+    },
+    {
+      id: 'body',
+      kind: 'text',
+      body: ['A ladder can turn, so it is an **extended body**: draw each force where it acts.'],
+      fig: ladder({}),
+    },
+    {
+      id: 'wall',
+      kind: 'tapFig',
+      prompt: 'The wall is smooth. Which way does it push on the ladder?',
+      instruction: 'Tap the arrow you expect.',
+      fig: ladder({ candidates: true }),
+      options: [
+        { id: 'normal', label: 'At right angles to the wall, away from it', correct: true },
+        { id: 'perp', label: 'At right angles to the ladder', hint: 'A surface pushes at right angles to itself: to the wall, not to the ladder.' },
+        { id: 'up', label: 'Straight up the wall', hint: 'That would be friction, and a smooth wall has none.' },
+      ],
+      why: 'A surface pushes at right angles to itself. Smooth means no friction, so the push of the wall is horizontal, away from the wall.',
+    },
+    {
+      id: 'foot',
+      kind: 'choice',
+      prompt: `The ladder does not slip. The wall pushes with ${ln(X.ladder.wall)}. What is the friction force at the foot?`,
+      fig: ladder({ forces: ['W', 'S', 'N', 'F'], askF: 'afterCheck' }),
+      options: [
+        { id: 'away', label: `${ln(X.ladder.friction)} away from the wall`, hint: 'Then both sideways forces point away from the wall. They must cancel.' },
+        { id: 'zero', label: n0(0), hint: 'Then the wall would push the foot out. The floor has to hold it.' },
+        { id: 'right', label: `${ln(X.ladder.friction)} towards the wall`, correct: true },
+        { id: 'weight', label: `${ln(X.ladder.weight)} towards the wall`, hint: "That's the weight. It is balanced by N, up and down." },
+      ],
+      why: `Side to side only S and F act, so they cancel: F = ${ln(X.ladder.friction)}, towards the wall. Up and down N = W = ${ln(X.ladder.normal)}.`,
     },
     {
       id: 'friction',
@@ -173,6 +205,14 @@ export const drawingTheForces: Lesson = {
       kind: 'build',
       prompt: 'Up and down the forces balance too. Build how hard the floor pushes up on the crate.',
       fig: crate({ forces: ALL, values: true, split: true, ask: [{ force: 'N', answer: 'afterCheck' }] }),
+      choose: {
+        prompt: 'Up: N and the upward part of the pull. Down: the weight. Which equation fits?',
+        options: [
+          { id: 'right', label: 'N = W − T sin θ', correct: true },
+          { id: 'plus', label: 'N = W + T sin θ', hint: 'The rope pulls up: it holds up part of the weight, so take it away.' },
+          { id: 'cos', label: 'N = W − T cos θ', hint: 'T cos θ is the forward part. Up and down use T sin θ.' },
+        ],
+      },
       equation: 'N = {W} − {T} × sin {θ}',
       boxes: { W: 'weight', T: 'pull', θ: 'angle' },
       chips: [
@@ -213,47 +253,6 @@ export const drawingTheForces: Lesson = {
         ],
         right: 'Right: a steeper rope lifts more, so the floor pushes less.',
       },
-    },
-    {
-      id: 'body',
-      kind: 'text',
-      body: ['A ladder can turn, so it is an **extended body**: draw each force where it acts.'],
-      fig: ladder({}),
-    },
-    {
-      id: 'wall',
-      kind: 'tapFig',
-      prompt: 'The wall is smooth. Which way does it push on the ladder?',
-      instruction: 'Tap the arrow you expect.',
-      fig: ladder({ candidates: true }),
-      options: [
-        { id: 'normal', label: 'At right angles to the wall, away from it', correct: true },
-        { id: 'perp', label: 'At right angles to the ladder', hint: 'A surface pushes at right angles to itself: to the wall, not to the ladder.' },
-        { id: 'up', label: 'Straight up the wall', hint: 'That would be friction, and a smooth wall has none.' },
-      ],
-      why: 'A surface pushes at right angles to itself. Smooth means no friction, so the push of the wall is horizontal, away from the wall.',
-    },
-    {
-      id: 'foot',
-      kind: 'choice',
-      prompt: `The ladder does not slip. The wall pushes with ${ln(X.ladder.wall)}. What is the friction force at the foot?`,
-      fig: ladder({ forces: ['W', 'S', 'N', 'F'], askF: 'afterCheck' }),
-      options: [
-        { id: 'away', label: `${ln(X.ladder.friction)} away from the wall`, hint: 'Then both sideways forces point away from the wall. They must cancel.' },
-        { id: 'zero', label: n0(0), hint: 'Then the wall would push the foot out. The floor has to hold it.' },
-        { id: 'right', label: `${ln(X.ladder.friction)} towards the wall`, correct: true },
-        { id: 'weight', label: `${ln(X.ladder.weight)} towards the wall`, hint: "That's the weight. It is balanced by N, up and down." },
-      ],
-      why: `Side to side only S and F act, so they cancel: F = ${ln(X.ladder.friction)}, towards the wall. Up and down N = W = ${ln(X.ladder.normal)}.`,
-    },
-    {
-      id: 'rules',
-      kind: 'text',
-      body: [
-        'Draw the body alone. Add its **weight**, then one force at each contact: N at right angles to the surface, friction along it, tension along a rope.',
-        'Leave out forces the body exerts on others, and never add a force of motion. Balanced forces mean **steady velocity**, not only rest.',
-      ],
-      card: { term: 'Steady velocity', text: 'The forces on the body balance in every direction: up = down, forward = back.' },
     },
   ],
   skillCheck: [
@@ -346,6 +345,7 @@ export const drawingTheForces: Lesson = {
               { id: 'angle', label: `${LADDER.angle}°` },
               { id: 'other', label: `${90 - LADDER.angle}°`, hint: 'That is the angle from the wall. θ is measured from the floor.' },
               { id: 'mass', label: `${LADDER.m} kg`, hint: 'That is the mass. The equation needs the weight in newtons.' },
+              { id: 'half', label: n0(X.ladder.weight / 2), hint: 'That is W ÷ 2 already. The 2 is in the equation.' },
             ],
             result: { symbol: 'F', value: X.ladder.friction, unit: 'N' },
           },

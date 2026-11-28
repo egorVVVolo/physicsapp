@@ -97,7 +97,7 @@
 | L1 | Пилот: «Which way is positive?» по чек-листу (стоп: владелец) | ✅ (одобрено 26 нояб.) |
 | L2 | «Reading motion graphs» и «Picking the equation» | ✅ |
 | L3 | «Up, stop, down» и «Splitting a vector» | ✅ |
-| L4 | «Two motions at once» и «Drawing the forces» | |
+| L4 | «Two motions at once» и «Drawing the forces» | ✅ |
 | L5 | «Force and acceleration» и «The push from the floor» | |
 | L6 | «Falling through air» и «Momentum» | |
 | L7 | «Collisions» и «Turning forces» | |

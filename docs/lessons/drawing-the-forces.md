@@ -107,3 +107,18 @@ Task D4. The puzzle (the floor pushes 332 N against a weight of 392 N) and its r
 | choice "box on ice" | moved to the Skill check |
 
 Skill check: **sort** (a box on a table: on the box / not on the box), **build** (the pole, `N = W + T × sin θ`, 452 N), **choice** (the box on ice, kept), **exam card** on the ladder: (a) State the direction of the wall's push [1], (b) Calculate the friction at the foot [2] (`F = W ÷ (2 tan θ)` = 27.4 N). The sign, slope and book questions were dropped.
+
+## v3.1 changes (28 Nov)
+
+Polish (V3 task L4). The puzzle and its answer are unchanged. 13 screens + 4 Skill check.
+
+| Was | Now | Why |
+|---|---|---|
+| text `fbd` straight after the prediction | the sort "on the crate / by the crate" first (no term needed in its question); the text with the card follows | something to do right after the prediction |
+| the ladder after the return to the puzzle | before it, right after "steady speed means balance"; after the return only the rope-angle slider | the puzzle comes back on screen 12 of 13 |
+| build N = W − T sin θ: the equation given | the learner picks it (against W + T sin θ and W − T cos θ) | the equation is a choice |
+| Hugo's working had no numbers | W = 392 N and N = 392 N once the rope is let go; "4 forces" | a spot-the-error has numbers to check |
+| the story ended on text `rules` | removed; the story ends on the slider | no text at the end |
+| exam card (b): one chip in newtons | 98 N (W ÷ 2, the 2 already in the equation) | no answering by units |
+
+Seen while checking, not changed: on the build sheet the label "N ?" of the free-body dot sits close to the small T arrow.

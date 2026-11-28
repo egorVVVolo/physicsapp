@@ -144,7 +144,7 @@ export const twoMotionsAtOnce: Lesson = {
   minutes: 12,
   chapters: [
     { title: 'The puzzle', from: 'intro' },
-    { title: 'Two motions, one clock', from: 'two-motions' },
+    { title: 'Two motions, one clock', from: 'race' },
     { title: 'Back to the kicks', from: 'split' },
   ],
   cast: ['Mia', 'Leo'],
@@ -170,15 +170,6 @@ export const twoMotionsAtOnce: Lesson = {
       after: "Let's find out",
     },
     {
-      id: 'two-motions',
-      kind: 'text',
-      body: [
-        'A ball in flight does **two motions at once**. Sideways nothing pushes it, so its speed that way never changes.',
-        `Downward, gravity speeds it up at ${fixed(G, 2)}${NB}m${NB}s⁻², exactly as if it were simply dropped.`,
-      ],
-      card: { term: 'Independent motions', text: 'The horizontal and vertical motions of a projectile do not affect each other. They share only the time t.' },
-    },
-    {
       id: 'race',
       kind: 'choice',
       prompt: `Ball A drops off one end of a bench just as ball B rolls off the other end at ${speed(BENCH.uB)}. Which ball lands first?`,
@@ -189,6 +180,15 @@ export const twoMotionsAtOnce: Lesson = {
         { id: 'same', label: 'They land together', correct: true },
       ],
       why: 'Both start with no downward speed and fall the same height at g. Watch the copies every 0.1 s: they stay level all the way down.',
+    },
+    {
+      id: 'two-motions',
+      kind: 'text',
+      body: [
+        'A ball in flight does **two motions at once**. Sideways nothing pushes it, so its speed that way never changes.',
+        `Downward, gravity speeds it up at ${fixed(G, 2)}${NB}m${NB}s⁻², exactly as if it were simply dropped.`,
+      ],
+      card: { term: 'Independent motions', text: 'The horizontal and vertical motions of a projectile do not affect each other. They share only the time t.' },
     },
     {
       id: 'strobe',
@@ -222,6 +222,14 @@ export const twoMotionsAtOnce: Lesson = {
       kind: 'build',
       prompt: 'The time comes from the fall alone, like a dropped ball. Build how long B is in the air.',
       fig: benchFig({ play: 'afterCheck' }),
+      choose: {
+        prompt: 'Downward, B starts at 0 and falls the height h. Which equation gives the time?',
+        options: [
+          { id: 'right', label: 't = √(2h ÷ g)', correct: true },
+          { id: 'sideways', label: 't = h ÷ u', hint: 'That uses the sideways speed. The fall does not use it.' },
+          { id: 'root', label: 't = 2h ÷ g', hint: 'From h = ½gt² you get t² = 2h ÷ g: take the square root.' },
+        ],
+      },
       equation: 't = √(2 × {h} ÷ {g})',
       boxes: { h: 'height', g: 'field' },
       chips: [
@@ -323,15 +331,6 @@ export const twoMotionsAtOnce: Lesson = {
         right: `Right: at ${deg(KICK.best)} it lands ${m(x.best.range)} away. Angles the same amount either side of ${deg(KICK.best)} tie, like ${deg(KICK.mia)} and ${deg(KICK.leo)}.`,
       },
     },
-    {
-      id: 'rules',
-      kind: 'text',
-      body: [
-        `Split the launch velocity into **horizontal** and **vertical** parts. Horizontally, s = ut. Vertically, use suvat with a = ${fixed(G, 2)}${NB}m${NB}s⁻² downward.`,
-        'The **time** links the two. Find it from the vertical motion, then use it sideways. Air resistance is ignored.',
-      ],
-      card: { term: 'A projectile', text: 'Horizontal: steady velocity, s = ut. Vertical: acceleration g downward. The same time t for both.' },
-    },
   ],
   skillCheck: [
     {
@@ -346,6 +345,7 @@ export const twoMotionsAtOnce: Lesson = {
         { id: 'field', label: `${fixed(G, 2)}${NB}m${NB}s⁻²` },
         { id: 'half', label: m(CLIFF.h / 2, 0), hint: 'That is h ÷ 2. The 2 is already in the equation.' },
         { id: 'time', label: sec(x.cliff.t), hint: 'That is the fall time. The equation works it out itself.' },
+        { id: 'down', label: speed(x.cliff.vy, 1), hint: 'That is the downward speed on landing. Sideways the stone keeps u.' },
       ],
       result: { symbol: 's', value: x.cliff.range, unit: 'm' },
       why: `Down: ${CLIFF.h} = ½ × ${fixed(G, 2)} × t², so t = ${sec(x.cliff.t)}. Sideways: ${CLIFF.u} × ${fixed(x.cliff.t, 2)} = ${m(x.cliff.range)}.`,
@@ -412,6 +412,7 @@ export const twoMotionsAtOnce: Lesson = {
               { id: 'angle', label: deg(GOLF.angle) },
               { id: 'time', label: sec(x.golfFlight.t) },
               { id: 'top', label: sec(x.golfFlight.toTop), hint: 'That only takes the ball to the top. Use the whole flight.' },
+              { id: 'ux', label: speed(x.golfFlight.ux), hint: 'That is u cos θ already. The cos is in the equation once: put u here.' },
               { id: 'other', label: deg(90 - GOLF.angle), hint: 'That is the angle from the vertical. θ is measured from the ground.' },
             ],
             result: { symbol: 's', value: x.golfFlight.range, unit: 'm' },
