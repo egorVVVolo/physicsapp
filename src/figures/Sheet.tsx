@@ -10,7 +10,7 @@ import { useReducedMotionPref } from '@/ui/parts';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { fixed } from '@/physics/format';
 import { PuzzleContext } from '@/lesson/puzzle';
-import { SheetClean, SheetMinText, SheetScale, TINY } from './draw';
+import { SheetMinText, SheetScale, TINY } from './draw';
 import { LIFT_VB, LiftFigure, liftMoves, liftParams, liftShiftX, liftTargets, ShaftMarks } from './LiftFigure';
 import { LIFT_PAIR_VB, LiftPairFigure } from './LiftPairFigure';
 import { SCALES_VB, ScalesFigure } from './ScalesFigure';
@@ -83,32 +83,12 @@ type Props = {
   still?: boolean;
 };
 
-/** Figures already in style 2.0 (V2 tasks C2–C8): their labels grow to stay readable on the screen. */
-const STYLE_2 = new Set<Fig['kind']>([
-  // the pilot (C2)
-  'lift', 'crate', 'collide', 'road',
-  // Motion (C3)
-  'track', 'graph', 'equations', 'chase', 'brakeVt', 'throw', 'throwVt', 'fallGraph', 'sledge', 'hill', 'resolve', 'vectors', 'bench', 'kick',
-  // Forces (C4)
-  'ladder', 'particle', 'pulley', 'liftPair', 'scales', 'pairs', 'vt', 'fall', 'fallVt', 'plot',
-  // Momentum and moments (C5)
-  'wall', 'bodies', 'spanner', 'pole', 'bar', 'beam', 'broom',
-  // Energy (C6)
-  'platform', 'ramp', 'kinetic', 'height', 'cliff', 'slide', 'ride', 'winch',
-  // Fluids (C7)
-  'tank', 'dunk', 'tube', 'flow',
-  // Materials (C8)
-  'spring', 'wire', 'material', 'launcher',
-]);
-
-/** Figures redrawn in style 3 (a white gridded sheet, soft bodies), stage by stage: docs/V4_FIGURES_TASKS.md. */
-const CLEAN = new Set<Fig['kind']>(['lift', 'track', 'scales', 'pairs', 'liftPair', 'vt', 'graph', 'equations', 'brakeVt', 'throwVt', 'fallGraph', 'plot', 'road', 'chase', 'throw', 'bench', 'kick', 'vectors', 'resolve', 'sledge', 'hill', 'crate', 'ladder', 'particle', 'pulley', 'fall', 'fallVt', 'wall', 'bodies', 'collide', 'spanner', 'pole', 'bar', 'beam', 'broom', 'platform', 'ramp', 'kinetic', 'height', 'cliff', 'slide', 'ride', 'winch', 'tank', 'dunk', 'tube', 'flow', 'spring', 'wire', 'material', 'launcher']);
 /** Figures on squared paper of their own, where a square means something: they get no second grid. */
 const ownGrid = (fig: Fig): boolean =>
   fig.kind === 'vectors' || fig.kind === 'resolve' || fig.kind === 'material' || ((fig.kind === 'launcher' || fig.kind === 'wire' || fig.kind === 'spring') && (fig.view === 'curve' || fig.view === 'plot' || fig.view === 'lines'));
 const GRID = 34; // viewBox units between grid lines
 
-/** The faint grid under a style-3 figure. */
+/** The faint grid under a figure. */
 function Grid({ w, h }: { w: number; h: number }) {
   const { soft } = useTheme();
   const d: string[] = [];
@@ -120,12 +100,11 @@ function Grid({ w, h }: { w: number; h: number }) {
 /** Moving figures with no clip to start again: endless flows, or a load that only settles. */
 const NO_REPLAY: Fig['kind'][] = ['lift', 'liftPair', 'flow', 'ride', 'spring'];
 
-/** Every figure is drawn at the same size on every screen, so the drawing never jumps between screens. */
-const MAX_H = 270;
-/** Style-3 figures are drawn larger: up to this height, and never more than a share of the screen's height. */
-const CLEAN_MAX_H = 372;
-const CLEAN_MIN_H = 270;
-const CLEAN_SHARE = 0.42;
+/** Every figure is drawn at the same size on every screen, so the drawing never jumps between screens:
+ * up to this height, and never more than a share of the screen's height. */
+const MAX_H = 372;
+const MIN_H = 270;
+const SHARE = 0.42;
 /** A compact sheet is at most this share of the full height. */
 const COMPACT = 0.6;
 /** The figures that draw themselves the first time their kind appears in a lesson. */
@@ -142,22 +121,19 @@ function useAppActive(): boolean {
 }
 
 export function Sheet(props: Props) {
-  // a style-3 sheet is white: everything on it that paints "paper" must paint that white
-  return CLEAN.has(props.fig.kind) ? (
+  // the sheet is white: everything on it that paints "paper" must paint that white
+  return (
     <CleanTheme>
       <Drawing {...props} />
     </CleanTheme>
-  ) : (
-    <Drawing {...props} />
   );
 }
 
 function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: stillProp = false }: Props) {
   const still = compact || stillProp;
   const tap = still ? undefined : tapIn;
-  const { palette: p, soft, classic } = useTheme();
+  const { palette: p, soft } = useTheme();
   const screenH = useWindowDimensions().height;
-  const clean = CLEAN.has(fig.kind);
   const memory = useContext(LessonFigs);
   const puzzle = useContext(PuzzleContext);
   // the screen before showed this kind of figure: the sheet is already drawn at its width and changes from `prev`
@@ -183,7 +159,7 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
   }, [memory, fig, aNow, compact]);
   let w = width;
   let h = (width * vb.h) / vb.w;
-  const maxH = (fig.kind === 'pairs' ? PAIRS_MAX_H : clean ? Math.min(CLEAN_MAX_H, Math.max(CLEAN_MIN_H, screenH * CLEAN_SHARE)) : MAX_H) * (compact ? COMPACT : 1);
+  const maxH = (fig.kind === 'pairs' ? PAIRS_MAX_H : Math.min(MAX_H, Math.max(MIN_H, screenH * SHARE))) * (compact ? COMPACT : 1);
   if (h > maxH) {
     h = maxH;
     w = (h * vb.w) / vb.h;
@@ -199,7 +175,7 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
 
   return (
     <SheetVisible.Provider value={inView}>
-    <View style={[styles.sheet, { backgroundColor: p.paper, borderColor: clean ? soft.border : p.paperLine }, clean && styles.cleanSheet, clean && !compact && styles.wideSheet]}>
+    <View style={[styles.sheet, { backgroundColor: p.paper, borderColor: soft.border }, styles.cleanSheet, !compact && styles.wideSheet]}>
       {puzzle?.solved && !compact && <PuzzleSolved color={puzzle.color} reduced={reduced} />}
       <View style={styles.head}>
         <Text style={[styles.fig, { color: p.label }]}>FIG. {n}</Text>
@@ -255,10 +231,9 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
           <View style={{ width: w, height: h, alignSelf: 'center' }}>
             <Svg width={w} height={h} viewBox={`0 0 ${vb.w} ${vb.h}`}>
               {/* labels grow to stay readable on a full sheet; a compact sheet is only a reminder and keeps the drawing's proportions */}
-              {clean && !ownGrid(fig) && <Grid w={vb.w} h={vb.h} />}
-              <SheetClean.Provider value={clean}>
+              {!ownGrid(fig) && <Grid w={vb.w} h={vb.h} />}
               <SheetReplay.Provider value={replays}>
-              <SheetScale.Provider value={STYLE_2.has(fig.kind) && !classic && !compact ? scale : 0}>
+              <SheetScale.Provider value={!compact ? scale : 0}>
               <SheetMinText.Provider value={compact ? TINY / scale : 0}>
               {fig.kind === 'lift' && <LiftFigure fig={fig} a={aNow} tap={tap} clock={clock} prev={prev?.kind === 'lift' ? prev : undefined} shift={shift} />}
               {fig.kind === 'scales' && <ScalesFigure fig={fig} playing={run} clock={clock} />}
@@ -314,7 +289,6 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
               </SheetMinText.Provider>
               </SheetScale.Provider>
               </SheetReplay.Provider>
-              </SheetClean.Provider>
             </Svg>
             {fig.kind === 'lift' && !compact && <ShaftMarks fig={fig} a={aNow} scale={scale} playing={run} clock={clock} shift={shift} />}
             {targets.map((t) => (

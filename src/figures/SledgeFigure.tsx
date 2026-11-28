@@ -7,7 +7,6 @@
 // "hill": a sledge resting on a snowy hill; its weight acts down from the centre of gravity and is split along the
 // slope and into it (`onSlope`), with the angle between W and the line into the slope marked: the hill's angle again.
 // The first figure of each kind draws itself: snow → sledge → rope → forces → components → labels.
-import { useContext } from 'react';
 import { Circle, G as Group, Line, Path, Rect } from 'react-native-svg';
 import { components, onSlope } from '@/physics/vectors';
 import { fixed } from '@/physics/format';
@@ -15,7 +14,7 @@ import { SLEDGE_IDS, type HillFig, type PartLabel, type SledgeFig } from '@/cont
 import { useTheme } from '@/theme/ThemeContext';
 import { stroke } from '@/theme/tokens';
 import { STILL, type DrawClock } from './anim';
-import { CgMark, ForceArrow, Hatch, MonoLabel, SheetClean, useMonoSize } from './draw';
+import { CgMark, ForceArrow, Hatch, MonoLabel, useMonoSize } from './draw';
 import type { TapProps, TapTarget } from './Sheet';
 import { stage, Tag, TapBoxes } from './kit';
 
@@ -217,25 +216,15 @@ function Sledge({ x, y, s, flip, who = 'A' }: { x: number; y: number; s: number;
 
 /** A gloved hand at (x, y) with the sleeve going off along (dx, dy): the person is off the drawing. */
 export function Mitten({ x, y, dx, dy, who = 'A' }: { x: number; y: number; dx: number; dy: number; who?: 'A' | 'B' }) {
-  const { palette: p, material: m, soft, stroke, pick } = useTheme();
-  const clean = useContext(SheetClean);
+  const { soft } = useTheme();
   const [ex, ey] = [x + dx * 18, y + dy * 18];
-  if (clean) {
-    // a sleeve and, at its end, a rounded hand, in the body's tone
-    const tone = soft[who];
-    return (
-      <Group>
-        <Line x1={x} y1={y} x2={ex} y2={ey} stroke={tone.edge} strokeWidth={10} strokeLinecap="round" />
-        <Line x1={x} y1={y} x2={ex} y2={ey} stroke={tone.fill} strokeWidth={6.4} strokeLinecap="round" />
-        <Circle cx={x} cy={y} r={7.5} fill={tone.fill} stroke={tone.edge} strokeWidth={1.8} />
-      </Group>
-    );
-  }
+  // a sleeve and, at its end, a rounded hand, in the body's tone
+  const tone = soft[who];
   return (
     <Group>
-      <Line x1={x} y1={y} x2={ex} y2={ey} stroke={p.draw} strokeWidth={10.5} strokeLinecap="round" />
-      <Line x1={x} y1={y} x2={ex} y2={ey} stroke={pick(who === 'A' ? m.clothA : m.clothB, p.shirt)} strokeWidth={7.5} strokeLinecap="round" />
-      <Circle cx={x} cy={y} r={5.5} fill={pick(who === 'A' ? m.skinA : m.skinB, p.skin)} stroke={p.draw} strokeWidth={pick(stroke.body, 1.6)} />
+      <Line x1={x} y1={y} x2={ex} y2={ey} stroke={tone.edge} strokeWidth={10} strokeLinecap="round" />
+      <Line x1={x} y1={y} x2={ex} y2={ey} stroke={tone.fill} strokeWidth={6.4} strokeLinecap="round" />
+      <Circle cx={x} cy={y} r={7.5} fill={tone.fill} stroke={tone.edge} strokeWidth={1.8} />
     </Group>
   );
 }

@@ -5,7 +5,7 @@ import Animated, { useAnimatedProps, type SharedValue } from 'react-native-reani
 import { Circle, G, Line, Path, Polygon, Text as SvgText, type PathProps } from 'react-native-svg';
 import { useTheme } from '@/theme/ThemeContext';
 import { stroke } from '@/theme/tokens';
-import { svgLetter, svgMono } from '@/theme/svgFont';
+import { svgLetter } from '@/theme/svgFont';
 import { STILL, type DrawClock } from './anim';
 
 // ── Drawing itself: a line is traced by the pen, a fill fades in ──
@@ -159,11 +159,11 @@ export function CgMark({ x, y, color }: { x: number; y: number; color: string })
 }
 
 /**
- * How many screen points one viewBox unit takes on the sheet, for figures in the new style (0: leave sizes alone).
- * Labels use it so that on the screen they are never smaller than MONO_MIN / LETTER_MIN points.
+ * How many screen points one viewBox unit takes on the sheet (0: leave sizes alone, as on a compact sheet).
+ * Labels use it so that on the screen they are never smaller than LABEL_MIN / LETTER_MIN points.
  */
 export const SheetScale = createContext(0);
-const MONO_MIN = 10.5;
+const LABEL_MIN = 14;
 const LETTER_MIN = 13;
 function useReadable(size: number, min: number): number {
   const k = useContext(SheetScale);
@@ -172,12 +172,12 @@ function useReadable(size: number, min: number): number {
 
 /** The size a mono label of `size` is drawn at on this sheet (labels grow to stay readable). */
 export function useMonoSize(size: number): number {
-  return useReadable(size, useContext(SheetClean) ? CLEAN_MIN : MONO_MIN);
+  return useReadable(size, LABEL_MIN);
 }
 
 /** The distance from one line of a two-line mono label to the next, for labels of this size (they may have grown). */
 export function useLineStep(size: number): number {
-  return useReadable(size, useContext(SheetClean) ? CLEAN_MIN : MONO_MIN) * 1.25;
+  return useReadable(size, LABEL_MIN) * 1.25;
 }
 
 /**
@@ -192,17 +192,13 @@ export function useTooSmall(size: number): boolean {
   return size < useContext(SheetMinText);
 }
 
-/** True on a sheet in figure style 3: its labels are larger and in the app's own display face, not mono. */
-export const SheetClean = createContext(false);
-const CLEAN_MIN = 14;
 
-/** A small label in the drawing-sheet voice (IBM Plex Mono; Space Grotesk on a style-3 sheet). */
+/** A small label on the sheet, in Space Grotesk. */
 export function MonoLabel({ x, y, text, color, size = 10, anchor = 'middle' }: { x: number; y: number; text: string; color: string; size?: number; anchor?: 'start' | 'middle' | 'end' }) {
-  const clean = useContext(SheetClean);
   const fontSize = useMonoSize(size);
   if (useTooSmall(fontSize)) return null;
   return (
-    <SvgText x={x} y={y} fontSize={fontSize} fill={color} fontFamily={clean ? svgLetter : svgMono} textAnchor={anchor} letterSpacing={clean ? 0 : 0.6}>
+    <SvgText x={x} y={y} fontSize={fontSize} fill={color} fontFamily={svgLetter} textAnchor={anchor}>
       {text}
     </SvgText>
   );
@@ -221,22 +217,6 @@ export function ForceLetter({ x, y, text, color, size = 17, anchor = 'middle' }:
 
 /** Ground hatching under a floor line, as on a drawing. With a running clock the line is drawn first, then the ticks one by one. */
 export function Hatch({ x1, x2, y, color, clock = STILL, from = 0, to = 1 }: { x1: number; x2: number; y: number; color: string; clock?: DrawClock; from?: number; to?: number }) {
-  // on a style-3 sheet the floor is one plain line
-  const clean = useContext(SheetClean);
-  const ticks: string[] = [];
-  if (clean) return <DrawnPath clock={clock} len={x2 - x1} from={from} to={to} d={`M${x1},${y} H${x2}`} stroke={color} strokeWidth={stroke.body} />;
-  for (let x = x1; x < x2; x += 9) ticks.push(`M${x},${y + 8} L${x + 8},${y}`);
-  const mid = from + (to - from) * 0.5;
-  const rest = to - mid; // tick i starts a little after tick i − 1; the last one ends exactly at `to`
-  const start = (i: number) => mid + (rest * 0.7 * i) / ticks.length;
-  return (
-    <G>
-      <DrawnPath clock={clock} len={x2 - x1} from={from} to={mid} d={`M${x1},${y} H${x2}`} stroke={color} strokeWidth={stroke.body} />
-      {clock.on ? (
-        ticks.map((d, i) => <DrawnPath key={i} clock={clock} len={12} from={start(i)} to={start(i) + rest * 0.3} d={d} stroke={color} strokeWidth={stroke.hair} strokeOpacity={0.55} />)
-      ) : (
-        <Path d={ticks.join(' ')} stroke={color} strokeWidth={stroke.hair} opacity={0.55} />
-      )}
-    </G>
-  );
+  // the floor is one plain line
+  return <DrawnPath clock={clock} len={x2 - x1} from={from} to={to} d={`M${x1},${y} H${x2}`} stroke={color} strokeWidth={stroke.body} />;
 }

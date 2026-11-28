@@ -96,7 +96,7 @@ type LiftProps = {
 };
 
 export function LiftFigure({ fig, a, tap, clock = STILL, prev, shift: shiftNow }: LiftProps) {
-  const { palette: p, stroke, pick } = useTheme();
+  const { palette: p, stroke } = useTheme();
   const step9 = useLineStep(9); // two-line labels: the distance between their lines
   const drawing = clock.on;
   const line = (d: string, len: number, pen: readonly [number, number], color: string, width: number, cap?: 'round') => (
@@ -121,12 +121,12 @@ export function LiftFigure({ fig, a, tap, clock = STILL, prev, shift: shiftNow }
     <Group>
       <Group transform={shift ? `translate(${shift} 0)` : undefined}>
         {/* shaft walls; their marks slide in ShaftMarks, drawn over the SVG */}
-        {line(`M10,0 V${LIFT_VB.h}`, LIFT_VB.h, PEN.wallL, p.lineStrong, pick(stroke.thin, 1.4))}
-        {line(`M180,0 V${LIFT_VB.h}`, LIFT_VB.h, PEN.wallR, p.lineStrong, pick(stroke.thin, 1.4))}
+        {line(`M10,0 V${LIFT_VB.h}`, LIFT_VB.h, PEN.wallL, p.lineStrong, stroke.thin)}
+        {line(`M180,0 V${LIFT_VB.h}`, LIFT_VB.h, PEN.wallR, p.lineStrong, stroke.thin)}
         {/* cable, or its frayed end when it has snapped */}
         {a <= -G + 1e-9
-          ? line(`M${CX},${CAR.y} L${CX},20 L${CX - 4},16 M${CX},20 L${CX + 4},15`, 24, PEN.cable, p.draw, pick(stroke.body, 2), 'round')
-          : line(`M${CX},0 V${CAR.y}`, CAR.y, PEN.cable, p.draw, pick(stroke.body, 2))}
+          ? line(`M${CX},${CAR.y} L${CX},20 L${CX - 4},16 M${CX},20 L${CX + 4},15`, 24, PEN.cable, p.draw, stroke.body, 'round')
+          : line(`M${CX},0 V${CAR.y}`, CAR.y, PEN.cable, p.draw, stroke.body)}
         {/* the car: a plain outline, a heavier floor line */}
         <DrawnPath clock={clock} len={2 * (CAR.w + CAR.h)} from={PEN.car[0]} to={PEN.car[1]} d={rectPath(CAR.x, CAR.y, CAR.w, CAR.h, 12).d} fill="none" stroke={p.ink} strokeWidth={1.8} />
         <Display fig={fig} n={N} clock={clock} from={readingFrom} />

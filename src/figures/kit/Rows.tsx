@@ -1,10 +1,9 @@
 // Label–value rows like a lab notebook: the name on the left, the value on the right, a hairline under each.
 // When a name and its value do not fit side by side (labels grow to stay readable), the value drops under its name.
-import { useContext } from 'react';
 import { G as Group, Line } from 'react-native-svg';
 import { useTheme } from '@/theme/ThemeContext';
 import { stroke } from '@/theme/tokens';
-import { MonoLabel, SheetClean, useMonoSize } from '../draw';
+import { MonoLabel, useMonoSize } from '../draw';
 
 export type Row = [name: string, value: string, color?: string, strong?: boolean];
 
@@ -14,7 +13,7 @@ export function Rows({ rows, x, right, y0, step, note }: { rows: Row[]; x: numbe
   const nameSize = useMonoSize(8.5);
   const valueSize = useMonoSize(10);
   // how wide a character is, in sizes: the style-3 face is narrower than the mono one
-  const wide = useContext(SheetClean) ? 0.54 : 0.64;
+  const wide = 0.54;
   let y = y0;
   const placed = rows.map(([name, value, color, strong]) => {
     const fits = name.length * nameSize * wide + value.length * valueSize * wide + 8 <= right - x;

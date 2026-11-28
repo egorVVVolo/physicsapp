@@ -19,25 +19,16 @@ type Theme = {
   mode: ThemeMode;
   setMode: (m: ThemeMode) => void;
   level: (c: LevelColor) => LevelColor;
-  /**
-   * Figure style 2.0, while it is being rolled out (V2 tasks C2–C8): `pick(now, before)` gives the new look, or the old
-   * one on the "before / after" page (`classic`). Removed once every level has the new style.
-   */
-  classic: boolean;
-  pick: <T>(now: T, before: T) => T;
 };
 
-const now = <T,>(n: T) => n;
-const before = <T,>(_n: T, b: T) => b;
-
-const light: Theme = { palette, material, soft, stroke, dark: false, mode: 'system', setMode: () => {}, level: (c) => c, classic: false, pick: now };
+const light: Theme = { palette, material, soft, stroke, dark: false, mode: 'system', setMode: () => {}, level: (c) => c };
 const ThemeCtx = createContext<Theme>(light);
 
 export function useTheme(): Theme {
   return useContext(ThemeCtx);
 }
 
-function build(dark: boolean, mode: ThemeMode, setMode: (m: ThemeMode) => void, classic: boolean): Theme {
+function build(dark: boolean, mode: ThemeMode, setMode: (m: ThemeMode) => void): Theme {
   return {
     palette: dark ? darkPalette : palette,
     material: dark ? darkMaterial : material,
@@ -47,8 +38,6 @@ function build(dark: boolean, mode: ThemeMode, setMode: (m: ThemeMode) => void, 
     mode,
     setMode,
     level: (c) => themed(c, dark),
-    classic,
-    pick: classic ? before : now,
   };
 }
 
@@ -64,16 +53,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       build(dark, mode, (m) => {
         setModeState(m);
         savePrefs({ mode: m });
-      }, false),
+      }),
     [dark, mode],
   );
-  return <ThemeCtx.Provider value={value}>{children}</ThemeCtx.Provider>;
-}
-
-/** For check pages only: the part inside is drawn in the given theme, and in the old figure style when `classic`. */
-export function ThemeOverride({ dark, classic = false, children }: { dark: boolean; classic?: boolean; children: ReactNode }) {
-  const outer = useTheme();
-  const value = useMemo(() => build(dark, outer.mode, outer.setMode, classic), [dark, classic, outer.mode, outer.setMode]);
   return <ThemeCtx.Provider value={value}>{children}</ThemeCtx.Provider>;
 }
 
