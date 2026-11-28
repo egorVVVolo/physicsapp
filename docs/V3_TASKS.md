@@ -101,7 +101,7 @@
 | L5 | «Force and acceleration» и «The push from the floor» | ✅ |
 | L6 | «Falling through air» и «Momentum» | ✅ |
 | L7 | «Collisions» и «Turning forces» | ✅ |
-| L8 | «Keeping balance» и «Work done» | |
+| L8 | «Keeping balance» и «Work done» | ✅ |
 | L9 | «Kinetic and potential energy» и «Where the energy goes» | |
 | L10 | «Power and efficiency» и «Density and upthrust» | |
 | L11 | «Viscous drag» и «Hooke's law» | |

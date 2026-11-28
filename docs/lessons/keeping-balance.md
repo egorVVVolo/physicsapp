@@ -91,3 +91,16 @@ Task D8. **Ana and Ben are now Sana and Bruno** (Ana and Ben are in "Splitting a
 | texts `two-rules`, `rules` | one sentence each, with a figure |
 
 Skill check: **build** (the wheelbarrow, `F = W × d ÷ x`, 133 N), **sort** (taking moments about the left trestle: which forces have a moment), **choice** (moments about a point where no force acts), **exam card** on a plank on two trestles: (a) Calculate the right push [2] (290 N), (b) Calculate the left push [2] (710 N, `L = W₁ + W₂ − R`). The metre rule and carrying-pole questions are gone.
+
+## v3.1 changes (28 Nov)
+
+Polish (V3 task L8). The puzzle and its answer are unchanged. 13 screens + 4 Skill check.
+
+| Was | Now | Why |
+|---|---|---|
+| text `equilibrium` straight after the prediction | the sort "clockwise or anticlockwise" first; the text with the card follows | something to do right after the prediction |
+| the painter on two trestles after the return to the puzzle | before it; the broom is now the last screen | the puzzle comes back late, as the climax |
+| build of the box: the equation given | the learner picks x = (W₁d₁ + W₂d₂) ÷ W₃ (against adding the weights first and subtracting the moments) | the equation is a choice |
+| the story ended on text `rules` | removed | no text at the end |
+| builds: one chip in newtons | the beam: 120 N (the longer part alone); exam card (a): the total weight | no answering by units |
+| chapters 2 and 3 started at `equilibrium` and `hook-again` | at `sense` and `two-rules` ("Two supports, one broom") | the chapters follow the new order |

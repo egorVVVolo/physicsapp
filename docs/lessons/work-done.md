@@ -78,3 +78,15 @@ Task D8. The puzzle (Nadia 0 J, Omar 600 J) and its recap are unchanged. 12 scre
 | texts `energy`, `rules` | one sentence each, with a figure |
 
 `mover` (choice), `handle` and `ramp` (explore) stay. Skill check: **build** (the lawnmower, 1150 J), **sort** (gravity on a falling ball, a weightlifter holding still, brakes, the ice's push, a rope on a sledge), **choice** (the joule in base units), **exam card** on the stairs: (a) Calculate the work against gravity [2] (1940 J, wrong chips: 4.8 m across, 6.0 m along the flight), (b) Explain why the 4.8 m across does not change the work [2] (order). The slide-friction question is gone. The gallery samples (`/gallery/steps`) still use `OMAR`, `TRIP`, `VAN` from this file.
+
+## v3.1 changes (28 Nov)
+
+Polish (V3 task L8). The puzzle and its answer are unchanged. 12 screens + 4 Skill check.
+
+| Was | Now | Why |
+|---|---|---|
+| text `work` straight after the prediction | the mover question first (its question says work = force × distance); the texts follow | something to do right after the prediction |
+| return to the puzzle on screen 7 of 12 | screen 10; the sort, the handle slider and the ramp come first | the puzzle comes back late |
+| build of Omar's work: the equation given | the learner picks W = F × s × cos θ (against sin θ and F × s) | the equation is a choice |
+| the story ended on text `rules` | a transfer question: how much work gravity does on a satellite in a circular orbit (none) | the idea in a new situation, no numbers |
+| builds: one chip per unit | Omar: 15 m (s × cos θ, the cos twice); mower: F × cos θ and 1 m; exam card: her weight's number in kg | no answering by units |

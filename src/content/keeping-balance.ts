@@ -121,8 +121,8 @@ export const keepingBalance: Lesson = {
   minutes: 12,
   chapters: [
     { title: 'The puzzle', from: 'intro' },
-    { title: 'Principle of moments', from: 'equilibrium' },
-    { title: 'Back to the broom', from: 'hook-again' },
+    { title: 'Principle of moments', from: 'sense' },
+    { title: 'Two supports, one broom', from: 'two-rules' },
   ],
   cast: ['Kai', 'Sana', 'Bruno', 'Zoe'],
   story: [
@@ -147,15 +147,6 @@ export const keepingBalance: Lesson = {
       after: "Let's find out",
     },
     {
-      id: 'equilibrium',
-      kind: 'text',
-      body: [
-        'A body is in **equilibrium** when nothing makes it start to move or to turn: the resultant force on it is zero, and so is the resultant moment.',
-        'No resultant moment means the turning effects cancel exactly: the clockwise moments and the anticlockwise moments are equal.',
-      ],
-      card: { term: 'Principle of moments', text: 'For a body in equilibrium, the sum of the clockwise moments about any point equals the sum of the anticlockwise moments.' },
-    },
-    {
       id: 'sense',
       kind: 'sort',
       prompt: 'About the pivot of a plank, which way does each force turn it?',
@@ -173,6 +164,15 @@ export const keepingBalance: Lesson = {
       why: 'Down on the right or up on the left turns the plank clockwise; down on the left or up on the right, anticlockwise.',
     },
     {
+      id: 'equilibrium',
+      kind: 'text',
+      body: [
+        'A body is in **equilibrium** when nothing makes it start to move or to turn: the resultant force on it is zero, and so is the resultant moment.',
+        'No resultant moment means the turning effects cancel exactly: the clockwise moments and the anticlockwise moments are equal.',
+      ],
+      card: { term: 'Principle of moments', text: 'For a body in equilibrium, the sum of the clockwise moments about any point equals the sum of the anticlockwise moments.' },
+    },
+    {
       id: 'seesaw',
       kind: 'estimate',
       prompt: `Sana (${N(SANA.W)}) sits ${m(SANA.d, 1)} left of the pivot of a light plank. Bruno weighs ${N(BRUNO.W)}. Drag to where he must sit, right of the pivot, to balance it.`,
@@ -188,6 +188,14 @@ export const keepingBalance: Lesson = {
       kind: 'build',
       prompt: `Sana puts down a ${N(BOX.W)} box ${m(BOX.d)} left of the pivot and stays where she is. Build where Bruno must sit now.`,
       fig: plankFig([sanaOn, { id: 'box', look: 'box', W: BOX.W, at: boxLoad.at }, person('bruno', 'BRUNO', BRUNO.W, PLANK.pivot + X.box.right, { asked: 'at' })], `Sana ${N(SANA.W)}, box ${N(BOX.W)}, Bruno ${N(BRUNO.W)}`, { answer: 'afterCheck', moments: undefined }),
+      choose: {
+        prompt: 'Sana and the box both turn the plank anticlockwise. Which equation gives where Bruno sits?',
+        options: [
+          { id: 'right', label: 'x = (W₁d₁ + W₂d₂) ÷ W₃', correct: true },
+          { id: 'weights', label: 'x = (W₁ + W₂) × d₁ ÷ W₃', hint: 'Each weight has its own distance: add the moments, not the weights.' },
+          { id: 'minus', label: 'x = (W₁d₁ − W₂d₂) ÷ W₃', hint: 'Sana and the box are on the same side: their moments add.' },
+        ],
+      },
       equation: 'x = ({W₁} × {d₁} + {W₂} × {d₂}) ÷ {W₃}',
       boxes: { 'W₁': 'sana', 'd₁': 'dSana', 'W₂': 'box', 'd₂': 'dBox', 'W₃': 'bruno' },
       chips: [
@@ -237,23 +245,10 @@ export const keepingBalance: Lesson = {
         { id: 'zoe', label: m(BEAM.support) },
         { id: 'fromEnd', label: m(BEAM.L / 2), hint: 'That is from the end. Measure from the support: 0.50 m.' },
         { id: 'whole', label: m(BEAM.L), hint: "That is the beam's whole length, not a distance from the support." },
+        { id: 'longPart', label: N((BEAM.W * (BEAM.L - BEAM.support)) / BEAM.L), hint: 'That is the longer part alone. The whole weight acts at the middle.' },
       ],
       result: { symbol: 'W', value: X.beam.right, unit: 'N' },
       why: `The beam's weight acts ${m(X.beam.arm)} right of the support: ${BEAM.W} × ${fixed(X.beam.arm, 2)} = ${fixed(BEAM.W * X.beam.arm, 0)} N m clockwise. Zoe is ${m(BEAM.support)} left: W = ${N(X.beam.right)}.`,
-    },
-    {
-      id: 'hook-again',
-      kind: 'choice',
-      revisitOf: 'hook',
-      prompt: `Back to the ${N(BROOM.total, 1)} broom. The brush piece's weight acts ${m(BROOM.brush)} from the cut, the handle's ${m(BROOM.handle)}. Which is heavier?`,
-      fig: broom({ cut: true, pieces: 'afterCheck', play: 'afterCheck' }),
-      options: [
-        { id: 'same', label: `Neither: ${N(X.puzzle.half, 1)} each, since it balanced`, hint: 'Balance means equal moments about the cut, not equal weights.' },
-        { id: 'handle', label: 'The handle piece: it is far longer', hint: 'Its weight acts 0.45 m out: three times as far needs a third of the weight.' },
-        { id: 'right', label: `The brush piece: ${N(brushW, 1)} against ${N(handleW, 1)}`, correct: true },
-        { id: 'flipped', label: `The handle piece: ${N(brushW, 1)} against ${N(handleW, 1)}`, hint: 'The weight further out must be the smaller one to give the same moment.' },
-      ],
-      why: `Moments about the cut: W × ${fixed(BROOM.brush, 2)} = (${fixed(BROOM.total, 1)} − W) × ${fixed(BROOM.handle, 2)}, so the brush piece is ${N(brushW, 1)} and the handle ${N(handleW, 1)}. Equal moments, unequal weights.`,
     },
     {
       id: 'two-rules',
@@ -294,10 +289,18 @@ export const keepingBalance: Lesson = {
       why: `No resultant force: the two pushes hold up ${PAINTER.W} + ${PAINTER.plank} = ${N(X.painter.total)}, so the left one is ${fixed(X.painter.total, 0)} − ${fixed(rightPush, 0)} = ${N(leftPush)}.`,
     },
     {
-      id: 'rules',
-      kind: 'text',
-      body: ['In equilibrium: no resultant force, and the moments balance about any point.'],
-      fig: broom({ cut: true, pieces: 'shown' }),
+      id: 'hook-again',
+      kind: 'choice',
+      revisitOf: 'hook',
+      prompt: `Back to the ${N(BROOM.total, 1)} broom. The brush piece's weight acts ${m(BROOM.brush)} from the cut, the handle's ${m(BROOM.handle)}. Which is heavier?`,
+      fig: broom({ cut: true, pieces: 'afterCheck', play: 'afterCheck' }),
+      options: [
+        { id: 'same', label: `Neither: ${N(X.puzzle.half, 1)} each, since it balanced`, hint: 'Balance means equal moments about the cut, not equal weights.' },
+        { id: 'handle', label: 'The handle piece: it is far longer', hint: 'Its weight acts 0.45 m out: three times as far needs a third of the weight.' },
+        { id: 'right', label: `The brush piece: ${N(brushW, 1)} against ${N(handleW, 1)}`, correct: true },
+        { id: 'flipped', label: `The handle piece: ${N(brushW, 1)} against ${N(handleW, 1)}`, hint: 'The weight further out must be the smaller one to give the same moment.' },
+      ],
+      why: `Moments about the cut: W × ${fixed(BROOM.brush, 2)} = (${fixed(BROOM.total, 1)} − W) × ${fixed(BROOM.handle, 2)}, so the brush piece is ${N(brushW, 1)} and the handle ${N(handleW, 1)}. Equal moments, unequal weights.`,
     },
   ],
   skillCheck: [
@@ -368,6 +371,7 @@ export const keepingBalance: Lesson = {
               { id: 'dPlank', label: m(CARD.L / 2, 1) },
               { id: 'length', label: m(CARD.L, 1) },
               { id: 'far', label: m(CARD.L - CARD.at, 1), hint: 'Measure from the left trestle: the painter is 1.0 m from it.' },
+              { id: 'total', label: N(X.card.total), hint: 'That is the total weight. Each weight has its own distance.' },
             ],
             result: { symbol: 'R', value: X.card.right, unit: 'N' },
           },

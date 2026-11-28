@@ -56,8 +56,8 @@ export const workDoneLesson: Lesson = {
   minutes: 11,
   chapters: [
     { title: 'The puzzle', from: 'intro' },
-    { title: 'What work is', from: 'work' },
-    { title: 'Back to the platform', from: 'hook-again' },
+    { title: 'What work is', from: 'mover' },
+    { title: 'Ramps, then the platform', from: 'ramp' },
   ],
   cast: ['Nadia', 'Omar', 'Pia', 'Jonas'],
   story: [
@@ -82,18 +82,9 @@ export const workDoneLesson: Lesson = {
       after: "Let's find out",
     },
     {
-      id: 'work',
-      kind: 'text',
-      body: [
-        'A force does **work** when the thing it acts on moves in the direction of the force. Work done is the force times the distance moved that way.',
-        'Work is measured in **joules**. One joule is the work done when a force of 1 N moves its point 1 m along its own direction.',
-      ],
-      card: { term: 'Work done', text: 'ΔW = FΔs: force × distance moved in the direction of the force. 1 J = 1 N m.' },
-    },
-    {
       id: 'mover',
       kind: 'choice',
-      prompt: `A mover pushes a ${MOVER.m}${NB}kg box ${fixed(MOVER.s, 1)}${NB}m at a steady speed. Her flat push balances ${MOVER.friction}${NB}N of friction. How much work does her push do?`,
+      prompt: `Work = force × distance. A mover pushes a box ${fixed(MOVER.s, 1)}${NB}m at a steady speed, balancing ${MOVER.friction}${NB}N of friction. How much work does her push do?`,
       fig: { kind: 'platform', header: `box ${MOVER.m} kg, steady speed`, lanes: [{ name: 'MOVER', how: 'push', load: 'box', F: MOVER.friction, angle: 0, friction: MOVER.friction }], dist: MOVER.s, forces: true, work: 'afterCheck' },
       options: [
         { id: 'zero', label: `0${NB}J`, hint: 'Steady speed means no resultant force, not no work. Her push moves the box.' },
@@ -104,6 +95,15 @@ export const workDoneLesson: Lesson = {
       why: `ΔW = FΔs = ${MOVER.friction} × ${fixed(MOVER.s, 1)} = ${J(X.mover.right)}. At a steady speed her push equals the friction, and it still moves the box ${fixed(MOVER.s, 1)}${NB}m.`,
     },
     {
+      id: 'work',
+      kind: 'text',
+      body: [
+        'A force does **work** when the thing it acts on moves in the direction of the force. Work done is the force times the distance moved that way.',
+        'Work is measured in **joules**. One joule is the work done when a force of 1 N moves its point 1 m along its own direction.',
+      ],
+      card: { term: 'Work done', text: 'ΔW = FΔs: force × distance moved in the direction of the force. 1 J = 1 N m.' },
+    },
+    {
       id: 'angle',
       kind: 'text',
       body: [
@@ -111,45 +111,6 @@ export const workDoneLesson: Lesson = {
         'A force at θ to the motion does work FΔs cos θ. At 90°, cos θ = 0: a force at right angles to the motion does **no work**.',
       ],
       card: { term: 'Force at an angle', text: 'ΔW = FΔs cos θ, where θ is the angle between the force and the motion.' },
-    },
-    {
-      id: 'handle',
-      kind: 'explore',
-      instruction: `Drag the slider to tilt Omar's handle. Watch the work his ${OMAR.F}${NB}N pull does over ${TRIP.s}${NB}m.`,
-      fig: { kind: 'platform', header: `pull ${OMAR.F} N`, lanes: [{ ...omar, angle: 0 }], dist: TRIP.s, forces: true, split: true, work: 'shown' },
-      slider: { min: 0, max: 90, step: 5, tick: 15, label: 'Angle of the handle to the floor', unit: '°', symbol: 'θ', dp: 0, start: 0 },
-      question: {
-        prompt: 'What happens to the work as the handle gets steeper?',
-        options: [
-          { id: 'grows', label: 'It grows: a steeper pull lifts as well', hint: 'The suitcase never goes up, so lifting does no work. Watch ΔW.' },
-          { id: 'right', label: 'It falls, down to zero at 90°', correct: true },
-          { id: 'same', label: `It stays ${J(X.explore.flat)}: the pull is always ${OMAR.F}${NB}N`, hint: 'Only the forward part counts, and it shrinks as the handle tilts.' },
-        ],
-        right: `Right: ΔW = ${OMAR.F} × ${TRIP.s} × cos θ. Straight up, the pull is at right angles to the motion and does no work.`,
-      },
-    },
-    {
-      id: 'hook-again',
-      kind: 'build',
-      prompt: `Back to the platform. Omar pulls with ${OMAR.F}${NB}N at ${OMAR.angle}° to the floor, ${TRIP.s}${NB}m. Build the work his pull does.`,
-      fig: platform({ forces: true, split: true, work: 'afterCheck' }),
-      equation: 'W = {F} × {s} × cos {θ}',
-      boxes: { F: 'pull', s: 'dist', 'θ': 'angle' },
-      chips: [
-        { id: 'pull', label: `${OMAR.F}${NB}N` },
-        { id: 'dist', label: `${TRIP.s}${NB}m` },
-        { id: 'angle', label: `${OMAR.angle}°` },
-        { id: 'weight', label: N(caseWeight), hint: "That is the suitcase's weight, Nadia's lift. F is Omar's pull." },
-        { id: 'comp', label: `${90 - OMAR.angle}°`, hint: 'θ is the angle between the pull and the motion, along the floor.' },
-      ],
-      result: { symbol: 'W', value: omarWork, unit: 'J' },
-      why: `Omar: ${OMAR.F} × ${TRIP.s} × cos ${OMAR.angle}° = ${J(omarWork)}. Nadia’s ${N(caseWeight)} is at 90° to the motion: cos 90° = 0, so she does no work on the suitcase.`,
-    },
-    {
-      id: 'energy',
-      kind: 'text',
-      body: [`Work done is energy transferred: Omar's ${J(omarWork)} ends up heating his wheels.`],
-      fig: platform({ forces: true, work: 'shown' }),
     },
     {
       id: 'which',
@@ -167,6 +128,22 @@ export const workDoneLesson: Lesson = {
         { id: 'friction', label: 'Friction on a box sliding along the floor', bin: 'work', hint: 'Friction acts along the line of motion, backwards: it does negative work.' },
       ],
       why: 'A force does work only when its point moves along it. Forces at 90° to the motion do none; a force against the motion does negative work.',
+    },
+    {
+      id: 'handle',
+      kind: 'explore',
+      instruction: `Drag the slider to tilt Omar's handle. Watch the work his ${OMAR.F}${NB}N pull does over ${TRIP.s}${NB}m.`,
+      fig: { kind: 'platform', header: `pull ${OMAR.F} N`, lanes: [{ ...omar, angle: 0 }], dist: TRIP.s, forces: true, split: true, work: 'shown' },
+      slider: { min: 0, max: 90, step: 5, tick: 15, label: 'Angle of the handle to the floor', unit: '°', symbol: 'θ', dp: 0, start: 0 },
+      question: {
+        prompt: 'What happens to the work as the handle gets steeper?',
+        options: [
+          { id: 'grows', label: 'It grows: a steeper pull lifts as well', hint: 'The suitcase never goes up, so lifting does no work. Watch ΔW.' },
+          { id: 'right', label: 'It falls, down to zero at 90°', correct: true },
+          { id: 'same', label: `It stays ${J(X.explore.flat)}: the pull is always ${OMAR.F}${NB}N`, hint: 'Only the forward part counts, and it shrinks as the handle tilts.' },
+        ],
+        right: `Right: ΔW = ${OMAR.F} × ${TRIP.s} × cos θ. Straight up, the pull is at right angles to the motion and does no work.`,
+      },
     },
     {
       id: 'ramp',
@@ -198,10 +175,47 @@ export const workDoneLesson: Lesson = {
       why: `The push moves along the ramp, so Δs is its ${fixed(VAN.L, 1)}${NB}m length: F = ${sig(lift)} ÷ ${fixed(VAN.L, 1)} = ${N(X.rampPush.right)}. ${N(X.rampPush.weight)} is the whole weight, a straight lift.`,
     },
     {
-      id: 'rules',
+      id: 'hook-again',
+      kind: 'build',
+      prompt: `Back to the platform. Omar pulls with ${OMAR.F}${NB}N at ${OMAR.angle}° to the floor, ${TRIP.s}${NB}m. Build the work his pull does.`,
+      fig: platform({ forces: true, split: true, work: 'afterCheck' }),
+      choose: {
+        prompt: `Omar's pull is at ${OMAR.angle}° to the floor. Which equation gives its work?`,
+        options: [
+          { id: 'right', label: 'W = F × s × cos θ', correct: true },
+          { id: 'sin', label: 'W = F × s × sin θ', hint: 'sin θ gives the part across the motion. Along the floor is cos θ.' },
+          { id: 'whole', label: 'W = F × s', hint: 'Only the part of the pull along the floor does work.' },
+        ],
+      },
+      equation: 'W = {F} × {s} × cos {θ}',
+      boxes: { F: 'pull', s: 'dist', 'θ': 'angle' },
+      chips: [
+        { id: 'pull', label: `${OMAR.F}${NB}N` },
+        { id: 'dist', label: `${TRIP.s}${NB}m` },
+        { id: 'angle', label: `${OMAR.angle}°` },
+        { id: 'weight', label: N(caseWeight), hint: "That is the suitcase's weight, Nadia's lift. F is Omar's pull." },
+        { id: 'comp', label: `${90 - OMAR.angle}°`, hint: 'θ is the angle between the pull and the motion, along the floor.' },
+        { id: 'sCos', label: `${fixed(TRIP.s * gDeg(OMAR.angle), 0)}${NB}m`, hint: 'That is s × cos θ already. The cos is in the equation once.' },
+      ],
+      result: { symbol: 'W', value: omarWork, unit: 'J' },
+      why: `Omar: ${OMAR.F} × ${TRIP.s} × cos ${OMAR.angle}° = ${J(omarWork)}. Nadia’s ${N(caseWeight)} is at 90° to the motion: cos 90° = 0, so she does no work on the suitcase.`,
+    },
+    {
+      id: 'energy',
       kind: 'text',
-      body: ['ΔW = FΔs cos θ: a force at right angles to the motion does no work.'],
-      fig: platform({ forces: true, split: true, work: 'shown' }),
+      body: [`Work done is energy transferred: Omar's ${J(omarWork)} ends up heating his wheels.`],
+      fig: platform({ forces: true, work: 'shown' }),
+    },
+    {
+      id: 'transfer',
+      kind: 'choice',
+      prompt: 'A satellite moves in a circle round the Earth. Gravity pulls it towards the centre the whole time. How much work does gravity do on it?',
+      options: [
+        { id: 'right', label: 'None: the pull is at right angles to its motion', correct: true },
+        { id: 'lots', label: 'A lot: gravity pulls it all the way round', hint: 'A pull does work only along the motion. This one is always at 90° to it.' },
+        { id: 'speed', label: 'It depends on how fast the satellite goes', hint: 'Speed does not matter: at 90° the work is zero, cos 90° = 0.' },
+      ],
+      why: 'The pull points to the centre and the satellite moves along the circle: always at 90°, so ΔW = FΔs cos 90° = 0.',
     },
   ],
   skillCheck: [
@@ -216,6 +230,8 @@ export const workDoneLesson: Lesson = {
         { id: 'dist', label: `${MOWER.s}${NB}m` },
         { id: 'angle', label: `${MOWER.angle}°` },
         { id: 'comp', label: `${90 - MOWER.angle}°`, hint: 'θ is the angle between the push and the lawn: 40°, not 50°.' },
+        { id: 'fCos', label: N(MOWER.F * gDeg(MOWER.angle)), hint: 'That is F × cos θ already. The cos is in the equation once.' },
+        { id: 'metre', label: `1${NB}m`, hint: `That gives the work per metre. She pushes it ${MOWER.s} m.` },
       ],
       result: { symbol: 'W', value: X.mower.right, unit: 'J' },
       why: `Only the part along the lawn does work: ${MOWER.F} × cos ${MOWER.angle}° = ${N(MOWER.F * gDeg(MOWER.angle))}, times ${MOWER.s}${NB}m gives ${J(X.mower.right)}.`,
@@ -269,6 +285,7 @@ export const workDoneLesson: Lesson = {
               { id: 'height', label: `${fixed(STAIRS.up, 1)}${NB}m` },
               { id: 'across', label: `${fixed(STAIRS.across, 1)}${NB}m`, hint: 'That is the distance across. Her weight is vertical: use the height.' },
               { id: 'along', label: `${fixed(stairsAlong, 1)}${NB}m`, hint: 'That is the length of the flight. Only the height counts.' },
+              { id: 'weightKg', label: `${fixed(weight(STAIRS.m), 0)}${NB}kg`, hint: 'That is her weight, in newtons. Put in her mass.' },
             ],
             result: { symbol: 'W', value: X.stairs.right, unit: 'J' },
           },
