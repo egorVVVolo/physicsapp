@@ -55,12 +55,11 @@ test('the puzzle built: B stretches 1.09 mm, half as far as A', () => {
   near(X.puzzle.right, X.puzzle.same / 2, 1e-9);
   const b = build('hook-again');
   near(b.result.value, 1.09, 3e-3);
-  assert.deepEqual(b.boxes, { F: 'force', L: 'length', A: 'area', E: 'modulus' });
+  assert.deepEqual(b.boxes, { F: 'force', L: 'length', A: 'area' });
   assert.equal(chip(b, 'area'), `7.85 × 10⁻⁷${NB}m²`);
   assert.equal(chip(b, 'areaA'), `1.96 × 10⁻⁷${NB}m²`);
   assert.equal(chip(b, 'length'), `3.0${NB}m`);
   assert.equal(chip(b, 'lenA'), `1.5${NB}m`);
-  assert.equal(chip(b, 'modulus'), `2.10 × 10¹¹${NB}Pa`);
   assert.equal(WB.L, 2 * WA.L);
   assert.equal(WB.d, 2 * WA.d);
   const hook = L.story.find((s) => s.id === 'hook')!;

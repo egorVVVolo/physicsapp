@@ -391,8 +391,6 @@ test('the v3 rules catch every kind of break', () => {
 
 // ── Polish rules (docs/V3_TASKS.md, lesson checklist 1–8) ─────────────────────────────────
 
-/** Lessons already polished: every polish rule must hold for them. The last task (L12) drops the set. */
-const POLISHED = new Set<string>(['vectors-signs', 'motion-graphs', 'suvat', 'up-stop-down', 'resolving', 'projectiles', 'free-body', 'f-ma', 'normal-reaction', 'terminal-velocity', 'momentum', 'collisions', 'moments', 'balance', 'work', 'ke-gpe', 'conservation', 'power', 'density-upthrust', 'viscosity', 'hooke']);
 
 /** "−200 m" → "#m", "9.81 N kg⁻¹" → "#Nkg⁻¹", "2.0 × 10⁻³" → "#": a chip's label with its number taken out. */
 const unitOf = (label: string) => label.replace(/[−\-+]?[\d.,]+(\s| )?(×\s?10[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)?/g, '#').replace(/\s+/g, '');
@@ -452,20 +450,34 @@ function polishProblems(lesson: Lesson): string[] {
   return out;
 }
 
-for (const id of POLISHED) {
+// every lesson of the course is polished (V3, 28 Nov): a new lesson must pass these rules from its first commit
+for (const id of Object.keys(lessons)) {
   test(`${id}: is polished`, () => {
     assert.deepEqual(polishProblems(lessons[id]), []);
   });
 }
 
-test('polish progress (a report, it never fails)', () => {
-  const rows = Object.keys(lessons).map((id) => {
-    const found = polishProblems(lessons[id]);
-    const byRule = new Map<string, number>();
-    for (const m of found) byRule.set(m.split(':')[0], (byRule.get(m.split(':')[0]) ?? 0) + 1);
-    return `${id.padEnd(18)} ${String(found.length).padStart(2)}  ${[...byRule].map(([k, n]) => `${k} ${n}`).join(', ')}`;
+test('across the course: spot-the-error mistakes sit at an end often enough, and no build box is solved by its unit', () => {
+  const spots = Object.values(lessons).flatMap((l) => [...l.story, ...l.skillCheck].flatMap((s) => (s.kind === 'spotError' ? [s] : [])));
+  const atEnd = spots.filter((s) => {
+    const i = s.lines.findIndex((l) => l.wrong);
+    return i === 0 || i === s.lines.length - 1;
   });
-  console.log(['problems left per lesson:', ...rows].join('\n'));
+  assert.ok(atEnd.length >= 0.3 * spots.length, `${atEnd.length} of ${spots.length} spot-the-error screens have the wrong line first or last (at least 30 %)`);
+  let boxes = 0;
+  let byUnit = 0;
+  for (const l of Object.values(lessons))
+    for (const b of buildsOf(l)) {
+      const right = new Set(Object.values(b.boxes));
+      for (const id of Object.values(b.boxes)) {
+        const chip = b.chips.find((c) => c.id === id);
+        if (!chip || /9\.81/.test(chip.label)) continue;
+        boxes++;
+        if (!b.chips.some((c) => !right.has(c.id) && unitOf(c.label) === unitOf(chip.label))) byUnit++;
+      }
+    }
+  assert.ok(boxes > 200, `the course has ${boxes} build boxes`);
+  assert.equal(byUnit, 0, `${byUnit} of ${boxes} build boxes can be filled by unit alone`);
 });
 
 test('the polish rules catch every kind of break', () => {

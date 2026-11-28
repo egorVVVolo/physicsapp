@@ -70,3 +70,15 @@ Task D13. The puzzle (4 times the energy at twice the squash, 0.18 J → 0.72 J)
 ## Format v3 for every lesson (25 Nov)
 
 With this lesson all 24 lessons follow v3. `REVISED` is gone from `src/content/rules.test.ts`: every lesson is checked, `chapters` and `cast` are required in `Lesson`, and a test counts 24 lessons.
+
+## v3.1 changes (28 Nov)
+
+Polish (V3 task L12). The puzzle and its answer are unchanged. 12 screens + 4 Skill check.
+
+| Was | Now | Why |
+|---|---|---|
+| text `work` straight after the prediction | the energy build first: the learner picks E = ½ × F × Δx (against F × Δx and ½F ÷ Δx); the text follows | something to do right after the prediction; the equation is a choice |
+| return to the puzzle on screen 8 of 13, then the rubber band and the softer spring | those come first; after the puzzle only Yusuf's mistake and the energy chain | the puzzle comes back late |
+| the story ended on text `rules` | removed; the story ends on the energy chain | no text at the end |
+| Lucia's wire: wrong line in the middle | the last line (the repeated conclusion removed) | one spot-the-error has its wrong line at an end |
+| builds: one chip per unit | the 6.0 cm and 3.0 cm squashes as wrong lengths; stiffness per cm (0.5 and 4 N m⁻¹); 6.0 (cm) as m; 20 kg (grams); the 6.0 cm energy, 0.72 J | no answering by units |

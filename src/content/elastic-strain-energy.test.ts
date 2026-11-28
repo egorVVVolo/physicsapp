@@ -97,7 +97,7 @@ test('Skill check: spring 0.0900 J (built), the wire 0.066 J, 3 times, launcher 
     assert.equal(chip(a.build, 'stiff'), `400${NB}N${NB}m⁻¹`);
     assert.equal(chip(bb.build, 'energy'), j('0.18'));
     assert.equal(chip(bb.build, 'mass'), `0.020${NB}kg`);
-    assert.equal(chip(bb.build, 'grams'), `20${NB}g`);
+    assert.equal(chip(bb.build, 'grams'), `20${NB}kg`);
   }
   assert.equal(a.marks + bb.marks, 4);
 });

@@ -66,3 +66,15 @@ Task D12. The puzzle (3.0 × 10⁻³ of strain stays) and its recap are unchange
 | text `rules` | one sentence, with a figure |
 
 `elastic-limit` and `uts` (tap the sketch), `release` (explore) and `load` (choice, 171 N) stay. Skill check: **build** (another copper wire, 0.60 mm across, `F = σ × π × d² ÷ 4`, 96.1 N), **graphPick** (the unloading of a wire stretched to 3.5 × 10⁻³: parallel line, retraced curve, straight down), **choice** (what ductile means), **exam card** on Felix's wire (2.0 m, 300 MPa, 4.0 × 10⁻³): (a) Calculate the strain that springs back [2] (2.5 × 10⁻³), (b) Calculate how much longer the wire is [2] (3.0 mm). Different from the task: it keeps the build and the choice the v3 rules ask for, so the sort lives in the story. The beyond-the-limit choice and the thick-wire choice are gone.
+
+## v3.1 changes (28 Nov)
+
+Polish (V3 task L12). The puzzle and its answer are unchanged. 13 screens + 4 Skill check.
+
+| Was | Now | Why |
+|---|---|---|
+| text `elastic` straight after the prediction | the sort "springs back (elastic) or stays changed (plastic)" first; the text follows | something to do right after the prediction |
+| return to the puzzle on screen 10 of 14, then ductile and brittle | ductile, brittle and the largest load come first; the release slider, the estimate and the build close the story | the puzzle comes back late, as the climax |
+| build of the permanent extension: the equation given | the learner picks Δx = ε(left) × L (against the whole strain and ε ÷ L); the wire is now "150 cm", with 150 m as the unconverted chip | the equation is a choice; no answering by units |
+| the story ended on text `rules` | removed | no text at the end |
+| Skill check builds: one chip per unit | 340 Pa and 300 Pa (MPa without the 10⁶); the whole extension at full load as a wrong length | no answering by units |

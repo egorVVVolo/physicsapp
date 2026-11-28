@@ -70,3 +70,15 @@ Task D12. The puzzle (B stretches half as far as A, 1.09 mm against 2.18 mm) and
 | text `rules` | one sentence, with a figure |
 
 `strain` and `long-thin` (choices) and `graph` (explore) stay. Skill check: **build** (a 400 N load on a 1.5 m, 0.80 mm² steel wire, 3.57 mm), **order** (why the wire must stay below its elastic limit), **choice** (the wire cut in half), **exam card** on Hana's steel wire (80 N on 2.0 m, 0.50 mm across, 3.9 mm): (a) Calculate the stress [2] (407 MPa), (b) Calculate the Young modulus [2] (209 GPa). The 2 %-too-big diameter, the modulus from σ and ε, and the extension choices are gone. Chips are plain decimals (`0.00050 m`) or `3.06 × 10⁸ Pa`: at most 14 characters.
+
+## v3.1 changes (28 Nov)
+
+Polish (V3 task L12). The puzzle and its answer are unchanged. 13 screens + 4 Skill check.
+
+| Was | Now | Why |
+|---|---|---|
+| text `law` straight after the prediction | the strain question first (its question says strain = extension ÷ length); the text follows | something to do right after the prediction |
+| stress build: "the area of the circle is πd² ÷ 4" in its question | the learner picks σ = F ÷ (πd² ÷ 4) (against F ÷ πd² and F ÷ d²) | the formula is not given; the equation is a choice |
+| return to the puzzle on screen 9 of 14, then Hana's mistake, the practical and the lab build | those come first; the puzzle is the last screen | the puzzle comes back late, as the climax |
+| the story ended on text `rules` | removed | no text at the end |
+| builds: one chip per unit | 589 N (60 N × g) on the stress and B's extension; A's extension in metres and the quarter stress on E = σ ÷ ε; 16 N m⁻¹ (per mm) on the lab gradient; the Skill check wire: 150 cm written as m and 0.80 mm² as m²; E written into the extension equations (2.10 × 10¹¹) to keep 7 chips | no answering by units |

@@ -33,6 +33,17 @@ Found in D5: the slider of an `estimate` starts in the middle of its scale, so p
 
 Two things found while building the pilot (D1): `**bold**` is not drawn in the steps of a `worked` screen (write plain text there); the figure of an `estimate` screen must not draw the answer before Check (no `disp: 'unknown'` arrow on a track: it is drawn at its real length).
 
+**Polish rules (V3, 28 Nov 2026; checked by `polishProblems` in `rules.test.ts` for every lesson):**
+- **unit** — every box of every build (story, Skill check, exam-card parts) has at least one wrong chip in the same unit: a named mistake with its hint, its number from `src/physics/` (g, 9.81 N kg⁻¹, is the one exception).
+- **prompt** — a build's question never spells out the formula: no `=`, `÷` or `×` in it.
+- **choose** — at least one build in the story asks which equation (2–3 options, the wrong ones real mistakes with hints).
+- **after-predict** — the screen straight after the prediction is not a text screen.
+- **revisit** — the return to the puzzle comes no earlier than 60 % of the story, with at most 3 screens after it.
+- **ending** — the story does not end on a text screen (usually a transfer question: the same idea in a new situation, no numbers).
+- **spot** — two spot-the-error screens in a lesson have the wrong line in different places, one of them first or last; each has at least two lines with numbers.
+- **words** — a text paragraph has at most 40 words, a question at most 35.
+- Across the course (test): at least 30 % of spot-the-error screens have the wrong line first or last; no build box can be filled by its unit alone. Build chips are shown shuffled (`shuffledChips`), never with the first box's right chip in front.
+
 **New step kinds** (each has a live sample on the hidden page `/gallery/steps`, content in `src/content/samples.ts`):
 
 | Kind | The learner | For | Checked |
