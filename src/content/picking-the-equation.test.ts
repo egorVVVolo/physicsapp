@@ -94,27 +94,35 @@ test('explore: car B covers 20.0 m, 12.0 m and 4.0 m in its three seconds', () =
   near(Math.round(max / step) * step, max, 1e-9);
 });
 
-test('stopping distance: 12.0 m of thinking plus 36.0 m of braking', () => {
-  near(X.stopping.thinking, UB * REACT);
-  near(X.stopping.right, X.stopping.thinking + X.brakeB.right);
-  assert.equal(label('stopping', 'right'), `48.0${NB}m`);
-  assert.equal(label('stopping', 'braking-only'), `36.0${NB}m`);
-  assert.equal(label('stopping', 'half-thinking'), `42.0${NB}m`);
+test("stopping distance for car A: 6.0 m of thinking plus 9.0 m of braking", () => {
+  near(X.stopping.thinking, UA * REACT);
+  near(X.stopping.right, X.stopping.thinking + X.brakeA.right);
+  assert.equal(label('stopping', 'right'), `15.0${NB}m`);
+  assert.equal(label('stopping', 'braking-only'), `9.0${NB}m`);
+  assert.equal(label('stopping', 'half-thinking'), `12.0${NB}m`);
 });
 
-test("Tariq's mistake: 36.0 m looks safe next to a 40.0 m tree, but the thinking distance makes it 48.0 m", () => {
+test("Tariq's mistake: he counts no thinking distance, so 36.0 m looks safe next to a 40.0 m tree; in fact it is 48.0 m", () => {
+  near(X.tree.thinking, UB * REACT);
+  near(X.tree.total, X.tree.thinking + X.brakeB.right);
   near(X.tree.left, TREE - UB * REACT);
   near(X.tree.right, Math.sqrt(UB * UB + 2 * A * X.tree.left));
-  assert.ok(X.stopping.right > TREE, 'the car cannot stop in time');
+  assert.ok(X.tree.total > TREE, 'the car cannot stop in time');
   assert.ok(X.brakeB.right < TREE, 'forgetting the thinking distance makes it look safe');
   const s = L.story.find((sc) => sc.id === 'tree') as SpotErrorScreen;
   assert.equal(s.kind, 'spotError');
   const wrong = s.lines.find((l) => l.wrong)!;
-  assert.equal(wrong.id, 'compare');
-  assert.ok(wrong.text.includes(`36.0${NB}m is less than 40.0${NB}m`));
-  assert.ok(wrong.fix!.includes(`12.0${NB}m + 36.0${NB}m = 48.0${NB}m`));
-  assert.ok(s.fig?.kind === 'road' && s.fig.tree === TREE && s.fig.react === REACT && s.fig.span > X.stopping.right);
-  assert.ok(s.why.includes(`14.4${NB}m${NB}s⁻¹`.replace('14.4', '11.3')));
+  assert.equal(wrong.id, 'thinking');
+  assert.ok(wrong.fix!.includes(`= 12.0${NB}m`));
+  assert.ok(s.lines[3].text.includes(`36.0${NB}m is less than 40.0${NB}m`) && s.lines[3].text.includes(`4.0${NB}m before`));
+  assert.ok(s.why.includes(`48.0${NB}m`) && s.why.includes(`11.3${NB}m${NB}s⁻¹`));
+  assert.ok(s.fig?.kind === 'road' && s.fig.tree === TREE && s.fig.react === REACT && s.fig.span > X.tree.total);
+});
+
+test('the same-unit wrong chips of the Skill check come from the model', () => {
+  near(X.trainToRest, 37.5);
+  near(X.driver.brakingTime, 4);
+  near(X.driver.meanBraking, 10);
 });
 
 test('Skill check: the train covers 500 m, from s = ½(u + v)t (built)', () => {

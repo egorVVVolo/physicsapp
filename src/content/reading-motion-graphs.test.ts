@@ -62,13 +62,9 @@ test('the strip between 4.0 s and 8.0 s is a trapezoid: ½ (10.0 + 20.0) × 4.0 
   assert.equal(chip(b, 'v'), `20.0${NB}m${NB}s⁻¹`);
   assert.equal(chip(b, 'dt'), `4.0${NB}s`);
   assert.equal(chip(b, 'end'), `8.0${NB}s`);
-});
-
-test('the order: the four steps reach "car B is 20.0 m behind"', () => {
-  const o = L.story.find((s) => s.id === 'why-not') as OrderScreen;
-  assert.deepEqual(o.steps.map((s) => s.id), ['cross', 'ahead', 'areas', 'behind']);
-  assert.ok(o.steps[2].text.includes(`40.0${NB}m`) && o.steps[2].text.includes(`20.0${NB}m`));
-  assert.ok(o.steps[3].text.includes(`20.0${NB}m`));
+  near(X.strip.edge, tripVelocity(9, TRIP_B));
+  assert.equal(chip(b, 'last'), `22.5${NB}m${NB}s⁻¹`);
+  assert.equal(b.choose?.options.find((o) => o.correct)?.label, 's = ½ × (u + v) × t');
 });
 
 test('the cars are level at 8.0 s, 80.0 m along the road (the estimate)', () => {
@@ -90,11 +86,11 @@ test('the cars are level at 8.0 s, 80.0 m along the road (the estimate)', () => 
   assert.ok(L.recap.fig.kind === 'chase' && L.recap.fig.until === X.tLevel);
 });
 
-test('the regions between the lines on either side of the crossing are equal', () => {
-  const s = L.story.find((sc) => sc.id === 'equal-areas');
-  assert.ok(s?.kind === 'text' && s.fig?.kind === 'graph' && s.fig.between?.length === 2);
+test('after the estimate the regions between the lines on either side of the crossing are equal', () => {
+  const s = L.story.find((sc) => sc.id === 'level');
+  assert.ok(s?.kind === 'estimate' && s.after?.kind === 'graph' && s.after.between?.length === 2);
   const gain = (from: number, to: number) => tripPosition(to, TRIP_A) - tripPosition(from, TRIP_A) - (tripPosition(to, TRIP_B) - tripPosition(from, TRIP_B));
-  const [before, after] = s.fig.between;
+  const [before, after] = s.after.between;
   near(gain(before.from, before.to), X.gap);
   near(gain(after.from, after.to), -X.gap);
 });
@@ -103,6 +99,8 @@ test('on the s–t graph the tangent to car B at 4.0 s has car A’s gradient', 
   assert.equal(right('tangent'), 'same-v');
   const s = q('tangent');
   assert.ok(s.fig?.kind === 'graph' && s.fig.y === 's' && s.fig.tangent?.at === X.tCross);
+  near(tripVelocity(X.tCross, TRIP_B), VA);
+  assert.equal(label('tangent', 'same-v'), `Car B is moving at 10.0${NB}m${NB}s⁻¹ then`);
 });
 
 test('Skill check: braking from 20.0 m s⁻¹ in 8.0 s covers 80.0 m; the graph pick has a falling line', () => {
@@ -112,6 +110,8 @@ test('Skill check: braking from 20.0 m s⁻¹ in 8.0 s covers 80.0 m; the graph 
   near(b.result.value, 0.5 * 8 * 20);
   assert.equal(chip(b, 'time'), `8.0${NB}s`);
   assert.equal(chip(b, 'speed'), `20.0${NB}m${NB}s⁻¹`);
+  near(tripVelocity(X.brake.half, BRAKING), BRAKING.u / 2);
+  assert.equal(chip(b, 'half'), `4.0${NB}s`);
   const pick = L.skillCheck.find((s) => s.id === 'brake-graph') as GraphPickScreen;
   const c = pick.graphs.find((g) => g.correct)!;
   assert.ok(c.fig.kind === 'graph' && tripVelocity(8, c.fig.lines[0].trip) < tripVelocity(0, c.fig.lines[0].trip));
@@ -131,6 +131,8 @@ test('Skill check: the tram covers 64.0 m in 10 s (a trapezoid), 72.0 m in all',
     assert.equal(chip(b.build, 'long'), `10.0${NB}s`);
     assert.equal(chip(b.build, 'short'), `6.0${NB}s`);
     assert.equal(chip(b.build, 'height'), `8.0${NB}m${NB}s⁻¹`);
+    near(X.tram.meanUp, X.tram.top / 2);
+    assert.equal(chip(b.build, 'mean'), `4.0${NB}m${NB}s⁻¹`);
   }
   const a = card.parts.find((p) => p.id === 'a')!;
   assert.ok(a.kind === 'choice' && a.options.find((o) => o.correct)!.id === 'right');
@@ -157,7 +159,8 @@ test('the return to the puzzle is a new question, and nothing before it says whe
   const i = L.story.findIndex((s) => s.id === 'hook-again');
   for (const s of L.story.slice(0, i)) {
     assert.ok(!('fig' in s && s.fig?.kind === 'chase' && s.fig.play), `${s.id}: the road must not be played before the puzzle is answered`);
-    assert.ok(!('fig' in s && s.fig?.kind === 'graph' && (s.fig.cursor || s.fig.between || s.fig.y === 's')), `${s.id}: this graph gives the puzzle away`);
+    // an s–t graph with car B alone says nothing about where car A is
+    assert.ok(!('fig' in s && s.fig?.kind === 'graph' && (s.fig.cursor || s.fig.between || (s.fig.y === 's' && s.fig.lines.length > 1))), `${s.id}: this graph gives the puzzle away`);
   }
 });
 

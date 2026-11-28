@@ -11,7 +11,7 @@ import { fixed, sig } from '@/physics/format';
 import { allFilled, checkBuild, emptyBox, emptyFilled, fillBox, firstHint, parseEquation, solvedFilled, type Filled } from '@/session/build';
 import { outcomeOf, STORY_TRIES, type Outcome, type Phase } from '@/session/logic';
 import { revealed } from '@/session/reveal';
-import { shuffled } from '@/session/shuffle';
+import { shuffled, shuffledChips } from '@/session/shuffle';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, LIP, motion, radius, touch } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
@@ -210,7 +210,7 @@ export function BuildView({ screen, figN, phase, onOutcome, onWrong, onNext, exp
       {stage === 'fill' ? (
         <EquationBoard build={screen} filled={filled} boxState={boxState} disabled={status !== 'answering'} onTapBox={tapBox} count={locked ? count : null} />
       ) : null}
-      {stage === 'fill' ? <ChipRow chips={screen.chips} used={used} dim={locked} disabled={status !== 'answering'} onTap={tapChip} /> : null}
+      {stage === 'fill' ? <ChipRow chips={screen.chips} boxes={screen.boxes} order={screen.id} used={used} dim={locked} disabled={status !== 'answering'} onTap={tapChip} /> : null}
     </Frame>
   );
 }
@@ -270,10 +270,11 @@ export function EquationBoard({ build, filled, boxState, disabled, onTapBox, cou
 }
 
 /** The values to place, in a wrapping row. */
-export function ChipRow({ chips, used, dim, disabled, onTap }: { chips: BuildScreen['chips']; used: Set<string>; dim: boolean; disabled: boolean; onTap: (chipId: string) => void }) {
+export function ChipRow({ chips, boxes, order, used, dim, disabled, onTap }: { chips: BuildScreen['chips']; boxes: BuildScreen['boxes']; /** The key the chips are shuffled by (the step's id). */ order: string; used: Set<string>; dim: boolean; disabled: boolean; onTap: (chipId: string) => void }) {
+  const shown = useMemo(() => shuffledChips(chips, boxes, order), [chips, boxes, order]);
   return (
     <View style={styles.chips} accessibilityLabel="Values">
-      {chips.map((c) => (
+      {shown.map((c) => (
         <ChipCard key={c.id} label={c.label} used={used.has(c.id)} dim={dim} disabled={disabled || used.has(c.id)} onPress={() => onTap(c.id)} />
       ))}
     </View>

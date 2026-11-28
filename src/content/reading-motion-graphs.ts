@@ -64,13 +64,15 @@ export const ANSWERS = (() => {
       u: tripVelocity(STRIP.from, TRIP_B),
       v: tripVelocity(STRIP.to, TRIP_B),
       dt: STRIP.to - STRIP.from,
+      edge: tripVelocity(T_SHOWN, TRIP_B), // read at the edge of the graph instead of at the end of the strip
     },
-    brake: { right: tripDisplacement(0, 8, BRAKING), t: 8, v: BRAKING.u },
+    brake: { right: tripDisplacement(0, 8, BRAKING), t: 8, v: BRAKING.u, half: 4 /* when the speed has halved */ },
     tram: {
       right: tripDisplacement(0, 10, TRAM), // the trapezoid: ½ (10 + 6) × 8
       long: 10,
       short: 6,
       top: tripVelocity(4, TRAM),
+      meanUp: tripDisplacement(0, 4, TRAM) / 4, // the average while speeding up, not the height of the flat part
       whole: tripDistance(0, 12, TRAM),
     },
   };
@@ -101,7 +103,7 @@ export const readingMotionGraphs: Lesson = {
   minutes: 12,
   chapters: [
     { title: 'The puzzle', from: 'intro' },
-    { title: 'Gradient and area', from: 'not-a-picture' },
+    { title: 'Gradient and area', from: 'area-b' },
     { title: 'Back to the cars', from: 'hook-again' },
   ],
   cast: ['Dana'],
@@ -139,20 +141,6 @@ export const readingMotionGraphs: Lesson = {
       after: "Let's find out",
     },
     {
-      id: 'not-a-picture',
-      kind: 'text',
-      body: [
-        'A motion graph is **not a picture** of the road. Nothing on it shows directly where the cars are.',
-        'On a v–t graph the **height** of a line means one thing only: how fast that car is moving at that time.',
-      ],
-    },
-    {
-      id: 'gradient',
-      kind: 'text',
-      body: ['The **gradient** of a v–t line is the acceleration: the rise in v divided by the time taken.'],
-      fig: vt({ gradient: { line: 'B', from: 2, to: 6 } }),
-    },
-    {
       id: 'area-b',
       kind: 'choice',
       prompt: `The area under a v–t line is the displacement. How far has car B travelled by ${secs(x.tCross)}?`,
@@ -162,13 +150,27 @@ export const readingMotionGraphs: Lesson = {
         { id: 'right', label: metres(x.areaB.right), correct: true },
         { id: 'rectangle', label: metres(x.areaB.rectangle), hint: "That is a whole rectangle. Under car B's line there is only a triangle." },
       ],
-      why: `The area is a triangle: ½ × ${fixed(x.tCross, 1)} × ${fixed(VA, 1)} = ${metres(x.areaB.right)}. Half of what car A has covered in the same time.`,
+      why: `The area is a triangle: ½ × ${fixed(x.tCross, 1)} × ${fixed(VA, 1)} = ${metres(x.areaB.right)}. The height of a v–t line is how fast, never where.`,
+    },
+    {
+      id: 'gradient',
+      kind: 'text',
+      body: ['The **gradient** of a v–t line is the acceleration: the rise in v divided by the time taken.'],
+      fig: vt({ gradient: { line: 'B', from: 2, to: 6 } }),
     },
     {
       id: 'strip',
       kind: 'build',
       prompt: `Car B keeps speeding up. Build how far it travels between ${secs(STRIP.from)} and ${secs(STRIP.to)}.`,
       fig: vt({ areas: [{ line: 'B', from: STRIP.from, to: STRIP.to, value: 'afterCheck' }] }),
+      choose: {
+        prompt: 'The strip under the line is a trapezoid. Which equation gives its area?',
+        options: [
+          { id: 'right', label: 's = ½ × (u + v) × t', correct: true },
+          { id: 'sum', label: 's = (u + v) × t', hint: 'That is twice the area: the average height is half of u + v.' },
+          { id: 'triangle', label: 's = ½ × v × t', hint: `That is a triangle from zero. At ${secs(STRIP.from)} the line is already at ${speed(x.strip.u)}.` },
+        ],
+      },
       equation: 's = ½ × ({u} + {v}) × {t}',
       boxes: { u: 'u', v: 'v', t: 'dt' },
       chips: [
@@ -176,10 +178,29 @@ export const readingMotionGraphs: Lesson = {
         { id: 'v', label: speed(x.strip.v) },
         { id: 'dt', label: secs(x.strip.dt) },
         { id: 'end', label: secs(STRIP.to), hint: `That is the end time. The strip is ${secs(x.strip.dt)} wide.` },
+        { id: 'last', label: speed(x.strip.edge), hint: `That is the velocity at ${secs(T_SHOWN)}, the edge of the graph. The strip runs from ${secs(STRIP.from)} to ${secs(STRIP.to)}.` },
         { id: 'a', label: acc(AB), hint: 'That is the gradient: the acceleration, not a velocity.' },
       ],
       result: { symbol: 's', value: x.strip.right, unit: 'm' },
-      why: `The strip is a trapezoid: the average height, ½ × (${fixed(x.strip.u, 1)} + ${fixed(x.strip.v, 1)}), times its width ${secs(x.strip.dt)}, is ${metres(x.strip.right)}.`,
+      why: `The average height, ½ × (${fixed(x.strip.u, 1)} + ${fixed(x.strip.v, 1)}), times the width ${secs(x.strip.dt)}, is ${metres(x.strip.right)}.`,
+    },
+    {
+      id: 'st',
+      kind: 'text',
+      body: ['On an **s–t graph** the height is the position, and the gradient is the velocity.'],
+      fig: st({ lines: [{ id: 'B', trip: TRIP_B }] }),
+    },
+    {
+      id: 'tangent',
+      kind: 'choice',
+      prompt: `At ${secs(x.tCross)} the tangent to car B's curve has a gradient of ${speed(VA)}. What does that show?`,
+      fig: st({ lines: [{ id: 'B', trip: TRIP_B }], tangent: { line: 'B', at: x.tCross } }),
+      options: [
+        { id: 'same-v', label: `Car B is moving at ${speed(VA)} then`, correct: true },
+        { id: 'far', label: `Car B has travelled ${metres(VA)}`, hint: 'How far it has gone is the height of the curve. The gradient is the velocity.' },
+        { id: 'acc', label: `Car B's acceleration is ${acc(VA)}`, hint: 'That would be the gradient of a v–t line. On s–t the gradient is the velocity.' },
+      ],
+      why: `On an s–t graph the gradient is the velocity: at ${secs(x.tCross)} car B does ${speed(VA)}, as fast as car A. That is where the v–t lines cross.`,
     },
     {
       id: 'hook-again',
@@ -198,20 +219,7 @@ export const readingMotionGraphs: Lesson = {
         { id: 'forgot-b', label: `${metres(x.sA)} behind car A`, hint: `Car B has moved too: the triangle under its line is ${metres(x.sB)}.` },
         { id: 'ahead', label: `${metres(x.gap)} ahead of car A`, hint: 'Car A has the larger area so far, so car A is in front.' },
       ],
-      why: `Car A has covered ${metres(x.sA)}, car B ${metres(x.sB)}. Until now car A was the faster one, so the gap kept growing: ${metres(x.gap)} is the largest it ever gets.`,
-    },
-    {
-      id: 'why-not',
-      kind: 'order',
-      prompt: 'Why are the cars not level where the lines cross? Put the reasoning in order.',
-      steps: [
-        { id: 'cross', text: `At ${secs(x.tCross)} the lines cross: both cars have the same velocity.` },
-        { id: 'ahead', text: 'Before that car A was the faster one, so it kept pulling ahead.' },
-        { id: 'areas', text: `The area under A's line is ${metres(x.sA)}, under B's only ${metres(x.sB)}.` },
-        { id: 'behind', text: `So car B is ${metres(x.gap)} behind: level means equal areas.` },
-      ],
-      hint: 'Start with what the crossing means, then who was ahead, then the areas.',
-      why: 'Crossing lines mean equal velocities, not equal positions. Position is the area under the line, added up from the start.',
+      why: `Crossing lines mean equal velocities, not equal positions. Car A has covered ${metres(x.sA)}, car B ${metres(x.sB)}: until now car A was faster, so the gap grew to ${metres(x.gap)}.`,
     },
     {
       id: 'scrub',
@@ -246,39 +254,20 @@ export const readingMotionGraphs: Lesson = {
       why: `Level means equal areas: both are ${metres(x.sLevel)} at ${secs(x.tLevel)}. What car B loses before ${secs(x.tCross)}, it wins back by ${secs(x.tLevel)}.`,
     },
     {
-      id: 'equal-areas',
-      kind: 'text',
-      body: [`Level means **equal areas**. What car B loses before ${secs(x.tCross)}, it wins back by ${secs(x.tLevel)}.`],
-      fig: vt({
-        between: [
-          { from: 0, to: x.tCross },
-          { from: x.tCross, to: x.tLevel },
-        ],
-      }),
-    },
-    {
-      id: 'st',
-      kind: 'text',
-      body: ['On an s–t graph the height is the position. Here crossing lines do mean **side by side**.'],
-      fig: st({ ring: { line: 'A', at: x.tLevel } }),
-    },
-    {
-      id: 'tangent',
-      kind: 'choice',
-      prompt: `On an s–t graph the gradient is the velocity. At ${secs(x.tCross)} the tangent to car B's curve is parallel to car A's line. What does that show?`,
-      fig: st({ tangent: { line: 'B', at: x.tCross } }),
-      options: [
-        { id: 'side', label: 'The cars are side by side then', hint: 'Side by side would be the same height. Parallel means the same gradient.' },
-        { id: 'same-v', label: 'The cars have the same velocity then', correct: true },
-        { id: 'steady', label: 'Car B has stopped speeding up', hint: 'The curve keeps getting steeper, so car B is still speeding up.' },
+      id: 'transfer',
+      kind: 'sort',
+      prompt: 'A bus and a cyclist leave a stop together. Which of these mean they are side by side again?',
+      bins: [
+        { id: 'side', label: 'Side by side' },
+        { id: 'not', label: 'Not necessarily' },
       ],
-      why: `Same gradient, same velocity: ${speed(VA)}. It is the moment the v–t lines cross, and the gap between the s–t lines is widest there.`,
-    },
-    {
-      id: 'rules',
-      kind: 'text',
-      body: ['A curve has a different gradient at every point. To read it at one instant, draw the **tangent** there and find its gradient.'],
-      card: { term: 'Gradient and area', text: 's–t: gradient = velocity. v–t: gradient = acceleration, area = displacement. a–t: area = change in velocity.' },
+      items: [
+        { id: 'st-cross', label: 'Their s–t lines cross', bin: 'side', hint: 'On an s–t graph the height is the position: crossing lines are the same place.' },
+        { id: 'vt-cross', label: 'Their v–t lines cross', bin: 'not', hint: 'Crossing v–t lines mean equal velocities at that instant, not the same place.' },
+        { id: 'areas', label: 'The areas under their v–t lines are equal', bin: 'side', hint: 'The area under a v–t line is the displacement from the stop.' },
+        { id: 'gradient', label: 'Their v–t lines are equally steep', bin: 'not', hint: 'The gradient of a v–t line is the acceleration, not the position.' },
+      ],
+      why: 'Side by side means the same displacement from the stop: crossing s–t lines, or equal areas under the v–t lines. Crossing v–t lines only mean equal velocities.',
     },
   ],
   skillCheck: [
@@ -305,6 +294,7 @@ export const readingMotionGraphs: Lesson = {
         { id: 'speed', label: speed(x.brake.v) },
         { id: 'gradient', label: acc(2.5), hint: 'That is the gradient: the acceleration, not a side of the triangle.' },
         { id: 'zero', label: speed(0), hint: 'That is the final velocity. The triangle is as tall as the starting velocity.' },
+        { id: 'half', label: secs(x.brake.half), hint: `That is when the speed has halved. The triangle runs on to the stop at ${secs(x.brake.t)}.` },
       ],
       result: { symbol: 's', value: x.brake.right, unit: 'm' },
       why: `The area is a triangle: ½ × ${fixed(x.brake.t, 1)} × ${fixed(x.brake.v, 1)} = ${metres(x.brake.right)}.`,
@@ -356,6 +346,7 @@ export const readingMotionGraphs: Lesson = {
               { id: 'height', label: speed(x.tram.top) },
               { id: 'four', label: secs(4), hint: `That is the speeding-up time. The parallel sides are ${secs(10)} and ${secs(6)}.` },
               { id: 'whole', label: secs(12), hint: `That is the whole journey, with the braking. Stop at ${wholeSecs(10)}.` },
+              { id: 'mean', label: speed(x.tram.meanUp), hint: `That is the average velocity while speeding up. The flat part is at ${speed(x.tram.top)}.` },
             ],
             result: { symbol: 's', value: x.tram.right, unit: 'm' },
           },

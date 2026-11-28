@@ -92,7 +92,8 @@ type Props = { fig: GraphFig; live?: number; tap?: TapProps; clock?: DrawClock }
 export function GraphFigure({ fig, live, tap, clock = STILL }: Props) {
   const { palette: p, soft } = useTheme();
   // each line has its body's tone; the areas under it are filled with the same tone
-  const toneOf = (id: string) => (fig.lines.findIndex((l) => l.id === id) === 1 ? soft.B : soft.A);
+  // a body named A or B keeps its tone even when drawn alone
+  const toneOf = (id: string) => (id === 'B' ? soft.B : id === 'A' ? soft.A : fig.lines.findIndex((l) => l.id === id) === 1 ? soft.B : soft.A);
   const { yMin, X, Y, value, lineOf, untilOf } = frame(fig);
   const fills = (children: ReactNode) => (
     <DrawnFade clock={clock} from={FILLS[0]} to={FILLS[1]}>

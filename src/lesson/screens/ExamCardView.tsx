@@ -153,6 +153,8 @@ export function ExamCardView({ screen, figN, onPart, onWrong, onNext }: Props) {
         />
         <ChipRow
           chips={part.build.chips}
+          boxes={part.build.boxes}
+          order={`${screen.id}.${part.id}`}
           used={used}
           dim={checked !== null}
           disabled={checked !== null}

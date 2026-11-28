@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lessons } from '../content/lessons.ts';
-import { shuffled } from './shuffle.ts';
+import { shuffled, shuffledChips } from './shuffle.ts';
 
 const items = ['a', 'b', 'c', 'd'].map((id) => ({ id }));
 const ids = (xs: { id: string }[]) => xs.map((x) => x.id).join('');
@@ -42,5 +42,16 @@ test('across the course the right answer sits in every position 12–40 % of the
   for (const c of counts) {
     const share = c / total;
     assert.ok(share >= 0.12 && share <= 0.4, `positions ${counts.join(' / ')} of ${total}`);
+  }
+});
+
+test('build chips are shuffled, and the right chip of the first box never leads the row', () => {
+  const chips = ['u', 'v', 't', 'x', 'y'].map((id) => ({ id }));
+  const boxes = { a: 'u', b: 'v', c: 't' };
+  for (const key of ['strip', 'brake-a', 'train', 'tram.b', 'river', 'q1', 'q2', 'q3']) {
+    const out = shuffledChips(chips, boxes, key);
+    assert.notEqual(out[0].id, 'u', key);
+    assert.deepEqual([...out].map((c) => c.id).sort(), ['t', 'u', 'v', 'x', 'y'], key);
+    assert.deepEqual(shuffledChips(chips, boxes, key), out, `${key}: the same order every time`);
   }
 });

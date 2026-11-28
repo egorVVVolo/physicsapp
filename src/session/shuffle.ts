@@ -36,3 +36,13 @@ export function shuffled<T extends { id: string }>(items: readonly T[], key: str
   }
   return [...rest, ...unsure];
 }
+
+/**
+ * The chips of a build step in display order: shuffled, and never with the right chip of the first box in front
+ * (written in box order, the right chips would otherwise often lead the row, in the order of the boxes).
+ */
+export function shuffledChips<T extends { id: string }>(chips: readonly T[], boxes: Record<string, string>, key: string): T[] {
+  const out = shuffled(chips, key + '|chips');
+  const first = Object.values(boxes)[0];
+  return out.length > 1 && out[0].id === first ? [...out.slice(1), out[0]] : out;
+}

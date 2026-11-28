@@ -81,3 +81,19 @@ Task D2. The puzzle (lines cross at 4.0 s, car B is 20.0 m behind, level at 8.0 
 | text "On the road…", choice ramp | removed (below-axis areas moved to the Skill check) |
 
 Skill check: **graphPick** (a car braking to a stop), **build** (`s = ½ × t × v`, 80.0 m), **choice** on what the area below the axis means (options differ by idea), **exam card** on a tram: (a) Describe the motion between 4 s and 10 s [1], (b) Calculate the distance in the first 10 s [2], a trapezoid `½ × (long + short) × height` = 64.0 m.
+
+## v3.1 changes (28 Nov)
+
+Polish (V3 task L2; checklist in `docs/V3_TASKS.md`). The puzzle and its answer are unchanged. 12 screens + 4 Skill check.
+
+| Was | Now | Why |
+|---|---|---|
+| text `not-a-picture` straight after the prediction | removed; "height is how fast, never where" moved into the area question's explanation | something to do right after the prediction |
+| text `gradient` + text `rules` with the card | one sentence on the gradient sheet; the card is the notebook card at the end | less reading |
+| build of the strip: the equation given | the learner picks it first (½(u + v)t, (u + v)t, ½vt); a same-unit wrong chip 22.5 m s⁻¹ (read at the edge of the graph) | no answering by units, the equation is a choice |
+| s–t screens after the puzzle, with both cars | before it, car B alone: the s–t height and the tangent's gradient as tools | the puzzle comes back on screen 9 of 12, and the s–t graph with car A would give it away |
+| order `why-not`, text `equal-areas` | removed: the reasoning is in the return's explanation, the equal areas are drawn after the estimate | at most 3 screens after the puzzle returns |
+| the story ended on text `rules` | a transfer sort: which statements mean a bus and a cyclist are side by side again | the idea in a new situation, no numbers |
+| Skill check builds: one chip per unit | same-unit wrong chips: 4.0 s (half speed) for the braking car, 4.0 m s⁻¹ (average while speeding up) for the tram | no answering by units |
+
+Course-wide, found here: build chips were shown in the order they are written, right ones first and in box order. They are now shuffled (`shuffledChips`), and the right chip of the first box never leads the row. A graph line named A or B keeps its body's tone when drawn alone.

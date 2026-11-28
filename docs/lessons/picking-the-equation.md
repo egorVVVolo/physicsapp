@@ -84,3 +84,15 @@ Task D2. The puzzle (twice the speed, four times the road: 9.0 m and 36.0 m) and
 Skill check: **build with `choose`** (the train, `s = ½(u + v)t`, 500 m), **spotError** (a rider covering 12.0 m: the negative root, −6.0 s, is kept), **choice** on halving the speed limit (kept), **exam card** (a) the thinking distance `s = ut` [1], (b) the braking distance `s = (v² − u²) ÷ (2a)` [2] with 20.0 m s⁻¹, 0.50 s and 5.0 m s⁻².
 
 Found while building: the equation board let a power (`²`) or a bracket fall onto the next line without its chip; text written right against a box now stays with it (`lineItems` in `BuildView.tsx`).
+
+## v3.1 changes (28 Nov)
+
+Polish (V3 task L2; checklist in `docs/V3_TASKS.md`). The puzzle and its answer are unchanged. 13 screens + 4 Skill check.
+
+| Was | Now | Why |
+|---|---|---|
+| text `five` straight after the prediction | removed; the five quantities are named in the "which one is missing" question, the s u v a t card moved to `method` | something to do right after the prediction |
+| stopping distance with a reaction time: car B | car A (6.0 m + 9.0 m = 15.0 m) | it comes before the estimate now and must not show car B's 36.0 m |
+| order: estimate and return to the puzzle on screens 7–8 of 14 | on screens 9–10 of 13; after them only the explore, the v–t areas and Tariq's tree | the puzzle comes back late, little follows it |
+| Tariq's wrong line: the comparison (line 3, same place as the rider's root) | line 2: "not braking yet, so it adds 0 m"; the last line's sum follows from it | the two spot-the-error screens differ; find the idea, not the arithmetic |
+| Skill check builds: one chip per unit | same-unit wrong chips: 37.5 s (time to stop, not to slow to 10.0 m s⁻¹) for the train; 4.00 s (braking time) and 10.0 m s⁻¹ (average speed while braking) on the exam card | no answering by units |

@@ -48,6 +48,7 @@ const SPAN_REACT = 52; // with a reaction time the car needs more road
 const carA: Braking = { u: UA, a: A, react: 0 };
 const carB: Braking = { u: UB, a: A, react: 0 };
 const carBReacting: Braking = { u: UB, a: A, react: REACT };
+const carAReacting: Braking = { u: UA, a: A, react: REACT };
 
 // Skill check numbers
 export const TRAIN = { u: 30, v: 10, t: 25 }; // a train slowing steadily
@@ -86,13 +87,17 @@ export const ANSWERS = (() => {
     },
     /** How far car B travels in each second of its braking. */
     perSecond: [1, 2, 3].map((k) => brakingPosition(k, carB) - brakingPosition(k - 1, carB)),
+    /** Car A with a driver who takes REACT to react. */
     stopping: {
-      thinking,
-      right: stoppingDistance(carBReacting),
-      brakingOnly: sB, // forgot the thinking distance
-      halfThinking: sB + distanceFromAverage(UB, 0, REACT), // treated the reaction time as if the car were already slowing
+      thinking: thinkingDistance(carAReacting),
+      right: stoppingDistance(carAReacting),
+      brakingOnly: sA, // forgot the thinking distance
+      halfThinking: sA + distanceFromAverage(UA, 0, REACT), // treated the reaction time as if the car were already slowing
     },
+    /** Car B with a reacting driver and a fallen tree ahead. */
     tree: {
+      thinking,
+      total: stoppingDistance(carBReacting),
       left,
       right: speedAfter(UB, A, left)!,
       shortBy: TREE - sB, // forgot the thinking distance: "it stops before the tree"
@@ -100,6 +105,7 @@ export const ANSWERS = (() => {
       wrongSign: speedAfter(UB, -A, left)!, // a taken as positive: faster than it started
     },
     train: distanceFromAverage(TRAIN.u, TRAIN.v, TRAIN.t),
+    trainToRest: TRAIN.u / ((TRAIN.u - TRAIN.v) / TRAIN.t), // the time it would take to stop, not to slow to v
     trainA: (TRAIN.v - TRAIN.u) / TRAIN.t, // the acceleration, not needed
     trainAverage: (TRAIN.u + TRAIN.v) / 2,
     rider: (() => {
@@ -109,6 +115,8 @@ export const ANSWERS = (() => {
     driver: {
       thinking: thinkingDistance({ u: DRIVER.u, a: DRIVER.a, react: DRIVER.react }),
       braking: brakingDistance(DRIVER.u, DRIVER.a),
+      brakingTime: DRIVER.u / -DRIVER.a, // the braking time, not the reaction time
+      meanBraking: DRIVER.u / 2, // the average speed while braking, not u
     },
     wet: { right: brakingDistance(UB, WET_A), same: sB, quadrupled: 4 * sB },
     cyclist: {
@@ -154,7 +162,7 @@ export const pickingTheEquation: Lesson = {
   minutes: 12,
   chapters: [
     { title: 'The puzzle', from: 'intro' },
-    { title: 'Picking an equation', from: 'five' },
+    { title: 'Picking an equation', from: 'missing' },
     { title: 'Back to the cars', from: 'hook-again' },
   ],
   cast: ['Tariq'],
@@ -180,18 +188,9 @@ export const pickingTheEquation: Lesson = {
       after: "Let's find out",
     },
     {
-      id: 'five',
-      kind: 'text',
-      body: [
-        `Both cars slow down at the same steady rate: ${is('a', acc(A))}. While the acceleration is **constant**, five quantities describe the motion.`,
-        'Four equations link them. But look closely: none of the four uses all five.',
-      ],
-      card: { term: 's, u, v, a, t', text: 'Displacement s, initial velocity u, final velocity v, acceleration a and time t.' },
-    },
-    {
       id: 'missing',
       kind: 'choice',
-      prompt: `Which of the five quantities is missing from ${whole('v² = u² + 2as')}?`,
+      prompt: `While a is constant, five quantities describe the motion: s, u, v, a and t. Which one is missing from ${whole('v² = u² + 2as')}?`,
       fig: { kind: 'equations', focus: 'v2as', leftOut: 'afterCheck' },
       options: [
         { id: 's', label: 's, the displacement', hint: 'Look at the last term, 2as: the s is there.' },
@@ -205,9 +204,10 @@ export const pickingTheEquation: Lesson = {
       id: 'method',
       kind: 'text',
       body: [
-        'In the exam all four equations are on the formula sheet. The skill is **picking** one: list what you **know** and what you **want**.',
-        'Three knowns and one unknown make four quantities. The fifth, the one the problem never mentions, picks the equation: use the one **without it**.',
+        'Four equations link the five quantities, and each leaves a different one out. The skill is **picking**: list what you know and what you want.',
+        'Three knowns and one unknown make four. The fifth, the one the problem never mentions, picks the equation: use the one **without it**.',
       ],
+      card: { term: 's, u, v, a, t', text: 'Displacement s, initial velocity u, final velocity v, acceleration a and time t.' },
     },
     {
       id: 'brake-a',
@@ -230,6 +230,36 @@ export const pickingTheEquation: Lesson = {
       ],
       result: { symbol: 's', value: x.brakeA.right, unit: 'm', sf: 2 },
       why: `"Stops" means v = 0. Then s = (0 − ${fixed(UA * UA, 0)}) ÷ (2 × (${fixed(A, 1)})) = ${metres(x.brakeA.right)}. From ${speed(UA)}, car A needs ${metres(x.brakeA.right)} of road.`,
+    },
+    {
+      id: 'time',
+      kind: 'tapFig',
+      prompt: 'How long does car B take to stop? Use only the given values. Which equation fits?',
+      instruction: 'Tap the equation you would use.',
+      fig: { kind: 'equations', list: { known: { u: speed(UB), v: '0', a: acc(A) }, want: 't' } },
+      options: equations('vuat', { sut: NEEDS_S, v2as: 'It has no t in it, and t is what you want.', suvt: NEEDS_S }),
+      why: `s is not among the given values, so use the equation without it: 0 = ${fixed(UB, 1)} + (${fixed(A, 1)})t gives ${is('t', secs(x.tB))}. Twice the speed, twice the time.`,
+    },
+    {
+      id: 'reaction',
+      kind: 'text',
+      body: [
+        'A real driver needs time to react. During the **reaction time** the car keeps its speed: a = 0, so s = ut.',
+        'Then the brakes come on and a changes. One set of suvat values works only while a is **constant**, so treat each stage on its own.',
+      ],
+      card: { term: 'Stopping distance', text: 'Thinking distance at steady speed, plus braking distance while slowing down.' },
+    },
+    {
+      id: 'stopping',
+      kind: 'choice',
+      prompt: `Car A's driver takes ${secs(REACT)} to react. How far does the car travel in total before it stops?`,
+      fig: road({ cars: ONLY_A, react: REACT, values: true, showAcc: true, play: 'afterCheck' }),
+      options: [
+        { id: 'braking-only', label: metres(x.stopping.brakingOnly), hint: `That is the braking alone. The car also moves during the ${secs(REACT)}.` },
+        { id: 'half-thinking', label: metres(x.stopping.halfThinking), hint: 'While the driver reacts the car is not slowing yet: s = ut, with the full u.' },
+        { id: 'right', label: metres(x.stopping.right), correct: true },
+      ],
+      why: `Thinking: s = ut = ${fixed(UA, 1)} × ${fixed(REACT, 2)} = ${metres(x.stopping.thinking)}. Braking: ${metres(x.stopping.brakingOnly)}, as before. In total ${metres(x.stopping.right)}.`,
     },
     {
       id: 'guess',
@@ -256,21 +286,6 @@ export const pickingTheEquation: Lesson = {
       why: `s = u² ÷ (−2a) with the same a: double u and u² is four times as large. ${metres(x.brakeA.right)} becomes ${metres(x.brakeB.right)}.`,
     },
     {
-      id: 'time',
-      kind: 'tapFig',
-      prompt: 'How long does car B take to stop? Use only the given values. Which equation fits?',
-      instruction: 'Tap the equation you would use.',
-      fig: { kind: 'equations', list: { known: { u: speed(UB), v: '0', a: acc(A) }, want: 't' } },
-      options: equations('vuat', { sut: NEEDS_S, v2as: 'It has no t in it, and t is what you want.', suvt: NEEDS_S }),
-      why: `s is not among the given values, so use the equation without it: 0 = ${fixed(UB, 1)} + (${fixed(A, 1)})t gives ${is('t', secs(x.tB))}. Twice the speed, twice the time.`,
-    },
-    {
-      id: 'area',
-      kind: 'text',
-      body: ["Distance is the **area** under a v–t line. Car B's triangle holds four of car A's."],
-      fig: { kind: 'brakeVt', a: A, cars: BOTH },
-    },
-    {
       id: 'scrub',
       kind: 'explore',
       instruction: 'Drag the slider to move car B through its braking.',
@@ -287,25 +302,10 @@ export const pickingTheEquation: Lesson = {
       },
     },
     {
-      id: 'reaction',
+      id: 'area',
       kind: 'text',
-      body: [
-        'A real driver needs time to react. During the **reaction time** the car keeps its speed: a = 0, so s = ut.',
-        'Then the brakes come on and a changes. One set of suvat values works only while a is **constant**, so treat each stage on its own.',
-      ],
-      card: { term: 'Stopping distance', text: 'Thinking distance at steady speed, plus braking distance while slowing down.' },
-    },
-    {
-      id: 'stopping',
-      kind: 'choice',
-      prompt: `Car B's driver takes ${secs(REACT)} to react. How far does the car travel in total before it stops?`,
-      fig: road({ cars: ONLY_B, span: SPAN_REACT, react: REACT, values: true, showAcc: true, play: 'afterCheck' }),
-      options: [
-        { id: 'braking-only', label: metres(x.stopping.brakingOnly), hint: `That is the braking alone. The car also moves during the ${secs(REACT)}.` },
-        { id: 'half-thinking', label: metres(x.stopping.halfThinking), hint: 'While the driver reacts the car is not slowing yet: s = ut, with the full u.' },
-        { id: 'right', label: metres(x.stopping.right), correct: true },
-      ],
-      why: `Thinking: s = ut = ${fixed(UB, 1)} × ${fixed(REACT, 2)} = ${metres(x.stopping.thinking)}. Braking: ${metres(x.stopping.brakingOnly)}, as before. In total ${metres(x.stopping.right)}.`,
+      body: ["Distance is the **area** under a v–t line. Car B's triangle holds four of car A's."],
+      fig: { kind: 'brakeVt', a: A, cars: BOTH },
     },
     {
       id: 'tree',
@@ -314,16 +314,16 @@ export const pickingTheEquation: Lesson = {
       fig: road({ cars: ONLY_B, span: SPAN_REACT, react: REACT, tree: TREE, values: true, showAcc: true }),
       lines: [
         { id: 'data', text: `Car B: u = ${speed(UB)}, a = ${acc(A)}, reaction ${secs(REACT)}.`, hint: 'That line only copies the data.' },
-        { id: 'braking', text: `Braking: s = (0 − ${fixed(UB, 1)}²) ÷ (2 × (${fixed(A, 1)})) = ${metres(x.brakeB.right)}`, hint: `That line is right: braking alone needs ${metres(x.brakeB.right)}.` },
         {
-          id: 'compare',
-          text: `${metres(x.brakeB.right)} is less than ${metres(TREE)}, so the car stops in time.`,
+          id: 'thinking',
+          text: `Thinking: the car is not braking yet, so it adds 0${NB}m.`,
           wrong: true,
-          fix: `${metres(x.stopping.thinking)} + ${metres(x.brakeB.right)} = ${metres(x.stopping.right)}, more than ${metres(TREE)}.`,
+          fix: `Not braking means a = 0, not s = 0: s = ut = ${fixed(UB, 1)} × ${fixed(REACT, 2)} = ${metres(x.tree.thinking)}.`,
         },
-        { id: 'end', text: `So the car stops ${metres(x.tree.shortBy)} before the tree.`, hint: 'This follows from the line above. It leaves out the thinking distance.' },
+        { id: 'braking', text: `Braking: s = (0 − ${fixed(UB, 1)}²) ÷ (2 × (${fixed(A, 1)})) = ${metres(x.brakeB.right)}`, hint: `That line is right: braking alone needs ${metres(x.brakeB.right)}.` },
+        { id: 'end', text: `${metres(x.brakeB.right)} is less than ${metres(TREE)}, so the car stops ${metres(x.tree.shortBy)} before the tree.`, hint: 'The sum is right for the lines above. Look for the stage that was left out.' },
       ],
-      why: `The car also travels ${metres(x.stopping.thinking)} while the driver reacts. In total ${metres(x.stopping.right)}: it reaches the tree at ${speed(x.tree.right)}.`,
+      why: `The car keeps its speed while the driver reacts: ${metres(x.tree.thinking)}. In total ${metres(x.tree.total)}, so it reaches the tree at ${speed(x.tree.right)}.`,
     },
   ],
   skillCheck: [
@@ -343,6 +343,7 @@ export const pickingTheEquation: Lesson = {
         { id: 'time', label: secs(TRAIN.t, 1) },
         { id: 'average', label: speed(x.trainAverage), hint: 'That is the average velocity. The equation adds u and v itself.' },
         { id: 'a', label: `${fixed(-x.trainA, 2)}${NB}m${NB}s⁻²`, hint: 'That is the acceleration. It is not needed here.' },
+        { id: 'rest', label: secs(x.trainToRest, 1), hint: `That is how long it would take to stop. The train only slows to ${speed(TRAIN.v)}.` },
       ],
       result: { symbol: 's', value: x.train, unit: 'm' },
       why: `You know u, v and t and want s. Nobody mentions a, so use s = ½(u + v)t = ½ × ${fixed(TRAIN.u + TRAIN.v, 1)} × ${fixed(TRAIN.t, 1)} = ${wholeMetres(x.train)}.`,
@@ -393,6 +394,7 @@ export const pickingTheEquation: Lesson = {
               { id: 'react', label: secs(DRIVER.react, 2) },
               { id: 'brake', label: acc(-DRIVER.a), hint: 'That is the braking acceleration. The car is not braking yet.' },
               { id: 'zero', label: zero, hint: 'The car is still at full speed during the reaction time.' },
+              { id: 'braking', label: secs(x.driver.brakingTime, 2), hint: 'That is the braking time. Thinking happens before the brakes come on.' },
             ],
             result: { symbol: 's', value: x.driver.thinking, unit: 'm' },
           },
@@ -413,6 +415,7 @@ export const pickingTheEquation: Lesson = {
               { id: 'aSigned', label: `${fixed(DRIVER.a, 1)}${NB}m${NB}s⁻²` },
               { id: 'aPlus', label: acc(-DRIVER.a), hint: 'The car is slowing down, so a is negative.' },
               { id: 'react', label: secs(DRIVER.react, 2), hint: 'That is the reaction time. It belongs to the thinking distance.' },
+              { id: 'mean', label: speed(x.driver.meanBraking), hint: 'That is the average speed while braking. u is the speed as the brakes come on.' },
             ],
             result: { symbol: 's', value: x.driver.braking, unit: 'm' },
           },
