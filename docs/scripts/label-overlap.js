@@ -5,6 +5,8 @@
 // Because of that it cannot see a label lying wholly on a body: look at changed figures by eye too.
 // Known and fine: the "0" at the origin of the left-strain graph (material-graphs) sits by the origin's dot.
 // Also kept: "F = 82.6 N" on the longer slide touches the chute rail (12%); moving it off covers the friction arrow.
+// Also fine (28 Nov): "30°" at the foot of the café pole touches the pole's edge lines (the script counts the line paths);
+// the "3" on the release graph (material-graphs) sits by the point's dot.
 (() => {
   const probe = (css) => { const d = document.createElement('div'); d.style.color = css; document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; };
   const paper = new Set(['rgb(255, 255, 255)']);

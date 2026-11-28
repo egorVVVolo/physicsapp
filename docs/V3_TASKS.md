@@ -106,7 +106,7 @@
 | L10 | «Power and efficiency» и «Density and upthrust» | ✅ |
 | L11 | «Viscous drag» и «Hooke's law» | ✅ |
 | L12 | «Stress, strain, Young modulus», «Reading material graphs», «Elastic strain energy»; правила для всех | ✅ |
-| Z1 | Финальная проверка и список для телефона (стоп: владелец) | |
+| Z1 | Финальная проверка и список для телефона (стоп: владелец) | ✅ (ждёт владельца) |
 
 ---
 
