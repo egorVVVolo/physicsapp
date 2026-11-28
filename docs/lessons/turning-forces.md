@@ -82,3 +82,16 @@ Task D7. Mia and Leo are now **Priya and Tom** (they were already in "Two motion
 | `leo` choice | renamed `tom`; the nut now turns after Check there too |
 
 `pole-x` (tap the distance) and the explore slider stay. Skill check: **build** (the pedal, `M = F × x`, 25.5 N m), **spotError** (Joel says the opposite forces on a steering wheel cancel, so the moments cancel: 0 instead of 7.2 N m), **choice** (sliding a force along its line of action), **exam card** on a bolt: (a) Calculate the distance `x = M ÷ (F sin θ)` [2] (0.416 m), (b) Explain why she must push further out at 60° [2] (order). The old wheel and bolt choices became the spotError and the card.
+
+## v3.1 changes (28 Nov)
+
+Polish (V3 task L7). The puzzle and its answer are unchanged. 12 screens + 4 Skill check.
+
+| Was | Now | Why |
+|---|---|---|
+| text `moment` straight after the prediction | Tom's moment first (its question says moment = force × distance); the text follows | something to do right after the prediction |
+| return to the puzzle on screen 7 of 12 | screen 11; the pole and the bar come first | the puzzle comes back late |
+| build of Priya's moment: the distance rule only in the texts | the learner picks M = F × perpendicular distance (against the distance to her hand and F ÷ x); 34.6 N (her pull along the handle) is a same-unit chip | the equation is a choice; no answering by units |
+| the story ended on text `rules` | a transfer sort: four ways to push a door, bigger or smaller moment | the idea in a new situation, no numbers |
+| Joel's wheel: wrong line in the middle (same place as Maya's pole) | the last line, "the moments cancel"; one hand's moment, 3.6 N m, is worked out above it | the two spot-the-error screens differ |
+| Skill check builds: one chip per unit | pedal: 260 N (the push along the crank); bolt: 77.9 N m (sin on the moment) | no answering by units |

@@ -79,8 +79,8 @@ export const turningForces: Lesson = {
   minutes: 12,
   chapters: [
     { title: 'The puzzle', from: 'intro' },
-    { title: 'Moment of a force', from: 'moment' },
-    { title: 'Back to the nut', from: 'hook-again' },
+    { title: 'Moment of a force', from: 'tom' },
+    { title: 'Back to the nut', from: 'bar' },
   ],
   cast: ['Priya', 'Tom', 'Maya', 'Joel'],
   story: [
@@ -105,18 +105,9 @@ export const turningForces: Lesson = {
       after: "Let's find out",
     },
     {
-      id: 'moment',
-      kind: 'text',
-      body: [
-        'A force can make a body turn about a fixed point, the **pivot**. Its turning effect is called the **moment** of the force.',
-        'Push a door at the handle and it swings easily. Push it near the hinge and it hardly moves: distance matters as much as force.',
-      ],
-      card: { term: 'Moment', text: 'For a force at right angles to the lever: moment = force × distance from the pivot. Unit: N m.' },
-    },
-    {
       id: 'tom',
       kind: 'choice',
-      prompt: `Tom pulls with ${F}${NB}N at right angles to the handle, ${Math.round(TOM.r * 100)}${NB}cm from the centre of the nut. What is the moment of his pull?`,
+      prompt: `Moment is force × distance from the pivot. Tom pulls with ${F}${NB}N at right angles, ${Math.round(TOM.r * 100)}${NB}cm from the nut. What is his moment?`,
       fig: nut({ pulls: [{ who: 'TOM', ...TOM }], perp: 'afterCheck', moment: 'afterCheck', play: 'afterCheck' }),
       options: [
         { id: 'cm', label: Nm(X.tom.cm, 0), hint: '20 cm is 0.20 m. Put distances in metres for N m.' },
@@ -125,6 +116,15 @@ export const turningForces: Lesson = {
         { id: 'unit', label: `${fixed(mTom, 1)}${NB}N`, hint: 'Force times distance: the unit is N m, not N.' },
       ],
       why: `${Math.round(TOM.r * 100)} cm = ${fixed(TOM.r, 2)} m, so the moment = ${F} × ${fixed(TOM.r, 2)} = ${Nm(mTom)}, anticlockwise.`,
+    },
+    {
+      id: 'moment',
+      kind: 'text',
+      body: [
+        'A force can make a body turn about a fixed point, the **pivot**. Its turning effect is called the **moment** of the force.',
+        'Push a door at the handle and it swings easily. Push it near the hinge and it hardly moves: distance matters as much as force.',
+      ],
+      card: { term: 'Moment', text: 'For a force at right angles to the lever: moment = force × distance from the pivot. Unit: N m.' },
     },
     {
       id: 'line',
@@ -150,22 +150,6 @@ export const turningForces: Lesson = {
         ],
         right: `Right: at 0° the line of action runs through the nut, so x = 0. At 90°, x is the whole ${Math.round(SPANNER * 100)} cm.`,
       },
-    },
-    {
-      id: 'hook-again',
-      kind: 'build',
-      prompt: `Back to the nut. Priya pulls with ${F}${NB}N at the end of the ${Math.round(SPANNER * 100)}${NB}cm spanner, at ${PRIYA.angle}° to the handle. Build her moment.`,
-      fig: nut({ perp: 'afterCheck', moment: 'afterCheck', play: 'afterCheck' }),
-      equation: 'M = {F} × {x}',
-      boxes: { F: 'force', x: 'perp' },
-      chips: [
-        { id: 'force', label: `${F}${NB}N` },
-        { id: 'perp', label: m(xPriya) },
-        { id: 'point', label: m(PRIYA.r), hint: 'That is where she pulls, not the perpendicular distance to her line.' },
-        { id: 'cos', label: m(PRIYA.r * Math.cos(PRIYA.angle * RAD)), hint: 'x is opposite the 30° angle: 0.30 × sin 30°, not cos.' },
-      ],
-      result: { symbol: 'M', value: mPriya, unit: 'N m' },
-      why: `x = ${fixed(PRIYA.r, 2)} × sin ${PRIYA.angle}° = ${m(xPriya)}, so M = ${F} × ${fixed(xPriya, 2)} = ${Nm(mPriya)}. Tom's ${Nm(mTom)} is bigger: nearer the nut, but at right angles.`,
     },
     {
       id: 'pole-x',
@@ -213,10 +197,45 @@ export const turningForces: Lesson = {
       why: `Left: ${BAR.left.W} × ${fixed(-BAR.left.at, 2)} = ${sense(barLeft)}. Right: ${BAR.right.W} × ${fixed(BAR.right.at, 2)} = ${sense(barRight)}. Resultant: ${sense(X.bar.total)}.`,
     },
     {
-      id: 'rules',
-      kind: 'text',
-      body: ['Moment = **F × x**, x the perpendicular distance from the pivot to the line of action.'],
-      fig: nut({ perp: 'shown', moment: 'shown' }),
+      id: 'hook-again',
+      kind: 'build',
+      prompt: `Back to the nut. Priya pulls with ${F}${NB}N at the end of the ${Math.round(SPANNER * 100)}${NB}cm spanner, at ${PRIYA.angle}° to the handle. Build her moment.`,
+      fig: nut({ perp: 'afterCheck', moment: 'afterCheck', play: 'afterCheck' }),
+      choose: {
+        prompt: 'Priya pulls at an angle. Which distance does her moment use?',
+        options: [
+          { id: 'right', label: 'M = F × perpendicular distance', correct: true },
+          { id: 'point', label: 'M = F × distance to her hand', hint: 'That runs along the handle. Measure at right angles to her line of action.' },
+          { id: 'divide', label: 'M = F ÷ perpendicular distance', hint: 'Multiply: the further from the pivot, the bigger the turn.' },
+        ],
+      },
+      equation: 'M = {F} × {x}',
+      boxes: { F: 'force', x: 'perp' },
+      chips: [
+        { id: 'force', label: `${F}${NB}N` },
+        { id: 'perp', label: m(xPriya) },
+        { id: 'point', label: m(PRIYA.r), hint: 'That is where she pulls, not the perpendicular distance to her line.' },
+        { id: 'cos', label: m(PRIYA.r * Math.cos(PRIYA.angle * RAD)), hint: 'x is opposite the 30° angle: 0.30 × sin 30°, not cos.' },
+        { id: 'along', label: `${fixed(F * Math.cos(PRIYA.angle * RAD), 1)}${NB}N`, hint: 'That is the part of her pull along the handle. It has no moment about the nut.' },
+      ],
+      result: { symbol: 'M', value: mPriya, unit: 'N m' },
+      why: `x = ${fixed(PRIYA.r, 2)} × sin ${PRIYA.angle}° = ${m(xPriya)}, so M = ${F} × ${fixed(xPriya, 2)} = ${Nm(mPriya)}. Tom's ${Nm(mTom)} is bigger: nearer the nut, but at right angles.`,
+    },
+    {
+      id: 'transfer',
+      kind: 'sort',
+      prompt: 'You push a heavy door to open it. What does each change do to the moment about the hinges?',
+      bins: [
+        { id: 'more', label: 'Bigger moment' },
+        { id: 'less', label: 'Smaller moment' },
+      ],
+      items: [
+        { id: 'far', label: 'Push further from the hinges', bin: 'more', hint: 'The perpendicular distance grows, so F × x grows.' },
+        { id: 'angle', label: 'Push at a slant instead of square on', bin: 'less', hint: 'A slanted line of action passes closer to the hinges: x shrinks.' },
+        { id: 'hard', label: 'Push harder at the same spot', bin: 'more', hint: 'Same x, bigger F: a bigger moment.' },
+        { id: 'edge', label: 'Push along the door, towards the hinges', bin: 'less', hint: 'That line of action runs through the hinges: x = 0, no moment at all.' },
+      ],
+      why: 'Moment = F × x. A bigger force or a longer perpendicular distance turns the door more; slanting the push shortens x.',
     },
   ],
   skillCheck: [
@@ -231,6 +250,7 @@ export const turningForces: Lesson = {
         { id: 'horizontal', label: m(pedalX, 3) },
         { id: 'length', label: m(PEDAL.r), hint: 'That is the crank length. The push is vertical: use the horizontal distance.' },
         { id: 'sin', label: m(PEDAL.r * Math.sin(PEDAL.below * RAD), 3), hint: 'The horizontal part is 0.17 × cos 60°, not sin.' },
+        { id: 'along', label: `${fixed(PEDAL.F * Math.sin(PEDAL.below * RAD), 0)}${NB}N`, hint: 'That is the part of the push along the crank. It has no moment about the axle.' },
       ],
       result: { symbol: 'M', value: X.pedal.right, unit: 'N m' },
       why: `The push is vertical, so x is horizontal: ${fixed(PEDAL.r, 2)} × cos ${PEDAL.below}° = ${m(pedalX, 3)}. Moment = ${PEDAL.F} × ${fixed(pedalX, 3)} = ${Nm(X.pedal.right)}.`,
@@ -241,9 +261,8 @@ export const turningForces: Lesson = {
       prompt: `A steering wheel is ${m(WHEEL.across)} across. One hand pushes up, the other down, ${WHEEL.F}${NB}N each. Joel's working has one mistake. Which line?`,
       lines: [
         { id: 'r', text: `Each hand is ${m(WHEEL.across / 2)} from the centre.`, hint: 'That is right: half of the 0.36 m across.' },
-        { id: 'cancel', text: 'The forces are opposite, so the moments cancel.', wrong: true, fix: 'Both moments turn the wheel clockwise, so they add.' },
-        { id: 'sum', text: `Total moment = ${WHEEL.F} × ${fixed(WHEEL.across / 2, 2)} − ${WHEEL.F} × ${fixed(WHEEL.across / 2, 2)} = 0`, hint: 'This follows from the line above. Do the moments really subtract?' },
-        { id: 'end', text: 'So the wheel does not turn.', hint: 'This repeats the line above. Look further up for the slip.' },
+        { id: 'one', text: `Each hand's moment = ${WHEEL.F} × ${fixed(WHEEL.across / 2, 2)} = ${Nm(X.wheel.one)}.`, hint: 'That is right for one hand on its own.' },
+        { id: 'cancel', text: 'The forces are opposite, so the moments cancel: the total is 0.', wrong: true, fix: `Both moments turn the wheel clockwise, so they add: ${Nm(X.wheel.right)}.` },
       ],
       why: `The forces cancel, but the moments add: 2 × ${WHEEL.F} × ${fixed(WHEEL.across / 2, 2)} = ${Nm(X.wheel.right)}. A pair of equal opposite forces turns a body.`,
     },
@@ -279,6 +298,7 @@ export const turningForces: Lesson = {
               { id: 'angle', label: `${BOLT.angle}°` },
               { id: 'other', label: `${90 - BOLT.angle}°`, hint: 'The angle is measured to the handle: 60°, not its complement.' },
               { id: 'comp', label: `${fixed(X.bolt.turning, 0)}${NB}N`, hint: 'That is F sin θ already. The equation applies sin itself.' },
+              { id: 'msin', label: `${fixed(BOLT.M * Math.sin(BOLT.angle * RAD), 1)}${NB}N${NB}m`, hint: 'That is M × sin θ. The sin belongs to the force, not the moment.' },
             ],
             result: { symbol: 'x', value: X.bolt.right, unit: 'm' },
           },

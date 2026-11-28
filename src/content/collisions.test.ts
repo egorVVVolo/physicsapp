@@ -57,7 +57,8 @@ test('head-on with D (built): 0.50 m s⁻¹ to the right, five boxes in one form
   assert.deepEqual(b.boxes, { 'm₁': 'mA', 'u₁': 'uA', 'm₂': 'mD', 'u₂': 'uD', M: 'total' });
   assert.equal(chip(b, 'uD'), `−1.5${V}`);
   assert.equal(chip(b, 'total'), `1.20${NB}kg`);
-  assert.equal(chip(b, 'p'), `1.20${P}`);
+  assert.equal(chip(b, 'uC'), `−1.0${V}`);
+  assert.equal(chip(b, 'ab'), `1.60${NB}kg`);
 });
 
 test('the puzzle: A and C stop dead', () => {

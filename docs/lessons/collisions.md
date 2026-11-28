@@ -85,3 +85,15 @@ Task D7. The puzzle (A and C stick and stop dead) and its recap are unchanged. 1
 Skill check: **build** (two wagons, `v = (m₁ × u) ÷ M`, 1.88 m s⁻¹), **spotError** (air track: Dev drops the sign of Q's momentum and gets 3.0 instead of 1.0 m s⁻¹), **choice** (the falling ball: external force), **exam card** on the spring: (a) Calculate C's velocity [2] (0.600 m s⁻¹), (b) State the total momentum after release [1] (zero). The astronaut question is gone.
 
 The graphs use `GraphFig` with two lines (A, B) and a 0.1 s contact; the momenta come from the same model (`velocityAfter`/`stickVelocity`) and the test checks that conservation holds in the right graph and in the bounce, and fails in the third.
+
+## v3.1 changes (28 Nov)
+
+Polish (V3 task L7). The puzzle and its answer are unchanged. 14 screens + 4 Skill check.
+
+| Was | Now | Why |
+|---|---|---|
+| text `conserved` straight after the prediction | the estimate "A hits B at rest and they stick" first; the text follows | something to do right after the prediction |
+| return to the puzzle on screen 9 of 15, then the push-apart, bounce and external-force screens | those come first; the head-on build and the puzzle close the story | the puzzle comes back late, as the climax |
+| build of the head-on pair: the equation given | the learner picks v = (m₁u₁ + m₂u₂) ÷ (m₁ + m₂) (against the average speed and dividing by m₁ alone) | the equation is a choice |
+| choice "is momentum conserved on a ramp" and text `rules` | one sort: four situations, conserved or not | at most 35 % choice screens; no text at the end |
+| builds: one chip per unit | head-on: C's −1.0 m s⁻¹ and A + B = 1.60 kg; wagons: half the speed | no answering by units |
