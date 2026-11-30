@@ -150,7 +150,8 @@ function arrow(){
 function projectilesArt(){
   const X1 = W + VX*T_LAND + 26, corners = [[0,0,H],[W,0,H],[-14,D+10,-7],[X1,D+10,-7],[X1,-10,0],[-14,-10,0], at(0), at(T_LAND)];
   const xs = corners.map(iso).map((p) => p[0]), ys = corners.map(iso).map((p) => p[1]);
-  const pad = 14, x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad - R, w = Math.max(...xs) - x0 + pad + 10, h = Math.max(...ys) - y0 + pad;
+  const pad = 3, x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad, w = Math.max(...xs) - x0 + pad, h = Math.max(...ys) - y0 + pad;
+  projectilesArt.ratio = h/w;   // the box hugs the drawing, so centring the box centres the drawing
   return `<svg viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" aria-hidden="true">${slab()}${block()}${arrow()}<g class="flyer">${ball(at(TB), R)}</g></svg>`;
 }
 /* the ball flies once along its arc, in model time (one tick = 1/26 s), and stops at its place in the picture */
@@ -171,7 +172,7 @@ const LEVELS = [
     ['Drawing the forces', 'locked'], ['Force and acceleration', 'locked'], ['The push from the floor', 'locked'], ['Falling through air', 'locked']] },
 ];
 const ROW = 196, PLATE = 96, WAVE = [0, 56], PUCK_W = 100;
-const DOCK_H = 130;
+const DOCK_H = 130, ART_W = 150;
 
 function puckSVG(col, st){
   const locked = st === 'locked';
@@ -199,7 +200,10 @@ function build(){
       const cy = y + ROW - 46, cx = left + WAVE[i % 2];
       const k = stops.length;
       stops.push({ y: cy, title, st, col: lv.col });
-      html += `<div class="art" data-k="${k}" style="left:${cx}px;top:${cy - 46 - 112}px">${art === 'projectiles' ? projectilesArt() : `<div class="hole">рисунок урока<br>в задаче 1d</div>`}</div>`
+      const inner = art === 'projectiles' ? projectilesArt() : `<div class="hole">рисунок урока<br>в задаче 1d</div>`;
+      const artH = art === 'projectiles' ? ART_W*projectilesArt.ratio : 104;
+      // the drawing's bottom sits just above the puck's face (face top = cy − 24), clear of the pulse ring
+      html += `<div class="art" data-k="${k}" style="left:${cx}px;top:${(cy - 24 - 10 - artH).toFixed(1)}px">${inner}</div>`
         + `<button class="puck" data-k="${k}" style="left:${cx}px;top:${cy}px" aria-label="${title}, ${st === 'locked' ? 'locked' : st === 'next' ? 'next lesson' : 'done'}">${puckSVG(lv.col, st)}</button>`
         + `<div class="title" data-k="${k}" style="left:${labelX}px;top:${cy}px;width:${width - labelX - 16}px">${title}</div>`;
       y += ROW;
