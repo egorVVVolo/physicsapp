@@ -87,13 +87,26 @@ function splitting(){
   return S.svg('A crate pulled by a yellow arrow at an angle; two pale arrows along the ground and straight up add up to it');
 }
 
+/** The throw drawn in "Two motions at once": a block H tall, a ball of radius R leaving it at VX, falling with g = 1 per tick². */
+export const FLIGHT = { W: 58, D: 58, H: 84, R: 16, VX: 9.2 };
+/** Where the picture shows the ball, in ticks after it leaves: 0.47 of the way to the floor. */
+export const TIME_IN_PICTURE = 0.47 * Math.sqrt(2 * (FLIGHT.H + FLIGHT.R - 12));
+/** The ball's centre in the scene after `t` ticks. */
+export function flightPoint(t: number): number[] {
+  'worklet';
+  return [FLIGHT.W + FLIGHT.R * 0.2 + FLIGHT.VX * t, FLIGHT.D / 2, FLIGHT.H + FLIGHT.R - 0.5 * t * t];
+}
+/** The picture without its ball, for the map, where the ball flies to its place. */
+export const projectilesNoBall = () => projectiles(false);
+
 /* ── 6 · Two motions at once (the 1b reference). ── */
-function projectiles(){
-  const S = Scene(), W = 58, D = 58, H = 84, R = 16, VX = 9.2, TL = Math.sqrt(2*(H + R - 12)), at = (t: number) => [W + R*0.2 + VX*t, D/2, H + R - 0.5*t*t];
+function projectiles(withBall = true){
+  const { W, D, H, R, VX } = FLIGHT;
+  const S = Scene(), TL = Math.sqrt(2*(H + R - 12)), at = (t: number) => flightPoint(t);
   S.slab(-14, -10, W + VX*TL + 40, D + 20);
   S.box(0, 0, 0, W, D, H, 'b', true);
   S.ribbon(Array.from({ length: 49 }, (_, i) => at(TL*i/48)));
-  S.ball(at(0.47*TL), R);
+  if (withBall) S.ball(at(TIME_IN_PICTURE), R);   // the ball leaves the viewBox as it is: it is well inside
   return S.svg('A ball flies off the edge of a block along a curved path down to the floor');
 }
 

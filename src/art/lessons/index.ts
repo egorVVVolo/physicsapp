@@ -1,11 +1,11 @@
 // The 3D drawing of each lesson (version 5), painted for the theme. Used on Me and, next, above the puck on the map.
-import { paint, type Drawing } from '../scene.ts';
+import { Scene, paint, type Drawing } from '../scene.ts';
 import { energyColors, fluidsMaterialsColors, forcesColors, momentumColors, motionColors, type SetColors } from './colors.ts';
 import { energyDrawings } from './energy.ts';
 import { fluidsMaterialsDrawings } from './fluidsMaterials.ts';
 import { forcesDrawings } from './forces.ts';
 import { momentumDrawings } from './momentum.ts';
-import { motionDrawings } from './motion.ts';
+import { FLIGHT, TIME_IN_PICTURE, motionDrawings, projectilesNoBall } from './motion.ts';
 
 const SETS: [Record<string, () => Drawing>, SetColors][] = [
   [motionDrawings, motionColors],
@@ -32,4 +32,20 @@ export function lessonArt(lessonId: string, dark: boolean): LessonArt | undefine
   const art = { xml: paint(d, dark ? set[1].dark : set[1].light), width: d.box.width, height: d.box.height, label: d.label };
   made.set(key, art);
   return art;
+}
+
+/**
+ * A drawing whose body flies into place on the map: the picture without it, the ball on its own (centred on (0, 0) in a
+ * square `size` across), where the picture's corner is, and the model's time: it flies `ticks` ticks at `rate` a second.
+ */
+export type LessonFlight = { still: string; ball: string; size: number; origin: { x: number; y: number }; ticks: number; rate: number };
+
+export function lessonFlight(lessonId: string, dark: boolean): LessonFlight | undefined {
+  if (lessonId !== 'projectiles') return undefined;
+  const colors = dark ? motionColors.dark : motionColors.light;
+  const base = projectilesNoBall();
+  const s = Scene();
+  s.ball([0, 0, 0], FLIGHT.R);
+  const ball = s.svg('');
+  return { still: paint(base, colors), ball: paint(ball, colors), size: ball.box.width, origin: { x: base.box.x, y: base.box.y }, ticks: TIME_IN_PICTURE, rate: 26 };
 }

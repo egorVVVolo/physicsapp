@@ -6,7 +6,8 @@ import { hasLessonIcon, lessonIcon, lessonTile } from './lessonIcons.ts';
 import { levelObject, object, objectNames, puck } from './objects.ts';
 import { uiIcon, uiIconBodies, type UiIconName } from './uiIcons.ts';
 import { STACK_MAX, levelColumns, streakStack } from './progress3d.ts';
-import { drawnLessons, lessonArt } from './lessons/index.ts';
+import { drawnLessons, lessonArt, lessonFlight } from './lessons/index.ts';
+import { FLIGHT, flightPoint, motionDrawings, projectilesNoBall } from './lessons/motion.ts';
 import { course } from '../content/course.ts';
 import { courseBlue, darkSolidTones, levelPalette, reward, solidTones, soonGrey } from '../theme/tokens.ts';
 
@@ -84,4 +85,20 @@ test('every lesson has its 3D drawing, well-formed and flat in both themes, with
     }
   assert.notEqual(lessonArt('normal-reaction', false)!.xml, lessonArt('normal-reaction', true)!.xml);
   assert.equal(lessonArt('nope', false), undefined);
+});
+
+test('the flying ball: the still picture is the drawing without its ball, in the same frame, and the ball lands in it', () => {
+  const full = motionDrawings.projectiles();
+  const still = projectilesNoBall();
+  assert.deepEqual(still.box, full.box);
+  assert.ok(full.body.startsWith(still.body) && full.body.slice(still.body.length).startsWith('<circle'), 'only the ball is missing');
+  const f = lessonFlight('projectiles', false)!;
+  wellFormed(f.still, 'still');
+  wellFormed(f.ball, 'ball');
+  assert.ok(f.ticks > 0 && f.ticks / f.rate < 0.5, 'a quick toss');
+  const [, y0, z0] = flightPoint(0);
+  const [x, y, z] = flightPoint(f.ticks);
+  assert.equal(y, y0);
+  assert.ok(z < z0 && x > FLIGHT.W, 'it has fallen and moved off the block');
+  assert.equal(lessonFlight('hooke', false), undefined);
 });

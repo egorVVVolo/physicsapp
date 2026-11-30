@@ -341,3 +341,15 @@ export const darkSolidTones: SolidTones = {
   none: faces('#343C48', '#2B323C', '#232932'),
   card: '#181D25',
 };
+
+// ── The course map (version 5) ───────────────────────────────────────────────────────────
+
+/** The pale traces behind the map's rows, a tint of each level. */
+export const traceTones: { light: Record<string, string>; dark: Record<string, string> } = {
+  light: { motion: '#E3E9F9', forces: '#EAE5FA', 'momentum-moments': '#F8E4EF', energy: '#FBE9DD', fluids: '#DFF1F3', materials: '#EAF2DA' },
+  dark: { motion: '#18213A', forces: '#1F1B38', 'momentum-moments': '#2C1827', energy: '#2D1D13', fluids: '#12282B', materials: '#1C2414' },
+};
+/** The map's pucks: top face and side of each level (the dark theme takes the lit faces of the 3D), and of a locked lesson. */
+export const puckTones = (levelId: string, dark: boolean): { face: string; side: string } =>
+  dark ? { face: darkSolidTones.levels[levelId].tone.left, side: darkSolidTones.levels[levelId].tone.right } : { face: levelPalette[levelId].main, side: levelPalette[levelId].lip };
+export const lockedPuck = { light: { face: '#E6E9EE', side: '#CDD2DA' }, dark: { face: '#262D37', side: '#1C222A' } };

@@ -9,7 +9,10 @@ export type Point = number[];
 
 const C30 = Math.cos(Math.PI / 6);
 /** A point of the scene on the screen. */
-export const iso = ([x, y, z]: Point): number[] => [(x - y) * C30, (x + y) * 0.5 - z];
+export const iso = ([x, y, z]: Point): number[] => {
+  'worklet';
+  return [(x - y) * C30, (x + y) * 0.5 - z];
+};
 export const f2 = (n: number) => n.toFixed(2);
 
 /** A finished drawing: markup with colour tokens, its viewBox (hugging what was drawn) and what it shows, in words. */
