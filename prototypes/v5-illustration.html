@@ -1,0 +1,228 @@
+<meta charset="utf-8">
+<title>Lesson illustration</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Task 1b: one reference lesson illustration in light 3D. App tokens from docs/DESIGN.md plus the three-tone faces. */
+:root{
+  --page:#FFFFFF; --ink:#1A1E25; --muted:#545C69; --line:#DADFE5; --paper:#F4F6F8;
+  --blue:#2E66DB;
+  /* faces lit from the upper left: top lightest, left middle, right darkest */
+  --b-top:#A9BEFF; --b-left:#5C86F5; --b-right:#2F59D0; --b-band:#7096F8;
+  --ball:#5C86F5; --ball-lit:#86A6FF; --ball-hi:#DDE6FF;
+  --ghost:#E3EAFE; --ghost-lit:#EEF2FF; --ghost-edge:#C7D4FB;
+  --y:#FFC531; --y-side:#D99A0B;
+  --s-top:#EEF2FB; --s-left:#DCE3F2; --s-right:#CBD5EA;
+  --puck-face:#2E66DB; --puck-side:#1F4FB8;
+  --display:'Space Grotesk','IBM Plex Sans',system-ui,sans-serif; --read:'IBM Plex Sans',system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --page:#101419; --ink:#EEF1F5; --muted:#A5AEBB; --line:#2B323C; --paper:#171C23; --blue:#6E9BFF;
+  --b-top:#9FB6FF; --b-left:#527CEB; --b-right:#2C4FB4; --b-band:#668CF2;
+  --ball:#5A84F2; --ball-lit:#82A3FF; --ball-hi:#D6E1FF;
+  --ghost:#222C40; --ghost-lit:#29354D; --ghost-edge:#34425F;
+  --s-top:#1B2230; --s-left:#232C3D; --s-right:#2B364A;
+  --puck-face:#4C7BE8; --puck-side:#2C55B8; color-scheme:dark}}
+:root[data-theme="dark"], .theme[data-theme="dark"]{
+  --page:#101419; --ink:#EEF1F5; --muted:#A5AEBB; --line:#2B323C; --paper:#171C23; --blue:#6E9BFF;
+  --b-top:#9FB6FF; --b-left:#527CEB; --b-right:#2C4FB4; --b-band:#668CF2;
+  --ball:#5A84F2; --ball-lit:#82A3FF; --ball-hi:#D6E1FF;
+  --ghost:#222C40; --ghost-lit:#29354D; --ghost-edge:#34425F;
+  --s-top:#1B2230; --s-left:#232C3D; --s-right:#2B364A;
+  --puck-face:#4C7BE8; --puck-side:#2C55B8; color-scheme:dark}
+.theme[data-theme="light"]{
+  --page:#FFFFFF; --ink:#1A1E25; --muted:#545C69; --line:#DADFE5; --paper:#F4F6F8;
+  --blue:#2E66DB;
+  /* faces lit from the upper left: top lightest, left middle, right darkest */
+  --b-top:#A9BEFF; --b-left:#5C86F5; --b-right:#2F59D0; --b-band:#7096F8;
+  --ball:#5C86F5; --ball-lit:#86A6FF; --ball-hi:#DDE6FF;
+  --ghost:#E3EAFE; --ghost-lit:#EEF2FF; --ghost-edge:#C7D4FB;
+  --y:#FFC531; --y-side:#D99A0B;
+  --s-top:#EEF2FB; --s-left:#DCE3F2; --s-right:#CBD5EA;
+  --puck-face:#2E66DB; --puck-side:#1F4FB8;
+  --display:'Space Grotesk','IBM Plex Sans',system-ui,sans-serif; --read:'IBM Plex Sans',system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:400 16px/1.55 var(--read);-webkit-font-smoothing:antialiased}
+.wrap{max-width:980px;margin:0 auto;padding:40px 16px 0}
+h1{font:700 clamp(28px,5vw,42px)/1.1 var(--display);letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font:700 clamp(22px,3.2vw,28px)/1.15 var(--display);margin:0}
+.lead{color:var(--muted);font-size:18px;margin:0;max-width:62ch}
+.note{color:var(--muted);font-size:15px;margin:0}
+.note b{color:var(--ink)}
+header{display:flex;flex-direction:column;gap:12px;padding-bottom:36px}
+section{padding-block:44px;border-top:2px solid var(--ink);display:flex;flex-direction:column;gap:22px}
+.hero{display:grid;place-items:center;padding:24px 16px;border:2px solid var(--line);border-radius:22px}
+.hero svg{width:min(100%,360px);height:auto}
+.row{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-end;justify-content:center}
+.row figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px}
+figcaption{font-size:13px;color:var(--muted)}
+.themes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.theme{border-radius:22px;padding:28px 16px;display:grid;place-items:center;border:2px solid var(--line)}
+.theme svg{width:min(100%,260px);height:auto}
+.ctx{display:flex;flex-direction:column;align-items:center;gap:4px;padding:28px 16px 32px;border:2px solid var(--line);border-radius:22px}
+.ctx b{font:700 17px/1.2 var(--display);margin-top:6px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px 28px}
+button{font:inherit;color:inherit;background:none;cursor:pointer}
+.pick{align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--line);font:700 15px/1 var(--display)}
+.pick[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.picks{display:flex;gap:12px;flex-wrap:wrap}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:12px}
+.summary{position:sticky;bottom:0;margin-top:24px;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));background:var(--page);border-top:2px solid var(--ink);display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.summary output{flex:1 1 240px;font:600 15px/1.4 var(--read);min-width:0}
+.ghostbtn{min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--line);font:600 14px/1 var(--read)}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Иллюстрация урока: эталон</h1>
+    <p class="lead">Одна картинка для урока «Two motions at once», в лёгком 3D, как у Brilliant. Если стиль попал, по этому образцу нарисую остальные 23.</p>
+  </header>
+
+  <section aria-labelledby="hero-h">
+    <h2 id="hero-h">Two motions at once</h2>
+    <div class="hero" id="hero"></div>
+    <div class="notes">
+      <p class="note"><b>О чём урок.</b> Шарик слетает с края стола и летит по дуге до пола. Это главный образ урока: одно движение вбок и одно вниз сразу. Пробовал добавить второй, просто падающий шарик, но в 3D он терялся на грани блока, поэтому убрал: картинка должна читаться с одного взгляда.</p>
+      <p class="note"><b>Как нарисовано.</b> У каждой формы три плоских тона: верх светлый, левая грань средняя, правая тёмная, будто свет сверху слева. По грани идёт светлая полоса, у шарика блик. Тонкая бледная плита держит всю сцену. Градиентов и теней нет.</p>
+      <p class="note"><b>Жёлтая стрелка.</b> Это путь, лента с тёмной нижней кромкой. Жёлтый здесь главный акцент, как у Brilliant. Дуга посчитана как настоящая парабола.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="size-h">
+    <h2 id="size-h">Размеры и темы</h2>
+    <p class="lead">Над шайбой на карте картинка будет около 150 pt, на главной крупнее. Маленькой она тоже должна читаться.</p>
+    <div class="row" id="sizes"></div>
+    <div class="themes">
+      <div class="theme" data-theme="light" style="background:#FFFFFF" id="tLight"></div>
+      <div class="theme" data-theme="dark" style="background:#101419" id="tDark"></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="ctx-h">
+    <h2 id="ctx-h">Над шайбой</h2>
+    <p class="lead">Так примерно будет на карте: шайба без значка, над ней иллюстрация урока, до которого ты долистал. Само поведение при прокрутке будет в следующей задаче.</p>
+    <div class="ctx" id="ctx"></div>
+  </section>
+
+  <section aria-labelledby="v-h">
+    <h2 id="v-h">Вердикт</h2>
+    <div class="picks">
+      <button class="pick" data-group="style" data-val="стиль · да, рисуй остальные" aria-pressed="false">Стиль попал</button>
+      <button class="pick" data-group="style" data-val="стиль · почти, есть правки" aria-pressed="false">Почти, есть правки</button>
+      <button class="pick" data-group="style" data-val="стиль · нет" aria-pressed="false">Не то</button>
+    </div>
+  </section>
+
+  <div class="summary" role="region" aria-label="Твой выбор">
+    <output id="sum">Пока ничего не выбрано</output>
+    <button class="ghostbtn" id="copy">Скопировать выбор</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+/* Isometric projection: x runs right-down, y runs left-down, z is up. One unit = one SVG unit. */
+const C30 = Math.cos(Math.PI/6), S30 = 0.5;
+const iso = ([x, y, z]) => [(x - y)*C30, (x + y)*S30 - z];
+const pts = (list) => list.map(iso).map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
+const poly = (list, fill) => `<polygon points="${pts(list)}" fill="var(${fill})" stroke="var(${fill})" stroke-width=".6" stroke-linejoin="round"/>`;
+
+/* The scene, in model units. A block, a ball launched sideways off its top edge (a real parabola),
+   and a second ball dropped at the same instant: always level with the first. */
+const W = 58, D = 58, H = 84;               // block
+const R = 16;                                // balls
+const G = 1, VX = 9.2;                       // gravity and launch speed, in units per tick
+const T_LAND = Math.sqrt(2*(H + R - 12)/G);       // the arrow ends a little above the ground
+const TB = 0.47*T_LAND;                      // when the picture is taken
+const at = (t) => [W + R*0.2 + VX*t, D/2, H + R - 0.5*G*t*t];   // the ball's centre
+
+function block(){
+  const top = [[0,0,H],[W,0,H],[W,D,H],[0,D,H]];
+  const left = [[0,D,0],[W,D,0],[W,D,H],[0,D,H]];          // faces the viewer's left
+  const right = [[W,0,0],[W,D,0],[W,D,H],[W,0,H]];         // faces the viewer's right
+  // a lighter diagonal band across the left face, like a sheen on a painted surface
+  const band = [[W*0.18,D,0],[W*0.42,D,0],[W*0.86,D,H],[W*0.62,D,H]];
+  return poly(left, '--b-left') + poly(band, '--b-band') + poly(right, '--b-right') + poly(top, '--b-top');
+}
+function ball(c, r, tone){
+  const [x, y] = iso(c);
+  const k = tone === 'ghost' ? ['--ghost-edge','--ghost','--ghost-lit'] : ['--ball','--ball-lit','--ball-hi'];
+  // base tone, then a lighter disc pushed up-left: the dark crescent left over is the shaded side
+  return `<circle cx="${x}" cy="${y}" r="${r}" fill="var(${k[0]})"/>`
+    + `<circle cx="${x - r*0.13}" cy="${y - r*0.15}" r="${r*0.84}" fill="var(${k[1]})"/>`
+    + (tone === 'ghost' ? '' : `<ellipse cx="${x - r*0.38}" cy="${y - r*0.4}" rx="${r*0.2}" ry="${r*0.15}" transform="rotate(-35 ${x - r*0.38} ${y - r*0.4})" fill="var(${k[2]})"/>`);
+}
+function slab(){ // a thin floor the ball lands on: barely-there tones, so the block and the path stay the subject
+  const x0 = -14, x1 = W + VX*T_LAND + 26, y0 = -10, y1 = D + 10, z = -7;
+  return poly([[x0,y1,z],[x1,y1,z],[x1,y1,0],[x0,y1,0]], '--s-left') + poly([[x1,y0,z],[x1,y1,z],[x1,y1,0],[x1,y0,0]], '--s-right')
+    + poly([[x0,y0,0],[x1,y0,0],[x1,y1,0],[x0,y1,0]], '--s-top');
+}
+function arrow(){
+  // the path of the ball's centre, from the edge to just above the ground, drawn as a ribbon
+  const n = 48, P = [];
+  for (let i = 0; i <= n; i++) P.push(iso(at(T_LAND*i/n)));
+  const head = 20, wide = 11, lip = 4.5;
+  // stop the ribbon where the arrowhead begins
+  let k = P.length - 1, run = 0;
+  while (k > 0 && run < head*0.8){ run += Math.hypot(P[k][0]-P[k-1][0], P[k][1]-P[k-1][1]); k--; }
+  const body = P.slice(0, k + 1), tip = P[P.length - 1], base = P[k];
+  const dx = tip[0] - base[0], dy = tip[1] - base[1], L = Math.hypot(dx, dy), ux = dx/L, uy = dy/L;
+  const end = [tip[0] + ux*(head - L), tip[1] + uy*(head - L)];
+  const hw = wide*1.15;
+  const tri = (o) => `${base[0] - uy*hw},${base[1] + ux*hw + o} ${end[0]},${end[1] + o} ${base[0] + uy*hw},${base[1] - ux*hw + o}`;
+  const d = (o) => body.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)} ${(y + o).toFixed(2)}`).join('');
+  return `<path d="${d(lip)}" fill="none" stroke="var(--y-side)" stroke-width="${wide}" stroke-linejoin="round"/>`
+    + `<polygon points="${tri(lip)}" fill="var(--y-side)" stroke="var(--y-side)" stroke-width="2" stroke-linejoin="round"/>`
+    + `<path d="${d(0)}" fill="none" stroke="var(--y)" stroke-width="${wide}" stroke-linejoin="round"/>`
+    + `<polygon points="${tri(0)}" fill="var(--y)" stroke="var(--y)" stroke-width="2" stroke-linejoin="round"/>`;
+}
+function scene(){
+  return slab() + block() + arrow() + ball(at(TB), R, 'lit');
+}
+function svg(width, label = 'A ball flies off the edge of a block along a curved path down to the floor'){
+  // fit the view to the drawing
+  const X1 = W + VX*T_LAND + 26; const corners = [[0,0,H],[W,0,H],[-14,D+10,-7],[X1,D+10,-7],[X1,-10,0],[-14,-10,0], at(0), at(T_LAND)];
+  const xs = corners.map(iso).map((p) => p[0]), ys = corners.map(iso).map((p) => p[1]);
+  const pad = 18, x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad - R, w = Math.max(...xs) - x0 + pad + 10, h = Math.max(...ys) - y0 + pad;
+  return `<svg viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" width="${width}" role="img" aria-label="${label}">${scene()}</svg>`;
+}
+function puck(){
+  return `<svg viewBox="0 0 120 70" width="120" aria-hidden="true"><ellipse cx="60" cy="40" rx="46" ry="23" fill="var(--puck-side)"/><rect x="14" y="27" width="92" height="13" fill="var(--puck-side)"/><ellipse cx="60" cy="27" rx="46" ry="23" fill="var(--puck-face)"/><ellipse cx="60" cy="27" rx="27" ry="13.5" fill="#fff" opacity=".18"/></svg>`;
+}
+function render(){
+  document.getElementById('hero').innerHTML = svg('100%');
+  document.getElementById('sizes').innerHTML = [[220,'220 pt · главная'],[150,'150 pt · над шайбой'],[96,'96 pt'],[56,'56 pt']]
+    .map(([s, t]) => `<figure>${svg(s)}<figcaption>${t}</figcaption></figure>`).join('');
+  document.getElementById('tLight').innerHTML = svg('100%');
+  document.getElementById('tDark').innerHTML = svg('100%');
+  document.getElementById('ctx').innerHTML = `<div style="width:160px;margin-bottom:-6px">${svg('100%')}</div>${puck()}<b>Two motions at once</b><span class="note">Lesson 6 · Motion</span>`;
+}
+
+/* picks */
+const KEY = 'v5-picks-illustration', NAMES = { style: 'иллюстрация' };
+let picks = {}; try { picks = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch {}
+function sync(){
+  document.querySelectorAll('.pick').forEach((b) => b.setAttribute('aria-pressed', String(picks[b.dataset.group] === b.dataset.val)));
+  const parts = Object.keys(NAMES).filter((g) => picks[g]).map((g) => `${NAMES[g]}: ${picks[g]}`);
+  document.getElementById('sum').textContent = parts.length ? parts.join('; ') : 'Пока ничего не выбрано';
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.pick'); if (!b) return;
+  picks[b.dataset.group] = picks[b.dataset.group] === b.dataset.val ? undefined : b.dataset.val;
+  try { localStorage.setItem(KEY, JSON.stringify(picks)); } catch {}
+  sync();
+});
+document.getElementById('copy').addEventListener('click', async (e) => {
+  try { await navigator.clipboard.writeText(document.getElementById('sum').textContent); e.target.textContent = 'Скопировано'; }
+  catch { e.target.textContent = 'Не вышло: выдели текст'; }
+  setTimeout(() => (e.target.textContent = 'Скопировать выбор'), 1800);
+});
+render(); sync();
+})();
+</script>
