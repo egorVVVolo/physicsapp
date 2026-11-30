@@ -1,15 +1,16 @@
 // FIG: the puzzle, solved. Two lifts side by side: at rest, and starting up with acceleration a.
-// Same person, same mass; the N arrows and the readings come from src/physics/dynamics.
+// The same panda, the same mass; the N arrows and the readings come from src/physics/dynamics.
 // The right display counts up from the at-rest reading once the figure appears.
-import { G as Group, Line, Rect } from 'react-native-svg';
+import { G as Group, Line, Rect, Text as SvgText } from 'react-native-svg';
 import { normalInLift, scaleKg } from '@/physics/dynamics';
 import { fixed } from '@/physics/format';
 import type { LiftPairFig } from '@/content/types';
 import { useTheme } from '@/theme/ThemeContext';
-import { stroke } from '@/theme/tokens';
 import { useTween } from './anim';
 import { AccChevrons, ForceArrow, ForceLetter, MonoLabel } from './draw';
-import { Person, Scales, SCALES_H } from './people';
+import { svgLetter } from '@/theme/svgFont';
+import { Bo, BoFeeling, BoScales, Cabin, useStory } from './story/bo';
+import { moodOf, type Mood } from './story/mood';
 
 export const LIFT_PAIR_VB = { w: 340, h: 236 };
 
@@ -26,29 +27,34 @@ export function LiftPairFigure({ fig, playing }: { fig: LiftPairFig; playing: bo
   const nUp = useTween(up, playing ? rest : up, 1600);
   return (
     <Group>
-      <MiniLift x={14} n={rest} caption="at rest" />
-      <MiniLift x={180} n={nUp} caption={`a = +${fixed(fig.a, 1)} m s⁻²`} acc />
+      <MiniLift x={14} n={rest} caption="at rest" mood="calm" />
+      <MiniLift x={180} n={nUp} caption={`a = +${fixed(fig.a, 1)} m s⁻²`} mood={moodOf(fig.a)} acc />
     </Group>
   );
 }
 
-function MiniLift({ x, n, caption, acc }: { x: number; n: number; caption: string; acc?: boolean }) {
-  const { palette: p, material: m } = useTheme();
+function MiniLift({ x, n, caption, mood, acc }: { x: number; n: number; caption: string; mood: Mood; acc?: boolean }) {
+  const { palette: p } = useTheme();
+  const c = useStory();
   const cx = x + CAR.w / 2;
   const kg = `${fixed(scaleKg(n), 1)} kg`;
   const arrowX = x + CAR.w + 18;
-  const soles = FLOOR - (SCALES_H - 3) * S;
+  const base = FLOOR - 4;
+  const seat = base - 27;
   return (
     <Group>
-      <Line x1={cx} y1={0} x2={cx} y2={TOP} stroke={p.draw} strokeWidth={stroke.body} />
-      <Rect x={x} y={TOP} width={CAR.w} height={CAR.h} rx={12} fill="none" stroke={p.ink} strokeWidth={1.8} />
-      <Group transform={`translate(${cx} ${FLOOR}) scale(${S}) translate(${-cx} ${-FLOOR})`}>
-        <Scales x={cx} y={FLOOR} reading={kg} />
-        <Person x={cx} y={FLOOR - SCALES_H + 3} cg={false} />
-      </Group>
-      {/* N on the person, drawn beside the car at the height of the soles */}
-      <ForceArrow x1={arrowX} y1={soles} x2={arrowX} y2={soles - n * K} color={p.force} />
-      <ForceLetter x={arrowX + 9} y={soles - n * K + 12} text="N" color={p.forceText} anchor="start" />
+      <Line x1={cx} y1={0} x2={cx} y2={TOP} stroke={c.steelDk} strokeWidth={2.4} />
+      <Cabin x={x} y={TOP} w={CAR.w} h={CAR.h} />
+      <BoScales x={cx} y={base} width={82} height={24} />
+      <Rect x={cx - 27} y={base - 20} width={54} height={16} rx={4} fill={c.lcd} />
+      <SvgText x={cx} y={base - 8} fontSize={11.5} fontFamily={svgLetter} fill={c.lcdText} textAnchor="middle">
+        {kg}
+      </SvgText>
+      <Bo x={cx} y={seat} k={0.74} mood={mood} />
+      <BoFeeling x={cx} y={seat} k={0.74} mood={mood} />
+      {/* N on Bo, drawn beside the car at the height of the scales' top */}
+      <ForceArrow x1={arrowX} y1={seat} x2={arrowX} y2={seat - n * K} color={p.force} />
+      <ForceLetter x={arrowX + 9} y={seat - n * K + 12} text="N" color={p.forceText} anchor="start" />
       {acc && <AccChevrons x={arrowX} y={TOP + 12} dir="up" color={p.draw} />}
       <MonoLabel x={cx} y={FLOOR + 20} text={caption} color={p.label} size={9.5} />
       <ForceLetter x={cx} y={FLOOR + 46} text={kg} color={p.ink} size={22} />

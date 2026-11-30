@@ -1,12 +1,13 @@
-// FIG: a person on bathroom scales in a lift (left) and the free-body diagram of the person (right). Style 3: big, with
-// only what the physics needs (cable, car, floor, scales, person).
+// FIG: Bo the panda on bathroom scales in a lift (left) and the free-body diagram of Bo (right), drawn in the lesson's
+// story style (story/bo.tsx): shaft, cable, car, scales, Bo.
 // Arrow lengths and the scales reading come from src/physics/dynamics (normalInLift, weight, scaleKg).
 // A moving lift is shown by the shaft sliding past the car (ShaftMarks), driven on the UI thread by
 // s = ut + ½at² from src/physics/kinematics, so it stays smooth even while React is busy.
-// The first lift of a lesson draws itself: shaft → car → floor → scales → person → fills; the forces grow after that.
+// The first lift of a lesson draws itself: cable → car → scales → Bo; the forces grow after that.
+// Bo's face follows the push of the scales only where the sheet already shows it (the reading, or a known N).
 // A lift kept from the screen before (`prev`) changes state instead: arrows already there stay, new ones grow,
 // N and the scales count from their old values to the new ones.
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle, useFrameCallback, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { G as Group, Line, Rect, Circle, Text as SvgText } from 'react-native-svg';
@@ -17,9 +18,11 @@ import { fixed, signed } from '@/physics/format';
 import { CANDIDATE_IDS, type LiftFig } from '@/content/types';
 import { useTheme } from '@/theme/ThemeContext';
 import { stroke } from '@/theme/tokens';
-import { CHANGE_DELAY, DRAWN_MS, STILL, useTween, useWave, type DrawClock } from './anim';
-import { AccChevrons, DrawnFade, DrawnPath, ForceArrow, ForceLetter, MonoLabel, MotionArrow, rectPath, useLineStep } from './draw';
-import { Person } from './people';
+import { CHANGE_DELAY, DRAWN_MS, SheetVisible, STILL, useTween, useWave, type DrawClock } from './anim';
+import { useReducedMotionPref } from '@/ui/parts';
+import { Bo, BoFeeling, BoScales, Cabin, useBlink, useStory } from './story/bo';
+import { liftMood } from './story/mood';
+import { AccChevrons, DrawnFade, DrawnPath, ForceArrow, ForceLetter, MonoLabel, MotionArrow, useLineStep } from './draw';
 import { type TapProps, type TapTarget } from './Sheet';
 import { stage } from './kit';
 
@@ -35,19 +38,15 @@ const STUB = 34; // length of the dashed "N = ?" stub
 const CAR = { x: 22, y: 34, w: 146, h: 252 }; // floor at y = 286
 const FLOOR = CAR.y + CAR.h;
 const CX = CAR.x + CAR.w / 2;
-const PAD = { w: 122, h: 38 }; // the scales: one block with its display
-const SOLES = FLOOR - PAD.h;
-const PERSON_S = 1.48;
+const PAD = { w: 116, h: 32, base: FLOOR - 4 }; // the scales and the bottom of their body
+const SOLES = PAD.base - PAD.h - 3; // the top plate: where the scales push on Bo
+const BO_K = 1.16;
 
 // when the pen draws each part, as shares of the draw-in
 const PEN = {
-  wallL: [0, 0.14],
-  wallR: [0.04, 0.18],
+  shaft: [0, 0.18],
   cable: [0.1, 0.2],
   car: [0.14, 0.34],
-  ceiling: [0.3, 0.38],
-  floor: [0.3, 0.44],
-  rail: [0.34, 0.42],
   scales: [0.4, 0.52],
   person: [0.46, 0.64],
   motion: [0.6, 0.7],
@@ -97,6 +96,9 @@ type LiftProps = {
 
 export function LiftFigure({ fig, a, tap, clock = STILL, prev, shift: shiftNow }: LiftProps) {
   const { palette: p, stroke } = useTheme();
+  const c = useStory();
+  const inView = useContext(SheetVisible);
+  const reduced = useReducedMotionPref();
   const step9 = useLineStep(9); // two-line labels: the distance between their lines
   const drawing = clock.on;
   const line = (d: string, len: number, pen: readonly [number, number], color: string, width: number, cap?: 'round') => (
@@ -107,6 +109,8 @@ export function LiftFigure({ fig, a, tap, clock = STILL, prev, shift: shiftNow }
   const N = normalInLift(fig.m, a);
   const showW = fig.forces.includes('W');
   const showN = fig.forces.includes('N');
+  const mood = liftMood(fig, a);
+  const blink = useBlink(mood === 'calm' && inView && !reduced && !drawing);
   const motionDir = fig.motion ? ((fig.motion.u !== 0 ? fig.motion.u : a) > 0 ? 'up' : 'down') : null;
   const shift = shiftNow ?? liftShiftX(fig);
   // while a kept lift glides aside, what appears beside it fades in as the room opens up
@@ -120,17 +124,24 @@ export function LiftFigure({ fig, a, tap, clock = STILL, prev, shift: shiftNow }
   return (
     <Group>
       <Group transform={shift ? `translate(${shift} 0)` : undefined}>
-        {/* shaft walls; their marks slide in ShaftMarks, drawn over the SVG */}
-        {line(`M10,0 V${LIFT_VB.h}`, LIFT_VB.h, PEN.wallL, p.lineStrong, stroke.thin)}
-        {line(`M180,0 V${LIFT_VB.h}`, LIFT_VB.h, PEN.wallR, p.lineStrong, stroke.thin)}
+        {/* the shaft, cut off by the top and bottom of the picture; its floors slide in ShaftMarks */}
+        <DrawnFade clock={clock} from={PEN.shaft[0]} to={PEN.shaft[1]}>
+          <Rect x={4} y={0} width={182} height={LIFT_VB.h} fill={c.shaft} />
+          <Rect x={10} y={0} width={4} height={LIFT_VB.h} fill={c.rail} />
+          <Rect x={176} y={0} width={4} height={LIFT_VB.h} fill={c.rail} />
+        </DrawnFade>
         {/* cable, or its frayed end when it has snapped */}
         {a <= -G + 1e-9
-          ? line(`M${CX},${CAR.y} L${CX},20 L${CX - 4},16 M${CX},20 L${CX + 4},15`, 24, PEN.cable, p.draw, stroke.body, 'round')
-          : line(`M${CX},0 V${CAR.y}`, CAR.y, PEN.cable, p.draw, stroke.body)}
-        {/* the car: a plain outline, a heavier floor line */}
-        <DrawnPath clock={clock} len={2 * (CAR.w + CAR.h)} from={PEN.car[0]} to={PEN.car[1]} d={rectPath(CAR.x, CAR.y, CAR.w, CAR.h, 12).d} fill="none" stroke={p.ink} strokeWidth={1.8} />
+          ? line(`M${CX},${CAR.y} L${CX},20 L${CX - 4},16 M${CX},20 L${CX + 4},15`, 24, PEN.cable, c.steelDk, 3, 'round')
+          : line(`M${CX},0 V${CAR.y}`, CAR.y, PEN.cable, c.steelDk, 3)}
+        <DrawnFade clock={clock} from={PEN.car[0]} to={PEN.car[1]}>
+          <Cabin x={CAR.x} y={CAR.y} w={CAR.w} h={CAR.h} />
+        </DrawnFade>
         <Display fig={fig} n={N} clock={clock} from={readingFrom} />
-        <Person x={CX} y={SOLES} scale={PERSON_S} clock={clock} pen={PEN.person} />
+        <DrawnFade clock={clock} from={PEN.person[0]} to={PEN.person[1]}>
+          <Bo x={CX} y={SOLES - 1} k={BO_K} mood={mood} blink={blink} />
+          <BoFeeling x={CX} y={SOLES} k={BO_K} mood={mood} />
+        </DrawnFade>
         {fig.nOnPerson && <NOnPerson drawing={drawing} />}
       </Group>
 
@@ -154,7 +165,7 @@ export function LiftFigure({ fig, a, tap, clock = STILL, prev, shift: shiftNow }
       {/* ── free-body diagram of the person ── */}
       {(showW || showN || fig.candidates) && (
         <Group opacity={room}>
-          <MonoLabel x={DOT.x} y={292} text="forces on you" color={p.label} size={9} />
+          <MonoLabel x={DOT.x} y={292} text="forces on Bo" color={p.label} size={9} />
           {showW && <WForce len={W * k} w={W} values={!!fig.values} drawing={drawing} from={wFrom} kept={!!prev} />}
           {showN && !fig.unknownN && <NForce n={N} k={k} values={!!fig.values} drawing={drawing} from={nPrev} fromK={prevK} kept={!!prev} />}
           {showN && fig.unknownN && (
@@ -191,7 +202,7 @@ export function LiftFigure({ fig, a, tap, clock = STILL, prev, shift: shiftNow }
  * so it gives nothing away about the size of N.
  */
 function NOnPerson({ drawing }: { drawing: boolean }) {
-  const { palette: p, material: m } = useTheme();
+  const { palette: p } = useTheme();
   // on a lift that draws itself it grows out of the soles once the drawing is done; otherwise it is simply there
   const [from] = useState(drawing ? 0 : 34); // decided once: it must not jump when the drawing ends
   const len = useTween(34, from, 420, DRAWN_MS);
@@ -201,8 +212,13 @@ function NOnPerson({ drawing }: { drawing: boolean }) {
       <ForceArrow x1={CX} y1={SOLES} x2={CX} y2={SOLES - len} color={p.page} width={8} />
       <ForceArrow x1={CX} y1={SOLES} x2={CX} y2={SOLES - len} color={p.force} />
       <Circle cx={CX} cy={SOLES} r={3.6} fill={p.force} stroke={p.page} strokeWidth={stroke.thin} />
-      <ForceLetter x={CX + 30} y={SOLES - 12} text="N" color={p.forceText} size={15} />
-      <Line x1={CX + 24} y1={SOLES - 16} x2={CX + 5} y2={SOLES - 18} stroke={p.forceText} strokeWidth={stroke.thin} />
+      {/* its letter in a badge on Bo's belly, readable over fur in either theme */}
+      {len > 20 && (
+        <Group>
+          <Circle cx={CX} cy={SOLES - len - 13} r={11} fill={p.page} stroke={p.force} strokeWidth={stroke.body} />
+          <ForceLetter x={CX} y={SOLES - len - 8} text="N" color={p.forceText} size={13} />
+        </Group>
+      )}
     </Group>
   );
 }
@@ -221,14 +237,14 @@ function Display({ fig, n, clock, from }: { fig: LiftFig; n: number; clock: Draw
   return <Pad reading={reading} clock={clock} />;
 }
 
-/** The scales as one soft block with a white display. */
+/** The scales with a display on their front. */
 function Pad({ reading, clock }: { reading: string; clock: DrawClock }) {
-  const { palette: p, soft } = useTheme();
+  const c = useStory();
   return (
     <DrawnFade clock={clock} from={PEN.scales[0]} to={PEN.scales[1]}>
-      <Rect x={CX - PAD.w / 2} y={SOLES} width={PAD.w} height={PAD.h} rx={9} fill={soft.metal.fill} stroke={soft.metal.edge} strokeWidth={1.8} />
-      <Rect x={CX - 40} y={SOLES + 7} width={80} height={24} rx={7} fill={soft.paper} />
-      <SvgText x={CX} y={SOLES + 24.5} fontSize={16} fontFamily={svgLetter} fill={p.ink} textAnchor="middle">
+      <BoScales x={CX} y={PAD.base} width={PAD.w} height={PAD.h} />
+      <Rect x={CX - 40} y={PAD.base - PAD.h + 5} width={80} height={23} rx={6} fill={c.lcd} />
+      <SvgText x={CX} y={PAD.base - PAD.h + 22} fontSize={16} fontFamily={svgLetter} fill={c.lcdText} textAnchor="middle">
         {reading}
       </SvgText>
     </DrawnFade>
@@ -237,7 +253,7 @@ function Pad({ reading, clock }: { reading: string; clock: DrawClock }) {
 
 /** The W arrow of the free-body diagram: grows out of the dot when the figure appears (from `from` on a kept sheet). */
 function WForce({ len: full, w, values, drawing, from, kept }: { len: number; w: number; values: boolean; drawing: boolean; from: number; kept: boolean }) {
-  const { palette: p, material: m } = useTheme();
+  const { palette: p } = useTheme();
   const [delay] = useState(drawing ? DRAWN_MS : kept ? CHANGE_DELAY : 380); // decided once, when the arrow appears
   const len = useTween(full, from, 560, delay);
   if (len < 1) return null;
@@ -256,7 +272,7 @@ function WForce({ len: full, w, values, drawing, from, kept }: { len: number; w:
  */
 type NProps = { n: number; k: number; values: boolean; drawing: boolean; from?: number; fromK: number; kept: boolean };
 function NForce({ n, k, values, drawing, from, fromK, kept }: NProps) {
-  const { palette: p, material: m } = useTheme();
+  const { palette: p } = useTheme();
   const [delay] = useState(drawing ? DRAWN_MS + 140 : kept ? CHANGE_DELAY : 520); // decided once, when the arrow appears
   const len = useTween(n * k, from !== undefined ? from * fromK : STUB, 520, delay);
   const shown = useTween(n, from, 360, from !== undefined ? CHANGE_DELAY : 0);
@@ -287,7 +303,8 @@ const STRIP_W = 12;
  */
 type ShaftProps = { fig: LiftFig; a: number; scale: number; playing: boolean; clock?: DrawClock; shift?: number };
 export function ShaftMarks({ fig, a, scale, playing, clock = STILL, shift: shiftNow }: ShaftProps) {
-  const { palette: p, material: m } = useTheme();
+  const { palette: p } = useTheme();
+  const c = useStory();
   // while the lift draws itself the marks fade in with the walls and the shaft stays still
   const full = useSharedValue(1);
   const pen = clock.on ? clock.t : full;
@@ -366,9 +383,9 @@ export function ShaftMarks({ fig, a, scale, playing, clock = STILL, shift: shift
     for (let y = 0; y <= H; y += PX_PER_M) {
       marks.push(
         y % PERIOD === 0 ? (
-          <Rect key={y} x={0} y={y - 1.5} width={STRIP_W} height={3} fill={p.lineStrong} />
+          <Rect key={y} x={0} y={y - 4} width={STRIP_W} height={8} fill={c.slab} />
         ) : (
-          <Line key={y} x1={edge} y1={y} x2={edge + inward * 5} y2={y} stroke={p.lineStrong} strokeWidth={stroke.thin} />
+          <Line key={y} x1={edge} y1={y} x2={edge + inward * 4} y2={y} stroke={c.rail} strokeWidth={stroke.body} />
         ),
       );
     }

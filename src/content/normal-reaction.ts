@@ -1,5 +1,6 @@
 // Lesson "The push from the floor" — normal reaction, WPH11 points 8, 9, 10, 12 (and 3 in the Skill check).
-// The puzzle: at home the scales say 60.0 kg; in a lift that starts moving up they say 69.2 kg. Did you gain 9 kg?
+// The story: Bo, a 60 kg panda, takes the bathroom scales into a lift. At home they say 60.0 kg; as the lift starts
+// up they say 69.2 kg. Did Bo gain 9 kg?
 // The answer: scales measure the push N (and show N ÷ g), not your weight.
 // Every number below comes from src/physics; wrong options are named mistakes, recomputed by the test.
 import { G } from '../physics/kinematics.ts';
@@ -15,10 +16,10 @@ export const kilos = (n: number): string => `${fixed(scaleKg(n), 1)} kg`;
 /** "+1.5 m s⁻²" with no-break spaces. */
 const acc = (a: number) => `${a > 0 ? '+' : ''}${fixed(a, 1)} m s⁻²`;
 
-// The person in the story and the numbers of each question.
+// Bo, and the numbers of each question.
 export const M = 60; // kg
 export const PUZZLE = { m: M, a: 1.5 }; // the lift starting up in the puzzle
-export const CALC = { m: 80, a: 1.2 }; // a friend in a lift speeding up upward
+export const CALC = { m: 80, a: 1.2 }; // Bo's cousin Momo in a lift speeding up upward
 export const STEADY_V = 2; // m s⁻¹, the lift moving up at a steady speed
 export const SLOW = { u: 2, a: -1.2 }; // moving up and slowing down
 export const DOWN_SLOW = { m: 75, a: 2.0 }; // lift moving down, slowing down → acceleration upward
@@ -80,19 +81,19 @@ export const normalReaction: Lesson = {
     { title: 'Weight and the push', from: 'at-rest' },
     { title: 'Back to the lift', from: 'reading' },
   ],
-  cast: ['Imran'],
+  cast: ['Bo', 'Momo'],
   story: [
     {
       id: 'intro',
       kind: 'intro',
       title: 'The push from the floor',
-      body: `At home your scales say ${k.home}. Take them into a lift, and the number starts to change.`,
+      body: `Bo the panda is moving house, scales and all. At home they read ${k.home}. In the lift, the number won't sit still.`,
       fig: lift({ reading: 'shown' }),
     },
     {
       id: 'hook',
       kind: 'predict',
-      prompt: 'You stand on the scales in a lift. The lift starts moving up. What happens to the reading?',
+      prompt: 'Bo sits on the scales in the lift. The lift starts moving up. What happens to the reading?',
       fig: lift({ a: PUZZLE.a, motion: { u: 0, text: 'starting up' } }),
       options: [...hookOptions, { id: 'unsure', label: "I'm not sure" }],
       after: "Let's find out",
@@ -100,25 +101,25 @@ export const normalReaction: Lesson = {
     {
       id: 'at-rest',
       kind: 'choice',
-      prompt: 'The scales push up on your feet with N, the normal reaction. The lift is at rest. How does N compare with W, your weight?',
+      prompt: 'The scales push up on Bo with N, the normal reaction. The lift is at rest. How does N compare with W, Bo’s weight?',
       fig: lift({ forces: ['W', 'N'], unknownN: true, nOnPerson: true }),
       options: [
-        { id: 'bigger', label: 'N is bigger than W', hint: 'Then there would be a resultant force upward. Are you accelerating?' },
+        { id: 'bigger', label: 'N is bigger than W', hint: 'Then there would be a resultant force upward. Is Bo accelerating?' },
         { id: 'equal', label: 'N is equal to W', correct: true },
-        { id: 'smaller', label: 'N is smaller than W', hint: 'Then you would accelerate downward, through the floor.' },
+        { id: 'smaller', label: 'N is smaller than W', hint: 'Then Bo would accelerate downward, through the floor.' },
       ],
-      why: "You are not accelerating, so the resultant force is zero: N = W. On the right you are a dot with one arrow per force, a free-body diagram.",
+      why: "Bo is not accelerating, so the resultant force is zero: N = W. On the right Bo is a dot with one arrow per force, a free-body diagram.",
     },
     {
       id: 'weight',
       kind: 'text',
-      body: [`Gravity pulls you down with your **weight**, W = mg. For you, that is ${newtons(ANSWERS.weight)}.`],
+      body: [`Gravity pulls Bo down with a force, Bo's **weight**, W = mg. For Bo that is ${newtons(ANSWERS.weight)}.`],
       fig: lift({ forces: ['W'], values: true, showG: true }),
     },
     {
       id: 'spring',
       kind: 'text',
-      body: ['A spring inside the scales squashes. The harder it pushes on you, the bigger the number.'],
+      body: ['Springs inside the scales squash. The harder they push back on Bo, the bigger the number.'],
       fig: { kind: 'scales', m: M },
     },
     {
@@ -141,8 +142,8 @@ export const normalReaction: Lesson = {
       id: 'what-scales-read',
       kind: 'text',
       body: [
-        'So scales do not measure your weight. They measure **N**, the push on you, and show N ÷ g in kilograms.',
-        'If N changes, the number changes, even though your mass stays the same.',
+        'So scales do not measure weight. They measure **N**, the push on Bo, and show N ÷ g in kilograms.',
+        'If N changes, the number changes, even though Bo’s mass stays the same.',
       ],
       card: { term: 'Normal reaction', text: 'The push of a surface on an object, at right angles to the surface.' },
     },
@@ -163,14 +164,14 @@ export const normalReaction: Lesson = {
       id: 'second-law',
       kind: 'text',
       body: [
-        "Take **up as positive**. The resultant force on you is N − W, and Newton's second law says it equals ma, where a is the acceleration of the lift.",
+        "Take **up as positive**. The resultant force on Bo is N − W, and Newton's second law says it equals ma, where a is the acceleration of the lift.",
         'If the lift accelerates downward, a is negative.',
       ],
     },
     {
       id: 'calc',
       kind: 'build',
-      prompt: `Your friend Imran has a mass of ${CALC.m} kg. The lift accelerates upward at ${fixed(CALC.a, 1)} m s⁻². Build the push of the floor on him.`,
+      prompt: `Bo's cousin Momo has a mass of ${CALC.m} kg. The lift accelerates upward at ${fixed(CALC.a, 1)} m s⁻². Build the push of the scales on Momo.`,
       fig: lift({ m: CALC.m, a: CALC.a, forces: ['W', 'N'], unknownN: true, showAcc: true }),
       choose: {
         prompt: 'N − W = ma, with W = mg and up positive. Which equation gives N?',
@@ -188,7 +189,7 @@ export const normalReaction: Lesson = {
         { id: 'acc', label: accChip(CALC.a) },
         { id: 'down', label: accChip(-CALC.a), hint: 'The acceleration is upward, so a is positive.' },
         { id: 'zero', label: accChip(0), hint: 'The lift is accelerating, so a is not zero.' },
-        { id: 'reading', label: `${fixed(c.right / G, 1)}${NB}kg`, hint: 'That is what the scales would show, N ÷ g. Put in his mass.' },
+        { id: 'reading', label: `${fixed(c.right / G, 1)}${NB}kg`, hint: 'That is what the scales would show, N ÷ g. Put in Momo’s mass.' },
       ],
       result: { symbol: 'N', value: c.right, unit: 'N' },
       why: `N = m(g + a) = ${CALC.m} × (${G} + ${fixed(CALC.a, 1)}) = ${newtons(c.right)}.`,
@@ -196,7 +197,7 @@ export const normalReaction: Lesson = {
     {
       id: 'reading',
       kind: 'estimate',
-      prompt: `You stand on the scales as the lift starts up at ${acc(PUZZLE.a)}. Drag to the number they show.`,
+      prompt: `Bo sits on the scales as the lift starts up at ${acc(PUZZLE.a)}. Drag to the number they show.`,
       fig: lift({ a: PUZZLE.a, motion: { u: 0, text: 'starting up' } }),
       after: lift({ a: PUZZLE.a, motion: { u: 0, text: 'starting up' }, reading: 'shown' }),
       scale: { min: 40, max: 90, step: 0.5, tick: 10, unit: 'kg', symbol: 'reading', dp: 1, label: 'Reading of the scales' },
@@ -208,19 +209,19 @@ export const normalReaction: Lesson = {
       id: 'hook-again',
       kind: 'choice',
       revisitOf: 'hook',
-      prompt: 'Back to the lift. Why do the scales show more than at home while it starts up?',
+      prompt: 'Back to Bo’s lift. Why do the scales show more than at home while it starts up?',
       fig: lift({ a: PUZZLE.a, motion: { u: 0, text: 'starting up' }, reading: 'shown' }),
       options: [
-        { id: 'mass', label: 'Your mass has gone up', hint: 'Your mass is 60 kg anywhere. The lift does not change it.' },
-        { id: 'gravity', label: 'Gravity is stronger in a moving lift', hint: 'g is the same inside the lift. The floor is what changes.' },
-        { id: 'push', label: 'The floor pushes harder: N is bigger than W', correct: true },
+        { id: 'mass', label: 'Bo’s mass has gone up', hint: 'Bo’s mass is 60 kg anywhere. The lift does not change it.' },
+        { id: 'gravity', label: 'Gravity is stronger in a moving lift', hint: 'g is the same inside the lift. The push of the scales is what changes.' },
+        { id: 'push', label: 'The scales push harder: N is bigger than W', correct: true },
       ],
-      why: `Starting up, you accelerate upward, so the resultant force is upward: N > W. N = ${newtons(k.n)} against W = ${newtons(ANSWERS.weight)}. You did not gain weight.`,
+      why: `Starting up, Bo accelerates upward, so the resultant force is upward: N > W. N = ${newtons(k.n)} against W = ${newtons(ANSWERS.weight)}. Bo did not gain weight.`,
     },
     {
       id: 'pairs',
       kind: 'text',
-      body: ["N and W both act on you. A **Newton's third law pair** always acts on two different objects."],
+      body: ["N and W both act on Bo. A **Newton's third law pair** always acts on two different objects."],
       fig: { kind: 'pairs', m: M, explode: true },
     },
     {
@@ -232,9 +233,9 @@ export const normalReaction: Lesson = {
         { id: 'balanced', label: 'Balanced forces' },
       ],
       items: [
-        { id: 'floor', label: "Floor's push on you, your push on the floor", bin: 'pair', hint: 'Two bodies, each pushing the other: a third-law pair.' },
-        { id: 'earth', label: 'Your weight, your pull on the Earth', bin: 'pair', hint: 'Each acts on a different body: you and the Earth. A third-law pair.' },
-        { id: 'rest', label: "Your weight, the floor's push (at rest)", bin: 'balanced', hint: 'Both act on you and cancel: balanced forces, not a pair.' },
+        { id: 'floor', label: "Floor's push on Bo, Bo's push on the floor", bin: 'pair', hint: 'Two bodies, each pushing the other: a third-law pair.' },
+        { id: 'earth', label: 'Bo’s weight, Bo’s pull on the Earth', bin: 'pair', hint: 'Each acts on a different body: Bo and the Earth. A third-law pair.' },
+        { id: 'rest', label: "Bo's weight, the floor's push (at rest)", bin: 'balanced', hint: 'Both act on Bo and cancel: balanced forces, not a pair.' },
         { id: 'lamp', label: "A lamp's weight, the cable's pull (at rest)", bin: 'balanced', hint: 'Both act on the lamp and cancel: balanced forces on one body.' },
         { id: 'book', label: "Table's push on book, book's push on table", bin: 'pair', hint: 'Two bodies pushing each other: a third-law pair.' },
       ],
@@ -245,7 +246,7 @@ export const normalReaction: Lesson = {
     {
       id: 'down-slow',
       kind: 'build',
-      prompt: `A ${DOWN_SLOW.m} kg person rides a lift going down. The lift slows down at ${fixed(DOWN_SLOW.a, 1)} m s⁻². Build the push of the floor on the person.`,
+      prompt: `A ${DOWN_SLOW.m} kg panda rides a lift going down. The lift slows down at ${fixed(DOWN_SLOW.a, 1)} m s⁻². Build the push of the floor on the panda.`,
       equation: 'N = {m} × ({g} + {a})',
       boxes: { m: 'mass', g: 'field', a: 'acc' },
       chips: [
@@ -262,30 +263,30 @@ export const normalReaction: Lesson = {
     {
       id: 'scales-sort',
       kind: 'sort',
-      prompt: 'A person stands on scales. Sort these forces by the body they act on.',
+      prompt: 'Bo sits on the scales. Sort these forces by the body they act on.',
       bins: [
-        { id: 'person', label: 'On the person' },
+        { id: 'person', label: 'On Bo' },
         { id: 'scales', label: 'On the scales' },
       ],
       items: [
-        { id: 'weight', label: "The person's weight", bin: 'person' },
-        { id: 'push', label: "The scales' push on the person", bin: 'person' },
-        { id: 'press', label: "The person's push on the scales", bin: 'scales' },
+        { id: 'weight', label: "Bo's weight", bin: 'person' },
+        { id: 'push', label: "The scales' push on Bo", bin: 'person' },
+        { id: 'press', label: "Bo's push on the scales", bin: 'scales' },
         { id: 'own', label: "The scales' own weight", bin: 'scales' },
       ],
-      why: "The weight and the scales' push act on the person. The person's push and the scales' own weight act on the scales.",
+      why: "Bo's weight and the scales' push act on Bo. Bo's push and the scales' own weight act on the scales.",
     },
     {
       id: 'free-fall',
       kind: 'choice',
-      prompt: `The lift cable snaps and the lift falls freely. What is the normal reaction on the ${M} kg person?`,
+      prompt: `A thought experiment: the cable snaps and the lift falls freely. What is the normal reaction on ${M} kg Bo?`,
       fig: lift({ a: -G, motion: { u: 0, text: 'falling freely' } }),
       options: [
         { id: 'zero', label: newtons(ANSWERS.freeFall.right), correct: true },
         { id: 'weight', label: newtons(ANSWERS.freeFall.weight) },
         { id: 'double', label: newtons(ANSWERS.freeFall.double) },
       ],
-      why: "In free fall a = −g, so N = m(g + a) = 0. You and the scales fall together: the scales don't push at all.",
+      why: "In free fall a = −g, so N = m(g + a) = 0. Bo and the scales fall together: the scales don't push at all.",
     },
     {
       id: 'passenger',
@@ -337,10 +338,10 @@ export const normalReaction: Lesson = {
   ],
   recap: {
     fig: { kind: 'liftPair', m: PUZZLE.m, a: PUZZLE.a },
-    text: `Same person, same mass. Starting up at ${acc(PUZZLE.a)}, the floor pushes harder, so the scales show ${k.startingUp}.`,
+    text: `Same Bo, same mass. Starting up at ${acc(PUZZLE.a)}, the scales push harder, so they show ${k.startingUp}.`,
   },
   card: {
     formula: 'N = m(g + a)',
-    idea: 'The scales read the push of the floor, not your weight. Speed up upwards and the push grows.',
+    idea: 'Scales read their own push on you, not your weight. Speed up upwards and the push grows.',
   },
 };

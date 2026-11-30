@@ -97,6 +97,9 @@ function Grid({ w, h }: { w: number; h: number }) {
   return <Path d={d.join(' ')} stroke={soft.grid} strokeWidth={1} fill="none" />;
 }
 
+/** Figures of a lesson drawn in its own story style (story/): straight on the page, with no sheet, grid or FIG label. */
+const STORY: Fig['kind'][] = ['lift', 'liftPair', 'scales', 'pairs'];
+
 /** Moving figures with no clip to start again: endless flows, or a load that only settles. */
 const NO_REPLAY: Fig['kind'][] = ['lift', 'liftPair', 'flow', 'ride', 'spring'];
 
@@ -172,14 +175,15 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
   const replayable = !reduced && !still && ((animates && !NO_REPLAY.includes(fig.kind)) || oncePlays);
   const targets = !tap ? [] : fig.kind === 'lift' ? liftTargets(fig) : fig.kind === 'pairs' ? pairsTargets() : fig.kind === 'vt' ? vtTargets(fig) : fig.kind === 'throw' ? throwTargets(fig) : fig.kind === 'equations' ? equationsTargets(fig) : fig.kind === 'graph' ? graphTargets(fig) : fig.kind === 'sledge' ? sledgeTargets(fig, live) : fig.kind === 'ladder' ? ladderTargets(fig) : fig.kind === 'pole' ? poleTargets(fig) : fig.kind === 'beam' ? beamTargets(fig) : fig.kind === 'flow' ? flowTargets() : fig.kind === 'spring' ? springTargets(fig) : fig.kind === 'material' ? materialTargets(fig) : [];
   const params = caption ?? paramsOf(fig, aNow, live);
+  const story = STORY.includes(fig.kind);
 
   return (
     <SheetVisible.Provider value={inView}>
-    <View style={[styles.sheet, { backgroundColor: p.paper, borderColor: soft.border }, styles.cleanSheet, !compact && styles.wideSheet]}>
+    <View style={[styles.sheet, { backgroundColor: p.paper, borderColor: soft.border }, styles.cleanSheet, story && { backgroundColor: p.page, borderColor: p.page }, !compact && styles.wideSheet]}>
       {puzzle?.solved && !compact && <PuzzleSolved color={puzzle.color} reduced={reduced} />}
       <View style={styles.head}>
-        <Text style={[styles.fig, { color: p.label }]}>FIG. {n}</Text>
-        <Text style={[styles.params, { color: p.label }]} numberOfLines={1}>
+        {story ? null : <Text style={[styles.fig, { color: p.label }]}>FIG. {n}</Text>}
+        <Text style={[styles.params, story && styles.storyParams, { color: p.label }]} numberOfLines={1}>
           {params}
         </Text>
         {replayable && (
@@ -231,7 +235,7 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
           <View style={{ width: w, height: h, alignSelf: 'center' }}>
             <Svg width={w} height={h} viewBox={`0 0 ${vb.w} ${vb.h}`}>
               {/* labels grow to stay readable on a full sheet; a compact sheet is only a reminder and keeps the drawing's proportions */}
-              {!ownGrid(fig) && <Grid w={vb.w} h={vb.h} />}
+              {!ownGrid(fig) && !story && <Grid w={vb.w} h={vb.h} />}
               <SheetReplay.Provider value={replays}>
               <SheetScale.Provider value={!compact ? scale : 0}>
               <SheetMinText.Provider value={compact ? TINY / scale : 0}>
@@ -446,6 +450,8 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, paddingHorizontal: 4 },
   fig: { fontFamily: font.monoBold, fontSize: 11, letterSpacing: 1 },
   params: { fontFamily: font.mono, fontSize: 11, flex: 1, textAlign: 'right' },
+  // in a story figure the given values read like a textbook's caption, not a drawing's title block
+  storyParams: { fontFamily: font.bodyMedium, fontSize: 13 },
   body: { alignSelf: 'stretch', marginTop: 4 },
   play: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginVertical: -6 },
 });

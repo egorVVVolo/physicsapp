@@ -1,9 +1,9 @@
-// FIG: bathroom scales cut open under a person's feet. The top plate sinks, the springs squash, the push N on the
-// feet grows and the display counts up to N ÷ g. Then the person steps off and it starts again.
+// FIG: bathroom scales cut open under Bo the panda. The top plate sinks, the springs squash, the push N on Bo grows
+// and the display counts up to N ÷ g. Then Bo hops off and it starts again.
 // The final squash, N and the reading come from src/physics/dynamics (weight, scaleKg).
-// The first time it appears in a lesson it draws itself (floor → case → springs → plate → legs → fills), with nobody
-// on the scales; the person steps on once the drawing is done.
-import { G as Group, Line, Rect } from 'react-native-svg';
+// The first time it appears in a lesson it draws itself (floor → case → springs → plate), with nobody on the scales;
+// Bo hops on once the drawing is done.
+import { G as Group, Line, Path, Rect } from 'react-native-svg';
 import { scaleKg, weight } from '@/physics/dynamics';
 import { fixed } from '@/physics/format';
 import type { ScalesFig } from '@/content/types';
@@ -11,13 +11,14 @@ import { useTheme } from '@/theme/ThemeContext';
 import { stroke } from '@/theme/tokens';
 import { STILL, useLoopTime, type DrawClock } from './anim';
 import { DrawnFade, DrawnPath, DrawnShape, FILLS, ForceArrow, ForceLetter, MonoLabel, rectPath, type Pen } from './draw';
+import { Bo, useStory } from './story/bo';
 
 export const SCALES_VB = { w: 340, h: 260 };
 
 const CX = 140;
 const BASE = 228; // inside floor of the case
-const PLATE_UP = 128; // top of the plate with nobody on it
-const SINK = 16; // how far the plate sinks under the person
+const PLATE_UP = 134; // top of the plate with nobody on it
+const SINK = 18; // how far the plate sinks under the person
 const N_LEN = 74; // N arrow at full squash
 
 // one cycle: step on (squash), stand, step off, empty
@@ -36,7 +37,6 @@ const PEN = {
   springL: [0.3, 0.48],
   springR: [0.34, 0.52],
   plate: [0.46, 0.6],
-  legs: [0.52, 0.66],
   leader: [0.56, 0.64],
 } as const;
 
@@ -50,7 +50,8 @@ function squashAt(t: number): number {
 }
 
 export function ScalesFigure({ fig, playing, clock = STILL }: { fig: ScalesFig; playing: boolean; clock?: DrawClock }) {
-  const { palette: p, soft } = useTheme();
+  const { palette: p } = useTheme();
+  const c = useStory();
   const drawing = clock.on;
   const t = useLoopTime(playing && !drawing, CYCLE, fig.m, 0);
   // while the drawing draws itself: nobody on the scales yet. Paused or reduced motion: standing still, the answer to "what does it show"
@@ -69,29 +70,38 @@ export function ScalesFigure({ fig, playing, clock = STILL }: { fig: ScalesFig; 
     d += ` L${x},${BASE}`;
     // 2 half-coils of 13 sideways, the rest full coils of 26 sideways, each `step` down
     const len = 2 * Math.hypot(13, step) + (n - 2) * Math.hypot(26, step);
-    return <DrawnPath clock={clock} len={len} from={pen[0]} to={pen[1]} d={d} fill="none" stroke={p.draw} strokeWidth={stroke.body} strokeLinejoin="round" />;
+    return <DrawnPath clock={clock} len={len} from={pen[0]} to={pen[1]} d={d} fill="none" stroke={c.steelDk} strokeWidth={6} strokeLinejoin="round" strokeLinecap="round" />;
   };
-  // a filled box with an outline: the outline is drawn by the pen, the fill fades in afterwards
-  const box = (x: number, y: number, w: number, h: number, look: { fill: string; edge: string }, pen: Pen, r = 0) => (
-    <DrawnShape clock={clock} pen={pen} {...rectPath(x, y, w, h, r)} fill={look.fill} stroke={look.edge} strokeWidth={stroke.body} />
+  // a flat steel part: the pen draws its edge, then it fills
+  const box = (x: number, y: number, w: number, h: number, fill: string, pen: Pen, r = 0) => (
+    <DrawnShape clock={clock} pen={pen} {...rectPath(x, y, w, h, r)} fill={fill} stroke={fill} strokeWidth={1} />
   );
+  // Bo hops on from just above the plate, and off again
+  const on = Math.min(1, k * 3);
 
   return (
     <Group>
       {/* the case, cut open at the front */}
-      {box(CX - 88, BASE, 176, 10, soft.metal, PEN.base, 4)}
-      {box(CX - 88, 136, 10, BASE - 136, soft.metal, PEN.wallL, 4)}
-      {box(CX + 78, 136, 10, BASE - 136, soft.metal, PEN.wallR, 4)}
-      <DrawnPath clock={clock} len={240} from={PEN.floor[0]} to={PEN.floor[1]} d={`M${CX - 120},${BASE + 10} H${CX + 120}`} stroke={p.ink} strokeWidth={1.8} fill="none" />
-      {spring(CX - 42, PEN.springL)}
-      {spring(CX + 42, PEN.springR)}
-      {/* the top plate the feet stand on */}
-      {box(CX - 94, plate, 188, 12, soft.metal, PEN.plate, 6)}
-      {/* the lower legs of the person (cut off by the sheet), riding down with the plate */}
-      <Group opacity={0.25 + 0.75 * Math.min(1, k * 3)}>
-        {box(CX - 30, -14, 24, soles + 14, soft.A, PEN.legs, 12)}
-        {box(CX + 6, -14, 24, soles + 14, soft.A, PEN.legs, 12)}
-      </Group>
+      {box(CX - 88, BASE, 176, 12, c.steel, PEN.base, 4)}
+      {box(CX - 80, BASE + 12, 24, 7, c.steelDk, PEN.floor, 3)}
+      {box(CX + 56, BASE + 12, 24, 7, c.steelDk, PEN.floor, 3)}
+      {spring(CX - 52, PEN.springL)}
+      {spring(CX + 52, PEN.springR)}
+      {/* the top plate Bo sits on */}
+      {box(CX - 94, plate, 188, 13, c.steel, PEN.plate, 5)}
+      {box(CX - 94, plate, 188, 5, c.steelLt, PEN.plate, 2.5)}
+      {on > 0.01 && (
+        <Group opacity={on}>
+          <Bo x={CX} y={soles - (1 - on) * 26} k={0.86} />
+        </Group>
+      )}
+      {/* how far the plate has come down */}
+      {k > 0.02 && (
+        <Group>
+          <Line x1={CX + 98} y1={PLATE_UP} x2={CX + 122} y2={PLATE_UP} stroke={c.steelDk} strokeWidth={stroke.thin} strokeDasharray="4 4" />
+          <Path d={`M${CX + 113},${PLATE_UP} V${plate} M${CX + 108},${PLATE_UP} h10 M${CX + 108},${plate} h10`} stroke={c.carSide} strokeWidth={2.4} fill="none" />
+        </Group>
+      )}
       {/* N: the push of the plate up on the feet */}
       {k > 0.02 && (
         <Group>
@@ -99,14 +109,14 @@ export function ScalesFigure({ fig, playing, clock = STILL }: { fig: ScalesFig; 
           <ForceLetter x={CX + 64} y={soles - N_LEN * k + 16} text="N" color={p.forceText} anchor="start" />
         </Group>
       )}
-      {/* labels with leader lines */}
-      <DrawnPath clock={clock} len={46} from={PEN.leader[0]} to={PEN.leader[1]} d={`M${CX - 52},196 H${CX - 98}`} stroke={p.label} strokeWidth={stroke.thin} />
-      <MonoLabel x={CX - 96} y={199} text="spring" color={p.label} size={9} anchor="end" />
+      <Group opacity={Math.min(1, k * 1.4)}>
+        <ForceLetter x={CX} y={190} text="SQUASH" color={c.carSide} size={11} />
+      </Group>
       {/* the display, wired to the plate (dashed wires cannot be traced by the pen: they fade in with the fills) */}
       <DrawnFade clock={clock} from={FILLS[0]} to={FILLS[1]}>
         <Line x1={CX + 92} y1={plate + 5} x2={262} y2={plate + 5} stroke={p.lineStrong} strokeWidth={stroke.thin} strokeDasharray="3 3" />
         <Line x1={262} y1={plate + 5} x2={262} y2={92} stroke={p.lineStrong} strokeWidth={stroke.thin} strokeDasharray="3 3" />
-        <Rect x={222} y={54} width={112} height={42} rx={10} fill={soft.paper} stroke={soft.metal.edge} strokeWidth={1.8} />
+        <Rect x={222} y={54} width={112} height={42} rx={10} fill={c.lcd} stroke={c.steel} strokeWidth={1.8} />
         <MonoLabel x={278} y={82} text={`${reading} kg`} color={p.ink} size={19} />
       </DrawnFade>
       <MonoLabel x={278} y={48} text="display" color={p.label} size={9} />

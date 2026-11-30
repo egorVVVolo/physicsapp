@@ -28,3 +28,10 @@ Polish (V3 task L5). The puzzle and its answer are unchanged. 14 screens + 4 Ski
 | text `second-law` gave N = m(g + a) | it stops at N − W = ma; the build asks the learner to pick N = m(g + a) (against m(g − a) and mg) | two steps, the equation is a choice |
 | builds: one chip in kg | the scales' reading N ÷ g in kg (76.4 kg for Imran, and the same mistake on the Skill check and the exam card) | no answering by units |
 | chapters 2 and 3 started at `weight` and `slider` | at `at-rest` and `reading` | the chapters follow the new order |
+
+## Story (30 Nov)
+
+Bo, a 60 kg panda, is moving house and takes the bathroom scales into the lift. Bo's cousin Momo (80 kg) is the one in the calculation.
+Figures `lift`, `scales`, `pairs`, `liftPair` are drawn in the story style (`docs/DESIGN.md`, section 14); the physics, numbers,
+question ids and mistake tags are unchanged. Bo is squeezed or goes light only where the push is already on the sheet.
+The exam card stays a plain exam-style passenger on purpose.

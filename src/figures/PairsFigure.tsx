@@ -1,5 +1,5 @@
 // FIG: an "exploded" view for Newton's third law. Three bodies, pulled apart and stacked as they really are:
-// you, the scales, the Earth. Each body sits in its own white zone labelled "FORCES ON …", and every arrow
+// Bo, the scales, the Earth. Each body sits in its own white zone labelled "FORCES ON …", and every arrow
 // starts exactly where the force acts, on the centre line of the bodies:
 //   on you: W (the Earth's pull, from the centre of gravity, down) and N (the scales' push, from the middle of the soles, up);
 //   on the scales: P (your push, from the middle of the top face, down);  on the Earth: E (your pull, from its surface, up).
@@ -15,7 +15,7 @@ import { stroke } from '@/theme/tokens';
 import { svgLetter } from '@/theme/svgFont';
 import { phaseOf, STILL, useOnceTime, type DrawClock } from './anim';
 import { CgMark, DrawnFade, DrawnPath, DrawnShape, FILLS, ForceArrow, MonoLabel, rectPath } from './draw';
-import { CG_MARK, Person, PERSON_CG, Scales, SCALES_H } from './people';
+import { Bo, BoScales } from './story/bo';
 import type { TapProps, TapTarget } from './Sheet';
 
 export const PAIRS_VB = { w: 320, h: 362 };
@@ -24,23 +24,25 @@ export const PAIRS_MAX_H = 390;
 const L = 34; // every arrow has the same length: the lift is at rest, and every force here equals mg
 
 const PX = 150; // centre line of the person, the scales and E: every force acts on it
-const PERSON_S = 1.1;
-const SCALES_S = 1.3; // the scales are drawn larger so P fits inside their height
-const SCALES_W = 100;
+const BO_K = 1.1;
+const BO_CG = 66; // Bo's centre of gravity above the seat, at k = 1
+const SCALES_W = 128;
+const SCALES_TALL = 35; // tall enough for P to fit inside them
+const CG_MARK = [0.8, 0.88] as const; // the centre-of-gravity mark comes after the drawing
 
 // The three zones, top to bottom. The labels sit in the top-left corner, clear of the bodies.
 const Z_X = 10;
 const Z_W = 300;
 const ZONE = {
-  you: { y: 6, h: 180, tag: 'forces on you' },
+  you: { y: 6, h: 180, tag: 'forces on Bo' },
   scales: { y: 194, h: 80, tag: 'forces on the scales' },
   earth: { y: 282, h: 74, tag: 'forces on the Earth' },
 } as const;
 
 const SOLES = 176;
-const CG_Y = SOLES - PERSON_CG * PERSON_S;
+const CG_Y = SOLES - BO_CG * BO_K;
 const SCALES_BASE = 264; // bottom of the scales
-const SCALES_TOP = SCALES_BASE - (SCALES_H - 3) * SCALES_S; // the middle of the top face, where the soles stand
+const SCALES_TOP = SCALES_BASE - SCALES_TALL; // the middle of the top face, where Bo sits
 // The Earth's surface: a gentle arc, y(x) for a quadratic from the zone's lower corners through a peak at the middle
 const EARTH_EDGE = 350;
 const EARTH_CTRL = 318;
@@ -76,7 +78,7 @@ const boxOf = (id: Id) => {
 
 export function pairsTargets(): TapTarget[] {
   const box = (id: 'W' | 'P' | 'E', label: string) => ({ id, ...boxOf(id), label });
-  return [box('W', 'W, the force on you from the Earth'), box('P', 'P, the force on the scales from you'), box('E', 'E, the force on the Earth from you')];
+  return [box('W', 'W, the force on Bo from the Earth'), box('P', 'P, the force on the scales from Bo'), box('E', 'E, the force on the Earth from Bo')];
 }
 
 /** `kept`: the screen before showed these bodies and arrows already, so they are simply there. */
@@ -158,15 +160,19 @@ export function PairsFigure({ fig, tap, clock = STILL, kept = false }: { fig: Pa
       <DrawnPath clock={clock} len={306} from={PEN.earth[0]} to={PEN.earth[1]} d={`M${Z_X + 1},${EARTH_EDGE} Q${Z_X + Z_W / 2},${EARTH_CTRL} ${Z_X + Z_W - 1},${EARTH_EDGE}`} fill="none" stroke={p.draw} strokeWidth={stroke.body} />
 
       {/* the scales, floating in their zone (no display: here only the push on them matters) */}
-      <Group transform={`translate(${PX} ${SCALES_BASE + scalesDy}) scale(${SCALES_S})`}>
-        <Scales x={0} y={0} reading={null} width={SCALES_W} clock={clock} pen={PEN.scales} />
+      <Group transform={scalesDy ? `translate(0 ${scalesDy})` : undefined}>
+        <DrawnFade clock={clock} from={PEN.scales[0]} to={PEN.scales[1]}>
+          <BoScales x={PX} y={SCALES_BASE} width={SCALES_W} height={SCALES_TALL} />
+        </DrawnFade>
       </Group>
 
-      {/* you: large and pale, so the force arrows read clearly over the body; the CG mark stays sharp */}
+      {/* Bo, large and pale, so the force arrows read clearly over the body; the CG mark stays sharp */}
       <Group transform={personDy ? `translate(0 ${personDy})` : undefined}>
-        <Group opacity={0.6}>
-          <Person x={PX} y={SOLES} scale={PERSON_S} cg={false} clock={clock} pen={PEN.person} />
-        </Group>
+        <DrawnFade clock={clock} from={PEN.person[0]} to={PEN.person[1]}>
+          <Group opacity={0.55}>
+            <Bo x={PX} y={SOLES - 2} k={BO_K} />
+          </Group>
+        </DrawnFade>
         <DrawnFade clock={clock} from={CG_MARK[0]} to={CG_MARK[1]}>
           <CgMark x={PX} y={CG_Y} color={p.draw} />
         </DrawnFade>
