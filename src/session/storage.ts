@@ -4,6 +4,7 @@ import type { Lesson } from '@/content/types';
 import { parseProgress, type LessonState, type Run, type SavedProgress } from './logic';
 import { addDay, dayKey, emptyStreak, parseStreak, type Streak } from './streak';
 import type { Entry, Queue } from '@/practice/review';
+import { parseMemory, type Memory } from '@/practice/memory';
 
 const key = (lessonId: string) => `progress/v2/${lessonId}`;
 
@@ -135,6 +136,23 @@ export async function saveReview(q: Queue): Promise<void> {
   } catch {}
 }
 
+const MEMORY_KEY = 'memory/v1';
+
+/** The memory model (src/practice/memory.ts): a card per question and the slips. Nothing saved yet: the old queue carried over. */
+export async function loadMemory(): Promise<Memory> {
+  let json: string | null = null;
+  try {
+    json = await AsyncStorage.getItem(MEMORY_KEY);
+  } catch {}
+  return parseMemory(json, json ? {} : await loadReview());
+}
+
+export async function saveMemory(m: Memory): Promise<void> {
+  try {
+    await AsyncStorage.setItem(MEMORY_KEY, JSON.stringify(m));
+  } catch {}
+}
+
 const PROFILE_KEY = 'profile/v1';
 
 /** Who the learner is: whether onboarding is done, and the exam session they picked ('2027-05') or null. */
@@ -229,7 +247,7 @@ export async function markLevelDone(levelId: string): Promise<void> {
 /** Clears every lesson's progress and finished runs, the notebook cards and the day streak. Settings stay. */
 export async function resetProgress(): Promise<void> {
   try {
-    const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith('progress/') || k.startsWith('runs/') || k === FINISHED_KEY || k === STREAK_KEY || k === LEVELS_KEY || k === REVIEW_KEY);
+    const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith('progress/') || k.startsWith('runs/') || k === FINISHED_KEY || k === STREAK_KEY || k === LEVELS_KEY || k === REVIEW_KEY || k === MEMORY_KEY);
     await AsyncStorage.multiRemove(keys);
   } catch {}
 }

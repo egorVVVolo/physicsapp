@@ -1041,6 +1041,8 @@ export type Option = {
   correct?: true;
   /** One line shown after a wrong first try (story questions only). */
   hint?: string;
+  /** The misconception this wrong answer stands for: an id from the banks in docs/LESSON_FRAMEWORK.md, section 12 ("F-MASS-WEIGHT"). */
+  mistake?: string;
 };
 
 type Base = { id: string };
@@ -1105,7 +1107,7 @@ export type TapFigScreen = Base & {
 };
 
 /** A value to place into the equation. Wrong chips carry the mistake they stand for. */
-export type Chip = { id: string; label: string; hint?: string };
+export type Chip = { id: string; label: string; hint?: string; mistake?: string };
 
 /**
  * Build the solution: (optionally) pick the equation, then fill its boxes with chips; the app does the arithmetic.
@@ -1145,7 +1147,7 @@ export type SpotErrorScreen = Base & {
   prompt: string; // "Sam's working has one mistake. Tap the wrong line."
   fig?: Fig;
   /** Exactly one wrong line (with its fix); a right line picked by mistake has a hint. */
-  lines: { id: string; text: string; wrong?: true; fix?: string; hint?: string }[];
+  lines: { id: string; text: string; wrong?: true; fix?: string; hint?: string; mistake?: string }[];
   why: string;
 };
 
@@ -1156,7 +1158,7 @@ export type SortScreen = Base & {
   fig?: Fig;
   bins: { id: string; label: string }[]; // 2–3
   /** 4–6, shown shuffled (key = screen id). `hint` shows when the item is put in the wrong bin. */
-  items: { id: string; label: string; bin: string; hint?: string }[];
+  items: { id: string; label: string; bin: string; hint?: string; mistake?: string }[];
   why: string;
 };
 
@@ -1193,7 +1195,7 @@ export type GraphPickScreen = Base & {
   /** A figure of the motion, shown small and still above the graphs. */
   scene?: Fig;
   /** Exactly three graph figures (graph, throwVt, brakeVt, material…); one correct, the others with a hint. */
-  graphs: { id: 'A' | 'B' | 'C'; fig: Fig; correct?: true; hint?: string }[];
+  graphs: { id: 'A' | 'B' | 'C'; fig: Fig; correct?: true; hint?: string; mistake?: string }[];
   why: string;
 };
 
