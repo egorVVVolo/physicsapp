@@ -1,0 +1,470 @@
+<meta charset="utf-8">
+<title>Physicsapp V5 round two</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: one column of decision blocks; each shows the thing large first, then its variants. App tokens (docs/DESIGN.md) plus flat tone layers for the crafted scenes. */
+:root{
+  --page:#FFFFFF; --ink:#1A1E25; --muted:#545C69; --faint:#8A929E; --line:#DADFE5; --paper:#F4F6F8; --grid:#EDF0F4;
+  --blue:#2E66DB; --blueDeep:#1F4FB8; --blueSoft:#E6EEFE; --gold:#FFC531; --goldDeep:#D9A214;
+  --soft-a:#E3DDF7; --edge-a:#7E6BC4; --hi-a:#F1EDFC; --soft-b:#D6EEE9; --edge-b:#4E9C8C; --hi-b:#EBF7F4;
+  --rock:#E7E1D6; --rock-shade:#D5CCBC; --rock-line:#C6BCA9; --turf:#7FA33A;
+  --sea:#D3EDF0; --sea-deep:#A8DADF; --sea-line:#5FB3BD;
+  --motion:#2E66DB; --forces:#6B4BD8; --mm:#BF2D83; --energy:#C4500B; --fluids:#08808C; --materials:#4F7A00;
+  --motion-side:#1F4FB8; --forces-side:#4A30A8; --mm-side:#8C1C5E; --energy-side:#933A05; --fluids-side:#055C66; --materials-side:#385700;
+  --display:'Space Grotesk','IBM Plex Sans',system-ui,sans-serif; --read:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --page:#101419; --ink:#EEF1F5; --muted:#A5AEBB; --faint:#7B8491; --line:#2B323C; --paper:#171C23; --grid:#1C222A;
+  --blue:#6E9BFF; --blueDeep:#4C7BE8; --blueSoft:#1B2740;
+  --soft-a:#3A3157; --edge-a:#A996F7; --hi-a:#4A4070; --soft-b:#1F4640; --edge-b:#6CCAB7; --hi-b:#285A52;
+  --rock:#3A3631; --rock-shade:#2E2B27; --rock-line:#4B463F; --turf:#6C8C30;
+  --sea:#14363B; --sea-deep:#0F2B30; --sea-line:#3E8F99; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --page:#101419; --ink:#EEF1F5; --muted:#A5AEBB; --faint:#7B8491; --line:#2B323C; --paper:#171C23; --grid:#1C222A;
+  --blue:#6E9BFF; --blueDeep:#4C7BE8; --blueSoft:#1B2740;
+  --soft-a:#3A3157; --edge-a:#A996F7; --hi-a:#4A4070; --soft-b:#1F4640; --edge-b:#6CCAB7; --hi-b:#285A52;
+  --rock:#3A3631; --rock-shade:#2E2B27; --rock-line:#4B463F; --turf:#6C8C30;
+  --sea:#14363B; --sea-deep:#0F2B30; --sea-line:#3E8F99; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--page);color:var(--ink);font:400 16px/1.55 var(--read);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1100px;margin:0 auto;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));padding-block:32px 110px}
+h1{font:700 clamp(30px,5vw,46px)/1.08 var(--display);letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font:700 clamp(24px,3.4vw,32px)/1.15 var(--display);letter-spacing:-.01em;margin:0;text-wrap:balance}
+h3{font:700 18px/1.25 var(--display);margin:0}
+p{margin:0;max-width:64ch}
+.lead{color:var(--muted);font-size:18px}
+.note{color:var(--muted);font-size:15px}
+.tag{font:600 12px/1 var(--mono);color:var(--muted);letter-spacing:.06em}
+section{padding-block:52px;border-top:2px solid var(--ink);display:flex;flex-direction:column;gap:22px}
+.row{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.opt{display:flex;flex-direction:column;gap:12px;flex:1 1 300px;min-width:0;max-width:350px}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+.pick{align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--line);font:700 15px/1 var(--display)}
+.pick[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.ghost{min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--line);font:600 14px/1 var(--read)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:12px}
+.card{border:2px solid var(--line);border-radius:22px;background:var(--page);overflow:hidden}
+.phone{position:relative;width:100%;max-width:320px;aspect-ratio:9/19;border-radius:38px;border:2px solid var(--line);overflow:hidden;background:var(--page)}
+.phone canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* logos */
+.logo-stage{display:grid;place-items:center;aspect-ratio:4/3;background:var(--page)}
+.logo-sizes{display:flex;align-items:center;justify-content:center;gap:18px;padding:16px;border-top:1px solid var(--line);flex-wrap:wrap}
+.appicon{width:64px;height:64px;border-radius:15px;display:grid;place-items:center;overflow:hidden}
+/* icons */
+.icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:22px 12px;padding:22px}
+.icons figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
+.icons figcaption{font:500 11.5px/1.3 var(--read);color:var(--muted);text-align:center}
+.itile{width:58px;height:58px;border-radius:17px;display:grid;place-items:center}
+.levelhead{grid-column:1/-1;font:600 12px/1 var(--mono);letter-spacing:.06em;margin-top:6px}
+.sizes{display:flex;gap:18px;align-items:center;padding:14px 22px;border-top:1px solid var(--line);flex-wrap:wrap}
+/* Me v2 */
+.me{padding:26px 22px 22px;display:flex;flex-direction:column;gap:26px;height:100%;overflow:hidden}
+.me-top{display:flex;justify-content:space-between;align-items:center}
+.me-top b{font:700 28px/1 var(--display)}
+.gear{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center}
+.hero{display:flex;flex-direction:column;align-items:center;gap:10px}
+.facts{display:flex;justify-content:center;gap:22px;font:500 13.5px/1.3 var(--read);color:var(--muted)}
+.facts b{display:block;font:700 17px/1.2 var(--display);color:var(--ink)}
+.focus{display:flex;flex-direction:column;gap:10px}
+.focus h4{margin:0;font:700 15px/1.2 var(--display)}
+.frow{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:var(--paper)}
+.frow .txt{flex:1;min-width:0;font:600 14px/1.25 var(--read)}
+.frow .txt small{display:block;font-weight:400;color:var(--muted);font-size:12.5px;margin-top:2px}
+.strong{display:flex;align-items:center;gap:8px;font:500 13px/1.2 var(--read);color:var(--muted)}
+/* summary */
+.summary{position:sticky;bottom:0;margin-top:24px;padding:14px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:var(--page);border-top:2px solid var(--ink);display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.summary output{flex:1 1 240px;font:600 15px/1.4 var(--read);min-width:0}
+</style>
+
+<div class="wrap">
+  <header style="display:flex;flex-direction:column;gap:10px;padding-bottom:10px">
+    <span class="tag">ВЕРСИЯ 5 · ВТОРОЙ КРУГ · 30 НОЯБРЯ</span>
+    <h1>Новое лого, доработанная заставка и аккуратная графика</h1>
+    <p class="lead">Ты выбрал орбиты, объёмную шайбу 2.0, линейные значки и обложку «момент в движении». Здесь всё это доведено до вида, который не стыдно показать, плюс новое лого и более спокойный Me.</p>
+  </header>
+
+  <section aria-labelledby="logo-h">
+    <h2 id="logo-h">1. Лого</h2>
+    <p class="lead">Знак без букв: у приложения ещё нет окончательного названия. Каждый показан крупно, на иконке приложения и в размере 24 pt.</p>
+    <div class="row" id="logoRow"></div>
+  </section>
+
+  <section aria-labelledby="launch-h">
+    <h2 id="launch-h">2. Заставка «Орбиты» 2.0</h2>
+    <p class="lead">Нажми на телефон, чтобы проиграть ещё раз. Знак в конце — лого A (по тому лого, что выберешь, перестрою концовку).</p>
+    <div class="row" style="align-items:center">
+      <div class="phone" id="launchPhone" tabindex="0" role="button" aria-label="Проиграть заставку"><canvas></canvas></div>
+      <div style="display:flex;flex-direction:column;gap:14px;flex:1 1 300px;min-width:0">
+        <h3>Что изменилось</h3>
+        <p class="note"><b>Вход.</b> Точки не стоят на месте с первого кадра: каждая влетает по своей орбите с небольшой задержкой, сетка проявляется из центра.</p>
+        <p class="note"><b>Хвосты.</b> Вместо размытого следа — чёткий хвост, который сужается и тает. Ближние к центру точки летят быстрее, по третьему закону Кеплера.</p>
+        <p class="note"><b>Слияние.</b> Шесть орбит плавно превращаются в одну: меняются размер, вытянутость и наклон. Ведущая точка прочерчивает кольцо лого, остальные догоняют её и сливаются, цвета уровней переходят в синий.</p>
+        <p class="note"><b>Солнце в фокусе.</b> Золотая точка встаёт ровно в фокус эллипса, там, где по физике стоит звезда, и один раз пружинит.</p>
+        <p class="note"><b>Название.</b> Буквы появляются по одной снизу вверх, затем подзаголовок. Всего 2.8 с, тап пропускает.</p>
+        <button class="pick" data-group="launch" data-val="заставка 2.0 · да" aria-pressed="false">Так хорошо</button>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="icons-h">
+    <h2 id="icons-h">3. Значки всех 24 уроков</h2>
+    <p class="lead">Нарисованы на сетке 24 × 24: одна толщина линии, одинаковые наконечники стрелок, одинаковые поля. Ниже — те же значки в маленьких размерах.</p>
+    <div class="card"><div class="icons" id="iconGrid"></div><div class="sizes" id="iconSizes"></div></div>
+    <button class="pick" data-group="icons" data-val="значки · да" aria-pressed="false">Значки хорошие</button>
+  </section>
+
+  <section aria-labelledby="pucks-h">
+    <h2 id="pucks-h">4. Шайба 2.0 со значком</h2>
+    <p class="lead">Твой выбор C, теперь с новыми значками. Пройден сам — золотой ободок; следующий — кольцо пульсирует; закрыт — серый.</p>
+    <div class="card" style="padding:24px;display:flex;flex-wrap:wrap;gap:28px;justify-content:center" id="puckRow"></div>
+  </section>
+
+  <section aria-labelledby="me-h">
+    <h2 id="me-h">5. Me, спокойнее</h2>
+    <p class="lead">На экране только три вещи: сколько пройдено, что подтянуть и в чём ты уже силён. Пункты спецификации и статистика — на отдельных экранах.</p>
+    <div class="row" style="align-items:center">
+      <div class="phone"><div class="me" id="meMock"></div></div>
+      <div style="display:flex;flex-direction:column;gap:14px;flex:1 1 300px;min-width:0">
+        <h3>Как работает анализ</h3>
+        <p class="note"><b>Кольцо</b> из 24 делений: пройденный урок окрашивается цветом своего уровня. Никаких процентов.</p>
+        <p class="note"><b>«Worth a look»</b> — максимум две темы, которые алгоритм считает слабыми прямо сейчас: забываются или в них повторяется одна и та же ошибка. Под названием — причина простыми словами. Нажатие запускает короткую тренировку именно по ней.</p>
+        <p class="note"><b>«Going strong»</b> — одна строка со значками уроков, которые ты знаешь уверенно.</p>
+        <button class="pick" data-group="me" data-val="Me 2.0 · да" aria-pressed="false">Так нравится</button>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="craft-h">
+    <h2 id="craft-h">6. Проработанная графика: обложка и демонстрация</h2>
+    <p class="lead">Слева — как сейчас, справа — как предлагаю. Без градиентов и теней: глубина из плоских слоёв цвета, у каждого тела своя форма, свет и контакт с поверхностью.</p>
+    <div class="row" id="craftRow"></div>
+    <button class="pick" data-group="craft" data-val="графика · да" aria-pressed="false">Такой уровень нравится</button>
+  </section>
+
+  <div class="summary" role="region" aria-label="Твой выбор">
+    <output id="sum">Пока ничего не выбрано</output>
+    <button class="ghost" id="copy">Скопировать выбор</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const LV = ['--motion','--forces','--mm','--energy','--fluids','--materials'];
+const clamp = (x,a,b) => Math.min(b, Math.max(a, x));
+const span = (t,a,b) => clamp((t-a)/(b-a),0,1);
+const ease = (x) => { x = clamp(x,0,1); return x<.5 ? 4*x*x*x : 1 - Math.pow(-2*x+2,3)/2; };
+const easeOut = (x) => 1 - Math.pow(1 - clamp(x,0,1), 3);
+const lerp = (a,b,k) => a + (b-a)*k;
+
+/* ── Logo A: a Kepler orbit seen at a tilt, the star at its focus, a planet on it ──
+   Orbit e = 0.5, tilt squash 0.42, turned −14°. The ring breaks where the planet passes in front. */
+const ORB = { e: 0.5, sq: 0.42, rot: -14 * Math.PI / 180, E: 2.35 };
+function orbitPoint(a, E, cx, cy){
+  const { e, sq, rot } = ORB;
+  const x = a*(Math.cos(E) - e), y = a*Math.sqrt(1-e*e)*Math.sin(E)*sq;
+  return [cx + x*Math.cos(rot) - y*Math.sin(rot), cy + x*Math.sin(rot) + y*Math.cos(rot)];
+}
+function orbitPath(a, cx, cy, from=0, to=Math.PI*2, n=96){
+  let d = '';
+  for (let i = 0; i <= n; i++){ const [x,y] = orbitPoint(a, from + (to-from)*i/n, cx, cy); d += `${i?'L':'M'}${x.toFixed(2)} ${y.toFixed(2)}`; }
+  return d;
+}
+function logoA(s, colors){
+  const { ring, planet, star, bg } = colors; const a = 41, cx = 50 + a*ORB.e*Math.cos(ORB.rot), cy = 50 + a*ORB.e*Math.sin(ORB.rot), [px,py] = orbitPoint(a, ORB.E, cx, cy);
+  return `<svg viewBox="0 0 100 100" width="${s}" height="${s}" aria-hidden="true"><path d="${orbitPath(a,cx,cy)}" fill="none" stroke="${ring}" stroke-width="5.5" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="6.2" fill="${star}"/><circle cx="${px}" cy="${py}" r="11.5" fill="${bg}"/><circle cx="${px}" cy="${py}" r="8" fill="${planet}"/></svg>`;
+}
+/* Logo B: a trajectory. The arc is drawn as equal-time steps that grow apart as the body falls. */
+function logoB(s, colors){
+  const { ring, planet, star } = colors; let dots = '';
+  for (let i = 0; i < 7; i++){ const u = i/7, x = 16 + 60*u, y = 76 - 220*u*(1-u)*0.42 - 2; dots += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(2.2 + i*0.35).toFixed(2)}" fill="${ring}" opacity="${(0.25 + i*0.1).toFixed(2)}"/>`; }
+  return `<svg viewBox="0 0 100 100" width="${s}" height="${s}" aria-hidden="true"><path d="M12 82H88" stroke="${ring}" stroke-width="5.5" stroke-linecap="round"/>${dots}<circle cx="80" cy="70" r="9" fill="${planet}"/><circle cx="16" cy="76" r="4" fill="${star}"/></svg>`;
+}
+/* Logo C: tip to tail. Two vectors and their resultant close into a triangle: the shape of every split vector. */
+function logoC(s, colors){
+  const { ring, planet, star } = colors;
+  return `<svg viewBox="0 0 100 100" width="${s}" height="${s}" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M18 78H70" stroke="${ring}" stroke-width="6"/><path d="M70 78V32" stroke="${ring}" stroke-width="6"/><path d="M20 76L64 36" stroke="${planet}" stroke-width="8"/><path d="M50 34H66V50" stroke="${planet}" stroke-width="8"/><circle cx="18" cy="78" r="6" fill="${star}" stroke="none"/></svg>`;
+}
+function renderLogos(){
+  const ink = css('--ink'), page = css('--page'), blue = css('--blue'), gold = css('--gold');
+  const L = [
+    ['A','Орбита','Наклонённая орбита, звезда в фокусе, планета на ней. Эллипс и фокус — настоящие: эксцентриситет 0.5. Ложится прямо в конец заставки.', logoA],
+    ['B','Траектория','Брошенное тело: точки через равные промежутки времени расходятся всё сильнее, потому что тело ускоряется вниз.', logoB],
+    ['C','Векторы','Два вектора хвост к голове и их сумма. Узнаётся сразу и хорошо смотрится маленьким.', logoC],
+  ];
+  document.getElementById('logoRow').innerHTML = L.map(([k, name, text, f]) => `<div class="opt">
+    <div class="card"><div class="logo-stage">${f(150, { ring: ink, planet: blue, star: gold, bg: page })}</div>
+    <div class="logo-sizes">
+      <span class="appicon" style="background:${css('--blueDeep')}">${f(52, { ring: '#fff', planet: gold, star: '#fff', bg: css('--blueDeep') })}</span>
+      <span class="appicon" style="background:#1A1E25">${f(52, { ring: '#fff', planet: '#6E9BFF', star: gold, bg: '#1A1E25' })}</span>
+      <span class="appicon" style="background:#fff;border:1px solid var(--line)">${f(52, { ring: '#1A1E25', planet: '#2E66DB', star: gold, bg: '#fff' })}</span>
+      ${f(24, { ring: ink, planet: blue, star: gold, bg: page })}
+    </div></div>
+    <span class="tag">${k}</span><h3>${name}</h3><p class="note">${text}</p>
+    <button class="pick" data-group="logo" data-val="${k} · ${name}" aria-pressed="false">Выбрать ${k}</button></div>`).join('');
+}
+
+/* ── Launch 2.0 ── */
+function launch(c, w, h, t){
+  const A = w*0.31, cy = h*0.40 + A*ORB.e*Math.sin(ORB.rot), cx = w/2 + A*ORB.e*Math.cos(ORB.rot), T = 2.8;
+  c.clearRect(0,0,w,h); c.fillStyle = css('--page'); c.fillRect(0,0,w,h);
+  // the grid shows from the centre outwards, then calms down under the name
+  const g = easeOut(span(t, 0, .45)) * (1 - 0.6*span(t, 2.0, 2.6));
+  if (g > 0){ c.save(); c.strokeStyle = css('--grid'); c.lineWidth = 1; const R = Math.hypot(w,h)*0.6*g;
+    c.beginPath(); c.arc(w/2, cy, R, 0, Math.PI*2); c.clip();
+    c.beginPath(); for (let x = (w/2)%22; x < w; x += 22){ c.moveTo(x,0); c.lineTo(x,h); } for (let y = cy%22; y < h; y += 22){ c.moveTo(0,y); c.lineTo(w,y); } c.stroke(); c.restore(); }
+  const merge = ease(span(t, 1.05, 1.85)), fuse = ease(span(t, 1.75, 2.15));
+  const bodies = [];
+  for (let i = 0; i < 6; i++){
+    const enter = easeOut(span(t, i*0.07, 0.55 + i*0.07));
+    if (enter <= 0) continue;
+    const a0 = A*(0.55 + i*0.12), e0 = 0.18 + 0.08*i, rot0 = (i*61 - 20)*Math.PI/180;
+    const a = lerp(a0*lerp(1.35, 1, enter), A, merge), e = lerp(e0, ORB.e, merge);
+    const rot = lerp(rot0, ORB.rot, merge), sq = lerp(0.62, ORB.sq, merge);
+    // mean anomaly: n ∝ a^(-3/2); the bodies bunch up behind the leader while the orbits merge
+    const n = 5.2*Math.pow(A/a0, 1.5), lead = 5.2*t + 0.4;
+    const M = lerp(n*t + i*1.05, lead - i*0.11, merge);
+    let E = M; for (let k = 0; k < 6; k++) E -= (E - e*Math.sin(E) - M)/(1 - e*Math.cos(E));
+    const x = a*(Math.cos(E) - e), y = a*Math.sqrt(1-e*e)*Math.sin(E)*sq;
+    bodies.push({ i, x: cx + x*Math.cos(rot) - y*Math.sin(rot), y: cy + x*Math.sin(rot) + y*Math.cos(rot), alpha: enter, E });
+  }
+  // tails: the last positions of each body, a stroke that narrows and fades
+  launch.hist = launch.hist || {};
+  for (const b of bodies){ const hst = (launch.hist[b.i] = launch.hist[b.i] || []); hst.push([b.x, b.y]); if (hst.length > 18) hst.shift(); }
+  const tailFade = 1 - span(t, 1.9, 2.2);
+  for (const b of bodies){
+    const hst = launch.hist[b.i]; if (!hst || hst.length < 2 || tailFade <= 0) continue;
+    for (let k = 1; k < hst.length; k++){ const q = k/hst.length; c.strokeStyle = css(LV[b.i]); c.globalAlpha = q*0.55*b.alpha*tailFade; c.lineWidth = 1 + q*4.5; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(hst[k-1][0], hst[k-1][1]); c.lineTo(hst[k][0], hst[k][1]); c.stroke(); }
+    c.globalAlpha = 1;
+  }
+  // the leader draws the logo's ring as the orbits merge
+  const ringK = ease(span(t, 1.35, 2.05));
+  if (ringK > 0){
+    const lead = 5.2*t + 0.4; let E = lead; for (let k = 0; k < 6; k++) E -= (E - ORB.e*Math.sin(E) - lead)/(1 - ORB.e*Math.cos(E));
+    c.strokeStyle = css('--ink'); c.lineWidth = w*0.017; c.lineCap = 'round'; c.beginPath();
+    const steps = 120, from = E - Math.PI*2*ringK;
+    for (let s = 0; s <= steps; s++){ const [x,y] = orbitPoint(A, from + (E-from)*s/steps, cx, cy); s ? c.lineTo(x,y) : c.moveTo(x,y); }
+    c.stroke();
+  }
+  // the star at the focus: it appears with one damped bounce (a drawn body, by formula)
+  const st = span(t, 1.85, 2.5);
+  if (st > 0){ const k = 1 - Math.exp(-7*st)*Math.cos(14*st); c.fillStyle = css('--gold'); c.beginPath(); c.arc(cx, cy, w*0.03*clamp(k,0,1.2), 0, Math.PI*2); c.fill(); }
+  // the bodies: colours turn blue and merge into one planet that settles at its place on the logo
+  const settle = ease(span(t, 2.0, 2.6));
+  const leadB = bodies[0];
+  for (const b of bodies.slice().reverse()){
+    let x = b.x, y = b.y;
+    if (leadB && fuse > 0){ x = lerp(x, leadB.x, fuse); y = lerp(y, leadB.y, fuse); }
+    if (settle > 0){ const [fx, fy] = orbitPoint(A, ORB.E, cx, cy); x = lerp(x, fx, settle); y = lerp(y, fy, settle); }
+    const r = lerp(w*0.016, w*0.036, fuse);
+    if (ringK > 0.5){ c.fillStyle = css('--page'); c.beginPath(); c.arc(x, y, r + w*0.014, 0, Math.PI*2); c.fill(); }
+    c.globalAlpha = b.alpha * (b.i === 0 ? 1 : 1 - fuse*0.999);
+    c.fillStyle = fuse > 0.5 ? css('--blue') : css(LV[b.i]); c.beginPath(); c.arc(x, y, r, 0, Math.PI*2); c.fill(); c.globalAlpha = 1;
+  }
+  // the name, letter by letter
+  const word = 'Physicsapp', fs = Math.round(w*0.098);
+  c.font = `700 ${fs}px ${css('--display')}`; c.textBaseline = 'alphabetic';
+  const total = c.measureText(word).width; let x0 = w/2 - total/2;
+  for (let i = 0; i < word.length; i++){
+    const k = easeOut(span(t, 2.05 + i*0.035, 2.45 + i*0.035)); const ch = word[i], cw = c.measureText(ch).width;
+    if (k > 0){ c.globalAlpha = k; c.fillStyle = css('--ink'); c.fillText(ch, x0, h*0.665 + (1-k)*fs*0.5); }
+    x0 += cw;
+  }
+  const sub = easeOut(span(t, 2.45, 2.8));
+  if (sub > 0){ c.globalAlpha = sub; c.fillStyle = css('--muted'); c.font = `500 ${Math.round(w*0.043)}px ${css('--read')}`; c.textAlign = 'center';
+    c.fillText('A Level Physics you can move', w/2, h*0.665 + fs*0.85 + (1-sub)*6); c.textAlign = 'left'; }
+  c.globalAlpha = 1;
+  return t < T + 0.1;
+}
+(function setupLaunch(){
+  const phone = document.getElementById('launchPhone'), cv = phone.querySelector('canvas'), c = cv.getContext('2d');
+  let raf = 0;
+  const size = () => { const r = phone.getBoundingClientRect(), k = devicePixelRatio || 1; cv.width = r.width*k; cv.height = r.height*k; c.setTransform(k,0,0,k,0,0); return r; };
+  const still = () => { const r = size(); launch.hist = {}; launch(c, r.width, r.height, 99); };
+  const play = () => {
+    cancelAnimationFrame(raf); const r = size(); launch.hist = {};
+    if (reduced) return still();
+    const start = performance.now();
+    const tick = (now) => { if (launch(c, r.width, r.height, (now - start)/1000)) raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+  };
+  phone.addEventListener('click', play);
+  phone.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(); } });
+  new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && play()), { threshold: 0.6 }).observe(phone);
+  still();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', still);
+})();
+
+/* ── 24 lesson icons, 24 × 24 grid, 1.75 stroke, 3-unit open arrowheads ── */
+const I = {
+  'vectors-signs': '<path d="M3.5 15.5h17M17.5 12.5l3 3-3 3M12 13.5v4"/><path d="M6 8.5h8M11 5.5l3 3-3 3"/>',
+  'motion-graphs': '<path d="M4.5 3.5V19.5H20.5"/><path d="M7 17c3.5-.5 5.5-4 7-7.5s3-4.5 5.5-5"/>',
+  'suvat': '<path d="M2.5 19h19"/><path d="M6.4 16H4.5v-2.4c0-.5.3-.9.8-1.1l2.3-.9 2-2.4c.3-.4.8-.6 1.3-.6h3.9c.5 0 1 .2 1.3.6l2.2 2.6 1.6.5c.5.2.8.6.8 1.1V16h-1.4M9.6 16h5.3"/><circle cx="8" cy="16.6" r="1.6"/><circle cx="16.5" cy="16.6" r="1.6"/>',
+  'up-stop-down': '<path d="M7.5 20V9.5M5 12l2.5-2.5L10 12"/><path d="M16.5 9.5V20M14 17.5l2.5 2.5 2.5-2.5"/><path d="M7.5 9.5a4.5 4.5 0 0 1 9 0"/><circle cx="12" cy="5" r="1.5" fill="currentColor" stroke="none"/>',
+  'resolving': '<path d="M5 19L18 6M12.5 6H18v5.5"/><path d="M5 19h13V6" stroke-dasharray="2 2.6"/>',
+  'projectiles': '<path d="M3 20h18"/><path d="M4.5 19c2.5-10.5 10.5-10.5 14 -1" stroke-dasharray="1.4 2.6"/><circle cx="12" cy="11.2" r="2" fill="currentColor" stroke="none"/>',
+  'free-body': '<circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M12 9.5V3.5M9.8 5.7L12 3.5l2.2 2.2M12 14.5v6M9.8 18.3L12 20.5l2.2-2.2M14.5 12h6M18.3 9.8l2.2 2.2-2.2 2.2M9.5 12h-5M6.7 9.8L4.5 12l2.2 2.2"/>',
+  'f-ma': '<path d="M2.5 19.5h19"/><rect x="3.5" y="12" width="8" height="7.5" rx="1.5"/><path d="M11.5 15.75H18M15.75 13.5L18 15.75 15.75 18"/><path d="M14 5.5l2.5 2.5L14 10.5M18 5.5l2.5 2.5-2.5 2.5"/>',
+  'normal-reaction': '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 17.5h7"/><path d="M12 15.5v-8M9.8 9.7L12 7.5l2.2 2.2"/>',
+  'terminal-velocity': '<path d="M4 10.5a8 6.5 0 0 1 16 0"/><path d="M4 10.5c1.3-1 2.7-1 4 0s2.7 1 4 0 2.7-1 4 0 2.7 1 4 0"/><path d="M4 10.5l6.5 7M20 10.5l-6.5 7M12 10.5v7"/><rect x="10" y="17.5" width="4" height="3.5" rx="1"/>',
+  'momentum': '<circle cx="16" cy="12" r="4"/><path d="M3 9.5h6M2 12h7.5M3 14.5h6"/>',
+  'collisions': '<circle cx="8" cy="13.5" r="3.5"/><circle cx="16" cy="13.5" r="3.5"/><path d="M3 6.5h5M6 4.5l2 2-2 2M21 6.5h-5M18 4.5l-2 2 2 2"/>',
+  'moments': '<path d="M12 8.2l3.3 1.9v3.8L12 15.8l-3.3-1.9v-3.8z"/><circle cx="12" cy="12" r="1.2"/><path d="M5.3 15.5a7.5 7.5 0 1 1 3.2 3.2M5 12.5l.3 3 3-.3"/>',
+  'balance': '<path d="M3 12.5h18"/><path d="M12 12.5l-3 6.5h6z"/><rect x="4" y="7.5" width="4.5" height="5" rx="1"/><rect x="15.5" y="9" width="3.5" height="3.5" rx=".9"/>',
+  'work': '<path d="M2.5 17.5h19"/><rect x="3.5" y="10" width="7" height="7.5" rx="1.5"/><path d="M10.5 13.75H16.5M14.25 11.5l2.25 2.25-2.25 2.25"/><path d="M4 20.5h15M4 19.5v2M19 19.5v2"/>',
+  'ke-gpe': '<path d="M3 20h18"/><circle cx="7" cy="5.5" r="2" fill="currentColor" stroke="none"/><path d="M7 9v8" stroke-dasharray="1.6 2.4"/><circle cx="16.5" cy="18" r="2"/><path d="M10.5 18H13"/>',
+  'conservation': '<path d="M3 6.5c3 0 4.5 13 9 13s6-9.5 9-9.5"/><circle cx="4.8" cy="4.2" r="1.7" fill="currentColor" stroke="none"/>',
+  'power': '<path d="M4.5 17a7.5 7.5 0 1 1 15 0"/><path d="M12 17l4-5M6.8 11.6l1 .8M12 9.5v1.3M17.2 11.6l-1 .8"/><circle cx="12" cy="17" r="1.3" fill="currentColor" stroke="none"/>',
+  'density-upthrust': '<path d="M5.5 3.5V18a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V3.5"/><path d="M5.5 11c1.5-.8 2.9-.8 4.3 0s2.9.8 4.4 0 2.9-.8 4.3 0"/><rect x="9.5" y="8" width="5" height="4.5" rx="1"/>',
+  'viscosity': '<path d="M8.5 3v14.5a3.5 3.5 0 0 0 7 0V3"/><circle cx="12" cy="8.5" r="2"/><path d="M12 12v4M10.5 14.5L12 16l1.5-1.5"/>',
+  'hooke': '<path d="M7 3h10"/><path d="M12 3v2l3 1.2-6 2.1 6 2.1-6 2.1 3 1.2V15.5"/><rect x="9" y="15.5" width="6" height="5" rx="1.2"/>',
+  'young': '<path d="M5 3h14"/><path d="M12 3v10"/><path d="M9.5 13h5l1 6.5h-7z"/><path d="M17 6.5v6.5M16 6.5h2M16 13h2"/>',
+  'material-graphs': '<path d="M4.5 3.5V19.5H20.5"/><path d="M6.5 17.5L10 10c1-2 2.8-2.8 4.8-2.8 1.6 0 3 .5 4 1.7"/><circle cx="19.3" cy="9.4" r="1.1" fill="currentColor" stroke="none"/>',
+  'strain-energy': '<path d="M4.5 3.5V19.5H20.5"/><path d="M5.5 18.5L15 8.5v10z" fill="currentColor" fill-opacity=".28" stroke="none"/><path d="M5.5 18.5L18 5.5"/><path d="M15 8.5v10" stroke-dasharray="1.6 2.2"/>',
+};
+const COURSE = [
+  ['Motion','--motion',[['vectors-signs','Which way is positive?'],['motion-graphs','Reading motion graphs'],['suvat','Picking the equation'],['up-stop-down','Up, stop, down'],['resolving','Splitting a vector'],['projectiles','Two motions at once']]],
+  ['Forces','--forces',[['free-body','Drawing the forces'],['f-ma','Force and acceleration'],['normal-reaction','The push from the floor'],['terminal-velocity','Falling through air']]],
+  ['Momentum and moments','--mm',[['momentum','Momentum'],['collisions','Collisions'],['moments','Turning forces'],['balance','Keeping balance']]],
+  ['Energy','--energy',[['work','Work done'],['ke-gpe','Kinetic and potential energy'],['conservation','Where the energy goes'],['power','Power and efficiency']]],
+  ['Fluids','--fluids',[['density-upthrust','Density and upthrust'],['viscosity','Viscous drag']]],
+  ['Materials','--materials',[['hooke',"Hooke's law"],['young','Stress, strain, Young modulus'],['material-graphs','Reading material graphs'],['strain-energy','Elastic strain energy']]],
+];
+const CHEV = (c) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
+const GEAR = (c) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg>`;
+const glyph = (id, color, size, sw=1.75) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" style="color:${color}" aria-hidden="true">${I[id]}</svg>`;
+function renderIcons(){
+  document.getElementById('iconGrid').innerHTML = COURSE.map(([name, col, ls]) =>
+    `<div class="levelhead" style="color:${css(col)}">${name.toUpperCase()}</div>` + ls.map(([id, t]) =>
+      `<figure><span class="itile" style="background:${css(col)};box-shadow:0 4px 0 ${css(col + '-side')}">${glyph(id, '#fff', 32)}</span><figcaption>${t}</figcaption></figure>`).join('')).join('');
+  const pick = ['projectiles','f-ma','collisions','conservation','viscosity','strain-energy'];
+  document.getElementById('iconSizes').innerHTML = `<span class="tag">РАЗМЕРЫ 44 · 32 · 20</span>` + pick.map((id) => glyph(id, css('--ink'), 44)).join('') + pick.map((id) => glyph(id, css('--ink'), 32)).join('') + pick.map((id) => glyph(id, css('--ink'), 20, 2)).join('');
+}
+
+/* ── puck 2.0 with the new icons ── */
+function puck(id, col, st){
+  const locked = st === 'locked', face = locked ? css('--paper') : css(col), side = locked ? css('--line') : css(col + '-side');
+  const ring = st === 'gold' ? `<ellipse cx="60" cy="44" rx="46" ry="25" fill="none" stroke="${css('--gold')}" stroke-width="4.5"/>` : '';
+  const pulse = st === 'next' ? `<ellipse cx="60" cy="50" rx="56" ry="31" fill="none" stroke="${css(col)}" stroke-width="2" opacity=".35"><animate attributeName="rx" values="50;58;50" dur="2.4s" repeatCount="indefinite"/><animate attributeName="ry" values="28;33;28" dur="2.4s" repeatCount="indefinite"/></ellipse>` : '';
+  return `<svg viewBox="0 0 120 92" width="120" height="92" aria-hidden="true">${pulse}<ellipse cx="60" cy="58" rx="46" ry="25" fill="${side}"/><rect x="14" y="44" width="92" height="14" fill="${side}"/><ellipse cx="60" cy="44" rx="46" ry="25" fill="${face}"/>${ring}<ellipse cx="60" cy="44" rx="27" ry="14.5" fill="${locked ? css('--page') : 'rgba(255,255,255,.16)'}"/><g transform="translate(43 31.5) scale(1.42 1.08)">${glyph(id, locked ? css('--faint') : '#fff', 24, 1.9)}</g></svg>`;
+}
+function renderPucks(){
+  const items = [['projectiles','--motion','gold','Two motions at once','Пройден сам'],['f-ma','--forces','next','Force and acceleration','Следующий'],['collisions','--mm','locked','Collisions','Закрыт']];
+  document.getElementById('puckRow').innerHTML = items.map(([id, col, st, t, s]) => `<figure style="margin:0;display:flex;flex-direction:column;align-items:center;gap:6px">${puck(id, col, st)}<b style="font:700 14px/1.2 var(--display)">${t}</b><span class="note" style="font-size:13px">${s}</span></figure>`).join('');
+}
+
+/* ── Me 2.0 ── */
+function renderMe(){
+  const done = [6, 2, 0, 0, 0, 0], sizes = [6, 4, 4, 4, 2, 4];
+  let seg = '', k = 0; const R = 64, cx = 80, cy = 80, gap = 4;
+  sizes.forEach((n, li) => { for (let j = 0; j < n; j++, k++){ const a0 = -90 + k*15 + gap/2, a1 = a0 + 15 - gap, p = (a) => [cx + R*Math.cos(a*Math.PI/180), cy + R*Math.sin(a*Math.PI/180)];
+    const [x0,y0] = p(a0), [x1,y1] = p(a1); seg += `<path d="M${x0.toFixed(2)} ${y0.toFixed(2)}A${R} ${R} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}" stroke="${j < done[li] ? css(LV[li]) : css('--line')}" stroke-width="11" stroke-linecap="butt" fill="none"/>`; } });
+  const ring = `<svg viewBox="0 0 160 160" width="168" height="168" role="img" aria-label="8 of 24 lessons">${seg}<text x="80" y="82" text-anchor="middle" font-family="${css('--display')}" font-weight="700" font-size="34" fill="${css('--ink')}">8</text><text x="80" y="102" text-anchor="middle" font-family="${css('--read')}" font-weight="500" font-size="12.5" fill="${css('--muted')}">of 24 lessons</text></svg>`;
+  const tile = (id, col, s=38) => `<span style="width:${s}px;height:${s}px;border-radius:${s*0.29}px;background:${css(col)};display:grid;place-items:center;flex:none">${glyph(id, '#fff', s*0.58, 2)}</span>`;
+  document.getElementById('meMock').innerHTML = `
+    <div class="me-top"><b>Me</b><span class="gear" aria-label="Settings">${GEAR(css('--muted'))}</span></div>
+    <div class="hero">${ring}<div class="facts"><span><b>4 days</b>momentum</span><span><b>152</b>days to the exam</span></div></div>
+    <div class="focus"><h4>Worth a look</h4>
+      <div class="frow">${tile('f-ma','--forces')}<span class="txt">ΣF = ma<small>Starting to fade: last right 9 days ago</small></span>${CHEV(css('--faint'))}</div>
+      <div class="frow">${tile('normal-reaction','--forces')}<span class="txt">Mass and weight<small>Mixed up twice, in two lessons</small></span>${CHEV(css('--faint'))}</div>
+    </div>
+    <div class="focus"><h4>Going strong</h4><div class="strong">${['vectors-signs','motion-graphs','suvat','projectiles','free-body'].map((id) => tile(id, id === 'free-body' ? '--forces' : '--motion', 28)).join('')}<span style="margin-left:4px">+1</span></div></div>`;
+}
+
+/* ── crafted cover and figure, next to the current look ── */
+function stone(x, y, r, tone){ // an irregular pebble: base, a lighter facet up-left, an edge of the same hue
+  const pts = [[1,0],[.7,.72],[-.15,1],[-.85,.55],[-1,-.15],[-.55,-.85],[.3,-.95],[.88,-.45]].map(([a,b], i) => [x + a*r*(1 + (i%3)*0.06), y + b*r*0.86]);
+  const d = 'M' + pts.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L') + 'Z';
+  const hi = `M${(x - r*0.55).toFixed(1)} ${(y - r*0.1).toFixed(1)}Q${(x - r*0.45).toFixed(1)} ${(y - r*0.7).toFixed(1)} ${(x + r*0.25).toFixed(1)} ${(y - r*0.62).toFixed(1)}`;
+  return `<path d="${d}" fill="${css('--soft-' + tone)}" stroke="${css('--edge-' + tone)}" stroke-width="2" stroke-linejoin="round"/><path d="${hi}" stroke="${css('--hi-' + tone)}" stroke-width="2.6" stroke-linecap="round" fill="none"/>`;
+}
+function flight(x0, y0, vx, vy, t1, tNow){ // a parabola sampled in time: the past as a tapering trail, equal-time ticks
+  const g = 120, P = (t) => [x0 + vx*t, y0 - vy*t + 0.5*g*t*t];
+  let trail = '', ticks = '', ahead = '';
+  const N = 16; for (let i = 1; i <= N; i++){ const ta = tNow*(i-1)/N, tb = tNow*i/N, [ax,ay] = P(ta), [bx,by] = P(tb);
+    trail += `<path d="M${ax.toFixed(1)} ${ay.toFixed(1)}L${bx.toFixed(1)} ${by.toFixed(1)}" stroke="currentColor" stroke-width="${(0.6 + 3.2*i/N).toFixed(2)}" stroke-opacity="${(0.08 + 0.42*i/N).toFixed(2)}" stroke-linecap="round"/>`; }
+  for (let k = 1; k * 0.25 < tNow; k++){ const [tx,ty] = P(k*0.25); ticks += `<circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="1.6" fill="currentColor" opacity=".45"/>`; }
+  let d = ''; for (let i = 0; i <= 24; i++){ const t = tNow + (t1 - tNow)*i/24, [x,y] = P(t); d += `${i?'L':'M'}${x.toFixed(1)} ${y.toFixed(1)}`; }
+  ahead = `<path d="${d}" stroke="currentColor" stroke-opacity=".35" stroke-width="1.4" stroke-dasharray="1.5 4.5" fill="none" stroke-linecap="round"/>`;
+  return { svg: trail + ticks + ahead, at: P(tNow) };
+}
+function coverCrafted(){
+  const W = 320, H = 190, grid = Array.from({length: 17}, (_, i) => `<path d="M${i*20} 0V${H}M0 ${i*20}H${W}" stroke="${css('--grid')}" stroke-width="1"/>`).join('');
+  const edge = 86, top = 52, sea = 150;
+  const cliff = `<path d="M0 ${top}H${edge-4}l6 7 2 16-5 19 9 22-3 18 5 ${sea-top-82}H0Z" fill="${css('--rock')}"/>`
+    + `<path d="M${edge-4} ${top}l6 7 2 16-5 19 9 22-3 18 5 ${sea-top-82}H${edge-16}l2-24-6-20 4-21-2-17z" fill="${css('--rock-shade')}"/>`
+    + [70, 92, 118, 138].map((y, i) => `<path d="M0 ${y}C${20+i*4} ${y-2} ${44} ${y+2} ${edge-14-i} ${y}" stroke="${css('--rock-line')}" stroke-width="1.4" fill="none" stroke-linecap="round"/>`).join('')
+    + `<path d="M-2 ${top+1}H${edge-3}" stroke="${css('--turf')}" stroke-width="4.5" stroke-linecap="round"/>`;
+  const water = `<path d="M0 ${sea}H${W}V${H}H0Z" fill="${css('--sea')}"/><path d="M0 ${sea+16}H${W}V${H}H0Z" fill="${css('--sea-deep')}"/>`
+    + [[100,156,40],[170,163,34],[240,155,46],[130,172,30],[214,178,38]].map(([x,y,l]) => `<path d="M${x} ${y}q${l/4} -3 ${l/2} 0t${l/2} 0" stroke="${css('--sea-line')}" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".7"/>`).join('')
+    + `<path d="M${edge+2} ${sea}H${W}" stroke="${css('--sea-line')}" stroke-width="2"/>`;
+  const x0 = edge - 2, y0 = top - 6;
+  const A = flight(x0, y0, 70, 62, 1.72, 0.95), B = flight(x0, y0, 95, 0, 1.32, 0.88), C = flight(x0, y0, 62, -50, 0.92, 0.6);
+  const dim = `<path d="M${edge+8} ${top}V${sea}" stroke="${css('--muted')}" stroke-width="1.2" stroke-dasharray="2 3" opacity=".7"/><path d="M${edge+4} ${top}h8M${edge+4} ${sea}h8" stroke="${css('--muted')}" stroke-width="1.2"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="background:${css('--page')}" role="img" aria-label="Three stones in flight from a sea cliff">${grid}${water}${cliff}${dim}
+    <g style="color:${css('--edge-a')}">${A.svg}</g><g style="color:${css('--edge-b')}">${B.svg}</g><g style="color:${css('--muted')}">${C.svg}</g>
+    ${stone(A.at[0], A.at[1], 8.5, 'a')}${stone(B.at[0], B.at[1], 8.5, 'b')}${stone(C.at[0], C.at[1], 8.5, 'a').replaceAll(css('--soft-a'), css('--paper')).replaceAll(css('--edge-a'), css('--muted')).replaceAll(css('--hi-a'), css('--page'))}
+    <circle cx="${x0}" cy="${y0+4}" r="2.4" fill="${css('--ink')}"/></svg>`;
+}
+function coverNow(){ // the current look, roughly: grey box cliff, line sea, flat circle
+  const W = 320, H = 190, grid = Array.from({length: 17}, (_, i) => `<path d="M${i*20} 0V${H}M0 ${i*20}H${W}" stroke="${css('--grid')}" stroke-width="1"/>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="background:${css('--page')}" role="img" aria-label="Current cover">${grid}<path d="M30 52h50v110H30z" fill="${css('--paper')}" stroke="${css('--ink')}" stroke-width="2"/><path d="M80 160H320" stroke="${css('--fluids')}" stroke-width="2"/><circle cx="80" cy="45" r="7" fill="${css('--soft-a')}" stroke="${css('--edge-a')}" stroke-width="2"/><text x="250" y="30" font-family="${css('--read')}" font-size="13" fill="${css('--ink')}">t = 0.00 s</text></svg>`;
+}
+function crateNow(){
+  const W = 320, H = 190;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="background:${css('--page')}" role="img" aria-label="Current crate figure"><path d="M20 140H300" stroke="${css('--ink')}" stroke-width="2"/><rect x="80" y="90" width="70" height="50" rx="4" fill="${css('--soft-a')}" stroke="${css('--edge-a')}" stroke-width="2"/><path d="M150 115H220" stroke="${css('--ink')}" stroke-width="2"/><circle cx="228" cy="115" r="7" fill="${css('--soft-b')}" stroke="${css('--edge-b')}" stroke-width="2"/><path d="M90 70H130" stroke="${css('--ink')}" stroke-width="2"/><text x="90" y="62" font-family="${css('--read')}" font-size="13" font-weight="600" fill="${css('--ink')}">v = 2.0 m s⁻¹</text></svg>`;
+}
+function crateCrafted(){
+  const W = 320, H = 190, floor = 142, blue = css('--blue');
+  const boards = [40, 100, 160, 220, 280].map((x) => `<path d="M${x} ${floor+3}v9" stroke="${css('--line')}" stroke-width="1.4"/>`).join('');
+  const crate = `<ellipse cx="116" cy="${floor+1}" rx="44" ry="3.5" fill="${css('--ink')}" opacity=".08"/>`
+    + `<rect x="76" y="${floor-54}" width="80" height="54" rx="7" fill="${css('--soft-a')}" stroke="${css('--edge-a')}" stroke-width="2.2"/>`
+    + `<rect x="76" y="${floor-54}" width="80" height="11" rx="6" fill="${css('--hi-a')}"/><path d="M78 ${floor-43}H154" stroke="${css('--edge-a')}" stroke-width="1.6"/>`
+    + `<path d="M86 ${floor-34}L146 ${floor-8}M146 ${floor-34}L86 ${floor-8}" stroke="${css('--edge-a')}" stroke-width="1.6" opacity=".55"/>`
+    + `<rect x="80" y="${floor-37}" width="72" height="33" rx="3" fill="none" stroke="${css('--edge-a')}" stroke-width="1.6" opacity=".55"/>`;
+  const rope = `<path d="M156 ${floor-27}C176 ${floor-28} 196 ${floor-26} 214 ${floor-27}" stroke="${css('--ink')}" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="156" cy="${floor-27}" r="3" fill="${css('--page')}" stroke="${css('--ink')}" stroke-width="2"/>`;
+  const force = `<path d="M214 ${floor-27}H274" stroke="${blue}" stroke-width="3.4" stroke-linecap="round"/><path d="M266 ${floor-35}L276 ${floor-27}L266 ${floor-19}" stroke="${blue}" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`
+    + `<rect x="226" y="${floor-58}" width="56" height="22" rx="11" fill="${css('--blueSoft')}"/><text x="254" y="${floor-43}" text-anchor="middle" font-family="${css('--display')}" font-weight="700" font-size="13" fill="${blue}">150 N</text>`;
+  const fric = `<path d="M76 ${floor-5}H30" stroke="${blue}" stroke-width="3.4" stroke-linecap="round"/><path d="M38 ${floor-13}L28 ${floor-5}L38 ${floor+3}" stroke="${blue}" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="50" y="${floor-17}" text-anchor="middle" font-family="${css('--display')}" font-weight="700" font-size="13" fill="${blue}">100 N</text>`;
+  const motion = `<g stroke="${css('--muted')}" stroke-width="1.6" stroke-linecap="round" opacity=".55"><path d="M66 ${floor-48}h-14M68 ${floor-40}h-20"/></g>`
+    + `<text x="116" y="${floor-66}" text-anchor="middle" font-family="${css('--display')}" font-weight="700" font-size="14" fill="${css('--ink')}">40 kg</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="background:${css('--page')}" role="img" aria-label="Crafted crate figure"><path d="M8 ${floor}H312" stroke="${css('--ink')}" stroke-width="2.2" stroke-linecap="round"/>${motion}${crate}${rope}${force}${fric}</svg>`;
+}
+function renderCraft(){
+  const box = (title, art) => `<div class="opt" style="max-width:520px;flex-basis:440px"><div class="card">${art}</div><span class="tag">${title}</span></div>`;
+  document.getElementById('craftRow').innerHTML =
+    box('ОБЛОЖКА · КАК СЕЙЧАС', coverNow()) + box('ОБЛОЖКА · ПРЕДЛАГАЮ', coverCrafted()) +
+    box('ДЕМОНСТРАЦИЯ · КАК СЕЙЧАС', crateNow()) + box('ДЕМОНСТРАЦИЯ · ПРЕДЛАГАЮ', crateCrafted());
+}
+
+/* ── picks ── */
+const KEY = 'v5-picks-2', NAMES = { logo: 'лого', launch: 'заставка', icons: 'значки', me: 'Me', craft: 'графика' };
+let picks = {}; try { picks = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch {}
+function sync(){
+  document.querySelectorAll('.pick').forEach((b) => b.setAttribute('aria-pressed', String(picks[b.dataset.group] === b.dataset.val)));
+  const parts = Object.keys(NAMES).filter((g) => picks[g]).map((g) => `${NAMES[g]}: ${picks[g]}`);
+  document.getElementById('sum').textContent = parts.length ? parts.join('; ') : 'Пока ничего не выбрано';
+}
+function render(){ renderLogos(); renderIcons(); renderPucks(); renderMe(); renderCraft(); sync(); }
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.pick'); if (!b) return;
+  picks[b.dataset.group] = picks[b.dataset.group] === b.dataset.val ? undefined : b.dataset.val;
+  try { localStorage.setItem(KEY, JSON.stringify(picks)); } catch {}
+  sync();
+});
+document.getElementById('copy').addEventListener('click', async (e) => {
+  const text = document.getElementById('sum').textContent;
+  try { await navigator.clipboard.writeText(text); e.target.textContent = 'Скопировано'; }
+  catch { const r = document.createRange(); r.selectNodeContents(document.getElementById('sum')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); e.target.textContent = 'Выделено: скопируй'; }
+  setTimeout(() => (e.target.textContent = 'Скопировать выбор'), 1800);
+});
+render();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
+})();
+</script>
