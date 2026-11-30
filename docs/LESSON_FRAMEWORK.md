@@ -515,6 +515,21 @@ Sources: [Beichner (1994), kinematics graphs](https://moodle2.units.it/pluginfil
 | S-STIFF-MORE | The stiffer spring always stores more | Same 12 N on A and B: "B" | Two triangles: B half as wide, A stores 0.18 J against 0.090 J |
 | S-TRIANGLE-ANY | ½FΔx used for a curved graph, or the gradient taken for the energy | The rubber band | The shaded area under the curve on squared paper |
 
+## 12g. Shared mistakes, and tagging the wrong answers
+
+These slips turn up in many topics, so they have one id everywhere (that is how the memory model sees a pattern across lessons). Sign slips use K-SIGN-CONV and mass-for-weight uses F-MASS-WEIGHT in every topic, for the same reason.
+
+| Id | Misconception | How it shows up |
+| --- | --- | --- |
+| X-TRIG | sin for cos, or the angle taken from the wrong line | A component, a moment arm, work at an angle |
+| X-RADIUS | Diameter for radius, or the other way round | A = πr², Stokes’ law, a lap's diameter |
+| X-UNITS | A prefix or unit left unconverted | cm or mm as m, grams as kg, MPa as Pa |
+| X-HALF | The ½ forgotten | ½mv², ½FΔx |
+| X-ROOT | A square or a square root missed | v² given as v |
+| F-PAIR | A third-law pair mixed up with two balanced forces | The floor's push and your weight "are a pair" |
+
+**Every new lesson:** add a line per question to `src/content/mistakes.ts` for the wrong answers that plainly show a mistake from these banks, and a name in `MISTAKE_NAMES` (`src/practice/memory.ts`) for any new id. `memory.test.ts` checks every line.
+
 ## 13. Lesson spec template
 
 Every lesson is written in this shape first (reviewable by Egor), then translated 1:1 into typed content in `src/content/`.

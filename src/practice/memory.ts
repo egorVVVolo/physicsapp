@@ -11,7 +11,8 @@
 // Wrong answers carry a misconception id (`mistake` on options, chips, lines…). The same mistake in two lessons is
 // a weak spot: practice brings back the questions that test it, until two of them are answered right after the slip.
 import { lessons } from '../content/lessons.ts';
-import type { Lesson, Screen } from '../content/types.ts';
+import { pickables, questionOf } from '../content/mistakes.ts';
+import type { ExamPart, Lesson, Screen } from '../content/types.ts';
 import type { Outcome } from '../session/logic.ts';
 import { addDays, dayNumber } from '../session/streak.ts';
 import type { Item } from './bank.ts';
@@ -92,51 +93,128 @@ export function mistakesOf(screen: Screen): string[] {
   return [...out];
 }
 
-/** The mistake id behind a wrong pick (an option, chip, line, item or graph id), if the content names one. */
-export function mistakeOfPick(screen: Screen, pickId: string): string | undefined {
-  let found: string | undefined;
-  const walk = (x: unknown, key?: string) => {
-    if (found || key === 'fig' || key === 'scene' || key === 'after' || !x || typeof x !== 'object') return;
-    if (Array.isArray(x)) return x.forEach((y) => walk(y));
-    const o = x as Record<string, unknown>;
-    if (o.id === pickId && typeof o.mistake === 'string') found = o.mistake;
-    else for (const [k, v] of Object.entries(o)) walk(v, k);
-  };
-  walk(screen);
-  return found;
+/**
+ * The mistake id behind a wrong pick (an option, chip, line, item or graph id) on a screen or exam part, if the
+ * content names one. "Find the mistake": any line picked wrongly means the learner missed the wrong line's mistake.
+ */
+export function mistakeOfPick(q: Screen | ExamPart, pickId: string): string | undefined {
+  if ('kind' in q && q.kind === 'spotError') return q.lines.find((l) => l.wrong)?.mistake;
+  return pickables(q).find((p) => p.id === pickId && p.mistake)?.mistake;
 }
 
-/** The slips of one lesson run: its wrong picks (question id → picked ids) turned into mistake ids. */
+/** The slips of one lesson run: its wrong picks (question id, 'screen.part' for exam cards → picked ids) turned into mistake ids. */
 export function slipsOfRun(lesson: Lesson, wrong: Record<string, string[]>, today: string): Slip[] {
-  const screens = [...lesson.story, ...lesson.skillCheck];
   const out: Slip[] = [];
   for (const [qid, picks] of Object.entries(wrong)) {
-    const screen = screens.find((s) => s.id === qid.split('.')[0]);
-    if (!screen) continue;
-    for (const p of picks) {
-      const mistake = mistakeOfPick(screen, p);
-      if (mistake) out.push({ mistake, key: `${lesson.id}/${qid}`, day: today });
-    }
+    const q = questionOf(lesson, qid);
+    if (!q) continue;
+    // one slip per mistake per question: two wrong tries at the same thing are one mistake
+    const found = new Set(picks.map((p) => mistakeOfPick(q, p)).filter((m): m is string => !!m));
+    for (const mistake of found) out.push({ mistake, key: `${lesson.id}/${qid}`, day: today });
   }
   return out;
 }
 
 const lessonOf = (key: string) => key.split('/')[0];
 
-/** Short names for the reason line: "You mixed up mass and weight twice". More come with the tags in the content. */
+/** What each mistake id means, as the end of "You … twice, in 2 lessons." */
 export const MISTAKE_NAMES: Record<string, string> = {
-  'F-MASS-WEIGHT': 'mixed up mass and weight',
+  'X-TRIG': 'picked the wrong side or angle for sin and cos',
+  'X-RADIUS': 'mixed up radius and diameter',
+  'X-UNITS': 'left a unit unconverted',
+  'X-HALF': 'lost the ½',
+  'X-ROOT': 'missed a square or a square root',
   'K-SIGN-CONV': 'lost a sign',
-  'K-ACC-DIR': 'gave acceleration the direction of motion',
   'K-DIST-DISP': 'mixed up distance and displacement',
+  'K-SPEED-VEL': 'mixed up speed and velocity',
+  'K-SCALAR-VEC': 'added vectors like plain numbers',
+  'K-POINT-INTERVAL': 'used the wrong interval',
+  'K-SLOPE-HEIGHT': 'mixed up the height, gradient and area of a graph',
+  'K-AREA-SIGN': 'ignored the sign of an area',
+  'K-ACC-DIR': 'gave acceleration the wrong direction',
+  'K-TOP-ZERO-A': 'made the acceleration zero at the top',
+  'K-SUVAT-PICK': 'picked an equation that does not fit what you know',
+  'K-HIDDEN-KNOWN': 'missed a value hidden in the words',
+  'K-ROOT-PICK': 'took the wrong root',
+  'K-BRAKE-LINEAR': 'made braking distance grow in step with speed',
+  'K-RELEASE-REST': 'started a moving body from rest',
+  'K-PROJ-TIME': 'let sideways speed change the fall time',
+  'K-PROJ-HORIZ-A': 'changed the sideways velocity in flight',
+  'F-BY-NOT-ON': 'mixed up forces on a body with forces it exerts',
+  'F-MOTION-FORCE': 'added a force just to keep something moving',
+  'F-SMOOTH-DIR': 'turned the push of a smooth surface the wrong way',
+  'F-FRICTION-WHOLE': 'got friction at a steady speed wrong',
+  'F-N-EQUALS-W': 'took the normal reaction as always equal to the weight',
+  'F-FBD-MOTION': 'read the direction of motion off the forces',
   'F-APPLIED-NOT-RESULTANT': 'used one force instead of the resultant',
-  'P-SCALAR': 'dropped the sign of a momentum',
+  'F-MASS-WEIGHT': 'mixed up mass and weight',
+  'F-PART-MASS': 'accelerated only part of the mass',
+  'F-WEIGHT-FORGOT': 'got the weight wrong in the resultant',
+  'F-PAIR': 'mixed up third-law pairs with balanced forces',
+  'F-START-SLOW': 'changed the acceleration at the very start of a fall',
+  'F-CHUTE-UP': 'tied the resultant to the direction of motion',
+  'F-TERMINAL-NO-FORCE': 'removed the resultant while the speed was changing',
+  'F-DRAG-LINEAR': 'made drag grow in step with speed',
+  'P-UNIT': 'got momentum or its unit wrong',
+  'P-SPEED-ONLY': 'judged momentum by speed alone',
+  'P-SPEED-KEPT': 'passed on speed instead of momentum',
+  'P-ONE-MASS': 'divided by the wrong mass',
+  'P-TOTAL-SIZES': 'added momenta without their directions',
+  'P-ALWAYS': 'kept momentum constant with an outside force acting',
   'M-POINT': 'used the wrong distance for a moment',
-  'E-HALF': 'forgot the ½',
+  'M-UNIT': 'built a moment the wrong way',
+  'M-SENSE': 'added moments that turn opposite ways',
+  'M-BIG-FORCE': 'gave the bigger force the bigger moment',
+  'M-THROUGH': 'gave a moment to a force through the pivot',
+  'M-CANCEL': 'cancelled forces whose moments add',
+  'B-SAME-SIDE': 'lost one of the moments on the same side',
+  'B-SELF-WEIGHT': 'misplaced or forgot the weight of the beam',
+  'B-END': 'measured from the end instead of the pivot',
+  'B-SHARED': 'shared the load equally between two supports',
+  'B-EQUAL-WEIGHT': 'took balance to mean equal weights',
+  'B-INVERSE': 'turned the ratio of a balance upside down',
+  'B-ONE-POINT': 'allowed moments only about a real pivot',
+  'W-RESULTANT': 'counted no work at a steady speed',
+  'W-UNIT': 'built work the wrong way',
+  'W-WEIGHT': 'used a distance that the force does not act along',
+  'W-EFFORT': 'counted effort as work',
+  'W-WHOLE': 'used the whole force instead of its component',
+  'E-MOMENTUM': 'used mv for kinetic energy',
+  'E-LINEAR': 'made kinetic energy grow in step with speed',
+  'E-MASS-HEIGHT': 'let the mass change the height',
+  'E-FINAL': 'used the wrong change in kinetic energy',
+  'C-ADD-SPEED': 'added speeds instead of energies',
   'C-START': 'left out the starting energy',
-  'V-DIAMETER': 'used a diameter for the radius',
-  'Y-RADIUS': 'used a diameter for the radius',
-  'H-LENGTH': 'used the length for the extension',
+  'C-HEIGHT-DIST': 'mixed up the height and the distance moved',
+  'C-DIRECTION': 'let the path change the energy',
+  'C-LOST': 'got the energy lost to friction wrong',
+  'P-NOT-RATE': 'gave work instead of power',
+  'P-STEADY': 'counted no power at a steady speed',
+  'P-F-V': 'combined force and speed the wrong way',
+  'P-ONE-FACTOR': 'changed only one factor of the power',
+  'EFF-WASTED': 'used the wasted power for efficiency',
+  'EFF-DIRECTION': 'swapped input and useful power',
+  'D-UPSIDE': 'turned density upside down',
+  'U-BODY': 'used the body instead of the fluid for upthrust',
+  'U-MASS': 'gave a mass where upthrust is a weight',
+  'F-VOLUME': 'got the displaced volume wrong',
+  'F-FULL': 'got upthrust and weight wrong for a floating body',
+  'V-SIZE-LINEAR': 'made a double-sized ball only twice as much',
+  'V-NO-UPTHRUST': 'left out the upthrust',
+  'V-DRAG-SIZE': 'forgot that drag depends on size and speed',
+  'V-ANY': 'used Stokes’ law where the flow is not laminar',
+  'V-DRAG-UP': 'pointed drag the wrong way',
+  'H-LENGTH': 'used a length instead of the extension',
+  'H-UPSIDE': 'turned stiffness upside down',
+  'H-SHARE': 'shared the load along one spring',
+  'H-MATERIAL': 'treated stiffness as a property of the material',
+  'H-SOFTER': 'got which spring is stiffer wrong',
+  'H-ONE-LOAD': 'used one load with a change in length',
+  'Y-STRAIN-DX': 'mixed up strain and extension',
+  'Y-PI': 'got the area of a circle wrong',
+  'Y-WIDTH': 'forgot that area grows with the width squared',
+  'Y-MATERIAL-K': 'mixed up stiffness and the Young modulus',
+  'Y-LONG-THIN': 'changed the Young modulus with the shape of the wire',
 };
 
 /**
