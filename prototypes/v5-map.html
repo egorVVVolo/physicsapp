@@ -11,7 +11,7 @@
   --page:#FFFFFF; --ink:#1A1E25; --muted:#545C69; --faint:#8A929E; --line:#DADFE5; --paper:#F4F6F8;
   --blue:#2E66DB; --gold:#FFC531;
   --motion:#2E66DB; --motion-side:#1F4FB8; --forces:#6B4BD8; --forces-side:#4A30A8;
-  --lock:#E6E9EE; --lock-side:#CDD2DA; --grid:#EEF1F5;
+  --lock:#E6E9EE; --lock-side:#CDD2DA; --trace-motion:#E3E9F9; --trace-forces:#EAE5FA;
   --b-top:#A9BEFF; --b-left:#5C86F5; --b-right:#2F59D0; --b-band:#7096F8;
   --ball:#5C86F5; --ball-lit:#86A6FF; --ball-hi:#DDE6FF;
   --y:#FFC531; --y-side:#D99A0B;
@@ -22,14 +22,14 @@
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --page:#101419; --ink:#EEF1F5; --muted:#A5AEBB; --faint:#7B8491; --line:#2B323C; --paper:#171C23; --blue:#6E9BFF;
   --motion:#4C7BE8; --motion-side:#2C55B8; --forces:#8668F0; --forces-side:#5A3FC4;
-  --lock:#262D37; --lock-side:#1C222A; --grid:#1A2028;
+  --lock:#262D37; --lock-side:#1C222A; --trace-motion:#18213A; --trace-forces:#1F1B38;
   --b-top:#9FB6FF; --b-left:#527CEB; --b-right:#2C4FB4; --b-band:#668CF2;
   --ball:#5A84F2; --ball-lit:#82A3FF; --ball-hi:#D6E1FF;
   --s-top:#1B2230; --s-left:#232C3D; --s-right:#2B364A; color-scheme:dark}}
 :root[data-theme="dark"]{
   --page:#101419; --ink:#EEF1F5; --muted:#A5AEBB; --faint:#7B8491; --line:#2B323C; --paper:#171C23; --blue:#6E9BFF;
   --motion:#4C7BE8; --motion-side:#2C55B8; --forces:#8668F0; --forces-side:#5A3FC4;
-  --lock:#262D37; --lock-side:#1C222A; --grid:#1A2028;
+  --lock:#262D37; --lock-side:#1C222A; --trace-motion:#18213A; --trace-forces:#1F1B38;
   --b-top:#9FB6FF; --b-left:#527CEB; --b-right:#2C4FB4; --b-band:#668CF2;
   --ball:#5A84F2; --ball-lit:#82A3FF; --ball-hi:#D6E1FF;
   --s-top:#1B2230; --s-left:#232C3D; --s-right:#2B364A; color-scheme:dark}
@@ -48,7 +48,8 @@ section{padding-block:44px;border-top:2px solid var(--ink);display:flex;flex-wra
 .phone{position:relative;width:min(375px,100%);height:760px;border-radius:40px;border:2px solid var(--line);overflow:hidden;background:var(--page);flex:none}
 .map{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 .map::-webkit-scrollbar{display:none}
-.track{position:relative;background-color:var(--page);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;background-position:center top}
+.track{position:relative}
+.bg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .unit{position:absolute;left:0;right:0;height:0;transform-origin:50% 0;will-change:transform,opacity}
 .plate{position:absolute;left:16px;right:16px;top:-31px;height:62px;background:var(--page);border-radius:18px;border:2px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .plate small{font:600 12px/1 var(--read);letter-spacing:.04em}
@@ -90,14 +91,14 @@ button{font:inherit;color:inherit}
   </header>
 
   <section aria-label="Макет карты">
-    <div class="phone"><div class="map" id="map"><div class="track" id="track"></div></div><div class="dock" id="dock"><h3 id="dockTitle"></h3><button class="main" id="dockBtn"></button></div></div>
+    <div class="phone"><svg class="bg" id="bg" aria-hidden="true"></svg><div class="map" id="map"><div class="track" id="track"></div></div><div class="dock" id="dock"><h3 id="dockTitle"></h3><button class="main" id="dockBtn"></button></div></div>
     <div class="side">
       <p class="note"><b>Шайбы без значков.</b> Пройденная шайба в цвете уровня с галочкой, пройденная сам — с золотым ободком. У следующей пульсирует кольцо, закрытые серые.</p>
       <p class="note"><b>Фокус.</b> Урок, который ближе всего к центру экрана, в фокусе. Его рисунок мягко поднимается над шайбой, название под шайбой становится жирным. Карта крутится свободно. Только когда она почти остановилась и шайба рядом с центром (ближе 90 pt), карта мягко подтягивает её за 0.45 с. Любое касание сразу отменяет доводку.</p>
       <p class="note"><b>Шарик летит.</b> Когда рисунок появляется, шарик один раз пролетает по своей дуге в настоящем времени и замирает. Это нарисованное тело, оно движется по формуле, а сам интерфейс не пружинит.</p>
       <p class="note"><b>Нажатие на шайбу</b> подводит урок в центр. Карта открывается сразу на следующем уроке.</p>
       <p class="note"><b>Пока заглушки.</b> Готов только рисунок урока 6. Пунктир на месте остальных: их рисунки будут в задаче 1d.</p>
-      <p class="note"><b>Одна линия и барабан.</b> Шайбы и рисунки стоят по центру, название под шайбой. Ряд у центра стоит ровно, а дальше от центра шайба с подписью наклоняется и бледнеет, будто лежит на вращающемся цилиндре. Рисунок едет вместе с рядом, но не наклоняется: он и так объёмный.</p><p class="note"><b>Фон.</b> Бледная сетка, как на листах в уроках: карта выглядит как один большой чертёж.</p>
+      <p class="note"><b>Одна линия и барабан.</b> Шайбы и рисунки стоят по центру, название под шайбой. Ряд у центра стоит ровно, а дальше от центра шайба с подписью наклоняется и бледнеет, будто лежит на вращающемся цилиндре. Рисунок едет вместе с рядом, но не наклоняется: он и так объёмный.</p><p class="note"><b>Фон.</b> Бледные дорожки под 30°, как грани на рисунках, с узелками на концах. Каждая точка дорожки проходит через ту же формулу барабана, поэтому прямые линии плавно гнутся к краям. Цвет — очень бледный оттенок своего уровня.</p>
       <div class="picks">
         <button class="pick" data-group="map" data-val="карта · да" aria-pressed="false">Так нравится</button>
         <button class="pick" data-group="map" data-val="карта · есть правки" aria-pressed="false">Есть правки</button>
@@ -189,14 +190,51 @@ function puckSVG(col, st){
 
 const map = document.getElementById('map'), track = document.getElementById('track');
 const stops = [];
-let units = [];
+let units = [], traces = [];
+const bands = [];
+/* Background traces: pale paths at ±30°, the same directions as the edges in the drawings, like tracks on a
+   circuit board. Laid out once in map coordinates from a fixed seed; every point is bent by the drum. */
+function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function layTraces(width, height){
+  const r = rng(7), out = [], slope = Math.tan(Math.PI/6);
+  for (let y = 40; y < height; y += 118){
+    let x = r() < 0.5 ? -30 : width + 30, yy = y + r()*60, dir = x < 0 ? 1 : -1, sgn = r() < 0.5 ? 1 : -1;
+    const pts = [[x, yy]], legs = 2 + Math.floor(r()*3);
+    for (let k = 0; k < legs; k++){
+      const run = 50 + r()*130; x += dir*run; yy += sgn*run*slope; pts.push([x, yy]);
+      sgn = -sgn; if (x < -40 || x > width + 40) break;
+    }
+    const band = bands.find((b) => yy >= b.from && yy < b.to) || bands[bands.length - 1];
+    out.push({ pts, col: band ? band.col : 'motion', node: pts[pts.length - 1] });
+  }
+  return out;
+}
+function drawTraces(f){
+  const top = map.scrollTop, H = map.clientHeight, fy = f - top, svg = document.getElementById('bg');
+  const bend = (yc) => reduced ? yc - top : fy + DRUM_R*Math.sin(Math.max(-1.45, Math.min(1.45, (yc - f)/DRUM_R)));
+  let out = '';
+  for (const t of traces){
+    const ys = t.pts.map((p) => p[1]); if (Math.max(...ys) < top - 300 || Math.min(...ys) > top + H + 300) continue;
+    let d = '';
+    for (let k = 1; k < t.pts.length; k++){
+      const [x0, y0] = t.pts[k-1], [x1, y1] = t.pts[k];
+      for (let i = (k === 1 ? 0 : 1); i <= 10; i++){ const u = i/10; d += (d ? 'L' : 'M') + (x0 + (x1-x0)*u).toFixed(1) + ' ' + bend(y0 + (y1-y0)*u).toFixed(1); }
+    }
+    const mid = (Math.min(...ys) + Math.max(...ys))/2, fade = reduced ? 1 : 1 - 0.55*Math.abs(Math.sin(Math.max(-1.45, Math.min(1.45, (mid - f)/DRUM_R))));
+    const [nx, ny] = t.node;
+    out += `<g opacity="${fade.toFixed(2)}"><path d="${d}" fill="none" stroke="var(--trace-${t.col})" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`
+      + `<circle cx="${nx.toFixed(1)}" cy="${bend(ny).toFixed(1)}" r="4.5" fill="var(--trace-${t.col})"/></g>`;
+  }
+  svg.innerHTML = out;
+}
 function build(){
   const width = map.clientWidth, visible = map.clientHeight - DOCK_H;
   const cx = Math.round(width/2);                   // one straight line of pucks, down the middle
   let y = Math.round(visible*0.60) - ROW + 40;
   let html = '';
-  stops.length = 0;
+  stops.length = 0; bands.length = 0;
   LEVELS.forEach((lv) => {
+    const band = { col: lv.col, from: y };
     html += `<div class="unit" data-y="${y + 31}" style="top:${y + 31}px"><div class="plate"><small style="color:var(--${lv.col})">LEVEL ${lv.n}</small><b>${lv.name}</b></div></div>`;
     y += PLATE;
     lv.lessons.forEach(([title, st, art]) => {
@@ -213,7 +251,9 @@ function build(){
       y += ROW;
     });
     y += 64;   // room for the last title before the next level's plate
+    band.to = y; bands.push(band);
   });
+  traces = layTraces(width, y + visible);
   track.style.height = `${y + visible*0.45 + DOCK_H}px`;
   track.innerHTML = html;
   units = [...track.querySelectorAll('.unit')].map((el) => ({ el, y: +el.dataset.y, tilt: el.querySelector('.tilt') || el.querySelector('.plate') }));
@@ -221,8 +261,9 @@ function build(){
 /* The drum: a row Δ pt from the focus line sits at angle θ = Δ / R on a cylinder of radius R.
    It is drawn at R·sin θ (rows bunch up towards the edges), turned by θ, and fades with it. */
 function drum(){
-  if (reduced) return;
   const f = focusLine();
+  drawTraces(f);
+  if (reduced) return;
   for (const u of units){
     const th = Math.max(-1.4, Math.min(1.4, (u.y - f)/DRUM_R));
     const dy = DRUM_R*Math.sin(th) - (u.y - f);
