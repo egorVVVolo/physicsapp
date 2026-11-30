@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BODIES, LAUNCH_END, LOGO, LOGO_BOX, bodyAt, discAt, launchGeom, logoShapes, orbitXY, ringPath, ringShare, solveE, starRadius, trailPath } from './orbit.ts';
+import { BODIES, LAUNCH_END, LOGO, LOGO_BOX, TIMES, bodyAt, discAt, launchGeom, logoShapes, orbitXY, ringPath, ringShare, solveE, starRadius, trailPath } from './orbit.ts';
 
 const G = launchGeom(390, 844);
 const near = (a: number, b: number, eps: number, what: string) => assert.ok(Math.abs(a - b) < eps, `${what}: ${a} is not ${b}`);
@@ -32,11 +32,13 @@ test('the last frame is the logo: the leader on the planet, the others fused int
 
 test('nothing jumps: between two frames every body moves only a little, also where the motion changes phase', () => {
   const frame = 1 / 120;
+  // in orbit semi-major axes: the launch is short, and still no body races (the 2.6 s version reached 21.8 a per second)
+  const fastest = 10;
   for (let i = 0; i < BODIES; i++) {
     let last = bodyAt(i, 0, G);
     for (let t = frame; t <= LAUNCH_END; t += frame) {
       const now = bodyAt(i, t, G);
-      assert.ok(Math.hypot(now.x - last.x, now.y - last.y) < G.a * 0.25, `body ${i} at ${t.toFixed(3)} s`);
+      assert.ok(Math.hypot(now.x - last.x, now.y - last.y) < G.a * fastest * frame, `body ${i} at ${t.toFixed(3)} s`);
       last = now;
     }
   }
@@ -48,8 +50,16 @@ test('the leader lands softly: it slows down all the way to rest', () => {
     const q = bodyAt(0, t + 0.002, G);
     return Math.hypot(q.x - p.x, q.y - p.y) / 0.004;
   };
-  assert.ok(speed(2.049) < speed(1.8) && speed(2.049) < 10);
-  near(speed(2.2), 0, 1e-6, 'at rest');
+  const [from, stop] = TIMES.brake;
+  assert.ok(speed(stop - 0.003) < speed((from + stop) / 2) && speed(stop - 0.003) < 10);
+  near(speed(stop + 0.1), 0, 1e-6, 'at rest');
+});
+
+test('short: it moves for 1.5 to 1.8 s, and every part is over by then', () => {
+  assert.ok(LAUNCH_END >= 1.5 && LAUNCH_END <= 1.8);
+  const { stagger, enter, ...parts } = TIMES;
+  for (const [name, [from, to]] of Object.entries(parts)) assert.ok(from < to && to <= LAUNCH_END, name);
+  assert.ok((BODIES - 1) * stagger + enter < LAUNCH_END);
 });
 
 test('a trail ends at its body and starts as a point', () => {

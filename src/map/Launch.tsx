@@ -8,7 +8,7 @@ import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-na
 import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
-import { BODIES, LAUNCH_END, LOGO, discAt, easeInOut, easeOut, launchGeom, progress, ringPath, ringShare, starRadius, trailOpacity, trailPath, type LaunchGeom } from '@/art/orbit';
+import { BODIES, LAUNCH_END, LOGO, TIMES, discAt, easeInOut, easeOut, launchGeom, progress, ringPath, ringShare, starRadius, trailOpacity, trailPath, type LaunchGeom } from '@/art/orbit';
 import { APP_NAME } from '@/config';
 import { course } from '@/content/course';
 import { useTheme } from '@/theme/ThemeContext';
@@ -17,8 +17,8 @@ import { font, levelPalette, reward } from '@/theme/tokens';
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-const HOLD = 0.3; // s, the finished picture stands still
-const FADE = 0.3; // s, it clears to the app
+const HOLD = 0.15; // s, the finished picture stands still
+const FADE = 0.25; // s, it clears to the app
 /** The colours of the bodies: one per level, in course order. */
 const COLOURS = course.levels.slice(0, BODIES).map((l) => levelPalette[l.id].main);
 const BACK_TO_FRONT = [5, 4, 3, 2, 1, 0]; // the leader is drawn last, on top
@@ -69,11 +69,11 @@ function Orbits({ onDone }: { onDone: () => void }) {
   const nameSize = Math.round(Math.min(width, 430) * 0.098);
   const lineSize = Math.round(Math.min(width, 430) * 0.043);
   const nameStyle = useAnimatedStyle(() => {
-    const k = easeOut(progress(t.get(), 1.85, 2.3));
+    const k = easeOut(progress(t.get(), TIMES.name[0], TIMES.name[1]));
     return { opacity: k, transform: [{ translateY: (1 - k) * nameSize * 0.35 }] };
   });
   const lineStyle = useAnimatedStyle(() => {
-    const k = easeOut(progress(t.get(), 2.1, 2.55));
+    const k = easeOut(progress(t.get(), TIMES.line[0], TIMES.line[1]));
     return { opacity: k, transform: [{ translateY: (1 - k) * 5 }] };
   });
 
@@ -135,7 +135,7 @@ function Leader({ t, G, page, from, to }: Part & { page: string; from: string; t
   // the second colour lies on the first and fades in: one fill each, so nothing animates a colour
   const turnedProps = useAnimatedProps(() => {
     const disc = discAt(0, t.get(), G);
-    return { cx: disc.cx, cy: disc.cy, r: disc.r, opacity: easeInOut(progress(t.get(), 1.45, 1.75)) };
+    return { cx: disc.cx, cy: disc.cy, r: disc.r, opacity: easeInOut(progress(t.get(), TIMES.turn[0], TIMES.turn[1])) };
   });
   return (
     <>

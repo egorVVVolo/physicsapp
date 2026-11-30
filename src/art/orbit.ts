@@ -105,17 +105,31 @@ export function logoShapes(): { ring: string; planet: Disc; star: Disc } {
 // ───────────────────────── the launch animation ─────────────────────────
 
 /** How long the animation moves, seconds. */
-export const LAUNCH_END = 2.6;
+export const LAUNCH_END = 1.6;
+/** When each part happens, [from, to] in seconds. The parts overlap, so the short animation has no hard steps. */
+export const TIMES = {
+  stagger: 0.03, // s between one body appearing and the next
+  enter: 0.35, // s a body takes to appear
+  merge: [0.25, 1.0], // the orbits become one
+  ring: [0.55, 1.15], // the leader draws the ring behind itself
+  fuse: [0.7, 1.1], // the bodies become one
+  trail: [0.65, 1.15], // the trails shorten to nothing
+  brake: [0.75, 1.25], // the leader slows down to rest
+  turn: [0.8, 1.05], // the leader's colour turns to the course blue
+  star: [0.9, 1.45],
+  name: [0.95, 1.35],
+  line: [1.15, 1.55],
+} as const;
 /** How many bodies fly in: one per level of the course. */
 export const BODIES = 6;
 
 const OMEGA = 5; // the leader's mean motion on the logo's orbit, rad s⁻¹
-const BRAKE_FROM = 1.45; // s: until here the leader moves steadily
-const STOP = 2.05; // s: here it has braked to rest
 /** The mean anomaly at which the leader is exactly where the logo's planet is (two turns later). */
 const M_END = LOGO.E - LOGO.e * Math.sin(LOGO.E) + Math.PI * 4;
 const SMALL = 2.6; // a flying body's radius, logo units
-const TRAIL = 0.26; // s of flight the trail shows
+const TRAIL = 0.22; // s of flight the trail shows
+/** How far ahead of its place a body may be when the merge begins to pull it in; otherwise it catches up from behind. */
+const AHEAD = 3; // rad
 
 /** Where the animation is on screen: the logo's semi-major axis in pt, pt per logo unit, and the focus. */
 export type LaunchGeom = { a: number; u: number; fx: number; fy: number };
@@ -151,30 +165,41 @@ function mix(from: number, to: number, k: number): number {
 /** The leader's mean anomaly: steady, then a constant deceleration to rest on its place in the logo. */
 export function leaderM(t: number): number {
   'worklet';
-  const braking = (OMEGA * (STOP - BRAKE_FROM)) / 2;
-  if (t >= STOP) return M_END;
-  if (t >= BRAKE_FROM) return M_END - (OMEGA * (STOP - t) * (STOP - t)) / (2 * (STOP - BRAKE_FROM));
-  return M_END - braking - OMEGA * (BRAKE_FROM - t);
+  const [from, stop] = TIMES.brake;
+  if (t >= stop) return M_END;
+  if (t >= from) return M_END - (OMEGA * (stop - t) * (stop - t)) / (2 * (stop - from));
+  return M_END - (OMEGA * (stop - from)) / 2 - OMEGA * (from - t);
 }
 
 /** When body i appears, s. */
 export function startOf(i: number): number {
   'worklet';
-  return i * 0.06;
+  return i * TIMES.stagger;
+}
+
+/** An angle brought into (top − 2π, top]. */
+function within(angle: number, top: number): number {
+  'worklet';
+  return angle - 2 * Math.PI * Math.ceil((angle - top) / (2 * Math.PI));
 }
 
 /** Body i at time t: its place on its own orbit as that orbit turns into the logo's one. A pure function of time. */
 export function bodyAt(i: number, t: number, G: LaunchGeom): { x: number; y: number; enter: number; fuse: number } {
   'worklet';
-  const enter = easeOut(progress(t, startOf(i), startOf(i) + 0.5));
-  const merge = easeInOut(progress(t, 0.75, 1.45)); // the orbits become one
-  const fuse = easeInOut(progress(t, 1.35, 1.8)); // the bodies become one
+  const enter = easeOut(progress(t, startOf(i), startOf(i) + TIMES.enter));
+  const merge = easeInOut(progress(t, TIMES.merge[0], TIMES.merge[1]));
+  const fuse = easeInOut(progress(t, TIMES.fuse[0], TIMES.fuse[1]));
   const own = G.a * (0.5 + i * 0.09);
   const a = mix(own * mix(1.25, 1, enter), G.a, merge);
   const e = mix(0.16 + 0.07 * i, LOGO.e, merge);
-  const rot = mix(((i * 61 - 20) * Math.PI) / 180, LOGO.rot, merge);
+  // the orbit turns the short way round to the logo's tilt
+  const rot = LOGO.rot + within(((i * 61 - 20) * Math.PI) / 180 - LOGO.rot, Math.PI) * (1 - merge);
   const squash = mix(0.6, LOGO.squash, merge);
-  const ownM = OMEGA * Math.pow(G.a / own, 1.5) * t + i * 1.05;
+  // the body's own mean anomaly, taken the whole turns apart that leave the merge the least to make up
+  const rate = OMEGA * Math.pow(G.a / own, 1.5);
+  const mid = (TIMES.merge[0] + TIMES.merge[1]) / 2;
+  const apart = rate * mid + i * 1.05 - leaderM(mid);
+  const ownM = rate * t + i * 1.05 - (apart - within(apart, AHEAD));
   const M = mix(ownM, leaderM(t) - i * 0.12 * (1 - fuse), merge);
   const [x, y] = orbitXY(a, e, squash, rot, solveE(M, e), G.fx, G.fy);
   return { x, y, enter, fuse };
@@ -196,7 +221,7 @@ export function discAt(i: number, t: number, G: LaunchGeom): { cx: number; cy: n
 /** How much of the ring the leader has drawn behind itself, 0 to 1. */
 export function ringShare(t: number): number {
   'worklet';
-  return easeInOut(progress(t, 1.0, 1.75));
+  return easeInOut(progress(t, TIMES.ring[0], TIMES.ring[1]));
 }
 
 /** The ring as a line: the arc ending at the leader, closed once it is whole. */
@@ -224,7 +249,7 @@ export function trailOpacity(i: number, t: number): number {
 /** Body i's trail: one filled ribbon along where the body was a moment ago, narrowing to nothing at the tail. */
 export function trailPath(i: number, t: number, G: LaunchGeom): string {
   'worklet';
-  const length = TRAIL * (1 - easeInOut(progress(t, 1.3, 1.85)));
+  const length = TRAIL * (1 - easeInOut(progress(t, TIMES.trail[0], TIMES.trail[1])));
   const t0 = Math.max(startOf(i), t - length);
   if (length <= 0.01 || t - t0 <= 0.001) return 'M0 0';
   const N = 28;
@@ -253,7 +278,7 @@ export function trailPath(i: number, t: number, G: LaunchGeom): string {
 /** The star's radius: it appears at the focus with one damped overshoot. */
 export function starRadius(t: number, G: LaunchGeom): number {
   'worklet';
-  const s = progress(t, 1.55, 2.2);
+  const s = progress(t, TIMES.star[0], TIMES.star[1]);
   if (s <= 0) return 0;
   const k = 1 - Math.exp(-7 * s) * Math.cos(13 * s);
   return LOGO.star * G.u * Math.min(1.25, Math.max(0, k));
