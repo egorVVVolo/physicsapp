@@ -299,3 +299,45 @@ export const darkSoftMaterial: Material = {
   carB: '#6B5C40',
   trousers: '#4A546A',
 };
+
+// ───────────────────────────────────────────────────────────────────────────────────────────────
+// Version 5, the light 3D (src/art/scene.ts): three flat tones per solid. Used by the Me tab.
+// ───────────────────────────────────────────────────────────────────────────────────────────────
+
+type Faces = { top: string; left: string; right: string };
+const faces = (top: string, left: string, right: string): Faces => ({ top, left, right });
+
+/** `levels`: a column per level (its colour, and the pale twin for lessons left) · slab under them · the gold tiles of the streak · a grey tile · the soft card behind a widget. */
+export type SolidTones = { levels: Record<string, { tone: Faces; pale: Faces }>; slab: Faces; gold: Faces; none: Faces; card: string };
+
+const level3d = (a: string, b: string, c: string, d: string, e: string, f: string) => ({ tone: faces(a, b, c), pale: faces(d, e, f) });
+
+export const solidTones: SolidTones = {
+  levels: {
+    motion: level3d('#A9BEFF', '#5C86F5', '#2F59D0', '#E6EDFF', '#CCDAFD', '#B2C6F7'),
+    forces: level3d('#CEC3FF', '#8C72F2', '#5E43CC', '#EFEBFF', '#DCD3FE', '#C6BAF7'),
+    'momentum-moments': level3d('#F8BEDD', '#D9549A', '#A82B6C', '#FDEEF6', '#F8D8E8', '#EFC4DA'),
+    energy: level3d('#FFD5B8', '#E8792F', '#B9530F', '#FFF2E8', '#FCDFCB', '#F5CBAE'),
+    fluids: level3d('#AEE6EB', '#2BA3AE', '#0B727C', '#E4F6F8', '#C4ECF0', '#A9E0E5'),
+    materials: level3d('#D5E9A8', '#7BA72C', '#4F7A00', '#F2F8E5', '#E1EFC7', '#D0E5AB'),
+  },
+  slab: faces('#EEF2FB', '#DCE3F2', '#CBD5EA'),
+  gold: faces('#FFE39A', '#FFC531', '#D99A0B'),
+  none: faces('#E8EBEF', '#D6DBE2', '#C6CCD5'),
+  card: '#F5F7FB',
+};
+
+export const darkSolidTones: SolidTones = {
+  levels: {
+    motion: level3d('#9FB6FF', '#527CEB', '#2C4FB4', '#22304F', '#1C2843', '#172137'),
+    forces: level3d('#B3A4FF', '#7A5FE6', '#4F35B5', '#2D2752', '#262145', '#1F1B39'),
+    'momentum-moments': level3d('#F29BCB', '#C8458A', '#8F2259', '#3B1E33', '#32192B', '#291424'),
+    energy: level3d('#FFBB8F', '#D96A20', '#9E450B', '#3B2416', '#321E12', '#29180E'),
+    fluids: level3d('#83D5DC', '#1B8F9A', '#0A5C64', '#163538', '#122D30', '#0E2427'),
+    materials: level3d('#B9D87C', '#6A9622', '#3E6000', '#232E18', '#1D2614', '#171F10'),
+  },
+  slab: faces('#1B2230', '#232C3D', '#2B364A'),
+  gold: faces('#FFE08A', '#F2B81F', '#B9820A'),
+  none: faces('#343C48', '#2B323C', '#232932'),
+  card: '#181D25',
+};

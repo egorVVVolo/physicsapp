@@ -1,12 +1,13 @@
 // /practice/<mode>: review (today's due questions), next (the questions Home's next step asks for: a weak spot or the
 // shaky questions of the last lesson), level-<id> (6 from that level), mistakes (up to 8 whose last answer was not
-// right first time), mock (10 from finished lessons, weakest first, and an exam card at the end). Every set is mixed
-// across lessons. The answers update the memory model (src/practice/memory.ts), and the day counts for the streak.
+// right first time), mock (10 from finished lessons, weakest first, and an exam card at the end), topic-<lessonId> (the
+// questions of that "Worth a look" card on Me). Every set is mixed across lessons. The answers update the memory model (src/practice/memory.ts), and the day counts for the streak.
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { course } from '@/content/course';
 import { bankOf, examCardsOf } from '@/practice/bank';
+import { focusTopics } from '@/practice/focus';
 import { PracticePlayer, type PracticeItem, type PracticeResult } from '@/practice/PracticePlayer';
 import { PracticeSummary } from '@/practice/PracticeSummary';
 import { mistakeItems, nextReviewDay, nextStep, pickReview, pickWeighted, recordAnswers, slipsOfPractice } from '@/practice/memory';
@@ -27,7 +28,7 @@ const LEVEL_SET = 6;
 function titleOf(mode: string): string {
   if (mode === 'review') return "Today's review";
   if (mode === 'mistakes') return 'Your mistakes';
-  if (mode === 'next') return 'Practice';
+  if (mode === 'next' || mode.startsWith('topic-')) return 'Practice';
   if (mode === 'mock') return 'Mock set';
   const level = course.levels.find((l) => `level-${l.id}` === mode);
   return level ? `Practise ${level.title}` : 'Practice';
@@ -47,6 +48,10 @@ export default function PracticeRoute() {
       const bank = bankOf(done);
       if (mode === 'review') return setItems(pickReview(mem, bank, today, 5));
       if (mode === 'mistakes') return setItems(mistakeItems(mem, bank, 8));
+      if (mode.startsWith('topic-')) {
+        const topic = focusTopics(mem, bank, today).find((f) => `topic-${f.lessonId}` === mode);
+        return setItems(topic ? topic.items : pickReview(mem, bank, today, 5));
+      }
       if (mode === 'next') {
         const lastRuns = Object.fromEntries(await Promise.all(done.map(async (id) => [id, (await loadRuns(id)).slice(-1)[0]] as const)));
         const step = nextStep(nextInputOf({ mem, finished, started: new Set(), lastRuns }, today), today);

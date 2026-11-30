@@ -1,5 +1,5 @@
 // Progress over the whole course, as pure functions for the tabs (Home, Revise, Me): the next lesson, how far into it,
-// the levels at a glance, the lesson stamps and the honest status of each point of the specification.
+// the levels at a glance, the lesson stamps and which level each point of the specification belongs to.
 import { course } from '../content/course.ts';
 import { lessons } from '../content/lessons.ts';
 import { questionIds, type Lesson } from '../content/types.ts';
@@ -83,34 +83,6 @@ export function stampOf(lessonId: string, run: Run | undefined): Stamp {
   return outcomes.filter((o) => o === 'revealed').length * 2 > outcomes.length ? 'revealed' : 'assisted';
 }
 
-
-// ── The 12 weeks of activity ───────────────────────────────────────────────────────────────
-
-/**
- * 12 weeks of days as columns (Monday at the top, the current week last): each day says whether it had a lesson or a
- * review, and whether it is still to come. A month's short name heads the column where that month begins.
- */
-export function weeksGrid(days: string[], today: string, weeks = 12): { month: string | null; cells: { key: string; done: boolean; future: boolean }[] }[] {
-  const done = new Set(days);
-  const t = dayNumber(today);
-  const [y, m, d] = today.split('-').map(Number);
-  const monday = (new Date(y, m - 1, d).getDay() + 6) % 7; // 0 = Monday
-  const start = t - monday - 7 * (weeks - 1);
-  const names = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-  let lastMonth = -1;
-  return Array.from({ length: weeks }, (_, w) => {
-    const cells = Array.from({ length: 7 }, (_, i) => {
-      const n = start + w * 7 + i;
-      const date = new Date(n * 86_400_000);
-      const key = `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`;
-      return { key, done: done.has(key), future: n > t };
-    });
-    const month = Number(cells[0].key.slice(5, 7)) - 1;
-    const label = month !== lastMonth ? names[month] : null;
-    lastMonth = month;
-    return { month: label, cells };
-  });
-}
 
 /** The level a point of the specification is listed under on the Me tab: the level of its first lesson. */
 export function levelOfPoint(point: number): string {

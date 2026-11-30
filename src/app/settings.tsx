@@ -1,12 +1,14 @@
 // Settings: sound, vibration, appearance, the phone's reduced-motion setting (shown, not changed here),
 // and resetting progress (asked first in a sheet). Everything is kept on the device in prefs/v1.
-// Send feedback stays hidden until there is a form to send it to.
+// At the bottom: the app's name and version, and that it is not Pearson's. Send feedback stays hidden until there is a form to send it to.
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
+import Constants from 'expo-constants';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { uiIcon, type UiIconName } from '@/art/uiIcons';
+import { APP_NAME } from '@/config';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { loadPrefs, loadProfile, resetProgress, savePrefs, type Prefs } from '@/session/storage';
 import { sessionName } from '@/session/exam';
@@ -136,6 +138,13 @@ export default function Settings() {
                 <Text style={[styles.hint, { color: p.muted }]}>{resetDone ? 'Done. Every lesson starts fresh.' : 'Lessons, notebook cards and momentum'}</Text>
               </View>
             </Pressable>
+          </View>
+
+          <View style={{ alignItems: 'center', paddingTop: 4 }}>
+            <Text style={[styles.hint, { color: p.muted }]}>
+              {APP_NAME} {Constants.expoConfig?.version ?? ''}
+            </Text>
+            <Text style={[styles.hint, { color: p.muted }]}>Not affiliated with Pearson Edexcel.</Text>
           </View>
         </View>
       </ScrollView>

@@ -1,8 +1,7 @@
-// The Unit 1 exam sessions: January, May–June and October. The learner picks one; Home counts the days to it.
+// The Unit 1 exam sessions: January, May–June and October. The learner picks one; Me counts the days to it.
 // A session is kept as 'YYYY-MM' of its first month ('2027-01', '2027-05', '2027-10').
 import { dayKey, dayNumber } from './streak.ts';
 
-const MONTHS = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
 /** The first month of each session in a year (1-based), and its name. */
 const SESSIONS: { month: number; name: (y: number) => string }[] = [
   { month: 1, name: (y) => `January ${y}` },
@@ -32,19 +31,7 @@ export function sessionName(key: string): string {
   return SESSIONS.find((x) => x.month === m)?.name(y) ?? key;
 }
 
-/** The session's name for the strip: "MAY–JUNE 2027". */
-export function sessionLabel(key: string): string {
-  const [y, m] = key.split('-').map(Number);
-  return m === 5 ? `MAY–JUNE ${y}` : `${MONTHS[m - 1]} ${y}`;
-}
-
 /** Whole days from `today` to the 1st of the session's first month (0 once it has started). */
 export function daysToExam(key: string, today: Date): number {
   return Math.max(0, dayNumber(`${key}-01`) - dayNumber(dayKey(today)));
-}
-
-/** "EXAM · MAY–JUNE 2027 · 196 DAYS". */
-export function examLine(key: string, today: Date): string {
-  const n = daysToExam(key, today);
-  return `EXAM · ${sessionLabel(key)} · ${n === 1 ? '1 DAY' : `${n} DAYS`}`;
 }
