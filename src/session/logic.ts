@@ -168,11 +168,16 @@ export function chapterOf(lesson: Lesson, index: number): number | null {
   return i < 0 ? null : i;
 }
 
+/** How much of each chapter lies behind the story item at `index`, 0 to 1. */
+export function chapterShares(lesson: Lesson, index: number): number[] {
+  return chapterSpans(lesson).map((c) => Math.min(1, Math.max(0, (index - c.start) / (c.end - c.start))));
+}
+
 /** Progress bar: share of the story done (and of each chapter), and how many Skill check questions are answered. */
 export function progressOf(s: LessonState, lesson: Lesson): { story: number; chapters: { share: number }[]; checkDone: number; checkTotal: number } {
   const n = lesson.story.length;
   const story = Math.min(1, s.index / n);
-  const chapters = chapterSpans(lesson).map((c) => ({ share: Math.min(1, Math.max(0, (s.index - c.start) / (c.end - c.start))) }));
+  const chapters = chapterShares(lesson, s.index).map((share) => ({ share }));
   const checkDone = lesson.skillCheck.filter((q) => screenOutcome(s, q) !== undefined).length;
   return { story, chapters, checkDone, checkTotal: lesson.skillCheck.length };
 }

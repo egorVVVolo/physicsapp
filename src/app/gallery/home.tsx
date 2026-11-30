@@ -1,7 +1,7 @@
-// A hidden check page: Home's card for every lesson of the course, one under another, to see each lesson's drawing
-// as it stands there. Open /gallery/home in the web version. Nothing in the app links here, and nothing is saved.
+// A hidden check page: the middle of Home for every lesson of the course, one under another, to see each lesson's
+// drawing as it stands there. Open /gallery/home in the web version. Nothing in the app links here, and nothing is saved.
 import { ScrollView, Text, View } from 'react-native';
-import { ContinueCard } from '@/home/ContinueCard';
+import { NextLesson } from '@/home/NextLesson';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { readyRefs } from '@/session/progress';
 import { useTheme } from '@/theme/ThemeContext';
@@ -17,7 +17,10 @@ export default function HomeGallery() {
             <Text style={{ fontFamily: font.mono, fontSize: 11, color: p.muted }}>
               {i + 1} · {r.id}
             </Text>
-            <ContinueCard lessonId={r.id} saved={undefined} onStart={() => {}} />
+            {/* about the room Home leaves it on a 844 pt phone */}
+            <View style={{ height: 520 }}>
+              <NextLesson lessonId={r.id} saved={undefined} onStart={() => {}} />
+            </View>
           </View>
         ))}
       </View>

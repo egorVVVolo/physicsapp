@@ -3,7 +3,7 @@
 import { course } from '../content/course.ts';
 import { lessons } from '../content/lessons.ts';
 import { questionIds, type Lesson } from '../content/types.ts';
-import { chapterOf, itemsOf, type Outcome, type Run } from './logic.ts';
+import { chapterOf, chapterShares, itemsOf, type Outcome, type Run } from './logic.ts';
 import { dayNumber } from './streak.ts';
 
 /** What is saved for one lesson: where the learner is, and whether it is finished now. */
@@ -17,18 +17,18 @@ export function nextLessonId(finished: Set<string>): string | undefined {
 }
 
 /** Where a learner stands in a lesson: "Chapter 2 of 3 · ~6 min left" or not started. */
-export function continueInfo(lesson: Lesson, saved: Saved | undefined): { started: boolean; chapter: number; chapters: number; minutesLeft: number } {
+export function continueInfo(lesson: Lesson, saved: Saved | undefined): { started: boolean; chapter: number; chapters: number; shares: number[]; minutesLeft: number } {
   const total = itemsOf(lesson).length;
   const index = saved && !saved.finished ? saved.index : 0;
   const chapter = chapterOf(lesson, Math.min(index, lesson.story.length - 1)) ?? lesson.chapters.length - 1;
   const left = Math.max(1, Math.round(lesson.minutes * (1 - index / total)));
-  return { started: index > 0, chapter: chapter + 1, chapters: lesson.chapters.length, minutesLeft: left };
+  return { started: index > 0, chapter: chapter + 1, chapters: lesson.chapters.length, shares: chapterShares(lesson, index), minutesLeft: left };
 }
 
-/** The line under the lesson's title on the Continue card. */
+/** The words beside the chapter bars under the lesson's title on Home. */
 export function continueLine(lesson: Lesson, saved: Saved | undefined): string {
   const c = continueInfo(lesson, saved);
-  return c.started ? `Chapter ${c.chapter} of ${c.chapters} · ~${c.minutesLeft} min left` : `Up next · ~${lesson.minutes} min`;
+  return c.started ? `Chapter ${c.chapter} of ${c.chapters} · ~${c.minutesLeft} min left` : `~${lesson.minutes} min`;
 }
 
 /** Each level with how many of its lessons are finished. */

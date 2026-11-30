@@ -1,11 +1,11 @@
-// Home: what to do today, and nothing else. A greeting with the momentum chip, one big card with the next lesson
-// (its own drawing on it) and a quiet row with today's review. The week, the levels and the exam
-// countdown are in Me; the notebook is in Revise. The blocks rise in once per app start.
+// Home: what to do today, and nothing else. A greeting with the momentum chip, the next lesson standing open on the
+// page (its 3D drawing takes all the height that is left) and a quiet row with today's review. The week, the levels
+// and the exam countdown are in Me; the notebook is in Revise. The blocks rise in once per app start.
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ContinueCard } from '@/home/ContinueCard';
+import { NextLesson } from '@/home/NextLesson';
 import { Greeting } from '@/home/parts';
 import { ReviewRow } from '@/home/ReviewRow';
 import { bankOf } from '@/practice/bank';
@@ -53,8 +53,10 @@ export default function Home() {
       onStart={() => router.push(step.kind === 'practise' ? '/practice/next' : '/practice/review')}
     />
   );
-  const card = <ContinueCard key="next" lessonId={next} saved={next ? s.saved[next] : undefined} onStart={() => next && router.push(`/lesson/${next}`)} />;
-  const blocks = [<Greeting key="greet" now={now} streak={s.streak} onMomentum={() => setMomentum(true)} />, ...(first ? [review, card] : [card, review])];
+  const hero = <NextLesson key="next" lessonId={next} saved={next ? s.saved[next] : undefined} onStart={() => next && router.push(`/lesson/${next}`)} />;
+  const blocks = [<Greeting key="greet" now={now} streak={s.streak} onMomentum={() => setMomentum(true)} />, ...(first ? [review, hero] : [hero, review])];
+  // the open lesson stretches over the height the other blocks leave
+  const grows = (b: (typeof blocks)[number]) => (b === hero && next ? styles.grow : undefined);
 
   return (
     <View style={{ flex: 1, backgroundColor: p.page }}>
@@ -63,11 +65,13 @@ export default function Home() {
           {s.loaded &&
             blocks.map((b, i) =>
               rise ? (
-                <Rise key={i} delay={i * 90}>
+                <Rise key={b.key} delay={i * 90} style={grows(b)}>
                   {b}
                 </Rise>
               ) : (
-                <View key={i}>{b}</View>
+                <View key={b.key} style={grows(b)}>
+                  {b}
+                </View>
               ),
             )}
         </View>
@@ -78,6 +82,7 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingBottom: 32 },
-  column: { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', gap: 20 },
+  content: { flexGrow: 1, paddingHorizontal: 20, paddingBottom: 16 },
+  column: { flexGrow: 1, width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', gap: 16 },
+  grow: { flexGrow: 1 },
 });
