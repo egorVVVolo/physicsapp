@@ -58,9 +58,6 @@ export function courseCaption(levels: LevelCount[], examDays: number | null): { 
   return { main: done === total ? `All ${total} lessons done` : `${done} of ${total} lessons`, parts };
 }
 
-/** A level's name short enough to stand under its column. */
-export const shortLevel = (levelId: string, title: string) => (levelId === 'momentum-moments' ? 'Moments' : title);
-
 export type LessonWord = 'Secure' | 'Learning' | 'Fading' | 'In progress' | 'Not started' | 'Locked';
 
 /**

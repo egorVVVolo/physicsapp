@@ -5,7 +5,7 @@ import { illustration, illustrationNames } from './illustrations.ts';
 import { hasLessonIcon, lessonIcon, lessonTile } from './lessonIcons.ts';
 import { levelObject, object, objectNames, puck } from './objects.ts';
 import { uiIcon, uiIconBodies, type UiIconName } from './uiIcons.ts';
-import { STACK_MAX, levelColumn, streakStack } from './progress3d.ts';
+import { STACK_MAX, levelColumns, streakStack } from './progress3d.ts';
 import { puckArt } from './puck.ts';
 import { drawnLessons, lessonArt, lessonFlight } from './lessons/index.ts';
 import { FLIGHT, flightPoint, motionDrawings, projectilesNoBall } from './lessons/motion.ts';
@@ -58,20 +58,23 @@ test('flat style: no gradients, filters or blur anywhere', () => {
   assert.ok(!/Gradient|<filter|blur/i.test(all));
 });
 
-test('the 3D of the Me tab: well-formed, flat, a block per lesson in each column, the stack capped', () => {
+test('the 3D of the Me tab: well-formed, flat, a column per level in pieces that fit together, the stack capped', () => {
   for (const t of [solidTones, darkSolidTones]) {
-    const columns = course.levels.map((l, i) => levelColumn({ total: l.lessons.length, done: i === 0 ? l.lessons.length : i === 1 ? 2 : 0, ...t.levels[l.id] }, t.slab));
-    columns.forEach((art, i) => {
-      wellFormed(art.xml, `column ${i}`);
-      assert.ok(!/Gradient|<filter|blur/i.test(art.xml));
-      assert.equal(art.width, columns[0].width, 'one width, so they stand in a row');
+    const columns = course.levels.map((l, i) => ({ total: l.lessons.length, done: i === 0 ? l.lessons.length : i === 1 ? 2 : 0, ...t.levels[l.id] }));
+    const art = levelColumns(columns, t.slab);
+    const frame = /viewBox="[^"]+"/.exec(art.slab)![0];
+    wellFormed(art.slab, 'slab');
+    art.columns.forEach((c, i) => {
+      wellFormed(c.xml, `column ${i}`);
+      wellFormed(c.socket, `socket ${i}`);
+      assert.ok(c.socket.includes(frame) && c.socket.includes(t.levels[course.levels[i].id].tone.right), 'the socket in the level colour');
+      assert.ok(!/Gradient|<filter|blur/i.test(c.xml));
+      assert.ok(c.xml.includes(frame), 'every piece in the same frame, so they lie on each other');
+      assert.ok(c.left >= 0 && c.left + art.column <= art.width + 0.01 && c.top >= 0 && c.bottom <= art.height, `column ${i} is inside`);
+      if (i > 0) assert.ok(Math.abs(c.cx - art.columns[i - 1].cx - art.step) < 1e-9, 'one step apart');
     });
-    assert.ok(columns[0].height > columns[4].height, 'six lessons stand taller than two');
-    // a block is three faces: as many coloured front faces as lessons done
-    const faces = (i: number, color: string) => columns[i].xml.split(`fill="${color}"`).length - 1;
-    assert.deepEqual([faces(0, t.levels.motion.tone.left), faces(0, t.levels.motion.pale.left)], [6, 0]);
-    assert.deepEqual([faces(1, t.levels.forces.tone.left), faces(1, t.levels.forces.pale.left)], [2, 2]);
-    assert.deepEqual([faces(3, t.levels.energy.tone.left), faces(3, t.levels.energy.pale.left)], [0, 4]);
+    assert.ok(art.columns[0].xml.includes(t.levels.motion.tone.left) && !art.columns[0].xml.includes(t.levels.motion.pale.left), 'a finished level has no pale part');
+    assert.ok(!art.columns[3].xml.includes(t.levels.energy.tone.left), 'an untouched level has no coloured part');
     for (const n of [0, 1, 6, 40]) wellFormed(streakStack(n, t.gold, t.none).xml, `stack ${n}`);
   }
   const tiles = (n: number) => streakStack(n, solidTones.gold, solidTones.none).xml.split(`fill="${solidTones.gold.top}"`).length - 1;

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { courseCaption, streakWords, weekOf, lessonWord, shortLevel } from './me.ts';
+import { courseCaption, streakWords, weekOf, lessonWord } from './me.ts';
 
 test('the week of the streak widget: Monday first, done, today and the future marked', () => {
   // 30 November 2026 is a Monday; 3 December a Thursday
@@ -45,6 +45,4 @@ test('the word beside a lesson: memory once finished, else where it stands', () 
   assert.equal(lessonWord('open', true, 'learning'), 'In progress');
   assert.equal(lessonWord('next', false, 'learning'), 'Not started');
   assert.equal(lessonWord('locked', false, 'not-started'), 'Locked');
-  assert.equal(shortLevel('momentum-moments', 'Momentum and moments'), 'Moments');
-  assert.equal(shortLevel('forces', 'Forces'), 'Forces');
 });

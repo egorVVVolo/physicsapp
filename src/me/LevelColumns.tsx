@@ -1,78 +1,190 @@
-// The course in one picture: six big columns, one per level, a block per lesson. Each column is a button: tapping it
-// chooses its level (its section opens below), tapping it again closes it. One line of words under the row.
+// The course in one picture: six columns on one slab, one per level, with one line of words under them. Each column is
+// a button, and it shows it without crowding the screen: the columns hop one after another when the tab is opened, one
+// small key stands over the level the learner is in, a touched column gives under the finger and the chosen one is
+// pulled up out of the slab. Tapping a column chooses its level (its section opens below); tapping it again closes it.
+// While a level is open, only the columns are left: the key and the words fold away.
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { levelColumn } from '@/art/progress3d';
+import { useFocusEffect } from 'expo-router';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
+import { levelColumns } from '@/art/progress3d';
 import { CONTENT_MAX } from '@/lesson/Frame';
-import { courseCaption, shortLevel } from '@/session/me';
+import { courseCaption } from '@/session/me';
 import { levelCounts } from '@/session/progress';
 import { useTheme } from '@/theme/ThemeContext';
 import { darkSolidTones, font, levelColors, solidTones } from '@/theme/tokens';
 import { Art } from '@/ui/Art';
 import { feedback } from '@/ui/feedback';
+import { useReducedMotionPref } from '@/ui/motion';
 
-/** Between two columns' slots. */
-const GAP = 2;
+/** The one key over a column: its size and the gap to the column's top. */
+const KEY = { width: 112, height: 38, gap: 10 };
+/** How far the chosen column is pulled up, and how far a touched one gives. */
+const LIFT = 26;
+const GIVE = 4;
+/** The room the words under the picture take, folded away while a level is open. */
+const CAPTION_H = 56;
 
-type Props = { finished: Set<string>; examDays: number | null; chosen: string | null; onChoose: (levelId: string | null) => void };
+type Props = {
+  finished: Set<string>;
+  examDays: number | null;
+  chosen: string | null;
+  /** 0 closed … 1 a level is open: the page's one slide. */
+  open: SharedValue<number>;
+  onChoose: (levelId: string | null) => void;
+};
 
-export function LevelColumns({ finished, examDays, chosen, onChoose }: Props) {
+export function LevelColumns({ finished, examDays, chosen, open, onChoose }: Props) {
   const { palette: p, dark, level } = useTheme();
-  const room = Math.min(useWindowDimensions().width - 24, CONTENT_MAX + 16);
-  const slot = Math.floor((room - GAP * 5) / 6);
+  // the picture takes the screen's width, almost edge to edge
+  const room = Math.min(useWindowDimensions().width - 12, CONTENT_MAX + 28);
   const t = dark ? darkSolidTones : solidTones;
   const counts = levelCounts(finished);
+  const art = useMemo(
+    () =>
+      levelColumns(
+        counts.map((c) => ({ total: c.total, done: c.done, ...t.levels[c.levelId] })),
+        t.slab,
+      ),
+    [finished, dark],
+  );
   const caption = courseCaption(counts, examDays);
 
+  const k = room / art.width;
+  /** The key stands over the level being learned: the first one not finished. */
+  const at = Math.max(0, counts.findIndex((c) => c.done < c.total));
+  const keyTop = art.columns[at].top * k - KEY.gap - KEY.height;
+  const keyLeft = Math.max(0, Math.min(room - KEY.width, art.columns[at].cx * k - KEY.width / 2));
+  // room above the picture for a column pulled up, and for the key if it stands higher than the picture
+  const head = Math.ceil(Math.max(LIFT + 2, -keyTop));
+  const color = level(levelColors[counts[at].levelId]);
+
+  const [touched, setTouched] = useState<string | null>(null);
+  const [visit, setVisit] = useState(0);
+  useFocusEffect(useCallback(() => setVisit((v) => v + 1), []));
+
+  const press = (levelId: string) => ({
+    onPressIn: () => setTouched(levelId),
+    onPressOut: () => setTouched(null),
+    onPress: () => {
+      feedback.pick();
+      onChoose(chosen === levelId ? null : levelId);
+    },
+  });
+
+  const gone = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - open.get() * 2) }));
+  const words = useAnimatedStyle(() => ({ height: CAPTION_H * (1 - open.get()), opacity: Math.max(0, 1 - open.get() * 2) }));
+
   return (
-    <View style={{ gap: 12 }}>
-      <View accessibilityRole="tablist" style={[styles.row, { marginHorizontal: -8 }]}>
-        {counts.map((c) => {
-          const art = levelColumn({ total: c.total, done: c.done, ...t.levels[c.levelId] }, t.slab);
-          const on = chosen === c.levelId;
-          const color = level(levelColors[c.levelId]);
+    <View>
+      <View accessibilityRole="tablist" style={{ alignSelf: 'center', width: room, height: head + art.height * k }}>
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: head }}>
+          <Art xml={art.slab} width={room} />
+        </View>
+        {art.columns.map((c, i) => {
+          const id = counts[i].levelId;
           return (
-            <Pressable
-              key={c.levelId}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: on }}
-              accessibilityLabel={`${c.title}, ${c.done} of ${c.total} lessons done`}
-              onPress={() => {
-                feedback.pick();
-                onChoose(on ? null : c.levelId);
-              }}
-              style={({ pressed }) => [styles.slot, { width: slot, backgroundColor: on ? color.soft : 'transparent', borderColor: on ? color.main : 'transparent', opacity: pressed ? 0.7 : 1 }]}
-            >
-              <View style={[styles.picture, on && styles.lifted]}>
-                <Art xml={art.xml} width={slot - 4} />
-              </View>
-              <Text style={[styles.count, { color: p.ink }]} maxFontSizeMultiplier={1.15}>
-                {c.done}/{c.total}
-              </Text>
-              <Text style={[styles.name, { color: on ? color.text : p.muted }, on && styles.nameOn]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.15}>
-                {shortLevel(c.levelId, c.title)}
-              </Text>
-            </Pressable>
+            <Fragment key={id}>
+              {/* drawn with its column, so it lies over the columns behind */}
+              <Socket xml={c.socket} width={room} top={head} shown={chosen === id} />
+              <Raised order={i} visit={visit} up={chosen === id} down={touched === id} still={chosen !== null}>
+                <View style={{ position: 'absolute', left: 0, top: head }}>
+                  <Art xml={c.xml} width={room} />
+                </View>
+                {/* the key rides its column */}
+                {i === at && (
+                  <Animated.View style={[styles.keyBox, { left: keyLeft, top: head + keyTop }, gone]}>
+                    <View style={[styles.keyLip, { backgroundColor: color.lip }]}>
+                      <View style={[styles.key, { backgroundColor: color.main, transform: [{ translateY: touched === id ? 3 : 0 }] }]}>
+                        <Text style={styles.keyText} numberOfLines={1} maxFontSizeMultiplier={1}>
+                          {id === 'momentum-moments' ? 'Moments' : counts[i].title} ›
+                        </Text>
+                      </View>
+                    </View>
+                  </Animated.View>
+                )}
+              </Raised>
+            </Fragment>
           );
         })}
+        {/* what is touched: the part of each column in front of the others */}
+        {art.columns.map((c, i) => {
+          const id = counts[i].levelId;
+          const last = i === art.columns.length - 1;
+          return (
+            <Pressable
+              key={id}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: chosen === id }}
+              accessibilityLabel={`${counts[i].title}, ${counts[i].done} of ${counts[i].total} lessons done`}
+              {...press(id)}
+              style={{ position: 'absolute', left: c.left * k, width: (last ? art.column : art.step) * k, top: head + c.top * k - LIFT, height: (c.bottom - c.top) * k + LIFT }}
+            />
+          );
+        })}
+        {chosen === null && (
+          <Pressable accessible={false} {...press(counts[at].levelId)} hitSlop={6} style={{ position: 'absolute', left: keyLeft, width: KEY.width, top: head + keyTop, height: KEY.height }} />
+        )}
       </View>
-      <View>
+      <Animated.View style={[styles.words, words]} aria-hidden={chosen !== null}>
         <Text style={[styles.main, { color: p.ink }]}>{caption.main}</Text>
         <Text style={[styles.sub, { color: p.muted }]}>{caption.parts.join(' · ')}</Text>
-        {chosen === null && <Text style={[styles.sub, { color: p.faint }]}>Tap a column to open its level</Text>}
-      </View>
+      </Animated.View>
     </View>
   );
 }
 
+/** The coloured place a chosen column was pulled out of. */
+function Socket({ xml, width, top, shown }: { xml: string; width: number; top: number; shown: boolean }) {
+  const reduced = useReducedMotionPref();
+  const k = useSharedValue(shown ? 1 : 0);
+  useEffect(() => {
+    k.set(reduced ? (shown ? 1 : 0) : withTiming(shown ? 1 : 0, { duration: 260 }));
+  }, [shown, reduced, k]);
+  const style = useAnimatedStyle(() => ({ opacity: k.get() }));
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top }, style]}>
+      <Art xml={xml} width={width} />
+    </Animated.View>
+  );
+}
+
+/**
+ * A column and what rides on it, moving together: pulled up while chosen, giving under a finger, and hopping once, each
+ * a little after the one before, when the tab is opened with nothing chosen. Nothing springs. Reduced motion: no hop,
+ * and it moves at once.
+ */
+function Raised({ order, visit, up, down, still, children }: { order: number; visit: number; up: boolean; down: boolean; still: boolean; children: React.ReactNode }) {
+  const reduced = useReducedMotionPref();
+  const lift = useSharedValue(up ? -LIFT : 0);
+  const give = useSharedValue(0);
+  const hop = useSharedValue(0);
+  useEffect(() => {
+    lift.set(reduced ? (up ? -LIFT : 0) : withTiming(up ? -LIFT : 0, { duration: 380, easing: Easing.out(Easing.cubic) }));
+  }, [up, reduced, lift]);
+  useEffect(() => {
+    give.set(withTiming(down ? GIVE : 0, { duration: 90 }));
+  }, [down, give]);
+  useEffect(() => {
+    if (reduced || still || visit === 0) return;
+    hop.set(
+      withDelay(450 + order * 90, withSequence(withTiming(-12, { duration: 220, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: 280, easing: Easing.inOut(Easing.quad) }))),
+    );
+  }, [visit, reduced]);
+  const style = useAnimatedStyle(() => ({ transform: [{ translateY: lift.get() + give.get() + hop.get() }] }));
+  return (
+    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, style]}>
+      {children}
+    </Animated.View>
+  );
+}
+
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'stretch', justifyContent: 'center', gap: GAP },
-  slot: { alignItems: 'center', justifyContent: 'flex-end', paddingTop: 12, paddingBottom: 8, borderRadius: 16, borderWidth: 2 },
-  picture: { marginBottom: 8 },
-  lifted: { transform: [{ translateY: -6 }] },
-  count: { fontFamily: font.display, fontSize: 18, lineHeight: 23 },
-  // a little wider than the slot's inside: the longest name needs the border's room too
-  name: { fontFamily: font.bodyMedium, fontSize: 11.5, letterSpacing: -0.2, lineHeight: 17, alignSelf: 'stretch', marginHorizontal: -2, textAlign: 'center' },
-  nameOn: { fontFamily: font.bodyBold },
-  main: { fontFamily: font.display, fontSize: 20, lineHeight: 26, textAlign: 'center' },
-  sub: { fontFamily: font.body, fontSize: 15, lineHeight: 21, textAlign: 'center', marginTop: 2 },
+  keyBox: { position: 'absolute', width: KEY.width, height: KEY.height },
+  keyLip: { height: KEY.height, borderRadius: 14 },
+  key: { height: KEY.height - 4, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  keyText: { fontFamily: font.display, fontSize: 17, lineHeight: 21, color: '#FFFFFF' },
+  words: { overflow: 'hidden', paddingTop: 8 },
+  main: { fontFamily: font.bodySemi, fontSize: 17, lineHeight: 23, textAlign: 'center' },
+  sub: { fontFamily: font.body, fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 2 },
 });

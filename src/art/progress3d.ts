@@ -1,4 +1,4 @@
-// The 3D pictures of the Me tab: a column of blocks for each level of the course, and the streak as a stack of tiles.
+// The two 3D pictures of the Me tab: the course as columns on one slab, and the streak as a stack of tiles.
 import { Scene, paint } from './scene.ts';
 
 /** The three faces of a solid. */
@@ -10,22 +10,74 @@ const colorsOf = (tones: Record<string, Faces>): Record<string, string> =>
 /** One level: how many lessons it has and how many are done, its colour and the pale twin for what is left. */
 export type Column = { total: number; done: number; tone: Faces; pale: Faces };
 
-const SIDE = 30;
-const BLOCK = 21; // height of one lesson's block
-const GAP = 3; // between two blocks
-const PLINTH = 46;
+const UNIT = 14; // height of one lesson
+const SIDE = 31;
+const STEP = 42;
+const MARGIN = 11; // the slab round the columns
+const C30 = Math.cos(Math.PI / 6);
 
-/**
- * One level as a column on its own plinth, a block for each lesson, from the bottom up: coloured when done, pale when
- * still to do. All six have the same width, so they stand in a row with their feet on one line.
- */
-export function levelColumn(c: Column, slab: Faces): { xml: string; width: number; height: number } {
-  const s = Scene();
-  const edge = (PLINTH - SIDE) / 2;
-  s.box(-edge, -edge, -9, PLINTH, PLINTH, 7, 'slab');
-  for (let k = 0; k < c.total; k++) s.box(0, 0, k * (BLOCK + GAP), SIDE, SIDE, BLOCK, k < c.done ? 'tone' : 'pale');
-  const d = s.svg('', 1);
-  return { xml: paint(d, colorsOf({ slab, tone: c.tone, pale: c.pale })), width: d.box.width, height: d.box.height };
+/** Where a column stands in the picture, in the drawing's units from its top left corner. */
+export type ColumnPlace = {
+  /** The column alone, in the frame of the whole picture, so it can be laid over the slab and moved. */
+  xml: string;
+  /** The place in the slab it stands on, in its level's colour: shows when the column is pulled up out of it. */
+  socket: string;
+  /** The middle of the column from left to right, and its left edge. */
+  cx: number;
+  left: number;
+  /** Its highest and lowest points. */
+  top: number;
+  bottom: number;
+};
+
+/** The whole picture in pieces: the slab, and each column over it. */
+export type Columns = {
+  width: number;
+  height: number;
+  slab: string;
+  columns: ColumnPlace[];
+  /** From one column to the next, across; and how wide a column is. Part of each is behind the next one. */
+  step: number;
+  column: number;
+};
+
+/** One column: full height = the lessons of the level, the coloured part = done, the pale part = left. */
+function raise(s: ReturnType<typeof Scene>, c: Column, x: number) {
+  if (c.done > 0) s.box(x, 0, 0, SIDE, SIDE, c.done * UNIT, 'tone');
+  if (c.done < c.total) s.box(x, 0, c.done * UNIT, SIDE, SIDE, (c.total - c.done) * UNIT, 'pale');
+}
+
+/** The course as columns on one slab, one behind the next. Drawn in pieces, so a column can be lifted by itself. */
+export function levelColumns(columns: Column[], slab: Faces): Columns {
+  const ground = (s: ReturnType<typeof Scene>) => s.slab(-MARGIN, -MARGIN, columns.length * STEP + MARGIN, SIDE + MARGIN * 2, 'slab');
+  // the frame of everything together
+  const all = Scene();
+  ground(all);
+  columns.forEach((c, i) => raise(all, c, i * STEP));
+  const box = all.svg('').box;
+  const piece = (draw: (s: ReturnType<typeof Scene>) => void, tones: Record<string, Faces>) => {
+    const s = Scene();
+    draw(s);
+    return paint({ ...s.svg(''), box }, colorsOf(tones));
+  };
+  return {
+    width: box.width,
+    height: box.height,
+    slab: piece(ground, { slab }),
+    columns: columns.map((c, i) => {
+      const x = i * STEP;
+      return {
+        xml: piece((s) => raise(s, c, x), { tone: c.tone, pale: c.pale }),
+        socket: piece((s) => s.poly([[x, 0, 0], [x + SIDE, 0, 0], [x + SIDE, SIDE, 0], [x, SIDE, 0]], '--tone-right'), { tone: c.tone }),
+        cx: x * C30 - box.x,
+        left: (x - SIDE) * C30 - box.x,
+        top: x / 2 - c.total * UNIT - box.y,
+        bottom: x / 2 + SIDE - box.y,
+      };
+    }),
+    step: STEP * C30,
+    column: SIDE * 2 * C30,
+  };
 }
 
 /** More days than this still show as this many tiles; the number beside the stack says the rest. */
