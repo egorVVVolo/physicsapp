@@ -23,7 +23,7 @@ import { CloseIcon } from '@/ui/parts';
 
 export type PracticeItem = { key: string; lessonId: string; screen: Question | ExamCardScreen };
 /** What the learner did: an outcome per question (per part for an exam card, 'key.part'), marks per exam part. */
-export type PracticeResult = { outcomes: Record<string, Outcome>; marks: Record<string, [number, number]> };
+export type PracticeResult = { outcomes: Record<string, Outcome>; marks: Record<string, [number, number]>; wrong: Record<string, string[]> };
 
 type Props = { items: PracticeItem[]; salt: string; onClose: () => void; onFinish: (r: PracticeResult) => void };
 
@@ -31,16 +31,19 @@ export function PracticePlayer({ items, salt, onClose, onFinish }: Props) {
   const { palette: p } = useTheme();
   const insets = useSafeAreaInsets();
   const [index, setIndex] = useState(0);
-  const [result] = useState<PracticeResult>({ outcomes: {}, marks: {} });
+  const [result] = useState<PracticeResult>({ outcomes: {}, marks: {}, wrong: {} });
   const item = items[index];
   const c = colorOfLesson(item.lessonId);
   const next = () => (index + 1 >= items.length ? onFinish(result) : setIndex(index + 1));
   const record = (key: string, o: Outcome) => {
     if (result.outcomes[key] === undefined) result.outcomes[key] = o;
   };
+  const wrong = (id: string) => {
+    result.wrong[item.key] = [...(result.wrong[item.key] ?? []), id];
+  };
   // the same screen as in the lesson, its options shuffled with the day as salt
   const s = { ...item.screen, id: `${item.screen.id}|${salt}` };
-  const graded = { figN: index + 1, phase: 'check' as const, onOutcome: (o: Outcome) => record(item.key, o), onWrong: () => {}, onNext: next };
+  const graded = { figN: index + 1, phase: 'check' as const, onOutcome: (o: Outcome) => record(item.key, o), onWrong: wrong, onNext: next };
   let body = null;
   if (s.kind === 'choice' || s.kind === 'tapFig') body = <QuestionView screen={s} {...graded} />;
   if (s.kind === 'build') body = <BuildView screen={s} {...graded} />;
@@ -58,7 +61,7 @@ export function PracticePlayer({ items, salt, onClose, onFinish }: Props) {
           record(`${item.key}.${part}`, o);
           result.marks[`${item.key}.${part}`] = marks;
         }}
-        onWrong={() => {}}
+        onWrong={(_part, id) => wrong(id)}
         onNext={next}
       />
     );

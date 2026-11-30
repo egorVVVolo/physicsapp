@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lessons } from '../content/lessons.ts';
 import { questionIds } from '../content/types.ts';
-import { continueInfo, continueLine, greeting, levelCounts, longDate, mapStatus, nextLessonId, pickOfDay, readyRefs, specStatus, stampOf } from './progress.ts';
+import { continueInfo, continueLine, greeting, levelCounts, longDate, mapStatus, nextLessonId, pickOfDay, readyRefs, stampOf } from './progress.ts';
 import { itemsOf, type Outcome, type Run } from './logic.ts';
 
 const run = (lessonId: string, over: Record<string, Outcome> = {}): Run => ({
@@ -66,17 +66,6 @@ test('stamps from the latest run', () => {
   assert.equal(stampOf('f-ma', run('f-ma', Object.fromEntries(ids.map((id) => [id, 'revealed' as Outcome])))), 'revealed');
 });
 
-test('specification status: not started, learning, secure, and a wrong review takes secure away', () => {
-  // point 13 is taught only in "momentum"
-  const base = { finished: new Set<string>(), started: new Set<string>(), lastRuns: {}, lastReview: {} };
-  assert.equal(specStatus(13, base), 'not-started');
-  assert.equal(specStatus(13, { ...base, started: new Set(['momentum']) }), 'learning');
-  const done = { ...base, finished: new Set(['momentum']), lastRuns: { momentum: run('momentum') } };
-  assert.equal(specStatus(13, done), 'secure');
-  assert.equal(specStatus(13, { ...done, lastReview: { 'momentum/x': 'assisted' as Outcome } }), 'learning');
-  assert.equal(specStatus(13, { ...done, lastReview: { 'collisions/x': 'assisted' as Outcome } }), 'secure');
-  assert.equal(specStatus(13, { ...done, lastRuns: { momentum: run('momentum', { [lessons.momentum.skillCheck[0].id]: 'assisted' }) } }), 'learning');
-});
 
 test('the 12 weeks: Monday first, the current week last, today and the future marked', async () => {
   const { weeksGrid, levelOfPoint } = await import('./progress.ts');

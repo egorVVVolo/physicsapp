@@ -222,6 +222,30 @@ export function pickWeighted(mem: Memory, bank: Item[], today: string, n: number
   return spreadLessons([...bank].sort((a, b) => r(a) - r(b) || a.key.localeCompare(b.key)).slice(0, n));
 }
 
+/** Questions whose last answer was not right on your own, the newest lessons last, up to `n`. */
+export function mistakeItems(mem: Memory, bank: Item[], n = 8): Item[] {
+  return spreadLessons(bank.filter((it) => mem.cards[it.key] && mem.cards[it.key].last !== 'independent').slice(0, n));
+}
+
+/** The next day after `today` when questions of the bank fall due, and how many. */
+export function nextReviewDay(mem: Memory, bank: Item[], today: string): { day: string; count: number } | null {
+  const t = dayNumber(today);
+  const days = bank.map((it) => mem.cards[it.key]).filter((c): c is Card => !!c).map(dueDay).filter((d) => dayNumber(d) > t).sort();
+  if (days.length === 0) return null;
+  return { day: days[0], count: days.filter((d) => d === days[0]).length };
+}
+
+
+/** The slips of a practice set: wrong picks per question key ('lessonId/screenId'). */
+export function slipsOfPractice(items: Item[], wrong: Record<string, string[]>, today: string): Slip[] {
+  const out: Slip[] = [];
+  for (const it of items) for (const p of wrong[it.key] ?? []) {
+    const mistake = mistakeOfPick(it.screen, p);
+    if (mistake) out.push({ mistake, key: it.key, day: today });
+  }
+  return out;
+}
+
 // ── What next ────────────────────────────────────────────────────────────────────────────
 
 export type NextStep =
@@ -248,6 +272,9 @@ export type NextInput = {
 /** Due questions piling up past this: review before anything new. */
 export const DUE_PILE = 10;
 
+/** Ends a reason with a full stop, unless it already ends with ? or !. */
+const stop = (t: string) => (/[?!.]$/.test(t) ? t : `${t}.`);
+
 /**
  * The one thing to do now, with the reason in one line:
  * fading topics → review; a pile of due questions → review; a lesson begun → continue; a mistake made in two
@@ -271,10 +298,10 @@ export function nextStep(x: NextInput, today: string): NextStep {
   if (x.lastLesson && lessons[x.lastLesson]) {
     const shaky = bank.filter((it) => it.lessonId === x.lastLesson && mem.cards[it.key]?.n === 1 && mem.cards[it.key].last !== 'independent');
     if (shaky.length >= 3) {
-      return { kind: 'practise', items: shaky.slice(0, 3), reason: `You needed help on ${shaky.length} questions in ${lessons[x.lastLesson].title}.` };
+      return { kind: 'practise', items: shaky.slice(0, 3), reason: stop(`You needed help on ${shaky.length} questions in ${lessons[x.lastLesson].title}`) };
     }
   }
-  if (x.nextLesson && lessons[x.nextLesson]) return { kind: 'start', lessonId: x.nextLesson, reason: `Next: ${lessons[x.nextLesson].title}.` };
+  if (x.nextLesson && lessons[x.nextLesson]) return { kind: 'start', lessonId: x.nextLesson, reason: stop(`Next: ${lessons[x.nextLesson].title}`) };
   if (due.length > 0) return { kind: 'review', items: pickReview(mem, bank, today), reason: due.length === 1 ? '1 question is due.' : `${due.length} questions are due.` };
   const days = Object.values(mem.cards).map((c) => dayNumber(dueDay(c)) - dayNumber(today)).filter((n) => n > 0);
   const soon = days.length ? Math.min(...days) : null;

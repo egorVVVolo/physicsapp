@@ -185,7 +185,7 @@ test('nextStep: every branch, with its reason', () => {
   const shaky: Memory = { v: 1, cards: Object.fromEntries(bank.slice(0, 3).map((it) => [it.key, { ...card(1, T, 'assisted'), n: 1 }])), slips: [] };
   const help = nextStep({ ...base, mem: shaky, lastLesson: 'vectors-signs' }, T);
   assert.equal(help.kind, 'practise');
-  assert.equal(help.reason, 'You needed help on 3 questions in Which way is positive?.');
+  assert.equal(help.reason, 'You needed help on 3 questions in Which way is positive?');
   const practised: Memory = { ...shaky, cards: Object.fromEntries(Object.entries(shaky.cards).map(([k, c]) => [k, answer(c, 'independent', T)])) };
   assert.equal(nextStep({ ...base, mem: practised, lastLesson: 'vectors-signs' }, T).kind, 'start');
 
@@ -225,4 +225,25 @@ test('saved memory is read back card by card; nothing saved means the old queue'
   assert.deepEqual(Object.keys(parseMemory('{oops', queue).cards), ['b/1']);
   const broken = JSON.stringify({ v: 1, cards: { 'a/1': mem.cards['a/1'], 'a/9': { s: 'x' } }, slips: [{ mistake: 1 }] });
   assert.deepEqual(parseMemory(broken, {}), { v: 1, cards: { 'a/1': mem.cards['a/1'] }, slips: [] });
+});
+
+test('the course fed in: point states from every lesson of the point; the lesson in progress and the last one', async () => {
+  const { pointState, nextInputOf } = await import('./next.ts');
+  const none = { mem: emptyMemory(), finished: new Set<string>(), started: new Set<string>() };
+  // point 13 is taught only in "momentum"
+  assert.equal(pointState(13, none, T), 'not-started');
+  assert.equal(pointState(13, { ...none, started: new Set(['momentum']) }, T), 'learning');
+  const keys = bankOf(['momentum']).map((it) => it.key);
+  const known: Memory = { v: 1, cards: Object.fromEntries(keys.map((k) => [k, card(10, T)])), slips: [] };
+  const done = { mem: known, finished: new Set(['momentum']), started: new Set<string>() };
+  assert.equal(pointState(13, done, addDays(T, 3)), 'secure');
+  assert.equal(pointState(13, done, addDays(T, 40)), 'fading');
+
+  const run = (at: number) => ({ at, ms: 0, outcomes: {}, wrong: {}, prediction: null, feel: null, marks: {} });
+  const x = nextInputOf({ mem: emptyMemory(), finished: new Set(['vectors-signs', 'motion-graphs']), started: new Set(['suvat', 'vectors-signs']), lastRuns: { 'vectors-signs': run(2), 'motion-graphs': run(1) } }, T);
+  assert.equal(x.inProgress, 'suvat', 'a replay of a finished lesson is not "in progress"');
+  assert.equal(x.lastLesson, 'vectors-signs');
+  assert.equal(x.nextLesson, 'suvat');
+  assert.equal(x.topics.length, 32);
+  assert.equal(x.bank.length, bankOf(['vectors-signs', 'motion-graphs']).length);
 });

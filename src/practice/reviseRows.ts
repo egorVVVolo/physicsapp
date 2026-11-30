@@ -1,8 +1,7 @@
 // What the Revise tab lists, as pure functions: each level's practice (open once a lesson of it is finished),
-// the mistakes, the mock set (after three lessons) and the notebook count.
+// the mock set (after three lessons).
 import { course } from '../content/course.ts';
 import { bankOf } from './bank.ts';
-import { mistakes, nextDue, type Queue } from './review.ts';
 
 export const LEVEL_SET = 6; // questions in a level's practice
 export const MOCK_SET = 10;
@@ -21,14 +20,4 @@ export function levelRows(finished: Set<string>): LevelRow[] {
 export function levelLine(r: LevelRow): string {
   if (!r.open) return `Finish a lesson in ${r.title} first`;
   return `${r.questions} questions · ${r.lessonsDone} ${r.lessonsDone === 1 ? 'lesson' : 'lessons'} done`;
-}
-
-export function mistakeCount(queue: Queue, finished: Set<string>): number {
-  return mistakes(queue, bankOf(finished), 99).length;
-}
-
-/** How many questions are due on the next review day after `today`, and which day. */
-export function nextReview(queue: Queue, today: string): { day: string; count: number } | null {
-  const day = nextDue(queue, today);
-  return day ? { day, count: Object.values(queue).filter((e) => e.due === day).length } : null;
 }

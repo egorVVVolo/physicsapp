@@ -14,8 +14,9 @@ import { Puck } from '@/figures/Puck';
 import { ExamStrip, SectionTitle } from '@/home/parts';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { momentumOf } from '@/map/Momentum';
-import { lastOutcomes } from '@/practice/review';
-import { levelOfPoint, specStatus, stampOf, weeksGrid, type SpecStatus } from '@/session/progress';
+import { pointState } from '@/practice/next';
+import type { TopicState } from '@/practice/memory';
+import { levelOfPoint, stampOf, weeksGrid } from '@/session/progress';
 import { dayKey } from '@/session/streak';
 import { useCourseState } from '@/session/useCourseState';
 import { useTheme } from '@/theme/ThemeContext';
@@ -33,7 +34,6 @@ export default function Me() {
   const today = dayKey(new Date());
   const m = momentumOf(s.streak, today);
   const grid = weeksGrid(s.streak.days, today);
-  const review = lastOutcomes(s.review);
   const empty = s.loaded && s.finished.size === 0 && s.started.size === 0;
 
   return (
@@ -108,7 +108,7 @@ export default function Me() {
                 <View key={l.id} style={{ gap: 2, marginTop: 8 }}>
                   <Text style={[styles.levelName, { color: level(levelColors[l.id]).text }]}>{l.title.toUpperCase()}</Text>
                   {SPEC.filter((pt) => levelOfPoint(pt.n) === l.id).map((pt) => (
-                    <SpecRow key={pt.n} n={pt.n} name={pt.name} status={specStatus(pt.n, { finished: s.finished, started: s.started, lastRuns: s.lastRuns, lastReview: review })} color={levelColors[l.id]} />
+                    <SpecRow key={pt.n} n={pt.n} name={pt.name} status={pointState(pt.n, { mem: s.memory, finished: s.finished, started: s.started }, today)} color={levelColors[l.id]} />
                   ))}
                 </View>
               ))}
@@ -137,16 +137,16 @@ export default function Me() {
   );
 }
 
-function SpecRow({ n, name, status, color }: { n: number; name: string; status: SpecStatus; color: LevelColor }) {
+function SpecRow({ n, name, status, color }: { n: number; name: string; status: TopicState; color: LevelColor }) {
   const { palette: p, level } = useTheme();
-  const word = status === 'secure' ? 'Secure' : status === 'learning' ? 'Learning' : 'Not started';
+  const word = status === 'secure' ? 'Secure' : status === 'fading' ? 'Fading' : status === 'learning' ? 'Learning' : 'Not started';
   return (
     <View style={[styles.spec, { borderBottomColor: p.line }]} accessible accessibilityLabel={`Point ${n}, ${name}: ${word}`}>
       <Text style={[styles.specN, { color: p.muted }]}>{n}</Text>
       <Text style={[styles.specName, { color: p.ink }]}>{name}</Text>
       <View style={styles.status}>
         {status === 'secure' && <Mark kind="ok" color={p.ok} size={16} />}
-        <Text style={[styles.statusText, { color: status === 'secure' ? p.okText : status === 'learning' ? level(color).text : p.muted }]}>{word}</Text>
+        <Text style={[styles.statusText, { color: status === 'secure' ? p.okText : status === 'learning' || status === 'fading' ? level(color).text : p.muted }]}>{word}</Text>
       </View>
     </View>
   );

@@ -9,7 +9,9 @@ import { ContinueCard } from '@/home/ContinueCard';
 import { Greeting } from '@/home/parts';
 import { ReviewRow } from '@/home/ReviewRow';
 import { bankOf } from '@/practice/bank';
-import { nextDue, pickReview, whenText } from '@/practice/review';
+import { nextReviewDay, nextStep, pickReview } from '@/practice/memory';
+import { nextInputOf } from '@/practice/next';
+import { whenText } from '@/practice/review';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { Launch } from '@/map/Launch';
 import { MomentumSheet } from '@/map/Momentum';
@@ -30,14 +32,30 @@ export default function Home() {
   if (s.loaded) risen = true;
   const now = new Date();
   const next = nextLessonId(s.finished);
-  // what today's review would play: the due questions, or new ones from finished lessons not yet in the queue
-  const due = pickReview(s.review, bankOf(s.finished), dayKey(now)).length;
-  const nd = nextDue(s.review, dayKey(now));
-  const blocks = [
-    <Greeting key="greet" now={now} streak={s.streak} onMomentum={() => setMomentum(true)} />,
-    <ContinueCard key="next" lessonId={next} saved={next ? s.saved[next] : undefined} onStart={() => next && router.push(`/lesson/${next}`)} />,
-    <ReviewRow key="review" due={due} minutes={Math.max(1, Math.ceil(Math.min(due, 5) * 0.6))} next={nd ? whenText(nd, dayKey(now)) : null} empty={s.finished.size === 0} onStart={() => router.push('/practice/review')} />,
-  ];
+  const today = dayKey(now);
+  const bank = bankOf(s.finished);
+  // what today's review would play: the due questions, or questions not practised since their lesson
+  const due = pickReview(s.memory, bank, today).length;
+  const nd = nextReviewDay(s.memory, bank, today);
+  // the memory model's one thing to do now: when it is practice, that row comes first, with its reason
+  const step = nextStep(nextInputOf({ mem: s.memory, finished: s.finished, started: s.started, lastRuns: s.lastRuns }, today), today);
+  const first =
+    step.kind === 'review' ? { title: `Review first · ${step.items.length} ${step.items.length === 1 ? 'question' : 'questions'}`, reason: step.reason }
+    : step.kind === 'practise' ? { title: `Practise first · ${step.items.length} ${step.items.length === 1 ? 'question' : 'questions'}`, reason: step.reason }
+    : undefined;
+  const review = (
+    <ReviewRow
+      key="review"
+      due={due}
+      minutes={Math.max(1, Math.ceil(Math.min(due, 5) * 0.6))}
+      next={nd ? whenText(nd.day, today) : null}
+      empty={s.finished.size === 0}
+      first={first}
+      onStart={() => router.push(step.kind === 'practise' ? '/practice/next' : '/practice/review')}
+    />
+  );
+  const card = <ContinueCard key="next" lessonId={next} saved={next ? s.saved[next] : undefined} onStart={() => next && router.push(`/lesson/${next}`)} />;
+  const blocks = [<Greeting key="greet" now={now} streak={s.streak} onMomentum={() => setMomentum(true)} />, ...(first ? [review, card] : [card, review])];
 
   return (
     <View style={{ flex: 1, backgroundColor: p.page }}>

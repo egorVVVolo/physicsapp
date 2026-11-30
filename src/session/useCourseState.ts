@@ -6,8 +6,8 @@ import { lessons } from '@/content/lessons';
 import type { Run } from './logic';
 import { readyRefs, type Saved } from './progress';
 import { sameData } from './same';
-import { emptyProfile, loadFinishedLessons, loadProfile, loadProgress, loadReview, loadRuns, loadStreak, type Profile } from './storage';
-import type { Queue } from '@/practice/review';
+import { emptyProfile, loadFinishedLessons, loadProfile, loadMemory, loadProgress, loadRuns, loadStreak, type Profile } from './storage';
+import { emptyMemory, type Memory } from '@/practice/memory';
 import { emptyStreak, type Streak } from './streak';
 
 export type CourseState = {
@@ -20,11 +20,11 @@ export type CourseState = {
   lastRuns: Record<string, Run | undefined>;
   streak: Streak;
   profile: Profile;
-  /** The spaced-review queue. */
-  review: Queue;
+  /** The memory model: a card per question, the slips. */
+  memory: Memory;
 };
 
-const empty: CourseState = { loaded: false, finished: new Set(), started: new Set(), saved: {}, lastRuns: {}, streak: emptyStreak, profile: emptyProfile, review: {} };
+const empty: CourseState = { loaded: false, finished: new Set(), started: new Set(), saved: {}, lastRuns: {}, streak: emptyStreak, profile: emptyProfile, memory: emptyMemory() };
 
 /** What the last tab loaded: a tab opened for the first time draws it at once instead of popping in a moment later. */
 let last: CourseState = empty;
@@ -35,7 +35,7 @@ export function useCourseState(): CourseState {
     useCallback(() => {
       let alive = true;
       (async () => {
-        const [ever, streak, profile, review] = await Promise.all([loadFinishedLessons(), loadStreak(), loadProfile(), loadReview()]);
+        const [ever, streak, profile, memory] = await Promise.all([loadFinishedLessons(), loadStreak(), loadProfile(), loadMemory()]);
         const saved: Record<string, Saved> = {};
         const lastRuns: Record<string, Run | undefined> = {};
         await Promise.all(
@@ -47,7 +47,7 @@ export function useCourseState(): CourseState {
         );
         const finished = new Set([...ever, ...Object.entries(saved).filter(([, s]) => s.finished).map(([id]) => id)]);
         const started = new Set(Object.entries(saved).filter(([, s]) => !s.finished && s.index > 0).map(([id]) => id));
-        const next: CourseState = { loaded: true, finished, started, saved, lastRuns, streak, profile, review };
+        const next: CourseState = { loaded: true, finished, started, saved, lastRuns, streak, profile, memory };
         if (!alive) return;
         last = next;
         // nothing new: keep the old object, so coming back to a tab does not redraw it

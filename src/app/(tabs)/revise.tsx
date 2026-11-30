@@ -9,8 +9,9 @@ import { ReviewCard } from '@/home/ReviewCard';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { bankOf } from '@/practice/bank';
 import { LevelSheet } from '@/practice/LevelSheet';
-import { pickReview, whenText } from '@/practice/review';
-import { MOCK_AFTER, MOCK_SET, mistakeCount, nextReview } from '@/practice/reviseRows';
+import { mistakeItems, nextReviewDay, pickReview } from '@/practice/memory';
+import { whenText } from '@/practice/review';
+import { MOCK_AFTER, MOCK_SET } from '@/practice/reviseRows';
 import { readyRefs } from '@/session/progress';
 import { dayKey } from '@/session/streak';
 import { useCourseState } from '@/session/useCourseState';
@@ -25,10 +26,11 @@ export default function Revise() {
   const s = useCourseState();
   const [levels, setLevels] = useState(false);
   const today = dayKey(new Date());
-  const due = pickReview(s.review, bankOf(s.finished), today).length;
-  const nr = nextReview(s.review, today);
+  const bank = bankOf(s.finished);
+  const due = pickReview(s.memory, bank, today).length;
+  const nr = nextReviewDay(s.memory, bank, today);
   const nextText = nr ? `${whenText(nr.day, today)}, ${nr.count} ${nr.count === 1 ? 'question' : 'questions'}` : null;
-  const wrong = mistakeCount(s.review, s.finished);
+  const wrong = mistakeItems(s.memory, bank, 99).length;
   const mockOpen = s.finished.size >= MOCK_AFTER;
   const anyDone = s.finished.size > 0;
 

@@ -130,11 +130,6 @@ export async function loadReview(): Promise<Queue> {
   }
 }
 
-export async function saveReview(q: Queue): Promise<void> {
-  try {
-    await AsyncStorage.setItem(REVIEW_KEY, JSON.stringify(q));
-  } catch {}
-}
 
 const MEMORY_KEY = 'memory/v1';
 

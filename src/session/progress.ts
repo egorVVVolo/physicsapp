@@ -83,23 +83,6 @@ export function stampOf(lessonId: string, run: Run | undefined): Stamp {
   return outcomes.filter((o) => o === 'revealed').length * 2 > outcomes.length ? 'revealed' : 'assisted';
 }
 
-export type SpecStatus = 'not-started' | 'learning' | 'secure';
-
-/**
- * The honest status of a point of the specification. Secure: every lesson with the point is finished, its latest run
- * had the whole Skill check right first time, and the latest review of each of its questions (if any) was right.
- * Learning: at least one of its lessons is started or finished. Otherwise not started.
- */
-export function specStatus(point: number, state: { finished: Set<string>; started: Set<string>; lastRuns: Record<string, Run | undefined>; lastReview: Record<string, Outcome | undefined> }): SpecStatus {
-  const ids = readyRefs.filter((x) => x.r.spec.includes(point)).map((x) => x.r.id);
-  if (ids.length === 0) return 'not-started';
-  const secure = ids.every((id) => {
-    if (!state.finished.has(id) || stampOf(id, state.lastRuns[id]) !== 'independent') return false;
-    return Object.entries(state.lastReview).every(([key, o]) => !key.startsWith(`${id}/`) || o === 'independent');
-  });
-  if (secure) return 'secure';
-  return ids.some((id) => state.finished.has(id) || state.started.has(id)) ? 'learning' : 'not-started';
-}
 
 // ── The 12 weeks of activity ───────────────────────────────────────────────────────────────
 
