@@ -16,6 +16,17 @@ export function nextLessonId(finished: Set<string>): string | undefined {
   return readyRefs.find((x) => !finished.has(x.r.id))?.r.id;
 }
 
+export type MapStatus = 'new' | 'started' | 'done';
+
+/**
+ * What a lesson's puck says. A lesson finished once stays done: playing it again overwrites (or clears) its saved
+ * progress, but not the list of finished lessons, which the other tabs count.
+ */
+export function mapStatus(finishedOnce: boolean, saved: Saved | undefined): MapStatus {
+  if (finishedOnce || saved?.finished) return 'done';
+  return saved ? 'started' : 'new';
+}
+
 /** Where a learner stands in a lesson: "Chapter 2 of 3 · ~6 min left" or not started. */
 export function continueInfo(lesson: Lesson, saved: Saved | undefined): { started: boolean; chapter: number; chapters: number; minutesLeft: number } {
   const total = itemsOf(lesson).length;

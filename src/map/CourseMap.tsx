@@ -21,7 +21,8 @@ import { LevelPlate } from '@/map/LevelPlate';
 import { PuckRow } from '@/map/PuckRow';
 import { RollingBall, type Point } from '@/map/RollingBall';
 import { LEVEL_OBJECT, labelX, levelAt, puckX, puckY, rowLayout } from '@/map/layout';
-import { loadProgress, loadStreak } from '@/session/storage';
+import { mapStatus, type MapStatus } from '@/session/progress';
+import { loadFinishedLessons, loadProgress, loadStreak } from '@/session/storage';
 import { sameData } from '@/session/same';
 import { emptyStreak, type Streak } from '@/session/streak';
 import { useTheme } from '@/theme/ThemeContext';
@@ -29,7 +30,6 @@ import { font, levelColors, reward, soonGrey, soonReward } from '@/theme/tokens'
 import { Art } from '@/ui/Art';
 import { feedback } from '@/ui/feedback';
 
-type Status = 'new' | 'started' | 'done';
 const PAD_TOP = 4;
 /** Space at the top of a level section: none for the first (the plate names it), a divider for the rest. */
 const headOf = (li: number) => (li === 0 ? 12 : 96);
@@ -39,7 +39,7 @@ const allRefs = course.levels.flatMap((l) => l.lessons.map((r) => ({ r, level: l
 export function CourseMap({ onBack }: { onBack: () => void }) {
   const { palette: p } = useTheme();
   const insets = useSafeAreaInsets();
-  const [status, setStatus] = useState<Record<string, Status>>({});
+  const [status, setStatus] = useState<Record<string, MapStatus>>({});
   const ready = useMemo(() => allRefs.filter((x) => x.r.ready), []);
   /** The next lesson to do: the first ready one not finished yet. */
   const nextId = ready.find((x) => status[x.r.id] !== 'done')?.r.id ?? '';
@@ -51,7 +51,7 @@ export function CourseMap({ onBack }: { onBack: () => void }) {
   const allDone = ready.length > 0 && ready.every((x) => status[x.r.id] === 'done') && !touched;
   const reduced = useReducedMotion();
   /** Status as it was the last time the map was shown: tells which lesson has just been finished. */
-  const prevStatus = useRef<Record<string, Status> | null>(null);
+  const prevStatus = useRef<Record<string, MapStatus> | null>(null);
   const [popId, setPopId] = useState(''); // the lesson just finished: its puck pops its check
   const [arriving, setArriving] = useState(''); // the next lesson, waiting for the ball to reach it
   const [arrived, setArrived] = useState(''); // the next lesson, just opened by the ball
@@ -79,14 +79,10 @@ export function CourseMap({ onBack }: { onBack: () => void }) {
       setPopId('');
       setArrived('');
       loadStreak().then((s) => alive && setStreak((old) => (sameData(old, s) ? old : s)));
-      Promise.all(
-        ready.map(async ({ r }) => {
-          const saved = await loadProgress(lessons[r.id]);
-          return [r.id, !saved ? 'new' : saved.state.finished ? 'done' : 'started'] as const;
-        }),
-      ).then((pairs) => {
+      loadFinishedLessons().then(async (finished) => {
+        const pairs = await Promise.all(ready.map(async ({ r }) => [r.id, mapStatus(finished.has(r.id), (await loadProgress(lessons[r.id]))?.state)] as const));
         if (!alive) return;
-        const now: Record<string, Status> = Object.fromEntries(pairs);
+        const now: Record<string, MapStatus> = Object.fromEntries(pairs);
         const before = prevStatus.current;
         prevStatus.current = now;
         // nothing new: no redraw of the whole map while the tab is fading in
@@ -310,7 +306,7 @@ function LevelSection({ level, li, width, status, picked, nextId, arriving, popI
   level: Level;
   li: number;
   width: number;
-  status: Record<string, Status>;
+  status: Record<string, MapStatus>;
   picked: string;
   nextId: string;
   /** The next lesson while the ball is still rolling to it: shown as open until it arrives. */

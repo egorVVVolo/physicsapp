@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lessons } from '../content/lessons.ts';
 import { questionIds } from '../content/types.ts';
-import { continueInfo, continueLine, greeting, levelCounts, longDate, nextLessonId, pickOfDay, readyRefs, specStatus, stampOf } from './progress.ts';
+import { continueInfo, continueLine, greeting, levelCounts, longDate, mapStatus, nextLessonId, pickOfDay, readyRefs, specStatus, stampOf } from './progress.ts';
 import { itemsOf, type Outcome, type Run } from './logic.ts';
 
 const run = (lessonId: string, over: Record<string, Outcome> = {}): Run => ({
@@ -29,6 +29,15 @@ test('where you are in a lesson: chapter and minutes left', () => {
   assert.equal(continueInfo(L, { index: itemsOf(L).length - 1, finished: false }).minutesLeft, 1);
   // a finished lesson counts as not started (replay from the beginning)
   assert.equal(continueInfo(L, { index: 5, finished: true }).started, false);
+});
+
+test('on the map a lesson finished once stays done, also while it is being replayed', () => {
+  assert.equal(mapStatus(false, undefined), 'new');
+  assert.equal(mapStatus(false, { index: 4, finished: false }), 'started');
+  assert.equal(mapStatus(false, { index: 20, finished: true }), 'done');
+  // a replay overwrites the saved progress with an unfinished one, or clears it
+  assert.equal(mapStatus(true, { index: 1, finished: false }), 'done');
+  assert.equal(mapStatus(true, undefined), 'done');
 });
 
 test('levels at a glance', () => {
