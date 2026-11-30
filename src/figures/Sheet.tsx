@@ -81,6 +81,11 @@ type Props = {
   compact?: boolean;
   /** Full size but still: no pen, no motion, no taps (check pages that compare drawings). */
   still?: boolean;
+  /**
+   * The drawing alone, still, at most this many points high: no frame, no FIG header, no grid of its own.
+   * The place it is put in draws the paper (Home's card).
+   */
+  bare?: number;
 };
 
 /** Figures on squared paper of their own, where a square means something: they get no second grid. */
@@ -129,8 +134,8 @@ export function Sheet(props: Props) {
   );
 }
 
-function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: stillProp = false }: Props) {
-  const still = compact || stillProp;
+function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: stillProp = false, bare }: Props) {
+  const still = compact || stillProp || bare !== undefined;
   const tap = still ? undefined : tapIn;
   const { palette: p, soft } = useTheme();
   const screenH = useWindowDimensions().height;
@@ -145,7 +150,7 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
   const reduced = useReducedMotionPref();
   // scrolled mostly out of view (Frame), a compact reminder, or the app in the background: loops pause, changes finish
   const appActive = useAppActive();
-  const inView = useContext(SheetVisible) && !compact && appActive;
+  const inView = useContext(SheetVisible) && !compact && bare === undefined && appActive;
   // the first figure of each kind in a lesson draws itself; the pen starts once the sheet knows its size
   const first = useFirstShow(fig.kind);
   const clock = useDrawIn(!still && first && width > 0 && DRAWS_ITSELF.includes(fig.kind));
@@ -159,7 +164,7 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
   }, [memory, fig, aNow, compact]);
   let w = width;
   let h = (width * vb.h) / vb.w;
-  const maxH = (fig.kind === 'pairs' ? PAIRS_MAX_H : Math.min(MAX_H, Math.max(MIN_H, screenH * SHARE))) * (compact ? COMPACT : 1);
+  const maxH = bare ?? (fig.kind === 'pairs' ? PAIRS_MAX_H : Math.min(MAX_H, Math.max(MIN_H, screenH * SHARE))) * (compact ? COMPACT : 1);
   if (h > maxH) {
     h = maxH;
     w = (h * vb.w) / vb.h;
@@ -175,8 +180,9 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
 
   return (
     <SheetVisible.Provider value={inView}>
-    <View style={[styles.sheet, { backgroundColor: p.paper, borderColor: soft.border }, styles.cleanSheet, !compact && styles.wideSheet]}>
-      {puzzle?.solved && !compact && <PuzzleSolved color={puzzle.color} reduced={reduced} />}
+    <View style={bare === undefined ? [styles.sheet, { backgroundColor: p.paper, borderColor: soft.border }, styles.cleanSheet, !compact && styles.wideSheet] : styles.bare}>
+      {puzzle?.solved && !compact && bare === undefined && <PuzzleSolved color={puzzle.color} reduced={reduced} />}
+      {bare === undefined && (
       <View style={styles.head}>
         <Text style={[styles.fig, { color: p.label }]}>FIG. {n}</Text>
         <Text style={[styles.params, { color: p.label }]} numberOfLines={1}>
@@ -219,8 +225,9 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
           </Pressable>
         )}
       </View>
+      )}
       <View
-        style={styles.body}
+        style={bare === undefined ? styles.body : undefined}
         onLayout={(e) => {
           const wNow = e.nativeEvent.layout.width;
           setWidth(wNow);
@@ -231,7 +238,7 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
           <View style={{ width: w, height: h, alignSelf: 'center' }}>
             <Svg width={w} height={h} viewBox={`0 0 ${vb.w} ${vb.h}`}>
               {/* labels grow to stay readable on a full sheet; a compact sheet is only a reminder and keeps the drawing's proportions */}
-              {!ownGrid(fig) && <Grid w={vb.w} h={vb.h} />}
+              {!ownGrid(fig) && bare === undefined && <Grid w={vb.w} h={vb.h} />}
               <SheetReplay.Provider value={replays}>
               <SheetScale.Provider value={!compact ? scale : 0}>
               <SheetMinText.Provider value={compact ? TINY / scale : 0}>
@@ -437,6 +444,7 @@ function PuzzleSolved({ color, reduced }: { color: string; reduced: boolean }) {
 }
 
 const styles = StyleSheet.create({
+  bare: { alignSelf: 'stretch' },
   cleanSheet: { borderRadius: 20 },
   // a full style-3 sheet reaches nearly to the edges of the phone
   wideSheet: { marginHorizontal: -12 },

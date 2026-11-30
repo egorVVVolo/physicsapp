@@ -1,5 +1,5 @@
 // Home: what to do today, and nothing else. A greeting with the momentum chip, one big card with the next lesson
-// (the course picture moves on it) and a quiet row with today's review. The week, the levels and the exam
+// (its own drawing on it) and a quiet row with today's review. The week, the levels and the exam
 // countdown are in Me; the notebook is in Revise. The blocks rise in once per app start, and so does the launch animation.
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
