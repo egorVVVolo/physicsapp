@@ -1,0 +1,251 @@
+<meta charset="utf-8">
+<title>Physicsapp launch 2.1</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* One task per page: the launch animation and logo A. App tokens from docs/DESIGN.md. */
+:root{
+  --page:#FFFFFF; --ink:#1A1E25; --muted:#545C69; --faint:#8A929E; --line:#DADFE5; --paper:#F4F6F8;
+  --blue:#2E66DB; --blueDeep:#1F4FB8; --gold:#FFC531;
+  --motion:#2E66DB; --forces:#6B4BD8; --mm:#BF2D83; --energy:#C4500B; --fluids:#08808C; --materials:#4F7A00;
+  --display:'Space Grotesk','IBM Plex Sans',system-ui,sans-serif; --read:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --page:#101419; --ink:#EEF1F5; --muted:#A5AEBB; --faint:#7B8491; --line:#2B323C; --paper:#171C23;
+  --blue:#6E9BFF; --blueDeep:#4C7BE8; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --page:#101419; --ink:#EEF1F5; --muted:#A5AEBB; --faint:#7B8491; --line:#2B323C; --paper:#171C23;
+  --blue:#6E9BFF; --blueDeep:#4C7BE8; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:400 16px/1.55 var(--read);-webkit-font-smoothing:antialiased}
+.wrap{max-width:980px;margin:0 auto;padding:40px 16px 0}
+h1{font:700 clamp(28px,5vw,42px)/1.1 var(--display);letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font:700 clamp(22px,3.2vw,28px)/1.15 var(--display);margin:0}
+.lead{color:var(--muted);font-size:18px;margin:0}
+.note{color:var(--muted);font-size:15px;margin:0}
+.note b{color:var(--ink)}
+section{padding-block:44px;border-top:2px solid var(--ink);display:flex;flex-direction:column;gap:22px}
+header{display:flex;flex-direction:column;gap:12px;padding-bottom:36px}
+.row{display:flex;flex-wrap:wrap;gap:32px;align-items:center}
+.phone{position:relative;width:100%;max-width:320px;aspect-ratio:9/19;border-radius:38px;border:2px solid var(--line);overflow:hidden;background:var(--page);cursor:pointer}
+.phone canvas{width:100%;height:100%;display:block}
+.side{display:flex;flex-direction:column;gap:14px;flex:1 1 300px;min-width:0}
+button{font:inherit;color:inherit;background:none;cursor:pointer}
+.pick{align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--line);font:700 15px/1 var(--display)}
+.pick[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.ghost{min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--line);font:600 14px/1 var(--read)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:12px}
+.card{border:2px solid var(--line);border-radius:22px;overflow:hidden}
+.logos{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:26px;padding:28px 16px}
+.appicon{width:76px;height:76px;border-radius:18px;display:grid;place-items:center}
+.cmp{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;padding:20px 16px;border-top:1px solid var(--line)}
+.cmp figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.cmp figcaption{font-size:13px;color:var(--muted)}
+.summary{position:sticky;bottom:0;margin-top:24px;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));background:var(--page);border-top:2px solid var(--ink);display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.summary output{flex:1 1 240px;font:600 15px/1.4 var(--read);min-width:0}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Заставка 2.1 и лого потолще</h1>
+    <p class="lead">Одна задача на страницу. Ты сказал: «перемудрил, след рваный, лого потолще». Здесь только это.</p>
+  </header>
+
+  <section aria-labelledby="launch-h">
+    <h2 id="launch-h">Заставка</h2>
+    <div class="row">
+      <div class="phone" id="launchPhone" tabindex="0" role="button" aria-label="Проиграть заставку"><canvas></canvas></div>
+      <div class="side">
+        <p class="note"><b>Ровный след.</b> Раньше след собирался из кусочков по кадрам, поэтому был рваный. Теперь это одна гладкая лента: она сужается к хвосту и считается по той же орбите, где тело было мгновение назад. Ровная при любой частоте кадров.</p>
+        <p class="note"><b>Проще.</b> Убрал сетку, которая проявлялась из центра, и буквы по одной. Осталось три такта: точки летят → орбиты сливаются в одну и рисуют кольцо → появляются звезда и название.</p>
+        <p class="note"><b>Мягкая посадка.</b> Ведущая точка не прыгает в своё место на лого, а плавно тормозит прямо на орбите.</p>
+        <p class="note"><b>Толщина.</b> Кольцо, звезда и планета в заставке теперь в тех же пропорциях, что и лого.</p>
+        <p class="note">Нажми на телефон, чтобы проиграть ещё раз. Всего 2.6 с.</p>
+        <button class="pick" data-group="launch" data-val="заставка 2.1 · да" aria-pressed="false">Заставка хорошая</button>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="logo-h">
+    <h2 id="logo-h">Лого A, потолще</h2>
+    <p class="lead">Кольцо толще в полтора раза, планета и звезда крупнее. Ниже сравнение со старым в маленьком размере, где разница видна сильнее всего.</p>
+    <div class="card">
+      <div class="logos" id="logos"></div>
+      <div class="cmp" id="cmp"></div>
+    </div>
+    <button class="pick" data-group="logo" data-val="лого A толще · да" aria-pressed="false">Лого хорошее</button>
+  </section>
+
+  <div class="summary" role="region" aria-label="Твой выбор">
+    <output id="sum">Пока ничего не выбрано</output>
+    <button class="ghost" id="copy">Скопировать выбор</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const LV = ['--motion','--forces','--mm','--energy','--fluids','--materials'];
+const clamp = (x,a,b) => Math.min(b, Math.max(a, x));
+const span = (t,a,b) => clamp((t-a)/(b-a),0,1);
+const ease = (x) => { x = clamp(x,0,1); return x<.5 ? 4*x*x*x : 1 - Math.pow(-2*x+2,3)/2; };
+const easeOut = (x) => 1 - Math.pow(1 - clamp(x,0,1), 3);
+const lerp = (a,b,k) => a + (b-a)*k;
+
+/* Logo A: Kepler orbit, e = 0.5, seen at a tilt (squash 0.42), turned −14°; star at the focus.
+   Sizes in logo units (a = 41 in a 100 box). NEW: ring 8, planet 9.5, gap 4.5, star 7.2. */
+const ORB = { e: 0.5, sq: 0.42, rot: -14 * Math.PI / 180, E: 2.35 };
+const THICK = { ring: 8, planet: 9.5, gap: 4.5, star: 7.2 }, THIN = { ring: 5.5, planet: 8, gap: 3.5, star: 6.2 };
+function orbitXY(a, e, sq, rot, E, cx, cy){
+  const x = a*(Math.cos(E) - e), y = a*Math.sqrt(1-e*e)*Math.sin(E)*sq;
+  return [cx + x*Math.cos(rot) - y*Math.sin(rot), cy + x*Math.sin(rot) + y*Math.cos(rot)];
+}
+const logoPoint = (a, E, cx, cy) => orbitXY(a, ORB.e, ORB.sq, ORB.rot, E, cx, cy);
+function logoA(s, col, w = THICK){
+  const a = 41, cx = 50 + a*ORB.e*Math.cos(ORB.rot), cy = 50 + a*ORB.e*Math.sin(ORB.rot);
+  let d = ''; for (let k = 0; k <= 120; k++){ const [x,y] = logoPoint(a, k/120*Math.PI*2, cx, cy); d += (k ? 'L' : 'M') + x.toFixed(2) + ' ' + y.toFixed(2); }
+  const [px,py] = logoPoint(a, ORB.E, cx, cy);
+  return `<svg viewBox="0 0 100 100" width="${s}" height="${s}" aria-hidden="true"><path d="${d}Z" fill="none" stroke="${col.ring}" stroke-width="${w.ring}" stroke-linejoin="round"/><circle cx="${cx}" cy="${cy}" r="${w.star}" fill="${col.star}"/><circle cx="${px}" cy="${py}" r="${w.planet + w.gap}" fill="${col.bg}"/><circle cx="${px}" cy="${py}" r="${w.planet}" fill="${col.planet}"/></svg>`;
+}
+function renderLogos(){
+  const ink = css('--ink'), page = css('--page'), blue = css('--blue'), gold = css('--gold');
+  document.getElementById('logos').innerHTML =
+    logoA(170, { ring: ink, planet: blue, star: gold, bg: page })
+    + `<span class="appicon" style="background:#1F4FB8">${logoA(56, { ring: '#fff', planet: gold, star: '#fff', bg: '#1F4FB8' })}</span>`
+    + `<span class="appicon" style="background:#1A1E25">${logoA(56, { ring: '#fff', planet: '#6E9BFF', star: gold, bg: '#1A1E25' })}</span>`
+    + `<span class="appicon" style="background:#fff;border:1px solid var(--line)">${logoA(56, { ring: '#1A1E25', planet: '#2E66DB', star: gold, bg: '#fff' })}</span>`;
+  const c = { ring: ink, planet: blue, star: gold, bg: page };
+  document.getElementById('cmp').innerHTML = [[THIN,'Было'],[THICK,'Стало']].map(([w, t]) =>
+    `<figure><div style="display:flex;gap:14px;align-items:center">${logoA(48, c, w)}${logoA(32, c, w)}${logoA(22, c, w)}</div><figcaption>${t} · 48, 32, 22 pt</figcaption></figure>`).join('');
+}
+
+/* ── Launch 2.1 ──
+   Every body's place is a pure function of time, pos(i, t). The trail is that same function sampled
+   a moment back, so it is one smooth ribbon at any frame rate. */
+const T = 2.6, OM = 5.0, T1 = 1.45, T2 = 2.05;           // leader: steady, then brakes to a stop at T2
+const M_END = ORB.E - ORB.e*Math.sin(ORB.E) + Math.PI*4;   // mean anomaly where the planet sits on the logo
+function leadM(t){
+  const brake = OM*(T2 - T1)/2;
+  if (t >= T2) return M_END;
+  if (t >= T1) return M_END - OM*(T2 - t)*(T2 - t)/(2*(T2 - T1));
+  return M_END - brake - OM*(T1 - t);
+}
+const solveE = (M, e) => { let E = M; for (let k = 0; k < 7; k++) E -= (E - e*Math.sin(E) - M)/(1 - e*Math.cos(E)); return E; };
+function geom(w, h){ const A = w*0.30, u = A/41; return { A, u, cx: w/2 + A*ORB.e*Math.cos(ORB.rot), cy: h*0.40 + A*ORB.e*Math.sin(ORB.rot) }; }
+const START = (i) => i*0.06;
+function pos(i, t, G){
+  const enter = easeOut(span(t, START(i), START(i) + 0.5));
+  const merge = ease(span(t, 0.75, 1.45)), fuse = ease(span(t, 1.35, 1.8));
+  const a0 = G.A*(0.5 + i*0.09);
+  const a = lerp(a0*lerp(1.25, 1, enter), G.A, merge), e = lerp(0.16 + 0.07*i, ORB.e, merge);
+  const rot = lerp((i*61 - 20)*Math.PI/180, ORB.rot, merge), sq = lerp(0.6, ORB.sq, merge);
+  const own = OM*Math.pow(G.A/a0, 1.5)*t + i*1.05;
+  const M = lerp(own, leadM(t) - i*0.12*(1 - fuse), merge);
+  const [x, y] = orbitXY(a, e, sq, rot, solveE(M, e), G.cx, G.cy);
+  return { x, y, enter, fuse };
+}
+function ribbon(c, pts, maxW){ // a filled stroke that narrows to nothing at the tail
+  const n = pts.length; if (n < 3) return;
+  const L = [], R = [];
+  for (let k = 0; k < n; k++){
+    const p = pts[Math.max(0,k-1)], q = pts[Math.min(n-1,k+1)];
+    let dx = q[0]-p[0], dy = q[1]-p[1]; const len = Math.hypot(dx,dy) || 1; dx /= len; dy /= len;
+    const half = maxW/2*Math.pow(k/(n-1), 1.3);
+    L.push([pts[k][0] - dy*half, pts[k][1] + dx*half]); R.push([pts[k][0] + dy*half, pts[k][1] - dx*half]);
+  }
+  c.beginPath(); c.moveTo(L[0][0], L[0][1]);
+  for (let k = 1; k < n; k++) c.lineTo(L[k][0], L[k][1]);
+  for (let k = n-1; k >= 0; k--) c.lineTo(R[k][0], R[k][1]);
+  c.closePath(); c.fill();
+}
+function launch(c, w, h, t){
+  const G = geom(w, h), U = G.u;
+  c.clearRect(0,0,w,h); c.fillStyle = css('--page'); c.fillRect(0,0,w,h);
+  const fuse = ease(span(t, 1.35, 1.8)), tail = 0.26*(1 - ease(span(t, 1.3, 1.85)));
+  const bodyR = lerp(2.6*U, THICK.planet*U, fuse);
+  // trails
+  if (tail > 0.01) for (let i = 5; i >= 0; i--){
+    const t0 = Math.max(START(i), t - tail), pts = [];
+    for (let k = 0; k <= 28; k++){ const p = pos(i, lerp(t0, t, k/28), G); pts.push([p.x, p.y]); }
+    c.fillStyle = css(LV[i]); c.globalAlpha = 0.32*easeOut(span(t, START(i), START(i)+0.3));
+    ribbon(c, pts, 2.6*U*2); c.globalAlpha = 1;
+  }
+  // the ring, drawn by the leader as the orbits merge
+  const ringK = ease(span(t, 1.0, 1.75));
+  if (ringK > 0){
+    const E = solveE(leadM(t), ORB.e), from = E - Math.PI*2*ringK;
+    c.strokeStyle = css('--ink'); c.lineWidth = THICK.ring*U; c.lineCap = ringK < 1 ? 'round' : 'butt'; c.lineJoin = 'round'; c.beginPath();
+    for (let s = 0; s <= 140; s++){ const [x,y] = logoPoint(G.A, from + (E-from)*s/140, G.cx, G.cy); s ? c.lineTo(x,y) : c.moveTo(x,y); }
+    if (ringK >= 1) c.closePath();
+    c.stroke();
+  }
+  // the star at the focus, one damped bounce
+  const st = span(t, 1.55, 2.2);
+  if (st > 0){ const k = 1 - Math.exp(-7*st)*Math.cos(13*st); c.fillStyle = css('--gold'); c.beginPath(); c.arc(G.cx, G.cy, THICK.star*U*clamp(k,0,1.25), 0, Math.PI*2); c.fill(); }
+  // bodies: the five followers slide into the leader and the colours turn blue
+  const lead = pos(0, t, G);
+  for (let i = 5; i >= 0; i--){
+    const p = pos(i, t, G); if (p.enter <= 0) continue;
+    const x = lerp(p.x, lead.x, fuse), y = lerp(p.y, lead.y, fuse);
+    if (i === 0 && ringK > 0.4){ c.fillStyle = css('--page'); c.beginPath(); c.arc(x, y, bodyR + THICK.gap*U*ringK, 0, Math.PI*2); c.fill(); }
+    c.globalAlpha = p.enter*(i === 0 ? 1 : 1 - fuse);
+    c.fillStyle = i === 0 && fuse > 0.5 ? css('--blue') : css(LV[i]);
+    c.beginPath(); c.arc(x, y, i === 0 ? bodyR : 2.6*U, 0, Math.PI*2); c.fill(); c.globalAlpha = 1;
+  }
+  // the name rises once, then the line under it
+  const fs = Math.round(w*0.098), nk = easeOut(span(t, 1.85, 2.3)), sk = easeOut(span(t, 2.1, 2.55)), y0 = h*0.68;
+  c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  if (nk > 0){ c.globalAlpha = nk; c.fillStyle = css('--ink'); c.font = `700 ${fs}px ${css('--display')}`; c.fillText('Physicsapp', w/2, y0 + (1-nk)*fs*0.35); }
+  if (sk > 0){ c.globalAlpha = sk; c.fillStyle = css('--muted'); c.font = `500 ${Math.round(w*0.043)}px ${css('--read')}`; c.fillText('A Level Physics you can move', w/2, y0 + fs*0.85 + (1-sk)*5); }
+  c.globalAlpha = 1; c.textAlign = 'left';
+  return t < T + 0.1;
+}
+(function setupLaunch(){
+  const phone = document.getElementById('launchPhone'), cv = phone.querySelector('canvas'), c = cv.getContext('2d');
+  let raf = 0;
+  const size = () => { const r = phone.getBoundingClientRect(), k = devicePixelRatio || 1; cv.width = r.width*k; cv.height = r.height*k; c.setTransform(k,0,0,k,0,0); return r; };
+  const still = () => { const r = size(); launch(c, r.width, r.height, 99); };
+  const play = () => {
+    cancelAnimationFrame(raf); const r = size();
+    if (reduced) return still();
+    const start = performance.now();
+    const tick = (now) => { if (launch(c, r.width, r.height, (now - start)/1000)) raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+  };
+  window.__launchAt = (t) => { cancelAnimationFrame(raf); const r = size(); launch(c, r.width, r.height, t); };
+  phone.addEventListener('click', play);
+  phone.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(); } });
+  new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && play()), { threshold: 0.6 }).observe(phone);
+  still();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', still);
+})();
+
+/* ── picks ── */
+const KEY = 'v5-picks-launch', NAMES = { launch: 'заставка', logo: 'лого' };
+let picks = {}; try { picks = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch {}
+function sync(){
+  document.querySelectorAll('.pick').forEach((b) => b.setAttribute('aria-pressed', String(picks[b.dataset.group] === b.dataset.val)));
+  const parts = Object.keys(NAMES).filter((g) => picks[g]).map((g) => `${NAMES[g]}: ${picks[g]}`);
+  document.getElementById('sum').textContent = parts.length ? parts.join('; ') : 'Пока ничего не выбрано';
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.pick'); if (!b) return;
+  picks[b.dataset.group] = picks[b.dataset.group] === b.dataset.val ? undefined : b.dataset.val;
+  try { localStorage.setItem(KEY, JSON.stringify(picks)); } catch {}
+  sync();
+});
+document.getElementById('copy').addEventListener('click', async (e) => {
+  const text = document.getElementById('sum').textContent;
+  try { await navigator.clipboard.writeText(text); e.target.textContent = 'Скопировано'; }
+  catch { e.target.textContent = 'Не вышло: выдели текст'; }
+  setTimeout(() => (e.target.textContent = 'Скопировать выбор'), 1800);
+});
+renderLogos(); sync();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', renderLogos);
+})();
+</script>
