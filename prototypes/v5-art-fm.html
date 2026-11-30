@@ -1,0 +1,416 @@
+<meta charset="utf-8">
+<title>Fluids and materials art</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Task 1e3 (Fluids, Materials): six lesson drawings in the light-3D style approved in 1b. One shared kit, three tones per face. */
+:root{
+  --page:#FFFFFF; --ink:#1A1E25; --muted:#545C69; --line:#DADFE5; --paper:#F4F6F8; --blue:#2E66DB;
+  --b-top:#A9BEFF; --b-left:#5C86F5; --b-right:#2F59D0; --b-band:#7096F8;
+  --p-top:#E4EBFF; --p-left:#C3D3FD; --p-right:#A3BBF5;
+  --ball:#5C86F5; --ball-lit:#86A6FF; --ball-hi:#DDE6FF;
+  --ghost:#D3DEFC; --ghost-lit:#E6EDFE;
+  --y:#FFC531; --y-side:#D99A0B;
+  --pa:#AFC4FB; --pa-side:#7F9CEB;
+  --s-top:#EEF2FB; --s-left:#DCE3F2; --s-right:#CBD5EA; --s-mark:#FFFFFF; --tick:#C5D0EA;
+  --a-top:#CDD7EE; --a-left:#AEBBDB; --a-right:#93A3CB;
+  --tyre:#27324D; --tyre-side:#1B2338; --hub:#C8D4F2;
+  --v-top:#FFD5B8; --v-left:#E8792F; --v-right:#B9530F; --v-band:#F09252;
+  --vp-top:#FFF2E8; --vp-left:#FCDFCB; --vp-right:#F5C7A8;
+  --vpa:#F8C3A0; --vpa-side:#E0905C; --air:#FDE7D8; --rope:#3A3F4B;
+  --f-top:#AEE6EB; --f-left:#2BA3AE; --f-right:#0B727C; --f-band:#47B6C0;
+  --fp-top:#E4F6F8; --fp-left:#C4ECF0; --fp-right:#A2DDE3; --fpa:#9FD8DE; --fpa-side:#58AEB7;
+  --w-top:#D4F0F3; --w-left:#93D5DC; --w-right:#66BEC7; --w-band:#A6DEE3;
+  --m-top:#D5E9A8; --m-left:#7BA72C; --m-right:#4F7A00; --m-band:#91B948;
+  --mp-top:#F2F8E5; --mp-left:#E1EFC7; --mp-right:#CCE2A4; --mpa:#C4DC93; --mpa-side:#90B353;
+  --display:'Space Grotesk','IBM Plex Sans',system-ui,sans-serif; --read:'IBM Plex Sans',system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --page:#101419; --ink:#EEF1F5; --muted:#A5AEBB; --line:#2B323C; --paper:#171C23; --blue:#6E9BFF;
+  --b-top:#9FB6FF; --b-left:#527CEB; --b-right:#2C4FB4; --b-band:#668CF2;
+  --p-top:#3A4A72; --p-left:#2E3C61; --p-right:#243150;
+  --ball:#5A84F2; --ball-lit:#82A3FF; --ball-hi:#D6E1FF;
+  --ghost:#2A3656; --ghost-lit:#34436A;
+  --pa:#6F8FE6; --pa-side:#4567C4;
+  --s-top:#1B2230; --s-left:#232C3D; --s-right:#2B364A; --s-mark:#323D52; --tick:#334059;
+  --a-top:#3A4560; --a-left:#2E3850; --a-right:#252E43;
+  --v-top:#FFBB8F; --v-left:#D96A20; --v-right:#9E450B; --v-band:#E3833F;
+  --vp-top:#4D2C17; --vp-left:#3F2413; --vp-right:#331D0F;
+  --vpa:#E39461; --vpa-side:#B5622D; --air:#3A2112; --rope:#AEB6C6;
+  --f-top:#83D5DC; --f-left:#1B8F9A; --f-right:#0A5C64; --f-band:#30A2AD;
+  --fp-top:#183C41; --fp-left:#133338; --fp-right:#0F2A2E; --fpa:#40A9B4; --fpa-side:#23818B;
+  --w-top:#1F4C52; --w-left:#1B6C75; --w-right:#145158; --w-band:#21808A;
+  --m-top:#B9D87C; --m-left:#6A9622; --m-right:#3E6000; --m-band:#80AB37;
+  --mp-top:#27341B; --mp-left:#202B16; --mp-right:#1A2312; --mpa:#8EB04F; --mpa-side:#62862A;
+  --tyre:#0C1018; --tyre-side:#06080D; --hub:#5B6A8E; color-scheme:dark}}
+:root[data-theme="dark"], .theme[data-theme="dark"]{
+  --page:#101419; --ink:#EEF1F5; --muted:#A5AEBB; --line:#2B323C; --paper:#171C23; --blue:#6E9BFF;
+  --b-top:#9FB6FF; --b-left:#527CEB; --b-right:#2C4FB4; --b-band:#668CF2;
+  --p-top:#3A4A72; --p-left:#2E3C61; --p-right:#243150;
+  --ball:#5A84F2; --ball-lit:#82A3FF; --ball-hi:#D6E1FF;
+  --ghost:#2A3656; --ghost-lit:#34436A;
+  --pa:#6F8FE6; --pa-side:#4567C4;
+  --s-top:#1B2230; --s-left:#232C3D; --s-right:#2B364A; --s-mark:#323D52; --tick:#334059;
+  --a-top:#3A4560; --a-left:#2E3850; --a-right:#252E43;
+  --v-top:#FFBB8F; --v-left:#D96A20; --v-right:#9E450B; --v-band:#E3833F;
+  --vp-top:#4D2C17; --vp-left:#3F2413; --vp-right:#331D0F;
+  --vpa:#E39461; --vpa-side:#B5622D; --air:#3A2112; --rope:#AEB6C6;
+  --f-top:#83D5DC; --f-left:#1B8F9A; --f-right:#0A5C64; --f-band:#30A2AD;
+  --fp-top:#183C41; --fp-left:#133338; --fp-right:#0F2A2E; --fpa:#40A9B4; --fpa-side:#23818B;
+  --w-top:#1F4C52; --w-left:#1B6C75; --w-right:#145158; --w-band:#21808A;
+  --m-top:#B9D87C; --m-left:#6A9622; --m-right:#3E6000; --m-band:#80AB37;
+  --mp-top:#27341B; --mp-left:#202B16; --mp-right:#1A2312; --mpa:#8EB04F; --mpa-side:#62862A;
+  --tyre:#0C1018; --tyre-side:#06080D; --hub:#5B6A8E; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:400 16px/1.55 var(--read);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1040px;margin:0 auto;padding:40px 16px 0}
+h1{font:700 clamp(28px,5vw,42px)/1.1 var(--display);letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font:700 clamp(22px,3.2vw,28px)/1.15 var(--display);margin:0}
+h3{font:700 17px/1.25 var(--display);margin:0}
+.lead{color:var(--muted);font-size:18px;margin:0;max-width:64ch}
+.note{color:var(--muted);font-size:14.5px;margin:0}
+header{display:flex;flex-direction:column;gap:12px;padding-bottom:36px}
+section{padding-block:44px;border-top:2px solid var(--ink);display:flex;flex-direction:column;gap:22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:18px}
+.card{border:2px solid var(--line);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:10px;background:var(--page)}
+.art{display:grid;place-items:center;min-height:220px}
+.art svg{width:min(100%,280px);height:auto}
+.theme{border-radius:22px;padding:22px 16px;background:var(--page);display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px;align-items:center;justify-items:center}
+.theme svg{width:100%;max-width:184px;max-height:164px;height:auto}
+.row{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-end;justify-content:center;padding:8px 0}
+.row svg{height:auto}
+button{font:inherit;color:inherit;background:none;cursor:pointer}
+.picks{display:flex;gap:8px;flex-wrap:wrap}
+.pick{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--line);font:700 14px/1 var(--display)}
+.pick[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:12px}
+.summary{position:sticky;bottom:0;margin-top:24px;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));background:var(--page);border-top:2px solid var(--ink);display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.summary output{flex:1 1 240px;font:600 15px/1.4 var(--read);min-width:0}
+.ghostbtn{min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--line);font:600 14px/1 var(--read)}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Рисунки уроков: Fluids и Materials</h1>
+    <p class="lead">Последние шесть рисунков тем же набором деталей: Fluids в бирюзовом тоне, Materials в зелёном. Жёлтым по-прежнему главное. Отметь под каждым: оставить или переделать.</p>
+  </header>
+
+  <section aria-labelledby="g-h">
+    <h2 id="g-h">Шесть уроков</h2>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section aria-labelledby="s-h">
+    <h2 id="s-h">Над шайбой и в тёмной теме</h2>
+    <p class="lead">Так они будут стоять над шайбой на карте: каждый вписан в рамку 184 × 164 pt. Ниже то же в тёмной теме.</p>
+    <div class="theme" data-theme="light" id="tLight" style="border:2px solid var(--line)"></div>
+    <div class="theme" data-theme="dark" id="tDark"></div>
+  </section>
+
+  <div class="summary" role="region" aria-label="Твой выбор">
+    <output id="sum">Пока ничего не выбрано</output>
+    <button class="ghostbtn" id="copy">Скопировать выбор</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+/* ── The kit ─────────────────────────────────────────────────────────────────────────────
+   Isometric: x runs right-down, y runs left-down, z is up. A scene collects SVG and the screen
+   points it drew, so its viewBox hugs the drawing. Faces lit from the upper left. */
+const C30 = Math.cos(Math.PI/6);
+const iso = ([x, y, z]) => [(x - y)*C30, (x + y)*0.5 - z];
+const f2 = (n) => n.toFixed(2);
+function Scene(){
+  const svg = [], pts = [];
+  const mark = (p) => { pts.push(p); return p; };
+  const P = (list) => list.map((q) => mark(iso(q))).map(([x, y]) => `${f2(x)},${f2(y)}`).join(' ');
+  const S = {
+    poly(list, fill){ svg.push(`<polygon points="${P(list)}" fill="var(${fill})" stroke="var(${fill})" stroke-width=".6" stroke-linejoin="round"/>`); },
+    raw(s, more = []){ more.forEach(mark); svg.push(s); },
+    /* a box: top, the face towards the viewer's left (y max) and right (x max); `band` adds the sheen */
+    box(x, y, z, w, d, h, t = 'b', band = false){
+      const L = [[x,y+d,z],[x+w,y+d,z],[x+w,y+d,z+h],[x,y+d,z+h]], R = [[x+w,y,z],[x+w,y+d,z],[x+w,y+d,z+h],[x+w,y,z+h]], T = [[x,y,z+h],[x+w,y,z+h],[x+w,y+d,z+h],[x,y+d,z+h]];
+      S.poly(L, `--${t}-left`);
+      if (band) S.poly([[x+w*0.18,y+d,z],[x+w*0.42,y+d,z],[x+w*0.42 + Math.min(w*0.44, h*0.5),y+d,z+h],[x+w*0.18 + Math.min(w*0.44, h*0.5),y+d,z+h]].map(([a,b,c]) => [Math.min(a, x+w), b, c]), `--${t}-band`);
+      S.poly(R, `--${t}-right`); S.poly(T, `--${t}-top`);
+    },
+    slab(x, y, w, d, t = 's'){ S.box(x, y, -7, w, d, 7, t); },
+    /* a ball: base tone, a lighter disc up-left, a small highlight */
+    ball(c, r, ghost = false){
+      const [x, y] = iso(c); mark([x - r, y - r]); mark([x + r, y + r]);
+      svg.push(ghost
+        ? `<circle cx="${f2(x)}" cy="${f2(y)}" r="${r}" fill="var(--ghost)"/><circle cx="${f2(x - r*0.13)}" cy="${f2(y - r*0.15)}" r="${f2(r*0.84)}" fill="var(--ghost-lit)"/>`
+        : `<circle cx="${f2(x)}" cy="${f2(y)}" r="${r}" fill="var(--ball)"/><circle cx="${f2(x - r*0.13)}" cy="${f2(y - r*0.15)}" r="${f2(r*0.84)}" fill="var(--ball-lit)"/><ellipse cx="${f2(x - r*0.38)}" cy="${f2(y - r*0.4)}" rx="${f2(r*0.2)}" ry="${f2(r*0.15)}" transform="rotate(-35 ${f2(x - r*0.38)} ${f2(y - r*0.4)})" fill="var(--ball-hi)"/>`);
+    },
+    /* an arrow along a 3D path, drawn as a screen ribbon with a darker lip: paths in the air */
+    ribbon(path3, { wide = 11, head = 20, col = '--y', side = '--y-side', lip = [0, 4.5], tip = true } = {}){
+      if (path3.length === 2){ const [a, b] = path3; path3 = Array.from({ length: 25 }, (_, i) => a.map((v, j) => v + (b[j] - v)*i/24)); }
+      const P2 = path3.map(iso); P2.forEach(mark);
+      let k = P2.length - 1, run = 0;
+      if (tip) while (k > 0 && run < head*0.8){ run += Math.hypot(P2[k][0]-P2[k-1][0], P2[k][1]-P2[k-1][1]); k--; }
+      const body = tip ? P2.slice(0, k + 1) : P2, end = P2[P2.length - 1], base = P2[k];
+      const d = (o) => body.map(([x, y], i) => `${i ? 'L' : 'M'}${f2(x + o[0])} ${f2(y + o[1])}`).join('');
+      let tri = () => '';
+      if (tip){
+        const dx = end[0] - base[0], dy = end[1] - base[1], L = Math.hypot(dx, dy) || 1, ux = dx/L, uy = dy/L;
+        const e = [end[0] + ux*(head - L), end[1] + uy*(head - L)], hw = wide*1.15; mark(e);
+        tri = (o) => `<polygon points="${f2(base[0] - uy*hw + o[0])},${f2(base[1] + ux*hw + o[1])} ${f2(e[0] + o[0])},${f2(e[1] + o[1])} ${f2(base[0] + uy*hw + o[0])},${f2(base[1] - ux*hw + o[1])}" fill="var(${o === lip ? side : col})" stroke="var(${o === lip ? side : col})" stroke-width="2" stroke-linejoin="round"/>`;
+      }
+      const z0 = [0, 0];
+      svg.push(`<path d="${d(lip)}" fill="none" stroke="var(${side})" stroke-width="${wide}" stroke-linejoin="round"/>${tri(lip)}<path d="${d(z0)}" fill="none" stroke="var(${col})" stroke-width="${wide}" stroke-linejoin="round"/>${tri(z0)}`);
+    },
+    /* an arrow lying flat on a surface at height z, with a little thickness */
+    flatArrow(x0, y0, x1, y1, z, { w = 12, head = 20, thick = 4, col = '--y', side = '--y-side' } = {}){
+      const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy), ux = dx/L, uy = dy/L, nx = -uy, ny = ux;
+      const hb = [x1 - ux*head, y1 - uy*head], hw = w*1.05;
+      const out = (zz) => [[x0 + nx*w/2, y0 + ny*w/2, zz], [hb[0] + nx*w/2, hb[1] + ny*w/2, zz], [hb[0] + nx*hw, hb[1] + ny*hw, zz], [x1, y1, zz],
+        [hb[0] - nx*hw, hb[1] - ny*hw, zz], [hb[0] - nx*w/2, hb[1] - ny*w/2, zz], [x0 - nx*w/2, y0 - ny*w/2, zz]];
+      S.poly(out(z), side); S.poly(out(z + thick), col);
+      return { at: (u) => [x0 + dx*u, y0 + dy*u], nx, ny };
+    },
+    /* a wheel standing in the plane y = const */
+    wheel(cx, y, cz, r){
+      const ring = (rr, dy = 0) => Array.from({ length: 28 }, (_, i) => { const a = i/28*Math.PI*2; return [cx + rr*Math.cos(a), y + dy, cz + rr*Math.sin(a)]; });
+      S.poly(ring(r, -3), '--tyre-side'); S.poly(ring(r), '--tyre'); S.poly(ring(r*0.45, 0.2), '--hub');
+    },
+    /* a paper baking case standing on its base: fluted walls (the radius waves with the pleats), open at the top */
+    cone(cx, cy, z0, rb, rt, h, t = 'v'){
+      const F = 18, N = 144;
+      const at = (r, z, a, amp) => { const rr = r + amp*Math.cos(F*a); return [cx + rr*Math.cos(a), cy + rr*Math.sin(a), z]; };
+      const ring = (r, z, a0, a1, amp) => Array.from({ length: N + 1 }, (_, i) => at(r, z, a0 + (a1 - a0)*i/N, amp));
+      const a0 = -Math.PI/4, a1 = Math.PI*3/4;                       // the half that faces the viewer
+      S.poly([...ring(rt, z0 + h, a0, a1, 1.8), ...ring(rb, z0, a0, a1, 1.1).reverse()], `--${t}-left`);
+      // every other flute in shade: the folds catch the light one way
+      for (let k = 0; k < F; k++){
+        const aa = (2*k + 1)*Math.PI/F, ab = aa + Math.PI/F*0.5;
+        const m = ((aa + Math.PI/4) % (Math.PI*2) + Math.PI*2) % (Math.PI*2); if (m > Math.PI*0.98) continue;
+        S.poly([at(rt, z0 + h, aa, 1.8), at(rt, z0 + h, ab, 1.8), at(rb, z0, ab, 1.1), at(rb, z0, aa, 1.1)], `--${t}-band`);
+      }
+      S.poly(ring(rt, z0 + h, 0, Math.PI*2, 1.8), `--${t}-right`);       // the inside, in shade
+      S.poly(ring(rb*0.9, z0 + h*0.22, 0, Math.PI*2, 0), `--${t}-left`); // the base, seen from above
+      const rim = ring(rt, z0 + h, 0, Math.PI*2, 1.8).map(iso);
+      S.raw(`<path d="M${rim.map(([x, y]) => `${f2(x)} ${f2(y)}`).join('L')}Z" fill="none" stroke="var(--${t}-top)" stroke-width="2.2" stroke-linejoin="round"/>`);
+    },
+    /* a trolley: a body on two visible wheels; `ghost` draws it pale, for a strobe */
+    trolley(x, y, w, d, h, ghost = false){
+      const t = ghost ? 'vp' : 'v';
+      if (ghost){
+        const ring = (cx, r) => Array.from({ length: 24 }, (_, i) => { const a = i/24*Math.PI*2; return [cx + r*Math.cos(a), y + d, 7 + r*Math.sin(a)]; });
+        S.box(x, y, 9, w, d, h, t); [x + 11, x + w - 11].forEach((cx) => { S.poly(ring(cx, 7), '--vpa'); S.poly(ring(cx, 3), '--vp-top'); }); return;
+      }
+      S.box(x, y, 9, w, d, h, t, true); S.wheel(x + 11, y + d, 7, 7); S.wheel(x + w - 11, y + d, 7, 7);
+    },
+    /* a hexagonal nut: the side faces that look at the viewer, then the top with its hole */
+    hex(cx, cy, z0, r, h, hole = true){
+      const P = (k, z) => { const a = Math.PI/6 + k*Math.PI/3; return [cx + r*Math.cos(a), cy + r*Math.sin(a), z]; };
+      for (let k = 0; k < 6; k++){
+        const mid = Math.PI/6 + (k + 0.5)*Math.PI/3, nx = Math.cos(mid), ny = Math.sin(mid);
+        if (nx + ny <= 0.05) continue;                                // faces turned away
+        S.poly([P(k, z0), P(k + 1, z0), P(k + 1, z0 + h), P(k, z0 + h)], nx > ny ? `--a-right` : `--a-left`);
+      }
+      S.poly(Array.from({ length: 6 }, (_, k) => P(k, z0 + h)), '--a-top');
+      if (hole) S.poly(Array.from({ length: 24 }, (_, i) => { const a = i/24*Math.PI*2; return [cx + r*0.42*Math.cos(a), cy + r*0.42*Math.sin(a), z0 + h + 0.1]; }), '--a-right');
+    },
+    /* a flat disc (the ring end of a spanner): its front edge, then its top */
+    disc(cx, cy, z0, r, h, t = 'v'){
+      const ring = (z, a0 = 0, a1 = Math.PI*2, n = 48) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0)*i/n; return [cx + r*Math.cos(a), cy + r*Math.sin(a), z]; });
+      S.poly([...ring(z0 + h, -Math.PI/4, Math.PI*3/4), ...ring(z0, -Math.PI/4, Math.PI*3/4).reverse()], `--${t}-left`);
+      S.poly(ring(z0 + h), `--${t}-top`);
+    },
+    /* a wedge (a pivot): a triangular prism running along y, apex up */
+    wedge(cx, y0, d, half, h, t = 'a'){
+      S.poly([[cx, y0, h], [cx + half, y0, 0], [cx + half, y0 + d, 0], [cx, y0 + d, h]], `--${t}-right`);
+      S.poly([[cx - half, y0 + d, 0], [cx + half, y0 + d, 0], [cx, y0 + d, h]], `--${t}-left`);
+    },
+    /* a curved ramp: profile z(x) over [0, L], extruded along y; the curved top in strips, then the side */
+    ramp(L, d, z, n = 28, t = 'v'){
+      const xs = Array.from({ length: n + 1 }, (_, i) => L*i/n);
+      for (let i = 1; i <= n; i++){
+        const a = xs[i-1], b = xs[i], slope = (z(a) - z(b))/(b - a);          // steeper strips face up-left: lighter
+        S.poly([[a, 0, z(a)], [b, 0, z(b)], [b, d, z(b)], [a, d, z(a)]], slope > 0.9 ? `--${t}-top` : slope > 0.3 ? `--vp-right` : `--vp-top`);
+      }
+      S.poly([[L, 0, 0], [L, d, 0], [L, d, z(L)], [L, 0, z(L)]], `--${t}-right`);
+      S.poly([[0, d, 0], ...xs.map((x) => [x, d, z(x)]), [L, d, 0]], `--${t}-left`);
+    },
+    /* a rope: a thin dark line between points in space */
+    rope(list){ const p = list.map(iso); S.raw(`<path d="M${p.map(([x, y]) => `${f2(x)} ${f2(y)}`).join('L')}" fill="none" stroke="var(--rope)" stroke-width="2" stroke-linecap="round"/>`, p); },
+    /* an upright cylinder (a tube of liquid): its front half, then its top */
+    cyl(cx, cy, z0, r, h, t){
+      const ring = (z, a0 = 0, a1 = Math.PI*2, n = 48) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0)*i/n; return [cx + r*Math.cos(a), cy + r*Math.sin(a), z]; });
+      S.poly([...ring(z0 + h, -Math.PI/4, Math.PI*3/4), ...ring(z0, -Math.PI/4, Math.PI*3/4).reverse()], `--${t}-left`);
+      S.poly([...ring(z0 + h, Math.PI/4, Math.PI*3/4, 24), ...ring(z0, Math.PI/4, Math.PI*3/4, 24).reverse()], `--${t}-right`);
+      S.poly(ring(z0 + h), `--${t}-top`);
+      return { band: (z, fill) => { const p = ring(z, -Math.PI/4, Math.PI*3/4).map(iso); S.raw(`<path d="M${p.map(([x, y]) => `${f2(x)} ${f2(y)}`).join('L')}" fill="none" stroke="var(${fill})" stroke-width="3" stroke-linecap="round"/>`, p); } };
+    },
+    /* a coil spring: a helix along z (hanging) or x (lying); the back half dark, the front half lighter */
+    helix(p0, axis, len, r, turns, t){
+      const N = Math.round(turns*36), pts = [];
+      for (let i = 0; i <= N; i++){
+        const a = i/N*turns*Math.PI*2, u = len*i/N, c = Math.cos(a), sn = Math.sin(a);
+        pts.push(axis === 'z' ? [p0[0] + r*c, p0[1] + r*sn, p0[2] - u] : [p0[0] + u, p0[1] + r*c, p0[2] + r*sn]);
+      }
+      const P2 = pts.map(iso); P2.forEach((p) => S.raw('', [p]));
+      const front = (q) => axis === 'z' ? (q[0] - p0[0]) + (q[1] - p0[1]) > 0 : (q[1] - p0[1]) > 0 || (q[2] - p0[2]) < -r*0.2;
+      const seg = (i) => `M${f2(P2[i][0])} ${f2(P2[i][1])}L${f2(P2[i+1][0])} ${f2(P2[i+1][1])}`;
+      let back = '', fr = '';
+      for (let i = 0; i < N; i++) (front(pts[i]) ? (fr += seg(i)) : (back += seg(i)));
+      S.raw(`<path d="${back}" fill="none" stroke="var(--${t}-right)" stroke-width="3.6" stroke-linecap="round"/><path d="${fr}" fill="none" stroke="var(--${t}-left)" stroke-width="4" stroke-linecap="round"/>`);
+    },
+    svg(label, width = '100%'){
+      const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), pad = 6;
+      const x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad, w = Math.max(...xs) - x0 + pad, h = Math.max(...ys) - y0 + pad;
+      return `<svg viewBox="${f2(x0)} ${f2(y0)} ${f2(w)} ${f2(h)}" width="${width}" role="img" aria-label="${label}">${svg.join('')}</svg>`;
+    },
+  };
+  return S;
+}
+
+const PALE_F = { col: '--fpa', side: '--fpa-side' }, PALE_M = { col: '--mpa', side: '--mpa-side' };
+
+/* ── Fluids 1 · Density and upthrust. A toy boat floating in a tank with a steel block on board;
+   the water pushes up on the hull (yellow). ── */
+function upthrust(){
+  const S = Scene(), W = 150, D = 96, Hw = 66, Hg = 96;
+  S.box(-8, -8, -8, W + 16, D + 16, 8, 'a');                       // stand
+  S.box(-4, -4, 0, W + 4, 4, Hg, 'fp'); S.box(-4, 0, 0, 4, D, Hg, 'fp');   // back glass
+  S.box(0, 0, 0, W, D, Hw, 'w');                                   // the water
+  
+  S.ribbon([[80, 48, 6], [80, 48, Hw - 2]], { wide: 10, head: 17, lip: [3, 3] });   // straight under the hull, seen through the glass
+  // the hull above the waterline: a deck with a pointed bow, its two visible sides
+  const hz = Hw + 13, deck = (z) => [[36, 26, z], [100, 26, z], [124, 48, z], [100, 70, z], [36, 70, z]];
+  S.poly([[36, 70, Hw], [100, 70, Hw], [100, 70, hz], [36, 70, hz]], '--a-left');
+  S.poly([[100, 70, Hw], [124, 48, Hw], [124, 48, hz], [100, 70, hz]], '--a-right');
+  S.poly(deck(hz), '--a-top');
+  S.box(56, 36, hz, 28, 24, 16, 'm', true);                        // the steel block on board
+  const rim = [[0, D, Hg], [W, D, Hg], [W, 0, Hg]].map(iso);
+  S.raw(`<path d="M${rim.map(([x, y]) => `${f2(x)} ${f2(y)}`).join('L')}" fill="none" stroke="var(--fp-right)" stroke-width="2.4" stroke-linejoin="round"/>`, rim);
+  const edge = [[0, D, 0], [0, D, Hg]].map(iso), edge2 = [[W, D, 0], [W, D, Hg]].map(iso), edge3 = [[W, 0, 0], [W, 0, Hg]].map(iso);
+  [edge, edge2, edge3].forEach((e) => S.raw(`<path d="M${f2(e[0][0])} ${f2(e[0][1])}L${f2(e[1][0])} ${f2(e[1][1])}" stroke="var(--fp-right)" stroke-width="2.4" stroke-linecap="round"/>`, e));
+  return S.svg('A glass tank of water with a toy boat floating on it carrying a steel block; a yellow arrow shows the water pushing up');
+}
+
+/* ── Fluids 2 · Viscous drag. A steel ball sinking through a tube of thick liquid between two marks:
+   at steady speed the drag up (yellow) balances the rest (pale). ── */
+function viscosity(){
+  const S = Scene();
+  S.box(-38, -38, -8, 76, 76, 8, 'a');
+  const tube = S.cyl(0, 0, 0, 24, 150, 'w');
+  tube.band(124, '--f-left'); tube.band(30, '--f-left');
+  S.ribbon([[0, 0, 62], [0, 0, 34]], { wide: 8, head: 12, ...PALE_F, lip: [2.5, 2.5] });
+  S.ball([0, 0, 77], 11);
+  S.ribbon([[0, 0, 92], [0, 0, 120]], { wide: 8, head: 12, lip: [2.5, 2.5] });
+  return S.svg('A tall tube of thick liquid with two marks; a ball sinks between them, a yellow drag arrow up and a pale arrow down of the same length');
+}
+
+/* ── Materials 1 · Hooke's law. A spring hanging from a stand with a load; the pale mark shows where
+   its end was, the yellow arrow how far it stretched. ── */
+function hooke(){
+  const S = Scene();
+  S.slab(-30, -30, 120, 100);
+  S.box(-6, 30, 0, 12, 12, 190, 'a');                              // post
+  S.box(-6, 30, 182, 82, 12, 8, 'a');                              // arm
+  S.helix([64, 36, 182], 'z', 80, 11, 7, 'm');
+  S.box(52, 24, 70, 24, 24, 32, 'm', true);                        // the load
+  S.ribbon([[50, 48, 132], [78, 48, 132]], { wide: 4, tip: false, col: '--mpa', side: '--mpa', lip: [0, 0] });   // where the end was
+  S.ribbon([[96, 36, 132], [96, 36, 104]], { wide: 8, head: 12, lip: [2.5, 2.5] });
+  return S.svg('A spring hanging from a stand with a load on it; a pale line shows where its end was, a yellow arrow shows the stretch');
+}
+
+/* ── Materials 2 · Stress, strain, Young modulus. Two wires from one beam, the same load on each:
+   B is twice as long and twice as thick, and stretches half as much (yellow, short). ── */
+function young(){
+  const S = Scene();
+  const B = 136;                                                   // beam height
+  S.slab(-24, -16, 190, 62);
+  S.box(-14, 8, 0, 10, 14, B, 'a'); S.box(146, 8, 0, 10, 14, B, 'a');   // posts
+  S.box(-14, 4, B, 170, 22, 10, 'a');                              // beam
+  const wire = (x, z1, w) => { const p = [[x, 15, B], [x, 15, z1]].map(iso); S.raw(`<path d="M${f2(p[0][0])} ${f2(p[0][1])}L${f2(p[1][0])} ${f2(p[1][1])}" stroke="var(--m-right)" stroke-width="${w}" stroke-linecap="round"/>`, p); };
+  wire(36, B - 42, 2); wire(108, B - 84, 4.6);                      // A, and B twice as long and twice as thick
+  S.box(24, 3, B - 42 - 26, 24, 24, 26, 'm', true);                // A's load
+  S.box(96, 3, B - 84 - 26, 24, 24, 26, 'm', true);                // B's load
+  S.ribbon([[58, 15, B - 40], [58, 15, B - 70]], { wide: 7, head: 11, ...PALE_M, lip: [2.5, 2.5] });
+  S.ribbon([[130, 15, B - 82], [130, 15, B - 97]], { wide: 7, head: 9, lip: [2.5, 2.5] });
+  return S.svg('A beam with two wires and a load on each; the longer, thicker wire stretches less, shown by a shorter yellow arrow');
+}
+
+/* ── Materials 3 · Reading material graphs. A stress–strain graph on a board: the loading curve (yellow)
+   and the way back when the load comes off (pale, parallel to the start): what is left is plastic. ── */
+function materialGraphs(){
+  const S = Scene(), DX = 0.62, DY = -0.5, dep = 12;
+  const o = ([x, y], d = 0) => [x + DX*d, y + DY*d];
+  const poly = (list, fill) => S.raw(`<polygon points="${list.map(([x, y]) => `${f2(x)},${f2(y)}`).join(' ')}" fill="var(${fill})" stroke="var(${fill})" stroke-width=".6" stroke-linejoin="round"/>`, list);
+  const X0 = 0, Y0 = 0, W = 220, H = 160;
+  poly([[X0, Y0], [X0 + W, Y0], o([X0 + W, Y0], dep), o([X0, Y0], dep)], '--m-top');
+  poly([[X0 + W, Y0], o([X0 + W, Y0], dep), o([X0 + W, Y0 + H], dep), [X0 + W, Y0 + H]], '--m-right');
+  poly([[X0, Y0], [X0 + W, Y0], [X0 + W, Y0 + H], [X0, Y0 + H]], '--mp-top');
+  const line = (pts, col, w, dash = '') => S.raw(`<path d="M${pts.map(([x, y]) => `${f2(x)} ${f2(y)}`).join('L')}" fill="none" stroke="var(${col})" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${dash}/>`, pts);
+  line([[24, 18], [24, 140], [204, 140]], '--m-right', 3);
+  // loading: straight and steep, then bending over
+  const curve = []; for (let i = 0; i <= 40; i++){ const e = i/40; const x = 24 + 150*e; const y = 140 - (e < 0.18 ? 560*e : 100.8 + 22*(1 - Math.exp(-(e - 0.18)*5))); curve.push([x, y]); }
+  const top = curve[curve.length - 1];
+  // unloading: parallel to the first part, back to the axis
+  const slope = 560/150, back = [top, [top[0] - (140 - top[1])/slope, 140]];
+  line(back.map(([x, y]) => [x + 1.5, y + 3]), '--mpa-side', 7); line(back, '--mpa', 7);
+  line(curve.map(([x, y]) => [x + 1.5, y + 4]), '--y-side', 8); line(curve, '--y', 8);
+  poly([[back[1][0] - 3, 136], [24, 136], [24, 144], [back[1][0] - 3, 144]].map(([x, y]) => [x, y]), '--m-left');   // what is left: plastic strain
+  return S.svg('A stress–strain graph on a board: a yellow loading curve, a pale unloading line parallel to its start, and a green bar on the axis for the strain left behind');
+}
+
+/* ── Materials 4 · Elastic strain energy. A spring squeezed against a wall by a ball pushed in (yellow):
+   the work of the push is stored in the spring. ── */
+function strainEnergy(){
+  const S = Scene();
+  S.slab(-20, -10, 210, 66);
+  S.box(-4, 4, 0, 16, 46, 60, 'a');                               // wall
+  S.helix([12, 27, 22], 'x', 62, 12, 9, 'm');
+  S.box(74, 15, 8, 6, 24, 28, 'm');                                // the end plate
+  S.ball([96, 27, 22], 15);
+  S.ribbon([[176, 27, 22], [118, 27, 22]], { wide: 10, head: 18, lip: [0, 4] });
+  return S.svg('A coil spring squeezed against a wall by a ball; a yellow arrow pushes the ball in');
+}
+
+const ART = [
+  ['density-upthrust', 'Density and upthrust', upthrust, 'Игрушечная лодка плавает в аквариуме и везёт стальной брусок. Вода давит на корпус снизу вверх (жёлтая стрелка).'],
+  ['viscosity', 'Viscous drag', viscosity, 'Стальной шарик тонет в трубке с густой жидкостью между двумя метками. На постоянной скорости сопротивление вверх (жёлтое) уравновешивает остальное (бледное).'],
+  ['hooke', "Hooke's law", hooke, 'Пружина на штативе с грузом. Бледная линия — где был её конец, жёлтая стрелка — на сколько она растянулась.'],
+  ['young', 'Stress, strain, Young modulus', young, 'Две проволоки на одной балке, груз одинаковый. B вдвое длиннее и вдвое толще — и растягивается вдвое меньше (жёлтая стрелка короче).'],
+  ['material-graphs', 'Reading material graphs', materialGraphs, 'График напряжение–деформация на доске: нагрузка (жёлтая кривая) и разгрузка (бледная, параллельно началу). Зелёный отрезок на оси — деформация, которая осталась.'],
+  ['strain-energy', 'Elastic strain energy', strainEnergy, 'Пружину прижимают к стене шариком (жёлтая стрелка — толчок). Работа толчка запасается в пружине.'],
+];
+
+function render(){
+  document.getElementById('grid').innerHTML = ART.map(([id, title, f, text], i) => `<div class="card"><div class="art">${f()}</div><h3>${i + 1}. ${title}</h3><p class="note">${text}</p>
+    <div class="picks"><button class="pick" data-group="${id}" data-val="ок" aria-pressed="false">Оставить</button><button class="pick" data-group="${id}" data-val="переделать" aria-pressed="false">Переделать</button></div></div>`).join('');
+  const mini = ART.map(([, , f]) => f()).join('');
+  document.getElementById('tLight').innerHTML = mini;
+  document.getElementById('tDark').innerHTML = mini;
+  sync();
+}
+
+/* picks */
+const KEY = 'v5-picks-art-fm';
+let picks = {}; try { picks = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch {}
+function sync(){
+  document.querySelectorAll('.pick').forEach((b) => b.setAttribute('aria-pressed', String(picks[b.dataset.group] === b.dataset.val)));
+  const parts = ART.filter(([id]) => picks[id]).map(([id, title]) => `${title}: ${picks[id]}`);
+  document.getElementById('sum').textContent = parts.length ? parts.join('; ') : 'Пока ничего не выбрано';
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.pick'); if (!b) return;
+  picks[b.dataset.group] = picks[b.dataset.group] === b.dataset.val ? undefined : b.dataset.val;
+  try { localStorage.setItem(KEY, JSON.stringify(picks)); } catch {}
+  sync();
+});
+document.getElementById('copy').addEventListener('click', async (e) => {
+  try { await navigator.clipboard.writeText(document.getElementById('sum').textContent); e.target.textContent = 'Скопировано'; }
+  catch { e.target.textContent = 'Не вышло: выдели текст'; }
+  setTimeout(() => (e.target.textContent = 'Скопировать выбор'), 1800);
+});
+render();
+})();
+</script>

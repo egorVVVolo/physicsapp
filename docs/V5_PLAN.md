@@ -18,8 +18,8 @@
 | 1d | Иллюстрации Motion (`prototypes/v5-art-motion.html`, общий набор деталей `Scene`) | ✅ владелец: «супер гуд» |
 | 1d2 | Иллюстрации Forces (`prototypes/v5-art-forces.html`, фиолетовые тона уровня) | ✅ владелец: «всё ок» |
 | 1e | Иллюстрации Momentum and moments (`prototypes/v5-art-mm.html`, малиновые тона) | ✅ владелец: «всё ок» |
-| 1e2 | Иллюстрации Energy (`prototypes/v5-art-energy.html`, оранжевые тона) | сделано, стоп: владелец |
-| 1e3 | Иллюстрации Fluids (2) и Materials (4) | |
+| 1e2 | Иллюстрации Energy (`prototypes/v5-art-energy.html`, оранжевые тона) | ✅ владелец: «всё ок» |
+| 1e3 | Иллюстрации Fluids (2) и Materials (4) (`prototypes/v5-art-fm.html`, бирюзовый и зелёный) | сделано, стоп: владелец |
 | 1f | Me: ещё спокойнее (отзыв владельца: «слишком плотно») | |
 | 2… | Дальше шаги 2–7 ниже, каждый можно делить ещё | |
 
