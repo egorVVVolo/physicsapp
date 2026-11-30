@@ -1,0 +1,314 @@
+<meta charset="utf-8">
+<title>Momentum lesson art</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Task 1e (Momentum and moments): four lesson drawings in the light-3D style approved in 1b. One shared kit, three tones per face. */
+:root{
+  --page:#FFFFFF; --ink:#1A1E25; --muted:#545C69; --line:#DADFE5; --paper:#F4F6F8; --blue:#2E66DB;
+  --b-top:#A9BEFF; --b-left:#5C86F5; --b-right:#2F59D0; --b-band:#7096F8;
+  --p-top:#E4EBFF; --p-left:#C3D3FD; --p-right:#A3BBF5;
+  --ball:#5C86F5; --ball-lit:#86A6FF; --ball-hi:#DDE6FF;
+  --ghost:#D3DEFC; --ghost-lit:#E6EDFE;
+  --y:#FFC531; --y-side:#D99A0B;
+  --pa:#AFC4FB; --pa-side:#7F9CEB;
+  --s-top:#EEF2FB; --s-left:#DCE3F2; --s-right:#CBD5EA; --s-mark:#FFFFFF; --tick:#C5D0EA;
+  --a-top:#CDD7EE; --a-left:#AEBBDB; --a-right:#93A3CB;
+  --tyre:#27324D; --tyre-side:#1B2338; --hub:#C8D4F2;
+  --v-top:#F8BEDD; --v-left:#D9549A; --v-right:#A82B6C; --v-band:#E46FAC;
+  --vp-top:#FDEEF6; --vp-left:#F8D8E8; --vp-right:#EFBFD7;
+  --vpa:#F2B3D2; --vpa-side:#D87BAA; --air:#FBE3EF;
+  --display:'Space Grotesk','IBM Plex Sans',system-ui,sans-serif; --read:'IBM Plex Sans',system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --page:#101419; --ink:#EEF1F5; --muted:#A5AEBB; --line:#2B323C; --paper:#171C23; --blue:#6E9BFF;
+  --b-top:#9FB6FF; --b-left:#527CEB; --b-right:#2C4FB4; --b-band:#668CF2;
+  --p-top:#3A4A72; --p-left:#2E3C61; --p-right:#243150;
+  --ball:#5A84F2; --ball-lit:#82A3FF; --ball-hi:#D6E1FF;
+  --ghost:#2A3656; --ghost-lit:#34436A;
+  --pa:#6F8FE6; --pa-side:#4567C4;
+  --s-top:#1B2230; --s-left:#232C3D; --s-right:#2B364A; --s-mark:#323D52; --tick:#334059;
+  --a-top:#3A4560; --a-left:#2E3850; --a-right:#252E43;
+  --v-top:#F29BCB; --v-left:#C8458A; --v-right:#8F2259; --v-band:#D55E9D;
+  --vp-top:#4C2542; --vp-left:#3E1F37; --vp-right:#32192C;
+  --vpa:#D673A8; --vpa-side:#A9497C; --air:#3A1D33;
+  --tyre:#0C1018; --tyre-side:#06080D; --hub:#5B6A8E; color-scheme:dark}}
+:root[data-theme="dark"], .theme[data-theme="dark"]{
+  --page:#101419; --ink:#EEF1F5; --muted:#A5AEBB; --line:#2B323C; --paper:#171C23; --blue:#6E9BFF;
+  --b-top:#9FB6FF; --b-left:#527CEB; --b-right:#2C4FB4; --b-band:#668CF2;
+  --p-top:#3A4A72; --p-left:#2E3C61; --p-right:#243150;
+  --ball:#5A84F2; --ball-lit:#82A3FF; --ball-hi:#D6E1FF;
+  --ghost:#2A3656; --ghost-lit:#34436A;
+  --pa:#6F8FE6; --pa-side:#4567C4;
+  --s-top:#1B2230; --s-left:#232C3D; --s-right:#2B364A; --s-mark:#323D52; --tick:#334059;
+  --a-top:#3A4560; --a-left:#2E3850; --a-right:#252E43;
+  --v-top:#F29BCB; --v-left:#C8458A; --v-right:#8F2259; --v-band:#D55E9D;
+  --vp-top:#4C2542; --vp-left:#3E1F37; --vp-right:#32192C;
+  --vpa:#D673A8; --vpa-side:#A9497C; --air:#3A1D33;
+  --tyre:#0C1018; --tyre-side:#06080D; --hub:#5B6A8E; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:400 16px/1.55 var(--read);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1040px;margin:0 auto;padding:40px 16px 0}
+h1{font:700 clamp(28px,5vw,42px)/1.1 var(--display);letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font:700 clamp(22px,3.2vw,28px)/1.15 var(--display);margin:0}
+h3{font:700 17px/1.25 var(--display);margin:0}
+.lead{color:var(--muted);font-size:18px;margin:0;max-width:64ch}
+.note{color:var(--muted);font-size:14.5px;margin:0}
+header{display:flex;flex-direction:column;gap:12px;padding-bottom:36px}
+section{padding-block:44px;border-top:2px solid var(--ink);display:flex;flex-direction:column;gap:22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:18px}
+.card{border:2px solid var(--line);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:10px;background:var(--page)}
+.art{display:grid;place-items:center;min-height:220px}
+.art svg{width:min(100%,280px);height:auto}
+.theme{border-radius:22px;padding:22px 16px;background:var(--page);display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px;align-items:center;justify-items:center}
+.theme svg{width:100%;max-width:184px;max-height:164px;height:auto}
+.row{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-end;justify-content:center;padding:8px 0}
+.row svg{height:auto}
+button{font:inherit;color:inherit;background:none;cursor:pointer}
+.picks{display:flex;gap:8px;flex-wrap:wrap}
+.pick{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--line);font:700 14px/1 var(--display)}
+.pick[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:12px}
+.summary{position:sticky;bottom:0;margin-top:24px;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));background:var(--page);border-top:2px solid var(--ink);display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.summary output{flex:1 1 240px;font:600 15px/1.4 var(--read);min-width:0}
+.ghostbtn{min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--line);font:600 14px/1 var(--read)}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Рисунки уроков: Momentum and moments</h1>
+    <p class="lead">Четыре рисунка третьего уровня тем же набором деталей, в малиновом тоне уровня. Жёлтым по-прежнему главное. Отметь под каждым: оставить или переделать.</p>
+  </header>
+
+  <section aria-labelledby="g-h">
+    <h2 id="g-h">Четыре урока</h2>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section aria-labelledby="s-h">
+    <h2 id="s-h">Над шайбой и в тёмной теме</h2>
+    <p class="lead">Так они будут стоять над шайбой на карте: каждый вписан в рамку 184 × 164 pt. Ниже то же в тёмной теме.</p>
+    <div class="theme" data-theme="light" id="tLight" style="border:2px solid var(--line)"></div>
+    <div class="theme" data-theme="dark" id="tDark"></div>
+  </section>
+
+  <div class="summary" role="region" aria-label="Твой выбор">
+    <output id="sum">Пока ничего не выбрано</output>
+    <button class="ghostbtn" id="copy">Скопировать выбор</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+/* ── The kit ─────────────────────────────────────────────────────────────────────────────
+   Isometric: x runs right-down, y runs left-down, z is up. A scene collects SVG and the screen
+   points it drew, so its viewBox hugs the drawing. Faces lit from the upper left. */
+const C30 = Math.cos(Math.PI/6);
+const iso = ([x, y, z]) => [(x - y)*C30, (x + y)*0.5 - z];
+const f2 = (n) => n.toFixed(2);
+function Scene(){
+  const svg = [], pts = [];
+  const mark = (p) => { pts.push(p); return p; };
+  const P = (list) => list.map((q) => mark(iso(q))).map(([x, y]) => `${f2(x)},${f2(y)}`).join(' ');
+  const S = {
+    poly(list, fill){ svg.push(`<polygon points="${P(list)}" fill="var(${fill})" stroke="var(${fill})" stroke-width=".6" stroke-linejoin="round"/>`); },
+    raw(s, more = []){ more.forEach(mark); svg.push(s); },
+    /* a box: top, the face towards the viewer's left (y max) and right (x max); `band` adds the sheen */
+    box(x, y, z, w, d, h, t = 'b', band = false){
+      const L = [[x,y+d,z],[x+w,y+d,z],[x+w,y+d,z+h],[x,y+d,z+h]], R = [[x+w,y,z],[x+w,y+d,z],[x+w,y+d,z+h],[x+w,y,z+h]], T = [[x,y,z+h],[x+w,y,z+h],[x+w,y+d,z+h],[x,y+d,z+h]];
+      S.poly(L, `--${t}-left`);
+      if (band) S.poly([[x+w*0.18,y+d,z],[x+w*0.42,y+d,z],[x+w*0.42 + Math.min(w*0.44, h*0.5),y+d,z+h],[x+w*0.18 + Math.min(w*0.44, h*0.5),y+d,z+h]].map(([a,b,c]) => [Math.min(a, x+w), b, c]), `--${t}-band`);
+      S.poly(R, `--${t}-right`); S.poly(T, `--${t}-top`);
+    },
+    slab(x, y, w, d, t = 's'){ S.box(x, y, -7, w, d, 7, t); },
+    /* a ball: base tone, a lighter disc up-left, a small highlight */
+    ball(c, r, ghost = false){
+      const [x, y] = iso(c); mark([x - r, y - r]); mark([x + r, y + r]);
+      svg.push(ghost
+        ? `<circle cx="${f2(x)}" cy="${f2(y)}" r="${r}" fill="var(--ghost)"/><circle cx="${f2(x - r*0.13)}" cy="${f2(y - r*0.15)}" r="${f2(r*0.84)}" fill="var(--ghost-lit)"/>`
+        : `<circle cx="${f2(x)}" cy="${f2(y)}" r="${r}" fill="var(--ball)"/><circle cx="${f2(x - r*0.13)}" cy="${f2(y - r*0.15)}" r="${f2(r*0.84)}" fill="var(--ball-lit)"/><ellipse cx="${f2(x - r*0.38)}" cy="${f2(y - r*0.4)}" rx="${f2(r*0.2)}" ry="${f2(r*0.15)}" transform="rotate(-35 ${f2(x - r*0.38)} ${f2(y - r*0.4)})" fill="var(--ball-hi)"/>`);
+    },
+    /* an arrow along a 3D path, drawn as a screen ribbon with a darker lip: paths in the air */
+    ribbon(path3, { wide = 11, head = 20, col = '--y', side = '--y-side', lip = [0, 4.5], tip = true } = {}){
+      if (path3.length === 2){ const [a, b] = path3; path3 = Array.from({ length: 25 }, (_, i) => a.map((v, j) => v + (b[j] - v)*i/24)); }
+      const P2 = path3.map(iso); P2.forEach(mark);
+      let k = P2.length - 1, run = 0;
+      if (tip) while (k > 0 && run < head*0.8){ run += Math.hypot(P2[k][0]-P2[k-1][0], P2[k][1]-P2[k-1][1]); k--; }
+      const body = tip ? P2.slice(0, k + 1) : P2, end = P2[P2.length - 1], base = P2[k];
+      const d = (o) => body.map(([x, y], i) => `${i ? 'L' : 'M'}${f2(x + o[0])} ${f2(y + o[1])}`).join('');
+      let tri = () => '';
+      if (tip){
+        const dx = end[0] - base[0], dy = end[1] - base[1], L = Math.hypot(dx, dy) || 1, ux = dx/L, uy = dy/L;
+        const e = [end[0] + ux*(head - L), end[1] + uy*(head - L)], hw = wide*1.15; mark(e);
+        tri = (o) => `<polygon points="${f2(base[0] - uy*hw + o[0])},${f2(base[1] + ux*hw + o[1])} ${f2(e[0] + o[0])},${f2(e[1] + o[1])} ${f2(base[0] + uy*hw + o[0])},${f2(base[1] - ux*hw + o[1])}" fill="var(${o === lip ? side : col})" stroke="var(${o === lip ? side : col})" stroke-width="2" stroke-linejoin="round"/>`;
+      }
+      const z0 = [0, 0];
+      svg.push(`<path d="${d(lip)}" fill="none" stroke="var(${side})" stroke-width="${wide}" stroke-linejoin="round"/>${tri(lip)}<path d="${d(z0)}" fill="none" stroke="var(${col})" stroke-width="${wide}" stroke-linejoin="round"/>${tri(z0)}`);
+    },
+    /* an arrow lying flat on a surface at height z, with a little thickness */
+    flatArrow(x0, y0, x1, y1, z, { w = 12, head = 20, thick = 4, col = '--y', side = '--y-side' } = {}){
+      const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy), ux = dx/L, uy = dy/L, nx = -uy, ny = ux;
+      const hb = [x1 - ux*head, y1 - uy*head], hw = w*1.05;
+      const out = (zz) => [[x0 + nx*w/2, y0 + ny*w/2, zz], [hb[0] + nx*w/2, hb[1] + ny*w/2, zz], [hb[0] + nx*hw, hb[1] + ny*hw, zz], [x1, y1, zz],
+        [hb[0] - nx*hw, hb[1] - ny*hw, zz], [hb[0] - nx*w/2, hb[1] - ny*w/2, zz], [x0 - nx*w/2, y0 - ny*w/2, zz]];
+      S.poly(out(z), side); S.poly(out(z + thick), col);
+      return { at: (u) => [x0 + dx*u, y0 + dy*u], nx, ny };
+    },
+    /* a wheel standing in the plane y = const */
+    wheel(cx, y, cz, r){
+      const ring = (rr, dy = 0) => Array.from({ length: 28 }, (_, i) => { const a = i/28*Math.PI*2; return [cx + rr*Math.cos(a), y + dy, cz + rr*Math.sin(a)]; });
+      S.poly(ring(r, -3), '--tyre-side'); S.poly(ring(r), '--tyre'); S.poly(ring(r*0.45, 0.2), '--hub');
+    },
+    /* a paper baking case standing on its base: fluted walls (the radius waves with the pleats), open at the top */
+    cone(cx, cy, z0, rb, rt, h, t = 'v'){
+      const F = 18, N = 144;
+      const at = (r, z, a, amp) => { const rr = r + amp*Math.cos(F*a); return [cx + rr*Math.cos(a), cy + rr*Math.sin(a), z]; };
+      const ring = (r, z, a0, a1, amp) => Array.from({ length: N + 1 }, (_, i) => at(r, z, a0 + (a1 - a0)*i/N, amp));
+      const a0 = -Math.PI/4, a1 = Math.PI*3/4;                       // the half that faces the viewer
+      S.poly([...ring(rt, z0 + h, a0, a1, 1.8), ...ring(rb, z0, a0, a1, 1.1).reverse()], `--${t}-left`);
+      // every other flute in shade: the folds catch the light one way
+      for (let k = 0; k < F; k++){
+        const aa = (2*k + 1)*Math.PI/F, ab = aa + Math.PI/F*0.5;
+        const m = ((aa + Math.PI/4) % (Math.PI*2) + Math.PI*2) % (Math.PI*2); if (m > Math.PI*0.98) continue;
+        S.poly([at(rt, z0 + h, aa, 1.8), at(rt, z0 + h, ab, 1.8), at(rb, z0, ab, 1.1), at(rb, z0, aa, 1.1)], `--${t}-band`);
+      }
+      S.poly(ring(rt, z0 + h, 0, Math.PI*2, 1.8), `--${t}-right`);       // the inside, in shade
+      S.poly(ring(rb*0.9, z0 + h*0.22, 0, Math.PI*2, 0), `--${t}-left`); // the base, seen from above
+      const rim = ring(rt, z0 + h, 0, Math.PI*2, 1.8).map(iso);
+      S.raw(`<path d="M${rim.map(([x, y]) => `${f2(x)} ${f2(y)}`).join('L')}Z" fill="none" stroke="var(--${t}-top)" stroke-width="2.2" stroke-linejoin="round"/>`);
+    },
+    /* a trolley: a body on two visible wheels; `ghost` draws it pale, for a strobe */
+    trolley(x, y, w, d, h, ghost = false){
+      const t = ghost ? 'vp' : 'v';
+      if (ghost){
+        const ring = (cx, r) => Array.from({ length: 24 }, (_, i) => { const a = i/24*Math.PI*2; return [cx + r*Math.cos(a), y + d, 7 + r*Math.sin(a)]; });
+        S.box(x, y, 9, w, d, h, t); [x + 11, x + w - 11].forEach((cx) => { S.poly(ring(cx, 7), '--vpa'); S.poly(ring(cx, 3), '--vp-top'); }); return;
+      }
+      S.box(x, y, 9, w, d, h, t, true); S.wheel(x + 11, y + d, 7, 7); S.wheel(x + w - 11, y + d, 7, 7);
+    },
+    /* a hexagonal nut: the side faces that look at the viewer, then the top with its hole */
+    hex(cx, cy, z0, r, h, hole = true){
+      const P = (k, z) => { const a = Math.PI/6 + k*Math.PI/3; return [cx + r*Math.cos(a), cy + r*Math.sin(a), z]; };
+      for (let k = 0; k < 6; k++){
+        const mid = Math.PI/6 + (k + 0.5)*Math.PI/3, nx = Math.cos(mid), ny = Math.sin(mid);
+        if (nx + ny <= 0.05) continue;                                // faces turned away
+        S.poly([P(k, z0), P(k + 1, z0), P(k + 1, z0 + h), P(k, z0 + h)], nx > ny ? `--a-right` : `--a-left`);
+      }
+      S.poly(Array.from({ length: 6 }, (_, k) => P(k, z0 + h)), '--a-top');
+      if (hole) S.poly(Array.from({ length: 24 }, (_, i) => { const a = i/24*Math.PI*2; return [cx + r*0.42*Math.cos(a), cy + r*0.42*Math.sin(a), z0 + h + 0.1]; }), '--a-right');
+    },
+    /* a flat disc (the ring end of a spanner): its front edge, then its top */
+    disc(cx, cy, z0, r, h, t = 'v'){
+      const ring = (z, a0 = 0, a1 = Math.PI*2, n = 48) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0)*i/n; return [cx + r*Math.cos(a), cy + r*Math.sin(a), z]; });
+      S.poly([...ring(z0 + h, -Math.PI/4, Math.PI*3/4), ...ring(z0, -Math.PI/4, Math.PI*3/4).reverse()], `--${t}-left`);
+      S.poly(ring(z0 + h), `--${t}-top`);
+    },
+    /* a wedge (a pivot): a triangular prism running along y, apex up */
+    wedge(cx, y0, d, half, h, t = 'a'){
+      S.poly([[cx, y0, h], [cx + half, y0, 0], [cx + half, y0 + d, 0], [cx, y0 + d, h]], `--${t}-right`);
+      S.poly([[cx - half, y0 + d, 0], [cx + half, y0 + d, 0], [cx, y0 + d, h]], `--${t}-left`);
+    },
+    svg(label, width = '100%'){
+      const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), pad = 6;
+      const x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad, w = Math.max(...xs) - x0 + pad, h = Math.max(...ys) - y0 + pad;
+      return `<svg viewBox="${f2(x0)} ${f2(y0)} ${f2(w)} ${f2(h)}" width="${width}" role="img" aria-label="${label}">${svg.join('')}</svg>`;
+    },
+  };
+  return S;
+}
+
+/* ── 1 · Momentum. A trolley running at a wall (yellow: its momentum before) and the pale arrow on the floor
+   for the way back: bouncing turns the momentum round, so the change is bigger than stopping. ── */
+function momentum(){
+  const S = Scene();
+  S.slab(-10, 0, 236, 66);
+  S.flatArrow(186, 58, 120, 58, 0.3, { w: 11, head: 16, col: '--vpa', side: '--vpa-side' });
+  S.trolley(52, 14, 58, 36, 22);
+  S.ribbon([[112, 32, 22], [182, 32, 22]], { wide: 10, head: 18, lip: [0, 4] });
+  S.box(196, -6, 0, 14, 78, 96, 'vp');
+  return S.svg('A trolley moving towards a wall with a yellow arrow; a pale arrow on the floor points back the way it will bounce');
+}
+
+/* ── 2 · Collisions. A light trolley fast to the right, a heavy one slower to the left: equal and
+   opposite momenta, so when they lock together they stop dead. ── */
+function collisions(){
+  const S = Scene();
+  S.slab(-12, 0, 300, 62);
+  S.trolley(10, 14, 52, 34, 20);
+  S.trolley(196, 12, 72, 38, 30);
+  S.ribbon([[64, 31, 20], [120, 31, 20]], { wide: 10, head: 18, lip: [0, 4] });
+  S.ribbon([[194, 31, 22], [138, 31, 22]], { wide: 10, head: 18, col: '--vpa', side: '--vpa-side', lip: [0, 4] });
+  return S.svg('Two trolleys rolling towards each other with arrows of equal length: a small one fast, a big one slower');
+}
+
+/* ── 3 · Turning forces. A spanner on a nut: the push at the end of the handle, at right angles to it
+   (yellow), and the turn it makes (pale arc). ── */
+function moments(){
+  const S = Scene();
+  S.slab(-52, -70, 226, 130);
+  const turn = Array.from({ length: 33 }, (_, i) => { const a = (186 + 110*i/32)*Math.PI/180; return [50*Math.cos(a), 50*Math.sin(a), 22]; });
+  S.ribbon(turn, { wide: 8, head: 15, col: '--vpa', side: '--vpa-side', lip: [0, 3] });
+  S.box(20, -11, 4, 132, 22, 8, 'v', true);                 // the handle, broad and flat
+  S.disc(0, 0, 4, 32, 8);                                   // the ring end
+  S.hex(0, 0, 12, 19, 9);                                   // the nut, standing proud of the ring
+  S.flatArrow(142, -74, 142, -15, 12.5, { w: 13, head: 19 });
+  return S.svg('A spanner on a nut; a yellow arrow pushes the end of the handle at right angles, a pale arc shows the turn');
+}
+
+/* ── 4 · Keeping balance. A level plank on a pivot: a big block close in, a small one far out.
+   The distances (pale short, yellow long) are what balance it, not the weights. ── */
+function balance(){
+  const S = Scene();
+  S.slab(-150, -10, 300, 96);
+  S.flatArrow(0, 74, -46, 74, 0.3, { w: 10, head: 14, col: '--vpa', side: '--vpa-side' });
+  S.flatArrow(0, 74, 104, 74, 0.3, { w: 10, head: 16 });
+  S.poly([[-2, 64, 0.35],[2, 64, 0.35],[2, 84, 0.35],[-2, 84, 0.35]], '--a-right');   // the pivot's mark on the floor
+  S.wedge(0, 12, 40, 28, 44);
+  S.box(-128, 12, 44, 256, 38, 7, 'v', true);                // the plank
+  S.box(-66, 16, 51, 40, 30, 40, 'v', true);                 // big block, 1 part out
+  S.box(93, 21, 51, 22, 20, 22, 'v');                        // small block, 3 parts out
+  return S.svg('A level plank on a pivot with a big block close to the pivot and a small block far out; arrows on the floor mark the two distances');
+}
+
+const ART = [
+  ['momentum', 'Momentum', momentum, 'Тележка едет в стену (жёлтое — импульс до), бледная стрелка на полу — обратный путь. Отскок разворачивает импульс, поэтому изменение больше, чем при остановке.'],
+  ['collisions', 'Collisions', collisions, 'Лёгкая тележка быстро вправо, тяжёлая медленнее влево. Стрелки одной длины: импульсы равны и противоположны, сцепившись, они встанут.'],
+  ['moments', 'Turning forces', moments, 'Ключ на гайке: толчок на конце ручки под прямым углом (жёлтый) и поворот, который он делает (бледная дуга).'],
+  ['balance', 'Keeping balance', balance, 'Доска в равновесии на опоре: большой брусок близко, маленький далеко. Уравновешивают расстояния (бледное короткое, жёлтое длинное), а не веса.'],
+];
+
+function render(){
+  document.getElementById('grid').innerHTML = ART.map(([id, title, f, text], i) => `<div class="card"><div class="art">${f()}</div><h3>${i + 1}. ${title}</h3><p class="note">${text}</p>
+    <div class="picks"><button class="pick" data-group="${id}" data-val="ок" aria-pressed="false">Оставить</button><button class="pick" data-group="${id}" data-val="переделать" aria-pressed="false">Переделать</button></div></div>`).join('');
+  const mini = ART.map(([, , f]) => f()).join('');
+  document.getElementById('tLight').innerHTML = mini;
+  document.getElementById('tDark').innerHTML = mini;
+  sync();
+}
+
+/* picks */
+const KEY = 'v5-picks-art-mm';
+let picks = {}; try { picks = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch {}
+function sync(){
+  document.querySelectorAll('.pick').forEach((b) => b.setAttribute('aria-pressed', String(picks[b.dataset.group] === b.dataset.val)));
+  const parts = ART.filter(([id]) => picks[id]).map(([id, title]) => `${title}: ${picks[id]}`);
+  document.getElementById('sum').textContent = parts.length ? parts.join('; ') : 'Пока ничего не выбрано';
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.pick'); if (!b) return;
+  picks[b.dataset.group] = picks[b.dataset.group] === b.dataset.val ? undefined : b.dataset.val;
+  try { localStorage.setItem(KEY, JSON.stringify(picks)); } catch {}
+  sync();
+});
+document.getElementById('copy').addEventListener('click', async (e) => {
+  try { await navigator.clipboard.writeText(document.getElementById('sum').textContent); e.target.textContent = 'Скопировано'; }
+  catch { e.target.textContent = 'Не вышло: выдели текст'; }
+  setTimeout(() => (e.target.textContent = 'Скопировать выбор'), 1800);
+});
+render();
+})();
+</script>
