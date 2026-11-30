@@ -56,10 +56,10 @@ section{padding-block:44px;border-top:2px solid var(--ink);display:flex;flex-wra
 .puck svg{display:block;overflow:visible}
 .title{position:absolute;font:500 15px/1.3 var(--read);color:var(--muted);transform:translateY(-50%);transition:color .2s}
 .title.on{color:var(--ink);font-weight:700}
-.art{position:absolute;width:150px;margin-left:-75px;pointer-events:none;transform-origin:50% 100%;opacity:0;transform:translateY(14px) scale(.9);transition:opacity .14s ease,transform .14s ease}
+.art{position:absolute;width:184px;margin-left:-92px;pointer-events:none;transform-origin:50% 100%;opacity:0;transform:translateY(14px) scale(.9);transition:opacity .14s ease,transform .14s ease}
 .art.on{opacity:1;transform:none;transition:opacity .24s cubic-bezier(.2,.7,.2,1),transform .34s cubic-bezier(.2,.7,.2,1)}
 .art svg{display:block;width:100%;height:auto}
-.hole{display:grid;place-items:center;height:104px;border:2px dashed var(--line);border-radius:18px;font:500 12.5px/1.3 var(--read);color:var(--faint);text-align:center;padding:8px}
+.hole{display:grid;place-items:center;height:164px;border:2px dashed var(--line);border-radius:18px;font:500 12.5px/1.3 var(--read);color:var(--faint);text-align:center;padding:8px}
 .pulse{transform-origin:50px 24px;animation:pulse 1.8s ease-out infinite}
 @keyframes pulse{from{transform:scale(1);opacity:.55}to{transform:scale(1.32);opacity:0}}
 @media (prefers-reduced-motion: reduce){.art,.art.on{transform:none}.pulse{animation:none;opacity:0}}
@@ -94,7 +94,7 @@ button{font:inherit;color:inherit}
       <p class="note"><b>Шарик летит.</b> Когда рисунок появляется, шарик один раз пролетает по своей дуге в настоящем времени и замирает. Это нарисованное тело, оно движется по формуле, а сам интерфейс не пружинит.</p>
       <p class="note"><b>Нажатие на шайбу</b> подводит урок в центр. Карта открывается сразу на следующем уроке.</p>
       <p class="note"><b>Пока заглушки.</b> Готов только рисунок урока 6. Пунктир на месте остальных: их рисунки будут в задаче 1d.</p>
-      <p class="note"><b>Место.</b> Чтобы рисунку было где подняться, ряды на карте выше, чем сейчас: 196 pt вместо 118.</p>
+      <p class="note"><b>Место.</b> Чтобы рисунку было где подняться, ряды на карте выше, чем сейчас: 256 pt вместо 118. Рисунок крупный, 184 pt в ширину, и до соседней шайбы остаётся не меньше 20 pt.</p>
       <div class="picks">
         <button class="pick" data-group="map" data-val="карта · да" aria-pressed="false">Так нравится</button>
         <button class="pick" data-group="map" data-val="карта · есть правки" aria-pressed="false">Есть правки</button>
@@ -171,8 +171,8 @@ const LEVELS = [
   { n: 2, name: 'Forces', col: 'forces', lessons: [
     ['Drawing the forces', 'locked'], ['Force and acceleration', 'locked'], ['The push from the floor', 'locked'], ['Falling through air', 'locked']] },
 ];
-const ROW = 196, PLATE = 96, WAVE = [0, 56], PUCK_W = 100;
-const DOCK_H = 130, ART_W = 150;
+const ROW = 256, PLATE = 96, WAVE = [0, 56], PUCK_W = 100;
+const DOCK_H = 130, ART_W = 184;
 
 function puckSVG(col, st){
   const locked = st === 'locked';
@@ -190,7 +190,7 @@ function build(){
   const left = Math.min(width*0.28, 110);
   const labelX = left + Math.max(...WAVE) + PUCK_W/2 + 14;
   // room above the first puck and below the last so each can reach the focus line
-  let y = Math.round(visible*0.62) - ROW + 40;
+  let y = Math.round(visible*0.66) - ROW + 40;
   let html = '';
   stops.length = 0;
   LEVELS.forEach((lv) => {
@@ -201,7 +201,7 @@ function build(){
       const k = stops.length;
       stops.push({ y: cy, title, st, col: lv.col });
       const inner = art === 'projectiles' ? projectilesArt() : `<div class="hole">рисунок урока<br>в задаче 1d</div>`;
-      const artH = art === 'projectiles' ? ART_W*projectilesArt.ratio : 104;
+      const artH = art === 'projectiles' ? ART_W*projectilesArt.ratio : 164;
       // the drawing's bottom sits just above the puck's face (face top = cy − 24), clear of the pulse ring
       html += `<div class="art" data-k="${k}" style="left:${cx}px;top:${(cy - 24 - 10 - artH).toFixed(1)}px">${inner}</div>`
         + `<button class="puck" data-k="${k}" style="left:${cx}px;top:${cy}px" aria-label="${title}, ${st === 'locked' ? 'locked' : st === 'next' ? 'next lesson' : 'done'}">${puckSVG(lv.col, st)}</button>`
@@ -213,8 +213,8 @@ function build(){
   track.style.height = `${y + visible*0.45 + DOCK_H}px`;
   track.innerHTML = html;
 }
-const focusLine = () => map.scrollTop + (map.clientHeight - DOCK_H)*0.62;
-const scrollFor = (k) => stops[k].y - (map.clientHeight - DOCK_H)*0.62;
+const focusLine = () => map.scrollTop + (map.clientHeight - DOCK_H)*0.66;
+const scrollFor = (k) => stops[k].y - (map.clientHeight - DOCK_H)*0.66;
 let current = -1;
 function setFocus(k){
   if (k === current) return; current = k;
