@@ -69,3 +69,18 @@ export function lessonWord(puck: PuckState, started: boolean, memory: TopicState
   if (started) return 'In progress';
   return puck === 'locked' ? 'Locked' : 'Not started';
 }
+
+/** How much smaller the columns are once they stand in a row. */
+export const ROW_SCALE = 0.8;
+
+/**
+ * Where six columns stand when they level out into a row, `room` pt wide: spread evenly with the first and last at the
+ * edges (but never further apart than a column and a little air), centred. `column`: a column's width at full size.
+ * Returns each one's middle, and the row's left and right edges.
+ */
+export function rowPlaces(count: number, room: number, column: number): { xs: number[]; left: number; right: number } {
+  const w = column * ROW_SCALE;
+  const step = count > 1 ? Math.min((room - w) / (count - 1), w + 10) : 0;
+  const left = (room - (step * (count - 1) + w)) / 2;
+  return { xs: Array.from({ length: count }, (_, i) => left + w / 2 + i * step), left, right: room - left };
+}

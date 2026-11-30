@@ -28,6 +28,8 @@ export type ColumnPlace = {
   /** Its highest and lowest points. */
   top: number;
   bottom: number;
+  /** The middle of the face it stands on: what stays put when the column is set down somewhere else. */
+  base: number;
 };
 
 /** The whole picture in pieces: the slab, and each column over it. */
@@ -73,6 +75,7 @@ export function levelColumns(columns: Column[], slab: Faces): Columns {
         left: (x - SIDE) * C30 - box.x,
         top: x / 2 - c.total * UNIT - box.y,
         bottom: x / 2 + SIDE - box.y,
+        base: x / 2 + SIDE / 2 - box.y,
       };
     }),
     step: STEP * C30,

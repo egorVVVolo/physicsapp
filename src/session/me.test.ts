@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { courseCaption, streakWords, weekOf, lessonWord } from './me.ts';
+import { courseCaption, streakWords, weekOf, lessonWord, rowPlaces, ROW_SCALE } from './me.ts';
 
 test('the week of the streak widget: Monday first, done, today and the future marked', () => {
   // 30 November 2026 is a Monday; 3 December a Thursday
@@ -45,4 +45,16 @@ test('the word beside a lesson: memory once finished, else where it stands', () 
   assert.equal(lessonWord('open', true, 'learning'), 'In progress');
   assert.equal(lessonWord('next', false, 'learning'), 'Not started');
   assert.equal(lessonWord('locked', false, 'not-started'), 'Locked');
+});
+
+test('the row the columns level out into: a fifth smaller, side by side without touching, inside the room', () => {
+  assert.equal(ROW_SCALE, 0.8);
+  for (const [room, column] of [[363, 68.6], [308, 58], [548, 69]]) {
+    const row = rowPlaces(6, room, column);
+    const w = column * ROW_SCALE;
+    assert.ok(row.left >= -0.01 && row.right <= room + 0.01, `${room}: inside`);
+    assert.ok(Math.abs(row.xs[0] - w / 2 - row.left) < 1e-9 && Math.abs(row.xs[5] + w / 2 - row.right) < 1e-9);
+    for (let i = 1; i < 6; i++) assert.ok(row.xs[i] - row.xs[i - 1] > w, `${room}: columns do not overlap`);
+    assert.ok(Math.abs(row.left - (room - row.right)) < 1e-9, 'centred');
+  }
 });
