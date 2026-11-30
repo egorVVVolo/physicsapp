@@ -1,0 +1,412 @@
+<meta charset="utf-8">
+<title>Physicsapp V5 options</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: a long single column of choice blocks; each block shows its options side by side (wrapping on a phone), each option with a pick button. Tokens are the app's own (docs/DESIGN.md). */
+:root{
+  --page:#FFFFFF; --ink:#1A1E25; --muted:#545C69; --line:#DADFE5; --paper:#F4F6F8; --grid:#E9EDF1;
+  --blue:#2E66DB; --blueSoft:#E6EEFE; --gold:#FFC531; --goldSide:#D9A214; --grey:#9CA3AD; --greySoft:#EEF1F4;
+  --soft-a:#E3DDF7; --edge-a:#7E6BC4; --soft-b:#D6EEE9; --edge-b:#4E9C8C;
+  --motion:#2E66DB; --forces:#6B4BD8; --mm:#BF2D83; --energy:#C4500B; --fluids:#08808C; --materials:#4F7A00;
+  --motion-side:#1F4FB8; --forces-side:#4A30A8; --mm-side:#8C1C5E; --energy-side:#933A05; --fluids-side:#055C66; --materials-side:#385700;
+  --display:'Space Grotesk','IBM Plex Sans',system-ui,sans-serif; --read:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --page:#101419; --ink:#EEF1F5; --muted:#A5AEBB; --line:#2B323C; --paper:#171C23; --grid:#222932;
+  --blue:#6E9BFF; --blueSoft:#1B2740; --grey:#6B7380; --greySoft:#1E242C;
+  --soft-a:#3A3157; --edge-a:#A996F7; --soft-b:#1F4640; --edge-b:#6CCAB7; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --page:#101419; --ink:#EEF1F5; --muted:#A5AEBB; --line:#2B323C; --paper:#171C23; --grid:#222932;
+  --blue:#6E9BFF; --blueSoft:#1B2740; --grey:#6B7380; --greySoft:#1E242C;
+  --soft-a:#3A3157; --edge-a:#A996F7; --soft-b:#1F4640; --edge-b:#6CCAB7; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--page);color:var(--ink);font:400 16px/1.55 var(--read);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1080px;margin:0 auto;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));padding-block:32px 96px}
+h1{font:700 clamp(30px,5vw,46px)/1.08 var(--display);letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
+h2{font:700 clamp(24px,3.4vw,32px)/1.15 var(--display);letter-spacing:-.01em;margin:0;text-wrap:balance}
+p{margin:0;max-width:62ch}
+.lead{color:var(--muted);font-size:18px}
+section{padding-block:48px;border-top:2px solid var(--ink);display:flex;flex-direction:column;gap:20px}
+section:first-of-type{border-top:0}
+.row{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.opt{display:flex;flex-direction:column;gap:12px;flex:1 1 280px;min-width:0;max-width:340px}
+.opt h3{font:700 18px/1.25 var(--display);margin:0}
+.opt p{color:var(--muted);font-size:15px}
+.tag{font:600 12px/1 var(--mono);color:var(--muted);letter-spacing:.06em}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+.pick{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--line);font:700 15px/1 var(--display)}
+.pick[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.ghost{min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--line);font:600 14px/1 var(--read)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:12px}
+/* phone frames */
+.phone{position:relative;width:100%;max-width:300px;aspect-ratio:9/18;border-radius:34px;border:2px solid var(--line);overflow:hidden;background:var(--page)}
+.phone canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tile{border-radius:20px;border:2px solid var(--line);background:var(--page);padding:20px;display:flex;flex-wrap:wrap;gap:18px;justify-content:center}
+.tile figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;width:92px}
+.tile figcaption{font:500 12px/1.3 var(--read);color:var(--muted);text-align:center}
+svg{display:block;max-width:100%}
+/* Me mock */
+.mock{font-family:var(--read);color:var(--ink);padding:22px 16px;display:flex;flex-direction:column;gap:16px;height:100%;overflow:hidden}
+.mock .t{font:700 26px/1 var(--display)}
+.mock .strip{display:flex;align-items:center;gap:10px;font:600 14px/1.2 var(--read)}
+.mock .strip small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
+.week{display:flex;gap:6px}
+.week i{width:22px;height:22px;border-radius:50%;background:var(--greySoft);display:grid;place-items:center;font:600 10px/1 var(--mono);color:var(--muted);font-style:normal}
+.week i.on{background:var(--gold);color:#1A1E25}
+.lv{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.lv>div{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.lv .sq{width:26px;height:26px;border-radius:8px;flex:none}
+.lv .name{flex:1;font:600 14px/1.2 var(--read)}
+.lv .dots{display:flex;gap:3px}
+.lv .dots b{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.lv .st{font:600 12px/1 var(--read);color:var(--muted);width:58px;text-align:right}
+.lv .sub{padding:0 0 8px 36px;display:flex;flex-direction:column;align-items:stretch;gap:4px;border-bottom:1px solid var(--line)}
+.lv .sub span{font-size:12.5px;display:flex;justify-content:space-between;color:var(--ink)}
+.lv .sub em{font-style:normal;color:var(--muted)}
+.weak{border:2px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.weak b{font:700 14px/1.2 var(--display)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{font-size:12px;padding:5px 9px;border-radius:999px;background:var(--blueSoft)}
+.mini-btn{align-self:flex-start;background:var(--ink);color:var(--page);font:700 13px/1 var(--display);padding:9px 14px;border-radius:999px}
+/* choice summary */
+.summary{position:sticky;bottom:0;margin-top:24px;padding:14px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:var(--page);border-top:2px solid var(--ink);display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.summary output{flex:1 1 240px;font:600 15px/1.4 var(--read);min-width:0}
+@media (prefers-reduced-motion: reduce){.pick{transition:none}}
+</style>
+
+<div class="wrap">
+  <header style="display:flex;flex-direction:column;gap:8px;padding-bottom:8px">
+    <span class="tag">ВЕРСИЯ 5 · ВАРИАНТЫ НА ВЫБОР · 30 НОЯБРЯ</span>
+    <h1>Выбери по одному варианту в каждом блоке</h1>
+    <p class="lead">Заставки живые: каждая движется по настоящим формулам, нажми на телефон, чтобы проиграть ещё раз. Внизу собирается твой выбор: скопируй строку и пришли мне.</p>
+  </header>
+
+  <section id="launch" aria-labelledby="launch-h">
+    <h2 id="launch-h">1. Заставка при запуске</h2>
+    <p class="lead">Около двух секунд, один раз за запуск, тап пропускает. При «Reduce Motion» её нет.</p>
+    <div class="row">
+      <div class="opt">
+        <div class="phone" data-anim="orbits" tabindex="0" role="button" aria-label="Проиграть: орбиты"><canvas></canvas></div>
+        <span class="tag">A</span><h3>Орбиты</h3>
+        <p>Шесть точек цветов уровней летят по эллипсам по законам Кеплера: ближние быстрее. Орбиты сжимаются, точки сходятся в центре, вспышка-волна, и из неё дорисовывается знак.</p>
+        <button class="pick" data-group="launch" data-val="A · Орбиты" aria-pressed="false">Выбрать A</button>
+      </div>
+      <div class="opt">
+        <div class="phone" data-anim="pendulums" tabindex="0" role="button" aria-label="Проиграть: волна маятников"><canvas></canvas></div>
+        <span class="tag">B</span><h3>Волна маятников</h3>
+        <p>Двенадцать маятников разной длины качаются каждый со своим периодом и складываются в бегущую змейку. Затухают, грузы выстраиваются в линию, по ней проводится черта, над ней название.</p>
+        <button class="pick" data-group="launch" data-val="B · Маятники" aria-pressed="false">Выбрать B</button>
+      </div>
+      <div class="opt">
+        <div class="phone" data-anim="field" tabindex="0" role="button" aria-label="Проиграть: линии поля"><canvas></canvas></div>
+        <span class="tag">C</span><h3>Линии поля</h3>
+        <p>Два заряда, плюс и минус. Линии поля вырастают от одного к другому, заряды сближаются, линии стягиваются в петли и превращаются в кольцо знака.</p>
+        <button class="pick" data-group="launch" data-val="C · Поле" aria-pressed="false">Выбрать C</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="pucks" aria-labelledby="pucks-h">
+    <h2 id="pucks-h">2. Шайбы уроков на карте</h2>
+    <p class="lead">В каждом стиле три состояния: пройден сам (золото), следующий, ещё закрыт.</p>
+    <div class="row" id="puckRow"></div>
+  </section>
+
+  <section id="icons" aria-labelledby="icons-h">
+    <h2 id="icons-h">3. Значки уроков</h2>
+    <p class="lead">Значок стоит на карте, на обложке урока и на главной. Показаны восемь уроков из разных уровней.</p>
+    <div class="row" id="iconRow"></div>
+  </section>
+
+  <section id="me" aria-labelledby="me-h">
+    <h2 id="me-h">4. Новый экран Me</h2>
+    <p class="lead">Вместо длинной спецификации: шесть уровней одной строкой каждый, раскрываются по нажатию. Полный список пунктов уходит на отдельный экран. Слабые места находит алгоритм.</p>
+    <div class="row">
+      <div class="opt">
+        <div class="phone" style="aspect-ratio:9/19"><div class="mock">
+          <div class="t">Me</div>
+          <div class="strip"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M17 31 L5 13 H29 Z" fill="var(--gold)"/><path d="M5 13 H29 L26 9 H8 Z" fill="var(--goldSide)"/><rect x="15.5" y="2" width="3" height="8" rx="1.5" fill="var(--ink)"/></svg><div>4-day momentum<small>152 days to the exam</small></div></div>
+          <div class="week" aria-label="This week"><i class="on">M</i><i class="on">T</i><i>W</i><i class="on">T</i><i class="on">F</i><i>S</i><i>S</i></div>
+          <div class="lv">
+            <div><span class="sq" style="background:var(--motion)"></span><span class="name">Motion</span><span class="dots"><b style="background:var(--motion)"></b><b style="background:var(--motion)"></b><b style="background:var(--motion)"></b><b style="background:var(--motion)"></b><b style="background:var(--motion)"></b><b style="background:var(--motion)"></b></span><span class="st">Secure</span></div>
+            <div><span class="sq" style="background:var(--forces)"></span><span class="name">Forces</span><span class="dots"><b style="background:var(--forces)"></b><b style="background:var(--forces)"></b><b></b><b></b></span><span class="st" style="color:var(--forces)">Learning</span></div>
+            <div class="sub"><span>Free-body diagrams <em>Secure</em></span><span>ΣF = ma <em>Fading</em></span><span>Terminal velocity <em>—</em></span></div>
+            <div><span class="sq" style="background:var(--mm)"></span><span class="name">Momentum</span><span class="dots"><b></b><b></b><b></b><b></b></span><span class="st">—</span></div>
+            <div><span class="sq" style="background:var(--energy)"></span><span class="name">Energy</span><span class="dots"><b></b><b></b><b></b><b></b></span><span class="st">—</span></div>
+          </div>
+          <div class="weak"><b>Your weak spots</b><div class="chips"><span>Sign of a when slowing</span><span>Mass vs weight</span></div><span class="mini-btn">Practise 6 questions</span></div>
+        </div></div>
+        <button class="pick" data-group="me" data-val="Me · да" aria-pressed="false">Так нравится</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="covers" aria-labelledby="covers-h">
+    <h2 id="covers-h">5. Обложка урока на главной</h2>
+    <p class="lead">Все три — для урока «Where the energy goes». Обложка не должна выдавать ответ загадки.</p>
+    <div class="row" id="coverRow"></div>
+  </section>
+
+  <div class="summary" role="region" aria-label="Твой выбор">
+    <output id="sum">Пока ничего не выбрано</output>
+    <button class="ghost" id="copy">Скопировать выбор</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const LV = ['--motion','--forces','--mm','--energy','--fluids','--materials'];
+const clamp = (x,a,b) => Math.min(b, Math.max(a, x));
+const ease = (x) => { x = clamp(x,0,1); return x<.5 ? 4*x*x*x : 1 - Math.pow(-2*x+2,3)/2; };
+const easeOut = (x) => 1 - Math.pow(1 - clamp(x,0,1), 3);
+const span = (t,a,b) => clamp((t-a)/(b-a),0,1);
+
+/* the app mark: a flat puck with the centre-of-gravity symbol; `k` 0..1 draws it like a pen, then fills */
+function drawMark(c, x, y, s, k, alpha=1){
+  if (k <= 0) return;
+  c.save(); c.globalAlpha = alpha; c.translate(x, y); c.scale(s/100, s/100);
+  const blue = css('--motion'), side = css('--motion-side'), ink = '#1A1E25';
+  const fill = span(k, .55, 1);
+  if (fill > 0) {
+    c.globalAlpha = alpha*fill;
+    c.fillStyle = side; c.beginPath(); c.ellipse(0, 6, 40, 22, 0, 0, Math.PI*2); c.fill(); c.fillRect(-40, 0, 80, 6);
+    c.fillStyle = blue; c.beginPath(); c.ellipse(0, 0, 40, 22, 0, 0, Math.PI*2); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.ellipse(0, 0, 24, 13, 0, 0, Math.PI*2); c.fill();
+    c.fillStyle = ink; c.beginPath(); c.moveTo(0,0); c.lineTo(24,0); c.ellipse(0,0,24,13,0,0,-Math.PI/2,true); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(0,0); c.lineTo(-24,0); c.ellipse(0,0,24,13,0,Math.PI,Math.PI/2,true); c.closePath(); c.fill();
+    c.globalAlpha = alpha;
+  }
+  const pen = span(k, 0, .7);
+  c.strokeStyle = css('--ink'); c.lineWidth = 2.6; c.lineCap = 'round';
+  c.globalAlpha = alpha * (1 - fill*0.85);
+  c.beginPath(); c.ellipse(0, 0, 40, 22, 0, -Math.PI/2, -Math.PI/2 + Math.PI*2*pen); c.stroke();
+  c.beginPath(); c.ellipse(0, 0, 24, 13, 0, Math.PI/2, Math.PI/2 + Math.PI*2*span(pen,.3,1)); c.stroke();
+  c.restore();
+}
+function title(c, w, y, a){
+  if (a <= 0) return;
+  c.save(); c.globalAlpha = a; c.fillStyle = css('--ink'); c.textAlign = 'center';
+  c.font = `700 ${Math.round(w*0.085)}px ${css('--display')}`; c.fillText('Physicsapp', w/2, y + (1-a)*8);
+  c.globalAlpha = a*0.9; c.fillStyle = css('--muted'); c.font = `500 ${Math.round(w*0.042)}px ${css('--read')}`;
+  c.fillText('A Level Physics you can move', w/2, y + w*0.07 + (1-a)*8); c.restore();
+}
+
+/* A: Kepler orbits. M = n t + φ with n ∝ a^-3/2; E from M = E − e sin E (Newton); the orbits decay and meet. */
+function orbits(c, w, h, t){
+  const cx = w/2, cy = h*0.44, T = 2.9;
+  c.fillStyle = css('--page'); c.globalAlpha = t < 1.7 ? 0.22 : 1; c.fillRect(0,0,w,h); c.globalAlpha = 1;
+  const decay = 1 - ease(span(t, .25, 1.55));
+  for (let i = 0; i < 6; i++){
+    const a0 = w*(0.16 + i*0.052), a = a0*decay, e = 0.55, om = i*1.05 + 0.4;
+    if (a < 1) continue;
+    const n = 9 * Math.pow(w*0.16/a0, 1.5);
+    const M = n*t + i*1.3;
+    let E = M; for (let k = 0; k < 6; k++) E -= (E - e*Math.sin(E) - M)/(1 - e*Math.cos(E));
+    const px = a*(Math.cos(E) - e), py = a*Math.sqrt(1-e*e)*Math.sin(E)*0.62;
+    const x = cx + px*Math.cos(om) - py*Math.sin(om), y = cy + px*Math.sin(om) + py*Math.cos(om);
+    c.fillStyle = css(LV[i]); c.beginPath(); c.arc(x, y, 4.5 + 2*decay, 0, Math.PI*2); c.fill();
+  }
+  const flash = span(t, 1.5, 2.1);
+  if (flash > 0 && flash < 1){ c.strokeStyle = css('--blue'); c.globalAlpha = 1 - flash; c.lineWidth = 3*(1-flash)+0.5;
+    c.beginPath(); c.ellipse(cx, cy, w*0.45*easeOut(flash), w*0.25*easeOut(flash), 0, 0, Math.PI*2); c.stroke(); c.globalAlpha = 1; }
+  drawMark(c, cx, cy, w*0.5, span(t, 1.55, 2.45));
+  title(c, w, h*0.66, span(t, 2.2, T));
+  return t < T + .1;
+}
+
+/* B: pendulum wave. θn = θ0 e^(−t/τ) cos(2π t'/Tn), Tn = Γ/(16 + n): each pendulum a little faster than the last. */
+function pendulums(c, w, h, t){
+  c.fillStyle = css('--page'); c.fillRect(0,0,w,h);
+  const N = 12, top = h*0.16, Gam = 24, sim = t*3.2, gap = w/(N+1), T = 3.0;
+  const settle = ease(span(t, 1.7, 2.4));
+  c.strokeStyle = css('--ink'); c.lineWidth = 3; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(gap*0.6, top); c.lineTo(w-gap*0.6, top); c.stroke();
+  const pts = [];
+  for (let n = 0; n < N; n++){
+    const Tn = Gam/(16+n), L = h*0.38*(1 - settle*0.25);
+    const th = 0.34*Math.exp(-t/1.3)*(1-settle)*Math.cos(2*Math.PI*sim/Tn);
+    const x0 = gap*(n+1), x = x0 + L*Math.sin(th)*0.9, y = top + L*Math.cos(th);
+    pts.push([x,y]);
+    c.strokeStyle = css('--muted'); c.lineWidth = 1.2; c.globalAlpha = 1 - settle*0.9;
+    c.beginPath(); c.moveTo(x0, top); c.lineTo(x, y); c.stroke(); c.globalAlpha = 1;
+    c.fillStyle = css(LV[n % 6]); c.beginPath(); c.arc(x, y, gap*0.32, 0, Math.PI*2); c.fill();
+  }
+  const line = span(t, 2.15, 2.6);
+  if (line > 0){ c.strokeStyle = css('--ink'); c.lineWidth = 2.5; const y = pts[0][1] + gap*0.5;
+    c.beginPath(); c.moveTo(gap*0.6, y); c.lineTo(gap*0.6 + (w-gap*1.2)*easeOut(line), y); c.stroke(); }
+  title(c, w, pts[0][1] + h*0.14, span(t, 2.35, T));
+  drawMark(c, w/2, h*0.82, w*0.26, span(t, 2.3, T));
+  return t < T + .1;
+}
+
+/* C: field lines of a dipole, traced from the + charge with RK2 steps of E = Σ q r̂ / r²; the charges close in. */
+function field(c, w, h, t){
+  c.fillStyle = css('--page'); c.fillRect(0,0,w,h);
+  const cx = w/2, cy = h*0.44, T = 3.0;
+  const d = w*0.26*(1 - ease(span(t, 1.0, 1.9))) + 2;
+  const q = [[cx - d, cy, 1], [cx + d, cy, -1]];
+  const grow = easeOut(span(t, 0.05, 1.0)), fade = 1 - span(t, 1.8, 2.2);
+  const E = (x, y) => { let ex = 0, ey = 0; for (const [qx,qy,s] of q){ const dx = x-qx, dy = y-qy, r2 = dx*dx+dy*dy+4, r = Math.sqrt(r2); ex += s*dx/(r2*r); ey += s*dy/(r2*r);} const m = Math.hypot(ex,ey)||1; return [ex/m, ey/m]; };
+  if (fade > 0){
+    c.lineWidth = 1.4; c.strokeStyle = css('--ink');
+    for (let i = 0; i < 18; i++){
+      const a = (i + 0.5)/18*Math.PI*2; let x = q[0][0] + 7*Math.cos(a), y = q[0][1] + 7*Math.sin(a);
+      c.globalAlpha = 0.5*fade; c.beginPath(); c.moveTo(x, y);
+      const steps = Math.floor(260*grow), ds = 2.2;
+      for (let k = 0; k < steps; k++){ const [ax,ay] = E(x,y); const [bx,by] = E(x+ax*ds/2, y+ay*ds/2); x += bx*ds; y += by*ds;
+        if (Math.hypot(x-q[1][0], y-q[1][1]) < 5 || x < -20 || x > w+20 || y < -20 || y > h+20) break; c.lineTo(x, y); }
+      c.stroke();
+    }
+    c.globalAlpha = fade;
+    c.fillStyle = css('--blue'); c.beginPath(); c.arc(q[0][0], q[0][1], 9, 0, Math.PI*2); c.fill();
+    c.fillStyle = css('--ink'); c.beginPath(); c.arc(q[1][0], q[1][1], 9, 0, Math.PI*2); c.fill();
+    c.fillStyle = '#fff'; c.font = `700 13px ${css('--display')}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('+', q[0][0], q[0][1]+0.5); c.fillStyle = css('--page'); c.fillText('−', q[1][0], q[1][1]+0.5); c.textBaseline = 'alphabetic';
+    c.globalAlpha = 1;
+  }
+  drawMark(c, cx, cy, w*0.5, span(t, 1.85, 2.6));
+  title(c, w, h*0.66, span(t, 2.3, T));
+  return t < T + .1;
+}
+
+const ANIMS = { orbits, pendulums, field };
+function setup(phone){
+  const cv = phone.querySelector('canvas'), c = cv.getContext('2d'), fn = ANIMS[phone.dataset.anim];
+  let start = 0, raf = 0;
+  const size = () => { const r = phone.getBoundingClientRect(), k = devicePixelRatio || 1; cv.width = r.width*k; cv.height = r.height*k; c.setTransform(k,0,0,k,0,0); return r; };
+  const play = () => {
+    cancelAnimationFrame(raf); const r = size();
+    if (reduced){ fn(c, r.width, r.height, 99); return; }
+    start = performance.now();
+    const tick = (now) => { if (fn(c, r.width, r.height, (now - start)/1000)) raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+  };
+  phone.addEventListener('click', play);
+  phone.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(); } });
+  new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && play()), { threshold: 0.6 }).observe(phone);
+  // the still frame first, so the page is complete before anything plays
+  const r = size(); fn(c, r.width, r.height, 99);
+}
+document.querySelectorAll('.phone[data-anim]').forEach(setup);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => document.querySelectorAll('.phone[data-anim]').forEach((p) => p.click()));
+
+/* ── line icons (24-unit grid, one stroke weight) ── */
+const ICONS = {
+  vectors: '<path d="M4 9h12M13 6l3 3-3 3M20 15H8M11 12l-3 3 3 3"/>',
+  graphs: '<path d="M4 4v16h16M7 16l4-5 3 3 5-7"/>',
+  projectile: '<path d="M4 19h16"/><path d="M5 18c3-10 9-10 13-1" stroke-dasharray="1.5 3"/><circle cx="18" cy="17" r="1.6" fill="currentColor"/>',
+  forces: '<rect x="8" y="9" width="8" height="7" rx="1.5"/><path d="M12 9V3M10 5l2-2 2 2M12 16v5M16 12.5h5M19 10.5l2 2-2 2"/>',
+  momentum: '<circle cx="7" cy="13" r="3.5"/><circle cx="17.5" cy="13" r="2.5"/><path d="M3 7h7M8 5l2 2-2 2"/>',
+  moments: '<path d="M4 15h16"/><path d="M12 15l-3 4h6z"/><path d="M5 15V8M3 10l2-2 2 2M19 15V11M17 13l2-2 2 2"/>',
+  energy: '<path d="M4 19h16M6 19c2-9 4-13 6-13s3 6 6 13"/><circle cx="8.5" cy="12" r="1.6" fill="currentColor"/>',
+  fluids: '<path d="M6 4v14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V4"/><path d="M6 11c2 1 4-1 6 0s4 1 6 0"/><rect x="10" y="13" width="4" height="4" rx="1"/>',
+  materials: '<path d="M12 3v3M9 6h6"/><path d="M12 6l3 1.5-6 2 6 2-6 2 6 2-3 1.5"/><rect x="9.5" y="17" width="5" height="4" rx="1"/>',
+};
+const icon = (k, col, size=28, w=2) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" style="color:${col}" aria-hidden="true">${ICONS[k]}</svg>`;
+
+/* ── pucks: three styles × three states ── */
+const LESSONS = [ ['projectile','Two motions at once','--motion','gold'], ['forces','Force and acceleration','--forces','next'], ['momentum','Collisions','--mm','locked'] ];
+function puckA(k, col, st){ // coin: flat disc, engraved icon, a ring of chapters
+  const c = st === 'locked' ? css('--grey') : css(col), ring = st === 'gold' ? css('--gold') : st === 'next' ? c : css('--line');
+  const arcs = [0,1,2].map((i) => { const a0 = -90 + i*120 + 6, a1 = a0 + 108, r = 40, p = (a) => [50 + r*Math.cos(a*Math.PI/180), 50 + r*Math.sin(a*Math.PI/180)];
+    const [x0,y0] = p(a0), [x1,y1] = p(a1); const done = st === 'gold' || (st === 'next' && i === 0);
+    return `<path d="M${x0} ${y0} A${r} ${r} 0 0 1 ${x1} ${y1}" stroke="${done ? ring : css('--line')}" stroke-width="5" stroke-linecap="round" fill="none"/>`; }).join('');
+  return `<svg viewBox="0 0 100 100" width="92" height="92">${arcs}<circle cx="50" cy="50" r="31" fill="${st === 'locked' ? css('--greySoft') : c}"/><g transform="translate(36 36)">${icon(k, st === 'locked' ? css('--grey') : '#fff', 28, 2.2)}</g></svg>`;
+}
+function puckB(k, col, st, n){ // drawing disc: white, ink outline, number, small icon in the level colour
+  const c = st === 'locked' ? css('--grey') : css(col);
+  return `<svg viewBox="0 0 100 100" width="92" height="92"><circle cx="50" cy="50" r="40" fill="${css('--page')}" stroke="${st === 'locked' ? css('--line') : css('--ink')}" stroke-width="2.4" ${st === 'locked' ? 'stroke-dasharray="4 5"' : ''}/>${st === 'gold' ? `<circle cx="50" cy="50" r="45" fill="none" stroke="${css('--gold')}" stroke-width="4"/>` : ''}${st === 'next' ? `<circle cx="50" cy="50" r="46" fill="none" stroke="${c}" stroke-width="2" opacity=".35"/>` : ''}<g transform="translate(38 26)">${icon(k, c, 24, 2.2)}</g><text x="50" y="72" text-anchor="middle" font-family="${css('--mono')}" font-weight="600" font-size="12" fill="${st === 'locked' ? css('--grey') : css('--ink')}">${String(n).padStart(2,'0')}</text></svg>`;
+}
+function puckC(k, col, st){ // flat 3D puck: coloured side, icon on the face, gold rim for "on your own"
+  const face = st === 'locked' ? css('--greySoft') : css(col), side = st === 'locked' ? css('--grey') : css(col + '-side');
+  return `<svg viewBox="0 0 100 86" width="92" height="80"><ellipse cx="50" cy="52" rx="40" ry="22" fill="${side}"/><rect x="10" y="40" width="80" height="12" fill="${side}"/><ellipse cx="50" cy="40" rx="40" ry="22" fill="${face}"/>${st === 'gold' ? `<ellipse cx="50" cy="40" rx="40" ry="22" fill="none" stroke="${css('--gold')}" stroke-width="4"/>` : ''}<ellipse cx="50" cy="40" rx="24" ry="13" fill="${st === 'locked' ? css('--page') : 'rgba(255,255,255,.18)'}"/><g transform="translate(38 28) scale(1 .75)">${icon(k, st === 'locked' ? css('--grey') : '#fff', 24, 2.4)}</g></svg>`;
+}
+const STATE = { gold: 'Пройден сам', next: 'Следующий', locked: 'Закрыт' };
+function renderPucks(){
+  const styles = [['A','Монета','Плоский круг цвета уровня, значок урока белой линией, вокруг кольцо из трёх глав: видно, сколько пройдено.', puckA],
+    ['B','Чертёжный кружок','Белый круг с чернильной обводкой, значок цветом уровня и номер урока. Закрытый — пунктиром.', puckB],
+    ['C','Объёмная шайба 2.0','Как сейчас, но с цветной гранью уровня, значком на лицевой стороне и золотым ободком за «сам».', puckC]];
+  document.getElementById('puckRow').innerHTML = styles.map(([L, name, text, f]) =>
+    `<div class="opt"><div class="tile">${LESSONS.map(([k, t, col, st], i) => `<figure>${f(k, col, st, i + 6)}<figcaption>${STATE[st]}</figcaption></figure>`).join('')}</div><span class="tag">${L}</span><h3>${name}</h3><p>${text}</p><button class="pick" data-group="pucks" data-val="${L} · ${name}" aria-pressed="false">Выбрать ${L}</button></div>`).join('');
+}
+
+/* ── lesson icons: line vs mini figure ── */
+const EIGHT = [['vectors','Which way is positive?','--motion'],['graphs','Reading motion graphs','--motion'],['projectile','Two motions at once','--motion'],['forces','Force and acceleration','--forces'],['momentum','Collisions','--mm'],['moments','Keeping balance','--mm'],['energy','Where the energy goes','--energy'],['materials',"Hooke's law",'--materials']];
+function mini(k, col){ // a tiny scene in figure style 3: soft body fills, one force arrow in blue
+  const a = css('--soft-a'), ea = css('--edge-a'), b = css('--soft-b'), eb = css('--edge-b'), ink = css('--ink'), blue = css('--blue'), g = css(col);
+  const S = {
+    vectors: `<path d="M8 40h48" stroke="${ink}" stroke-width="2"/><circle cx="22" cy="40" r="5" fill="${a}" stroke="${ea}" stroke-width="2"/><path d="M28 28h20" stroke="${blue}" stroke-width="3"/><path d="M45 24l5 4-5 4" fill="none" stroke="${blue}" stroke-width="3"/><path d="M40 18H20" stroke="${eb}" stroke-width="3"/><path d="M23 14l-5 4 5 4" fill="none" stroke="${eb}" stroke-width="3"/>`,
+    graphs: `<path d="M10 10v40h44" stroke="${ink}" stroke-width="2" fill="none"/><path d="M12 46L50 16" stroke="${eb}" stroke-width="3"/><path d="M12 30H50" stroke="${ea}" stroke-width="3"/>`,
+    projectile: `<path d="M6 48h52" stroke="${ink}" stroke-width="2"/><path d="M10 46C20 10 40 10 52 46" stroke="${ink}" stroke-width="1.6" stroke-dasharray="2 4" fill="none"/><circle cx="31" cy="20" r="5" fill="${a}" stroke="${ea}" stroke-width="2"/>`,
+    forces: `<path d="M6 46h52" stroke="${ink}" stroke-width="2"/><rect x="16" y="28" width="20" height="18" rx="3" fill="${a}" stroke="${ea}" stroke-width="2"/><path d="M36 37h16" stroke="${blue}" stroke-width="3"/><path d="M49 33l5 4-5 4" fill="none" stroke="${blue}" stroke-width="3"/>`,
+    momentum: `<path d="M4 44h56" stroke="${ink}" stroke-width="2"/><rect x="8" y="30" width="18" height="12" rx="3" fill="${a}" stroke="${ea}" stroke-width="2"/><rect x="38" y="30" width="18" height="12" rx="3" fill="${b}" stroke="${eb}" stroke-width="2"/><path d="M12 22h12M21 18l4 4-4 4" stroke="${ink}" stroke-width="2" fill="none"/>`,
+    moments: `<path d="M8 32h48" stroke="${ea}" stroke-width="5" stroke-linecap="round"/><path d="M32 33l-6 12h12z" fill="${b}" stroke="${eb}" stroke-width="2"/><rect x="10" y="20" width="10" height="10" rx="2" fill="${a}" stroke="${ea}" stroke-width="2"/><rect x="42" y="16" width="12" height="14" rx="2" fill="${b}" stroke="${eb}" stroke-width="2"/>`,
+    energy: `<path d="M6 48h52" stroke="${ink}" stroke-width="2"/><path d="M12 14v34" stroke="${ink}" stroke-width="2"/><path d="M12 14C30 14 36 44 56 46" stroke="${ink}" stroke-width="1.6" stroke-dasharray="2 4" fill="none"/><circle cx="14" cy="10" r="5" fill="${a}" stroke="${ea}" stroke-width="2"/>`,
+    materials: `<path d="M14 8h36" stroke="${ink}" stroke-width="3"/><path d="M32 8v6l8 3-16 4 16 4-16 4 8 3v4" stroke="${ink}" stroke-width="2" fill="none" stroke-linejoin="round"/><rect x="24" y="38" width="16" height="12" rx="3" fill="${b}" stroke="${eb}" stroke-width="2"/>`,
+  };
+  return `<svg viewBox="0 0 64 56" width="76" height="66" style="background:${css('--paper')};border-radius:14px;border:2px solid ${g}">${S[k]}</svg>`;
+}
+function renderIcons(){
+  const tile = (k, col) => `<span style="width:56px;height:56px;border-radius:16px;background:${css(col)};display:grid;place-items:center;box-shadow:0 4px 0 ${css(col + '-side')}">${icon(k, '#fff', 30, 2.2)}</span>`;
+  const styles = [['A','Линейные пиктограммы','Одна толщина линии, белый значок на плитке цвета уровня. Читаются даже совсем маленькими.', tile],
+    ['B','Мини-фигуры','Крошечная сцена из самого урока в стиле наших рисунков: мягкие тела, синяя сила.', mini]];
+  document.getElementById('iconRow').innerHTML = styles.map(([L, name, text, f]) =>
+    `<div class="opt" style="max-width:420px;flex-basis:360px"><div class="tile">${EIGHT.map(([k, t, col]) => `<figure>${f(k, col)}<figcaption>${t}</figcaption></figure>`).join('')}</div><span class="tag">${L}</span><h3>${name}</h3><p>${text}</p><button class="pick" data-group="icons" data-val="${L} · ${name}" aria-pressed="false">Выбрать ${L}</button></div>`).join('');
+}
+
+/* ── Home covers for "Where the energy goes" ── */
+function renderCovers(){
+  const a = css('--soft-a'), ea = css('--edge-a'), b = css('--soft-b'), eb = css('--edge-b'), ink = css('--ink'), grid = css('--grid'), paper = css('--paper'), en = css('--energy');
+  const gridLines = Array.from({length: 15}, (_, i) => `<path d="M${i*20} 0V180M0 ${i*20}H300" stroke="${grid}" stroke-width="1"/>`).join('');
+  const cliff = `<path d="M20 52h60v120H20z" fill="${paper}" stroke="${ink}" stroke-width="2"/><path d="M80 160 Q190 156 300 160" stroke="${css('--fluids')}" stroke-width="2" fill="none"/>`;
+  const covers = [
+    ['A','Момент в движении','Три камня на середине полёта, со следами. Видно, что они летят по-разному, а про скорость у воды — ни слова.',
+      `${cliff}<path d="M80 52C100 10 140 20 175 158" stroke="${ea}" stroke-width="2" stroke-dasharray="3 5" fill="none"/><path d="M80 52C140 50 170 90 205 158" stroke="${eb}" stroke-width="2" stroke-dasharray="3 5" fill="none"/><path d="M80 52C110 80 125 120 140 158" stroke="${ink}" stroke-width="2" stroke-dasharray="3 5" fill="none"/><circle cx="128" cy="30" r="7" fill="${a}" stroke="${ea}" stroke-width="2"/><circle cx="150" cy="70" r="7" fill="${b}" stroke="${eb}" stroke-width="2"/><circle cx="118" cy="112" r="7" fill="${paper}" stroke="${ink}" stroke-width="2"/>`],
+    ['B','Вопрос на картинке','Рисунок урока, а то, что надо найти, помечено крупным знаком вопроса. Сразу понятно, о чём загадка.',
+      `${cliff}<circle cx="80" cy="45" r="7" fill="${a}" stroke="${ea}" stroke-width="2"/><path d="M88 45h34" stroke="${css('--blue')}" stroke-width="3"/><path d="M118 41l5 4-5 4" fill="none" stroke="${css('--blue')}" stroke-width="3"/><text x="130" y="50" font-family="${css('--read')}" font-size="13" font-weight="600" fill="${ink}">12 m s⁻¹</text><text x="215" y="140" font-family="${css('--display')}" font-size="56" font-weight="700" fill="${en}">?</text><text x="30" y="110" font-family="${css('--read')}" font-size="13" font-weight="600" fill="${ink}">20 m</text>`],
+    ['C','Крупный план','Один предмет крупно и без подписей: камень над водой у края обрыва. Спокойно, как иллюстрация.',
+      `<path d="M0 70h130v110H0z" fill="${paper}" stroke="${ink}" stroke-width="2"/><path d="M130 150 Q220 146 300 150" stroke="${css('--fluids')}" stroke-width="3" fill="none"/><path d="M150 160 Q220 156 290 160" stroke="${css('--fluids')}" stroke-width="2" opacity=".5" fill="none"/><circle cx="175" cy="60" r="20" fill="${a}" stroke="${ea}" stroke-width="3"/><path d="M175 86v40" stroke="${ink}" stroke-width="1.6" stroke-dasharray="2 5"/>`],
+  ];
+  document.getElementById('coverRow').innerHTML = covers.map(([L, name, text, art]) => `<div class="opt">
+    <div style="border:2px solid ${en};border-radius:20px;overflow:hidden;box-shadow:0 5px 0 ${en}">
+      <svg viewBox="0 0 300 180" width="100%" style="background:${css('--page')}" role="img" aria-label="${name}">${gridLines}${art}</svg>
+      <div style="padding:12px 14px;display:flex;flex-direction:column;gap:8px;border-top:1px solid ${css('--line')}">
+        <span style="font:600 11px/1 ${css('--mono')};color:${en};letter-spacing:.06em">LEVEL 4 · ENERGY</span>
+        <b style="font:700 18px/1.2 ${css('--display')}">Where the energy goes</b>
+        <span style="background:${en};color:#fff;border-radius:999px;text-align:center;font:700 15px/1 ${css('--display')};padding:12px">Start</span>
+      </div></div>
+    <span class="tag">${L}</span><h3>${name}</h3><p>${text}</p><button class="pick" data-group="covers" data-val="${L} · ${name}" aria-pressed="false">Выбрать ${L}</button></div>`).join('');
+}
+
+/* ── picks, remembered in this browser only ── */
+const KEY = 'v5-picks';
+let picks = {}; try { picks = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch {}
+const NAMES = { launch: 'заставка', pucks: 'шайбы', icons: 'значки', me: 'Me', covers: 'обложка' };
+function sync(){
+  document.querySelectorAll('.pick').forEach((b) => b.setAttribute('aria-pressed', String(picks[b.dataset.group] === b.dataset.val)));
+  const parts = Object.keys(NAMES).filter((g) => picks[g]).map((g) => `${NAMES[g]}: ${picks[g]}`);
+  document.getElementById('sum').textContent = parts.length ? parts.join('; ') : 'Пока ничего не выбрано';
+}
+function render(){ renderPucks(); renderIcons(); renderCovers(); sync(); }
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.pick'); if (!b) return;
+  picks[b.dataset.group] = picks[b.dataset.group] === b.dataset.val ? undefined : b.dataset.val;
+  try { localStorage.setItem(KEY, JSON.stringify(picks)); } catch {}
+  sync();
+});
+document.getElementById('copy').addEventListener('click', async (e) => {
+  const text = document.getElementById('sum').textContent;
+  try { await navigator.clipboard.writeText(text); e.target.textContent = 'Скопировано'; }
+  catch { const r = document.createRange(); r.selectNodeContents(document.getElementById('sum')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); e.target.textContent = 'Выделено: скопируй'; }
+  setTimeout(() => (e.target.textContent = 'Скопировать выбор'), 1800);
+});
+render();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
+})();
+</script>
