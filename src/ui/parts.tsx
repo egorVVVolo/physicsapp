@@ -51,16 +51,17 @@ function CornerBadge({ kind, color }: { kind: 'ok' | 'bad'; color: string }) {
 export type Tone = 'primary' | 'ok' | 'level' | 'white';
 
 /** The one main button per screen: a pill with a darker lip underneath that it presses into. */
-export function MainButton({ label, onPress, disabled, tone = 'primary', color }: { label: string; onPress?: () => void; disabled?: boolean; tone?: Tone; color?: { main: string; lip: string } }) {
+/** `shape`: the pill of every screen, or 'soft' — a rounded rectangle, for a button inside a card. */
+export function MainButton({ label, onPress, disabled, tone = 'primary', color, shape = 'pill' }: { label: string; onPress?: () => void; disabled?: boolean; tone?: Tone; color?: { main: string; lip: string }; shape?: 'pill' | 'soft' }) {
   const { palette: p } = useTheme();
   const main = disabled ? p.disabled : tone === 'white' ? '#FFFFFF' : tone === 'ok' ? p.ok : tone === 'level' && color ? color.main : p.primary;
   const lip = disabled ? p.disabledLip : tone === 'white' ? 'rgba(0,0,0,0.22)' : tone === 'ok' ? p.okLip : tone === 'level' && color ? color.lip : p.primaryLip;
   // the white button keeps dark ink and a level-coloured one keeps white text in both themes
   const ink = disabled ? p.onDisabled : tone === 'white' ? lightInk : tone === 'level' && color ? '#FFFFFF' : p.onPrimary;
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} disabled={disabled || !onPress} onPress={onPress} style={[styles.buttonWrap, { backgroundColor: lip }]}>
+    <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} disabled={disabled || !onPress} onPress={onPress} style={[styles.buttonWrap, shape === 'soft' && styles.soft, { backgroundColor: lip }]}>
       {({ pressed }) => (
-        <View style={[styles.button, { backgroundColor: main, transform: [{ translateY: pressed ? LIP : 0 }] }]}>
+        <View style={[styles.button, shape === 'soft' && styles.soft, { backgroundColor: main, transform: [{ translateY: pressed ? LIP : 0 }] }]}>
           <Text style={[styles.buttonText, { color: ink }]} maxFontSizeMultiplier={1.3}>
             {label}
           </Text>
@@ -187,6 +188,7 @@ export function VerdictSheet({ verdict, button }: { verdict: Verdict; button: { 
 const styles = StyleSheet.create({
   buttonWrap: { borderRadius: radius.pill, paddingBottom: LIP, alignSelf: 'stretch' },
   button: { minHeight: 54, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
+  soft: { borderRadius: 16 },
   buttonText: { fontSize: 18, fontFamily: font.displaySemi, letterSpacing: 0.2 },
   pill: { minHeight: touch, paddingHorizontal: 18, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   pillText: { fontSize: 16, fontFamily: font.displaySemi },

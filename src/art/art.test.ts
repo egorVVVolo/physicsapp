@@ -6,6 +6,7 @@ import { hasLessonIcon, lessonIcon, lessonTile } from './lessonIcons.ts';
 import { levelObject, object, objectNames, puck } from './objects.ts';
 import { uiIcon, uiIconBodies, type UiIconName } from './uiIcons.ts';
 import { STACK_MAX, levelColumns, streakStack } from './progress3d.ts';
+import { drawnLessons, lessonArt } from './lessons/index.ts';
 import { course } from '../content/course.ts';
 import { courseBlue, darkSolidTones, levelPalette, reward, solidTones, soonGrey } from '../theme/tokens.ts';
 
@@ -61,8 +62,6 @@ test('the 3D of the Me tab: well-formed, flat, a column per level in order, the 
     const art = levelColumns(columns, t.slab);
     wellFormed(art.xml, 'level columns');
     assert.ok(!/Gradient|<filter|blur/i.test(art.xml));
-    assert.equal(art.centres.length, course.levels.length);
-    assert.ok(art.centres.every((c, i) => c > 0 && c < 1 && (i === 0 || c > art.centres[i - 1])), 'columns left to right');
     assert.ok(art.xml.includes(t.levels.motion.tone.left) && !art.xml.includes(t.levels.motion.pale.left), 'a finished level has no pale part');
     assert.ok(!art.xml.includes(t.levels.energy.tone.left), 'an untouched level has no coloured part');
     for (const n of [0, 1, 6, 40]) wellFormed(streakStack(n, t.gold, t.none).xml, `stack ${n}`);
@@ -71,4 +70,18 @@ test('the 3D of the Me tab: well-formed, flat, a column per level in order, the 
   assert.equal(tiles(6), 6);
   assert.equal(tiles(40), STACK_MAX);
   assert.equal(tiles(0), 0);
+});
+
+test('every lesson has its 3D drawing, well-formed and flat in both themes, with words for a screen reader', () => {
+  const ids = course.levels.flatMap((l) => l.lessons.map((r) => r.id));
+  assert.deepEqual([...drawnLessons].sort(), [...ids].sort());
+  for (const id of ids)
+    for (const dark of [false, true]) {
+      const art = lessonArt(id, dark)!; // paint throws on a colour the set does not have
+      wellFormed(art.xml, `${id} ${dark ? 'dark' : 'light'}`);
+      assert.ok(!/var\(|Gradient|<filter|blur/i.test(art.xml), `${id}: flat, all colours in`);
+      assert.ok(art.width > 100 && art.height > 50 && art.label.length > 30, `${id}: a size and a description`);
+    }
+  assert.notEqual(lessonArt('normal-reaction', false)!.xml, lessonArt('normal-reaction', true)!.xml);
+  assert.equal(lessonArt('nope', false), undefined);
 });

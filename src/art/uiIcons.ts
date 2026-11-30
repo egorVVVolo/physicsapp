@@ -4,6 +4,18 @@ import { svg } from './svg.ts';
 
 const dot = 'fill="currentColor" stroke="none"';
 
+/** The outline of a gear: eight flat-topped teeth round (12, 12). */
+function gear(teeth = 8, outer = 9.6, inner = 7.4): string {
+  const at = (r: number, a: number) => `${(12 + r * Math.cos(a)).toFixed(2)},${(12 + r * Math.sin(a)).toFixed(2)}`;
+  const step = (Math.PI * 2) / teeth;
+  const pts = Array.from({ length: teeth }, (_, i) => {
+    const a = i * step - Math.PI / 2;
+    // up the flank, across the top, down the other flank, then the valley to the next tooth
+    return [at(inner, a - step * 0.3), at(outer, a - step * 0.17), at(outer, a + step * 0.17), at(inner, a + step * 0.3)].join(' L');
+  });
+  return `M${pts.join(' L')} Z`;
+}
+
 export const uiIconBodies = {
   close: `<path d="M6,6 L18,18 M18,6 L6,18"/>`,
   back: `<path d="M14.5,5 L7.5,12 L14.5,19"/>`,
@@ -13,7 +25,7 @@ export const uiIconBodies = {
   play: `<path d="M8,5.5 V18.5 L18.5,12 Z" fill="currentColor"/>`,
   pause: `<path d="M8.5,6 V18 M15.5,6 V18" stroke-width="2.6"/>`,
   replay: `<path d="M5.5,12 A6.5,6.5 0 1 0 8,7"/><path d="M4.5,4.5 V8.5 H8.5"/>`,
-  settings: `<path d="M4,7 H11 M17,7 H20 M4,17 H7 M13,17 H20"/><circle cx="14" cy="7" r="2.6"/><circle cx="10" cy="17" r="2.6"/>`,
+  settings: `<path d="${gear()}"/><circle cx="12" cy="12" r="3"/>`,
   soundOn: `<path d="M4,10 V14 H7.5 L12,18 V6 L7.5,10 Z"/><path d="M15.5,9 Q17.5,12 15.5,15 M18,6.5 Q21.5,12 18,17.5"/>`,
   soundOff: `<path d="M4,10 V14 H7.5 L12,18 V6 L7.5,10 Z"/><path d="M16,9.5 L21,14.5 M21,9.5 L16,14.5"/>`,
   haptics: `<rect x="8.5" y="4" width="7" height="16" rx="2"/><path d="M4.5,9 V15 M19.5,9 V15"/>`,

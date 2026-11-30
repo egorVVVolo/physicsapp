@@ -1,5 +1,5 @@
 // Progress over the whole course, as pure functions for the tabs (Home, Revise, Me): the next lesson, how far into it,
-// the levels at a glance, the lesson stamps and which level each point of the specification belongs to.
+// the levels at a glance and the lesson stamps.
 import { course } from '../content/course.ts';
 import { lessons } from '../content/lessons.ts';
 import { questionIds, type Lesson } from '../content/types.ts';
@@ -70,7 +70,7 @@ export function pickOfDay<T>(items: T[], today: string): T | undefined {
   return items[((dayNumber(today) % items.length) + items.length) % items.length];
 }
 
-// ── Stamps and the specification ────────────────────────────────────────────────────────────
+// ── Stamps ──────────────────────────────────────────────────────────────────────────────────
 
 export type Stamp = 'independent' | 'assisted' | 'revealed' | 'none';
 
@@ -81,10 +81,4 @@ export function stampOf(lessonId: string, run: Run | undefined): Stamp {
   const outcomes = lesson.skillCheck.flatMap(questionIds).map((id) => run.outcomes[id]);
   if (outcomes.every((o) => o === 'independent')) return 'independent';
   return outcomes.filter((o) => o === 'revealed').length * 2 > outcomes.length ? 'revealed' : 'assisted';
-}
-
-
-/** The level a point of the specification is listed under on the Me tab: the level of its first lesson. */
-export function levelOfPoint(point: number): string {
-  return readyRefs.find((x) => x.r.spec.includes(point))?.levelId ?? course.levels[0].id;
 }

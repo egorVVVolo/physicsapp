@@ -67,9 +67,3 @@ test('stamps from the latest run', () => {
 });
 
 
-test('the points of the specification belong to their levels', async () => {
-  const { levelOfPoint } = await import('./progress.ts');
-  assert.equal(levelOfPoint(1), 'motion');
-  assert.equal(levelOfPoint(12), 'forces');
-  assert.equal(levelOfPoint(32), 'materials');
-});

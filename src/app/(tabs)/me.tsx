@@ -1,11 +1,9 @@
 // Me, one calm screen: the streak as a widget, the course as six level columns with one line of words, one or a few
-// lessons worth a look (from the memory model, with the reason), and a quiet row to the specification.
-// No percentages. Settings are behind the gear.
+// lessons worth a look (from the memory model, with the reason). No percentages. Settings are behind the gear.
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { uiIcon } from '@/art/uiIcons';
-import { SPEC } from '@/content/spec';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { LevelColumns } from '@/me/LevelColumns';
 import { StreakWidget } from '@/me/StreakWidget';
@@ -48,12 +46,6 @@ export default function Me() {
             <StreakWidget streak={s.streak} today={today} />
             <LevelColumns finished={s.finished} examDays={s.profile.exam ? daysToExam(s.profile.exam, now) : null} />
             {topics.length > 0 && <WorthALook topics={topics} />}
-            <Pressable accessibilityRole="button" onPress={() => router.push('/specification')} style={({ pressed }) => [styles.link, { borderTopColor: p.line, opacity: pressed ? 0.6 : 1 }]}>
-              <Text style={[styles.linkText, { color: p.ink }]}>
-                Specification <Text style={[styles.linkNote, { color: p.muted }]}>· {SPEC.length} points</Text>
-              </Text>
-              <Art xml={uiIcon('forward')} width={20} color={p.muted} />
-            </Pressable>
           </>
         )}
       </View>
@@ -67,7 +59,4 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { fontFamily: font.display, fontSize: 30, lineHeight: 36 },
   gear: { width: touch, height: touch, borderRadius: touch / 2, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  link: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 56, borderTopWidth: 1 },
-  linkText: { fontFamily: font.bodySemi, fontSize: 16 },
-  linkNote: { fontFamily: font.body },
 });

@@ -3,7 +3,8 @@
 import { SvgXml } from 'react-native-svg';
 
 export function Art({ xml, width, color }: { xml: string; width: number; color?: string }) {
-  const box = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(xml);
+  // width and height of the viewBox (its corner is anywhere for the 3D drawings, which hug what they show)
+  const box = /viewBox="-?[\d.]+ -?[\d.]+ ([\d.]+) ([\d.]+)"/.exec(xml);
   const height = box ? (width * Number(box[2])) / Number(box[1]) : width;
   return <SvgXml xml={xml} width={width} height={height} color={color} />;
 }

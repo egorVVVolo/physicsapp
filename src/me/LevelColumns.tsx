@@ -1,9 +1,6 @@
-// The course in one picture: six columns, one per level, with one line of words under them. The whole picture is one
-// button to the specification; a tap near a column opens it at that level.
-import { Pressable, StyleSheet, Text, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
-import { router } from 'expo-router';
+// The course in one picture: six columns, one per level, with one line of words under them.
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { levelColumns } from '@/art/progress3d';
-import { course } from '@/content/course';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { courseCaption } from '@/session/me';
 import { levelCounts } from '@/session/progress';
@@ -25,28 +22,11 @@ export function LevelColumns({ finished, examDays }: { finished: Set<string>; ex
   const width = Math.min(room, Math.round((HEIGHT * art.width) / art.height));
   const caption = courseCaption(counts, examDays);
 
-  const open = (e: GestureResponderEvent) => {
-    // where inside the picture: locationX on a phone, offsetX in the browser (whose press is a mouse click)
-    const at = e.nativeEvent as { locationX?: number; offsetX?: number };
-    const x = (at.locationX ?? at.offsetX ?? NaN) / width;
-    // a screen reader's tap has no place: open the list from the top
-    if (!Number.isFinite(x)) return router.push('/specification');
-    const nearest = art.centres.reduce((best, c, i) => (Math.abs(c - x) < Math.abs(art.centres[best] - x) ? i : best), 0);
-    router.push({ pathname: '/specification', params: { level: course.levels[nearest].id } });
-  };
-
   return (
     <View style={{ gap: 8 }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Lessons done by level: ${counts.map((c) => `${c.title} ${c.done} of ${c.total}`).join(', ')}. Opens the specification.`}
-        onPress={open}
-        style={({ pressed }) => ({ alignSelf: 'center', width, opacity: pressed ? 0.8 : 1 })}
-      >
-        <View style={{ pointerEvents: 'none' }}>
-          <Art xml={art.xml} width={width} />
-        </View>
-      </Pressable>
+      <View accessible accessibilityRole="image" accessibilityLabel={`Lessons done by level: ${counts.map((c) => `${c.title} ${c.done} of ${c.total}`).join(', ')}.`} style={{ alignSelf: 'center' }}>
+        <Art xml={art.xml} width={width} />
+      </View>
       <View>
         <Text style={[styles.main, { color: p.ink }]}>{caption.main}</Text>
         <Text style={[styles.sub, { color: p.muted }]}>{caption.parts.join(' · ')}</Text>

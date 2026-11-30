@@ -1,4 +1,4 @@
-// The 32 points of the WPH11 specification (Unit 1), each with our own short name: a paraphrase for the Me tab,
+// The 32 points of the WPH11 specification (Unit 1), each with our own short name: a paraphrase used in the reasons the memory model gives ("… is fading"),
 // not Pearson's wording. Formulas keep no-break spaces so they never split across lines. The numbers are the ones course.ts ties to lessons.
 export const SPEC: { n: number; name: string }[] = [
   { n: 1, name: 'The suvat equations' },
