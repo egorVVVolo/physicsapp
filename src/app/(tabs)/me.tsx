@@ -1,11 +1,14 @@
-// Me, one calm screen: the streak as a widget, the course as six level columns with one line of words, one or a few
-// lessons worth a look (from the memory model, with the reason). No percentages. Settings are behind the gear.
+// Me, one calm screen: the streak as a widget, the course as six big level columns (tap one to open that level's
+// lessons below it), one or a few lessons worth a look (from the memory model, with the reason). No percentages.
+// Settings are behind the gear.
+import { useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { uiIcon } from '@/art/uiIcons';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { LevelColumns } from '@/me/LevelColumns';
+import { LevelSection } from '@/me/LevelSection';
 import { StreakWidget } from '@/me/StreakWidget';
 import { WorthALook } from '@/me/WorthALook';
 import { bankOf } from '@/practice/bank';
@@ -24,9 +27,17 @@ export default function Me() {
   const now = new Date();
   const today = dayKey(now);
   const topics = focusTopics(s.memory, bankOf(s.finished), today);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const page = useRef<ComponentRef<typeof ScrollView>>(null);
+  const columnsAt = useRef(0);
+  /** Opening a level brings the columns to the top, so they and the section under them are on screen together. */
+  const choose = (levelId: string | null) => {
+    if (levelId && !chosen) setTimeout(() => page.current?.scrollTo({ y: Math.max(0, columnsAt.current - insets.top - 8), animated: true }), 60);
+    setChosen(levelId);
+  };
 
   return (
-    <ScrollView style={{ backgroundColor: p.page }} contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}>
+    <ScrollView ref={page} style={{ backgroundColor: p.page }} contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}>
       <View style={styles.column}>
         <View style={styles.top}>
           <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]}>
@@ -44,7 +55,11 @@ export default function Me() {
         {s.loaded && (
           <>
             <StreakWidget streak={s.streak} today={today} />
-            <LevelColumns finished={s.finished} examDays={s.profile.exam ? daysToExam(s.profile.exam, now) : null} />
+            {/* its place on the page, for scrolling to it: the column's own 22 pt gap above is not part of it */}
+            <View onLayout={(e) => (columnsAt.current = e.nativeEvent.layout.y + 16 + insets.top)}>
+              <LevelColumns finished={s.finished} examDays={s.profile.exam ? daysToExam(s.profile.exam, now) : null} chosen={chosen} onChoose={choose} />
+            </View>
+            {chosen && <LevelSection levelId={chosen} state={s} today={today} />}
             {topics.length > 0 && <WorthALook topics={topics} />}
           </>
         )}

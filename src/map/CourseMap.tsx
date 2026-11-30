@@ -1,25 +1,26 @@
-// The map of one course (/learn?level=<id> opens it at that level), as approved in prototypes/v5-map.html: every puck
-// in one line down the middle, on an imagined drum, pale traces bending behind. The lesson nearest the focus line is
-// in focus: its drawing rises above its puck and the bar at the bottom starts it. The map scrolls freely; only when it
-// has almost stopped near a puck does it glide it to the line, and any touch cancels that. It opens at the next
-// lesson; back from a lesson just finished, it glides on to the next one.
+// The map of one course (/learn?level=<id> opens it at that level): every puck in one line down the middle, each under
+// its lesson's drawing, on an imagined drum. The level in view is named on a plate that stays on top; the lesson nearest
+// the focus line is in focus, and the card at the bottom starts it. The scroll is the system's own, so it stays smooth,
+// and it always comes to rest on a lesson (the system's snapping, one movement), so a drawing is always whole on
+// screen. It opens at the next lesson; back from a lesson just finished, it glides on to the next one.
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { Easing, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
+import Animated, { Easing, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 import { uiIcon } from '@/art/uiIcons';
 import { course } from '@/content/course';
 import { CONTENT_MAX } from '@/lesson/Frame';
-import { Dock, DOCK_H } from '@/map/Dock';
+import { Dock, DOCK_H, WASH_H, Wash } from '@/map/Dock';
+import { HEADER_H, LevelHeader, useLevelPosition } from '@/map/LevelHeader';
 import { MomentumChip, MomentumSheet } from '@/map/Momentum';
-import { PULL_AFTER, PULL_MS, focusAt, layTraces, mapLayout, nearest, pullEase, pullTarget, scrollFor } from '@/map/layout';
-import { LessonRow, PlateRow, type Drum } from '@/map/rows';
+import { mapLayout, mapMetrics, nearest, pullTarget, scrollFor, stops } from '@/map/layout';
+import { LessonRow } from '@/map/rows';
 import { dockButton, mapLessons } from '@/map/states';
-import { Traces } from '@/map/Traces';
-import { stampOf } from '@/session/progress';
+import { lessons } from '@/content/lessons';
+import { continueInfo, stampOf, type Saved } from '@/session/progress';
 import { useCourseState } from '@/session/useCourseState';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, levelColors } from '@/theme/tokens';
@@ -28,6 +29,11 @@ import { feedback } from '@/ui/feedback';
 import { useReducedMotionPref } from '@/ui/motion';
 
 const COUNTS = course.levels.map((l) => l.lessons.length);
+/** Only the drawings this many rows round the focus are built: they are ready long before they come on screen. */
+const DRAWN = 3;
+/** The browser only: a mouse wheel says nothing about stopping, so the map counts as still after this long (ms). */
+const STILL_WHEEL = 160;
+const FADE = 24;
 
 /** `onBack` returns to the list of courses. */
 export function CourseMap({ onBack }: { onBack: () => void }) {
@@ -67,116 +73,79 @@ export function CourseMap({ onBack }: { onBack: () => void }) {
           if (width > 0 && height > 0) setSize((old) => (old.width === width && old.height === height ? old : { width, height }));
         }}
       >
-        {s.loaded && size.height > 0 && <Roll width={size.width} height={size.height} list={list} next={next} unlockBy={unlockBy} finished={s.finished} />}
+        {s.loaded && size.height > 0 && <Roll key={`${size.width}x${size.height}`} width={size.width} height={size.height} list={list} next={next} unlockBy={unlockBy} finished={s.finished} saved={s.saved} />}
       </View>
       {momentumOpen && <MomentumSheet streak={s.streak} onClose={() => setMomentumOpen(false)} />}
     </View>
   );
 }
 
-type RollProps = { width: number; height: number; list: ReturnType<typeof mapLessons>['list']; next: string; unlockBy: string; finished: Set<string> };
+type RollProps = { width: number; height: number; list: ReturnType<typeof mapLessons>['list']; next: string; unlockBy: string; finished: Set<string>; saved: Record<string, Saved> };
 
-/** The scrolling part, once the room it has and the learner's state are known: it can stand in place from its first frame. */
-function Roll({ width, height, list, next, unlockBy, finished }: RollProps) {
+/** The plate, the scrolling part and the card, once the room and the learner's state are known: it can stand in place from its first frame. */
+function Roll({ width, height, list, next, unlockBy, finished, saved }: RollProps) {
   const reduced = useReducedMotionPref();
-  const visible = height - DOCK_H;
-  // laid out once for this size: the traces' animations keep their paths while the focus moves
-  const { items, ys, traces, mapHeight } = useMemo(() => {
-    const m = mapLayout(COUNTS, visible, DOCK_H);
-    return { items: m.items, ys: m.items.flatMap((it) => (it.kind === 'lesson' ? [it.y] : [])), traces: layTraces(width, m.end + visible, m.bands), mapHeight: m.height };
-  }, [width, visible]);
+  const mapHeight = height - HEADER_H;
+  const visible = mapHeight - DOCK_H;
+  const metrics = useMemo(() => mapMetrics(width, visible), [width, visible]);
+  const line = metrics.line;
+  const { items, ys, contentHeight } = useMemo(() => {
+    const m = mapLayout(COUNTS, metrics, visible, DOCK_H);
+    return { items: m.items, ys: m.items.map((it) => it.y), contentHeight: m.height };
+  }, [metrics, visible]);
 
   /** The lesson the map opens at: the next one, or the last when everything is done. */
   const home = next ? list.findIndex((l) => l.id === next) : list.length - 1;
-  const [start] = useState(() => scrollFor(ys[home], visible));
+  const [start] = useState(() => scrollFor(ys[home], line));
   const [focus, setFocus] = useState(home);
-  /** The focused lesson once it has held the focus a moment: only then is its drawing built, so a fling stays light. */
-  const [raised, setRaised] = useState(-1);
   const [away, setAway] = useState<0 | 1 | -1>(0); // the next lesson is off screen: above (-1) or below (1)
   /** Nothing shows until the map stands at its lesson, so it never draws at the top and then jumps. */
   const [shown, setShown] = useState(false);
 
   const scroll = useSharedValue(start);
   const view = useRef<ComponentRef<typeof Animated.ScrollView>>(null);
-  const at = useRef(start);
   const idle = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const frame = useRef(0);
-  /** The positions the last frames of a glide asked for (null: no glide). */
-  const asked = useRef<number[] | null>(null);
-  const finger = useRef(false); // a finger is on the map
-  const dragging = useRef(false); // and it is moving the map (on a phone the touch is then handed to the scroll)
 
-  useEffect(() => {
-    const t = setTimeout(() => setRaised(focus), shown ? 90 : 0);
-    return () => clearTimeout(t);
-  }, [focus, shown]);
+  const place = (y: number) => view.current?.scrollTo({ y, animated: false });
+  /** The system's own animated scroll: smooth even while the app is busy, and a finger takes it over. */
+  const glide = (to: number) => view.current?.scrollTo({ y: to, animated: !reduced });
 
-  const stopGlide = () => {
-    cancelAnimationFrame(frame.current);
-    asked.current = null;
-  };
-
-  const place = (y: number) => {
-    at.current = y;
-    view.current?.scrollTo({ y, animated: false });
-  };
-
-  const glide = (to: number) => {
-    stopGlide();
-    clearTimeout(idle.current);
-    if (reduced) return place(to);
-    const from = at.current;
-    let t0 = 0;
-    asked.current = [from];
-    const step = (now: number) => {
-      t0 = t0 || now;
-      const k = Math.min(1, (now - t0) / PULL_MS);
-      const y = from + (to - from) * pullEase(k);
-      asked.current = [...(asked.current ?? []).slice(-3), y];
-      view.current?.scrollTo({ y, animated: false });
-      if (k < 1) frame.current = requestAnimationFrame(step);
-      else setTimeout(() => (asked.current = null), 80);
-    };
-    frame.current = requestAnimationFrame(step);
-  };
-
-  const pullWhenStill = () => {
-    clearTimeout(idle.current);
+  const cancelPull = () => clearTimeout(idle.current);
+  const wheeled = () => {
+    cancelPull();
     idle.current = setTimeout(() => {
-      if (finger.current || dragging.current || asked.current) return;
-      const to = pullTarget(at.current, ys, visible);
+      const to = pullTarget(scroll.get(), ys, line);
       if (to !== null) glide(to);
-    }, PULL_AFTER);
+    }, STILL_WHEEL);
   };
 
-  const sideOfNext = (y: number): 0 | 1 | -1 => {
-    const i = list.findIndex((l) => l.id === next);
-    if (i < 0) return 0;
-    const onScreen = ys[i] - y;
-    return onScreen < 0 ? -1 : onScreen > visible + 30 ? 1 : 0;
-  };
-
-  const onScrolled = (y: number) => {
-    at.current = y;
-    const i = nearest(ys, focusAt(y, visible));
-    if (i !== focus) setFocus(i);
-    const side = sideOfNext(y);
-    if (side !== away) setAway(side);
-    if (asked.current) {
-      // A glide ends at any touch. In the browser a mouse wheel touches nothing, so there a scroll to somewhere the
-      // glide did not ask for ends it too. (Not on a phone: its scroll events may arrive frames late.)
-      if (Platform.OS !== 'web' || asked.current.some((a) => Math.abs(a - y) < 3)) return;
-      stopGlide();
-    }
-    pullWhenStill();
-  };
-
+  // worked out beside the scroll itself; the screen hears of it only when something changes
+  const web = Platform.OS === 'web';
   const handler = useAnimatedScrollHandler({
     onScroll: (e) => {
       scroll.set(e.contentOffset.y);
-      scheduleOnRN(onScrolled, e.contentOffset.y);
+      if (web) scheduleOnRN(wheeled);
     },
   });
+  const nextAt = list.findIndex((l) => l.id === next);
+  const nextY = nextAt < 0 ? null : ys[nextAt];
+  const see = (i: number, side: 0 | 1 | -1) => {
+    setFocus(i);
+    setAway(side);
+  };
+  useAnimatedReaction(
+    () => {
+      const y = scroll.get();
+      const onScreen = nextY === null ? null : nextY - y;
+      const side = onScreen === null ? 0 : onScreen < 0 ? -1 : onScreen > visible + 30 ? 1 : 0;
+      return `${nearest(ys, y + line)} ${side}`;
+    },
+    (now, before) => {
+      if (now === before) return;
+      const [i, side] = now.split(' ').map(Number);
+      scheduleOnRN(see, i, side as 0 | 1 | -1);
+    },
+  );
 
   // open at the next lesson
   useEffect(() => {
@@ -186,8 +155,7 @@ function Roll({ width, height, list, next, unlockBy, finished }: RollProps) {
     }, 0);
     return () => {
       clearTimeout(t);
-      clearTimeout(idle.current);
-      cancelAnimationFrame(frame.current);
+      cancelPull();
     };
   }, []);
 
@@ -197,10 +165,9 @@ function Roll({ width, height, list, next, unlockBy, finished }: RollProps) {
     useCallback(() => {
       const t = setTimeout(() => place(left.current), 0);
       return () => {
-        left.current = at.current;
+        left.current = scroll.get();
         clearTimeout(t);
-        clearTimeout(idle.current);
-        stopGlide();
+        cancelPull();
       };
     }, []),
   );
@@ -214,7 +181,7 @@ function Roll({ width, height, list, next, unlockBy, finished }: RollProps) {
     if (!just || i < 0) return;
     const t = setTimeout(() => {
       feedback.unlock();
-      glide(scrollFor(ys[i], visible));
+      glide(scrollFor(ys[i], line));
     }, 700);
     return () => clearTimeout(t);
   }, [finished]);
@@ -225,60 +192,91 @@ function Roll({ width, height, list, next, unlockBy, finished }: RollProps) {
     if (!askLevel || !shown) return;
     const i = list.findIndex((l) => l.levelId === askLevel);
     router.setParams({ level: undefined });
-    if (i >= 0) setTimeout(() => glide(scrollFor(ys[i], visible)), 40);
+    if (i >= 0) setTimeout(() => glide(scrollFor(ys[i], line)), 40);
   }, [askLevel, shown]);
 
-  const drum: Drum = { scroll, visible, flat: reduced };
+  // rows are memoised: the one thing they call back with must stay the same
+  const pick = useRef((_: number) => {});
+  useEffect(() => {
+    pick.current = (i: number) => {
+      cancelPull();
+      glide(scrollFor(ys[i], line));
+    };
+  });
+  const onPick = useCallback((i: number) => pick.current(i), []);
+
   const lesson = list[focus] ?? list[0];
   const button = dockButton(lesson, unlockBy);
+  const level = items[focus]?.level ?? 0;
+  const position = useLevelPosition(level);
 
   return (
     <View style={[StyleSheet.absoluteFill, !shown && styles.hidden]}>
-      <Traces traces={traces} width={width} height={height} drum={drum} start={start} />
-      <Animated.ScrollView
-        ref={view}
-        onScroll={handler}
-        scrollEventThrottle={16}
-        showsVerticalScrollIndicator={false}
-        contentOffset={{ x: 0, y: start }}
-        contentContainerStyle={{ height: mapHeight }}
-        onTouchStart={() => {
-          finger.current = true;
-          clearTimeout(idle.current);
-          stopGlide();
-        }}
-        onTouchEnd={() => {
-          finger.current = false;
-          pullWhenStill();
-        }}
-        onTouchCancel={() => (finger.current = false)}
-        onScrollBeginDrag={() => {
-          dragging.current = true;
-          clearTimeout(idle.current);
-          stopGlide();
-        }}
-        onScrollEndDrag={() => {
-          dragging.current = false;
-          finger.current = false;
-          pullWhenStill();
-        }}
-      >
-        {items.map((it) => {
-          const l = course.levels[it.level];
-          if (it.kind === 'plate') return <PlateRow key={l.id} n={it.level + 1} levelId={l.id} title={l.title} y={it.y} drum={drum} />;
-          const i = list.findIndex((x) => x.id === l.lessons[it.index].id);
-          return <LessonRow key={list[i].id} lesson={list[i]} y={it.y} focused={focus === i} raised={focus === i && raised === i} drum={drum} onPick={() => glide(scrollFor(it.y, visible))} />;
-        })}
-      </Animated.ScrollView>
+      <LevelHeader level={level} position={position} />
+      <View style={{ height: mapHeight }}>
+        <View pointerEvents="none" style={styles.wash}>
+          <Wash position={position} name="back" full={0.62} />
+        </View>
+        <Animated.ScrollView
+          ref={view}
+          onScroll={handler}
+          scrollEventThrottle={16}
+          showsVerticalScrollIndicator={false}
+          contentOffset={{ x: 0, y: start }}
+          contentContainerStyle={{ height: contentHeight }}
+          snapToOffsets={web ? undefined : stops(ys, line)}
+          onTouchStart={cancelPull}
+        >
+          {items.map((it, i) => {
+            const l = list[i];
+            const chapters = lessons[l.id]?.chapters.length ?? 3;
+            const done = l.state === 'done' || l.state === 'gold' ? chapters : l.started ? continueInfo(lessons[l.id], saved[l.id]).chapter - 1 : 0;
+            return (
+              <LessonRow
+                key={l.id}
+                lesson={l}
+                index={i}
+                y={it.y}
+                focused={focus === i}
+                drawn={Math.abs(i - focus) <= DRAWN}
+                metrics={metrics}
+                scroll={scroll}
+                flat={reduced}
+                chaptersDone={done}
+                chapters={chapters}
+                onPick={onPick}
+              />
+            );
+          })}
+        </Animated.ScrollView>
+        {/* what scrolls up leaves under the plate softly, not at a hard edge */}
+        <TopFade />
+      </View>
       <Dock
         title={lesson.title}
         label={button.label}
         locked={button.locked}
         color={levelColors[lesson.levelId]}
+        position={position}
         onPress={() => router.push(`/lesson/${lesson.id}`)}
       />
-      <BackButton side={away} bottom={DOCK_H + 12} onPress={() => glide(scrollFor(ys[home], visible))} />
+      <BackButton side={away} bottom={DOCK_H + 10} onPress={() => glide(scrollFor(ys[home], line))} />
     </View>
+  );
+}
+
+function TopFade() {
+  const { palette: p } = useTheme();
+  return (
+    <Svg pointerEvents="none" style={styles.fade} width="100%" height={FADE}>
+      <Defs>
+        <LinearGradient id="map-top" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={p.page} stopOpacity={1} />
+          <Stop offset="1" stopColor={p.page} stopOpacity={0} />
+        </LinearGradient>
+      </Defs>
+      <Rect x="0" y="0" width="100%" height={FADE} fill="url(#map-top)" />
+    </Svg>
   );
 }
 
@@ -311,8 +309,10 @@ function BackButton({ side, bottom, onPress }: { side: 0 | 1 | -1; bottom: numbe
 
 const styles = StyleSheet.create({
   hidden: { opacity: 0 },
+  fade: { position: 'absolute', left: 0, top: 0 },
+  wash: { position: 'absolute', left: 0, right: 0, bottom: 0, height: WASH_H },
   column: { width: '100%', maxWidth: CONTENT_MAX + 40, alignSelf: 'center', paddingHorizontal: 20 },
-  topBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 10, paddingBottom: 12 },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 6, paddingBottom: 8 },
   courses: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, paddingRight: 8 },
   coursesText: { fontFamily: font.displaySemi, fontSize: 16 },
   count: { alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderBottomWidth: 4, borderRadius: 999, paddingHorizontal: 12, minHeight: 44 },

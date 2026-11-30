@@ -1,79 +1,56 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { PUCK_FACE } from '../art/puck.ts';
 import { course } from '../content/course.ts';
-import { DRUM_R, FOCUS_AT, PLATE, ROW, bendTrace, drum, focusAt, layTraces, mapLayout, nearest, pullEase, pullTarget, scrollFor, tracesInView } from './layout.ts';
+import { ART_GAP, BELOW, LEVEL_GAP, drum, mapLayout, mapMetrics, nearest, pullTarget, scrollFor, stops } from './layout.ts';
 import { dockButton, mapLessons } from './states.ts';
 
 const counts = course.levels.map((l) => l.lessons.length);
 
-test('one line of rows: a plate before each level, 316 pt a lesson, the last one can reach the focus line', () => {
-  const { items, bands, height } = mapLayout(counts, 500, 130);
-  const lessons = items.filter((i) => i.kind === 'lesson');
-  assert.equal(lessons.length, 24);
-  assert.equal(items.filter((i) => i.kind === 'plate').length, 6);
-  for (let i = 1; i < lessons.length; i++) {
-    const gap = lessons[i].y - lessons[i - 1].y;
-    assert.equal(gap, lessons[i].level === lessons[i - 1].level ? ROW : ROW + PLATE + 64);
+test('the sizes follow the room: the lesson in focus stands whole above the card, its drawing as big as that allows', () => {
+  for (const [width, visible] of [[375, 300], [375, 380], [412, 470], [430, 640], [560, 900]]) {
+    const m = mapMetrics(width, visible);
+    const top = m.line - PUCK_FACE - ART_GAP - m.artH;
+    assert.ok(m.artH >= 120 && m.artH <= 250 && m.artW <= width - 32, `${width}x${visible}`);
+    assert.ok(top >= 0, `${width}x${visible}: the drawing is not cut at the top`);
+    assert.ok(m.line + BELOW <= Math.max(visible, m.artH + PUCK_FACE + ART_GAP + BELOW), `${width}x${visible}: nor the title at the bottom`);
+    assert.ok(m.row > m.artH + PUCK_FACE + ART_GAP + BELOW, 'rows never touch');
   }
-  assert.ok(items.every((it, i) => i === 0 || it.y > items[i - 1].y), 'in order, top to bottom');
-  assert.deepEqual(bands.map((b) => b.level), [0, 1, 2, 3, 4, 5]);
-  assert.ok(bands.every((b, i) => i === 0 || b.from === bands[i - 1].to));
-  assert.ok(scrollFor(lessons[0].y, 500) >= 0, 'the first lesson can be brought to the focus line');
-  assert.ok(scrollFor(lessons[23].y, 500) <= height - (500 + 130), 'so can the last one');
-  assert.equal(focusAt(scrollFor(900, 500), 500), 900);
+  assert.ok(mapMetrics(412, 520).artH > mapMetrics(412, 300).artH, 'more room, a bigger drawing');
+  assert.equal(mapMetrics(412, 700).artH, 240);
+  // with room to spare the puck of the lesson before shows above the drawing in focus
+  const tall = mapMetrics(412, 470);
+  assert.ok(tall.line - tall.row > -20, 'its puck is on screen');
 });
 
-test('the drum: flat on the focus line; further out it bunches, tilts away and fades', () => {
-  const at0 = drum(0);
-  assert.ok(Math.abs(at0.shift) < 1e-9 && Math.abs(at0.tilt) < 1e-9 && at0.fade === 1);
-  const below = drum(316);
-  assert.ok(Math.abs(316 + below.shift - DRUM_R * Math.sin(316 / DRUM_R)) < 1e-9, 'drawn at R sin θ');
-  assert.ok(below.shift < 0, 'pulled towards the middle');
-  assert.ok(below.tilt < 0 && drum(-316).tilt > 0);
-  assert.ok(below.fade < 1 && drum(600).fade < below.fade);
-  assert.ok(drum(5000).fade > 0.3, 'never invisible');
+test('one line of rows with extra room between levels; the first stands on the focus line, the last can reach it', () => {
+  const m = mapMetrics(390, 420);
+  const { items, height } = mapLayout(counts, m, 420, 160);
+  assert.equal(items.length, 24);
+  assert.equal(scrollFor(items[0].y, m.line), 0, 'the map opens on its first lesson at its very top');
+  for (let i = 1; i < items.length; i++) assert.equal(items[i].y - items[i - 1].y, items[i].level === items[i - 1].level ? m.row : m.row + LEVEL_GAP);
+  assert.equal(scrollFor(items[23].y, m.line), height - (420 + 160), 'the end of the scroll is the last lesson on the line');
 });
 
-test('the light pull: only within 90 pt of a puck, never when already there', () => {
-  const ys = [400, 716, 1032];
-  const visible = 500;
-  const home = scrollFor(716, visible);
-  assert.equal(pullTarget(home, ys, visible), null);
-  assert.equal(pullTarget(home + 0.5, ys, visible), null);
-  assert.equal(pullTarget(home + 60, ys, visible), home);
-  assert.equal(pullTarget(home - 89, ys, visible), home);
-  assert.equal(pullTarget(home + 120, ys, visible), null, 'between two pucks it stays put');
-  assert.equal(pullTarget(home + 316 - 40, ys, visible), scrollFor(1032, visible));
+test('the drum: full size on the line; a row away it is smaller, paler and tipped, and stays so', () => {
+  assert.deepEqual(drum(0, 400), { scale: 1, tilt: -0, fade: 1 });
+  const below = drum(400, 400);
+  assert.ok(below.scale < 0.85 && below.fade < 0.6 && below.tilt < 0 && drum(-400, 400).tilt > 0);
+  assert.deepEqual(drum(1200, 400), below);
+  assert.ok(drum(200, 400).scale > below.scale && drum(200, 400).scale < 1);
+});
+
+test('the map rests on a lesson: a stop each; the browser glides to the nearest from anywhere', () => {
+  const ys = [300, 700, 1100];
+  assert.deepEqual(stops(ys, 300), [0, 400, 800]);
+  const home = scrollFor(700, 300);
+  assert.equal(pullTarget(home, ys, 300), null);
+  assert.equal(pullTarget(home + 0.5, ys, 300), null);
+  assert.equal(pullTarget(home + 60, ys, 300), home);
+  assert.equal(pullTarget(home - 199, ys, 300), home);
+  assert.equal(pullTarget(home + 201, ys, 300), scrollFor(1100, 300));
   assert.equal(nearest(ys, 0), 0);
-  assert.equal(nearest(ys, 880), 2);
-  assert.deepEqual([pullEase(0), pullEase(1), pullEase(2)], [0, 1, 1]);
-  assert.ok(pullEase(0.5) > 0.8, 'quick at first, gentle at the end');
-});
-
-test('the traces: the same every time, at ±30°, coloured by their band, bent like the rows', () => {
-  const { bands, end } = mapLayout(counts, 500, 130);
-  const traces = layTraces(375, end + 500, bands);
-  assert.deepEqual(layTraces(375, end + 500, bands), traces);
-  assert.ok(traces.length > 50);
-  for (const t of traces)
-    for (let k = 1; k < t.points.length; k++) {
-      const dx = t.points[k][0] - t.points[k - 1][0];
-      const dy = t.points[k][1] - t.points[k - 1][1];
-      assert.ok(Math.abs(Math.abs(dy / dx) - Math.tan(Math.PI / 6)) < 1e-9);
-    }
-  assert.deepEqual([...new Set(traces.map((t) => t.level))], [0, 1, 2, 3, 4, 5]);
-  const [first, last] = tracesInView(traces, 2000, 640);
-  assert.ok(last - first >= 6 && last - first <= 16, `${last - first} traces in view`);
-  assert.ok(traces.every((t, i) => (i >= first && i < last) || t.bottom < 2000 || t.top > 2640));
-
-  // on the focus line nothing moves; far from it a point is drawn nearer the middle
-  const visible = 500;
-  const focus = focusAt(1000, visible);
-  const flat = bendTrace([[0, focus], [100, focus + 400]], 1000, visible, true);
-  const bent = bendTrace([[0, focus], [100, focus + 400]], 1000, visible, false);
-  assert.ok(flat.d.startsWith(`M0.0 ${(visible * FOCUS_AT).toFixed(1)}`) && bent.d.startsWith(`M0.0 ${(visible * FOCUS_AT).toFixed(1)}`));
-  assert.ok(bent.y < flat.y);
-  assert.ok(bent.opacity < 1 && flat.opacity === 1);
+  assert.equal(nearest(ys, 950), 2);
 });
 
 test('puck states: gold, done, next, open in the level reached, locked after it; begun or finished never locks', () => {

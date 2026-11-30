@@ -1,4 +1,7 @@
-// What the Me tab says, as pure functions: the current week for the streak widget and the line under the level columns.
+// What the Me tab says, as pure functions: the current week for the streak widget, the line under the level columns and
+// the word for each lesson in a level's section.
+import type { PuckState } from '../map/states.ts';
+import type { TopicState } from '../practice/memory.ts';
 import { addDays, dayNumber, type Streak } from './streak.ts';
 
 export type WeekDay = { key: string; letter: string; name: string; done: boolean; today: boolean; future: boolean };
@@ -53,4 +56,19 @@ export function courseCaption(levels: LevelCount[], examDays: number | null): { 
   }
   if (examDays !== null && examDays > 0) parts.push(`exam in ${examDays} ${examDays === 1 ? 'day' : 'days'}`.replaceAll(' ', ' '));
   return { main: done === total ? `All ${total} lessons done` : `${done} of ${total} lessons`, parts };
+}
+
+/** A level's name short enough to stand under its column. */
+export const shortLevel = (levelId: string, title: string) => (levelId === 'momentum-moments' ? 'Moments' : title);
+
+export type LessonWord = 'Secure' | 'Learning' | 'Fading' | 'In progress' | 'Not started' | 'Locked';
+
+/**
+ * The one word beside a lesson. A finished lesson says how well it is remembered (from the memory model); the others
+ * say where they stand on the map. No percentages.
+ */
+export function lessonWord(puck: PuckState, started: boolean, memory: TopicState): LessonWord {
+  if (puck === 'done' || puck === 'gold') return memory === 'secure' ? 'Secure' : memory === 'fading' ? 'Fading' : 'Learning';
+  if (started) return 'In progress';
+  return puck === 'locked' ? 'Locked' : 'Not started';
 }

@@ -1,4 +1,4 @@
-// The two 3D pictures of the Me tab: the course as columns on one slab, and the streak as a stack of tiles.
+// The 3D pictures of the Me tab: a column of blocks for each level of the course, and the streak as a stack of tiles.
 import { Scene, paint } from './scene.ts';
 
 /** The three faces of a solid. */
@@ -10,24 +10,22 @@ const colorsOf = (tones: Record<string, Faces>): Record<string, string> =>
 /** One level: how many lessons it has and how many are done, its colour and the pale twin for what is left. */
 export type Column = { total: number; done: number; tone: Faces; pale: Faces };
 
-const UNIT = 11; // height of one lesson
-const SIDE = 28;
-const STEP = SIDE + 12;
+const SIDE = 30;
+const BLOCK = 21; // height of one lesson's block
+const GAP = 3; // between two blocks
+const PLINTH = 46;
 
-/** The course as columns: full height = the lessons of a level, the coloured part = done, the pale part = left. */
-export function levelColumns(columns: Column[], slab: Faces): { xml: string; width: number; height: number } {
+/**
+ * One level as a column on its own plinth, a block for each lesson, from the bottom up: coloured when done, pale when
+ * still to do. All six have the same width, so they stand in a row with their feet on one line.
+ */
+export function levelColumn(c: Column, slab: Faces): { xml: string; width: number; height: number } {
   const s = Scene();
-  const tones: Record<string, Faces> = { slab };
-  s.slab(-14, -14, columns.length * STEP + 14, SIDE + 28, 'slab');
-  columns.forEach((c, i) => {
-    const x = i * STEP;
-    tones[`level${i}`] = c.tone;
-    tones[`pale${i}`] = c.pale;
-    if (c.done > 0) s.box(x, 0, 0, SIDE, SIDE, c.done * UNIT, `level${i}`);
-    if (c.done < c.total) s.box(x, 0, c.done * UNIT, SIDE, SIDE, (c.total - c.done) * UNIT, `pale${i}`);
-  });
-  const d = s.svg('');
-  return { xml: paint(d, colorsOf(tones)), width: d.box.width, height: d.box.height };
+  const edge = (PLINTH - SIDE) / 2;
+  s.box(-edge, -edge, -9, PLINTH, PLINTH, 7, 'slab');
+  for (let k = 0; k < c.total; k++) s.box(0, 0, k * (BLOCK + GAP), SIDE, SIDE, BLOCK, k < c.done ? 'tone' : 'pale');
+  const d = s.svg('', 1);
+  return { xml: paint(d, colorsOf({ slab, tone: c.tone, pale: c.pale })), width: d.box.width, height: d.box.height };
 }
 
 /** More days than this still show as this many tiles; the number beside the stack says the rest. */

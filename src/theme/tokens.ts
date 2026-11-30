@@ -344,12 +344,53 @@ export const darkSolidTones: SolidTones = {
 
 // ── The course map (version 5) ───────────────────────────────────────────────────────────
 
-/** The pale traces behind the map's rows, a tint of each level. */
-export const traceTones: { light: Record<string, string>; dark: Record<string, string> } = {
-  light: { motion: '#E3E9F9', forces: '#EAE5FA', 'momentum-moments': '#F8E4EF', energy: '#FBE9DD', fluids: '#DFF1F3', materials: '#EAF2DA' },
-  dark: { motion: '#18213A', forces: '#1F1B38', 'momentum-moments': '#2C1827', energy: '#2D1D13', fluids: '#12282B', materials: '#1C2414' },
+type PuckColours = import('../art/puck.ts').PuckTones;
+type PuckKind = 'gold' | 'done' | 'next' | 'open' | 'locked';
+
+/** The disc of a level's puck: rim, the three facets of its side, the groove, and its pale accent. */
+const discs: { light: Record<string, [string, string, string]>; dark: Record<string, [string, string, string]> } = {
+  // [bright facet (front), deep facet (right), pale accent]
+  light: {
+    motion: ['#3D7BF2', '#1D47A3', '#A9BEFF'],
+    forces: ['#7C5CF0', '#4A30A8', '#CEC3FF'],
+    'momentum-moments': ['#D8409A', '#8C1C5E', '#F8BEDD'],
+    energy: ['#E8651A', '#933A05', '#FFD0AE'],
+    fluids: ['#0E9AA8', '#055C66', '#AEE6EB'],
+    materials: ['#639700', '#385700', '#D5E9A8'],
+  },
+  dark: {
+    motion: ['#527CEB', '#223F91', '#9FB6FF'],
+    forces: ['#7A5FE6', '#3D2990', '#B3A4FF'],
+    'momentum-moments': ['#C8458A', '#701A46', '#F29BCB'],
+    energy: ['#D96A20', '#7C3608', '#FFBB8F'],
+    fluids: ['#1B8F9A', '#07474E', '#83D5DC'],
+    materials: ['#6A9622', '#314D00', '#B9D87C'],
+  },
 };
-/** The map's pucks: top face and side of each level (the dark theme takes the lit faces of the 3D), and of a locked lesson. */
-export const puckTones = (levelId: string, dark: boolean): { face: string; side: string } =>
-  dark ? { face: darkSolidTones.levels[levelId].tone.left, side: darkSolidTones.levels[levelId].tone.right } : { face: levelPalette[levelId].main, side: levelPalette[levelId].lip };
-export const lockedPuck = { light: { face: '#E6E9EE', side: '#CDD2DA' }, dark: { face: '#262D37', side: '#1C222A' } };
+
+/** The tones of a puck (src/art/puck.ts) for a level, a theme and a state. */
+export function puckTones(levelId: string, dark: boolean, look: PuckKind): PuckColours {
+  if (look === 'locked') {
+    return dark
+      ? { rim: '#2A313C', front: '#232A33', left: '#1D232B', right: '#161B22', groove: '#1F252E', arc: '#353E4A', lit: '#353E4A', key: '#323B47', keySide: '#1B2028', keyEdge: '#414B59', mark: '#6B7584', shadow: 'rgba(0,0,0,0.28)' }
+      : { rim: '#E4E8EE', front: '#D3D8E0', left: '#C6CCD6', right: '#B8BFCA', groove: '#D3D8E0', arc: '#F3F5F8', lit: '#F3F5F8', key: '#F3F5F8', keySide: '#BCC3CE', keyEdge: '#FFFFFF', mark: '#939CAA', shadow: 'rgba(26,30,37,0.07)' };
+  }
+  const level = levelPalette[levelId];
+  const [bright, deep, pale] = discs[dark ? 'dark' : 'light'][levelId];
+  const mid = dark ? discs.dark[levelId][0] : level.main;
+  const disc = {
+    rim: mid,
+    front: dark ? discs.dark[levelId][1] : level.side,
+    left: dark ? discs.dark[levelId][1] : level.lip,
+    right: deep,
+    groove: deep,
+    arc: dark ? 'rgba(255,255,255,0.24)' : 'rgba(255,255,255,0.3)',
+    lit: '#FFFFFF',
+    shadow: dark ? 'rgba(0,0,0,0.34)' : 'rgba(26,30,37,0.1)',
+  };
+  if (look === 'gold') return { ...disc, lit: reward.face, key: reward.face, keySide: reward.side, keyEdge: reward.pale, mark: reward.on };
+  if (look === 'done') return { ...disc, key: bright, keySide: deep, keyEdge: pale, mark: '#FFFFFF' };
+  // the next lesson's key is white with the level's ball on it; a lesson still to do has a pale key
+  if (look === 'next') return { ...disc, key: '#FFFFFF', keySide: pale, keyEdge: '#FFFFFF', mark: mid };
+  return { ...disc, key: pale, keySide: bright, keyEdge: '#FFFFFF', mark: bright };
+}

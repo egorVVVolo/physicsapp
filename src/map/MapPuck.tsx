@@ -1,56 +1,73 @@
-// A puck of the map: no icon. Done in its level's colour with a check (a gold rim when every Skill check answer was
-// right on your own), the next one with a ring pulsing out of it, a locked one grey.
-import { useEffect } from 'react';
+// A puck of the map (src/art/puck.ts) in its level's colour. The next lesson's one also has a small ball going round it
+// on an orbit, as in the app's mark: behind the disc on the far side, in front of it on the near one.
+import { useEffect, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
-import Svg, { Ellipse, Path, Rect } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
+import { PUCK_H, PUCK_W, puckArt } from '@/art/puck';
 import type { PuckState } from '@/map/states';
 import { useTheme } from '@/theme/ThemeContext';
-import { lockedPuck, puckTones, reward } from '@/theme/tokens';
+import { puckTones } from '@/theme/tokens';
+import { Art } from '@/ui/Art';
 import { useReducedMotionPref } from '@/ui/motion';
 
-export const PUCK_W = 100;
-export const PUCK_H = 62;
-/** The centre of the top face, from the puck's top edge. */
-export const PUCK_FACE = 24;
+/** The orbit: an ellipse round the disc, a little wider than the puck's own box. */
+const ORBIT = { cx: PUCK_W / 2, cy: 50, rx: 74, ry: 36 };
+const BALL = 11;
+/** How far the orbit's canvas reaches past the puck on each side. */
+const SPILL = 14;
+const TURN_MS = 5200;
 
-export function MapPuck({ levelId, state }: { levelId: string; state: PuckState }) {
+export function MapPuck({ levelId, state, chaptersDone, chapters }: { levelId: string; state: PuckState; chaptersDone: number; chapters: number }) {
   const { dark } = useTheme();
-  const { face, side } = state === 'locked' ? lockedPuck[dark ? 'dark' : 'light'] : puckTones(levelId, dark);
-  const checked = state === 'gold' || state === 'done';
+  const xml = useMemo(() => puckArt(state, puckTones(levelId, dark, state), { done: chaptersDone, total: chapters }), [levelId, dark, state, chaptersDone, chapters]);
+  const orbit = state === 'next';
+  const color = puckTones(levelId, dark, state).rim;
   return (
     <View style={styles.box}>
-      {state === 'next' && <Pulse color={face} />}
-      <Svg width={PUCK_W} height={PUCK_H} viewBox="0 0 100 62">
-        <Ellipse cx={50} cy={37} rx={46} ry={24} fill={side} />
-        <Rect x={4} y={24} width={92} height={13} fill={side} />
-        <Ellipse cx={50} cy={24} rx={46} ry={24} fill={face} />
-        {state === 'gold' && <Ellipse cx={50} cy={24} rx={44} ry={22} fill="none" stroke={reward.face} strokeWidth={4} />}
-        {checked && <Path d="M39 24.5l7.5 5 15-10" fill="none" stroke="#FFFFFF" strokeWidth={4.5} strokeLinecap="round" strokeLinejoin="round" />}
-      </Svg>
+      {orbit && <Ring half="far" color={color} />}
+      {orbit && <Ball near={false} color={color} />}
+      <Art xml={xml} width={PUCK_W} />
+      {orbit && <Ring half="near" color={color} />}
+      {orbit && <Ball near color={color} />}
     </View>
   );
 }
 
-/** A ring leaving the top face, again and again (1.8 s). Still and hidden with reduced motion. */
-function Pulse({ color }: { color: string }) {
-  const reduced = useReducedMotionPref();
-  const k = useSharedValue(0);
-  useEffect(() => {
-    if (!reduced) k.set(withRepeat(withTiming(1, { duration: 1800, easing: Easing.out(Easing.quad) }), -1, false));
-  }, [k, reduced]);
-  const style = useAnimatedStyle(() => ({ opacity: 0.55 * (1 - k.get()), transform: [{ scale: 1 + 0.32 * k.get() }] }));
-  if (reduced) return null;
+/**
+ * Half of the orbit's line: the far half is drawn under the disc, the near half over it. Its canvas is wider than the
+ * puck: a phone cuts a drawing at the edge of its canvas.
+ */
+function Ring({ half, color }: { half: 'far' | 'near'; color: string }) {
+  const { cx, cy, rx, ry } = ORBIT;
+  const d = `M${cx - rx} ${cy}A${rx} ${ry} 0 0 ${half === 'far' ? 1 : 0} ${cx + rx} ${cy}`;
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, styles.pulse, style]}>
-      <Svg width={PUCK_W} height={PUCK_H} viewBox="0 0 100 62">
-        <Ellipse cx={50} cy={24} rx={46} ry={23} fill="none" stroke={color} strokeWidth={3} />
-      </Svg>
-    </Animated.View>
+    <Svg width={PUCK_W + SPILL * 2} height={PUCK_H} viewBox={`${-SPILL} 0 ${PUCK_W + SPILL * 2} ${PUCK_H}`} style={styles.ring} pointerEvents="none">
+      <Path d={d} fill="none" stroke={color} strokeOpacity={half === 'far' ? 0.22 : 0.4} strokeWidth={2} strokeLinecap="round" />
+    </Svg>
   );
+}
+
+/** The ball on its orbit. It is drawn twice, under and over the disc, and each copy shows on its own half. */
+function Ball({ near, color }: { near: boolean; color: string }) {
+  const reduced = useReducedMotionPref();
+  const turn = useSharedValue(0.13);
+  useEffect(() => {
+    if (!reduced) turn.set(withRepeat(withTiming(1.13, { duration: TURN_MS, easing: Easing.linear }), -1, false));
+  }, [turn, reduced]);
+  const style = useAnimatedStyle(() => {
+    const a = turn.get() * Math.PI * 2;
+    const y = Math.sin(a); // positive: the near half
+    return {
+      opacity: y >= 0 === near ? 1 : 0,
+      transform: [{ translateX: ORBIT.cx + ORBIT.rx * Math.cos(a) - BALL / 2 }, { translateY: ORBIT.cy + ORBIT.ry * y - BALL / 2 }, { scale: 0.92 + 0.18 * y }],
+    };
+  });
+  return <Animated.View pointerEvents="none" style={[styles.ball, { backgroundColor: color }, style]} />;
 }
 
 const styles = StyleSheet.create({
   box: { width: PUCK_W, height: PUCK_H },
-  pulse: { transformOrigin: `${PUCK_W / 2}px ${PUCK_FACE}px` },
+  ring: { position: 'absolute', left: -SPILL, top: 0 },
+  ball: { position: 'absolute', left: 0, top: 0, width: BALL, height: BALL, borderRadius: BALL / 2 },
 });

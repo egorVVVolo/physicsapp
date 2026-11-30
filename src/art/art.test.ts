@@ -5,11 +5,12 @@ import { illustration, illustrationNames } from './illustrations.ts';
 import { hasLessonIcon, lessonIcon, lessonTile } from './lessonIcons.ts';
 import { levelObject, object, objectNames, puck } from './objects.ts';
 import { uiIcon, uiIconBodies, type UiIconName } from './uiIcons.ts';
-import { STACK_MAX, levelColumns, streakStack } from './progress3d.ts';
+import { STACK_MAX, levelColumn, streakStack } from './progress3d.ts';
+import { puckArt } from './puck.ts';
 import { drawnLessons, lessonArt, lessonFlight } from './lessons/index.ts';
 import { FLIGHT, flightPoint, motionDrawings, projectilesNoBall } from './lessons/motion.ts';
 import { course } from '../content/course.ts';
-import { courseBlue, darkSolidTones, levelPalette, reward, solidTones, soonGrey } from '../theme/tokens.ts';
+import { courseBlue, darkSolidTones, levelPalette, puckTones, reward, solidTones, soonGrey } from '../theme/tokens.ts';
 
 /** Every tag that opens also closes, and nothing was left undefined by a missing colour or number. */
 function wellFormed(xml: string, what: string) {
@@ -57,20 +58,42 @@ test('flat style: no gradients, filters or blur anywhere', () => {
   assert.ok(!/Gradient|<filter|blur/i.test(all));
 });
 
-test('the 3D of the Me tab: well-formed, flat, a column per level in order, the stack capped', () => {
+test('the 3D of the Me tab: well-formed, flat, a block per lesson in each column, the stack capped', () => {
   for (const t of [solidTones, darkSolidTones]) {
-    const columns = course.levels.map((l, i) => ({ total: l.lessons.length, done: i === 0 ? l.lessons.length : i === 1 ? 2 : 0, ...t.levels[l.id] }));
-    const art = levelColumns(columns, t.slab);
-    wellFormed(art.xml, 'level columns');
-    assert.ok(!/Gradient|<filter|blur/i.test(art.xml));
-    assert.ok(art.xml.includes(t.levels.motion.tone.left) && !art.xml.includes(t.levels.motion.pale.left), 'a finished level has no pale part');
-    assert.ok(!art.xml.includes(t.levels.energy.tone.left), 'an untouched level has no coloured part');
+    const columns = course.levels.map((l, i) => levelColumn({ total: l.lessons.length, done: i === 0 ? l.lessons.length : i === 1 ? 2 : 0, ...t.levels[l.id] }, t.slab));
+    columns.forEach((art, i) => {
+      wellFormed(art.xml, `column ${i}`);
+      assert.ok(!/Gradient|<filter|blur/i.test(art.xml));
+      assert.equal(art.width, columns[0].width, 'one width, so they stand in a row');
+    });
+    assert.ok(columns[0].height > columns[4].height, 'six lessons stand taller than two');
+    // a block is three faces: as many coloured front faces as lessons done
+    const faces = (i: number, color: string) => columns[i].xml.split(`fill="${color}"`).length - 1;
+    assert.deepEqual([faces(0, t.levels.motion.tone.left), faces(0, t.levels.motion.pale.left)], [6, 0]);
+    assert.deepEqual([faces(1, t.levels.forces.tone.left), faces(1, t.levels.forces.pale.left)], [2, 2]);
+    assert.deepEqual([faces(3, t.levels.energy.tone.left), faces(3, t.levels.energy.pale.left)], [0, 4]);
     for (const n of [0, 1, 6, 40]) wellFormed(streakStack(n, t.gold, t.none).xml, `stack ${n}`);
   }
   const tiles = (n: number) => streakStack(n, solidTones.gold, solidTones.none).xml.split(`fill="${solidTones.gold.top}"`).length - 1;
   assert.equal(tiles(6), 6);
   assert.equal(tiles(40), STACK_MAX);
   assert.equal(tiles(0), 0);
+});
+
+test('the map puck: well-formed and flat for every level, state and theme; its arcs are the chapters done', () => {
+  const looks = ['gold', 'done', 'next', 'open', 'locked'] as const;
+  for (const lv of course.levels)
+    for (const dark of [false, true])
+      for (const look of looks) {
+        const xml = puckArt(look, puckTones(lv.id, dark, look), { done: 1, total: 3 });
+        wellFormed(xml, `puck ${lv.id} ${look}`);
+        assert.ok(!/Gradient|<filter|blur/i.test(xml), 'flat');
+      }
+  const tones = { ...puckTones('motion', false, 'open'), lit: '#010203' };
+  const lit = (done: number) => puckArt('open', tones, { done, total: 3 }).split('#010203').length - 1;
+  assert.deepEqual([lit(0), lit(2), lit(3)], [0, 2, 3]);
+  assert.ok(puckArt('gold', puckTones('energy', false, 'gold')).includes(reward.face), 'yellow only where it was earned');
+  for (const look of ['done', 'next', 'open', 'locked'] as const) assert.ok(!puckArt(look, puckTones('energy', false, look)).includes(reward.face));
 });
 
 test('every lesson has its 3D drawing, well-formed and flat in both themes, with words for a screen reader', () => {
