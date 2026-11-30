@@ -1,0 +1,380 @@
+<meta charset="utf-8">
+<title>Figures Without People</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* V5 step 7: four real lesson scenes, each as it is now and in three ways without people.
+   Layout: one row per scene, four sheets side by side (one column on a phone).
+   Tokens: the app's page, figure style 3 (flat) and the three-tone sets of the approved map drawings. */
+:root{
+  --page:#FFFFFF; --ink:#1A1E25; --muted:#545C69; --line:#DADFE5; --card:#F4F6F8;
+  --sheet:#FFFFFF; --border:#E3E5E8; --grid:#EFF1F4; --draw:#2A3039; --label:#4E5663; --force:#2E66DB; --forceText:#1F4FB8;
+  --Af:#CDB0F2; --Ae:#8650CB; --Bf:#A9DED3; --Be:#23816F; --Mf:#E9EBEF; --Me:#8B93A1; --plate:#FFFFFF; --shade:rgba(26,30,37,.10);
+  --A-top:#E2D2FA; --A-front:#B795EC; --A-side:#8A5FD0; --A-band:#C6AAF2;
+  --B-top:#C6EDE4; --B-front:#7CCBBB; --B-side:#2E9683; --B-band:#95D6C8;
+  --M-top:#EEF2FB; --M-front:#CDD7EE; --M-side:#93A3CB; --M-band:#DCE3F4;
+  --tyre:#27324D; --tyre-side:#10172A; --hub:#C8D4F2;
+  --display:'Space Grotesk','IBM Plex Sans',system-ui,sans-serif; --read:'IBM Plex Sans',system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --page:#101419; --ink:#EEF1F5; --muted:#A5AEBB; --line:#2B323C; --card:#171C23;
+  --sheet:#171B22; --border:#2C323D; --grid:#222833; --draw:#D7DCE3; --label:#B4BCC8; --force:#6C9BFF; --forceText:#8FB3FF;
+  --Af:#4F3878; --Ae:#B494EC; --Bf:#1E534A; --Be:#62C3B1; --Mf:#2D333F; --Me:#808999; --plate:#171B22; --shade:rgba(0,0,0,.28);
+  --A-top:#9C7CD8; --A-front:#7655B4; --A-side:#4F3585; --A-band:#8665C4;
+  --B-top:#58B5A3; --B-front:#2F8777; --B-side:#1C5A4F; --B-band:#3A9686;
+  --M-top:#5A6684; --M-front:#414C68; --M-side:#2B3349; --M-band:#4B5674;
+  --tyre:#8A96B4; --tyre-side:#4A5573; --hub:#232C40; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --page:#101419; --ink:#EEF1F5; --muted:#A5AEBB; --line:#2B323C; --card:#171C23;
+  --sheet:#171B22; --border:#2C323D; --grid:#222833; --draw:#D7DCE3; --label:#B4BCC8; --force:#6C9BFF; --forceText:#8FB3FF;
+  --Af:#4F3878; --Ae:#B494EC; --Bf:#1E534A; --Be:#62C3B1; --Mf:#2D333F; --Me:#808999; --plate:#171B22; --shade:rgba(0,0,0,.28);
+  --A-top:#9C7CD8; --A-front:#7655B4; --A-side:#4F3585; --A-band:#8665C4;
+  --B-top:#58B5A3; --B-front:#2F8777; --B-side:#1C5A4F; --B-band:#3A9686;
+  --M-top:#5A6684; --M-front:#414C68; --M-side:#2B3349; --M-band:#4B5674;
+  --tyre:#8A96B4; --tyre-side:#4A5573; --hub:#232C40; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.55 var(--read)}
+main{max-width:1320px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font:700 28px/1.15 var(--display);margin:0 0 8px;text-wrap:balance}
+h2{font:600 19px/1.25 var(--display);margin:0 0 4px}
+p{margin:0;max-width:68ch}
+.lede{color:var(--muted)}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+button{font:500 14px var(--read);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;min-height:44px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--force);outline-offset:2px}
+section{margin-top:36px}
+section>p{color:var(--muted);margin-bottom:12px}
+.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px}
+figure{margin:0;min-width:0}
+figure svg{display:block;width:100%;height:auto}
+figcaption{font:600 14px var(--display);margin-top:7px}
+figcaption span{display:block;font:400 13px/1.45 var(--read);color:var(--muted);margin-top:1px}
+.tablewrap{overflow-x:auto;margin-top:12px}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:14px}
+th,td{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}
+svg text{font-family:var(--display)}
+</style>
+
+<main>
+  <div class="top">
+    <div>
+      <h1>Фигуры без людей</h1>
+      <p class="lede">Четыре настоящие сцены из уроков: сейчас и три способа убрать человека. Физика, стрелки и цифры везде одни и те же. Выберите один способ на все уроки: A, Б или В.</p>
+    </div>
+    <button id="theme" type="button">Светлая / тёмная</button>
+  </div>
+  <div id="scenes"></div>
+
+  <section>
+    <h2>Что означают варианты</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th></th><th>Что вместо человека</th><th>Плюс</th><th>Минус</th></tr></thead>
+      <tbody>
+        <tr><th>A</th><td>Узнаваемые вещи в нынешнем плоском стиле: чемодан, мешки с песком, ремень с ручкой</td><td>Мягкие формы, не похоже на кубики</td><td>У каждой сцены свой предмет, труднее держать один уровень качества</td></tr>
+        <tr><th>Б</th><td>Те же задачи объёмными телами из рисунков на карте: три тона и светлая полоса</td><td>Уроки выглядят как карта и главная. Вид строго спереди с глубиной, поэтому длины, углы и стрелки остаются точными</td><td>Остальные фигуры (графики, векторы) останутся плоскими</td></tr>
+        <tr><th>В</th><td>Тело как в экзаменационной схеме: форма с массой и центром тяжести, силу прикладывает только стрелка</td><td>Внимание целиком на силах</td><td>Самый сухой вид. Похожий «слишком минималистичный» эскиз вы отклонили 26 ноября</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>Мой совет: Б</h2>
+    <p>Объёмный стиль вам уже понравился на карте, и в нём груз перестаёт выглядеть прямоугольником. Самая слабая сцена во всех трёх вариантах это велосипед: без велосипедистки он едет сам по себе. Тексты уроков не меняются, имена Kira, Sana и Bruno остаются в истории и в подписях.</p>
+  </section>
+
+  <section>
+    <h2>Остальные сцены с людьми</h2>
+    <p>Они пойдут по выбранному стилю.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сцена</th><th>Вместо человека</th></tr></thead>
+      <tbody>
+        <tr><td>Бегуны A и B на дорожке</td><td>Две метки A и B на дорожке</td></tr>
+        <tr><td>Руки у ящика, санок и на пандусе</td><td>Тот же конец верёвки или ручка, что в сцене с чемоданом</td></tr>
+        <tr><td>Ребёнок на горке</td><td>Груз, который съезжает, с подписью Ella, 25 kg</td></tr>
+        <tr><td>Парашютистка</td><td>Капсула с тем же парашютом</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+</main>
+
+<script>
+const f = n => (+n).toFixed(1);
+const v = n => `var(--${n})`;
+const path = (d, a = '') => `<path d="${d}" ${a}/>`;
+const soft = (t, w = 1.8) => `fill="${v(t + 'f')}" stroke="${v(t + 'e')}" stroke-width="${w}" stroke-linejoin="round"`;
+const ink = (w = 1.8) => `fill="none" stroke="${v('draw')}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
+const rect = (x, y, w, h, r, a) => `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="${r}" ${a}/>`;
+const circle = (x, y, r, a) => `<circle cx="${f(x)}" cy="${f(y)}" r="${r}" ${a}/>`;
+const text = (x, y, s, { size = 14, col = 'ink', anchor = 'middle', weight = 600 } = {}) =>
+  `<text x="${f(x)}" y="${f(y)}" font-size="${size}" font-weight="${weight}" text-anchor="${anchor}" fill="${v(col)}">${s}</text>`;
+const line = (x1, y1, x2, y2, a) => `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" ${a}/>`;
+
+/** A force: a blue arrow from its point of application. */
+function force(x1, y1, x2, y2, w = 2.8) {
+  const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L, bx = x2 - ux * 11, by = y2 - uy * 11;
+  return line(x1, y1, bx, by, `stroke="${v('force')}" stroke-width="${w}"`) +
+    path(`M${f(x2)},${f(y2)} L${f(bx - uy * 5.5)},${f(by + ux * 5.5)} L${f(bx + uy * 5.5)},${f(by - ux * 5.5)}Z`, `fill="${v('force')}"`);
+}
+const dot = (x, y) => circle(x, y, 3.8, `fill="${v('draw')}"`);
+const cg = (x, y) => circle(x, y, 7, `fill="${v('plate')}" stroke="${v('draw')}" stroke-width="1.4"`) +
+  path(`M${x - 7},${y} H${x + 7} M${x},${y - 7} V${y + 7}`, ink(1.2));
+const plate = (x, y, w, s, size = 13) => rect(x - w / 2, y - 11, w, 22, 6, `fill="${v('plate')}"`) + text(x, y + 4.5, s, { size });
+
+/** A box seen from the front with depth going up and right: the front face stays true to scale. */
+function solid(x, y, w, h, d, t, band = true) {
+  const dx = d * .66, dy = -d * .5;
+  const poly = (pts, tone) => path('M' + pts.map(q => `${f(q[0])},${f(q[1])}`).join(' L') + 'Z', `fill="${v(tone)}" stroke="${v(tone)}" stroke-width=".8" stroke-linejoin="round"`);
+  let s = poly([[x, y], [x + dx, y + dy], [x + w + dx, y + dy], [x + w, y]], t + '-top') +
+    poly([[x + w, y], [x + w + dx, y + dy], [x + w + dx, y + h + dy], [x + w, y + h]], t + '-side') +
+    poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], t + '-front');
+  if (band) {
+    const lean = Math.min(w * .3, h * .4);
+    s += poly([[x + w * .14, y + h], [x + w * .34, y + h], [x + w * .34 + lean, y], [x + w * .14 + lean, y]], t + '-band');
+  }
+  return s;
+}
+/** A soft solid: a rounded front face pushed back, with a lit top face. */
+function rounded(x, y, w, h, d, t, r = 9) {
+  const dx = d * .66, dy = -d * .5;
+  let s = '';
+  for (let i = 10; i >= 1; i--) s += rect(x + dx * i / 10, y + dy * i / 10, w, h, r, `fill="${v(t + '-side')}"`);
+  s += path(`M${f(x + r * .35)},${f(y + r * .4)} L${f(x + r * .35 + dx)},${f(y + r * .4 + dy)} Q${f(x + r * .7 + dx)},${f(y + dy)} ${f(x + r * 1.4 + dx)},${f(y + dy)} H${f(x + w - r + dx)} Q${f(x + w + dx - 1)},${f(y + dy + 1)} ${f(x + w + dx - r * .35)},${f(y + dy + r * .45)} L${f(x + w - r * .35)},${f(y + r * .4)}Z`, `fill="${v(t + '-top')}"`);
+  s += rect(x, y, w, h, r, `fill="${v(t + '-front')}"`);
+  const lean = Math.min(w * .3, h * .4);
+  return s + path(`M${f(x + w * .14)},${f(y + h)} H${f(x + w * .34)} L${f(x + w * .34 + lean)},${f(y)} H${f(x + w * .14 + lean)}Z`, `fill="${v(t + '-band')}"`);
+}
+/** The metal corners of a crate's front face. */
+function corners(x, y, w, h) {
+  const c = (px, py, sx, sy) => path(`M${f(px)},${f(py + sy * 15)} V${f(py + sy * 8)} Q${f(px)},${f(py)} ${f(px + sx * 8)},${f(py)} H${f(px + sx * 15)} L${f(px + sx * 15)},${f(py + sy * 4.5)} H${f(px + sx * 8)} Q${f(px + sx * 4.5)},${f(py + sy * 4.5)} ${f(px + sx * 4.5)},${f(py + sy * 8)} V${f(py + sy * 15)}Z`, `fill="${v('M-top')}"`);
+  return c(x, y, 1, 1) + c(x + w, y, -1, 1) + c(x, y + h, 1, -1) + c(x + w, y + h, -1, -1);
+}
+const floorShadow = (x, y, w) => `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(w / 2)}" ry="3.6" fill="${v('shade')}"/>`;
+
+let figNo = 0;
+function sheet(body, header, label) {
+  const id = 'g' + (++figNo);
+  return `<svg viewBox="0 0 340 300" role="img" aria-label="${label}">
+  <defs><pattern id="${id}" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24,0H0V24" fill="none" stroke="var(--grid)" stroke-width="1"/></pattern></defs>
+  <rect x=".75" y=".75" width="338.5" height="298.5" rx="20" fill="var(--sheet)" stroke="var(--border)" stroke-width="1.5"/>
+  <rect x="2" y="34" width="336" height="248" fill="url(#${id})"/>
+  ${text(18, 24, 'FIG.', { size: 12, col: 'label', anchor: 'start' })}
+  ${text(322, 24, header, { size: 12.5, col: 'label', anchor: 'end', weight: 500 })}
+  ${body}</svg>`;
+}
+
+/* ───────── 1. The lift ───────── */
+const CX = 94, FLOOR = 274, TOP = FLOOR - 26;   // TOP: the face of the scales
+function liftFrame(extra) {
+  return line(CX, 36, CX, 50, ink(2)) + rect(24, 50, 140, FLOOR - 50, 16, ink(1.8)) + extra +
+    text(254, 62, 'forces on you', { size: 14 }) + dot(254, 162) + force(254, 162, 254, 94) + force(254, 162, 254, 230) +
+    text(238, 104, 'N', { col: 'forceText', size: 16, weight: 700 }) + text(238, 226, 'W', { col: 'forceText', size: 16, weight: 700 });
+}
+const flatScales = () => rect(CX - 48, TOP, 96, FLOOR - TOP - 1, 8, soft('M', 1.6)) + plate(CX, TOP + 13, 66, '60.0 kg', 12);
+const solidScales = () => solid(CX - 52, TOP + 4, 94, FLOOR - TOP - 5, 18, 'M', false) + plate(CX - 5, TOP + 15, 62, '60.0 kg', 12);
+
+const BODY = 'M-22,-90 Q-22,-105 -7,-105 H7 Q22,-105 22,-90 V-62 Q22,-57.5 18,-57.5 Q14,-57.5 14,-62 V-88 H12 V-6 Q12,0 7,0 Q2,0 2,-6 V-52 H-2 V-6 Q-2,0 -7,0 Q-12,0 -12,-6 V-88 H-14 V-62 Q-14,-57.5 -18,-57.5 Q-22,-57.5 -22,-62 Z';
+const person = (x, y, s, t = 'A') => `<g transform="translate(${x} ${y}) scale(${s})">${circle(0, -122, 13, soft(t, 1.8 / s))}${path(BODY, soft(t, 1.8 / s))}</g>`;
+
+const lift = {
+  now: () => liftFrame(flatScales() + person(CX, TOP + 1, 1.28) + cg(CX, TOP - 101)),
+  A: () => {   // a hard-shell suitcase
+    const t = TOP - 132, x = CX - 42;
+    let s = flatScales();
+    s += path(`M${CX - 18},${t + 8} V${t - 24} Q${CX - 18},${t - 30} ${CX - 12},${t - 30} H${CX + 12} Q${CX + 18},${t - 30} ${CX + 18},${t - 24} V${t + 8}`, `fill="none" stroke="${v('Me')}" stroke-width="5" stroke-linejoin="round"`);
+    s += rect(CX - 14, t - 34, 28, 9, 4.5, soft('M', 1.4));
+    s += rect(x + 10, TOP - 9, 14, 9, 3, `fill="${v('draw')}"`) + rect(x + 60, TOP - 9, 14, 9, 3, `fill="${v('draw')}"`);
+    s += rect(x, t, 84, 124, 18, soft('A'));
+    [18, 31, 53, 66].forEach(o => s += line(x + o, t + 14, x + o, t + 110, `stroke="${v('Ae')}" stroke-width="2" stroke-linecap="round" opacity=".45"`));
+    s += cg(CX, t + 62) + plate(CX, t + 96, 54, '60 kg');
+    return liftFrame(s);
+  },
+  B: () => {   // a travel crate: soft solid, metal corners, two straps
+    const w = 82, h = 106, d = 24, x = CX - (w + 16) / 2, y = TOP + 4 - h - 3;
+    const hx = x + w / 2 + 8, hy = y - 6;
+    let s = solidScales() + floorShadow(CX, TOP - 1, 92) +
+      path(`M${hx - 16},${hy + 3} v-11 q0,-7 7,-7 h18 q7,0 7,7 v11`, `fill="none" stroke="${v('tyre')}" stroke-width="5.5" stroke-linecap="round"`) +
+      rounded(x, y, w, h, d, 'A', 11);
+    [17, w - 26].forEach(o => {
+      s += rect(x + o, y, 9, h, 0, `fill="${v('A-side')}" opacity=".75"`);
+      s += path(`M${x + o},${y} l${d * .66},${-d * .5} h9 l${-d * .66},${d * .5}Z`, `fill="${v('A-side')}" opacity=".75"`);
+      s += rect(x + o - 2, y + 18, 13, 11, 3, `fill="${v('M-top')}"`) + rect(x + o + 1.5, y + 22, 6, 3, 1.5, `fill="${v('M-side')}"`);
+    });
+    s += corners(x + 1.5, y + 1.5, w - 3, h - 3) + cg(x + w / 2, y + 50) + plate(x + w / 2, y + 83, 54, '60 kg');
+    return liftFrame(s);
+  },
+  C: () => {
+    const t = TOP - 126;
+    return liftFrame(flatScales() + rect(CX - 40, t, 80, 125, 22, soft('A')) + cg(CX, t + 52) + text(CX, t + 92, '60 kg', { size: 19, weight: 700 }));
+  },
+};
+
+/* ───────── 2. The seesaw ───────── */
+const PIVOT = 170, DECK = 190, SX = PIVOT - 1.6 * 68, BX = PIVOT + 1.2 * 68;
+function seesawFrame(a, b, board, support) {
+  const dim = (x1, x2, s) => path(`M${x1},258 H${x2} M${x1},252 v12 M${x2},252 v12`, ink(1.3)) + plate((x1 + x2) / 2, 258, 50, s, 12.5);
+  return support + board + a + b +
+    dot(SX, DECK + 4) + force(SX, DECK + 4, SX, DECK + 48) + dot(BX, DECK + 4) + force(BX, DECK + 4, BX, DECK + 62) +
+    text(SX + 9, DECK + 44, '300 N', { col: 'forceText', anchor: 'start', size: 13, weight: 700 }) +
+    text(BX + 9, DECK + 54, '400 N', { col: 'forceText', anchor: 'start', size: 13, weight: 700 }) +
+    text(SX, 62, 'Sana') + text(BX, 62, 'Bruno') + dim(SX, PIVOT, '1.6 m') + dim(PIVOT, BX, '1.2 m');
+}
+const flatBoard = () => path(`M${PIVOT},${DECK + 9} l19,33 h-38Z`, soft('M')) + line(PIVOT - 34, 232, PIVOT + 34, 232, ink(1.8));
+const flatPlank = () => rect(22, DECK, 296, 9, 4.5, soft('M'));
+const solidSupport = () => floorShadow(PIVOT + 4, 233, 62) +
+  path(`M${PIVOT},${DECK + 9} l10,-7 l19,33 l-10,7Z`, `fill="${v('M-side')}"`) + path(`M${PIVOT},${DECK + 9} l19,33 h-38Z`, `fill="${v('M-front')}"`);
+const solidPlank = () => solid(22, DECK, 288, 10, 16, 'M', false);
+function sack(x, w, h, t) {   // a tied sandbag: a soft, uneven silhouette sitting on the deck
+  const b = DECK, k = w / 2, top = b - h;
+  return path(`M${x - k},${b - 9} C${x - k - 5},${b - h * .5} ${x - k * .62},${top + 14} ${x - 9},${top + 10} L${x - 14},${top - 2} Q${x - 4},${top + 3} ${x + 1},${top - 3} Q${x + 7},${top + 3} ${x + 15},${top - 1} L${x + 9},${top + 10} C${x + k * .66},${top + 14} ${x + k + 5},${b - h * .48} ${x + k},${b - 9} Q${x + k - 2},${b} ${x + k - 12},${b} H${x - k + 12} Q${x - k + 2},${b} ${x - k},${b - 9}Z`, soft(t)) +
+    path(`M${x - 10},${top + 10} Q${x},${top + 14} ${x + 10},${top + 10}`, `fill="none" stroke="${v(t + 'e')}" stroke-width="3.4" stroke-linecap="round"`) +
+    path(`M${x - k + 8},${b - 14} Q${x - k + 7},${b - h * .44} ${x - k * .45},${top + 24}`, `fill="none" stroke="${v(t + 'e')}" stroke-width="1.4" stroke-linecap="round" opacity=".5"`);
+}
+function loadBlock(x, w, h, t) {
+  const left = x - w / 2 - 4, top = DECK - h - 4;
+  return floorShadow(x + 2, DECK - 3, w + 8) + rounded(left, top, w, h, 20, t, 8) +
+    rect(left, top + h * .26, w, 6, 0, `fill="${v(t + '-side')}" opacity=".7"`) + corners(left + 1.5, top + 1.5, w - 3, h - 3);
+}
+const seesaw = {
+  now: () => seesawFrame(person(SX, DECK, .74, 'A'), person(BX, DECK, .84, 'B'), flatPlank(), flatBoard()),
+  A: () => seesawFrame(sack(SX, 54, 72, 'A'), sack(BX, 66, 86, 'B'), flatPlank(), flatBoard()),
+  B: () => seesawFrame(loadBlock(SX, 46, 52, 'A'), loadBlock(BX, 54, 64, 'B'), solidPlank(), line(PIVOT - 34, 232, PIVOT + 40, 232, ink(1.8)) + solidSupport()),
+  C: () => seesawFrame(
+    rect(SX - 23, DECK - 48, 46, 48, 14, soft('A')) + cg(SX, DECK - 24),
+    rect(BX - 27, DECK - 60, 54, 60, 16, soft('B')) + cg(BX, DECK - 30), flatPlank(), flatBoard()),
+};
+
+/* ───────── 3. Carrying and pulling a suitcase ───────── */
+function caseFlat(x, y, t) {   // x: centre, y: top
+  return rect(x - 30, y, 60, 70, 12, soft(t)) +
+    [-14, 0, 14].map(o => line(x + o, y + 12, x + o, y + 58, `stroke="${v(t + 'e')}" stroke-width="1.8" stroke-linecap="round" opacity=".45"`)).join('');
+}
+const wheelsFlat = (x, y) => circle(x - 19, y, 6, `fill="${v('draw')}"`) + circle(x + 19, y, 6, `fill="${v('draw')}"`);
+function caseSolid(x, y, t) {
+  return rounded(x - 35, y + 5, 60, 65, 18, t, 13) +
+    [-19, -5, 9].map(o => rect(x + o, y + 17, 4, 41, 2, `fill="${v(t + '-side')}" opacity=".6"`) + rect(x + o + 4, y + 18, 2, 39, 1, `fill="${v(t + '-top')}" opacity=".7"`)).join('');
+}
+const wheelsSolid = (x, y) => [x - 23, x + 13].map(c => circle(c + 4, y - 3, 6.5, `fill="${v('tyre-side')}"`) + circle(c, y, 6.5, `fill="${v('tyre')}"`) + circle(c, y, 2.2, `fill="${v('hub')}"`)).join('');
+const GROUND = 244, CARRY = 85, PULL = 232;
+const CARRY_Y = 140, PULL_Y = 162, ROD = 38, DIR = [.5, -.866];
+const HAND = [PULL + 26 + DIR[0] * ROD, PULL_Y + DIR[1] * ROD];
+const carryHitch = [CARRY, CARRY_Y - 16];
+const grip = (x, y) => path(`M${x - 11},${y} v-3 q0,-6 6,-6 h10 q6,0 6,6 v3`, ink(2.4));
+const motion = (x, s) => path(`M${x},52 h36 m-7,-5 l7,5 l-7,5`, ink(1.6)) + text(x + 43, 57, s, { size: 12.5, anchor: 'start', weight: 500 });
+function platformFrame({ suitcase, wheels, handCarry, handPull, handle }) {
+  return line(170, 40, 170, 278, `stroke="${v('border')}" stroke-width="1.5" stroke-dasharray="4 5"`) +
+    line(14, GROUND, 156, GROUND, ink()) + line(184, GROUND, 326, GROUND, ink()) +
+    motion(22, 'Δs = 30 m') + motion(192, 'Δs = 30 m') +
+    suitcase(CARRY, CARRY_Y, 'A') + handle(carryHitch[0], CARRY_Y) +
+    suitcase(PULL, PULL_Y, 'B') + wheels(PULL, GROUND - 6) +
+    line(PULL + 26, PULL_Y + 2, HAND[0], HAND[1], ink(2.8)) +
+    handCarry(...carryHitch) + handPull(...HAND) +
+    force(carryHitch[0], carryHitch[1], carryHitch[0], carryHitch[1] - 54) + dot(...carryHitch) +
+    force(HAND[0], HAND[1], HAND[0] + DIR[0] * 46, HAND[1] + DIR[1] * 46) + dot(...HAND) +
+    text(CARRY + 9, 80, '147 N', { col: 'forceText', anchor: 'start', size: 13, weight: 700 }) +
+    text(HAND[0] + 28, HAND[1] - 18, '40 N', { col: 'forceText', anchor: 'start', size: 13, weight: 700 }) +
+    text(CARRY, 270, 'Nadia') + text(PULL + 10, 270, 'Omar');
+}
+const mitten = t => (x, y, dx, dy) => line(x, y, x + dx * 18, y + dy * 18, `stroke="${v(t + 'e')}" stroke-width="10" stroke-linecap="round"`) +
+  line(x, y, x + dx * 18, y + dy * 18, `stroke="${v(t + 'f')}" stroke-width="6.4" stroke-linecap="round"`) + circle(x, y, 7.5, soft(t));
+// a flat grip: one padded bar across the handle
+const flatGrip = (x, y, a) => `<g transform="translate(${f(x)} ${f(y)}) rotate(${a})">${rect(-15, -5.5, 30, 11, 5.5, soft('M', 1.6))}</g>`;
+// the same grip as a solid bar: a dark underside, the padded face and a light along its top
+const solidGrip = (x, y, a) => `<g transform="translate(${f(x)} ${f(y)}) rotate(${a})">${rect(-13.5, -8, 30, 11, 5.5, `fill="${v('tyre-side')}"`)}${rect(-16, -5.5, 30, 11, 5.5, `fill="${v('tyre')}"`)}${rect(-11, -3.8, 20, 2.4, 1.2, `fill="${v('hub')}" opacity=".7"`)}</g>`;
+const platform = {
+  now: () => platformFrame({ suitcase: caseFlat, wheels: wheelsFlat, handle: grip,
+    handCarry: (x, y) => mitten('A')(x, y, .5, -.87), handPull: (x, y) => mitten('B')(x, y, DIR[0], DIR[1]) }),
+  A: () => platformFrame({ suitcase: caseFlat, wheels: wheelsFlat, handle: grip,
+    handCarry: (x, y) => flatGrip(x, y, 0), handPull: (x, y) => flatGrip(x, y, 30) }),
+  B: () => platformFrame({ suitcase: caseSolid, wheels: wheelsSolid, handle: grip,
+    handCarry: (x, y) => solidGrip(x, y, 0), handPull: (x, y) => solidGrip(x, y, 30) }),
+  C: () => platformFrame({ suitcase: (x, y, t) => rect(x - 30, y, 60, 70, 14, soft(t)) + cg(x, y + 35), wheels: wheelsFlat, handle: grip,
+    handCarry: () => '', handPull: () => '' }),
+};
+
+/* ───────── 4. The ride ───────── */
+const RD = 240, K = 2.05, BIKE_X = 166, R = 15;
+const g = s => `<g transform="translate(${BIKE_X} ${RD}) scale(${K})">${s}</g>`;
+const poly = pts => pts.map((q, i) => `${i ? 'L' : 'M'}${f(q[0])},${f(q[1])}`).join(' ');
+function limb(pts, w) {
+  return path(poly(pts), `fill="none" stroke="${v('Ae')}" stroke-width="${w + 2.4}" stroke-linecap="round" stroke-linejoin="round"`) +
+    path(poly(pts), `fill="none" stroke="${v('Af')}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`);
+}
+function knee(a, b, l) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.min(Math.hypot(dx, dy), 2 * l - .01), h = Math.sqrt(l * l - d * d / 4);
+  return [(a[0] + b[0]) / 2 + dy / d * h, (a[1] + b[1]) / 2 - dx / d * h];
+}
+const BB = [-4, -13], ped = k => [BB[0] + 6.5 * Math.cos(.7 + k * Math.PI), BB[1] + 6.5 * Math.sin(.7 + k * Math.PI)];
+const FRAME = 'M-27,-15 L-4,-13 L-11,-38 Z M-11,-38 L19,-37 L21,-31 L-4,-13 M21,-31 L27,-15';
+const BARS = 'M-11,-38 L-12,-41 M19,-37 L21,-42 H25 Q29,-42 27,-37';
+const SADDLE = 'M-17,-41 H-7';
+function wheelFlat(x) {
+  let spokes = '';
+  for (let i = 0; i < 3; i++) { const a = .4 + i * Math.PI / 3; spokes += `M${f(x - 13 * Math.cos(a))},${f(-R - 13 * Math.sin(a))} L${f(x + 13 * Math.cos(a))},${f(-R + 13 * Math.sin(a))} `; }
+  return circle(x, -R, R, ink(2.2)) + path(spokes, `${ink(.6)} opacity=".6"`) + circle(x, -R, 1.8, `fill="${v('draw')}"`);
+}
+const bikeFlat = () => wheelFlat(-27) + wheelFlat(27) + path(FRAME, ink(1.7)) + path(BARS, ink(1.7)) + path(SADDLE, ink(2.8)) + circle(BB[0], BB[1], 3.2, soft('M', 1)) + line(...ped(0), ...ped(1), ink(1.7));
+function cyclistNow() {
+  const hip = [-12, -45], sh = [10, -62], head = [18, -69];
+  const leg = k => limb([hip, knee(hip, ped(k), 21), ped(k)], 5.2);
+  return `<g opacity=".6">${leg(1)}</g>` + bikeFlat() + limb([hip, sh], 9) + leg(0) + limb([[11, -60], [20, -52], [25, -42]], 3.6) + circle(...head, 6.5, soft('A', 1.4)) +
+    path(`M${head[0] - 7.5},${head[1] - .5} A7.5,7.5 0 0 1 ${head[0] + 7},${head[1] - 2.5} L${head[0] - 7.5},${head[1] - .5}Z`, soft('B', 1.1));
+}
+// A: the bike alone, with a soft pannier on the rack and a bag on the frame
+const bikeA = () => bikeFlat() + path('M-41,-33 H-13 M-27,-33 V-15', ink(1.3)) +
+  path('M-42,-33 Q-42,-49 -34,-50 H-21 Q-14,-49 -15,-33 Q-15,-25 -22,-25 H-35 Q-42,-25 -42,-33Z', soft('A', 1.2)) +
+  path('M-41,-41 Q-28,-36 -16,-41', `fill="none" stroke="${v('Ae')}" stroke-width="1.2"`) + path('M-6,-35 H14 L-1,-21Z', soft('B', 1.2));
+function bikeB() {
+  const wheel = x => circle(x + 2.6, -R - 1.8, R, `fill="none" stroke="${v('tyre-side')}" stroke-width="4"`) + circle(x, -R, R, `fill="none" stroke="${v('tyre')}" stroke-width="4"`) +
+    circle(x, -R, R - 3.4, `fill="none" stroke="${v('M-front')}" stroke-width="1.4"`) +
+    path([0, 1, 2].map(i => { const a = .4 + i * Math.PI / 3; return `M${f(x - 11 * Math.cos(a))},${f(-R - 11 * Math.sin(a))} L${f(x + 11 * Math.cos(a))},${f(-R + 11 * Math.sin(a))}`; }).join(' '), `stroke="${v('M-side')}" stroke-width=".8"`) +
+    circle(x, -R, 3, `fill="${v('M-side')}"`);
+  const tube = (d, w) => path(d, `transform="translate(1.5 -1.1)" fill="none" stroke="${v('A-side')}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`) +
+    path(d, `fill="none" stroke="${v('A-front')}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`);
+  return wheel(-27) + wheel(27) + tube(FRAME, 3.4) + path(BARS, `fill="none" stroke="${v('tyre')}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"`) +
+    path(SADDLE, `stroke="${v('tyre')}" stroke-width="4" stroke-linecap="round"`) + circle(BB[0], BB[1], 4.2, `fill="${v('M-front')}"`) +
+    line(...ped(0), ...ped(1), `stroke="${v('tyre')}" stroke-width="2"`) +
+    path('M-41,-36 H-13', `stroke="${v('tyre')}" stroke-width="1.6"`) + solid(-42, -52, 23, 15, 8, 'B');
+}
+const bikeC = () => [-27, 27].map(x => circle(x, -13, 13, ink(1.8)) + circle(x, -13, 2, `fill="${v('draw')}"`)).join('') +
+  rect(-44, -58, 88, 32, 16, soft('A', 1)) + cg(0, -42).replace('r="7"', 'r="5"');
+function rideFrame(bike, caption) {
+  return line(14, RD, 326, RD, ink()) + path('M34,262 h30 M112,262 h30 M190,262 h30 M268,262 h30', `${ink(1.2)} opacity=".4"`) +
+    motion(120, '6.0 m s⁻¹') + g(bike) +
+    force(BIKE_X - 64, 116, BIKE_X - 124, 116) + force(BIKE_X + 66, 116, BIKE_X + 126, 116) + dot(BIKE_X - 64, 116) + dot(BIKE_X + 66, 116) +
+    text(BIKE_X - 98, 104, 'D = 9.0 N', { col: 'forceText', size: 13, weight: 700 }) + text(BIKE_X + 98, 104, 'F', { col: 'forceText', size: 15, weight: 700 }) +
+    (caption ? text(BIKE_X, 89, caption, { size: 14 }) : '');
+}
+const ride = {
+  now: () => rideFrame(cyclistNow()),
+  A: () => rideFrame(bikeA(), 'Kira’s bike'),
+  B: () => rideFrame(bikeB(), 'Kira’s bike'),
+  C: () => rideFrame(bikeC(), 'Kira + bike'),
+};
+
+/* ───────── The page ───────── */
+const SCENES = [
+  { title: 'Весы в лифте', what: 'Урок «The push from the floor». Сейчас на весах стоит человек.', draw: lift, header: 'm = 60 kg',
+    notes: { A: 'Жёсткий чемодан', B: 'Груз со стяжками', C: 'Тело с массой и центром тяжести' } },
+  { title: 'Качели', what: 'Урок «Keeping balance». Два человека разного веса на доске.', draw: seesaw, header: 'light plank',
+    notes: { A: 'Два мешка с песком', B: 'Два объёмных груза', C: 'Два тела с центром тяжести' } },
+  { title: 'Чемодан: несёт или тянет', what: 'Урок «Work done». Люди здесь представлены только руками.', draw: platform, header: 'suitcases, steady speed',
+    notes: { A: 'Плоская рукоятка вместо руки', B: 'Объёмная рукоятка', C: 'Только точка приложения и стрелка' } },
+  { title: 'Велосипед', what: 'Урок «Power and efficiency». Самый трудный случай: велосипедистка и есть героиня задачи.', draw: ride, header: 'steady 6.0 m s⁻¹',
+    notes: { A: 'Один велосипед с сумкой', B: 'Объёмный велосипед с багажом', C: 'Обтекаемое тело на колёсах' } },
+];
+const NAMES = { now: 'Сейчас', A: 'A. Предметы', B: 'Б. Объём', C: 'В. Тело и силы' };
+document.getElementById('scenes').innerHTML = SCENES.map(s => `<section><h2>${s.title}</h2><p>${s.what}</p><div class="row">${
+  ['now', 'A', 'B', 'C'].map(k => `<figure>${sheet(s.draw[k](), s.header, s.title + ', ' + NAMES[k])}<figcaption>${NAMES[k]}${s.notes[k] ? `<span>${s.notes[k]}</span>` : ''}</figcaption></figure>`).join('')
+}</div></section>`).join('');
+
+document.getElementById('theme').addEventListener('click', () => {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  root.dataset.theme = dark ? 'light' : 'dark';
+});
+</script>
