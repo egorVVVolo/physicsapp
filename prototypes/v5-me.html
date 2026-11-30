@@ -1,0 +1,399 @@
+<meta charset="utf-8">
+<title>Me, calmer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Task 1f: two calm versions of the Me screen in the new language (light 3D, lesson drawings).
+   Tokens: the art kit's, plus one tone set per level for the column chart. */
+:root{
+  --page:#FFFFFF; --ink:#1A1E25; --muted:#545C69; --line:#DADFE5; --paper:#F4F6F8; --blue:#2E66DB;
+  --b-top:#A9BEFF; --b-left:#5C86F5; --b-right:#2F59D0; --b-band:#7096F8;
+  --p-top:#E4EBFF; --p-left:#C3D3FD; --p-right:#A3BBF5;
+  --ball:#5C86F5; --ball-lit:#86A6FF; --ball-hi:#DDE6FF;
+  --ghost:#D3DEFC; --ghost-lit:#E6EDFE;
+  --y:#FFC531; --y-side:#D99A0B;
+  --pa:#AFC4FB; --pa-side:#7F9CEB;
+  --s-top:#EEF2FB; --s-left:#DCE3F2; --s-right:#CBD5EA; --s-mark:#FFFFFF; --tick:#C5D0EA;
+  --a-top:#CDD7EE; --a-left:#AEBBDB; --a-right:#93A3CB;
+  --tyre:#27324D; --tyre-side:#1B2338; --hub:#C8D4F2;
+  --v-top:#CEC3FF; --v-left:#8C72F2; --v-right:#5E43CC; --v-band:#9E88F5;
+  --vp-top:#F0ECFF; --vp-left:#DCD3FE; --vp-right:#C2B5F7;
+  --vpa:#C6B8FC; --vpa-side:#977FEC; --air:#E4DDFE;
+  --display:'Space Grotesk','IBM Plex Sans',system-ui,sans-serif; --read:'IBM Plex Sans',system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --page:#101419; --ink:#EEF1F5; --muted:#A5AEBB; --line:#2B323C; --paper:#171C23; --blue:#6E9BFF;
+  --b-top:#9FB6FF; --b-left:#527CEB; --b-right:#2C4FB4; --b-band:#668CF2;
+  --p-top:#3A4A72; --p-left:#2E3C61; --p-right:#243150;
+  --ball:#5A84F2; --ball-lit:#82A3FF; --ball-hi:#D6E1FF;
+  --ghost:#2A3656; --ghost-lit:#34436A;
+  --pa:#6F8FE6; --pa-side:#4567C4;
+  --s-top:#1B2230; --s-left:#232C3D; --s-right:#2B364A; --s-mark:#323D52; --tick:#334059;
+  --a-top:#3A4560; --a-left:#2E3850; --a-right:#252E43;
+  --v-top:#B3A4FF; --v-left:#7A5FE6; --v-right:#4F35B5; --v-band:#8B72EE;
+  --vp-top:#3D3570; --vp-left:#322B5E; --vp-right:#28224C;
+  --vpa:#8D76EE; --vpa-side:#6248CF; --air:#2C2652;
+  --tyre:#0C1018; --tyre-side:#06080D; --hub:#5B6A8E; color-scheme:dark}}
+:root[data-theme="dark"], .theme[data-theme="dark"]{
+  --page:#101419; --ink:#EEF1F5; --muted:#A5AEBB; --line:#2B323C; --paper:#171C23; --blue:#6E9BFF;
+  --b-top:#9FB6FF; --b-left:#527CEB; --b-right:#2C4FB4; --b-band:#668CF2;
+  --p-top:#3A4A72; --p-left:#2E3C61; --p-right:#243150;
+  --ball:#5A84F2; --ball-lit:#82A3FF; --ball-hi:#D6E1FF;
+  --ghost:#2A3656; --ghost-lit:#34436A;
+  --pa:#6F8FE6; --pa-side:#4567C4;
+  --s-top:#1B2230; --s-left:#232C3D; --s-right:#2B364A; --s-mark:#323D52; --tick:#334059;
+  --a-top:#3A4560; --a-left:#2E3850; --a-right:#252E43;
+  --v-top:#B3A4FF; --v-left:#7A5FE6; --v-right:#4F35B5; --v-band:#8B72EE;
+  --vp-top:#3D3570; --vp-left:#322B5E; --vp-right:#28224C;
+  --vpa:#8D76EE; --vpa-side:#6248CF; --air:#2C2652;
+  --tyre:#0C1018; --tyre-side:#06080D; --hub:#5B6A8E; color-scheme:dark}
+
+:root{
+  --lv1-top:#A9BEFF; --lv1-left:#5C86F5; --lv1-right:#2F59D0; --lv1p-top:#E6EDFF; --lv1p-left:#CCDAFD; --lv1p-right:#B2C6F7;
+  --lv2-top:#CEC3FF; --lv2-left:#8C72F2; --lv2-right:#5E43CC; --lv2p-top:#EFEBFF; --lv2p-left:#DCD3FE; --lv2p-right:#C6BAF7;
+  --lv3-top:#F8BEDD; --lv3-left:#D9549A; --lv3-right:#A82B6C; --lv3p-top:#FDEEF6; --lv3p-left:#F8D8E8; --lv3p-right:#EFC4DA;
+  --lv4-top:#FFD5B8; --lv4-left:#E8792F; --lv4-right:#B9530F; --lv4p-top:#FFF2E8; --lv4p-left:#FCDFCB; --lv4p-right:#F5CBAE;
+  --lv5-top:#AEE6EB; --lv5-left:#2BA3AE; --lv5-right:#0B727C; --lv5p-top:#E4F6F8; --lv5p-left:#C4ECF0; --lv5p-right:#A9E0E5;
+  --lv6-top:#D5E9A8; --lv6-left:#7BA72C; --lv6-right:#4F7A00; --lv6p-top:#F2F8E5; --lv6p-left:#E1EFC7; --lv6p-right:#D0E5AB;
+  --card:#F5F7FB; --faint:#8A929E; --forces:#6B4BD8; --forces-side:#4A30A8; --gold:#FFC531;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --lv1-top:#9FB6FF; --lv1-left:#527CEB; --lv1-right:#2C4FB4; --lv1p-top:#22304F; --lv1p-left:#1C2843; --lv1p-right:#172137;
+  --lv2-top:#B3A4FF; --lv2-left:#7A5FE6; --lv2-right:#4F35B5; --lv2p-top:#2D2752; --lv2p-left:#262145; --lv2p-right:#1F1B39;
+  --lv3-top:#F29BCB; --lv3-left:#C8458A; --lv3-right:#8F2259; --lv3p-top:#3B1E33; --lv3p-left:#32192B; --lv3p-right:#291424;
+  --lv4-top:#FFBB8F; --lv4-left:#D96A20; --lv4-right:#9E450B; --lv4p-top:#3B2416; --lv4p-left:#321E12; --lv4p-right:#29180E;
+  --lv5-top:#83D5DC; --lv5-left:#1B8F9A; --lv5-right:#0A5C64; --lv5p-top:#163538; --lv5p-left:#122D30; --lv5p-right:#0E2427;
+  --lv6-top:#B9D87C; --lv6-left:#6A9622; --lv6-right:#3E6000; --lv6p-top:#232E18; --lv6p-left:#1D2614; --lv6p-right:#171F10;
+  --card:#181D25; --faint:#7B8491; --forces:#8668F0; --forces-side:#5A3FC4;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:400 16px/1.55 var(--read);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1040px;margin:0 auto;padding:40px 16px 0}
+h1{font:700 clamp(28px,5vw,42px)/1.1 var(--display);letter-spacing:-.02em;margin:0;text-wrap:balance}
+.lead{color:var(--muted);font-size:18px;margin:0;max-width:64ch}
+.note{color:var(--muted);font-size:15px;margin:0}
+.note b{color:var(--ink)}
+header{display:flex;flex-direction:column;gap:12px;padding-bottom:36px}
+section{padding-block:44px;border-top:2px solid var(--ink);display:flex;flex-wrap:wrap;gap:36px;align-items:flex-start}
+.side{display:flex;flex-direction:column;gap:14px;flex:1 1 300px;min-width:0}
+.side h2{font:700 clamp(22px,3.2vw,28px)/1.15 var(--display);margin:0}
+
+/* the phone and the screen inside it */
+.phone{position:relative;width:min(375px,100%);height:760px;border-radius:40px;border:2px solid var(--line);overflow:hidden;background:var(--page);flex:none}
+.screen{position:absolute;inset:0;overflow-y:auto;padding:52px 20px 96px;display:flex;flex-direction:column;gap:22px;scrollbar-width:none}
+.screen::-webkit-scrollbar{display:none}
+.top{display:flex;align-items:center;justify-content:space-between}
+.top b{font:700 30px/1 var(--display);letter-spacing:-.01em}
+.gear{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;background:none}
+.quiet{display:flex;gap:18px;font:500 14px/1.3 var(--read);color:var(--muted)}
+.quiet span{display:inline-flex;align-items:center;gap:6px}
+.chart{display:grid;place-items:center}
+.chart svg{display:block;width:auto;max-width:100%;height:auto;max-height:168px}
+.caption{font:600 16px/1.35 var(--read);margin:-6px 0 0;text-align:center}
+.caption small{display:block;font-weight:400;color:var(--muted);font-size:14px;margin-top:2px}
+.label{font:700 17px/1.2 var(--display);margin:0}
+.focus{background:var(--card);border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.focus .row{display:flex;gap:14px;align-items:center}
+.focus .art{width:116px;flex:none}
+.focus .art svg{display:block;width:100%;height:auto}
+.focus h4{margin:0;font:700 17px/1.25 var(--display)}
+.focus p{margin:4px 0 0;font-size:14px;line-height:1.4;color:var(--muted)}
+.btn{min-height:50px;border:0;border-radius:16px;color:#fff;font:700 16px/1 var(--display);background:var(--forces);box-shadow:0 4px 0 var(--forces-side);cursor:pointer}
+.dots{display:flex;gap:6px;justify-content:center}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--ink)}
+.link{display:flex;align-items:center;justify-content:space-between;min-height:56px;border-top:1px solid var(--line);font:600 16px/1.2 var(--read)}
+.link small{color:var(--muted);font-weight:400}
+.big{font:700 26px/1.2 var(--display);letter-spacing:-.01em;margin:4px 0 0;text-wrap:balance}
+.big em{font-style:normal;color:var(--muted)}
+.carousel{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:0 20px 4px;scrollbar-width:none}
+.carousel::-webkit-scrollbar{display:none}
+.topic{flex:none;width:228px;scroll-snap-align:start;background:var(--card);border-radius:24px;padding:14px 14px 16px;display:flex;flex-direction:column;gap:8px}
+.topic .art{height:132px;display:grid;place-items:center}
+.topic .art svg{max-width:100%;max-height:132px;width:auto;height:auto}
+.topic h4{margin:0;font:700 16px/1.25 var(--display)}
+.topic p{margin:0;font-size:13.5px;line-height:1.4;color:var(--muted)}
+.state{align-self:flex-start;font:600 12.5px/1 var(--read);padding:6px 10px;border-radius:999px;border:1.5px solid var(--line);color:var(--ink)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat{background:var(--card);border-radius:20px;padding:14px 16px}
+.stat b{display:block;font:700 24px/1.1 var(--display)}
+.stat span{font-size:13.5px;color:var(--muted)}
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:78px;border-top:1px solid var(--line);background:var(--page);display:grid;grid-template-columns:repeat(4,1fr);align-items:center;text-align:center;font:600 12px/1 var(--read);color:var(--faint)}
+.tabbar .on{color:var(--ink)}
+
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:12px}
+.pick{align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--line);font:700 15px/1 var(--display);background:none}
+.pick[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.summary{position:sticky;bottom:0;margin-top:24px;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));background:var(--page);border-top:2px solid var(--ink);display:flex;flex-wrap:wrap;gap:12px;align-items:center;z-index:2}
+.summary output{flex:1 1 240px;font:600 15px/1.4 var(--read);min-width:0}
+.ghostbtn{min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--line);font:600 14px/1 var(--read);background:none}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Me, спокойнее: два варианта</h1>
+    <p class="lead">Ты сказал: анализ сильных и слабых тем нужен, но выглядит плохо и слишком плотно. В обоих вариантах на экране одна мысль: сколько пройдено и одна тема, на которую стоит посмотреть. Всё остальное — на отдельных экранах.</p>
+  </header>
+
+  <section aria-label="Вариант A">
+    <div class="phone"><div class="screen" id="meA"></div><nav class="tabbar" aria-hidden="true"><span>Home</span><span>Learn</span><span>Revise</span><span class="on">Me</span></nav></div>
+    <div class="side">
+      <h2>A · Колонны уровней</h2>
+      <p class="note"><b>Курс одной картинкой.</b> Шесть колонн, по одной на уровень, в цвете уровня. Высота колонны — все уроки уровня, цветная часть — пройденные, бледная — оставшиеся. Под ней одна фраза. Нажатие на колонну откроет темы уровня.</p>
+      <p class="note"><b>Одна тема за раз.</b> Алгоритм выбирает тему, которая сейчас важнее всего: она забывается или в ней повторяется одна и та же ошибка. На карточке рисунок урока, причина простыми словами и одна кнопка. Если тем две, вторая — свайпом (точки внизу).</p>
+      <p class="note"><b>Остальное — тихо.</b> Экзамен и серия одной строкой сверху, спецификация — строкой внизу, настройки — шестерёнкой.</p>
+      <button class="pick" data-group="me" data-val="A · Колонны уровней" aria-pressed="false">Выбрать A</button>
+    </div>
+  </section>
+
+  <section aria-label="Вариант B">
+    <div class="phone"><div class="screen" id="meB"></div><nav class="tabbar" aria-hidden="true"><span>Home</span><span>Learn</span><span>Revise</span><span class="on">Me</span></nav></div>
+    <div class="side">
+      <h2>B · Одна фраза и темы</h2>
+      <p class="note"><b>Сначала словами.</b> Вместо графика одна крупная фраза: сколько пройдено и сколько тем просят внимания.</p>
+      <p class="note"><b>Темы карточками.</b> Под фразой лента карточек с рисунками уроков. Сначала темы, которые забываются, потом уверенные. На каждой одно слово-состояние: Fading, Learning, Secure. Процентов нет.</p>
+      <p class="note"><b>Две цифры.</b> Серия и дни до экзамена — две спокойные плитки. Спецификация — строкой внизу.</p>
+      <button class="pick" data-group="me" data-val="B · Одна фраза и темы" aria-pressed="false">Выбрать B</button>
+    </div>
+  </section>
+
+  <div class="summary" role="region" aria-label="Твой выбор">
+    <output id="sum">Пока ничего не выбрано</output>
+    <button class="ghostbtn" id="copy">Скопировать выбор</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const C30 = Math.cos(Math.PI/6);
+const iso = ([x, y, z]) => [(x - y)*C30, (x + y)*0.5 - z];
+const f2 = (n) => n.toFixed(2);
+function Scene(){
+  const svg = [], pts = [];
+  const mark = (p) => { pts.push(p); return p; };
+  const P = (list) => list.map((q) => mark(iso(q))).map(([x, y]) => `${f2(x)},${f2(y)}`).join(' ');
+  const S = {
+    poly(list, fill){ svg.push(`<polygon points="${P(list)}" fill="var(${fill})" stroke="var(${fill})" stroke-width=".6" stroke-linejoin="round"/>`); },
+    raw(s, more = []){ more.forEach(mark); svg.push(s); },
+    /* a box: top, the face towards the viewer's left (y max) and right (x max); `band` adds the sheen */
+    box(x, y, z, w, d, h, t = 'b', band = false){
+      const L = [[x,y+d,z],[x+w,y+d,z],[x+w,y+d,z+h],[x,y+d,z+h]], R = [[x+w,y,z],[x+w,y+d,z],[x+w,y+d,z+h],[x+w,y,z+h]], T = [[x,y,z+h],[x+w,y,z+h],[x+w,y+d,z+h],[x,y+d,z+h]];
+      S.poly(L, `--${t}-left`);
+      if (band) S.poly([[x+w*0.18,y+d,z],[x+w*0.42,y+d,z],[x+w*0.42 + Math.min(w*0.44, h*0.5),y+d,z+h],[x+w*0.18 + Math.min(w*0.44, h*0.5),y+d,z+h]].map(([a,b,c]) => [Math.min(a, x+w), b, c]), `--${t}-band`);
+      S.poly(R, `--${t}-right`); S.poly(T, `--${t}-top`);
+    },
+    slab(x, y, w, d, t = 's'){ S.box(x, y, -7, w, d, 7, t); },
+    /* a ball: base tone, a lighter disc up-left, a small highlight */
+    ball(c, r, ghost = false){
+      const [x, y] = iso(c); mark([x - r, y - r]); mark([x + r, y + r]);
+      svg.push(ghost
+        ? `<circle cx="${f2(x)}" cy="${f2(y)}" r="${r}" fill="var(--ghost)"/><circle cx="${f2(x - r*0.13)}" cy="${f2(y - r*0.15)}" r="${f2(r*0.84)}" fill="var(--ghost-lit)"/>`
+        : `<circle cx="${f2(x)}" cy="${f2(y)}" r="${r}" fill="var(--ball)"/><circle cx="${f2(x - r*0.13)}" cy="${f2(y - r*0.15)}" r="${f2(r*0.84)}" fill="var(--ball-lit)"/><ellipse cx="${f2(x - r*0.38)}" cy="${f2(y - r*0.4)}" rx="${f2(r*0.2)}" ry="${f2(r*0.15)}" transform="rotate(-35 ${f2(x - r*0.38)} ${f2(y - r*0.4)})" fill="var(--ball-hi)"/>`);
+    },
+    /* an arrow along a 3D path, drawn as a screen ribbon with a darker lip: paths in the air */
+    ribbon(path3, { wide = 11, head = 20, col = '--y', side = '--y-side', lip = [0, 4.5], tip = true } = {}){
+      if (path3.length === 2){ const [a, b] = path3; path3 = Array.from({ length: 25 }, (_, i) => a.map((v, j) => v + (b[j] - v)*i/24)); }
+      const P2 = path3.map(iso); P2.forEach(mark);
+      let k = P2.length - 1, run = 0;
+      if (tip) while (k > 0 && run < head*0.8){ run += Math.hypot(P2[k][0]-P2[k-1][0], P2[k][1]-P2[k-1][1]); k--; }
+      const body = tip ? P2.slice(0, k + 1) : P2, end = P2[P2.length - 1], base = P2[k];
+      const d = (o) => body.map(([x, y], i) => `${i ? 'L' : 'M'}${f2(x + o[0])} ${f2(y + o[1])}`).join('');
+      let tri = () => '';
+      if (tip){
+        const dx = end[0] - base[0], dy = end[1] - base[1], L = Math.hypot(dx, dy) || 1, ux = dx/L, uy = dy/L;
+        const e = [end[0] + ux*(head - L), end[1] + uy*(head - L)], hw = wide*1.15; mark(e);
+        tri = (o) => `<polygon points="${f2(base[0] - uy*hw + o[0])},${f2(base[1] + ux*hw + o[1])} ${f2(e[0] + o[0])},${f2(e[1] + o[1])} ${f2(base[0] + uy*hw + o[0])},${f2(base[1] - ux*hw + o[1])}" fill="var(${o === lip ? side : col})" stroke="var(${o === lip ? side : col})" stroke-width="2" stroke-linejoin="round"/>`;
+      }
+      const z0 = [0, 0];
+      svg.push(`<path d="${d(lip)}" fill="none" stroke="var(${side})" stroke-width="${wide}" stroke-linejoin="round"/>${tri(lip)}<path d="${d(z0)}" fill="none" stroke="var(${col})" stroke-width="${wide}" stroke-linejoin="round"/>${tri(z0)}`);
+    },
+    /* an arrow lying flat on a surface at height z, with a little thickness */
+    flatArrow(x0, y0, x1, y1, z, { w = 12, head = 20, thick = 4, col = '--y', side = '--y-side' } = {}){
+      const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy), ux = dx/L, uy = dy/L, nx = -uy, ny = ux;
+      const hb = [x1 - ux*head, y1 - uy*head], hw = w*1.05;
+      const out = (zz) => [[x0 + nx*w/2, y0 + ny*w/2, zz], [hb[0] + nx*w/2, hb[1] + ny*w/2, zz], [hb[0] + nx*hw, hb[1] + ny*hw, zz], [x1, y1, zz],
+        [hb[0] - nx*hw, hb[1] - ny*hw, zz], [hb[0] - nx*w/2, hb[1] - ny*w/2, zz], [x0 - nx*w/2, y0 - ny*w/2, zz]];
+      S.poly(out(z), side); S.poly(out(z + thick), col);
+      return { at: (u) => [x0 + dx*u, y0 + dy*u], nx, ny };
+    },
+    /* a wheel standing in the plane y = const */
+    wheel(cx, y, cz, r){
+      const ring = (rr, dy = 0) => Array.from({ length: 28 }, (_, i) => { const a = i/28*Math.PI*2; return [cx + rr*Math.cos(a), y + dy, cz + rr*Math.sin(a)]; });
+      S.poly(ring(r, -3), '--tyre-side'); S.poly(ring(r), '--tyre'); S.poly(ring(r*0.45, 0.2), '--hub');
+    },
+    /* a paper baking case standing on its base: fluted walls (the radius waves with the pleats), open at the top */
+    cone(cx, cy, z0, rb, rt, h, t = 'v'){
+      const F = 18, N = 144;
+      const at = (r, z, a, amp) => { const rr = r + amp*Math.cos(F*a); return [cx + rr*Math.cos(a), cy + rr*Math.sin(a), z]; };
+      const ring = (r, z, a0, a1, amp) => Array.from({ length: N + 1 }, (_, i) => at(r, z, a0 + (a1 - a0)*i/N, amp));
+      const a0 = -Math.PI/4, a1 = Math.PI*3/4;                       // the half that faces the viewer
+      S.poly([...ring(rt, z0 + h, a0, a1, 1.8), ...ring(rb, z0, a0, a1, 1.1).reverse()], `--${t}-left`);
+      // every other flute in shade: the folds catch the light one way
+      for (let k = 0; k < F; k++){
+        const aa = (2*k + 1)*Math.PI/F, ab = aa + Math.PI/F*0.5;
+        const m = ((aa + Math.PI/4) % (Math.PI*2) + Math.PI*2) % (Math.PI*2); if (m > Math.PI*0.98) continue;
+        S.poly([at(rt, z0 + h, aa, 1.8), at(rt, z0 + h, ab, 1.8), at(rb, z0, ab, 1.1), at(rb, z0, aa, 1.1)], `--${t}-band`);
+      }
+      S.poly(ring(rt, z0 + h, 0, Math.PI*2, 1.8), `--${t}-right`);       // the inside, in shade
+      S.poly(ring(rb*0.9, z0 + h*0.22, 0, Math.PI*2, 0), `--${t}-left`); // the base, seen from above
+      const rim = ring(rt, z0 + h, 0, Math.PI*2, 1.8).map(iso);
+      S.raw(`<path d="M${rim.map(([x, y]) => `${f2(x)} ${f2(y)}`).join('L')}Z" fill="none" stroke="var(--${t}-top)" stroke-width="2.2" stroke-linejoin="round"/>`);
+    },
+    /* a trolley: a body on two visible wheels; `ghost` draws it pale, for a strobe */
+    trolley(x, y, w, d, h, ghost = false){
+      const t = ghost ? 'vp' : 'v';
+      if (ghost){
+        const ring = (cx, r) => Array.from({ length: 24 }, (_, i) => { const a = i/24*Math.PI*2; return [cx + r*Math.cos(a), y + d, 7 + r*Math.sin(a)]; });
+        S.box(x, y, 9, w, d, h, t); [x + 11, x + w - 11].forEach((cx) => { S.poly(ring(cx, 7), '--vpa'); S.poly(ring(cx, 3), '--vp-top'); }); return;
+      }
+      S.box(x, y, 9, w, d, h, t, true); S.wheel(x + 11, y + d, 7, 7); S.wheel(x + w - 11, y + d, 7, 7);
+    },
+    svg(label, width = '100%'){
+      const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), pad = 6;
+      const x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad, w = Math.max(...xs) - x0 + pad, h = Math.max(...ys) - y0 + pad;
+      return `<svg viewBox="${f2(x0)} ${f2(y0)} ${f2(w)} ${f2(h)}" width="${width}" role="img" aria-label="${label}">${svg.join('')}</svg>`;
+    },
+  };
+  return S;
+}
+
+
+/* ── 1 · Which way is positive? A track marked like a number line; one ball at zero,
+   one arrow each way: the same speed, opposite signs. ── */
+function signs(){
+  const S = Scene(), W = 230, D = 46;
+  S.slab(0, 0, W, D);
+  for (let x = 25; x <= W - 25; x += 30) S.poly([[x - 1.2, 9, 0.2],[x + 1.2, 9, 0.2],[x + 1.2, D - 9, 0.2],[x - 1.2, D - 9, 0.2]], x === 115 ? '--a-right' : '--tick');
+  S.flatArrow(98, 12, 22, 12, 0.3, { col: '--pa', side: '--pa-side' });
+  S.flatArrow(132, 34, 208, 34, 0.3);
+  S.ball([115, 23, 15], 15);
+  return S.svg('A track marked like a number line, a ball at zero, a pale arrow pointing one way and a yellow arrow the other');
+}
+
+/* ── 3 · Picking the equation. A car on the road; ahead, its stopping distance as one yellow bar
+   cut into four equal parts: twice the speed, four times the distance. ── */
+function braking(){
+  const S = Scene(), D = 64;
+  S.slab(-10, 0, 236, D);
+  for (let x = 120; x < 216; x += 30) S.poly([[x, 31, 0.15],[x + 18, 31, 0.15],[x + 18, 33.5, 0.15],[x, 33.5, 0.15]], '--s-mark');
+  // the yellow bar first (it lies on the road), the car after: the car stands in front of the bar's start
+  const bar = S.flatArrow(112, 32, 214, 32, 0.4, { w: 15, head: 18 });
+  for (let k = 1; k < 4; k++){ const [x, y] = bar.at(k/4); S.poly([[x - 1, y - 7.5, 4.45],[x + 1, y - 7.5, 4.45],[x + 1, y + 7.5, 4.45],[x - 1, y + 7.5, 4.45]], '--y-side'); }
+  S.box(4, 12, 8, 92, 42, 22, 'b', true);              // body
+  S.box(28, 16, 30, 46, 34, 17, 'p');                  // cabin, glass
+  S.box(28, 16, 47, 46, 34, 2.5, 'b');                 // roof
+  S.box(96, 15, 17, 3, 36, 7, 'p');                    // headlights strip
+  S.wheel(24, 54, 11, 11); S.wheel(76, 54, 11, 11);
+  return S.svg('A car on a road; ahead of it a yellow bar for its stopping distance, divided into four equal parts');
+}
+
+/* ── 6 · Two motions at once (the 1b reference). ── */
+function projectiles(){
+  const S = Scene(), W = 58, D = 58, H = 84, R = 16, VX = 9.2, TL = Math.sqrt(2*(H + R - 12)), at = (t) => [W + R*0.2 + VX*t, D/2, H + R - 0.5*t*t];
+  S.slab(-14, -10, W + VX*TL + 40, D + 20);
+  S.box(0, 0, 0, W, D, H, 'b', true);
+  S.ribbon(Array.from({ length: 49 }, (_, i) => at(TL*i/48)));
+  S.ball(at(0.47*TL), R);
+  return S.svg('A ball flies off the edge of a block along a curved path down to the floor');
+}
+
+/* ── 2 · Force and acceleration. A trolley pulled by a steady force, caught at equal time steps:
+   the gaps grow 1 : 3, so its speed grows steadily. ── */
+function fma(){
+  const S = Scene(), y = 10, w = 54, d = 36, h = 20;
+  // equal time steps from rest: positions 0, 1, 4 (× 58): the gaps go 1 : 3
+  S.slab(-14, 0, 370, 58);
+  S.trolley(0, y, w, d, h, true);
+  S.trolley(58, y, w, d, h, true);
+  S.trolley(232, y, w, d, h);
+  S.ribbon([[232 + w + 2, y + d/2, 20], [350, y + d/2, 20]], { wide: 10, head: 18, lip: [0, 4] });
+  return S.svg('A trolley pulled by a yellow arrow, shown at three equal time steps; the gaps between them grow');
+}
+
+/* ── 3 · The push from the floor. A lift with scales on its floor and a block on the scales;
+   the lift speeds up upwards (yellow), and the scales read more. ── */
+function lift(){
+  const S = Scene();
+  S.box(-6, -6, -8, 126, 106, 8, 'vp');                     // floor
+  S.box(-6, -6, 0, 126, 6, 112, 'vp');                     // back wall
+  S.box(-6, 0, 0, 6, 100, 112, 'vp');                      // side wall
+  S.ribbon([[104, 14, 10], [104, 14, 104]], { wide: 10, head: 18, lip: [3, 3] });   // the lift speeds up upwards
+  S.box(16, 30, 0, 68, 56, 11, 'a');                       // scales
+  S.poly([[60, 76, 11.2],[80, 76, 11.2],[80, 83, 11.2],[60, 83, 11.2]], '--tyre');      // its display
+  S.poly([[63, 78, 11.4],[74, 78, 11.4],[74, 81, 11.4],[63, 81, 11.4]], '--y');
+  S.box(26, 34, 11, 46, 38, 46, 'v', true);                // the block
+  return S.svg('A lift with bathroom scales on its floor and a block on the scales; a yellow arrow shows the lift speeding up upwards');
+}
+
+
+
+const GEAR = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>`;
+const CHEV = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
+const top = `<div class="top"><b>Me</b><button class="gear" aria-label="Settings">${GEAR}</button></div>`;
+const spec = `<div class="link" role="button" tabindex="0"><span>Specification <small>· 32 points</small></span><span style="color:var(--faint)">${CHEV}</span></div>`;
+
+/* The course as six columns on one slab: full height = lessons in the level, the coloured part = done. */
+function columns(){
+  const S = Scene(), LV = [6, 4, 4, 4, 2, 4], DONE = [6, 2, 0, 0, 0, 0], U = 11, w = 28, gap = 12;
+  S.slab(-14, -14, LV.length*(w + gap) + 14, w + 28);
+  LV.forEach((n, i) => {
+    const x = i*(w + gap), h = DONE[i]*U, rest = (n - DONE[i])*U, t = `lv${i + 1}`;
+    if (h) S.box(x, 0, 0, w, w, h, t);
+    if (rest) S.box(x, 0, h, w, w, rest, `${t}p`);
+  });
+  return S.svg('Six columns, one per level; Motion is full, Forces half done, the rest not started');
+}
+
+function renderA(){
+  document.getElementById('meA').innerHTML = `${top}
+    <div class="quiet"><span>Exam in 164 days</span><span>· 6-day streak</span></div>
+    <div class="chart">${columns()}</div>
+    <p class="caption">8 of 24 lessons<small>Motion done · Forces half way</small></p>
+    <p class="label">Worth a look</p>
+    <div class="focus"><div class="row"><div class="art">${lift()}</div><div><h4>The push from the floor</h4><p>You mixed up mass and weight twice, in two lessons.</p></div></div>
+      <button class="btn">Practise 3 questions</button></div>
+    <div class="dots" aria-label="Topic 1 of 2"><i class="on"></i><i></i></div>
+    ${spec}`;
+}
+
+function renderB(){
+  const card = (art, title, state, why) => `<div class="topic"><div class="art">${art}</div><span class="state">${state}</span><h4>${title}</h4><p>${why}</p></div>`;
+  document.getElementById('meB').innerHTML = `${top}
+    <p class="big">8 lessons done. <em>Two topics need a look.</em></p>
+    <div class="carousel" aria-label="Your topics">
+      ${card(lift(), 'The push from the floor', 'Learning', 'Mass and weight mixed up twice.')}
+      ${card(fma(), 'Force and acceleration', 'Fading', 'Last right 9 days ago.')}
+      ${card(projectiles(), 'Two motions at once', 'Secure', 'Right on your own, three times.')}
+      ${card(signs(), 'Which way is positive?', 'Secure', 'Right on your own, twice.')}
+      ${card(braking(), 'Picking the equation', 'Secure', 'Right on your own, twice.')}
+    </div>
+    <div class="stats"><div class="stat"><b>6 days</b><span>streak</span></div><div class="stat"><b>164</b><span>days to the exam</span></div></div>
+    ${spec}`;
+}
+
+/* picks */
+const KEY = 'v5-picks-me', NAMES = { me: 'Me' };
+let picks = {}; try { picks = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch {}
+function sync(){
+  document.querySelectorAll('.pick').forEach((b) => b.setAttribute('aria-pressed', String(picks[b.dataset.group] === b.dataset.val)));
+  const parts = Object.keys(NAMES).filter((g) => picks[g]).map((g) => `${NAMES[g]}: ${picks[g]}`);
+  document.getElementById('sum').textContent = parts.length ? parts.join('; ') : 'Пока ничего не выбрано';
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.pick'); if (!b) return;
+  picks[b.dataset.group] = picks[b.dataset.group] === b.dataset.val ? undefined : b.dataset.val;
+  try { localStorage.setItem(KEY, JSON.stringify(picks)); } catch {}
+  sync();
+});
+document.getElementById('copy').addEventListener('click', async (e) => {
+  try { await navigator.clipboard.writeText(document.getElementById('sum').textContent); e.target.textContent = 'Скопировано'; }
+  catch { e.target.textContent = 'Не вышло: выдели текст'; }
+  setTimeout(() => (e.target.textContent = 'Скопировать выбор'), 1800);
+});
+renderA(); renderB(); sync();
+})();
+</script>
