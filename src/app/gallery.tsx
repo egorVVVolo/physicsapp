@@ -19,7 +19,7 @@ export default function Gallery() {
       <View style={st.row}>
         {(['ink', 'blue', 'white'] as const).map((v) => (
           <View key={v} style={st.icon}>
-            <Art xml={appIcon(courseBlue, v, { scale: 7 })} width={96} />
+            <Art xml={appIcon(v)} width={96} />
           </View>
         ))}
       </View>

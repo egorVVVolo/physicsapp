@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { appIcon, appIconMono, mark, stamp } from './brand.ts';
+import { appIcon, appIconMono, iconColors, mark, stamp } from './brand.ts';
 import { illustration, illustrationNames } from './illustrations.ts';
 import { hasLessonIcon, lessonIcon, lessonTile } from './lessonIcons.ts';
 import { levelObject, object, objectNames, puck } from './objects.ts';
@@ -48,9 +48,9 @@ test('all art is well-formed SVG', () => {
   for (const n of illustrationNames) wellFormed(illustration(n, courseBlue, reward), `illustration ${n}`);
   for (const n of Object.keys(uiIconBodies) as UiIconName[]) wellFormed(uiIcon(n), `ui icon ${n}`);
   for (const s of ['independent', 'assisted', 'revealed', 'level'] as const) wellFormed(stamp(s, courseBlue, reward, soonGrey), `stamp ${s}`);
-  for (const v of ['ink', 'blue', 'white'] as const) wellFormed(appIcon(courseBlue, v), `app icon ${v}`);
+  for (const v of ['ink', 'blue', 'white'] as const) wellFormed(appIcon(v), `app icon ${v}`);
   wellFormed(appIconMono(), 'one-colour icon');
-  wellFormed(mark(courseBlue), 'mark');
+  wellFormed(mark(iconColors.white), 'logo');
 });
 
 test('flat style: no gradients, filters or blur anywhere', () => {

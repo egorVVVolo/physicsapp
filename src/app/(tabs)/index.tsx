@@ -1,6 +1,6 @@
 // Home: what to do today, and nothing else. A greeting with the momentum chip, one big card with the next lesson
 // (its own drawing on it) and a quiet row with today's review. The week, the levels and the exam
-// countdown are in Me; the notebook is in Revise. The blocks rise in once per app start, and so does the launch animation.
+// countdown are in Me; the notebook is in Revise. The blocks rise in once per app start.
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
@@ -13,7 +13,6 @@ import { nextReviewDay, nextStep, pickReview } from '@/practice/memory';
 import { nextInputOf } from '@/practice/next';
 import { whenText } from '@/practice/review';
 import { CONTENT_MAX } from '@/lesson/Frame';
-import { Launch } from '@/map/Launch';
 import { MomentumSheet } from '@/map/Momentum';
 import { nextLessonId } from '@/session/progress';
 import { dayKey } from '@/session/streak';
@@ -74,7 +73,6 @@ export default function Home() {
         </View>
       </ScrollView>
       {momentum && <MomentumSheet streak={s.streak} onClose={() => setMomentum(false)} />}
-      <Launch target={() => undefined} />
     </View>
   );
 }

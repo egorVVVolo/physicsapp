@@ -5,7 +5,7 @@
 // Run: npm run assets   (needs ImageMagick's `magick` for the PNG files; sounds and the page do not)
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { appIcon, appIconMono, mark, stamp, type IconVariant } from '../src/art/brand.ts';
+import { appIcon, appIconMono, iconColors, mark, stamp, type IconVariant } from '../src/art/brand.ts';
 import { darkNeutral, illustration, illustrationNames, lightNeutral } from '../src/art/illustrations.ts';
 import { lessonIcon, lessonTile } from '../src/art/lessonIcons.ts';
 import { levelObject, object, objectNames, puck } from '../src/art/objects.ts';
@@ -192,11 +192,14 @@ console.log(`sounds: ${Object.keys(sounds).length} files in assets/sounds/`);
 const variants: IconVariant[] = ['ink', 'blue', 'white'];
 const DEFAULT_ICON: IconVariant = 'white'; // owner's choice, 13 Nov; icon-ink.png is the twin for the phone's dark appearance
 const svgFiles: Record<string, string> = {
-  'mark.svg': mark(courseBlue),
-  'android-foreground.svg': appIcon(courseBlue, DEFAULT_ICON, { background: false, scale: 5 }),
+  'mark.svg': mark(iconColors.white),
+  'mark-dark.svg': mark({ ring: darkPalette.ink, planet: darkPalette.force, star: reward.face }),
+  'android-foreground.svg': appIcon(DEFAULT_ICON, { background: false, scale: 5.2 }),
   'android-monochrome.svg': appIconMono(),
 };
-for (const v of variants) svgFiles[`icon-${v}.svg`] = appIcon(courseBlue, v, { scale: 7 });
+for (const v of variants) svgFiles[`icon-${v}.svg`] = appIcon(v);
+// the browser tab is tiny: the logo fills it
+svgFiles['favicon.svg'] = appIcon(DEFAULT_ICON, { scale: 10.2 });
 for (const [name, body] of Object.entries(svgFiles)) writeFileSync(out(`assets/brand/${name}`), body);
 
 function png(svgName: string, pngName: string, w: number, h = w) {
@@ -205,10 +208,11 @@ function png(svgName: string, pngName: string, w: number, h = w) {
 try {
   for (const v of variants) png(`icon-${v}.svg`, `icon-${v}.png`, 1024);
   png(`icon-${DEFAULT_ICON}.svg`, 'icon.png', 1024);
-  png(`icon-${DEFAULT_ICON}.svg`, 'favicon.png', 96);
+  png('favicon.svg', 'favicon.png', 96);
   png('android-foreground.svg', 'android-icon-foreground.png', 1024);
   png('android-monochrome.svg', 'android-icon-monochrome.png', 1024);
-  png('mark.svg', 'splash-icon.png', 600, 456);
+  png('mark.svg', 'splash-icon.png', 600, 340);
+  png('mark-dark.svg', 'splash-icon-dark.png', 600, 340);
   console.log('brand: PNG files in assets/brand/');
 } catch {
   console.log('brand: SVG files written; PNG files skipped (ImageMagick `magick` not found)');
@@ -243,8 +247,8 @@ const ART = {
   ),
   illustrations: Object.fromEntries(illustrationNames.map((n) => [n, { light: illustration(n, courseBlue, reward, lightNeutral), dark: illustration(n, { ...courseBlue, soft: '#17264A' }, reward, darkNeutral) }])),
   stamps: Object.fromEntries((['independent', 'assisted', 'revealed', 'level'] as const).map((s) => [s, stamp(s, courseBlue, reward, soonGrey)])),
-  mark: mark(courseBlue),
-  icons: Object.fromEntries(variants.map((v) => [v, appIcon(courseBlue, v, { scale: 7 })])),
+  mark: mark(iconColors.white),
+  icons: Object.fromEntries(variants.map((v) => [v, appIcon(v)])),
   sounds: soundData,
 };
 

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
-import { skipLaunch } from '@/map/Launch';
+import { Launch, skipLaunch } from '@/map/Launch';
 import { loadFinishedLessons, loadProfile } from '@/session/storage';
 import { useTheme } from '@/theme/ThemeContext';
 import { TabBar } from '@/ui/TabBar';
@@ -21,11 +21,15 @@ export default function TabsLayout() {
     return <Redirect href="/welcome" />;
   }
   return (
-    <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: p.page }, animation: 'fade', transitionSpec: { animation: 'timing', config: { duration: 180 } } }}>
-      <Tabs.Screen name="index" options={{ title: 'Home' }} />
-      <Tabs.Screen name="learn" options={{ title: 'Learn' }} />
-      <Tabs.Screen name="revise" options={{ title: 'Revise' }} />
-      <Tabs.Screen name="me" options={{ title: 'Me' }} />
-    </Tabs>
+    // the launch animation lies over the tabs and their bar
+    <View style={{ flex: 1 }}>
+      <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: p.page }, animation: 'fade', transitionSpec: { animation: 'timing', config: { duration: 180 } } }}>
+        <Tabs.Screen name="index" options={{ title: 'Home' }} />
+        <Tabs.Screen name="learn" options={{ title: 'Learn' }} />
+        <Tabs.Screen name="revise" options={{ title: 'Revise' }} />
+        <Tabs.Screen name="me" options={{ title: 'Me' }} />
+      </Tabs>
+      <Launch />
+    </View>
   );
 }

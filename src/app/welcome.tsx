@@ -16,7 +16,7 @@ import { Puck } from '@/figures/Puck';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { bobStep } from '@/physics/springs';
 import { useTheme } from '@/theme/ThemeContext';
-import { courseBlue, font } from '@/theme/tokens';
+import { courseBlue, font, reward } from '@/theme/tokens';
 import { Art } from '@/ui/Art';
 import { feedback } from '@/ui/feedback';
 import { MainButton } from '@/ui/parts';
@@ -65,7 +65,7 @@ export default function Welcome() {
   return (
     <View style={[styles.root, { backgroundColor: p.page, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }]}>
       <View style={[styles.column, styles.brand]}>
-        <Art xml={mark(courseBlue, 'blue')} width={44} />
+        <Art xml={mark({ ring: p.ink, planet: p.force, star: reward.face })} width={48} />
         <Text style={[styles.name, { color: p.ink }]}>{APP_NAME}</Text>
       </View>
 

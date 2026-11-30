@@ -23,7 +23,10 @@ const config: ExpoConfig = {
     'expo-router',
     'expo-font',
     'expo-status-bar',
-    ['expo-splash-screen', { backgroundColor: '#FFFFFF', image: './assets/images/splash-icon.png', imageWidth: 120, dark: { backgroundColor: '#101419' } }],
+    [
+      'expo-splash-screen',
+      { backgroundColor: '#FFFFFF', image: './assets/images/splash-icon.png', imageWidth: 140, dark: { backgroundColor: '#101419', image: './assets/images/splash-icon-dark.png' } },
+    ],
   ],
   experiments: { typedRoutes: true, reactCompiler: true },
 };

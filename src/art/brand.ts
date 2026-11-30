@@ -1,56 +1,53 @@
-// The app's mark, its icon, and the stamps a lesson ends with.
-// The mark is a lesson puck whose centre is the centre-of-gravity symbol of an engineering drawing
-// (a circle cut in four, two quarters filled). No letters: the app has no final name yet.
+// The app's logo, its icon, and the stamps a lesson ends with.
+// The logo is "Orbit" (owner's choice, 30 Nov): a Kepler orbit seen at a tilt, a star at its focus and a
+// planet on it. Its shapes come from src/art/orbit.ts, the same formulas the launch animation draws.
+// No letters: the app has no final name yet.
+import { LOGO_BOX, logoShapes } from './orbit.ts';
 import { WHITE, svg, type Gold, type Tone } from './svg.ts';
 
 const INK = '#1A1E25';
+const BLUE = '#2E66DB'; // the course blue
+const BLUE_ON_INK = '#6E9BFF';
+const BLUE_DEEP = '#1F4FB8';
+const GOLD = '#FFC531';
 
-type MarkColors = { face: string; side: string; ring: string; disc: string; quarter: string };
+export type LogoColors = { ring: string; planet: string; star: string };
 
-/** The mark's markup (100 × 76, the puck's box). */
-export function markBody(m: MarkColors): string {
+/** The logo's markup in its 100-unit box. */
+export function logoBody(c: LogoColors): string {
+  const { ring, planet, star } = logoShapes();
   return (
-    `<g fill="${m.side}"><ellipse cx="50" cy="38" rx="40" ry="22"/><rect x="10" y="38" width="80" height="6"/><ellipse cx="50" cy="44" rx="40" ry="22"/></g>` +
-    `<ellipse cx="50" cy="32" rx="40" ry="22" fill="${m.face}"/>` +
-    `<ellipse cx="50" cy="32" rx="24" ry="13" fill="${m.disc}"/>` +
-    `<path d="M50,32 L74,32 A24,13 0 0 0 50,19 Z M50,32 L26,32 A24,13 0 0 0 50,45 Z" fill="${m.quarter}"/>` +
-    `<ellipse cx="50" cy="32" rx="24" ry="13" stroke="${m.ring}" stroke-width="5"/>`
+    `<path d="${ring}" fill="${c.ring}"/>` +
+    `<circle cx="${star.x.toFixed(2)}" cy="${star.y.toFixed(2)}" r="${star.r}" fill="${c.star}"/>` +
+    `<circle cx="${planet.x.toFixed(2)}" cy="${planet.y.toFixed(2)}" r="${planet.r}" fill="${c.planet}"/>`
   );
 }
 
-/** The three icon directions shown to the owner on 12 Nov: on ink, on blue, on white. */
+/** The logo alone on a transparent ground, cut to what it fills (headers, the splash screen). */
+export const mark = (c: LogoColors) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${LOGO_BOX.x} ${LOGO_BOX.y} ${LOGO_BOX.w} ${LOGO_BOX.h}" width="${LOGO_BOX.w}" height="${LOGO_BOX.h}" fill="none">${logoBody(c)}</svg>`;
+
+/** The icon's grounds: white is the main one, ink is its twin for the phone's dark appearance. */
 export type IconVariant = 'ink' | 'blue' | 'white';
 
-export function markColors(variant: IconVariant, c: Tone): MarkColors & { bg: string } {
-  if (variant === 'blue') return { bg: c.main, face: WHITE, side: c.lip, ring: WHITE, disc: WHITE, quarter: INK };
-  // on white and on ink the puck is the course blue; the centre is always the black-and-white symbol
-  return { bg: variant === 'white' ? WHITE : INK, face: c.face, side: c.side, ring: WHITE, disc: WHITE, quarter: INK };
+export const iconColors: Record<IconVariant, LogoColors & { bg: string }> = {
+  white: { bg: WHITE, ring: INK, planet: BLUE, star: GOLD },
+  ink: { bg: INK, ring: WHITE, planet: BLUE_ON_INK, star: GOLD },
+  blue: { bg: BLUE_DEEP, ring: WHITE, planet: GOLD, star: WHITE },
+};
+
+/** The centre of the logo as the eye takes it: between the middle of the orbit and the middle of its box. */
+const CENTRE = { x: 50, y: 51.4 };
+const placed = (k: number, body: string) => `<g transform="translate(${512 - CENTRE.x * k} ${512 - CENTRE.y * k}) scale(${k})">${body}</g>`;
+
+/** The full square icon, 1024 × 1024, no transparency (iOS and the web). `scale` is pt per logo unit. */
+export function appIcon(variant: IconVariant, opts: { background?: boolean; scale?: number } = {}): string {
+  const c = iconColors[variant];
+  return svg(1024, 1024, (opts.background === false ? '' : `<rect width="1024" height="1024" fill="${c.bg}"/>`) + placed(opts.scale ?? 7.5, logoBody(c)));
 }
 
-/** The mark alone on a transparent ground (splash screen, headers). */
-export const mark = (c: Tone, variant: IconVariant = 'white') => svg(100, 76, markBody(markColors(variant, c)));
-
-/** The full square icon, 1024 × 1024, no transparency (iOS and the web). `scale` shrinks the mark for Android's safe zone. */
-export function appIcon(c: Tone, variant: IconVariant, opts: { background?: boolean; scale?: number } = {}): string {
-  const m = markColors(variant, c);
-  const k = opts.scale ?? 6.6;
-  const x = (1024 - 100 * k) / 2;
-  const y = (1024 - 76 * k) / 2;
-  return svg(1024, 1024, (opts.background === false ? '' : `<rect width="1024" height="1024" fill="${m.bg}"/>`) + `<g transform="translate(${x} ${y}) scale(${k})">${markBody(m)}</g>`);
-}
-
-/** Android's one-colour icon: the mark as a white silhouette with the two quarters cut out. */
-export function appIconMono(): string {
-  const k = 5;
-  const x = (1024 - 100 * k) / 2;
-  const y = (1024 - 76 * k) / 2;
-  return svg(
-    1024,
-    1024,
-    `<g transform="translate(${x} ${y}) scale(${k})" fill="${WHITE}">` +
-      `<path fill-rule="evenodd" d="M10,32 A40,22 0 0 1 90,32 V44 A40,22 0 0 1 10,44 Z M50,32 L74,32 A24,13 0 0 0 50,19 Z M50,32 L26,32 A24,13 0 0 0 50,45 Z"/></g>`,
-  );
-}
+/** Android's one-colour icon: the logo as a white silhouette. */
+export const appIconMono = () => svg(1024, 1024, placed(5, logoBody({ ring: WHITE, planet: WHITE, star: WHITE })));
 
 // ── Stamps: how a lesson was finished. A symbol only; the words sit under it as real text. ──
 
