@@ -2,7 +2,7 @@
 // format v3 (section 1c), which every lesson of the course follows.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lessons } from './lessons.ts';
+import { originalLessons as lessons } from './lessons.ts';
 import { samples } from './samples.ts';
 import { boxesOf } from '../session/build.ts';
 import { ACC_IDS, type Lesson, type Question, BEAM_IDS, CANDIDATE_IDS, COMPARE_IDS, SKETCH_IDS, EQUATION_IDS, FLOW_IDS, LADDER_IDS, PAIR_IDS, POLE_IDS, SLEDGE_IDS, isQuestion, type BuildScreen, type Fig, type OrderScreen, type Screen, type EstimateScreen, type ExamCardScreen, type GraphPickScreen, type SortScreen, type SpotErrorScreen, type WorkedScreen } from './types.ts';

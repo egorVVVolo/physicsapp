@@ -1,14 +1,15 @@
 // The 3D drawing of each lesson (version 5), painted for the theme. Used on Me and, next, above the puck on the map.
+import { outline } from "../../content/motion/outline.ts";
 import { Scene, paint, type Drawing } from '../scene.ts';
 import { energyColors, fluidsMaterialsColors, forcesColors, momentumColors, motionColors, type SetColors } from './colors.ts';
 import { energyDrawings } from './energy.ts';
 import { fluidsMaterialsDrawings } from './fluidsMaterials.ts';
 import { forcesDrawings } from './forces.ts';
 import { momentumDrawings } from './momentum.ts';
-import { FLIGHT, TIME_IN_PICTURE, motionDrawings, projectilesNoBall } from './motion.ts';
+import { instrument, FLIGHT, TIME_IN_PICTURE, motionDrawings, projectilesNoBall } from './motion.ts';
 
 const SETS: [Record<string, () => Drawing>, SetColors][] = [
-  [motionDrawings, motionColors],
+  [Object.fromEntries(outline.map(([id,,,,art]) => [id, motionDrawings[art] ?? (() => instrument(art as 'train'|'position'|'cycle'|'workout'))])), motionColors],
   [forcesDrawings, forcesColors],
   [momentumDrawings, momentumColors],
   [energyDrawings, energyColors],
@@ -41,7 +42,7 @@ export function lessonArt(lessonId: string, dark: boolean): LessonArt | undefine
 export type LessonFlight = { still: string; ball: string; size: number; origin: { x: number; y: number }; ticks: number; rate: number };
 
 export function lessonFlight(lessonId: string, dark: boolean): LessonFlight | undefined {
-  if (lessonId !== 'projectiles') return undefined;
+  if (lessonId !== 'projectiles' && lessonId !== 'one-clock') return undefined;
   const colors = dark ? motionColors.dark : motionColors.light;
   const base = projectilesNoBall();
   const s = Scene();

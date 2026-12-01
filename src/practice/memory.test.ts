@@ -240,10 +240,10 @@ test('the course fed in: point states from every lesson of the point; the lesson
   assert.equal(pointState(13, done, addDays(T, 40)), 'fading');
 
   const run = (at: number) => ({ at, ms: 0, outcomes: {}, wrong: {}, prediction: null, feel: null, marks: {} });
-  const x = nextInputOf({ mem: emptyMemory(), finished: new Set(['vectors-signs', 'motion-graphs']), started: new Set(['suvat', 'vectors-signs']), lastRuns: { 'vectors-signs': run(2), 'motion-graphs': run(1) } }, T);
-  assert.equal(x.inProgress, 'suvat', 'a replay of a finished lesson is not "in progress"');
-  assert.equal(x.lastLesson, 'vectors-signs');
-  assert.equal(x.nextLesson, 'suvat');
+  const x = nextInputOf({ mem: emptyMemory(), finished: new Set(['average-speed', 'distance-direction']), started: new Set(['position-graph', 'average-speed']), lastRuns: { 'average-speed': run(2), 'distance-direction': run(1) } }, T);
+  assert.equal(x.inProgress, 'position-graph', 'a replay of a finished lesson is not "in progress"');
+  assert.equal(x.lastLesson, 'average-speed');
+  assert.equal(x.nextLesson, 'position-graph');
   assert.equal(x.topics.length, 32);
-  assert.equal(x.bank.length, bankOf(['vectors-signs', 'motion-graphs']).length);
+  assert.equal(x.bank.length, bankOf(['average-speed', 'distance-direction']).length);
 });

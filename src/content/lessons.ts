@@ -1,6 +1,7 @@
 // All lessons that can be played, by id. The course map (course.ts) lists the rest as "Soon".
 // Every string passes through keepUnitsIn, so a number never parts from its unit at a line end (units.ts),
 // and the wrong answers get the misconception each stands for (mistakes.ts).
+import { motionLessons } from './motion/index.ts';
 import { collisions } from './collisions.ts';
 import { densityAndUpthrust } from './density-and-upthrust.ts';
 import { drawingTheForces } from './drawing-the-forces.ts';
@@ -29,7 +30,7 @@ import type { Lesson } from './types.ts';
 import { keepUnitsIn } from './units.ts';
 import { tagMistakes } from './mistakes.ts';
 
-export const lessons: Record<string, Lesson> = {
+export const originalLessons: Record<string, Lesson> = {
   [whichWayIsPositive.id]: tagMistakes(keepUnitsIn(whichWayIsPositive)),
   [readingMotionGraphs.id]: tagMistakes(keepUnitsIn(readingMotionGraphs)),
   [pickingTheEquation.id]: tagMistakes(keepUnitsIn(pickingTheEquation)),
@@ -54,4 +55,10 @@ export const lessons: Record<string, Lesson> = {
   [stressStrainYoung.id]: tagMistakes(keepUnitsIn(stressStrainYoung)),
   [readingMaterialGraphs.id]: tagMistakes(keepUnitsIn(readingMaterialGraphs)),
   [elasticStrainEnergy.id]: tagMistakes(keepUnitsIn(elasticStrainEnergy)),
+};
+
+// Older links and saved runs still resolve to their original content.
+export const lessons: Record<string, Lesson> = {
+  ...originalLessons,
+  ...Object.fromEntries(motionLessons.map(l => [l.id, tagMistakes(keepUnitsIn(l))])),
 };

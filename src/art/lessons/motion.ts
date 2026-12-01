@@ -119,3 +119,20 @@ export const motionDrawings: Record<string, () => Drawing> = {
   'resolving': splitting,
   'projectiles': projectiles,
 };
+
+export function instrument(kind: 'train' | 'position' | 'cycle' | 'workout'): Drawing {
+  const s = Scene();
+  s.slab(0, 0, 220, 56);
+  if (kind === 'train') {
+    s.box(25, 10, 12, 150, 36, 45, 'b');
+    for (const x of [37,73,109,145]) s.box(x, 45, 28, 17, 2, 20, 'p');
+    for (const x of [47,151]) s.wheel(x, 46, 11, 12);
+  } else if (kind === 'cycle') {
+    for (const x of [57,139]) s.wheel(x, 27, 24, 23);
+    s.ribbon([[57,27,24],[85,27,55],[98,27,24],[124,27,57],[139,27,24]], {wide:5,head:3});
+  } else {
+    s.ribbon([[16,22,12],[74,22,20],[122,22,kind==='workout'?62:41],[194,22,86]], {wide:8,head:14});
+    s.ball([122,22,kind==='workout'?62:41],9);
+  }
+  return s.svg({train:'A railway carriage with four windows seen from a moving frame',cycle:'A track bicycle with two wheels and a triangular frame on the course track',position:'A rising position trace with a marker on the curve',workout:'An instrument plotting a measured journey from its samples'}[kind]);
+}

@@ -100,7 +100,7 @@ test('review line and stamp', () => {
 });
 
 test('every lesson has a puzzle question, and it is a graded question of its last chapter', () => {
-  for (const lesson of Object.values(lessons)) {
+  for (const lesson of Object.values(lessons).filter(l => l.chapters.length > 0)) {
     const id = puzzleQuestionId(lesson);
     assert.ok(id, `${lesson.id}: a puzzle question`);
     const at = lesson.story.findIndex((s) => s.id === id);

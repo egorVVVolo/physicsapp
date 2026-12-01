@@ -11,8 +11,8 @@ const run = (lessonId: string, over: Record<string, Outcome> = {}): Run => ({
 });
 
 test('the next lesson is the first never finished, in course order', () => {
-  assert.equal(nextLessonId(new Set()), 'vectors-signs');
-  assert.equal(nextLessonId(new Set(['vectors-signs', 'motion-graphs'])), 'suvat');
+  assert.equal(nextLessonId(new Set()), 'average-speed');
+  assert.equal(nextLessonId(new Set(['average-speed', 'distance-direction'])), 'position-graph');
   assert.equal(nextLessonId(new Set(readyRefs.map((x) => x.r.id))), undefined);
 });
 
@@ -40,9 +40,9 @@ test('where you are in a lesson: chapter and minutes left', () => {
 
 
 test('levels at a glance', () => {
-  const c = levelCounts(new Set(['vectors-signs', 'hooke']));
+  const c = levelCounts(new Set(['average-speed', 'hooke']));
   assert.equal(c.length, 6);
-  assert.deepEqual(c[0], { levelId: 'motion', title: 'Motion', done: 1, total: 6 });
+  assert.deepEqual(c[0], { levelId: 'motion', title: 'Motion', done: 1, total: 10 });
   assert.equal(c[5].done, 1);
 });
 

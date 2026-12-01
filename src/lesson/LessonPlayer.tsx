@@ -17,6 +17,8 @@ import { ChapterBanner } from './ChapterBanner';
 import { PuzzleContext, type PuzzleMoment } from './puzzle';
 import { CONTENT_MAX } from './Frame';
 import { LEAVE_SHEET_OUT, LeaveSheet } from './LeaveSheet';
+import { LabView } from './motion/LabView';
+import { ChallengeView, ResponseView } from './motion/Answers';
 import { BuildView } from './screens/BuildView';
 import { EstimateView } from './screens/EstimateView';
 import { ExamCardView } from './screens/ExamCardView';
@@ -52,6 +54,11 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
     chain.to = s;
     onChange(s);
   };
+  const grade = (id: string, outcome: Outcome) => change(st => {
+    const scored = recordOutcome(st, id, outcome);
+    return lesson.edition === 'motion' && item?.kind === 'screen' && item.phase === 'check'
+      ? recordMarks(scored, id, [outcome === 'independent' ? 1 : 0, 1]) : scored;
+  });
   // the puzzle's answer moment: plays once per lesson, on the screen of the question that solves the puzzle
   const puzzleId = puzzleQuestionId(lesson);
   const [puzzlePlayed] = useState({ done: false });
@@ -115,6 +122,11 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
   if (item && item.kind !== 'checkIntro') {
     const s = item.screen;
     const n = figs[s.id] ?? 0;
+    if (s.kind === 'lab') body = <LabView screen={s} onNext={go} />;
+    if (s.kind === 'challenge') body = <ChallengeView screen={s} onNext={go} />;
+    if (s.kind === 'response') body = <ResponseView screen={s} figN={n} phase={item.phase} restored={state.outcomes[s.id]} draft={state.picks[s.id]} attempts={state.wrong[s.id]?.length}
+      onDraft={v => change(st => recordPick(st,s.id,v))} onWrong={v => change(st => recordWrong(st,s.id,v))}
+      onOutcome={o => grade(s.id,o)} onNext={go}/>;
     if (s.kind === 'intro') body = <IntroView screen={s} figN={n} onNext={go} />;
     if (s.kind === 'text') body = <TextView screen={s} figN={n} carried={carriedFig(lesson, state.index)} onNext={go} />;
     if (s.kind === 'predict') body = <PredictView screen={s} figN={n} picked={state.picks[s.id]} onPick={(id) => change((st) => recordPick(st, s.id, id))} onNext={go} />;
@@ -145,7 +157,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
     if (s.kind === 'choice' || s.kind === 'tapFig') {
       const earlier = s.kind === 'choice' && s.revisitOf ? lesson.story.find((x) => x.id === s.revisitOf) : undefined;
       const earlierPick = earlier?.kind === 'predict' ? earlier.options.find((o) => o.id === state.picks[earlier.id]) : undefined;
-      body = <QuestionView screen={s} figN={n} phase={item.phase} earlierPick={earlierPick} onOutcome={(o) => change((st) => recordOutcome(st, s.id, o))} onWrong={(o) => change((st) => recordWrong(st, s.id, o))} onNext={go} />;
+      body = <QuestionView screen={s} figN={n} phase={item.phase} earlierPick={earlierPick} onOutcome={o => grade(s.id,o)} onWrong={(o) => change((st) => recordWrong(st, s.id, o))} onNext={go} />;
     }
   }
 
@@ -184,7 +196,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
             </PuzzleContext.Provider>
           </SharedSheet.Provider>
         </LessonFigs.Provider>
-        {newChapter !== null && lesson.chapters && <ChapterBanner n={newChapter} title={lesson.chapters[newChapter].title} color={c} />}
+        {lesson.edition !== 'motion' && newChapter !== null && lesson.chapters && <ChapterBanner n={newChapter} title={lesson.chapters[newChapter].title} color={c} />}
       </View>
       {/* the Skill check splash floods the whole player, the top bar included */}
       {item?.kind === 'checkIntro' && (

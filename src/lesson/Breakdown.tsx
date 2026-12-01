@@ -45,6 +45,13 @@ export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay }
           <Text style={[styles.lessonName, { color: p.muted }]}>{lesson.title}</Text>
         </View>
 
+        {lesson.edition === 'motion' && <View style={{gap:6}}>
+          <Text style={{fontFamily:font.display,fontSize:19,color:p.ink}}>Skill check · {Object.values(state.marks ?? {}).reduce((sum, pair) => sum + pair[0], 0)} / {lesson.skillCheck.length}</Text>
+          <Text style={{fontFamily:font.body,color:p.muted}}>{lesson.id === 'average-speed'
+            ? 'One mark each for method, value with unit, and explanation. The explanation is self-assessed.'
+            : 'Each answer is worth one mark. Written explanations are self-assessed.'}</Text>
+        </View>}
+
         {/* three numbers on a drawing-sheet table */}
         <View style={[styles.table, { backgroundColor: p.paper, borderColor: p.paperLine }]}>
           <Cell label="ON YOUR OWN" a11y={`On your own: ${onYourOwn(ribbon.counts)}`}>

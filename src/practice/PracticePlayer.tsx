@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ExamCardScreen, Question } from '@/content/types';
 import { CONTENT_MAX } from '@/lesson/Frame';
+import { ResponseView } from '@/lesson/motion/Answers';
 import { BuildView } from '@/lesson/screens/BuildView';
 import { EstimateView } from '@/lesson/screens/EstimateView';
 import { ExamCardView } from '@/lesson/screens/ExamCardView';
@@ -46,6 +47,7 @@ export function PracticePlayer({ items, salt, onClose, onFinish }: Props) {
   const graded = { figN: index + 1, phase: 'check' as const, onOutcome: (o: Outcome) => record(item.key, o), onWrong: wrong, onNext: next };
   let body = null;
   if (s.kind === 'choice' || s.kind === 'tapFig') body = <QuestionView screen={s} {...graded} />;
+  if (s.kind === 'response') body = <ResponseView screen={s} {...graded} onOutcome={o => { record(item.key,o); result.marks[item.key]=[o==='independent'?1:0,1]; }}/>;
   if (s.kind === 'build') body = <BuildView screen={s} {...graded} />;
   if (s.kind === 'order') body = <OrderView screen={s} {...graded} />;
   if (s.kind === 'spotError') body = <SpotErrorView screen={s} {...graded} />;

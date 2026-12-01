@@ -1212,12 +1212,20 @@ export type ExamPart =
  */
 export type ExamCardScreen = Base & { kind: 'examCard'; context: string; fig?: Fig; parts: ExamPart[] };
 
-export type Screen = IntroScreen | TextScreen | PredictScreen | ChoiceScreen | ExploreScreen | TapFigScreen | BuildScreen | OrderScreen | SpotErrorScreen | SortScreen | EstimateScreen | WorkedScreen | GraphPickScreen | ExamCardScreen;
+export type Experiment = 'cycle' | 'cyclePractice' | 'cycleSwitch' | 'route' | 'position' | 'slope' | 'crossing' | 'velocity' | 'chase' | 'frame' | 'equations' | 'brakes' | 'throw' | 'drop' | 'map' | 'components' | 'bench' | 'flight';
+export type LabScreen = Base & { kind: 'lab'; experiment: Experiment; title: string; body: string; action: string };
+export type ChallengeScreen = Base & { kind: 'challenge'; prompt: string; hint: string; solution: string };
+export type ResponseScreen = Base & {
+  kind: 'response'; prompt: string; why: string; hint: string; fig?: Fig;
+  answer: { value: number; unit: string; tolerance: number } | { criterion: string };
+};
+export type Screen = LabScreen | ChallengeScreen | ResponseScreen | IntroScreen | TextScreen | PredictScreen | ChoiceScreen | ExploreScreen | TapFigScreen | BuildScreen | OrderScreen | SpotErrorScreen | SortScreen | EstimateScreen | WorkedScreen | GraphPickScreen | ExamCardScreen;
 /** A graded question answered by picking one option (cards or places on the figure). */
 export type OptionQuestion = ChoiceScreen | TapFigScreen;
-export type Question = OptionQuestion | BuildScreen | OrderScreen | SpotErrorScreen | SortScreen | EstimateScreen | GraphPickScreen;
+export type Question = ResponseScreen | OptionQuestion | BuildScreen | OrderScreen | SpotErrorScreen | SortScreen | EstimateScreen | GraphPickScreen;
 
 export type Lesson = {
+  edition?: 'motion';
   id: string;
   title: string;
   spec: number[]; // WPH11 specification points covered
@@ -1246,4 +1254,4 @@ export type Course = { title: string; subtitle: string; levels: Level[] };
 /** The ids under which a screen's answers are kept: its own, or one per part of an exam-style card. */
 export const questionIds = (s: Screen): string[] => (s.kind === 'examCard' ? s.parts.map((p) => `${s.id}.${p.id}`) : isQuestion(s) ? [s.id] : []);
 
-export const isQuestion = (s: Screen): s is Question => s.kind === 'choice' || s.kind === 'tapFig' || s.kind === 'build' || s.kind === 'order' || s.kind === 'spotError' || s.kind === 'sort' || s.kind === 'estimate' || s.kind === 'graphPick';
+export const isQuestion = (s: Screen): s is Question => s.kind === 'response' || s.kind === 'choice' || s.kind === 'tapFig' || s.kind === 'build' || s.kind === 'order' || s.kind === 'spotError' || s.kind === 'sort' || s.kind === 'estimate' || s.kind === 'graphPick';

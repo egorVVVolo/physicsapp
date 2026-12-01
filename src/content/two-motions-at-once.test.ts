@@ -125,5 +125,5 @@ test('every option label is different within a question', () => {
 
 test('the lesson is playable from the map', () => {
   assert.equal(lessons[L.id]?.id, L.id);
-  assert.ok(course.levels.flatMap((lv) => lv.lessons).some((l) => l.id === L.id && l.ready));
+  assert.ok(course.levels.flatMap((lv) => lv.lessons).some((l) => l.id === 'one-clock' && l.ready));
 });

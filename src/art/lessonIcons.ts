@@ -1,6 +1,7 @@
 // One line icon per lesson of the map, drawn like a tiny engineering sketch in a 32 × 32 box.
 // Strokes use `currentColor`, so the same icon is white on a level tile and ink on a white card.
 // The six level icons stay as a fallback for a lesson that has no icon yet (a test keeps that list empty).
+import { outline } from '../content/motion/outline.ts';
 import { arrow, svg } from './svg.ts';
 
 const THIN = 'stroke-width="1.6"';
@@ -81,6 +82,13 @@ export const lessonIconBodies: Record<string, string> = {
 const GROUP = 'fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"';
 
 /** True when the lesson has an icon of its own. */
+const newIcons: Record<string,string> = {
+  train:'<rect x="3" y="9" width="26" height="13" rx="3"/><path d="M8 14h5m5 0h5M7 25h18"/>',
+  position:'<path d="M5 4v23h24M7 24Q20 23 26 6"/>',
+  cycle:'<circle cx="7" cy="21" r="5"/><circle cx="25" cy="21" r="5"/><path d="m7 21 6-11 5 11H7l14-10 4 10"/>',
+  workout:'<rect x="6" y="5" width="20" height="23" rx="3"/><path d="m10 17 4 4 8-10"/>',
+};
+for (const [id,,,,art] of outline) lessonIconBodies[id] = newIcons[art] ?? lessonIconBodies[art];
 export const hasLessonIcon = (lessonId: string) => lessonId in lessonIconBodies;
 
 /** The icon group, to place inside another drawing (32 × 32 units). */

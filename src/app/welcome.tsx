@@ -100,7 +100,7 @@ export default function Welcome() {
         <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]}>
           Physics you can move.
         </Text>
-        <Text style={[styles.line, { color: p.muted }]}>Edexcel IAL Unit 1 in 24 short lessons.</Text>
+        <Text style={[styles.line, { color: p.muted }]}>Interactive physics for Edexcel IAL Unit 1.</Text>
         <View style={{ marginTop: 8 }}>
           <MainButton label="Start" onPress={() => router.push('/onboarding/exam')} />
         </View>

@@ -223,10 +223,10 @@ export function parseProgress(json: string | null, lesson: Lesson): SavedProgres
     const st = p.state;
     const all = [...lesson.story, ...lesson.skillCheck];
     const questions = new Set(all.flatMap(questionIds));
-    const predicts = new Set(all.filter((x) => x.kind === 'predict').map((x) => x.id));
+    const recordedInputs = new Set(all.filter((x) => x.kind === 'predict' || x.kind === 'response').map((x) => x.id));
     if (p.v !== 2 || p.lessonId !== lesson.id || !st || typeof st.outcomes !== 'object' || typeof st.picks !== 'object') return null;
     const outcomesOk = Object.entries(st.outcomes).every(([id, o]) => questions.has(id) && ['independent', 'assisted', 'revealed'].includes(o));
-    const picksOk = Object.keys(st.picks).every((id) => predicts.has(id));
+    const picksOk = Object.keys(st.picks).every((id) => recordedInputs.has(id));
     const total = itemsOf(lesson).length;
     if (!outcomesOk || !picksOk || !Number.isInteger(st.index) || st.index < 0 || st.index > total) return null;
     // saves from before the run record have no wrong / activeMs / lastAt: start those afresh

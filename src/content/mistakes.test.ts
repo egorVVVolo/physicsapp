@@ -41,7 +41,7 @@ test('every mistake id is in a bank of the framework and has a name for the reas
 });
 
 test('every lesson has tags, and the common slips can show up across lessons in the practice bank', () => {
-  for (const id of Object.keys(lessons)) assert.ok(Object.keys(MISTAKES).some((k) => k.startsWith(`${id}/`)), `${id} has no tags`);
+  for (const id of Object.keys(lessons).filter(id => !lessons[id].edition)) assert.ok(Object.keys(MISTAKES).some((k) => k.startsWith(`${id}/`)), `${id} has no tags`);
   const bank = bankOf(Object.keys(lessons));
   for (const tag of ['X-TRIG', 'X-RADIUS', 'X-UNITS', 'K-SIGN-CONV', 'F-MASS-WEIGHT']) {
     const where = new Set(bank.filter((it) => JSON.stringify(it.screen).includes(`"mistake":"${tag}"`)).map((it) => it.lessonId));

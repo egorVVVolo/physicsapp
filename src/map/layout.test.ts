@@ -26,10 +26,10 @@ test('the sizes follow the room: the lesson in focus stands whole above the card
 test('one line of rows with extra room between levels; the first stands on the focus line, the last can reach it', () => {
   const m = mapMetrics(390, 420);
   const { items, height } = mapLayout(counts, m, 420, 160);
-  assert.equal(items.length, 24);
+  assert.equal(items.length, 28);
   assert.equal(scrollFor(items[0].y, m.line), 0, 'the map opens on its first lesson at its very top');
   for (let i = 1; i < items.length; i++) assert.equal(items[i].y - items[i - 1].y, items[i].level === items[i - 1].level ? m.row : m.row + LEVEL_GAP);
-  assert.equal(scrollFor(items[23].y, m.line), height - (420 + 160), 'the end of the scroll is the last lesson on the line');
+  assert.equal(scrollFor(items[27].y, m.line), height - (420 + 160), 'the end of the scroll is the last lesson on the line');
 });
 
 test('the drum: full size on the line; a row away it is smaller, paler and tipped, and stays so', () => {
@@ -58,27 +58,27 @@ test('puck states: gold, done, next, open in the level reached, locked after it;
   const none = mapLessons(course.levels, { finished: new Set(), started: new Set(), gold: () => false });
   assert.equal(none.next, motion[0]);
   assert.equal(none.unlockBy, 'Motion');
-  assert.deepEqual(none.list.slice(0, 7).map((l) => l.state), ['next', 'open', 'open', 'open', 'open', 'open', 'locked']);
-  assert.ok(none.list.slice(6).every((l) => l.state === 'locked'));
+  assert.deepEqual(none.list.slice(0, motion.length).map((l) => l.state), ['next', ...motion.slice(1).map(() => 'open')]);
+  assert.ok(none.list.slice(motion.length).every((l) => l.state === 'locked'));
 
-  const some = mapLessons(course.levels, { finished: new Set([...motion, 'free-body', 'momentum']), started: new Set(['work']), gold: (id) => id === 'suvat' });
+  const some = mapLessons(course.levels, { finished: new Set([...motion, 'free-body', 'momentum']), started: new Set(['work']), gold: (id) => id === 'constant-acceleration' });
   const of = (id: string) => some.list.find((l) => l.id === id)!;
   assert.equal(some.next, 'f-ma');
   assert.equal(some.unlockBy, 'Forces');
-  assert.equal(of('suvat').state, 'gold');
-  assert.equal(of('vectors-signs').state, 'done');
+  assert.equal(of('constant-acceleration').state, 'gold');
+  assert.equal(of('average-speed').state, 'done');
   assert.equal(of('normal-reaction').state, 'open');
   assert.equal(of('collisions').state, 'locked');
   assert.equal(of('momentum').state, 'done', 'finished before the lock: stays open');
   assert.equal(of('work').state, 'open', 'begun: stays open');
   assert.deepEqual(dockButton(of('collisions'), some.unlockBy), { label: 'Finish Forces to unlock', locked: true });
-  assert.equal(dockButton(of('suvat'), some.unlockBy).label, 'Play again');
+  assert.equal(dockButton(of('constant-acceleration'), some.unlockBy).label, 'Play again');
   assert.equal(dockButton(of('f-ma'), some.unlockBy).label, 'Start');
   assert.equal(dockButton(of('work'), some.unlockBy).label, 'Continue');
 
   // finished once stays done, also while it is being replayed (saved progress says "begun" again)
-  const replay = mapLessons(course.levels, { finished: new Set(['suvat']), started: new Set(['suvat']), gold: () => false });
-  const again = replay.list.find((l) => l.id === 'suvat')!;
+  const replay = mapLessons(course.levels, { finished: new Set(['constant-acceleration']), started: new Set(['constant-acceleration']), gold: () => false });
+  const again = replay.list.find((l) => l.id === 'constant-acceleration')!;
   assert.deepEqual([again.state, again.started, dockButton(again, replay.unlockBy).label], ['done', false, 'Play again']);
 
   const all = mapLessons(course.levels, { finished: new Set(course.levels.flatMap((l) => l.lessons.map((r) => r.id))), started: new Set(), gold: () => true });

@@ -34,6 +34,10 @@ function titleOf(mode: string): string {
   return level ? `Practise ${level.title}` : 'Practice';
 }
 
+export function generateStaticParams() {
+  const modes=['review','mistakes','next','mock', ...course.levels.map(l=>'level-'+l.id), ...course.levels.flatMap(l=>l.lessons.map(r=>'topic-'+r.id))];
+  return modes.map(mode=>({mode}));
+}
 export default function PracticeRoute() {
   const { mode = 'review' } = useLocalSearchParams<{ mode: string }>();
   const { palette: p } = useTheme();

@@ -28,7 +28,7 @@ const config: ExpoConfig = {
       { backgroundColor: '#FFFFFF', image: './assets/images/splash-icon.png', imageWidth: 140, dark: { backgroundColor: '#101419', image: './assets/images/splash-icon-dark.png' } },
     ],
   ],
-  experiments: { typedRoutes: true, reactCompiler: true },
+  experiments: { baseUrl: process.env.EXPO_BASE_URL || '', typedRoutes: true, reactCompiler: true },
 };
 
 export default config;

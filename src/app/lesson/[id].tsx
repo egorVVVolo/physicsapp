@@ -17,7 +17,14 @@ import { LessonComplete, type FinishInfo } from '@/lesson/LessonComplete';
 import { LessonCover } from '@/lesson/LessonCover';
 import { useTheme } from '@/theme/ThemeContext';
 
-export default function LessonRoute() {
+export function generateStaticParams() { return Object.keys(lessons).map(id => ({ id })); }
+
+export default function LessonRouteWrapper() {
+  const { id } = useLocalSearchParams<{id:string}>();
+  return <LessonRoute key={id} />;
+}
+
+function LessonRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const lesson = lessons[id ?? ''];
   const { palette: p } = useTheme();
@@ -36,7 +43,7 @@ export default function LessonRoute() {
     loadProgress(lesson).then((saved) => setState({ ...(saved && !saved.state.finished ? saved.state : startState), lastAt: Date.now() }));
   }, [lesson]);
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/learn'));
+  const back = () => (router.canGoBack() ? router.back() : router.replace(lesson?.edition === 'motion' ? '/motion' : '/learn'));
 
   if (!lesson) {
     return (
@@ -83,7 +90,7 @@ export default function LessonRoute() {
     saveProgress(lesson.id, s);
   };
 
-  if (!started && !state.finished) {
+  if (lesson.edition !== 'motion' && !started && !state.finished) {
     return (
       <LessonCover
         lesson={lesson}
@@ -118,8 +125,8 @@ export default function LessonRoute() {
         lesson={lesson}
         state={state}
         // the lesson finished a level: the main button goes to Level complete
-        onNext={levelFinish ? () => setStage('level') : onNext}
-        nextLabel={levelFinish ? 'Continue' : undefined}
+        onNext={lesson.id === 'motion-workout' ? () => router.replace('/motion') : levelFinish ? () => setStage('level') : onNext}
+        nextLabel={lesson.id === 'motion-workout' ? 'Back to Motion' : levelFinish ? 'Continue' : undefined}
         onDone={back}
         onReplay={replay}
       />
