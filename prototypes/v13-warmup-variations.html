@@ -1,0 +1,266 @@
+<title>Warm-up Variations</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Space+Grotesk:wght@300;400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Archivo:ital,wght@1,800;1,900&display=swap" rel="stylesheet">
+<style>
+/* The warm-up in five premium directions. Same question, same physics; only the world around it changes. */
+:root{
+  --page:#DCE2EC; --ink:#0F1320; --muted:#5A6275; --lv:#3567F0;
+  --ok:#16824A; --okBg:#E3F6EA; --bad:#C2303A; --badBg:#FDE9EA;
+  --read:'Figtree',system-ui,sans-serif; --display:'Space Grotesk','Figtree',system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(1400px 800px at 50% -10%,#F3F6FC 0%,var(--page) 70%);color:var(--ink);font:500 15px/1.5 var(--read);-webkit-font-smoothing:antialiased}
+main{max-width:1400px;margin:0 auto;padding-block:32px 72px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header h1{font:700 32px/1.1 var(--display);letter-spacing:-.025em;margin:0 0 8px}
+header p{margin:0;max-width:72ch;color:var(--muted)}
+button{font-family:var(--read);cursor:pointer;color:inherit}
+button:focus-visible{outline:3px solid var(--lv);outline-offset:3px}
+.board{display:flex;flex-wrap:wrap;gap:52px 34px;margin-top:34px;justify-content:center}
+.slot{width:min(100%,390px)}
+.slot h2{font:700 21px/1.2 var(--display);margin:0;letter-spacing:-.01em}
+.slot>p{margin:4px 0 16px;color:var(--muted);font-size:14.5px;line-height:1.45;min-height:64px}
+.phone{height:844px;border-radius:46px;position:relative;overflow:hidden;background:#fff;
+  box-shadow:0 40px 80px -34px rgba(20,30,70,.5),0 12px 30px -14px rgba(20,30,70,.3),0 0 0 9px #10131C,0 0 0 10px #2A2F3C}
+.stage{position:relative;height:520px;overflow:hidden}
+.stage svg.scene{display:block;width:100%;height:100%}
+.top{position:absolute;left:0;right:0;top:0;padding:22px 22px 0;display:flex;align-items:center;gap:14px;z-index:3}
+.close{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.5);border:0;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.prog{flex:1;height:10px;border-radius:6px;background:rgba(53,103,240,.15);overflow:hidden}
+.prog i{display:block;height:100%;width:12%;border-radius:6px;background:linear-gradient(90deg,#6E98FF,#3567F0)}
+.replay{position:absolute;right:20px;top:58px;z-index:3;width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.6);background:rgba(255,255,255,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:grid;place-items:center;box-shadow:0 6px 18px -6px rgba(20,30,70,.35)}
+.sheet{position:absolute;left:0;right:0;bottom:0;top:494px;background:#fff;border-radius:28px 28px 0 0;padding:26px 22px 26px;display:flex;flex-direction:column;box-shadow:0 -14px 40px -18px rgba(20,30,70,.3);z-index:4}
+.q{font:700 24px/1.27 var(--read);letter-spacing:-.012em;margin:0;text-wrap:pretty}
+.mark{background:linear-gradient(180deg,transparent 60%,rgba(255,197,49,.55) 60%);padding:0 2px}
+.tiles{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:20px}
+.tile{height:68px;border-radius:20px;border:1.5px solid #E1E6EF;background:linear-gradient(180deg,#fff,#F5F7FB);box-shadow:0 6px 0 -1px #DCE2EC,0 10px 18px -12px rgba(20,30,70,.35);font:700 25px/1 var(--display);transition:transform .14s,box-shadow .14s}
+.tile:active{transform:translateY(4px);box-shadow:0 2px 0 -1px #DCE2EC}
+.tile.word{font-size:20px}
+.tile[aria-pressed="true"]{border-color:#5B8CFF;background:linear-gradient(180deg,#F3F7FF,#E6EEFF);box-shadow:0 0 0 4px rgba(53,103,240,.15),0 6px 0 -1px #B9CBFA}
+.tile.ok{border-color:#3BB070;background:linear-gradient(180deg,#F0FBF4,#DDF4E6);box-shadow:0 6px 0 -1px #A9DDBF}
+.tile.bad{border-color:#E06A72;background:linear-gradient(180deg,#FFF4F5,#FCE5E7);box-shadow:0 6px 0 -1px #F2BCC0;opacity:.75}
+.grow{flex:1}
+.main{height:58px;border:0;border-radius:999px;color:#fff;font:700 18px var(--read);background:linear-gradient(180deg,#262C3D,#0F1320);box-shadow:0 5px 0 #000,0 14px 24px -12px rgba(15,19,32,.6)}
+.main:disabled{background:#EEF1F5;color:#959CAA;box-shadow:none;cursor:default}
+/* dark worlds */
+.dark .sheet{background:#121831;box-shadow:0 -14px 40px -18px rgba(0,0,0,.6);color:#F2F4FA}
+.dark .tile{background:linear-gradient(180deg,#1E2646,#171E3A);border-color:#2B3560;color:#F2F4FA;box-shadow:0 6px 0 -1px #0B0F22,0 10px 18px -12px rgba(0,0,0,.6)}
+.dark .tile[aria-pressed="true"]{border-color:#7FA2FF;box-shadow:0 0 0 4px rgba(127,162,255,.2),0 6px 0 -1px #0B0F22}
+.dark .main{background:linear-gradient(180deg,#FFFFFF,#DCE3F2);color:#0F1320;box-shadow:0 5px 0 #8C97B3}
+.dark .main:disabled{background:#1E2646;color:#6B7699;box-shadow:none}
+.dark .mark{background:linear-gradient(180deg,transparent 60%,rgba(255,197,49,.45) 60%)}
+.dark .close{background:rgba(255,255,255,.12)}
+.dark .close path{stroke:#C9D2EA}
+.dark .replay{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.2)}
+.dark .replay path{stroke:#fff}
+.dark .prog{background:rgba(255,255,255,.14)}
+/* print world */
+.paper .sheet{background:#FBFBF8;box-shadow:0 -1px 0 #D9DBD4}
+.paper .q{font:400 28px/1.18 'Fraunces',Georgia,serif;letter-spacing:-.01em}
+.paper .tile{border-radius:4px;background:#FBFBF8;border:1.5px solid #1B2238;box-shadow:3px 3px 0 #1B2238;font:600 26px 'Fraunces',Georgia,serif}
+.paper .tile[aria-pressed="true"]{background:#E8ECFA;box-shadow:3px 3px 0 #2B4BBF;border-color:#2B4BBF}
+.paper .main{border-radius:4px;background:#1B2238;box-shadow:3px 3px 0 #2B4BBF}
+.paper .main:disabled{background:#ECEDE8;color:#9A9C95;box-shadow:none}
+/* broadcast world */
+.tv .q{font:900 italic 24px/1.18 'Archivo',var(--read);letter-spacing:-.01em}
+.tv .tile{border-radius:6px;transform:skewX(-8deg);font:900 italic 26px 'Archivo',var(--display)}
+.verdict{position:absolute;left:0;right:0;bottom:0;padding:24px 22px 28px;border-radius:30px 30px 0 0;background:linear-gradient(180deg,#EAF9EF,#DDF4E6);transform:translateY(105%);transition:transform .38s cubic-bezier(.2,.8,.2,1);z-index:6;color:#0F1320}
+.verdict.show{transform:none}
+.verdict.no{background:linear-gradient(180deg,#FFF1F2,#FCE4E6)}
+.verdict strong{display:block;font:700 26px var(--display);color:var(--ok);margin-bottom:6px}
+.verdict.no strong{color:var(--bad)}
+.verdict p{margin:0 0 20px;font:600 17.5px/1.45 var(--read)}
+.verdict .main{width:100%;background:linear-gradient(180deg,#262C3D,#0F1320);color:#fff;box-shadow:0 5px 0 #000}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<main>
+  <header>
+    <h1>Разминка · пять миров</h1>
+    <p>Тот же вопрос и та же физика, а мир вокруг разный. Каждый экран живой: открывается финальным кадром, кнопка повтора справа сверху проигрывает 5 секунд. Выбери, что ближе — или «вот это из одного и это из другого».</p>
+  </header>
+  <div class="board" id="board"></div>
+</main>
+<script>
+(() => {
+'use strict';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NB = ' ';
+const atA = (t) => 20 * t, atB = (t) => 5 * t * t + 5 * t; // m; B: u = 5 m/s, a = 10 m/s² → 0, 10, 30, 60, 100, 150
+const T = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-family="${o.f || "'Space Grotesk',sans-serif"}" font-size="${o.size || 18}" font-weight="${o.w || 700}" fill="${o.fill || '#0F1320'}" text-anchor="${o.a || 'middle'}"${o.ls ? ` letter-spacing="${o.ls}"` : ''}${o.style ? ` font-style="${o.style}"` : ''}${o.filter ? ` filter="url(#${o.filter})"` : ''}${o.op != null ? ` opacity="${o.op}"` : ''}>${s}</text>`;
+const photos = (t) => [0, 1, 2, 3, 4, 5].filter((k) => k <= t + 1e-6);
+
+function phone({ title, note, cls = '', draw }) {
+  const slot = document.createElement('div'); slot.className = 'slot';
+  slot.innerHTML = `<h2>${title}</h2><p>${note}</p>
+    <div class="phone ${cls}">
+      <div class="stage"><div class="top"><button class="close" type="button" aria-label="Close the lesson"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="#4A5266" stroke-width="2.2" stroke-linecap="round"/></svg></button><div class="prog"><i></i></div></div>
+        <button class="replay" type="button" aria-label="Replay"><svg width="20" height="20" viewBox="0 0 18 18" aria-hidden="true"><path d="M14.5 9a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3.2h-3.2" fill="none" stroke="#0F1320" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <svg class="scene" viewBox="0 0 390 520" role="img" aria-label="Two bodies photographed once a second for five seconds: A ends at 100 m, B at 150 m"></svg></div>
+      <div class="sheet"><p class="q">Five photos, one second apart. Which has the greater <span class="mark">average</span> speed?</p>
+        <div class="tiles"><button class="tile" type="button" aria-pressed="false">A</button><button class="tile" type="button" aria-pressed="false">B</button><button class="tile word" type="button" aria-pressed="false">Same</button></div>
+        <div class="grow"></div><button class="main" type="button" disabled>Check</button></div>
+      <div class="verdict" role="status"><strong></strong><p></p><button class="main" type="button">Continue</button></div>
+    </div>`;
+  document.getElementById('board').appendChild(slot);
+  const ph = slot.querySelector('.phone'), svg = ph.querySelector('svg.scene');
+  const paint = (t) => svg.innerHTML = draw(t);
+  paint(5);
+  let raf = 0;
+  ph.querySelector('.replay').onclick = () => {
+    cancelAnimationFrame(raf); if (reduce) return paint(5);
+    const t0 = performance.now();
+    const step = (now) => { const t = Math.min(5, (now - t0) / 900); paint(t); if (t < 5) raf = requestAnimationFrame(step); };
+    raf = requestAnimationFrame(step);
+  };
+  const tiles = [...ph.querySelectorAll('.tile')], check = ph.querySelector('.sheet .main'); let pick = null;
+  tiles.forEach((b, i) => b.onclick = () => { if (check.dataset.done) return; tiles.forEach((x) => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); pick = i; check.disabled = false; });
+  check.onclick = () => {
+    check.dataset.done = 1; check.disabled = true; tiles.forEach((x) => x.setAttribute('aria-pressed', 'false'));
+    if (pick !== 1) tiles[pick].classList.add('bad'); tiles[1].classList.add('ok');
+    const v = ph.querySelector('.verdict'); v.classList.toggle('no', pick !== 1);
+    v.querySelector('strong').textContent = pick === 1 ? 'Right' : 'Not this time';
+    v.querySelector('p').textContent = `In the same 5${NB}s, B covers 150${NB}m and A only 100${NB}m. B starts slowly, but over the whole time it goes further.`;
+    v.classList.add('show'); v.querySelector('.main').onclick = () => v.classList.remove('show');
+  };
+}
+
+/* ═════ 1 · NIGHT LAB — an air table seen from above, glowing pucks ═════ */
+phone({ title: '1 · Ночная лаборатория', note: 'Тёмный стол на воздушной подушке, вид сверху. Шайбы светятся, каждая вспышка оставляет светящееся кольцо. Цифры — белые, с лёгким свечением.', cls: 'dark',
+  draw: (t) => {
+    const X = (m) => 48 + m * 2.02;
+    let s = `<defs>
+      <radialGradient id="n-bg" cx=".5" cy=".35" r=".9"><stop offset="0" stop-color="#1A2350"/><stop offset=".6" stop-color="#0B1028"/><stop offset="1" stop-color="#050816"/></radialGradient>
+      <linearGradient id="n-table" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#18204A"/><stop offset="1" stop-color="#0E1434"/></linearGradient>
+      <pattern id="n-holes" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="1.1" fill="#FFFFFF" opacity=".09"/></pattern>
+      <radialGradient id="n-pa" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".35" stop-color="#9CB8FF"/><stop offset="1" stop-color="#3D6BFF"/></radialGradient>
+      <radialGradient id="n-pb" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".35" stop-color="#7FF5E1"/><stop offset="1" stop-color="#11C2A6"/></radialGradient>
+      <filter id="n-glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="9"/></filter>
+      <filter id="n-tglow" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    </defs><rect width="390" height="520" fill="url(#n-bg)"/>
+    <rect x="14" y="118" width="362" height="356" rx="30" fill="url(#n-table)" stroke="#FFFFFF" stroke-opacity=".08" stroke-width="1.5"/>
+    <rect x="14" y="118" width="362" height="356" rx="30" fill="url(#n-holes)"/>
+    ${T(34, 152, 'STROBE · 1 FLASH PER SECOND', { size: 12, w: 600, fill: '#8C99C9', a: 'start', ls: '2' })}`;
+    [[236, 'A', '#6E95FF', 'n-pa', atA], [372, 'B', '#36E0C6', 'n-pb', atB]].forEach(([y, n, c, g, at]) => {
+      s += `<line x1="34" y1="${y}" x2="356" y2="${y}" stroke="${c}" stroke-opacity=".18" stroke-width="2" stroke-dasharray="2 6"/>`;
+      s += T(34, y - 40, n, { size: 22, fill: c, a: 'start', filter: 'n-tglow' });
+      photos(t).forEach((k) => { if (k < 5 || t < 5) s += `<circle cx="${X(at(k))}" cy="${y}" r="17" fill="none" stroke="${c}" stroke-width="2" opacity="${0.25 + k * 0.1}"/>`; });
+      const x = X(at(t));
+      s += `<circle cx="${x}" cy="${y}" r="26" fill="${c}" opacity=".55" filter="url(#n-glow)"/><circle cx="${x}" cy="${y}" r="18" fill="url(#${g})"/>`;
+      if (t >= 5) s += T(Math.min(x, 318), y - 34, `${n === 'A' ? 100 : 150}${NB}m`, { size: 28, fill: '#FFFFFF', filter: 'n-tglow' });
+    });
+    [0, 50, 100, 150].forEach((m) => { s += `<line x1="${X(m)}" y1="440" x2="${X(m)}" y2="452" stroke="#8C99C9" stroke-width="1.5"/>` + T(X(m), 468, m === 150 ? `150${NB}m` : `${m}`, { size: 14, w: 500, fill: '#8C99C9' }); });
+    return s;
+  } });
+
+/* ═════ 2 · PRINT — a beautifully set textbook plate ═════ */
+phone({ title: '2 · Книжная гравюра', note: 'Как дорогой учебник: бумага с зерном, тонкие линии, пронумерованные снимки, шар в тоне гравюры, огромные цифры с засечками, подпись к рисунку курсивом.', cls: 'paper',
+  draw: (t) => {
+    const X = (m) => 46 + m * 2.04, ink = '#1B2238', blue = '#2B4BBF';
+    let s = `<defs><filter id="p-grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .07 0"/></filter>
+      <pattern id="p-dots" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="2" cy="2" r="1.05" fill="${blue}"/></pattern>
+      <radialGradient id="p-shade" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#FBFBF8" stop-opacity="1"/><stop offset=".5" stop-color="#FBFBF8" stop-opacity=".2"/><stop offset="1" stop-color="#FBFBF8" stop-opacity="0"/></radialGradient></defs>
+      <rect width="390" height="520" fill="#F3F3EF"/><rect width="390" height="520" filter="url(#p-grain)"/>
+      ${T(34, 128, 'Fig. 1', { f: 'Fraunces,serif', size: 15, w: 600, fill: ink, a: 'start' })}${T(80, 128, 'Five exposures, one second apart.', { f: 'Fraunces,serif', size: 15, w: 400, fill: '#4A5068', a: 'start', style: 'italic' })}
+      <line x1="34" y1="140" x2="356" y2="140" stroke="${ink}" stroke-width=".8"/>`;
+    [[244, 'Trolley A', atA, 100], [384, 'Trolley B', atB, 150]].forEach(([y, n, at, end]) => {
+      s += T(34, y - 58, n, { f: 'Fraunces,serif', size: 17, w: 400, fill: ink, a: 'start', style: 'italic' });
+      s += `<line x1="34" y1="${y + 26}" x2="356" y2="${y + 26}" stroke="${ink}" stroke-width="1.6"/>`;
+      photos(t).forEach((k) => { if (k === 5 && t >= 5) return; const x = X(at(k)); s += `<line x1="${x}" y1="${y + 20}" x2="${x}" y2="${y + 32}" stroke="${ink}" stroke-width="1.2"/><circle cx="${x}" cy="${y + 4}" r="11" fill="#F3F3EF" stroke="${ink}" stroke-width="1.2"/>` + T(x, y + 8.5, k, { f: 'Fraunces,serif', size: 12, w: 600, fill: ink }); });
+      const x = X(at(t));
+      s += `<circle cx="${x}" cy="${y}" r="24" fill="url(#p-dots)"/><circle cx="${x}" cy="${y}" r="24" fill="url(#p-shade)"/><circle cx="${x}" cy="${y}" r="24" fill="none" stroke="${ink}" stroke-width="1.6"/>`;
+      if (t >= 5) s += T(Math.min(x + 6, 352), y - 36, `${end}${NB}m`, { f: 'Fraunces,serif', size: 40, w: 400, fill: blue, a: 'end' });
+    });
+    [0, 50, 100, 150].forEach((m) => s += T(X(m), 452, m ? `${m}` : '0', { f: 'Fraunces,serif', size: 15, w: 400, fill: '#4A5068' }));
+    s += T(356, 470, 'distance / m', { f: 'Fraunces,serif', size: 13, w: 400, fill: '#4A5068', a: 'end', style: 'italic' });
+    return s;
+  } });
+
+/* ═════ 3 · DIORAMA — a lit isometric model floating in soft light ═════ */
+phone({ title: '3 · Диорама', note: 'Маленький макет на подставке, висит в мягком свете: грани с градиентом, тень под ним, шары в желобах, флажки с отметками. Как дорогая 3D-иллюстрация.', cls: '',
+  draw: (t) => {
+    const C = Math.cos(Math.PI / 6), K = 1.55; // metres → model units
+    const iso = (x, y, z) => [118 + (x - y) * C, 236 + (x + y) * 0.5 - z];
+    const P = (pts) => pts.map((p) => iso(...p).map((v) => v.toFixed(1)).join(',')).join(' ');
+    const L = 250, Dp = 120, H = 18;
+    let s = `<defs>
+      <linearGradient id="d-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7F4FF"/><stop offset="1" stop-color="#DCE5FB"/></linearGradient>
+      <linearGradient id="d-top" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E4EAF8"/></linearGradient>
+      <linearGradient id="d-left" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9D3EE"/><stop offset="1" stop-color="#AAB8DF"/></linearGradient>
+      <linearGradient id="d-right" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9AAAD6"/><stop offset="1" stop-color="#7E91C6"/></linearGradient>
+      <linearGradient id="d-groove" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C5CFEA"/><stop offset="1" stop-color="#DCE3F4"/></linearGradient>
+      <radialGradient id="d-ba" cx=".33" cy=".3" r=".8"><stop offset="0" stop-color="#EAF0FF"/><stop offset=".3" stop-color="#8FAEFF"/><stop offset="1" stop-color="#2447B8"/></radialGradient>
+      <radialGradient id="d-bb" cx=".33" cy=".3" r=".8"><stop offset="0" stop-color="#E5FFF9"/><stop offset=".3" stop-color="#6FE3CF"/><stop offset="1" stop-color="#0A7566"/></radialGradient>
+      <filter id="d-sh" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="14"/></filter>
+      <filter id="d-sh2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5"/></filter>
+      <filter id="d-lift"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#1A2550" flood-opacity=".25"/></filter></defs>
+      <rect width="390" height="520" fill="url(#d-bg)"/>
+      <ellipse cx="200" cy="420" rx="170" ry="34" fill="#1A2550" opacity=".22" filter="url(#d-sh)"/>
+      <polygon points="${P([[0, Dp, 0], [L, Dp, 0], [L, Dp, -H], [0, Dp, -H]])}" fill="url(#d-left)"/>
+      <polygon points="${P([[L, 0, 0], [L, Dp, 0], [L, Dp, -H], [L, 0, -H]])}" fill="url(#d-right)"/>
+      <polygon points="${P([[0, 0, 0], [L, 0, 0], [L, Dp, 0], [0, Dp, 0]])}" fill="url(#d-top)"/>`;
+    const lanes = [[34, 'A', 'd-ba', atA, '#2447B8', 100], [86, 'B', 'd-bb', atB, '#0A7566', 150]];
+    lanes.forEach(([y]) => { s += `<polygon points="${P([[8, y - 9, 0.1], [L - 8, y - 9, 0.1], [L - 8, y + 9, 0.1], [8, y + 9, 0.1]])}" fill="url(#d-groove)"/>`; });
+    [0, 50, 100, 150].forEach((m) => { const [x, y] = iso(14 + m * K, 0, 0), [, y2] = iso(14 + m * K, 0, 46); s += `<line x1="${x}" y1="${y}" x2="${x}" y2="${y2}" stroke="#5A6688" stroke-width="1.6"/><path d="M${x} ${y2} l22 5 -22 7 z" fill="#FFC531"/>` + T(x + 4, y2 - 8, m ? `${m}${NB}m` : '0', { size: 14, w: 600, fill: '#3B4566', a: 'start' }); });
+    lanes.forEach(([y, n, g, at, deep, end]) => {
+      photos(t).forEach((k) => { if (k === 5 && t >= 5) return; const [x, yy] = iso(14 + at(k) * K, y, 11); s += `<circle cx="${x}" cy="${yy}" r="11" fill="url(#${g})" opacity="${0.22 + k * 0.05}"/>`; });
+      const [x, yy] = iso(14 + at(t) * K, y, 12), [sx, sy] = iso(14 + at(t) * K + 3, y + 3, 0);
+      s += `<ellipse cx="${sx}" cy="${sy}" rx="13" ry="5" fill="#0B1640" opacity=".35" filter="url(#d-sh2)"/><circle cx="${x}" cy="${yy}" r="13" fill="url(#${g})"/><ellipse cx="${x - 4.5}" cy="${yy - 5}" rx="3.6" ry="2.3" transform="rotate(-30 ${x - 4.5} ${yy - 5})" fill="#fff" opacity=".9"/>`;
+      const [lx, ly] = iso(0, y, 0); s += `<g filter="url(#d-lift)"><rect x="${lx - 46}" y="${ly - 14}" width="34" height="28" rx="14" fill="#fff"/></g>` + T(lx - 29, ly + 6, n, { size: 17, fill: deep });
+      if (t >= 5) { s += `<g filter="url(#d-lift)"><rect x="${x - 40}" y="${yy - 54}" width="80" height="30" rx="15" fill="${deep}"/></g><path d="M${x - 6} ${yy - 25} l6 7 6 -7z" fill="${deep}"/>` + T(x, yy - 33, `${end}${NB}m`, { size: 17, fill: '#fff' }); }
+    });
+    return s;
+  } });
+
+/* ═════ 4 · BROADCAST — race telemetry ═════ */
+phone({ title: '4 · Трансляция гонки', note: 'Как графика спортивной трансляции: глубокий синий, наклонные полосы дорожек, светящиеся шары, плашки с телеметрией жирным курсивом.', cls: 'dark tv',
+  draw: (t) => {
+    const X = (m) => 46 + m * 2.0;
+    let s = `<defs><linearGradient id="t-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B1A55"/><stop offset=".6" stop-color="#132C86"/><stop offset="1" stop-color="#1E46C2"/></linearGradient>
+      <pattern id="t-lines" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)"><line x1="0" y1="0" x2="0" y2="18" stroke="#FFFFFF" stroke-opacity=".05" stroke-width="6"/></pattern>
+      <linearGradient id="t-lane" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".16"/><stop offset="1" stop-color="#FFFFFF" stop-opacity=".04"/></linearGradient>
+      <linearGradient id="t-y" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFD84D"/><stop offset="1" stop-color="#FFB000"/></linearGradient>
+      <filter id="t-glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="8"/></filter></defs>
+      <rect width="390" height="520" fill="url(#t-bg)"/><rect width="390" height="520" fill="url(#t-lines)"/>
+      <g transform="translate(24 118) skewX(-12)"><rect width="176" height="30" fill="url(#t-y)"/></g>${T(40, 139, 'PHOTO EVERY 1 S', { f: 'Archivo,sans-serif', size: 15, w: 900, fill: '#0B1A55', a: 'start', style: 'italic' })}`;
+    [[236, 'A', '#7EA2FF', atA, 100], [370, 'B', '#45F0D2', atB, 150]].forEach(([y, n, c, at, end]) => {
+      s += `<g transform="translate(0 ${y - 24}) skewX(-14)"><rect x="40" width="330" height="48" fill="url(#t-lane)"/></g>`;
+      s += `<g transform="translate(14 ${y - 24}) skewX(-14)"><rect width="34" height="48" fill="${c}"/></g>` + T(29, y + 10, n, { f: 'Archivo,sans-serif', size: 26, w: 900, fill: '#0B1A55', style: 'italic' });
+      photos(t).forEach((k) => { if (k === 5 && t >= 5) return; s += `<circle cx="${X(at(k))}" cy="${y}" r="9" fill="${c}" opacity="${0.25 + k * 0.08}"/>`; });
+      const x = X(at(t));
+      if (t > 0 && t < 5) s += `<rect x="${x - 70}" y="${y - 2}" width="60" height="4" rx="2" fill="${c}" opacity=".5"/>`;
+      s += `<circle cx="${x}" cy="${y}" r="24" fill="${c}" opacity=".6" filter="url(#t-glow)"/><circle cx="${x}" cy="${y}" r="15" fill="#FFFFFF"/><circle cx="${x}" cy="${y}" r="15" fill="${c}" opacity=".45"/>`;
+      if (t >= 5) s += `<g transform="translate(${Math.min(x, 300) - 64} ${y - 76}) skewX(-12)"><rect width="128" height="38" fill="#FFFFFF"/><rect width="8" height="38" fill="${c}"/></g>` + T(Math.min(x, 300) + 2, y - 48, `${end} M`, { f: 'Archivo,sans-serif', size: 25, w: 900, fill: '#0B1A55', style: 'italic' });
+    });
+    s += T(46, 470, 'START', { f: 'Archivo,sans-serif', size: 13, w: 800, fill: '#9FB4FF', a: 'start', style: 'italic', ls: '1' }) + T(352, 470, `t = ${t.toFixed(1)} S`, { f: 'Archivo,sans-serif', size: 15, w: 900, fill: '#FFFFFF', a: 'end', style: 'italic' });
+    return s;
+  } });
+
+/* ═════ 5 · DATA — two huge bars, nothing else ═════ */
+phone({ title: '5 · Чистые данные', note: 'Как у Apple Здоровье: никаких предметов. Две толстые полосы растут каждую секунду, точки — снимки. Огромные тонкие цифры с градиентом.', cls: '',
+  draw: (t) => {
+    const W = 342, X0 = 24, BH = 46;
+    let s = `<defs><linearGradient id="g-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#F1F4FA"/></linearGradient>
+      <linearGradient id="g-a" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9DB9FF"/><stop offset="1" stop-color="#3466F0"/></linearGradient>
+      <linearGradient id="g-b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8CF0DE"/><stop offset="1" stop-color="#0FA38E"/></linearGradient>
+      <linearGradient id="g-ta" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5C86FF"/><stop offset="1" stop-color="#2447B8"/></linearGradient>
+      <linearGradient id="g-tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1FC7AE"/><stop offset="1" stop-color="#0A7566"/></linearGradient>
+      <filter id="g-sh"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#3466F0" flood-opacity=".25"/></filter>
+      <filter id="g-shb"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#0FA38E" flood-opacity=".25"/></filter></defs>
+      <rect width="390" height="520" fill="url(#g-bg)"/>`;
+    [[176, 'A', atA, 'g-a', 'g-ta', 'g-sh', '#2447B8'], [342, 'B', atB, 'g-b', 'g-tb', 'g-shb', '#0A7566']].forEach(([y, n, at, g, tg, sh, deep]) => {
+      const d = at(t), w = Math.max(BH, W * d / 150);
+      s += T(X0, y - 18, `TROLLEY ${n}`, { size: 13, w: 600, fill: '#7A8299', a: 'start', ls: '2' });
+      s += T(342, y - 6, `${Math.round(d)}`, { size: 64, w: 300, fill: `url(#${tg})`, a: 'end' });
+      s += `<rect x="${X0}" y="${y + 18}" width="${W}" height="${BH}" rx="${BH / 2}" fill="#E9EDF5"/>`;
+      s += `<g filter="url(#${sh})"><rect x="${X0}" y="${y + 18}" width="${w}" height="${BH}" rx="${BH / 2}" fill="url(#${g})"/></g>`;
+      photos(t).forEach((k) => { if (k === 0) return; const xk = X0 + Math.max(BH, W * at(k) / 150) - BH / 2; s += `<circle cx="${xk}" cy="${y + 18 + BH / 2}" r="5" fill="#FFFFFF" opacity=".9"/>`; });
+      s += T(366, y - 6, 'm', { size: 24, w: 500, fill: deep, a: 'end' });
+    });
+    s += T(24, 470, `${Math.min(5, Math.floor(t + 1e-6))} of 5 photos`, { size: 15, w: 600, fill: '#7A8299', a: 'start' }) + T(366, 470, 'distance in metres', { size: 15, w: 500, fill: '#A0A7B8', a: 'end' });
+    return s;
+  } });
+})();
+</script>
