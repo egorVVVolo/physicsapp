@@ -1,0 +1,487 @@
+<title>Average Speed in 3D</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* Lesson 1, presentation take 2. The approved light-3D lesson art (map drawings) becomes the lesson itself:
+   a big stage fills the top half of the phone, the question sits on a white sheet that rises over it.
+   Blue = the moving body, teal = the second body, yellow = the idea of the screen (the average, the answer). */
+:root{
+  --page:#E8ECF3; --screen:#FFFFFF; --stage:#EAF0FD; --ink:#141821; --muted:#5B6372; --line:#E3E7EE;
+  --lv:#2E66DB; --lvSoft:#E7EEFD;
+  --b-top:#A9BEFF; --b-left:#5C86F5; --b-right:#2F59D0; --b-band:#7096F8;
+  --t-top:#9FE3D8; --t-left:#2EA898; --t-right:#1C8073; --t-band:#4CC0AF;
+  --y-top:#FFE7A0; --y-left:#FFC531; --y-right:#D99A0B; --y-band:#FFD566; --y:#FFC531; --y-side:#D99A0B;
+  --p-top:#E4EBFF; --p-left:#C3D3FD; --p-right:#A3BBF5;
+  --g-top:#F2F5FC; --g-left:#DFE6F5; --g-right:#CBD5EA;
+  --s-top:#FFFFFF; --s-left:#DCE3F2; --s-right:#C9D3E9; --s-mark:#D5DDEE; --tick:#C5D0EA;
+  --pa:#C3D3FD; --pa-side:#93AEEF;
+  --tyre:#27324D; --tyre-side:#1B2338; --hub:#C8D4F2;
+  --btn:#141821; --ok:#178046; --okBg:#E0F4E7; --bad:#C2303A; --badBg:#FCE8E9;
+  --read:'Figtree',system-ui,sans-serif; --display:'Space Grotesk','Figtree',system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--page);color:var(--ink);font:500 15px/1.5 var(--read);-webkit-font-smoothing:antialiased}
+main{max-width:1320px;margin:0 auto;padding-block:30px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header h1{font:700 30px/1.1 var(--display);margin:0 0 8px;letter-spacing:-.02em;text-wrap:balance}
+header p{margin:0;max-width:70ch;color:var(--muted)}
+button{font-family:var(--read);cursor:pointer;color:inherit}
+button:focus-visible{outline:3px solid var(--lv);outline-offset:2px}
+.board{display:flex;flex-wrap:wrap;gap:44px 30px;margin-top:32px;justify-content:center}
+.slot{width:min(100%,390px)}
+.slot h2{font:700 16px/1.3 var(--display);margin:0}
+.slot>p{margin:3px 0 12px;color:var(--muted);font-size:14px;line-height:1.45;min-height:62px}
+.phone{background:var(--screen);border-radius:40px;height:844px;display:flex;flex-direction:column;overflow:hidden;position:relative;box-shadow:0 1px 0 rgba(20,24,33,.04),0 0 0 1px rgba(20,24,33,.05)}
+/* the stage */
+.stage{position:relative;background:var(--stage);flex:none;height:452px;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:14px;padding:22px 22px 0;flex:none}
+.segs{flex:1;display:flex;gap:5px}
+.segs b{flex:1;height:8px;border-radius:5px;background:rgba(46,102,219,.14);position:relative;overflow:hidden}
+.segs b i{position:absolute;inset:0;background:var(--lv);border-radius:5px}
+.kicker{padding:12px 24px 0;font:700 12px/1 var(--read);letter-spacing:.16em;color:var(--lv)}
+.art{flex:1;display:grid;place-items:center;padding:4px 10px 34px;min-height:0}
+.art svg{width:100%;height:100%;max-height:100%;display:block;overflow:visible}
+svg text{font-family:var(--display)}
+.play{position:absolute;right:18px;bottom:44px;width:48px;height:48px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 0 rgba(20,24,33,.08);display:grid;place-items:center}
+/* the sheet */
+.sheet{position:relative;margin-top:-26px;background:var(--screen);border-radius:26px 26px 0 0;flex:1;display:flex;flex-direction:column;padding:24px 22px 24px}
+.q{font:650 22px/1.32 var(--read);margin:0;letter-spacing:-.005em;text-wrap:pretty}
+.q b{font-weight:800}
+.q .y{background:linear-gradient(transparent 58%,var(--y-top) 58%);padding:0 2px}
+.sub{font-size:16px;color:var(--muted);margin:8px 0 0;line-height:1.45}
+.big{font:700 34px/1.1 var(--display);letter-spacing:-.02em;margin:14px 0 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.frac{display:inline-flex;flex-direction:column;align-items:center;font-size:26px;line-height:1.15}
+.frac span:first-child{border-bottom:3px solid var(--ink);padding:0 6px 2px}
+.frac span:last-child{padding-top:2px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.tiles.three{grid-template-columns:1fr 1fr 1fr}
+.tile{min-height:64px;border:2px solid var(--line);border-bottom-width:5px;border-radius:18px;background:#fff;font:700 22px/1.1 var(--display);letter-spacing:-.01em;font-variant-numeric:tabular-nums;transition:border-color .12s,background .12s,transform .12s}
+.tile small{font:600 14px var(--read);color:var(--muted);margin-left:3px;letter-spacing:0}
+.tile.word{font:700 17px/1.2 var(--read)}
+.tile[aria-pressed="true"]{border-color:var(--lv);background:var(--lvSoft)}
+.tile.ok{border-color:var(--ok);background:var(--okBg)}
+.tile.bad{border-color:var(--bad);background:var(--badBg);opacity:.7}
+.unsure{border:0;background:none;color:var(--muted);font:600 15px var(--read);min-height:44px;margin:4px auto 0;display:block}
+.hint{margin-top:12px;font-size:15.5px;line-height:1.45;padding:12px 14px;border-radius:14px;background:#F2F4F8}
+.grow{flex:1}
+.main{width:100%;height:58px;border:0;border-radius:999px;background:var(--btn);color:#fff;font:700 17px var(--read);box-shadow:0 4px 0 #000;flex:none}
+.main:active{transform:translateY(3px);box-shadow:0 1px 0 #000}
+.main:disabled{background:#ECEEF2;color:#8B929E;box-shadow:none;cursor:default;transform:none}
+.verdict{position:absolute;left:0;right:0;bottom:0;padding:22px 22px 26px;border-radius:28px 28px 0 0;background:var(--okBg);transform:translateY(105%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.7,.2,1),visibility .32s;z-index:5}
+.verdict.show{transform:none;visibility:visible}
+.verdict.no{background:var(--badBg)}
+.verdict strong{display:block;font:700 22px var(--display);color:var(--ok);margin-bottom:4px}
+.verdict.no strong{color:var(--bad)}
+.verdict p{margin:0 0 18px;font-size:16.5px;line-height:1.45}
+.shake{animation:shake .32s}
+@keyframes shake{20%{transform:translateX(-6px)}50%{transform:translateX(5px)}80%{transform:translateX(-3px)}}
+.badge{align-self:flex-start;font:700 12px/1 var(--read);letter-spacing:.16em;background:var(--ink);color:#fff;border-radius:99px;padding:6px 11px;margin-bottom:12px}
+.ghost{align-self:flex-start;min-height:44px;border:2px solid var(--line);border-radius:999px;background:#fff;font:700 15px var(--read);padding:0 18px;margin-top:12px}
+.skip{border:0;background:none;color:var(--muted);font:700 15px var(--read);min-height:44px;width:100%;margin-top:6px}
+.after{margin-top:52px;max-width:72ch}
+.after h2{font:700 20px var(--display);margin:0 0 8px}
+.after li{color:var(--muted);margin-bottom:5px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<main>
+  <header>
+    <h1>Урок 1 · подача, второй заход</h1>
+    <p>Объёмные рисунки уроков, которые ты одобрил для карты, теперь стали самим уроком: сцена на полэкрана, всё крупно, на сцене происходит сама задача. Текста минимум, числа крупные. Пять экранов-образцов, только светлая тема.</p>
+  </header>
+  <div class="board" id="board"></div>
+  <section class="after">
+    <h2>Что поменялось по сравнению с первым заходом</h2>
+    <ul>
+      <li>Чертежи с линейками и осями заменены объёмными сценами в одобренном стиле карты. Сцена занимает верхнюю половину телефона, лист с вопросом наезжает на неё снизу.</li>
+      <li>Цвета со смыслом: синий — тело, бирюзовый — второе тело, жёлтый — главная мысль экрана (средняя скорость, ответ).</li>
+      <li>Числа и ответы крупные: вопрос 22 pt, плитки ответов 64 pt, формула — дробью на полширины.</li>
+      <li>Демонстрации живые: машины едут, кубики графика пересыпаются в один ровный брусок, поезд проезжает платформу.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+(() => {
+'use strict';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NB = ' ';
+const u = (s) => s.replace(/(\d) (km|m|s|h|min)(?=[\s⁻<.,)?]|$)/g, `$1${NB}$2`).replace(/(km|m) (h|s)⁻¹/g, `$1${NB}$2⁻¹`);
+
+/* ── the approved 3D kit (from the map art), plus pills for labels ── */
+const C30 = Math.cos(Math.PI / 6);
+const iso = ([x, y, z]) => [(x - y) * C30, (x + y) * 0.5 - z];
+const f2 = (n) => n.toFixed(2);
+function Scene() {
+  const svg = [], pts = [];
+  const mark = (p) => { pts.push(p); return p; };
+  const P = (list) => list.map((q) => mark(iso(q))).map(([x, y]) => `${f2(x)},${f2(y)}`).join(' ');
+  const S = {
+    poly(list, fill, op = 1) { svg.push(`<polygon points="${P(list)}" fill="var(${fill})" stroke="var(${fill})" stroke-width=".6" stroke-linejoin="round"${op < 1 ? ` opacity="${op}"` : ''}/>`); },
+    raw(s, more = []) { more.forEach(mark); svg.push(s); },
+    box(x, y, z, w, d, h, t = 'b', band = false, op = 1) {
+      const L = [[x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]], R = [[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]], T = [[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]];
+      if (op < 1) svg.push(`<g opacity="${op}">`);
+      S.poly(L, `--${t}-left`);
+      if (band) S.poly([[x + w * 0.18, y + d, z], [x + w * 0.42, y + d, z], [x + w * 0.42 + Math.min(w * 0.44, h * 0.5), y + d, z + h], [x + w * 0.18 + Math.min(w * 0.44, h * 0.5), y + d, z + h]].map(([a, b, c]) => [Math.min(a, x + w), b, c]), `--${t}-band`);
+      S.poly(R, `--${t}-right`); S.poly(T, `--${t}-top`);
+      if (op < 1) svg.push('</g>');
+    },
+    slab(x, y, w, d, t = 's') { S.box(x, y, -8, w, d, 8, t); },
+    ribbon(path3, { wide = 11, head = 20, col = '--y', side = '--y-side', lip = [0, 4.5], tip = true } = {}) {
+      if (path3.length === 2) { const [a, b] = path3; path3 = Array.from({ length: 25 }, (_, i) => a.map((v, j) => v + (b[j] - v) * i / 24)); }
+      const P2 = path3.map(iso); P2.forEach(mark);
+      let k = P2.length - 1, run = 0;
+      if (tip) while (k > 0 && run < head * 0.8) { run += Math.hypot(P2[k][0] - P2[k - 1][0], P2[k][1] - P2[k - 1][1]); k--; }
+      const body = tip ? P2.slice(0, k + 1) : P2, end = P2[P2.length - 1], base = P2[k];
+      const d = (o) => body.map(([x, y], i) => `${i ? 'L' : 'M'}${f2(x + o[0])} ${f2(y + o[1])}`).join('');
+      let tri = () => '';
+      if (tip) {
+        const dx = end[0] - base[0], dy = end[1] - base[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+        const e = [end[0] + ux * (head - L), end[1] + uy * (head - L)], hw = wide * 1.15; mark(e);
+        tri = (o) => `<polygon points="${f2(base[0] - uy * hw + o[0])},${f2(base[1] + ux * hw + o[1])} ${f2(e[0] + o[0])},${f2(e[1] + o[1])} ${f2(base[0] + uy * hw + o[0])},${f2(base[1] - ux * hw + o[1])}" fill="var(${o === lip ? side : col})" stroke="var(${o === lip ? side : col})" stroke-width="2" stroke-linejoin="round"/>`;
+      }
+      svg.push(`<path d="${d(lip)}" fill="none" stroke="var(${side})" stroke-width="${wide}" stroke-linejoin="round"/>${tri(lip)}<path d="${d([0, 0])}" fill="none" stroke="var(${col})" stroke-width="${wide}" stroke-linejoin="round"/>${tri([0, 0])}`);
+    },
+    flatArrow(x0, y0, x1, y1, z, { w = 12, head = 20, thick = 4, col = '--y', side = '--y-side' } = {}) {
+      const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+      const hb = [x1 - ux * head, y1 - uy * head], hw = w * 1.05;
+      const out = (zz) => [[x0 + nx * w / 2, y0 + ny * w / 2, zz], [hb[0] + nx * w / 2, hb[1] + ny * w / 2, zz], [hb[0] + nx * hw, hb[1] + ny * hw, zz], [x1, y1, zz], [hb[0] - nx * hw, hb[1] - ny * hw, zz], [hb[0] - nx * w / 2, hb[1] - ny * w / 2, zz], [x0 - nx * w / 2, y0 - ny * w / 2, zz]];
+      S.poly(out(z), side); S.poly(out(z + thick), col);
+    },
+    wheel(cx, y, cz, r) {
+      const ring = (rr, dy = 0) => Array.from({ length: 24 }, (_, i) => { const a = i / 24 * Math.PI * 2; return [cx + rr * Math.cos(a), y + dy, cz + rr * Math.sin(a)]; });
+      S.poly(ring(r, -2.5), '--tyre-side'); S.poly(ring(r), '--tyre'); S.poly(ring(r * 0.45, 0.2), '--hub');
+    },
+    /* a label pill anchored at a 3D point; dx/dy shift it on screen */
+    pill(p3, text, { size = 15, bg = '#fff', fg = 'var(--ink)', dx = 0, dy = 0, w = 700 } = {}) {
+      const [x0, y0] = iso(p3), x = x0 + dx, y = y0 + dy, tw = text.length * size * 0.56 + 18, h = size + 13;
+      mark([x - tw / 2, y - h / 2]); mark([x + tw / 2, y + h / 2]);
+      svg.push(`<rect x="${f2(x - tw / 2)}" y="${f2(y - h / 2)}" width="${f2(tw)}" height="${h}" rx="${h / 2}" fill="${bg}"/><text x="${f2(x)}" y="${f2(y + size * 0.36)}" font-size="${size}" font-weight="${w}" fill="${fg}" text-anchor="middle">${text}</text>`);
+    },
+    svg(label, box) {
+      let x0, y0, w, h;
+      if (box) [x0, y0, w, h] = box;
+      else { const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), pad = 4; x0 = Math.min(...xs) - pad; y0 = Math.min(...ys) - pad; w = Math.max(...xs) - x0 + pad; h = Math.max(...ys) - y0 + pad; }
+      return `<svg viewBox="${f2(x0)} ${f2(y0)} ${f2(w)} ${f2(h)}" role="img" aria-label="${label}">${svg.join('')}</svg>`;
+    },
+    bounds() { const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]); return [Math.min(...xs) - 4, Math.min(...ys) - 4, Math.max(...xs) - Math.min(...xs) + 8, Math.max(...ys) - Math.min(...ys) + 8]; },
+  };
+  return S;
+}
+/* a car: front at x = xf, lane starting at y; tone b / t / y */
+function car(S, xf, y, t, op = 1) {
+  const x = xf - 34;
+  if (op < 1) S.raw(`<g opacity="${op}">`);
+  S.box(x, y + 3, 6, 34, 20, 10, t, op === 1);
+  S.box(x + 9, y + 5, 16, 15, 16, 8, 'p');
+  S.box(x + 9, y + 5, 24, 15, 16, 1.6, t);
+  if (op === 1) { S.wheel(x + 8, y + 23, 6, 6); S.wheel(x + 26, y + 23, 6, 6); }
+  if (op < 1) S.raw('</g>');
+}
+
+/* ── the shell: stage on top, sheet below ── */
+const PARTS = ['WARM-UP', 'THEORY', 'PRACTICE', 'TWIST', 'SKILL CHECK', 'CHALLENGE'];
+function screen({ title, note, part, fill, sheet, foot, stage = 452 }) {
+  const slot = document.createElement('div'); slot.className = 'slot';
+  const segs = PARTS.map((_, i) => `<b><i style="width:${i < part ? 100 : i === part ? fill : 0}%"></i></b>`).join('');
+  slot.innerHTML = `<h2>${title}</h2><p>${note}</p>
+    <div class="phone">
+      <div class="stage" style="height:${stage}px"><div class="bar"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M5 5l12 12M17 5L5 17" stroke="var(--muted)" stroke-width="2.4" stroke-linecap="round"/></svg><div class="segs">${segs}</div></div>
+        <div class="kicker">${PARTS[part]}</div><div class="art"></div><button class="play" type="button" hidden></button></div>
+      <div class="sheet">${u(sheet)}<div class="grow"></div>${foot ?? '<button class="main" type="button" disabled>Check</button>'}</div>
+      <div class="verdict" role="status"><strong></strong><p></p><button class="main" type="button">Continue</button></div>
+    </div>`;
+  document.getElementById('board').appendChild(slot);
+  return slot.querySelector('.phone');
+}
+const art = (ph, html) => ph.querySelector('.art').innerHTML = html;
+function verdict(ph, ok, head, text, then) {
+  const v = ph.querySelector('.verdict'); v.classList.toggle('no', !ok);
+  v.querySelector('strong').textContent = head; v.querySelector('p').innerHTML = u(text); v.classList.add('show');
+  v.querySelector('.main').onclick = () => { v.classList.remove('show'); then && then(); };
+}
+function choice(ph, { options, right, hints = {}, why, onDone, cls = '', unsure = true }) {
+  const check = ph.querySelector('.sheet .main'), hint = ph.querySelector('.hint'), box = ph.querySelector('.tiles');
+  if (cls) box.classList.add(cls);
+  box.innerHTML = options.map((o, i) => `<button class="tile${/[a-z]{4}/i.test(o) && !/<small>/.test(o) ? ' word' : ''}" type="button" aria-pressed="false" data-i="${i}">${u(o)}</button>`).join('');
+  const btns = [...box.children]; let pick = null, tries = 0, done = false;
+  let sure = null;
+  if (unsure) { sure = document.createElement('button'); sure.className = 'unsure'; sure.type = 'button'; sure.textContent = "I'm not sure"; box.after(sure); }
+  const finish = (ok, head) => { done = true; check.disabled = true; if (sure) sure.hidden = true; if (hint) hint.hidden = true; btns[right].classList.add('ok'); verdict(ph, ok, head, why); onDone && onDone(ok); };
+  btns.forEach((b) => b.onclick = () => { if (done || b.classList.contains('bad')) return; btns.forEach((x) => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); pick = +b.dataset.i; check.disabled = false; });
+  if (sure) sure.onclick = () => { if (!done) { btns.forEach((x) => x.setAttribute('aria-pressed', 'false')); finish(false, 'Here is how it goes'); } };
+  check.onclick = () => {
+    if (done || pick == null) return;
+    const b = btns[pick]; b.setAttribute('aria-pressed', 'false');
+    if (pick === right) return finish(true, tries ? 'Right, second go' : 'Right');
+    b.classList.add('bad');
+    if (tries) return finish(false, 'Not this time');
+    tries = 1; b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+    if (hint) { hint.hidden = false; hint.innerHTML = u(hints[pick] || hints.any || ''); }
+    pick = null; check.disabled = true;
+  };
+}
+function clip(btn, dur, draw, onEnd) {
+  btn.hidden = false; let raf = 0;
+  const icon = (p) => btn.innerHTML = p ? '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 3.5v11l9-5.5z" fill="var(--ink)"/></svg>' : '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M14.5 9a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3.2h-3.2" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  icon(true); btn.setAttribute('aria-label', 'Play');
+  const run = () => {
+    cancelAnimationFrame(raf);
+    if (reduce) { draw(1); icon(false); onEnd && onEnd(); return; }
+    const t0 = performance.now();
+    const step = (now) => { const p = Math.min((now - t0) / (dur * 1000), 1); draw(p); if (p < 1) raf = requestAnimationFrame(step); else { icon(false); btn.setAttribute('aria-label', 'Replay'); onEnd && onEnd(); } };
+    raf = requestAnimationFrame(step);
+  };
+  btn.onclick = run;
+  return run;
+}
+
+/* ── the front-on kit (as in the approved v–t drawing): x across, y up, depth d goes back up-right ── */
+const ODX = 0.6, ODY = 0.42;
+function Ob() {
+  const svg = [], pts = [];
+  const P = (x, y, d) => { const p = [x + ODX * d, -y - ODY * d]; pts.push(p); return p; };
+  const pp = (list) => list.map(([x, y, d]) => P(x, y, d)).map(([a, b]) => `${f2(a)},${f2(b)}`).join(' ');
+  const O = {
+    face(list, fill, op = 1) { svg.push(`<polygon points="${pp(list)}" fill="var(${fill})" stroke="var(${fill})" stroke-width=".6" stroke-linejoin="round"${op < 1 ? ` opacity="${op}"` : ''}/>`); },
+    box(x0, x1, y0, y1, d0, d1, t = 'b', band = false, op = 1) {
+      if (op < 1) svg.push(`<g opacity="${op}">`);
+      O.face([[x0, y1, d0], [x1, y1, d0], [x1, y1, d1], [x0, y1, d1]], `--${t}-top`);
+      O.face([[x1, y0, d0], [x1, y1, d0], [x1, y1, d1], [x1, y0, d1]], `--${t}-right`);
+      O.face([[x0, y0, d0], [x1, y0, d0], [x1, y1, d0], [x0, y1, d0]], `--${t}-left`);
+      if (band) { const w = x1 - x0, h = y1 - y0, s = Math.min(w * 0.3, h * 0.6); O.face([[x0 + w * 0.16, y0, d0], [x0 + w * 0.3, y0, d0], [x0 + w * 0.3 + s, y1, d0], [x0 + w * 0.16 + s, y1, d0]].map(([a, b, c]) => [Math.min(a, x1), b, c]), `--${t}-band`); }
+      if (op < 1) svg.push('</g>');
+    },
+    wheel(x, y, d, r) { const [a, b] = P(x, y, d); P(x - r, y - r, d); P(x + r, y + r, d); svg.push(`<circle cx="${f2(a)}" cy="${f2(b)}" r="${r}" fill="var(--tyre)"/><circle cx="${f2(a)}" cy="${f2(b)}" r="${f2(r * 0.42)}" fill="var(--hub)"/>`); },
+    raw(s, more = []) { more.forEach(([x, y, d]) => P(x, y, d)); svg.push(s); },
+    arrow(x0, y0, x1, y1, d, { col = '--y', side = '--y-side', w = 10, head = 18 } = {}) {
+      const [a, b] = P(x0, y0, d), [c, e] = P(x1, y1, d), L = Math.hypot(c - a, e - b), ux = (c - a) / L, uy = (e - b) / L;
+      const hx = c - ux * head, hy = e - uy * head, nx = -uy, ny = ux, hw = w * 1.1;
+      const shape = (o) => `M${f2(a + o)} ${f2(b + o)} L${f2(hx + o)} ${f2(hy + o)}`;
+      const tri = (o, f) => `<polygon points="${f2(hx + nx * hw + o)},${f2(hy + ny * hw + o)} ${f2(c + o)},${f2(e + o)} ${f2(hx - nx * hw + o)},${f2(hy - ny * hw + o)}" fill="var(${f})" stroke="var(${f})" stroke-width="2" stroke-linejoin="round"/>`;
+      svg.push(`<path d="${shape(3)}" stroke="var(${side})" stroke-width="${w}" fill="none"/>${tri(3, side)}<path d="${shape(0)}" stroke="var(${col})" stroke-width="${w}" fill="none"/>${tri(0, col)}`);
+    },
+    pill(x, y, d, text, { size = 16, bg = '#fff', fg = 'var(--ink)', dx = 0, dy = 0, w = 700 } = {}) {
+      const [a, b] = P(x, y, d), cx = a + dx, cy = b + dy, tw = text.length * size * 0.56 + 20, h = size + 14;
+      pts.push([cx - tw / 2, cy - h / 2], [cx + tw / 2, cy + h / 2]);
+      svg.push(`<rect x="${f2(cx - tw / 2)}" y="${f2(cy - h / 2)}" width="${f2(tw)}" height="${h}" rx="${h / 2}" fill="${bg}"/><text x="${f2(cx)}" y="${f2(cy + size * 0.36)}" font-size="${size}" font-weight="${w}" fill="${fg}" text-anchor="middle">${text}</text>`);
+    },
+    bounds(pad = 6) { const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]); return [Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) - Math.min(...xs) + 2 * pad, Math.max(...ys) - Math.min(...ys) + 2 * pad]; },
+    svg(label, box) { const [x, y, w, h] = box || O.bounds(); return `<svg viewBox="${f2(x)} ${f2(y)} ${f2(w)} ${f2(h)}" role="img" aria-label="${label}">${svg.join('')}</svg>`; },
+  };
+  return O;
+}
+/* a car seen side-on, front bumper at x = xf, wheels on the road top at height yb */
+function sideCar(O, xf, yb, t, op = 1) {
+  const x = xf - 66, d = 16;
+  O.box(x, xf, yb + 7, yb + 27, d, d + 26, t, op === 1, op);
+  O.box(x + 15, x + 46, yb + 27, yb + 42, d + 2, d + 24, 'p', false, op);
+  O.box(x + 15, x + 46, yb + 42, yb + 45, d + 2, d + 24, t, false, op);
+  if (op === 1) { O.wheel(x + 15, yb + 8, d, 8.5); O.wheel(xf - 15, yb + 8, d, 8.5); }
+}
+/* one road per car: 150 m = 300 units; road top at height yb */
+const MX = 2;
+function roadAt(O, yb, name, bg, marks, tone) {
+  O.box(-20, 330, yb - 12, yb, 0, 58, 's');
+  [0, 50, 100, 150].forEach((m) => O.face([[m * MX - 1.3, yb + 0.2, 0], [m * MX + 1.3, yb + 0.2, 0], [m * MX + 1.3, yb + 0.2, 58], [m * MX - 1.3, yb + 0.2, 58]], '--tick'));
+  if (marks) marks.forEach((m, i) => { if (i < marks.length - 1) O.face([[m * MX - 2.4, yb + 0.3, 6], [m * MX + 2.4, yb + 0.3, 6], [m * MX + 2.4, yb + 0.3, 52], [m * MX - 2.4, yb + 0.3, 52]], `--${tone}-left`); });
+  if (name) O.pill(-20, yb - 5, 0, name, { size: 18, bg, fg: '#fff', dx: -24, w: 800 });
+}
+const scaleRow = (O, yb) => [0, 50, 100, 150].forEach((m) => O.pill(m * MX, yb - 10, 0, m ? `${m} m` : '0', { size: 15, fg: 'var(--muted)', dy: 20 }));
+const A_POS = [0, 20, 40, 60, 80, 100], B_POS = [0, 10, 30, 60, 100, 150];
+const YA = 120, YB = 0;
+const RBOX = (() => { const O = Ob(); roadAt(O, YA, 'A', '#000'); roadAt(O, YB, 'B', '#000'); scaleRow(O, YB); sideCar(O, 300, YA, 'b'); O.pill(150, YA + 50, 30, 't = 0.0 s', { dy: -22 }); return O.bounds(8); })();
+
+/* ═════════ 1 · warm-up: two cars, a photo every second ═════════ */
+{
+  const ph = screen({ title: '1. Разминка: фото каждую секунду', note: 'Две машины сбоку, на одной дороге во всю ширину. Где машина была на каждом снимке — цветная черта на её полосе. Метки 0 / 50 / 100 / 150 m над дорогой. Play — обе проезжают свои 5 секунд.', part: 0, fill: 100,
+    sheet: `<p class="q">A photo every second, for <b>5 s</b>. The marks show each photo. Which car has the greater <span class="y">average</span> speed?</p><div class="tiles three"></div><div class="hint" hidden></div>` });
+  const draw = (p) => {
+    const O = Ob();
+    roadAt(O, YA, 'A', 'var(--b-right)', p == null ? A_POS : null, 'b');
+    if (p == null) sideCar(O, 100 * MX, YA, 'b'); else sideCar(O, 20 * 5 * p * MX, YA, 'b');
+    roadAt(O, YB, 'B', 'var(--t-right)', p == null ? B_POS : null, 't');
+    const t5 = 5 * (p ?? 1);
+    if (p == null) sideCar(O, 150 * MX, YB, 't'); else sideCar(O, (5 * t5 * t5 + 5 * t5) * MX, YB, 't');
+    scaleRow(O, YB);
+    O.pill(150, YA + 50, 30, p == null ? 'a mark at every photo · 1 s apart' : `t = ${t5.toFixed(1)} s`, { size: 15, bg: 'var(--ink)', fg: '#fff', dy: -22 });
+    art(ph, O.svg('Two cars seen side-on, each on its own road; marks show where each was at every photo. A ends at 100 m, B at 150 m', RBOX));
+  };
+  draw(null);
+  clip(ph.querySelector('.play'), 3, (p) => draw(p >= 1 ? null : p));
+  choice(ph, { options: ['A', 'B', 'Same'], right: 1,
+    hints: { 0: 'A is ahead after the first second. But compare the whole 5 s: where is each car at the last photo?', 2: 'Both took 5 s. Did they cover the same distance?' },
+    why: 'In the same 5 s, B covers 150 m and A only 100 m. B starts slowly, but over the whole time it goes further.' });
+}
+/* B: s = 5t² + 5t gives 0, 10, 30, 60, 100, 150 m at whole seconds. */
+
+/* ═════════ 2 · the steady twin ═════════ */
+{
+  const ph = screen({ title: '2. Теория: ровный двойник', note: 'B разгоняется, жёлтый двойник едет ровно 30 m/s; у каждого над крышей — его скорость сейчас. Приходят на 150 m вместе. Формула — дробью на полширины.', part: 1, fill: 33,
+    sheet: `<p class="q">The yellow car keeps one steady speed and arrives with B. That steady speed is B's <span class="y">average speed</span>.</p>
+      <div class="big"><span class="frac"><span>150${NB}m</span><span>5${NB}s</span></span><span>=</span><span>30${NB}m${NB}s⁻¹</span></div>
+      <p class="sub">average speed = total distance ÷ total time</p>`,
+    foot: '<button class="main" type="button">Continue</button>' });
+  const draw = (p) => {
+    const O = Ob();
+    const t5 = 5 * p, sb = 5 * t5 * t5 + 5 * t5, sy = 30 * t5;
+    roadAt(O, YA, '', ''); sideCar(O, sy * MX, YA, 'y');
+    O.pill(sy * MX - 33, YA + 45, 15, '30 m/s', { size: 16, bg: 'var(--y-left)', dy: -22 });
+    roadAt(O, YB, 'B', 'var(--t-right)'); sideCar(O, sb * MX, YB, 't');
+    O.pill(sb * MX - 33, YB + 45, 15, `${Math.round(10 * t5 + 5)} m/s`, { size: 16, bg: 'var(--t-right)', fg: '#fff', dy: -22 });
+    scaleRow(O, YB);
+    art(ph, O.svg('Car B speeding up and a yellow car at a steady 30 m/s; both reach 150 m at 5 s', RBOX));
+  };
+  draw(1);
+  const run = clip(ph.querySelector('.play'), 4, draw);
+  setTimeout(run, 700);
+}
+
+/* ═════════ 3 · level the blocks (v–t you can stand on) ═════════ */
+{
+  const ph = screen({ title: '3. Демонстрация: выровняй кубики', note: 'График v–t из одобренного рисунка урока — объёмный. Тянешь жёлтую планку вверх-вниз. На 90 нажимаешь Check — лишний брусок сверху съезжает в яму слева, и график становится одним ровным бруском той же площади.', part: 1, fill: 66,
+    sheet: `<p class="q" id="q3">1 h at <b>60 km h⁻¹</b>, then 3 h at <b>100 km h⁻¹</b>. Drag the yellow bar until the blocks would level out.</p><p class="sub" id="s3">Above the bar: <b id="up3">–</b> · gap below: <b id="dn3">–</b></p>`,
+    foot: '<button class="main" type="button" disabled>Drag the yellow bar</button>' });
+  const DX = 0.62, DY = -0.5, DEP = 30, X = (t) => 40 + 66 * t, Y = (v) => 270 - 2 * v;
+  const o = ([x, y], d) => [x + DX * d, y + DY * d];
+  const poly = (list, fill, extra = '') => `<polygon points="${list.map(([x, y]) => `${f2(x)},${f2(y)}`).join(' ')}" fill="var(${fill})" stroke="var(${fill})" stroke-width=".6" stroke-linejoin="round" ${extra}/>`;
+  const block = (x0, x1, v0, v1, t = 'b', extra = '') => {
+    const a = [X(x0), Y(v1)], b = [X(x1), Y(v1)], c = [X(x1), Y(v0)], d = [X(x0), Y(v0)];
+    return poly([a, b, o(b, DEP), o(a, DEP)], `--${t}-top`, extra) + poly([b, o(b, DEP), o(c, DEP), c], `--${t}-right`, extra) + poly([a, b, c, d], `--${t}-left`, extra);
+  };
+  const T2 = (x, y, s, o2 = {}) => `<text x="${x}" y="${y}" font-size="${o2.size || 15}" font-weight="${o2.w || 700}" fill="${o2.fill || 'var(--muted)'}" text-anchor="${o2.a || 'middle'}">${s}</text>`;
+  let avg = 70, state = 'drag', k = 0;
+  const draw = () => {
+    let s = '';
+    // floor slab and axes
+    s += poly([[X(0) - 14, Y(0)], [X(4) + 18, Y(0)], o([X(4) + 18, Y(0)], DEP + 16), o([X(0) - 14, Y(0)], DEP + 16)], '--s-top');
+    for (let v = 20; v <= 120; v += 20) s += `<line x1="${X(0)}" y1="${Y(v)}" x2="${X(4)}" y2="${Y(v)}" stroke="#D3DCF1" stroke-width="1"/>` + T2(X(0) - 12, Y(v) + 5, v, { a: 'end', size: 14 });
+    for (let t = 0; t <= 4; t++) s += T2(X(t), Y(0) + 26, t, { size: 14 });
+    s += T2(X(0) - 12, Y(120) - 22, 'km/h', { a: 'start', size: 13, fill: 'var(--ink)' }) + T2(X(4) + 26, Y(0) + 26, 'h', { a: 'start', size: 13, fill: 'var(--ink)' });
+    if (state === 'level' || state === 'done') {
+      const q = state === 'done' ? 1 : k, e = (x) => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2, m = e(q);
+      // the slab above 90 on the right block moves into the gap on the left
+      const lerp = (a, b) => a + (b - a) * m;
+      s += block(0, 1, 0, 60) + block(1, 4, 0, 90);
+      if (q < 1) {
+        // flying piece: from [1..4]x[90..100] to [0..1]x[60..90]
+        s += block(lerp(1, 0), lerp(4, 1), lerp(90, 60), lerp(100, 90), 'y');
+      } else s += block(0, 1, 60, 90, 'y');
+      s += `<line x1="${X(0)}" y1="${Y(90)}" x2="${X(4)}" y2="${Y(90)}" stroke="var(--y-right)" stroke-width="3"/>`;
+      if (q >= 1) s += `<g transform="translate(${X(4) + 12} ${Y(90)})"><rect x="0" y="-17" width="64" height="34" rx="17" fill="var(--y-left)"/>${T2(32, 6, '90', { size: 18, fill: 'var(--ink)' })}</g>`;
+    } else {
+      s += block(0, 1, 0, Math.min(60, avg)) + block(1, 4, 0, Math.min(100, avg));
+      if (avg < 100) s += block(1, 4, avg, 100, 'y');
+      if (avg < 60) s += block(0, 1, avg, 60, 'y');
+      if (avg > 60) s += `<rect x="${X(0)}" y="${Y(avg)}" width="${X(1) - X(0)}" height="${Y(60) - Y(avg)}" fill="none" stroke="var(--y-right)" stroke-width="2.2" stroke-dasharray="6 5"/>`;
+      // the draggable bar
+      s += `<line x1="${X(0) - 4}" y1="${Y(avg)}" x2="${X(4) + 4}" y2="${Y(avg)}" stroke="var(--ink)" stroke-width="2.5" stroke-dasharray="8 6"/>`;
+      s += `<g transform="translate(${X(4) + 12} ${Y(avg)})"><rect x="0" y="-17" width="64" height="34" rx="17" fill="var(--ink)"/>${T2(32, 6, avg, { size: 18, fill: '#fff' })}</g>`;
+    }
+    art(ph, `<svg viewBox="0 30 390 290" role="img" aria-label="A velocity–time graph built from blocks: 60 km/h for 1 h, 100 km/h for 3 h, with a yellow bar to level them" style="touch-action:none;cursor:ns-resize">${s}</svg>`);
+    const up = 3 * Math.max(100 - avg, 0) + Math.max(60 - avg, 0), dn = Math.max(avg - 60, 0) + 3 * Math.max(avg - 100, 0);
+    if (state === 'drag') { ph.querySelector('#up3').textContent = `${up}\u00a0km`; ph.querySelector('#dn3').textContent = `${dn}\u00a0km`; const b = ph.querySelector('.sheet .main'); b.disabled = avg !== 90; b.textContent = avg === 90 ? 'Check' : 'Drag the yellow bar'; }
+  };
+  draw();
+  const stage = ph.querySelector('.art');
+  let drag = false;
+  const toV = (e) => { const svg = stage.querySelector('svg'), r = svg.getBoundingClientRect(); const y = 30 + (e.clientY - r.top) * 290 / r.height; return Math.max(20, Math.min(110, Math.round((270 - y) / 2 / 5) * 5)); };
+  stage.addEventListener('pointerdown', (e) => { if (state !== 'drag') return; drag = true; try { stage.setPointerCapture(e.pointerId); } catch (_) {} avg = toV(e); draw(); });
+  stage.addEventListener('pointermove', (e) => { if (drag && state === 'drag') { avg = toV(e); draw(); } });
+  stage.addEventListener('pointerup', () => drag = false);
+  ph.querySelector('.sheet .main').onclick = (e) => {
+    if (state !== 'drag') return;
+    state = 'level'; e.target.disabled = true;
+    const t0 = performance.now();
+    const step = (now) => { k = reduce ? 1 : Math.min((now - t0) / 1100, 1); draw(); if (k < 1) requestAnimationFrame(step); else { state = 'done'; draw(); verdict(ph, true, 'Level at 90', 'The extra 30 km on top fills the 30 km gap. Same area, one flat bar: 360 km in 4 h is 90 km h⁻¹ — not 80, because the 100 lasted three times longer.'); ph.querySelector('#q3').innerHTML = u('One flat bar, same area: <b>360 km in 4 h = 90 km h⁻¹</b>.'); ph.querySelector('#s3').textContent = 'The average is the height of the flat bar.'; } };
+    requestAnimationFrame(step);
+  };
+}
+
+/* ═════════ 4 · the train has a length ═════════ */
+{
+  const ph = screen({ title: '4. Поворот: у поезда есть длина', note: 'Вид сбоку на всю ширину: столб, платформа, поезд. До ответа поезд стоит хвостом у конца платформы, жёлтая стрелка — путь головы «300 m + L», рисунок не в масштабе. После ответа — Play, поезд в масштабе проезжает платформу.', part: 3, fill: 100,
+    sheet: `<p class="q">The train passes a signal post in <b>5 s</b> and the whole <b>300 m</b> platform in <b>20 s</b>. How long is the train?</p><div class="tiles"></div><div class="hint" hidden></div>` });
+  const K = 0.9; // units per metre
+  const scene = (len, xf, labels) => {
+    const O = Ob();
+    O.box(-40, 380, -10, 0, 0, 78, 's');                                     // ground
+    [50, 64].forEach((d) => O.face([[-40, 0.2, d], [380, 0.2, d], [380, 0.2, d + 2.5], [-40, 0.2, d + 2.5]], '--tick'));
+    const n = 3, gap = 4, w = (len - gap * (n - 1)) / n;
+    for (let i = 0; i < n; i++) { const x = xf - len + i * (w + gap); if (x + w < -40) continue; O.box(Math.max(x, -40), x + w, 6, 66, 40, 74, 'b', true); if (x + w - 6 > Math.max(x, -40) + 6) O.box(Math.max(x, -40) + 6, x + w - 6, 38, 54, 39.9, 40, 'p'); }
+    O.box(-24, -16, 0, 104, 30, 38, 'g'); O.box(-27, -13, 98, 116, 29, 39, 'b');  // signal post, in front of the track
+    O.box(0, 300 * K, 0, 26, 0, 30, 'g');                                    // platform, in front
+    labels(O);
+    return O;
+  };
+  const fixed = (() => { const O = scene(130, 300 * K + 130, () => {}); O.pill(300, 96, 70, 'front moves 300 m + L', { dy: -40 }); O.pill(135, 0, 0, '300 m', { dy: 30 }); return O.bounds(8); })();
+  const before = scene(130, 300 * K + 130, (O) => {
+    O.arrow(0, 90, 300 * K + 130, 90, 74, { w: 12, head: 22 });
+    O.pill(160, 90, 74, 'front moves 300 m + L', { size: 16, bg: 'var(--y-left)', dy: -28 });
+    O.pill(300 * K + 65, 30, 40, 'L = ?', { size: 17, bg: 'var(--ink)', fg: '#fff' });
+    O.pill(135, 0, 0, '300 m platform', { size: 15, fg: 'var(--muted)', dy: 30 });
+    O.pill(-20, 116, 34, 'post', { size: 13, fg: 'var(--muted)', dy: -20 });
+    O.pill(330, 0, 0, 'NOT TO SCALE', { size: 11, fg: 'var(--muted)', dy: 30 });
+  });
+  art(ph, before.svg('A train stopped with its rear at the end of a 300 m platform; a yellow arrow shows its front moved 300 m plus its own length', fixed));
+  choice(ph, { options: ['75 m', '100 m', '300 m', '400 m'], right: 1,
+    hints: { any: 'The platform takes 15 s longer than the post. What does the train do in those extra 15 s?' },
+    why: 'The extra 15 s is the platform: 300 m ÷ 15 s = 20 m s⁻¹. Passing the post, the train moves its own length: 20 × 5 = 100 m.',
+    onDone: () => {
+      const draw = (p) => { const t = 20 * p, xf = 20 * t * K; art(ph, scene(100 * K, xf, (O) => {
+        if (xf > 26) O.arrow(0, 90, xf, 90, 74, { w: 12, head: 22 });
+        O.pill(Math.max(xf - 45, 40), 30, 40, '100 m', { size: 16, bg: 'var(--ink)', fg: '#fff' });
+        O.pill(135, 0, 0, `t = ${t.toFixed(1)} s · front moved ${Math.round(20 * t)} m`, { size: 14, bg: 'var(--y-left)', dy: 30 });
+      }).svg('The train crossing the platform to scale', fixed)); };
+      draw(0); clip(ph.querySelector('.play'), 5, draw);
+    } });
+}
+
+/* ═════════ 5 · challenge: the impossible average ═════════ */
+{
+  const ph = screen({ stage: 396, title: '5. Challenge: невозможная средняя', note: 'Холм спереди, с глубиной: вверх — синяя стрелка 20 km/h, вниз — жёлтая со знаком вопроса. Две подсказки по кнопке, можно пропустить. После ответа на сцене график, который тянется к 40 и не доходит.', part: 5, fill: 100,
+    sheet: `<p class="q" id="q5">Up the hill at <b>20 km h⁻¹</b>, back down the same road. How fast down to average <b>40 km h⁻¹</b>?</p><div class="tiles"></div><button class="ghost" type="button" id="hb">Hint · 2 left</button><div class="hint" hidden></div>`,
+    foot: '<button class="main" type="button" disabled>Check</button><button class="skip" type="button">Skip the challenge</button>' });
+  const O = Ob(), H = 120, L = 0, M = 160, R = 320, D = 70;
+  O.box(-24, 344, -10, 0, 0, D + 14, 's');
+  O.face([[L, 0, D], [M, H, D], [R, 0, D]], '--g-right');
+  O.face([[L, 0, 0], [M, H, 0], [M, H, D], [L, 0, D]], '--g-top');
+  O.face([[M, H, 0], [R, 0, 0], [R, 0, D], [M, H, D]], '--g-right');
+  O.face([[L, 0, 0], [M, H, 0], [R, 0, 0]], '--s-left');
+  const off = 26;
+  O.arrow(34, 34 * H / M + off, M - 22, (M - 22) * H / M + off, 0, { col: '--b-left', side: '--b-right', w: 11 });
+  O.arrow(M + 22, (R - M - 22) * H / (R - M) + off, R - 34, 34 * H / (R - M) + off, 0, { w: 11 });
+  O.pill(52, 98, 0, '20 km/h', { size: 18, bg: 'var(--b-right)', fg: '#fff' });
+  O.pill(268, 98, 0, '?', { size: 24, bg: 'var(--y-left)' });
+  O.pill(160, 0, 0, 'same road both ways', { size: 14, fg: 'var(--muted)', dy: 30 });
+  art(ph, O.svg('A hill: up one side at 20 km/h, down the other at an unknown speed'));
+  const hints = ['Pick a length for the road — say 20 km. How long is the climb?', 'At 40 km h⁻¹, how long may the whole 40 km take? Compare it with the climb.'];
+  let used = 0; const hb = ph.querySelector('#hb'), hint = ph.querySelector('.hint');
+  hb.onclick = () => { used = Math.min(used + 1, 2); hint.hidden = false; hint.innerHTML = u(hints.slice(0, used).map((h, i) => `<b>${i + 1}.</b> ${h}`).join('<br>')); hb.textContent = used < 2 ? 'Hint · 1 left' : 'No hints left'; hb.disabled = used >= 2; };
+  const graph = () => {
+    const X = (v) => 56 + 300 * v / 400, Y = (a) => 270 - 210 * a / 50;
+    let d = ''; for (let v = 0; v <= 400; v += 2) d += (v ? 'L' : 'M') + f2(X(v)) + ' ' + f2(Y(40 * v / (20 + v)));
+    let g = '';
+    for (let a = 10; a <= 50; a += 10) g += `<line x1="56" y1="${Y(a)}" x2="356" y2="${Y(a)}" stroke="#D3DCF1"/><text x="46" y="${Y(a) + 5}" font-size="14" font-weight="700" fill="var(--muted)" text-anchor="end">${a}</text>`;
+    for (let v = 0; v <= 400; v += 100) g += `<text x="${X(v)}" y="294" font-size="14" font-weight="700" fill="var(--muted)" text-anchor="middle">${v}</text>`;
+    return `<svg viewBox="0 20 390 290" role="img" aria-label="Average speed against descent speed: rises towards 40 but never reaches it">${g}
+      <path d="${d} L${X(400)} ${Y(0)} L${X(0)} ${Y(0)} Z" fill="var(--y-top)" opacity=".55"/>
+      <line x1="56" y1="${Y(40)}" x2="356" y2="${Y(40)}" stroke="var(--ink)" stroke-width="2.5" stroke-dasharray="8 6"/>
+      <rect x="216" y="${Y(40) - 40}" width="140" height="30" rx="15" fill="var(--ink)"/><text x="286" y="${Y(40) - 20}" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">40 — never</text>
+      <path d="${d}" fill="none" stroke="var(--y-right)" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="${X(60)}" cy="${Y(30)}" r="8" fill="#fff" stroke="var(--b-right)" stroke-width="3.5"/>
+      <rect x="${X(60) + 14}" y="${Y(30) + 4}" width="150" height="30" rx="15" fill="var(--b-right)"/><text x="${X(60) + 89}" y="${Y(30) + 24}" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">down 60 → avg 30</text>
+      <line x1="56" y1="270" x2="362" y2="270" stroke="var(--ink)" stroke-width="2"/><line x1="56" y1="270" x2="56" y2="44" stroke="var(--ink)" stroke-width="2"/>
+      <text x="56" y="34" font-size="13" font-weight="700" fill="var(--ink)">average km/h</text><text x="362" y="262" font-size="13" font-weight="700" fill="var(--ink)" text-anchor="end">speed down km/h</text></svg>`;
+  };
+  choice(ph, { options: ['60<small>km/h</small>', '80<small>km/h</small>', '120<small>km/h</small>', 'Impossible'], right: 3, unsure: false,
+    hints: { any: 'Try a number: call the road 20 km and add up the times both ways.' },
+    why: 'Say the road is 20 km. The climb takes 1 h. Averaging 40 km h⁻¹ over 40 km allows exactly 1 h — all used on the climb. The descent would need no time at all.',
+    onDone: () => { hb.hidden = true; art(ph, graph()); ph.querySelector('#q5').innerHTML = u('Faster descents push the average up — but never to 40. To average <b>30 km h⁻¹</b>, the descent needs <b>60 km h⁻¹</b>.'); ph.querySelector('.tiles').hidden = true; } });
+}
+})();
+</script>
