@@ -8,7 +8,7 @@
    Graphs = huge bold lines on a white stage. Every scene is 1:1 to the phone; scene text is 18 pt or more. */
 :root{
   --page:#E8ECF3; --screen:#FFFFFF; --ink:#121620; --muted:#5B6372; --line:#E2E6ED; --lv:#2E66DB; --lvSoft:#E7EEFD;
-  --stage:#EEF2FC; --grid:#E6EAF2; --rail:#D5DDEE;
+  --stage:radial-gradient(130% 90% at 50% 18%,#FFFFFF 0%,#EEF2FD 55%,#E2E9FA 100%); --grid:#E8ECF3; --rail:#CBD5EC;
   --a:#3D6FF0; --aLit:#7B9DFF; --aDeep:#2449B8; --aFill:#DCE6FF;
   --b:#14A08D; --bLit:#5DD3C1; --bDeep:#0B6F62; --bFill:#D2F1EC;
   --y:#FFC531; --yLit:#FFE08A; --yDeep:#B97F00; --yFill:#FFF0C2;
@@ -28,7 +28,7 @@ button:focus-visible{outline:3px solid var(--lv);outline-offset:2px}
 .slot{width:min(100%,390px)}
 .slot h2{font:700 18px/1.25 var(--display);margin:0}
 .slot>p{margin:4px 0 14px;color:var(--muted);font-size:14.5px;line-height:1.45;min-height:84px}
-.phone{background:var(--screen);border-radius:40px;height:844px;display:flex;flex-direction:column;overflow:hidden;position:relative;box-shadow:0 0 0 1px rgba(18,22,32,.06)}
+.phone{background:var(--screen);border-radius:44px;height:844px;display:flex;flex-direction:column;overflow:hidden;position:relative;box-shadow:0 36px 70px -32px rgba(20,30,70,.45),0 0 0 8px #10131C,0 0 0 9px #2A2F3C}
 .stage{position:relative;flex:none;touch-action:none}
 .stage svg.scene{display:block;width:100%;height:100%}
 svg text{font-family:var(--display)}
@@ -38,7 +38,7 @@ svg text{font-family:var(--display)}
 .segs b i{position:absolute;inset:0;background:var(--lv)}
 .kick{position:absolute;left:24px;top:54px;font:700 12.5px/1 var(--read);letter-spacing:.16em;color:var(--lv);z-index:2}
 .play{position:absolute;right:18px;top:52px;width:52px;height:52px;border-radius:50%;border:0;background:#fff;display:grid;place-items:center;box-shadow:0 2px 0 rgba(0,0,0,.1);z-index:3}
-.sheet{position:relative;margin-top:-24px;background:var(--screen);border-radius:24px 24px 0 0;flex:1;display:flex;flex-direction:column;padding:22px 22px 22px;z-index:1;min-height:0}
+.sheet{position:relative;margin-top:-24px;background:var(--screen);border-radius:26px 26px 0 0;box-shadow:0 -14px 36px -18px rgba(20,30,70,.28);flex:1;display:flex;flex-direction:column;padding:22px 22px 22px;z-index:1;min-height:0}
 .q{font:700 23px/1.28 var(--read);margin:0;letter-spacing:-.01em;text-wrap:pretty}
 .mark{box-shadow:inset 0 -.42em 0 var(--yLit)}
 .sub{font:600 17px/1.4 var(--read);color:var(--muted);margin:10px 0 0}
@@ -48,21 +48,22 @@ svg text{font-family:var(--display)}
 .frac span:last-child{padding-top:3px}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
 .tiles.three{grid-template-columns:1fr 1fr 1fr}
-.tile{min-height:64px;border:2px solid var(--line);border-bottom-width:5px;border-radius:18px;background:#fff;font:700 24px/1 var(--display);font-variant-numeric:tabular-nums}
+.tile{min-height:66px;border:1.5px solid #E1E6EF;border-radius:20px;background:linear-gradient(180deg,#FFFFFF,#F4F6FA);box-shadow:0 1px 0 #fff inset,0 6px 0 -1px #DCE2EC,0 10px 18px -12px rgba(20,30,70,.35);font:700 24px/1 var(--display);font-variant-numeric:tabular-nums;transition:transform .14s,box-shadow .14s}
+.tile:active{transform:translateY(4px);box-shadow:0 2px 0 -1px #DCE2EC}
 .tile small{font:700 15px var(--read);color:var(--muted);margin-left:4px}
 .tile.word{font:700 19px/1.15 var(--read)}
-.tile[aria-pressed="true"]{border-color:var(--lv);background:var(--lvSoft)}
-.tile.ok{border-color:var(--ok);background:var(--okBg)}
-.tile.bad{border-color:var(--bad);background:var(--badBg);opacity:.7}
+.tile[aria-pressed="true"]{border-color:#5B8CFF;background:linear-gradient(180deg,#F3F7FF,#E6EEFF);box-shadow:0 0 0 4px rgba(53,103,240,.14),0 6px 0 -1px #B9CBFA}
+.tile.ok{border-color:#3BB070;background:linear-gradient(180deg,#F0FBF4,#DDF4E6);box-shadow:0 0 0 4px rgba(22,130,74,.12),0 6px 0 -1px #A9DDBF}
+.tile.bad{border-color:#E06A72;background:linear-gradient(180deg,#FFF4F5,#FCE5E7);box-shadow:0 6px 0 -1px #F2BCC0;opacity:.75}
 .unsure{border:0;background:none;color:var(--muted);font:700 16px var(--read);min-height:44px;margin:2px auto 0;display:block}
 .hint{margin-top:12px;font:600 16.5px/1.45 var(--read);padding:12px 14px;border-radius:14px;background:#F2F4F8}
 .grow{flex:1}
-.main{width:100%;height:58px;border:0;border-radius:999px;background:var(--ink);color:#fff;font:700 18px var(--read);box-shadow:0 4px 0 #000;flex:none}
+.main{width:100%;height:58px;border:0;border-radius:999px;background:linear-gradient(180deg,#262C3D,#0F1320);color:#fff;font:700 18px var(--read);box-shadow:0 1px 0 rgba(255,255,255,.16) inset,0 5px 0 #000,0 14px 24px -12px rgba(15,19,32,.55);flex:none}
 .main:active{transform:translateY(3px);box-shadow:0 1px 0 #000}
 .main:disabled{background:#ECEEF2;color:#8B929E;box-shadow:none;cursor:default;transform:none}
-.verdict{position:absolute;left:0;right:0;bottom:0;padding:22px 22px 26px;border-radius:28px 28px 0 0;background:var(--okBg);transform:translateY(105%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.7,.2,1),visibility .32s;z-index:5}
+.verdict{position:absolute;left:0;right:0;bottom:0;padding:22px 22px 26px;border-radius:28px 28px 0 0;background:linear-gradient(180deg,#EAF9EF,#DDF4E6);box-shadow:0 -18px 40px -20px rgba(20,60,40,.35);transform:translateY(105%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.7,.2,1),visibility .32s;z-index:5}
 .verdict.show{transform:none;visibility:visible}
-.verdict.no{background:var(--badBg)}
+.verdict.no{background:linear-gradient(180deg,#FFF1F2,#FCE4E6)}
 .verdict strong{display:block;font:700 24px var(--display);color:var(--ok);margin-bottom:4px}
 .verdict.no strong{color:var(--bad)}
 .verdict p{margin:0 0 18px;font:600 17.5px/1.45 var(--read)}
@@ -73,15 +74,25 @@ svg text{font-family:var(--display)}
 .row{display:flex;align-items:center;gap:12px;font:700 20px var(--display)}
 .row .k{width:78px;font:700 17px var(--read);color:var(--muted)}
 .cell{min-width:104px;height:50px;border:2.5px dashed #A9B1BE;border-radius:14px;background:#F5F7FA;font:700 20px var(--display)}
-.cell.on{border-style:solid;border-color:var(--lv);background:var(--lvSoft)}
+.cell.on{border-style:solid;border-color:#5B8CFF;background:linear-gradient(180deg,#F3F7FF,#E6EEFF);box-shadow:0 0 0 3px rgba(53,103,240,.12)}
 .cell.next{border-color:var(--lv)}
 .cell.ok{border-style:solid;border-color:var(--ok);background:var(--okBg)}
 .cell.bad{border-style:solid;border-color:var(--bad);background:var(--badBg)}
 .res{color:var(--muted);font:700 18px var(--display)}
 .res.ok{color:var(--ok)}
 .chips{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
-.chip{min-height:50px;padding:0 16px;border:2px solid var(--line);border-bottom-width:5px;border-radius:14px;background:#fff;font:700 19px var(--display)}
+.chip{min-height:50px;padding:0 16px;border:1.5px solid #E1E6EF;border-radius:14px;background:linear-gradient(180deg,#fff,#F4F6FA);box-shadow:0 5px 0 -1px #DCE2EC,0 8px 14px -10px rgba(20,30,70,.3);font:700 19px var(--display)}
 .chip:disabled{opacity:.25;cursor:default}
+.exam{display:flex;justify-content:space-between;align-items:center;font:800 12.5px/1 var(--read);letter-spacing:.16em;color:var(--muted)}
+.exam b{font:700 17px var(--display);letter-spacing:0;color:var(--ink);background:#F1F3F8;border-radius:99px;padding:5px 12px}
+.part{margin-top:12px;font:650 18.5px/1.38 var(--read)}
+.part em{font-style:normal;font-weight:800;color:var(--muted);margin-left:6px;white-space:nowrap}
+.done{display:flex;justify-content:space-between;font:600 15px var(--read);color:var(--muted);padding:6px 0;border-bottom:1px dashed #DDE2EA}
+.say{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.say button{text-align:left;min-height:52px;padding:10px 14px;border:1.5px solid #E1E6EF;border-radius:16px;background:linear-gradient(180deg,#fff,#F6F8FB);box-shadow:0 4px 0 -1px #DCE2EC;font:600 16px/1.35 var(--read)}
+.say button[aria-pressed="true"]{border-color:#5B8CFF;background:linear-gradient(180deg,#F3F7FF,#E6EEFF)}
+.say button.ok{border-color:#3BB070;background:linear-gradient(180deg,#F0FBF4,#DDF4E6)}
+.say button.bad{border-color:#E06A72;background:linear-gradient(180deg,#FFF4F5,#FCE5E7);opacity:.75}
 .ghost{align-self:flex-start;min-height:46px;border:2px solid var(--line);border-radius:999px;background:#fff;font:700 16px var(--read);padding:0 18px;margin-top:12px}
 .skip{border:0;background:none;color:var(--muted);font:700 16px var(--read);min-height:44px;width:100%;margin-top:6px}
 .after{margin-top:52px;max-width:72ch}
@@ -92,7 +103,7 @@ svg text{font-family:var(--display)}
 <main>
   <header>
     <h1>Урок 1 · формы и графики по очереди</h1>
-    <p>Подача по твоему выбору: экраны с формами (большие шары на рельсах, голубая сцена) чередуются с экранами-графиками (огромные жирные линии, белая сцена). Сцена занимает больше половины телефона, нарисовано 1:1, подписи на сцене от 18 pt. Семь экранов, только светлая тема. Всё живое.</p>
+    <p>Подача по твоему выбору: экраны с формами (большие шары на рельсах, голубая сцена) чередуются с экранами-графиками (огромные жирные линии, белая сцена). Сцена занимает больше половины телефона, нарисовано 1:1, подписи на сцене от 18 pt. Восемь экранов, только светлая тема. Всё живое.</p>
   </header>
   <div class="board" id="board"></div>
   <section class="after">
@@ -113,10 +124,10 @@ const u = (s) => s.replace(/(\d) (km|m|s|h|min)(?=[\s⁻<.,)?]|$)/g, `$1${NB}$2`
 const T = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-size="${o.size || 18}" font-weight="${o.w || 700}" fill="${o.fill || 'var(--ink)'}" text-anchor="${o.a || 'middle'}"${o.ls ? ` letter-spacing="${o.ls}"` : ''}>${s}</text>`;
 const pill = (x, y, s, { size = 18, bg = '#fff', fg = 'var(--ink)', a = 'middle' } = {}) => {
   const w = s.length * size * 0.57 + 26, h = size + 16, x0 = a === 'start' ? x : a === 'end' ? x - w : x - w / 2;
-  return `<rect x="${x0}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${bg}"/>${T(x0 + w / 2, y + size * 0.36, s, { size, fill: fg })}`;
+  return `<rect x="${x0}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${bg}" filter="url(#fx-lift)"/>${T(x0 + w / 2, y + size * 0.36, s, { size, fill: fg })}`;
 };
-const ball = (x, y, r, t) => `<circle cx="${x}" cy="${y}" r="${r}" fill="var(--${t})"/><circle cx="${x - r * .14}" cy="${y - r * .16}" r="${r * .82}" fill="var(--${t}Lit)"/><ellipse cx="${x - r * .4}" cy="${y - r * .42}" rx="${r * .22}" ry="${r * .15}" transform="rotate(-35 ${x - r * .4} ${y - r * .42})" fill="#fff" opacity=".85"/>`;
-const rail = (x0, x1, y) => `<rect x="${x0}" y="${y}" width="${x1 - x0}" height="16" rx="8" fill="#fff"/><rect x="${x0}" y="${y + 10}" width="${x1 - x0}" height="6" rx="3" fill="var(--rail)"/>`;
+const ball = (x, y, r, t) => `<ellipse cx="${x + 3}" cy="${y + r - 1}" rx="${r * .86}" ry="5" fill="#0B1640" opacity=".3" filter="url(#fx-blur)"/><circle cx="${x}" cy="${y}" r="${r}" fill="url(#gb-${t})"/><circle cx="${x}" cy="${y}" r="${r - .8}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.2"/><ellipse cx="${x - r * .36}" cy="${y - r * .42}" rx="${r * .26}" ry="${r * .16}" transform="rotate(-32 ${x - r * .36} ${y - r * .42})" fill="#fff" opacity=".95"/>`;
+const rail = (x0, x1, y) => `<rect x="${x0 - 2}" y="${y + 6}" width="${x1 - x0 + 4}" height="20" rx="10" fill="#1A2550" opacity=".14" filter="url(#fx-soft)"/><rect x="${x0}" y="${y}" width="${x1 - x0}" height="16" rx="8" fill="url(#gr-rail)"/><rect x="${x0}" y="${y + 9}" width="${x1 - x0}" height="8" rx="4" fill="url(#gr-railf)"/><rect x="${x0 + 8}" y="${y + 3}" width="${x1 - x0 - 16}" height="2" rx="1" fill="#fff" opacity=".9"/>`;
 function arrow(x1, y1, x2, y2, c, w = 4, head = 14) {
   const a = Math.atan2(y2 - y1, x2 - x1), bx = x2 - head * Math.cos(a), by = y2 - head * Math.sin(a), s = head * 0.62;
   return `<line x1="${x1}" y1="${y1}" x2="${bx}" y2="${by}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/><path d="M${x2} ${y2} L${bx - s * Math.sin(a)} ${by + s * Math.cos(a)} L${bx + s * Math.sin(a)} ${by - s * Math.cos(a)} Z" fill="${c}" stroke="${c}" stroke-width="2" stroke-linejoin="round"/>`;
@@ -124,6 +135,19 @@ function arrow(x1, y1, x2, y2, c, w = 4, head = 14) {
 /* a dimension: bars at both ends, a thin double arrow, the label in a pill on it */
 const dim = (x1, x2, y, label, c = 'var(--ink)') => `<line x1="${x1}" y1="${y - 12}" x2="${x1}" y2="${y + 12}" stroke="${c}" stroke-width="2.5"/><line x1="${x2}" y1="${y - 12}" x2="${x2}" y2="${y + 12}" stroke="${c}" stroke-width="2.5"/>${arrow((x1 + x2) / 2, y, x2 - 2, y, c, 2.5, 11)}${arrow((x1 + x2) / 2, y, x1 + 2, y, c, 2.5, 11)}${label ? pill((x1 + x2) / 2, y, label, { size: 18, bg: 'var(--bgd, #fff)', fg: c }) : ''}`;
 
+/* shared light: glossy spheres, soft shadows, filled areas that fade downwards */
+const DEFS = `<defs>
+  <radialGradient id="gb-a" cx=".34" cy=".3" r=".78"><stop offset="0" stop-color="#E4ECFF"/><stop offset=".22" stop-color="#9DB8FF"/><stop offset=".62" stop-color="#4F7BF7"/><stop offset="1" stop-color="#1D3B9E"/></radialGradient>
+  <radialGradient id="gb-b" cx=".34" cy=".3" r=".78"><stop offset="0" stop-color="#E2FFF9"/><stop offset=".22" stop-color="#8BEBDB"/><stop offset=".62" stop-color="#1CB39D"/><stop offset="1" stop-color="#086357"/></radialGradient>
+  <radialGradient id="gb-y" cx=".34" cy=".3" r=".78"><stop offset="0" stop-color="#FFFBEA"/><stop offset=".25" stop-color="#FFE38A"/><stop offset=".65" stop-color="#FFC531"/><stop offset="1" stop-color="#B97F00"/></radialGradient>
+  <linearGradient id="gr-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9D8FF"/><stop offset="1" stop-color="#EEF3FF"/></linearGradient>
+  <linearGradient id="gr-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BDEFE6"/><stop offset="1" stop-color="#EAFBF8"/></linearGradient>
+  <linearGradient id="gr-rail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E8EDF8"/></linearGradient>
+  <linearGradient id="gr-railf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C8D3EC"/><stop offset="1" stop-color="#A7B5D8"/></linearGradient>
+  <filter id="fx-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>
+  <filter id="fx-soft" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="6"/></filter>
+  <filter id="fx-lift" x="-20%" y="-40%" width="140%" height="200%"><feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#14204A" flood-opacity=".2"/></filter>
+</defs>`;
 /* ── shell ── */
 const PARTS = 6;
 function screen({ title, note, part, fill, kick, stage = 480, bg = 'var(--stage)', sheet, foot }) {
@@ -142,7 +166,7 @@ function screen({ title, note, part, fill, kick, stage = 480, bg = 'var(--stage)
     </div>`;
   document.getElementById('board').appendChild(slot);
   const ph = slot.querySelector('.phone');
-  ph.paint = (s, label) => { const sv = ph.querySelector('svg.scene'); sv.innerHTML = s; if (label) sv.setAttribute('aria-label', label); };
+  ph.paint = (s, label) => { const sv = ph.querySelector('svg.scene'); sv.innerHTML = DEFS + s; if (label) sv.setAttribute('aria-label', label); };
   ph.setBg = (c) => ph.querySelector('.stage').style.background = c;
   return ph;
 }
@@ -231,7 +255,7 @@ const bAt = (t) => 5 * t * t + 5 * t; // m: 0, 10, 30, 60, 100, 150 at whole sec
       s += rail(18, 372, y + 26) + ball(X(m), y, 26, c) + pill(Math.max(70, Math.min(X(m), 320)), y - 52, lab, { size: 19, bg: bgc, fg });
     });
     s += pill(18, 264, 'steady twin', { size: 17, bg: 'var(--yLit)', a: 'start' }) + pill(18, 414, 'B', { size: 18, bg: 'var(--bDeep)', fg: '#fff', a: 'start' });
-    s += pill(195, 446, `t = ${t.toFixed(1)} s`, { size: 18, bg: 'var(--ink)', fg: '#fff' });
+    s += pill(24, 104, `t = ${t.toFixed(1)} s`, { size: 17, bg: 'var(--ink)', fg: '#fff', a: 'start' });
     ph.paint(s, 'Ball B speeding up and a yellow ball at a steady 30 m/s; both reach 150 m together');
   };
   draw(1); const run = clip(ph, 4, draw); setTimeout(run, 700);
@@ -250,7 +274,7 @@ const bAt = (t) => 5 * t * t + 5 * t; // m: 0, 10, 30, 60, 100, 150 at whole sec
   const draw = () => {
     let s = hatch + F.g;
     if (state === 'drag') {
-      s += R(0, 1, 0, Math.min(60, avg), 'var(--aFill)') + R(1, 4, 0, Math.min(100, avg), 'var(--aFill)');
+      s += R(0, 1, 0, Math.min(60, avg), 'url(#gr-a)') + R(1, 4, 0, Math.min(100, avg), 'url(#gr-a)');
       if (avg < 100) s += R(1, 4, avg, 100, 'var(--yLit)');
       if (avg < 60) s += R(0, 1, avg, 60, 'var(--yLit)');
       if (avg > 60) s += R(0, 1, 60, avg, 'url(#h3)', 'stroke="var(--y)" stroke-width="3"');
@@ -259,7 +283,7 @@ const bAt = (t) => 5 * t * t + 5 * t; // m: 0, 10, 30, 60, 100, 150 at whole sec
       s += `<g transform="translate(${X(4) - 34} ${Y(avg)})"><rect x="-34" y="-20" width="68" height="40" rx="20" fill="var(--ink)"/>${T(0, 7, avg, { size: 21, fill: '#fff' })}</g>`;
     } else {
       const m = state === 'done' ? 1 : (k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2), L = (a, b) => a + (b - a) * m;
-      s += R(0, 1, 0, 60, 'var(--aFill)') + R(1, 4, 0, 90, 'var(--aFill)') + R(L(1, 0), L(4, 1), L(90, 60), L(100, 90), 'var(--yLit)');
+      s += R(0, 1, 0, 60, 'url(#gr-a)') + R(1, 4, 0, 90, 'url(#gr-a)') + R(L(1, 0), L(4, 1), L(90, 60), L(100, 90), 'var(--yLit)');
       s += `<path d="M${X(0)} ${Y(90)} H${X(4)}" stroke="var(--yDeep)" stroke-width="6"/>` + F.axes;
       if (state === 'done') s += `<g transform="translate(${X(4) - 34} ${Y(90)})"><rect x="-34" y="-20" width="68" height="40" rx="20" fill="var(--y)"/>${T(0, 7, '90', { size: 21 })}</g>` + T(X(2), Y(45) + 7, `360${NB}km in 4${NB}h`, { size: 22, fill: 'var(--aDeep)' });
     }
@@ -299,7 +323,7 @@ const bAt = (t) => 5 * t * t + 5 * t; // m: 0, 10, 30, 60, 100, 150 at whole sec
   const graph = () => {
     const F = frame({ y0: 380, y1: 140, tMax: 3, vMax: 70, tStep: 1, vStep: 10, xl: 'h', yl: 'km/h' });
     const { X, Y } = F;
-    return F.g + `<rect x="${X(0)}" y="${Y(60)}" width="${X(1) - X(0)}" height="${Y(0) - Y(60)}" fill="var(--aFill)"/><rect x="${X(1)}" y="${Y(30)}" width="${X(3) - X(1)}" height="${Y(0) - Y(30)}" fill="var(--bFill)"/>
+    return F.g + `<rect x="${X(0)}" y="${Y(60)}" width="${X(1) - X(0)}" height="${Y(0) - Y(60)}" fill="url(#gr-a)"/><rect x="${X(1)}" y="${Y(30)}" width="${X(3) - X(1)}" height="${Y(0) - Y(30)}" fill="url(#gr-b)"/>
       <path d="M${X(0)} ${Y(60)} H${X(1)} V${Y(30)} H${X(3)}" fill="none" stroke="var(--ink)" stroke-width="6" stroke-linejoin="round"/>` + F.axes +
       `<line x1="${X(0)}" y1="${Y(40)}" x2="${X(3)}" y2="${Y(40)}" stroke="var(--yDeep)" stroke-width="4" stroke-dasharray="10 7"/><g transform="translate(${X(3) - 34} ${Y(40)})"><rect x="-34" y="-20" width="68" height="40" rx="20" fill="var(--y)"/>${T(0, 7, '40', { size: 21 })}</g>` +
       T(X(0.5), Y(10), '1 h', { size: 22, fill: 'var(--aDeep)' }) + T(X(2), Y(10), '2 h', { size: 22, fill: 'var(--bDeep)' });
@@ -354,9 +378,52 @@ const bAt = (t) => 5 * t * t + 5 * t; // m: 0, 10, 30, 60, 100, 150 at whole sec
     onDone: () => { const k = (P1 - P0) / 300; const draw = (p) => { const t = 20 * p, xf = P0 + 20 * t * k; ph.paint(u(base() + train(xf, 100 * k) + (xf > P0 + 20 ? arrow(P0, 186, xf, 186, 'var(--yDeep)', 6, 18) : '') + pill(196, 154, `t = ${t.toFixed(1)} s`, { size: 18, bg: 'var(--yLit)' }) + dim(P0, P1, 346, '300 m') + (xf - 100 * k > -10 ? dim(Math.max(xf - 100 * k, 2), xf, 400, '100 m', 'var(--aDeep)') : '')), 'The train crossing the platform to scale'); }; draw(0); clip(ph, 5, draw); } });
 }
 
-/* ═════ 7 · SHAPES → GRAPH · challenge ═════ */
+/* ═════ 7 · SHAPES · exam card ═════ */
 {
-  const ph = screen({ title: '7. Формы → график · Challenge', note: 'Холм — один большой треугольник, стрелки толстые: синяя вверх 20, жёлтая вниз «?». Подсказки по кнопке, можно пропустить. После ответа — график: средняя тянется к 40 и не доходит.', part: 5, fill: 100, kick: 'CHALLENGE', stage: 400,
+  const ph = screen({ title: '7. Формы · задача как на экзамене', note: 'Сцена — маршрут велосипедиста: подъём и спуск с расстоянием и временем на табличках. Ниже — лист задачи: части (a)(b)(c), баллы, счёт 0 / 7. Решение собирается из фишек, считает приложение — как калькулятор на экзамене.', part: 4, fill: 100, kick: 'SKILL CHECK', stage: 270,
+    sheet: `<div class="exam"><span>EXAM-STYLE</span><b id="mk7">0 / 7</b></div><div id="done7"></div><p class="part" id="pq7"></p>
+      <div class="rows" id="b7"><div class="row"><span>v =</span><button class="cell" type="button"></button><span>÷</span><button class="cell" type="button"></button><span class="res" id="r7"></span></div></div>
+      <div class="chips" id="c7"></div><div class="say" id="s7" hidden></div><div class="hint" hidden></div>` });
+  ph.paint(`<path d="M24 240 L200 172 L366 240" fill="none" stroke="#fff" stroke-width="22" stroke-linejoin="round" stroke-linecap="round" filter="url(#fx-lift)"/>
+    <path d="M24 240 L200 172" stroke="var(--a)" stroke-width="10" stroke-linecap="round"/><path d="M200 172 L366 240" stroke="var(--b)" stroke-width="10" stroke-linecap="round"/>
+    ${pill(20, 100, 'up · 4.8 km · 16 min', { size: 15, bg: 'var(--aDeep)', fg: '#fff', a: 'start' })}
+    ${pill(370, 140, 'down · 7.2 km · 12 min', { size: 15, bg: 'var(--bDeep)', fg: '#fff', a: 'end' })}
+    `.replace(/(\d) (km|min)/g, `$1${NB}$2`), 'A ride: a 4.8 km climb in 16 min, then a 7.2 km descent in 12 min');
+  const parts = [
+    { q: '(a) Calculate the average speed for the climb.', m: 2, chips: ['4800 m', '960 s', '4.8 km', '16 min', '1680 s'], right: ['4800 m', '960 s'], res: '= 5.0 m s⁻¹', short: '(a) 5.0 m s⁻¹', why: 'Mark scheme: metres and seconds ✓ · 5.0 m s⁻¹ with its unit ✓', hint: 'One mark is for metres and seconds. Convert both first.' },
+    { q: '(b) Show that the average speed for the whole ride is about 7 m s⁻¹.', m: 3, chips: ['12 000 m', '1680 s', '7200 m', '720 s', '960 s'], right: ['12 000 m', '1680 s'], res: '= 7.1 m s⁻¹', short: '(b) 7.1 m s⁻¹', why: 'Mark scheme: total distance ✓ · total time ✓ · 7.1 m s⁻¹ — a "show that" needs more figures than the 7 you were given ✓', hint: 'The whole ride: all the distance over all the time.' },
+  ];
+  let pi = 0, marks = 0, fill = [null, null], tried = false;
+  const box = ph.querySelector('#c7'), cells = [...ph.querySelectorAll('#b7 .cell')], check = ph.querySelector('.sheet .main'), hint = ph.querySelector('.hint'), res = ph.querySelector('#r7');
+  const sync = () => { const P = parts[pi], nx = fill.indexOf(null); cells.forEach((c, i) => { c.innerHTML = fill[i] == null ? '' : u(P.chips[fill[i]]); c.className = 'cell' + (fill[i] != null ? ' on' : '') + (i === nx ? ' next' : ''); }); [...box.children].forEach((b) => b.disabled = fill.includes(+b.dataset.i)); check.disabled = fill.includes(null); };
+  const load = () => { const P = parts[pi]; fill = [null, null]; tried = false; ph.querySelector('#pq7').innerHTML = u(`${P.q}<em>[${P.m}]</em>`); res.textContent = ''; res.className = 'res';
+    box.innerHTML = P.chips.map((c, i) => `<button class="chip" type="button" data-i="${i}">${u(c)}</button>`).join('');
+    [...box.children].forEach((b) => b.onclick = () => { const e = fill.indexOf(null); if (e < 0) return; fill[e] = +b.dataset.i; hint.hidden = true; sync(); }); sync(); };
+  cells.forEach((c, i) => c.onclick = () => { fill[i] = null; sync(); });
+  const partC = () => {
+    ph.querySelector('#b7').hidden = true; box.hidden = true; hint.hidden = true;
+    ph.querySelector('#pq7').innerHTML = u('(c) A student says the average is (5.0 + 10) ÷ 2 = 7.5 m s⁻¹. Explain why this is wrong. Choose two.<em>[2]</em>');
+    const S = ['The cyclist spends longer on the climb than on the descent.', 'The descent is longer, so the average should be nearer 10.', 'Average speed is total distance ÷ total time, so the slower part counts for more.'], good = [0, 2];
+    const say = ph.querySelector('#s7'); say.hidden = false; say.innerHTML = S.map((s, i) => `<button type="button" aria-pressed="false" data-i="${i}">${u(s)}</button>`).join('');
+    const picks = new Set();
+    [...say.children].forEach((b) => b.onclick = () => { const i = +b.dataset.i; picks.has(i) ? picks.delete(i) : picks.size < 2 && picks.add(i); [...say.children].forEach((x) => x.setAttribute('aria-pressed', picks.has(+x.dataset.i))); check.disabled = picks.size !== 2; });
+    check.disabled = true;
+    check.onclick = () => { const got = [...picks].filter((i) => good.includes(i)).length; marks += got; [...say.children].forEach((x) => { const i = +x.dataset.i; x.setAttribute('aria-pressed', 'false'); x.onclick = null; if (good.includes(i)) x.classList.add('ok'); else if (picks.has(i)) x.classList.add('bad'); }); check.disabled = true; ph.querySelector('#mk7').textContent = `${marks} / 7`; verdict(ph, got === 2, `${got} of 2 marks`, 'Mark scheme: longer time on the climb ✓ · total distance ÷ total time, so the slower part counts for more ✓'); };
+  };
+  check.onclick = () => {
+    if (pi >= parts.length) return;
+    const P = parts[pi], got = fill.map((i) => P.chips[i]), ok = got[0] === P.right[0] && got[1] === P.right[1];
+    if (!ok && !tried) { tried = true; cells.forEach((c, i) => c.classList.toggle('bad', got[i] !== P.right[i])); hint.hidden = false; hint.innerHTML = u(P.hint); return; }
+    const earned = ok ? (tried ? P.m - 1 : P.m) : 0; marks += earned;
+    cells.forEach((c) => c.className = 'cell ' + (ok ? 'ok' : 'bad')); res.className = 'res ok'; res.innerHTML = u(P.res); check.disabled = true; ph.querySelector('#mk7').textContent = `${marks} / 7`;
+    verdict(ph, ok, `${earned} of ${P.m} marks`, P.why, () => { ph.querySelector('#done7').insertAdjacentHTML('beforeend', `<div class="done"><span>${u(P.short)}</span><span>${earned}/${P.m}</span></div>`); if (++pi < parts.length) load(); else partC(); });
+  };
+  load();
+}
+
+/* ═════ 8 · SHAPES → GRAPH · challenge ═════ */
+{
+  const ph = screen({ title: '8. Формы → график · Challenge', note: 'Холм — один большой треугольник, стрелки толстые: синяя вверх 20, жёлтая вниз «?». Подсказки по кнопке, можно пропустить. После ответа — график: средняя тянется к 40 и не доходит.', part: 5, fill: 100, kick: 'CHALLENGE', stage: 400,
     sheet: `<p class="q" id="q7">Up at <b>20 km/h</b>, back down the same road. How fast down to average <b>40 km/h</b>?</p><div class="tiles"></div><button class="ghost" type="button" id="hb">Hint · 2 left</button><div class="hint" hidden></div>`,
     foot: '<button class="main" type="button" disabled>Check</button><button class="skip" type="button">Skip the challenge</button>' });
   ph.paint(`<path d="M10 352 L195 150 L380 352 Z" fill="#fff"/><path d="M195 150 L380 352 L300 352 Z" fill="#DFE6F4"/><rect x="0" y="352" width="390" height="8" fill="var(--rail)"/>
