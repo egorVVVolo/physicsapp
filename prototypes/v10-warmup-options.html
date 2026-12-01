@@ -1,0 +1,182 @@
+<title>Warm-up Directions</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* One screen (the warm-up), three directions, full phone size. Every scene is drawn 1:1 to the phone (390 wide),
+   so a 20 in the drawing is 20 pt on screen: nothing shrinks. Text in scenes is never under 17 pt. */
+:root{
+  --page:#E8ECF3; --screen:#FFFFFF; --ink:#121620; --muted:#5B6372; --line:#E2E6ED; --lv:#2E66DB; --lvSoft:#E7EEFD;
+  --a:#3D6FF0; --aLit:#7B9DFF; --aDeep:#2449B8; --b:#14A08D; --bLit:#5DD3C1; --bDeep:#0B6F62; --y:#FFC531; --yDeep:#D99A0B;
+  --ok:#178046; --okBg:#E0F4E7; --bad:#C2303A; --badBg:#FCE8E9;
+  --read:'Figtree',system-ui,sans-serif; --display:'Space Grotesk','Figtree',system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--page);color:var(--ink);font:500 15px/1.5 var(--read);-webkit-font-smoothing:antialiased}
+main{max-width:1320px;margin:0 auto;padding-block:30px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header h1{font:700 30px/1.1 var(--display);margin:0 0 8px;letter-spacing:-.02em}
+header p{margin:0;max-width:72ch;color:var(--muted)}
+button{font-family:var(--read);cursor:pointer;color:inherit}
+button:focus-visible{outline:3px solid var(--lv);outline-offset:2px}
+.board{display:flex;flex-wrap:wrap;gap:44px 30px;margin-top:32px;justify-content:center}
+.slot{width:min(100%,390px)}
+.slot h2{font:700 20px/1.2 var(--display);margin:0}
+.slot>p{margin:4px 0 14px;color:var(--muted);font-size:14.5px;line-height:1.45;min-height:84px}
+.phone{background:var(--screen);border-radius:40px;height:844px;display:flex;flex-direction:column;overflow:hidden;position:relative;box-shadow:0 0 0 1px rgba(18,22,32,.06)}
+.stage{position:relative;height:500px;flex:none}
+.stage svg.scene{display:block;width:100%;height:100%}
+svg text{font-family:var(--display)}
+.bar{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:14px;padding:22px 22px 0;z-index:2}
+.segs{flex:1;display:flex;gap:5px}
+.segs b{flex:1;height:8px;border-radius:5px;background:var(--track,rgba(46,102,219,.15))}
+.segs b:first-child{background:var(--lv)}
+.dark .segs b:first-child{background:#fff}
+.play{position:absolute;right:18px;top:58px;width:52px;height:52px;border-radius:50%;border:0;background:#fff;display:grid;place-items:center;box-shadow:0 2px 0 rgba(0,0,0,.12);z-index:2}
+.sheet{position:relative;margin-top:-24px;background:var(--screen);border-radius:24px 24px 0 0;flex:1;display:flex;flex-direction:column;padding:24px 22px 22px;z-index:1}
+.q{font:700 24px/1.28 var(--read);margin:0;letter-spacing:-.01em;text-wrap:pretty}
+.tiles{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:20px}
+.tile{min-height:66px;border:2px solid var(--line);border-bottom-width:5px;border-radius:18px;background:#fff;font:700 24px/1 var(--display)}
+.tile[aria-pressed="true"]{border-color:var(--lv);background:var(--lvSoft)}
+.tile.ok{border-color:var(--ok);background:var(--okBg)}
+.tile.bad{border-color:var(--bad);background:var(--badBg);opacity:.7}
+.grow{flex:1}
+.main{width:100%;height:58px;border:0;border-radius:999px;background:var(--ink);color:#fff;font:700 18px var(--read);box-shadow:0 4px 0 #000}
+.main:disabled{background:#ECEEF2;color:#8B929E;box-shadow:none;cursor:default}
+.verdict{position:absolute;left:0;right:0;bottom:0;padding:22px 22px 26px;border-radius:28px 28px 0 0;background:var(--okBg);transform:translateY(105%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.7,.2,1),visibility .32s;z-index:5}
+.verdict.show{transform:none;visibility:visible}
+.verdict.no{background:var(--badBg)}
+.verdict strong{display:block;font:700 24px var(--display);color:var(--ok);margin-bottom:4px}
+.verdict.no strong{color:var(--bad)}
+.verdict p{margin:0 0 18px;font-size:17px;line-height:1.45}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<main>
+  <header>
+    <h1>Один экран — три направления</h1>
+    <p>Разминка урока 1 в трёх совсем разных видах, в натуральную величину телефона. Сцена занимает 60 % экрана, всё нарисовано 1:1, подписи на сцене от 18 pt, вопрос 24 pt. Выбери направление — по нему сделаю весь урок. Можно и «из A это, из C то».</p>
+  </header>
+  <div class="board" id="board"></div>
+</main>
+<script>
+(() => {
+'use strict';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NB = ' ';
+const T = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-size="${o.size || 18}" font-weight="${o.w || 700}" fill="${o.fill || 'var(--ink)'}" text-anchor="${o.a || 'middle'}"${o.ls ? ` letter-spacing="${o.ls}"` : ''}>${s}</text>`;
+const pill = (x, y, s, { size = 18, bg = '#fff', fg = 'var(--ink)', a = 'middle' } = {}) => {
+  const w = s.length * size * 0.58 + 26, h = size + 16, x0 = a === 'start' ? x : a === 'end' ? x - w : x - w / 2;
+  return `<rect x="${x0}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${bg}"/>${T(x0 + w / 2, y + size * 0.36, s, { size, fill: fg })}`;
+};
+const A_POS = [0, 20, 40, 60, 80, 100], B_POS = [0, 10, 30, 60, 100, 150];
+const bAt = (t) => 5 * t * t + 5 * t; // m: 0, 10, 30, 60, 100, 150 at whole seconds
+
+function phone({ title, note, dark = false, stageBg, draw, playOn = '#fff', playAt = '' }) {
+  const slot = document.createElement('div'); slot.className = 'slot';
+  slot.innerHTML = `<h2>${title}</h2><p>${note}</p>
+    <div class="phone${dark ? ' dark' : ''}">
+      <div class="stage" style="background:${stageBg}">
+        <div class="bar"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M5 5l12 12M17 5L5 17" stroke="${dark ? 'rgba(255,255,255,.7)' : 'var(--muted)'}" stroke-width="2.4" stroke-linecap="round"/></svg><div class="segs" style="--track:${dark ? 'rgba(255,255,255,.18)' : 'rgba(46,102,219,.15)'}"><b></b><b></b><b></b><b></b><b></b><b></b></div></div>
+        <svg class="scene" viewBox="0 0 390 500" role="img" aria-label="Two bodies photographed once a second for five seconds; A ends at 100 m, B at 150 m"></svg>
+        <button class="play" type="button" aria-label="Play" style="background:${playOn};${playAt}"><svg width="20" height="20" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 3.5v11l9-5.5z" fill="var(--ink)"/></svg></button>
+      </div>
+      <div class="sheet"><p class="q">Five photos, one second apart. Which has the greater <span style="box-shadow:inset 0 -.42em 0 #FFE7A0">average</span> speed?</p>
+        <div class="tiles"><button class="tile" type="button" aria-pressed="false">A</button><button class="tile" type="button" aria-pressed="false">B</button><button class="tile" type="button" aria-pressed="false" style="font-size:20px">Same</button></div>
+        <div class="grow"></div><button class="main" type="button" disabled>Check</button></div>
+      <div class="verdict" role="status"><strong></strong><p></p><button class="main" type="button">Continue</button></div>
+    </div>`;
+  document.getElementById('board').appendChild(slot);
+  const ph = slot.querySelector('.phone'), svg = ph.querySelector('svg.scene');
+  const paint = (p) => svg.innerHTML = draw(p);
+  paint(null);
+  // play: run 5 s of motion in 3 s, then go back to the photo
+  ph.querySelector('.play').onclick = () => {
+    if (reduce) return;
+    const t0 = performance.now();
+    const step = (now) => { const p = Math.min((now - t0) / 3000, 1); paint(p < 1 ? p : null); if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  };
+  // answer
+  const tiles = [...ph.querySelectorAll('.tile')], check = ph.querySelector('.sheet .main'); let pick = null;
+  tiles.forEach((b, i) => b.onclick = () => { if (check.dataset.done) return; tiles.forEach((x) => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); pick = i; check.disabled = false; });
+  check.onclick = () => {
+    check.dataset.done = 1; check.disabled = true; tiles.forEach((x) => x.setAttribute('aria-pressed', 'false'));
+    if (pick !== 1) tiles[pick].classList.add('bad'); tiles[1].classList.add('ok');
+    const v = ph.querySelector('.verdict'); v.classList.toggle('no', pick !== 1);
+    v.querySelector('strong').textContent = pick === 1 ? 'Right' : 'Not this time';
+    v.querySelector('p').textContent = `In the same 5${NB}s, B covers 150${NB}m and A only 100${NB}m. B starts slowly, but over the whole time it goes further.`;
+    v.classList.add('show'); v.querySelector('.main').onclick = () => v.classList.remove('show');
+  };
+}
+
+/* ═════════ A · Clean shapes: two big balls on two rails ═════════ */
+{
+  const X = (m) => 34 + m * 2.13; // 150 m across 320 pt
+  const ball = (x, y, r, c, lit, hi = '#fff') => `<circle cx="${x}" cy="${y}" r="${r}" fill="var(${c})"/><circle cx="${x - r * .14}" cy="${y - r * .16}" r="${r * .82}" fill="var(${lit})"/><ellipse cx="${x - r * .4}" cy="${y - r * .42}" rx="${r * .22}" ry="${r * .15}" transform="rotate(-35 ${x - r * .4} ${y - r * .42})" fill="${hi}" opacity=".85"/>`;
+  const rail = (y) => `<rect x="18" y="${y}" width="354" height="16" rx="8" fill="#fff"/><rect x="18" y="${y + 10}" width="354" height="6" rx="3" fill="#D5DDEE"/>`;
+  phone({ title: 'A · Чистые формы', note: 'Как у Brilliant: два больших глянцевых шара на двух рельсах, ничего лишнего. Где шар был на каждом снимке — точка на рельсе. Числа финиша огромные, прямо под шаром.', stageBg: '#EEF2FC',
+    draw: (p) => {
+      let s = pill(24, 84, 'one photo every 1 s', { size: 17, bg: 'var(--ink)', fg: '#fff', a: 'start' });
+      const lanes = [[190, 'A', '--a', '--aLit', '--aDeep', A_POS, (t) => 20 * t], [356, 'B', '--b', '--bLit', '--bDeep', B_POS, bAt]];
+      lanes.forEach(([y, name, c, lit, deep, pos, at]) => {
+        s += rail(y + 26);
+        s += pill(18, y - 46, name, { size: 20, bg: `var(${deep})`, fg: '#fff', a: 'start' });
+        if (p == null) {
+          pos.slice(0, -1).forEach((m) => s += `<circle cx="${X(m)}" cy="${y + 34}" r="5" fill="var(${c})" opacity=".55"/>`);
+          s += ball(X(pos[5]), y, 26, c, lit);
+          s += T(Math.min(X(pos[5]), 372 - 40), y + 80, `${pos[5]}${NB}m`, { size: 26, fill: `var(${deep})` });
+          s += `<line x1="${X(0)}" y1="${y + 18}" x2="${X(0)}" y2="${y + 50}" stroke="var(--muted)" stroke-width="2.5"/>` + T(X(0), y + 76, 'start', { size: 16, fill: 'var(--muted)' });
+        } else s += ball(X(at(5 * p)), y, 26, c, lit);
+      });
+      if (p != null) s += pill(195, 466, `t = ${(5 * p).toFixed(1)} s`, { size: 18, bg: 'var(--ink)', fg: '#fff' });
+      return s;
+    } });
+}
+
+/* ═════════ B · The graph is the picture ═════════ */
+{
+  const X = (t) => 64 + t * 60, Y = (m) => 430 - m * 2.2;
+  phone({ playAt: 'top:auto;bottom:22px;left:18px;right:auto', title: 'B · Сразу график', note: 'Никаких машин: разминка сразу на графике путь–время, огромном и жирном. Линия A ровная, B выгибается вверх. Где линии кончаются — там ответ. Play — по линиям бегут точки.', stageBg: '#FFFFFF',
+    draw: (p) => {
+      let s = '';
+      for (let m = 50; m <= 150; m += 50) s += `<line x1="${X(0)}" y1="${Y(m)}" x2="${X(5)}" y2="${Y(m)}" stroke="#E6EAF2" stroke-width="2"/>` + T(X(0) - 14, Y(m) + 7, m, { size: 19, a: 'end', fill: 'var(--muted)' });
+      for (let t = 1; t <= 5; t++) s += `<line x1="${X(t)}" y1="${Y(0)}" x2="${X(t)}" y2="${Y(0) + 8}" stroke="var(--ink)" stroke-width="2.5"/>` + T(X(t), Y(0) + 34, t, { size: 19, fill: 'var(--muted)' });
+      s += `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(5) + 10}" y2="${Y(0)}" stroke="var(--ink)" stroke-width="3"/><line x1="${X(0)}" y1="${Y(0)}" x2="${X(0)}" y2="${Y(160)}" stroke="var(--ink)" stroke-width="3"/>`;
+      s += T(X(0) - 6, Y(160) - 14, 'distance / m', { size: 17, a: 'start' }) + T(X(5) + 10, Y(0) - 14, 't / s', { size: 17, a: 'end' });
+      const tEnd = p == null ? 5 : 5 * p;
+      const pathB = Array.from({ length: 41 }, (_, i) => { const t = tEnd * i / 40; return `${i ? 'L' : 'M'}${X(t).toFixed(1)} ${Y(bAt(t)).toFixed(1)}`; }).join('');
+      s += `<path d="M${X(0)} ${Y(0)} L${X(tEnd)} ${Y(20 * tEnd)}" stroke="var(--a)" stroke-width="7" stroke-linecap="round"/>`;
+      s += `<path d="${pathB}" fill="none" stroke="var(--b)" stroke-width="7" stroke-linecap="round"/>`;
+      if (p == null) for (let t = 1; t <= 4; t++) { s += `<circle cx="${X(t)}" cy="${Y(20 * t)}" r="6" fill="#fff" stroke="var(--a)" stroke-width="3.5"/><circle cx="${X(t)}" cy="${Y(bAt(t))}" r="6" fill="#fff" stroke="var(--b)" stroke-width="3.5"/>`; }
+      s += `<circle cx="${X(tEnd)}" cy="${Y(20 * tEnd)}" r="12" fill="var(--a)"/><circle cx="${X(tEnd)}" cy="${Y(bAt(tEnd))}" r="12" fill="var(--b)"/>`;
+      if (p == null) { s += pill(X(5) - 14, Y(100) + 2, 'A · 100 m', { size: 19, bg: 'var(--aDeep)', fg: '#fff', a: 'end' }); s += pill(X(5) - 14, Y(150) + 2, 'B · 150 m', { size: 19, bg: 'var(--bDeep)', fg: '#fff', a: 'end' }); }
+      return s;
+    } });
+}
+
+/* ═════════ C · Long exposure: a night photo ═════════ */
+{
+  const X = (m) => 36 + m * 2.12;
+  const glow = (x, y, r, c, op) => `<circle cx="${x}" cy="${y}" r="${r * 2.1}" fill="${c}" opacity="${0.16 * op}"/><circle cx="${x}" cy="${y}" r="${r * 1.35}" fill="${c}" opacity="${0.3 * op}"/><circle cx="${x}" cy="${y}" r="${r}" fill="${c}" opacity="${op}"/><circle cx="${x - r * .3}" cy="${y - r * .3}" r="${r * .35}" fill="#fff" opacity="${0.8 * op}"/>`;
+  phone({ title: 'C · Ночная фотография', note: 'Стробоскоп как настоящее фото с выдержкой: тёмный кадр, на каждой вспышке светящийся шар, старые снимки бледнее. Драматично и сразу видно «редко — часто». Подписи времени под каждым снимком.', dark: true, stageBg: '#0D1220', playOn: '#fff',
+    draw: (p) => {
+      let s = `<defs><linearGradient id="fl" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#18213A"/><stop offset="1" stop-color="#0D1220"/></linearGradient></defs><rect width="390" height="500" fill="url(#fl)"/>`;
+      s += T(24, 84, 'FLASH EVERY 1 s', { size: 15, a: 'start', fill: 'rgba(255,255,255,.6)', ls: '2' });
+      const lanes = [[196, 'A', '#6E95FF', A_POS, (t) => 20 * t], [356, 'B', '#36D6BE', B_POS, bAt]];
+      lanes.forEach(([y, name, c, pos, at]) => {
+        s += `<line x1="22" y1="${y + 30}" x2="368" y2="${y + 30}" stroke="rgba(255,255,255,.14)" stroke-width="2"/>`;
+        s += T(22, y - 40, name, { size: 22, a: 'start', fill: c });
+        if (p == null) {
+          pos.forEach((m, i) => { s += glow(X(m), y, 12, c, 0.3 + 0.7 * i / 5); });
+          pos.forEach((m, i) => { if (i % 1 === 0 && (name === 'A' || i !== 1)) s += T(X(m), y + 56, `${i}`, { size: 15, fill: 'rgba(255,255,255,.55)' }); });
+          s += T(Math.min(X(pos[5]), 372 - 38), y - 28, `${pos[5]}${NB}m`, { size: 24, fill: '#fff' });
+        } else s += glow(X(at(5 * p)), y, 13, c, 1);
+      });
+      s += T(370, 466, 'seconds under each flash', { size: 15, a: 'end', fill: 'rgba(255,255,255,.5)' });
+      return s;
+    } });
+}
+})();
+</script>
