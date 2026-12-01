@@ -1,0 +1,629 @@
+<title>Speed and Average Speed</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Motion 2.0, lesson 1 — one lesson, six parts: warm-up · theory · practice · twist · skill check · challenge.
+   Layout: a wrapping row of phone screens with a note above each. Style: a textbook page — ink diagrams, dimension lines,
+   scales and strips; two body tones (A plum, B teal); level blue only for progress and choice; green and red only for verdicts. */
+:root{
+  --page:#EEF0F4; --screen:#FFFFFF; --ink:#16181D; --muted:#59606C; --faint:#8A919D; --line:#E2E5EA; --soft:#F3F5F8;
+  --lv:#2E66DB; --lvText:#2457C4; --lvSoft:#E6EEFE;
+  --a:#8C6A9F; --aSoft:#EFE7F4; --aText:#6E4F82; --b:#4F8580; --bSoft:#E1EFEE; --bText:#3B6B66;
+  --btn:#1A1E25; --btnLip:#000; --onBtn:#FFF; --off:#EDEEF1; --offText:#8A919D;
+  --ok:#1B7F45; --okBg:#DFF3E6; --bad:#C2303A; --badBg:#FCE7E8; --gold:#E2A60B;
+  --font:'Figtree',system-ui,-apple-system,sans-serif; --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --page:#07090C; --screen:#101318; --ink:#F1F3F6; --muted:#A8B0BD; --faint:#79828F; --line:#2A303A; --soft:#181D25;
+  --lv:#6C9BFF; --lvText:#8FB3FF; --lvSoft:#1B2742;
+  --a:#B596C7; --aSoft:#2C2236; --aText:#CDB3DB; --b:#7FB5AF; --bSoft:#18302E; --bText:#9FCBC6;
+  --btn:#F1F3F6; --btnLip:#AEB6C2; --onBtn:#1A1E25; --off:#222831; --offText:#79828F;
+  --ok:#7FE0AC; --okBg:#12301F; --bad:#FFA5AB; --badBg:#3A161A; --gold:#F2C14E; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --page:#07090C; --screen:#101318; --ink:#F1F3F6; --muted:#A8B0BD; --faint:#79828F; --line:#2A303A; --soft:#181D25;
+  --lv:#6C9BFF; --lvText:#8FB3FF; --lvSoft:#1B2742;
+  --a:#B596C7; --aSoft:#2C2236; --aText:#CDB3DB; --b:#7FB5AF; --bSoft:#18302E; --bText:#9FCBC6;
+  --btn:#F1F3F6; --btnLip:#AEB6C2; --onBtn:#1A1E25; --off:#222831; --offText:#79828F;
+  --ok:#7FE0AC; --okBg:#12301F; --bad:#FFA5AB; --badBg:#3A161A; --gold:#F2C14E; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 var(--font)}
+main{max-width:1240px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+header h1{font-size:28px;line-height:1.15;margin:0 0 8px;font-weight:800;text-wrap:balance}
+header p{margin:0;max-width:70ch;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.legend span{font-size:12px;font-weight:700;letter-spacing:.06em;padding:4px 10px;border-radius:99px;background:var(--screen);border:1px solid var(--line);color:var(--muted)}
+button{font-family:var(--font);cursor:pointer;color:inherit}
+button:focus-visible{outline:3px solid var(--lv);outline-offset:2px}
+.themer{font-size:14px;font-weight:600;background:var(--screen);border:1px solid var(--line);border-radius:999px;min-height:44px;padding:0 18px}
+.board{display:flex;flex-wrap:wrap;gap:34px 26px;margin-top:30px;justify-content:center}
+.slot{width:min(100%,360px)}
+.slot h2{font-size:16px;margin:0;font-weight:700}
+.slot>p{margin:2px 0 12px;color:var(--muted);font-size:14px;line-height:1.45;min-height:62px}
+.phone{background:var(--screen);border-radius:30px;border:1px solid var(--line);height:760px;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.bar{display:flex;align-items:center;gap:12px;padding:18px 20px 6px;flex:none}
+.bar svg{flex:none}
+.segs{flex:1;display:flex;gap:4px}
+.segs b{flex:1;height:10px;border-radius:6px;background:var(--soft);overflow:hidden;position:relative}
+.segs b i{position:absolute;inset:0;background:var(--lv);border-radius:6px}
+.part{padding:4px 22px 0;font-size:11.5px;font-weight:800;letter-spacing:.12em;color:var(--lvText);flex:none}
+.part.ch{color:var(--ink)}
+.body{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.body>svg{display:block;width:100%;height:auto;flex:none}
+svg text{font-family:var(--font)}
+.pad{padding:0 22px}
+h3{font-size:25px;line-height:1.12;margin:6px 0 8px;font-weight:800;letter-spacing:-.01em;text-wrap:balance}
+.q{font-size:16.5px;line-height:1.45;margin:0}
+.q b{font-weight:700}
+.data{font-family:var(--mono);font-size:13px;color:var(--muted);margin:6px 0 0;letter-spacing:-.01em}
+.foot{padding:10px 20px 20px;flex:none}
+.main{width:100%;height:54px;border:0;border-radius:999px;background:var(--btn);color:var(--onBtn);font-size:17px;font-weight:700;box-shadow:0 4px 0 var(--btnLip)}
+.main:active{transform:translateY(3px);box-shadow:0 1px 0 var(--btnLip)}
+.main:disabled{background:var(--off);color:var(--offText);box-shadow:none;cursor:default;transform:none}
+.opts{display:flex;flex-direction:column;gap:8px;padding:12px 22px 0}
+.opt{min-height:46px;border:2px solid var(--line);border-bottom-width:4px;border-radius:14px;background:var(--screen);font-size:16px;font-weight:500;text-align:left;padding:7px 16px;font-variant-numeric:tabular-nums}
+.opt.unsure{color:var(--muted);font-size:15px}
+.opt[aria-pressed="true"]{border-color:var(--lv);background:var(--lvSoft)}
+.opt.ok{border-color:var(--ok);background:var(--okBg)}
+.opt.bad{border-color:var(--bad);background:var(--badBg);text-decoration:line-through;text-decoration-thickness:1.5px}
+.hint{margin:10px 22px 0;font-size:14.5px;line-height:1.4;color:var(--ink);background:var(--soft);border-radius:12px;padding:10px 12px}
+.hint[hidden]{display:none}
+.verdict{position:absolute;left:0;right:0;bottom:0;padding:16px 20px 20px;border-radius:22px 22px 0 0;background:var(--okBg);transform:translateY(105%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.7,.2,1),visibility .28s;z-index:3}
+.verdict.show{transform:none;visibility:visible}
+.verdict.no{background:var(--badBg)}
+.verdict strong{display:block;font-size:19px;color:var(--ok);margin-bottom:2px}
+.verdict.no strong{color:var(--bad)}
+.verdict p{margin:0 0 14px;font-size:14.5px;line-height:1.45}
+.shake{animation:shake .32s}
+@keyframes shake{20%{transform:translateX(-6px)}50%{transform:translateX(5px)}80%{transform:translateX(-3px)}}
+.ctrl{display:flex;align-items:center;gap:10px;padding:8px 22px 0}
+.round{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--screen);display:grid;place-items:center;flex:none}
+.round svg{display:block}
+.read{font-variant-numeric:tabular-nums;font-size:14px;color:var(--muted);line-height:1.35}
+.read b{color:var(--ink)}
+/* build */
+.eq{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px 22px 0;font-size:20px;font-weight:700}
+.cell{min-width:96px;height:46px;border:2px dashed var(--faint);border-radius:12px;background:var(--soft);font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.cell.full{border-style:solid;border-color:var(--lv);background:var(--lvSoft)}
+.cell.ok{border-color:var(--ok);background:var(--okBg)}
+.cell.bad{border-color:var(--bad);background:var(--badBg)}
+.res{min-width:70px;color:var(--muted)}
+.res.ok{color:var(--ok)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:14px 22px 0}
+.chip{min-height:44px;padding:0 14px;border:2px solid var(--line);border-bottom-width:4px;border-radius:12px;background:var(--screen);font-size:15.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.chip:disabled{opacity:.3;cursor:default}
+/* worked */
+.steps{list-style:none;margin:12px 22px 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.steps li{font-size:15.5px;line-height:1.4;padding:9px 12px;border-radius:12px;background:var(--soft);font-variant-numeric:tabular-nums}
+.steps li[hidden]{display:none}
+.steps li em{font-style:normal;color:var(--muted);display:block;font-size:12.5px;font-weight:700;letter-spacing:.06em}
+.ghostbtn{min-height:44px;border:2px solid var(--line);border-radius:999px;background:var(--screen);font-weight:700;font-size:15px;padding:0 18px;margin:10px 22px 0;align-self:flex-start}
+.ghostbtn[hidden]{display:none}
+/* slider */
+.slider{padding:10px 22px 0}
+.slider label{display:flex;justify-content:space-between;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.slider label b{color:var(--ink);font-size:16px}
+input[type=range]{width:100%;height:44px;accent-color:var(--lv);margin:0}
+/* card */
+.card{margin:18px 22px 0;border:2px solid var(--ink);border-radius:18px;padding:18px 18px 16px;position:relative}
+.card .tag{position:absolute;top:-11px;left:16px;background:var(--screen);padding:0 8px;font-size:11.5px;font-weight:800;letter-spacing:.12em}
+.card .f{font-size:21px;font-weight:800;line-height:1.25;margin:2px 0 10px}
+.card p{margin:0;font-size:15px;line-height:1.45;color:var(--muted)}
+.chal{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;letter-spacing:.12em;border:1.5px solid var(--ink);border-radius:99px;padding:2px 9px}
+.skip{border:0;background:none;color:var(--muted);font-weight:700;font-size:15px;min-height:44px;width:100%;margin-top:4px}
+.after{margin-top:44px;max-width:72ch}
+.after h2{font-size:19px;margin:0 0 6px}
+.after p,.after li{color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<main>
+  <header>
+    <div>
+      <h1>Урок 1 · Speed and average speed</h1>
+      <p>Макет первого урока Motion 2.0 целиком. Стиль — страница учебника: схемы, шкалы, размерные линии и полоски «путь / время», без героев и имён. Сложность растёт по частям урока. Всё живое: отвечайте, двигайте ползунки, жмите Play.</p>
+      <div class="legend"><span>WARM-UP</span><span>THEORY</span><span>PRACTICE</span><span>TWIST</span><span>SKILL CHECK</span><span>CHALLENGE</span></div>
+    </div>
+    <button class="themer" id="theme" type="button">Светлая / тёмная</button>
+  </header>
+
+  <div class="board" id="board"></div>
+
+  <section class="after">
+    <h2>Что здесь нового по сравнению с прежними уроками</h2>
+    <ul>
+      <li>Нет загадки с героем в начале: урок открывает разминка, которую можно решить по рисунку без формул.</li>
+      <li>Главная схема урока — две полоски: «путь» и «время». Средняя скорость считается по времени, и полоска времени показывает, почему медленный участок весит больше.</li>
+      <li>Ловушки собраны лесенкой: единицы → равные пути → равные времена → обратная задача на ползунке → у поезда есть длина → стоянка в пути.</li>
+      <li>Challenge в конце можно пропустить; у него две подсказки по шагам, и он не влияет на прогресс.</li>
+      <li>Рисунок никогда не выдаёт ответ до проверки: полоска времени появляется после Check, поезд нарисован «not to scale», пока не ответил.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+(() => {
+'use strict';
+const root = document.documentElement;
+document.getElementById('theme').addEventListener('click', () => {
+  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  root.dataset.theme = dark ? 'light' : 'dark';
+});
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const f = (x, dp) => x.toFixed(dp);
+const NS = 'http://www.w3.org/2000/svg';
+
+/* ---------- shared drawing ---------- */
+const T = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-size="${o.size || 12.5}" font-weight="${o.w || 600}" fill="${o.fill || 'var(--ink)'}" text-anchor="${o.a || 'middle'}"${o.mono ? ' font-family="JetBrains Mono, monospace"' : ''}>${s}</text>`;
+const arrowHead = (x, y, dir, c) => dir > 0
+  ? `<path d="M${x} ${y} l-7 -4 v8 z" fill="${c}"/>` : `<path d="M${x} ${y} l7 -4 v8 z" fill="${c}"/>`;
+/* a dimension line with end bars and a label above it */
+function dim(x1, x2, y, label, c = 'var(--ink)', o = {}) {
+  return `<g><line x1="${x1}" y1="${y - 6}" x2="${x1}" y2="${y + 6}" stroke="${c}" stroke-width="1.4"/>
+    <line x1="${x2}" y1="${y - 6}" x2="${x2}" y2="${y + 6}" stroke="${c}" stroke-width="1.4"/>
+    <line x1="${x1 + 1}" y1="${y}" x2="${x2 - 1}" y2="${y}" stroke="${c}" stroke-width="1.4"/>
+    ${arrowHead(x2 - 1, y, 1, c)}${arrowHead(x1 + 1, y, -1, c)}
+    ${label ? T((x1 + x2) / 2, y - 8, label, { fill: c, size: o.size || 12.5, w: 700 }) : ''}</g>`;
+}
+/* the air track: two lanes with a cm scale under each; glider = left edge at the given cm */
+const X0 = 38, PX = 4.5;
+const gx = (cm) => X0 + cm * PX;
+function glider(cm, lane, tone, ghost) {
+  const y = lane, x = gx(cm) - 14;
+  const c = tone === 'a' ? 'var(--a)' : 'var(--b)', s = tone === 'a' ? 'var(--aSoft)' : 'var(--bSoft)';
+  if (ghost === 'dash') return `<g><rect x="${x + 1}" y="${y - 17}" width="26" height="15" rx="3" fill="${s}" stroke="${c}" stroke-width="2" stroke-dasharray="4 2.5"/><line x1="${gx(cm)}" y1="${y - 1}" x2="${gx(cm)}" y2="${y + 8}" stroke="${c}" stroke-width="1.6" stroke-dasharray="2 2"/></g>`;
+  return `<g opacity="${ghost ? .38 : 1}"><path d="M${x + 1} ${y - 2} L${x + 5} ${y - 17} H${x + 23} L${x + 27} ${y - 2} Z" fill="${s}" stroke="${c}" stroke-width="1.8" stroke-linejoin="round"/>
+    <rect x="${x + 11}" y="${y - 24}" width="6" height="7" rx="1.5" fill="${c}"/>
+    <line x1="${gx(cm)}" y1="${y - 1}" x2="${gx(cm)}" y2="${y + 8}" stroke="${c}" stroke-width="1.8"/></g>`;
+}
+function lane(y, name, tone) {
+  let s = `<rect x="${X0 - 18}" y="${y - 2}" width="${60 * PX + 36}" height="7" rx="2" fill="var(--soft)" stroke="var(--line)"/>`;
+  s += T(12, y - 4, name, { w: 800, size: 14, fill: tone === 'a' ? 'var(--aText)' : 'var(--bText)' });
+  for (let cm = 0; cm <= 60; cm += 5) {
+    const big = cm % 10 === 0;
+    s += `<line x1="${gx(cm)}" y1="${y + 9}" x2="${gx(cm)}" y2="${y + (big ? 17 : 13)}" stroke="var(--muted)" stroke-width="1"/>`;
+    if (big) s += T(gx(cm), y + 29, cm, { size: 10.5, w: 500, fill: 'var(--muted)' });
+  }
+  return s;
+}
+const A_POS = [0, 15, 30, 45, 60], B_POS = [0, 6, 16, 30, 48];
+const bAt = (t) => 8 * t + 8 * t * t; // cm, t in s: u = 8 cm/s, a = 16 cm/s²
+function strobe(extra = '') {
+  let s = `<svg viewBox="0 0 360 214" role="img" aria-label="Strobe photo of two gliders on an air track, one flash every 0.50 s">`;
+  s += T(180, 22, 'One flash every 0.50 s', { size: 12, w: 700, fill: 'var(--muted)' });
+  s += lane(78, 'A', 'a') + lane(164, 'B', 'b');
+  A_POS.forEach((cm, i) => s += glider(cm, 78, 'a', i < 4));
+  B_POS.forEach((cm, i) => s += glider(cm, 164, 'b', i < 4));
+  s += T(344, 214 - 4, 'cm', { size: 10.5, w: 500, fill: 'var(--muted)', a: 'end' });
+  return s + extra + '</svg>';
+}
+/* distance strip and time strip: legs as shares of the whole */
+function strips({ legs, showTime, dUnit = 'km', tUnit = 'min', y0 = 34, h = 150 }) {
+  const D = legs.reduce((a, l) => a + l.d, 0), Tt = legs.reduce((a, l) => a + l.t, 0);
+  const L = 30, W = 300;
+  let s = `<svg viewBox="0 0 360 ${h}" role="img" aria-label="Distance strip${showTime ? ' and time strip' : ''} for the journey">`;
+  s += T(L, y0 - 10, 'DISTANCE', { a: 'start', size: 11, w: 800, fill: 'var(--muted)' });
+  let x = L;
+  legs.forEach((l) => {
+    const w = W * l.d / D;
+    const c = l.tone === 'stop' ? 'var(--faint)' : l.tone === 'a' ? 'var(--a)' : 'var(--b)';
+    const sf = l.tone === 'stop' ? 'var(--soft)' : l.tone === 'a' ? 'var(--aSoft)' : 'var(--bSoft)';
+    if (l.d > 0) {
+      s += `<rect x="${x + 1}" y="${y0}" width="${w - 2}" height="30" rx="6" fill="${sf}" stroke="${c}" stroke-width="1.6"/>`;
+      s += T(x + w / 2, y0 + 20, `${l.dl} ${dUnit}`, { size: 13, w: 700 });
+      if (l.v) s += T(x + w / 2, y0 + 46, l.v, { size: 12, w: 600, fill: 'var(--muted)' });
+    } else {
+      s += `<line x1="${x}" y1="${y0 - 4}" x2="${x}" y2="${y0 + 34}" stroke="var(--ink)" stroke-width="2"/>`;
+      s += T(x, y0 + 48, 'stop', { size: 11.5, w: 700, fill: 'var(--muted)' });
+    }
+    x += w;
+  });
+  if (showTime) {
+    const ty = y0 + 78;
+    s += T(L, ty - 10, 'TIME', { a: 'start', size: 11, w: 800, fill: 'var(--muted)' });
+    x = L;
+    legs.forEach((l) => {
+      const w = W * l.t / Tt;
+      const c = l.tone === 'stop' ? 'var(--faint)' : l.tone === 'a' ? 'var(--a)' : 'var(--b)';
+      const sf = l.tone === 'stop' ? 'var(--soft)' : l.tone === 'a' ? 'var(--aSoft)' : 'var(--bSoft)';
+      s += `<rect x="${x + 1}" y="${ty}" width="${Math.max(w - 2, 2)}" height="30" rx="6" fill="${sf}" stroke="${c}" stroke-width="1.6" ${l.tone === 'stop' ? 'stroke-dasharray="3 3"' : ''}/>`;
+      if (w > 34) s += T(x + w / 2, ty + 20, `${l.tl} ${tUnit}`, { size: 13, w: 700 });
+      x += w;
+    });
+  }
+  return s + '</svg>';
+}
+
+/* ---------- screen shell ---------- */
+const PARTS = ['WARM-UP', 'THEORY', 'PRACTICE', 'TWIST', 'SKILL CHECK', 'CHALLENGE'];
+function shell({ title, note, part, fill, body, foot }) {
+  const slot = document.createElement('div');
+  slot.className = 'slot';
+  const segs = PARTS.map((_, i) => `<b><i style="width:${i < part ? 100 : i === part ? fill : 0}%"></i></b>`).join('');
+  slot.innerHTML = `<h2>${title}</h2><p>${note}</p>
+  <div class="phone">
+    <div class="bar"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" stroke="var(--muted)" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <div class="segs" aria-label="Part ${part + 1} of 6">${segs}</div></div>
+    <div class="part${part === 5 ? ' ch' : ''}">${PARTS[part]}</div>
+    <div class="body">${body}</div>
+    <div class="foot">${foot || '<button class="main" type="button">Continue</button>'}</div>
+    <div class="verdict" role="status"><strong></strong><p></p><button class="main" type="button">Continue</button></div>
+  </div>`;
+  document.getElementById('board').appendChild(slot);
+  return slot.querySelector('.phone');
+}
+function verdict(ph, ok, head, text) {
+  const v = ph.querySelector('.verdict');
+  v.classList.toggle('no', !ok);
+  v.querySelector('strong').textContent = head;
+  v.querySelector('p').innerHTML = text;
+  v.classList.add('show');
+  v.querySelector('.main').onclick = () => v.classList.remove('show');
+}
+
+/* a choice question: two tries, a hint after the first wrong one; "I'm not sure" reveals */
+function choice(ph, { options, right, hints = {}, why, onDone, once = false, unsure = true }) {
+  const box = ph.querySelector('.opts');
+  const check = ph.querySelector('.foot .main');
+  const hint = ph.querySelector('.hint');
+  let pick = null, tries = 0, done = false;
+  const all = unsure ? [...options, "I'm not sure"] : options;
+  box.innerHTML = all.map((o, i) => `<button class="opt${i === options.length ? ' unsure' : ''}" type="button" aria-pressed="false" data-i="${i}">${o}</button>`).join('');
+  const btns = [...box.children];
+  check.textContent = 'Check'; check.disabled = true;
+  btns.forEach((b) => b.onclick = () => {
+    if (done || b.classList.contains('bad')) return;
+    btns.forEach((x) => x.setAttribute('aria-pressed', 'false'));
+    b.setAttribute('aria-pressed', 'true'); pick = +b.dataset.i; check.disabled = false;
+  });
+  check.onclick = () => {
+    if (done) return;
+    const b = btns[pick];
+    if (pick === right) {
+      done = true; b.classList.add('ok'); b.setAttribute('aria-pressed', 'false');
+      verdict(ph, true, tries ? 'Right, on the second go' : 'Right', why);
+      if (hint) hint.hidden = true;
+      onDone && onDone(true);
+    } else if (pick === options.length || tries === 1 || once) {
+      done = true; b.setAttribute('aria-pressed', 'false');
+      if (pick !== options.length) b.classList.add('bad');
+      btns[right].classList.add('ok');
+      verdict(ph, false, pick === options.length ? 'Here is how it goes' : 'Not this time', why);
+      if (hint) hint.hidden = true;
+      onDone && onDone(false);
+    } else {
+      tries = 1; b.classList.add('bad'); b.setAttribute('aria-pressed', 'false');
+      b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+      if (hint) { hint.hidden = false; hint.innerHTML = hints[pick] || hints.any; }
+      check.disabled = true; pick = null;
+    }
+    if (done) check.disabled = true;
+  };
+}
+/* a small play/replay loop: dur in seconds of real time, draw(p) with p in 0..1 */
+function player(btn, dur, draw, onEnd) {
+  let raf = 0, t0 = 0;
+  const icon = (play) => btn.innerHTML = play
+    ? '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 3.5v11l9-5.5z" fill="var(--ink)"/></svg>'
+    : '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M14.5 9a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3.2h-3.2" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  icon(true); btn.setAttribute('aria-label', 'Play');
+  btn.onclick = () => {
+    cancelAnimationFrame(raf);
+    if (reduce) { draw(1); onEnd && onEnd(); icon(false); return; }
+    t0 = performance.now();
+    const step = (now) => {
+      const p = Math.min((now - t0) / (dur * 1000), 1);
+      draw(p);
+      if (p < 1) raf = requestAnimationFrame(step); else { icon(false); btn.setAttribute('aria-label', 'Replay'); onEnd && onEnd(); }
+    };
+    raf = requestAnimationFrame(step);
+  };
+}
+
+/* ======================= 1 · warm-up: speed from a strobe ======================= */
+{
+  const ph = shell({ title: '1. Разминка: скорость по стробоскопу', note: 'Вход без формул: на фото видно, сколько сантиметров за одну вспышку. Ловушки — единицы и «за 0.5 с, а не за секунду».', part: 0, fill: 50,
+    body: strobe() + `<div class="pad"><p class="q">A flash fires every <b>0.50 s</b>. What is the speed of glider <b>A</b>?</p></div><div class="opts"></div><div class="hint" hidden></div>`,
+    foot: '<button class="main" type="button">Check</button>' });
+  choice(ph, { options: ['7.5 cm s⁻¹', '0.30 m s⁻¹', '0.15 m s⁻¹', '30 m s⁻¹'], right: 1,
+    hints: { 0: 'You multiplied 15 cm by 0.50 s. Speed is distance <b>÷</b> time.', 2: '15 cm is the distance in <b>half</b> a second. How far in a whole second?', 3: 'Check the units: the gaps are in centimetres, not metres.', any: 'Read one gap off the scale and divide by the time between flashes.' },
+    why: 'One gap is 15 cm and takes 0.50 s, so A covers 30 cm every second: <b>0.30 m s⁻¹</b>.' });
+}
+/* ======================= 2 · warm-up: further vs faster ======================= */
+{
+  const ph = shell({ title: '2. Разминка: кто уехал дальше', note: 'B в конце явно быстрее, но дальше за 2 с уехал A. Подводит к главной мысли урока: «быстрый в конце» ≠ «быстрый в среднем».', part: 0, fill: 100,
+    body: strobe() + `<div class="pad"><p class="q">After <b>2.0 s</b>, which glider has travelled further?</p></div><div class="opts"></div><div class="hint" hidden></div>`,
+    foot: '<button class="main" type="button">Check</button>' });
+  choice(ph, { options: ['Glider B: its gaps get bigger', 'Glider A', 'They travel the same distance'], right: 1,
+    hints: { any: 'Ignore the gaps for a moment. Where does each glider stand at the last flash? Read it off its scale.' },
+    why: 'A ends at 60 cm, B at 48 cm. B is faster <b>at the end</b>, but it started slowly, so overall it covers less.' });
+}
+/* ======================= 3 · theory: the steady twin ======================= */
+{
+  const ph = shell({ title: '3. Теория: средняя скорость — это «ровный двойник»', note: 'Демонстрация по модели: B разгоняется (u = 8 см/с, a = 16 см/с²), пунктирный двойник едет ровно 24 см/с и приезжает вместе с ним. Формула появляется после того, как это увидел.', part: 1, fill: 40,
+    body: `<svg id="twin" viewBox="0 0 360 180" role="img" aria-label="Glider B speeding up and a dashed glider moving steadily at 24 cm per second; both reach 48 cm at 2.0 s"></svg>
+      <div class="ctrl"><button class="round" type="button"></button><div class="read" id="twinRead"></div></div>
+      <div class="pad" style="padding-top:12px"><h3>Average speed</h3><p class="q">The dashed glider moves at one steady speed and arrives with B. That steady speed is B's <b>average speed</b>:</p>
+      <div class="card" style="margin:16px 0 0"><span class="tag">DEFINITION</span><div class="f">average speed = total distance ÷ total time</div><p>B: 48 cm ÷ 2.0 s = 24 cm s⁻¹</p></div></div>` });
+  const svg = ph.querySelector('#twin'), rd = ph.querySelector('#twinRead');
+  const draw = (p) => {
+    const t = 2 * p, sb = bAt(t), sg = 24 * t;
+    let s = T(344, 18, `t = ${f(t, 2)} s`, { size: 13, w: 700, mono: true, a: 'end' });
+    s += lane(62, 'B', 'b') + lane(144, '', 'b');
+    s += T(20, 112, 'STEADY TWIN', { a: 'start', size: 10.5, w: 800, fill: 'var(--muted)' });
+    B_POS.forEach((cm, i) => { if (i * 0.5 <= t + 1e-9 && i < 4 && cm < sb - 1) s += glider(cm, 62, 'b', true); });
+    s += glider(sb, 62, 'b', false) + glider(sg, 144, 'b', 'dash');
+    svg.innerHTML = s;
+    rd.innerHTML = `B: <b>${f(8 + 16 * t, 0)} cm s⁻¹</b> · twin: <b>24 cm s⁻¹</b><br>B has gone <b>${f(sb, 1)} cm</b>, twin <b>${f(sg, 1)} cm</b>`;
+  };
+  draw(0); player(ph.querySelector('.round'), 4, draw);
+}
+/* ======================= 4 · theory: worked example with the two strips ======================= */
+{
+  const legs = [{ d: 60, dl: '60', v: '80 km h⁻¹', t: 45, tl: '0.75 h', tone: 'a' }, { d: 20, dl: '20', v: '40 km h⁻¹', t: 30, tl: '0.50 h', tone: 'b' }];
+  const ph = shell({ title: '4. Теория: две полоски — путь и время', note: 'Главная схема урока. Разобранный пример по шагам: сначала время каждого участка, потом итог. Числа подобраны так, чтобы 64 не совпало ни со средним арифметическим (60), ни со «средним по пути» (70).', part: 1, fill: 100,
+    body: `<div id="ws"></div><div class="pad"><p class="q">A van drives <b>60 km at 80 km h⁻¹</b>, then <b>20 km at 40 km h⁻¹</b>. Find its average speed.</p></div>
+      <ol class="steps"><li><em>STEP 1</em>Time on the first part: 60 km ÷ 80 km h⁻¹ = <b>0.75 h</b></li>
+      <li hidden><em>STEP 2</em>Time on the second part: 20 km ÷ 40 km h⁻¹ = <b>0.50 h</b></li>
+      <li hidden><em>STEP 3</em>Average speed = 80 km ÷ 1.25 h = <b>64 km h⁻¹</b>. Not 60: the van spends longer at 80.</li></ol>
+      <button class="ghostbtn" type="button">Next step</button>` });
+  const ws = ph.querySelector('#ws'); let k = 0;
+  const paint = () => ws.innerHTML = strips({ legs, showTime: k >= 1, tUnit: '', h: 150 });
+  paint();
+  const items = ph.querySelectorAll('.steps li'), nb = ph.querySelector('.ghostbtn');
+  nb.onclick = () => { k++; items[k].hidden = false; paint(); if (k === 2) nb.hidden = true; };
+}
+/* ======================= 5 · practice: build with units ======================= */
+{
+  const ph = shell({ title: '5. Практика, 1 шаг: собери решение', note: 'Ввода чисел нет — решение собирается из фишек. Неверные фишки той же природы: 12 km ÷ 8.0 min даёт верное число, но не в м/с.', part: 2, fill: 25,
+    body: `<svg viewBox="0 0 360 96" role="img" aria-label="A train covers 12 km in 8.0 minutes">
+        <line x1="30" y1="58" x2="330" y2="58" stroke="var(--ink)" stroke-width="2"/>
+        ${[30, 330].map((x) => `<rect x="${x - 5}" y="50" width="10" height="16" rx="2" fill="var(--screen)" stroke="var(--ink)" stroke-width="1.6"/>`).join('')}
+        ${dim(30, 330, 30, '12 km')}${T(180, 86, 'time taken: 8.0 min', { size: 12.5, w: 600, fill: 'var(--muted)' })}</svg>
+      <div class="pad"><p class="q">A train covers <b>12 km</b> in <b>8.0 minutes</b>. Find its average speed in <b>m s⁻¹</b>.</p></div>
+      <div class="eq"><span>v =</span><button class="cell" type="button" data-c="0" aria-label="empty"></button><span>÷</span><button class="cell" type="button" data-c="1" aria-label="empty"></button><span class="res">= ?</span></div>
+      <div class="chips"></div><div class="hint" hidden></div>`,
+    foot: '<button class="main" type="button" disabled>Check</button>' });
+  const chips = ['480 s', '12 km', '12 000 m', '8.0 min', '0.13 h'];
+  const box = ph.querySelector('.chips'), cells = [...ph.querySelectorAll('.cell')], res = ph.querySelector('.res'), check = ph.querySelector('.foot .main'), hint = ph.querySelector('.hint');
+  const fill = [null, null];
+  box.innerHTML = chips.map((c, i) => `<button class="chip" type="button" data-i="${i}">${c}</button>`).join('');
+  const sync = () => {
+    cells.forEach((c, i) => { c.textContent = fill[i] == null ? '' : chips[fill[i]]; c.classList.toggle('full', fill[i] != null); c.classList.remove('ok', 'bad'); });
+    [...box.children].forEach((b) => b.disabled = fill.includes(+b.dataset.i));
+    check.disabled = fill.includes(null);
+  };
+  [...box.children].forEach((b) => b.onclick = () => { const e = fill.indexOf(null); if (e < 0) return; fill[e] = +b.dataset.i; hint.hidden = true; sync(); });
+  cells.forEach((c, i) => c.onclick = () => { fill[i] = null; sync(); });
+  check.onclick = () => {
+    const [a, b] = fill.map((i) => chips[i]);
+    if (a === '12 000 m' && b === '480 s') {
+      cells.forEach((c) => c.classList.add('ok')); res.classList.add('ok');
+      let n = 0; const tick = () => { n = Math.min(n + 1, 25); res.textContent = `= ${n} m s⁻¹`; if (n < 25) setTimeout(tick, 22); };
+      reduce ? (res.textContent = '= 25 m s⁻¹') : tick();
+      check.disabled = true;
+      verdict(ph, true, 'Right', '12 km = 12 000 m and 8.0 min = 480 s, so v = 12 000 ÷ 480 = <b>25 m s⁻¹</b>.');
+    } else {
+      cells[0].classList.toggle('bad', a !== '12 000 m'); cells[1].classList.toggle('bad', b !== '480 s');
+      hint.hidden = false;
+      hint.innerHTML = a === '12 km' && b === '8.0 min' ? 'That gives 1.5 km per minute — true, but the question wants m s⁻¹. Convert both before dividing.'
+        : (a === '480 s' || b === '12 000 m' || b === '12 km') ? 'Distance goes on top, time underneath.' : 'Pick the distance in metres and the time in seconds.';
+    }
+  };
+}
+/* ======================= 6 · practice: equal distances ======================= */
+{
+  const legs = [{ d: 30, dl: '30', v: '90 km h⁻¹', t: 20, tl: '20', tone: 'a' }, { d: 30, dl: '30', v: '30 km h⁻¹', t: 60, tl: '60', tone: 'b' }];
+  const ph = shell({ title: '6. Практика, 2 шага + ловушка: равные пути', note: 'Классическая ловушка «60». Полоска времени появляется только после Check: она и есть объяснение — на медленном участке машина втрое дольше.', part: 2, fill: 50,
+    body: `<div class="fig"></div><div class="pad"><p class="q">A car drives <b>30 km at 90 km h⁻¹</b>, then <b>30 km at 30 km h⁻¹</b>. What is its average speed?</p></div><div class="opts"></div><div class="hint" hidden></div>`,
+    foot: '<button class="main" type="button">Check</button>' });
+  const fig = ph.querySelector('.fig');
+  fig.innerHTML = strips({ legs, showTime: false, h: 96 });
+  choice(ph, { options: ['60 km h⁻¹', '50 km h⁻¹', '45 km h⁻¹', '40 km h⁻¹'], right: 2,
+    hints: { 0: '60 is the average of the two speeds. But the car does not spend equal <b>time</b> at each. How long does each part take?', any: 'Find the time for each 30 km first.' },
+    why: '20 min + 60 min = 80 min for 60 km. 60 km ÷ (4/3 h) = <b>45 km h⁻¹</b>. The slow part lasts three times longer, so it pulls the average down.',
+    onDone: () => fig.innerHTML = strips({ legs, showTime: true, h: 150 }) });
+}
+/* ======================= 7 · practice: equal times ======================= */
+{
+  const legs = [{ d: 30, dl: '30', v: '90 km h⁻¹', t: 20, tl: '20', tone: 'a' }, { d: 10, dl: '10', v: '30 km h⁻¹', t: 20, tl: '20', tone: 'b' }];
+  const ph = shell({ title: '7. Практика: а если поровну по времени?', note: 'Те же скорости, но пополам по времени — и теперь среднее арифметическое верно. Ученик сам находит границу правила, а не заучивает его.', part: 2, fill: 75,
+    body: `<div class="fig"></div><div class="pad"><p class="q">Another car drives for <b>20 min at 90 km h⁻¹</b>, then <b>20 min at 30 km h⁻¹</b>. Its average speed?</p></div><div class="opts"></div><div class="hint" hidden></div>`,
+    foot: '<button class="main" type="button">Check</button>' });
+  const fig = ph.querySelector('.fig');
+  fig.innerHTML = `<svg viewBox="0 0 360 96" role="img" aria-label="Two equal 20-minute blocks of time"><text x="30" y="24" font-size="11" font-weight="800" fill="var(--muted)">TIME</text>
+    <rect x="31" y="34" width="148" height="30" rx="6" fill="var(--aSoft)" stroke="var(--a)" stroke-width="1.6"/><rect x="181" y="34" width="148" height="30" rx="6" fill="var(--bSoft)" stroke="var(--b)" stroke-width="1.6"/>
+    ${T(105, 54, '20 min', { size: 13, w: 700 })}${T(255, 54, '20 min', { size: 13, w: 700 })}${T(105, 82, '90 km h⁻¹', { size: 12, fill: 'var(--muted)' })}${T(255, 82, '30 km h⁻¹', { size: 12, fill: 'var(--muted)' })}</svg>`;
+  choice(ph, { options: ['60 km h⁻¹', '45 km h⁻¹', '40 km h⁻¹', '75 km h⁻¹'], right: 0,
+    hints: { 1: '45 was the answer for equal <b>distances</b>. Here the times are equal. How far does it go in each 20 min?', any: 'How far does it go in each 20 minutes?' },
+    why: '30 km + 10 km = 40 km in 40 min: <b>60 km h⁻¹</b>. With equal times, the plain average of the speeds works.',
+    onDone: () => fig.innerHTML = strips({ legs, showTime: true, h: 150 }) });
+}
+/* ======================= 8 · practice: reverse problem on a slider ======================= */
+{
+  const ph = shell({ title: '8. Практика: обратная задача на ползунке', note: 'Найти скорость второго участка, чтобы в среднем вышло 72. Интуиция говорит 54 (= 2·72 − 90) — ползунок честно покажет 67.5. Ответ 60 находится руками, полоски живые.', part: 2, fill: 100,
+    body: `<div class="fig"></div><div class="pad"><p class="q">First <b>30 km at 90 km h⁻¹</b>. Set the speed for the next <b>30 km</b> so that the average for the whole trip is <b>72 km h⁻¹</b>.</p></div>
+      <div class="slider"><label for="s8">Second part <b id="v8"></b></label><input id="s8" type="range" min="30" max="120" step="2" value="90"></div>
+      <div class="pad read" id="r8" style="font-size:16px"></div><div class="hint" hidden></div>`,
+    foot: '<button class="main" type="button">Check</button>' });
+  const fig = ph.querySelector('.fig'), s = ph.querySelector('#s8'), vv = ph.querySelector('#v8'), r = ph.querySelector('#r8'), check = ph.querySelector('.foot .main'), hint = ph.querySelector('.hint');
+  const avg = (v) => 60 / (30 / 90 + 30 / v);
+  const draw = () => {
+    const v = +s.value, t2 = 60 * 30 / v;
+    fig.innerHTML = strips({ legs: [{ d: 30, dl: '30', v: '90 km h⁻¹', t: 20, tl: '20', tone: 'a' }, { d: 30, dl: '30', v: `${v} km h⁻¹`, t: t2, tl: f(t2, 0), tone: 'b' }], showTime: true, h: 150 });
+    vv.textContent = `${v} km h⁻¹`;
+    r.innerHTML = `Average for the trip: <b>${f(avg(v), 1)} km h⁻¹</b>`;
+  };
+  s.oninput = () => { hint.hidden = true; draw(); }; draw();
+  check.onclick = () => {
+    const v = +s.value;
+    if (Math.abs(avg(v) - 72) < 0.05) { check.disabled = true; s.disabled = true; verdict(ph, true, 'Right', 'At 72 km h⁻¹ the whole 60 km may take 50 min. The first part used 20 min, so 30 km in 30 min: <b>60 km h⁻¹</b>, not 54.'); }
+    else { hint.hidden = false; hint.innerHTML = v === 54 ? '54 = 2 × 72 − 90 feels right, but it gives 67.5. The slow part lasts longer, so you need more than 54.' : 'Not 72 yet. Hint: at 72 km h⁻¹, how many minutes may the whole 60 km take?'; }
+  };
+}
+/* ======================= 9 · twist: the train has a length ======================= */
+{
+  const ph = shell({ title: '9. Поворот: у поезда есть длина', note: 'Олимпиадная идея: лишние 15 с — это мост, значит 20 м/с, а мимо столба поезд проходит свою длину. До ответа рисунок «not to scale», после — анимация в масштабе.', part: 3, fill: 100,
+    body: `<div style="position:relative"><svg id="tr" viewBox="0 0 360 206" role="img" aria-label="A train passing a post and crossing a bridge" style="display:block;width:100%"></svg>
+      <div id="trc" hidden style="position:absolute;left:16px;top:2px"><button class="round" type="button"></button></div></div>
+      <div class="pad"><p class="q">A train passes a signal post in <b>10 s</b>. At the same speed it crosses a <b>300 m</b> bridge — front on to rear off — in <b>25 s</b>. How long is the train?</p></div>
+      <div class="opts"></div><div class="hint" hidden></div>`,
+    foot: '<button class="main" type="button">Check</button>' });
+  const svg = ph.querySelector('#tr');
+  const train = (xFront, y, len) => {
+    const n = 3, gap = 3, w = (len - gap * (n - 1)) / n; let s = '';
+    for (let i = 0; i < n; i++) {
+      const x = xFront - len + i * (w + gap);
+      s += `<rect x="${x}" y="${y - 18}" width="${w}" height="15" rx="${i === n - 1 ? 6 : 3}" fill="var(--aSoft)" stroke="var(--a)" stroke-width="1.6"/>`;
+      s += `<circle cx="${x + 6}" cy="${y - 1}" r="2.4" fill="var(--ink)"/><circle cx="${x + w - 6}" cy="${y - 1}" r="2.4" fill="var(--ink)"/>`;
+    }
+    return s;
+  };
+  const bridge = (x1, x2, y) => {
+    let s = `<line x1="10" y1="${y}" x2="350" y2="${y}" stroke="var(--ink)" stroke-width="1.6"/>`;
+    s += `<rect x="${x1}" y="${y}" width="${x2 - x1}" height="5" fill="var(--soft)" stroke="var(--ink)" stroke-width="1.4"/>`;
+    s += `<line x1="${x1 + 8}" y1="${y + 5}" x2="${x1 + 8}" y2="${y + 20}" stroke="var(--ink)" stroke-width="1.4"/><line x1="${x2 - 8}" y1="${y + 5}" x2="${x2 - 8}" y2="${y + 20}" stroke="var(--ink)" stroke-width="1.4"/>`;
+    return s;
+  };
+  const before = () => {
+    let s = T(340, 16, 'NOT TO SCALE', { size: 10.5, w: 800, a: 'end', fill: 'var(--muted)' });
+    s += T(20, 34, 'front reaches the bridge · 0 s', { a: 'start', size: 12, w: 700, fill: 'var(--muted)' });
+    s += bridge(170, 290, 68) + train(170, 68, 130);
+    s += dim(170, 290, 96, '300 m');
+    s += T(20, 134, 'rear leaves the bridge · 25 s', { a: 'start', size: 12, w: 700, fill: 'var(--muted)' });
+    s += bridge(60, 180, 168) + train(310, 168, 130);
+    s += `<line x1="180" y1="170" x2="180" y2="200" stroke="var(--ink)" stroke-dasharray="3 3"/>`;
+    s += dim(180, 310, 192, 'L = ?', 'var(--aText)');
+    svg.innerHTML = s;
+  };
+  before();
+  /* after Check: the crossing to scale, 0.5 px per metre, 20 m/s, 25 s in 5 s */
+  const B1 = 50, B2 = 200, LEN = 100;
+  const drawScale = (p) => {
+    const t = 25 * p, xf = B1 + 0.5 * 20 * t;
+    let s = T(340, 16, 'TO SCALE', { size: 10.5, w: 800, a: 'end', fill: 'var(--muted)' });
+    s += bridge(B1, B2, 110) + train(xf, 110, LEN);
+    s += dim(B1, B2, 146, '300 m') + `<line x1="${xf - LEN}" y1="70" x2="${xf - LEN}" y2="104" stroke="var(--aText)" stroke-width="1.4" stroke-dasharray="3 3"/><line x1="${xf}" y1="70" x2="${xf}" y2="104" stroke="var(--aText)" stroke-width="1.4" stroke-dasharray="3 3"/>`;
+    s += dim(xf - LEN, xf, 66, '200 m', 'var(--aText)');
+    s += T(180, 190, `t = ${f(t, 1)} s · front has moved ${f(20 * t, 0)} m`, { size: 12.5, w: 700, mono: true });
+    svg.innerHTML = s;
+  };
+  choice(ph, { options: ['120 m', '300 m', '200 m', '500 m'], right: 2,
+    hints: { any: 'Crossing takes 15 s longer than passing the post. What does the train do in those extra 15 s?' },
+    why: 'The extra 15 s is the bridge: 300 m ÷ 15 s = 20 m s⁻¹. Passing the post, the train moves its own length: 20 × 10 = <b>200 m</b>.',
+    onDone: () => { ph.querySelector('#trc').hidden = false; drawScale(0); player(ph.querySelector('#trc .round'), 5, drawScale); } });
+}
+/* ======================= 10 · skill check: laps ======================= */
+{
+  const ph = shell({ title: '10. Skill check: два круга', note: 'Уровень экзамена, одна попытка. Ловушка 5.63 (среднее двух скоростей) стоит в 0.07 от ответа — угадать не выйдет, надо считать.', part: 4, fill: 33,
+    body: `<svg viewBox="0 0 360 128" role="img" aria-label="A 400 m running track; lap 1 in 64 s, lap 2 in 80 s">
+      <rect x="80" y="20" width="200" height="88" rx="44" fill="none" stroke="var(--ink)" stroke-width="2"/>
+      <rect x="96" y="34" width="168" height="60" rx="30" fill="none" stroke="var(--line)" stroke-width="1.4"/>
+      ${T(180, 69, '400 m lap', { size: 13, w: 700 })}
+      ${T(40, 52, 'lap 1', { size: 12, fill: 'var(--muted)' })}${T(40, 70, '64 s', { size: 14, w: 800, fill: 'var(--aText)' })}
+      ${T(320, 52, 'lap 2', { size: 12, fill: 'var(--muted)' })}${T(320, 70, '80 s', { size: 14, w: 800, fill: 'var(--bText)' })}</svg>
+      <div class="pad"><p class="q">A runner does two laps of a <b>400 m</b> track: the first in <b>64 s</b>, the second in <b>80 s</b>. Calculate the average speed for the run.</p></div><div class="opts"></div>`,
+    foot: '<button class="main" type="button">Check</button>' });
+  const one = { options: ['5.63 m s⁻¹', '5.56 m s⁻¹', '6.25 m s⁻¹', '5.00 m s⁻¹'], right: 1, why: '800 m ÷ 144 s = <b>5.56 m s⁻¹</b>. 5.63 is the average of 6.25 and 5.00 — the runner spends longer on the slower lap.' };
+  choice(ph, { ...one, once: true });
+}
+/* ======================= 11 · skill check: a stop counts ======================= */
+{
+  const legs = [{ d: 2, dl: '2.0', v: '10 m s⁻¹', t: 200, tl: '200 s', tone: 'a' }, { d: 0, t: 60, tl: '60 s', tone: 'stop' }, { d: 3, dl: '3.0', v: '15 m s⁻¹', t: 200, tl: '200 s', tone: 'b' }];
+  const ph = shell({ title: '11. Skill check: стоянка тоже время', note: 'Двойная ловушка: и «забыть стоянку», и «среднее скоростей» дают 12.5. Полоска времени после ответа показывает пустой серый кусок — минута, за которую путь не вырос.', part: 4, fill: 66,
+    body: `<div class="fig"></div><div class="pad"><p class="q">A bus travels <b>2.0 km at 10 m s⁻¹</b>, waits at a stop for <b>60 s</b>, then travels <b>3.0 km at 15 m s⁻¹</b>. Calculate its average speed for the whole trip.</p></div><div class="opts"></div>`,
+    foot: '<button class="main" type="button">Check</button>' });
+  const fig = ph.querySelector('.fig');
+  fig.innerHTML = strips({ legs, showTime: false, h: 100 });
+  choice(ph, { options: ['12.5 m s⁻¹', '13.0 m s⁻¹', '10.9 m s⁻¹'], right: 2, once: true,
+    why: 'Times: 200 s + 60 s + 200 s = 460 s. 5000 m ÷ 460 s = <b>10.9 m s⁻¹</b>. The stop adds time but no distance.',
+    onDone: () => fig.innerHTML = strips({ legs, showTime: true, h: 150, tUnit: '' }) });
+}
+/* ======================= 12 · skill check: exam card ======================= */
+{
+  const ph = shell({ title: '12. Skill check: экзаменационная задача', note: 'Формат examCard: части с баллами и командным словом, одна попытка на часть. Часть (b) — та же обратная задача, что на ползунке, но без ползунка.', part: 4, fill: 100,
+    body: `<svg viewBox="0 0 360 92" role="img" aria-label="A 12 km route; the first 6.0 km took 15 minutes">
+      <rect x="31" y="34" width="148" height="26" rx="6" fill="var(--aSoft)" stroke="var(--a)" stroke-width="1.6"/>
+      <rect x="181" y="34" width="148" height="26" rx="6" fill="none" stroke="var(--faint)" stroke-width="1.6" stroke-dasharray="4 3"/>
+      ${T(105, 52, '6.0 km · 15 min', { size: 12.5, w: 700 })}${T(255, 52, '6.0 km · ?', { size: 12.5, w: 700, fill: 'var(--muted)' })}
+      ${dim(31, 329, 18, '12 km route · target average 8.0 m s⁻¹', 'var(--ink)', { size: 12 })}</svg>
+      <div class="pad"><p class="data">EXAM-STYLE</p><p class="q">A cyclist aims to average <b>8.0 m s⁻¹</b> over a <b>12 km</b> route. The first <b>6.0 km</b> take <b>15 minutes</b>.</p>
+      <p class="q" style="margin-top:10px"><b>(a)</b> Calculate the average speed for the first 6.0 km. <span class="data">[1]</span></p></div>
+      <div class="opts" id="pa"></div>
+      <div class="pad" id="pbq" hidden><p class="q" style="margin-top:12px"><b>(b)</b> Calculate the average speed needed for the rest of the route. <span class="data">[3]</span></p></div>
+      <div class="opts" id="pb"></div>`,
+    foot: '<button class="main" type="button">Check</button>' });
+  const check = ph.querySelector('.foot .main'), pa = ph.querySelector('#pa'), pb = ph.querySelector('#pb');
+  const part = (box, options, right, why, next) => {
+    let pick = null;
+    box.innerHTML = options.map((o, i) => `<button class="opt" type="button" aria-pressed="false" data-i="${i}">${o}</button>`).join('');
+    const btns = [...box.children]; check.disabled = true; check.textContent = 'Check';
+    btns.forEach((b) => b.onclick = () => { btns.forEach((x) => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); pick = +b.dataset.i; check.disabled = false; });
+    check.onclick = () => {
+      btns.forEach((x) => { x.setAttribute('aria-pressed', 'false'); x.onclick = null; });
+      if (pick !== right) btns[pick].classList.add('bad');
+      btns[right].classList.add('ok');
+      verdict(ph, pick === right, pick === right ? 'Right' : 'Not this time', why);
+      check.disabled = true;
+      ph.querySelector('.verdict .main').onclick = () => { ph.querySelector('.verdict').classList.remove('show'); next && next(); };
+    };
+  };
+  part(pa, ['6.67 m s⁻¹', '0.40 m s⁻¹', '24.0 m s⁻¹'], 0, '6000 m ÷ 900 s = <b>6.67 m s⁻¹</b>.', () => {
+    pa.style.display = 'none';
+    ph.querySelector('#pbq').hidden = false;
+    part(pb, ['9.33 m s⁻¹', '8.00 m s⁻¹', '12.0 m s⁻¹', '10.0 m s⁻¹'], 3, 'Allowed time: 12 000 m ÷ 8.0 m s⁻¹ = 1500 s. Used 900 s, so 6000 m in 600 s: <b>10.0 m s⁻¹</b>. 9.33 = 2 × 8.0 − 6.67 is the trap.', null);
+  });
+}
+/* ======================= 13 · challenge: the impossible average ======================= */
+{
+  const ph = shell({ title: '13. Challenge: невозможная средняя', note: 'Можно пропустить, на прогресс не влияет. Две подсказки по шагам. После ответа — график: средняя растёт со скоростью спуска, но к 40 только стремится.', part: 5, fill: 100,
+    body: `<svg id="hill" viewBox="0 0 360 140" role="img" aria-label="A hill: up at 20 km per hour, down the same road at an unknown speed"></svg>
+      <div class="slider" id="cs" hidden><label for="s13">Speed down <b id="v13"></b></label><input id="s13" type="range" min="20" max="400" step="5" value="60"></div>
+      <div class="pad"><span class="chal">CHALLENGE · HARD</span><p class="q" style="margin-top:10px">A cyclist rides up a hill at <b>20 km h⁻¹</b> and back down the same road. How fast must the descent be to average <b>40 km h⁻¹</b> for the round trip?</p></div>
+      <div class="opts"></div>
+      <button class="ghostbtn" type="button" id="h13">Show a hint · 2 left</button><div class="hint" hidden></div>`,
+    foot: '<button class="main" type="button">Check</button><button class="skip" type="button">Skip the challenge</button>' });
+  const svg = ph.querySelector('#hill');
+  svg.innerHTML = `<path d="M20 124 L180 36 L340 124" fill="var(--soft)" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>
+    <line x1="10" y1="124" x2="350" y2="124" stroke="var(--ink)" stroke-width="1.6"/>
+    <path d="M60 96 L130 57" stroke="var(--a)" stroke-width="3" stroke-linecap="round"/><path d="M136 54 l-11 1 6 9 z" fill="var(--a)"/>
+    <path d="M230 57 L300 96" stroke="var(--b)" stroke-width="3" stroke-linecap="round"/><path d="M306 99 l-5 -10 -6 9 z" fill="var(--b)"/>
+    ${T(70, 64, 'up 20 km h⁻¹', { size: 12.5, w: 700, fill: 'var(--aText)' })}${T(292, 64, 'down ?', { size: 12.5, w: 700, fill: 'var(--bText)' })}`;
+  const hints = ['Say the road is 20 km long. How long does the climb take?', 'At an average of 40 km h⁻¹, how long may the whole 40 km round trip take? Compare it with the climb.'];
+  let used = 0; const hb = ph.querySelector('#h13'), hint = ph.querySelector('.hint');
+  hb.onclick = () => { hint.hidden = false; hint.innerHTML = hints.slice(0, ++used).map((h, i) => `<b>Hint ${i + 1}.</b> ${h}`).join('<br>'); hb.textContent = used < 2 ? 'Show a hint · 1 left' : 'No hints left'; hb.disabled = used >= 2; };
+  const graph = (v) => {
+    const X = (u) => 40 + 290 * (u / 400), Y = (a) => 120 - 96 * (a / 50);
+    let d = ''; for (let u = 20; u <= 400; u += 2) d += (u === 20 ? 'M' : 'L') + X(u).toFixed(1) + ' ' + Y(40 * u / (20 + u)).toFixed(1);
+    const av = 40 * v / (20 + v);
+    svg.innerHTML = `<line x1="40" y1="120" x2="335" y2="120" stroke="var(--ink)" stroke-width="1.4"/><line x1="40" y1="120" x2="40" y2="18" stroke="var(--ink)" stroke-width="1.4"/>
+      <line x1="40" y1="${Y(40)}" x2="335" y2="${Y(40)}" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="5 4"/>
+      ${T(332, Y(40) - 7, 'average 40 — never reached', { size: 11.5, w: 700, a: 'end', fill: 'var(--muted)' })}
+      ${[0, 20, 40].map((a) => T(34, Y(a) + 4, a, { size: 10.5, w: 500, a: 'end', fill: 'var(--muted)' })).join('')}
+      ${[0, 100, 200, 300, 400].map((u) => T(X(u), 135, u, { size: 10.5, w: 500, fill: 'var(--muted)' })).join('')}
+      ${T(44, 14, 'average, km h⁻¹', { size: 11, w: 700, a: 'start', fill: 'var(--muted)' })}${T(335, 112, 'speed down, km h⁻¹', { size: 11, w: 700, a: 'end', fill: 'var(--muted)' })}
+      <path d="${d}" fill="none" stroke="var(--b)" stroke-width="2.4"/>
+      <circle cx="${X(v)}" cy="${Y(av)}" r="5.5" fill="var(--screen)" stroke="var(--b)" stroke-width="2.4"/>
+      ${T(X(v) > 250 ? X(v) - 8 : X(v) + 8, Y(av) + 22, `${f(av, 1)}`, { size: 12.5, w: 800, a: X(v) > 250 ? 'end' : 'start' })}`;
+  };
+  choice(ph, { options: ['60 km h⁻¹', '120 km h⁻¹', '80 km h⁻¹', 'No speed is fast enough'], right: 3, unsure: false,
+    hints: { any: 'Try a number: call the road 20 km and add up the times for both ways.' },
+    why: 'Take a 20 km road: the climb takes 1 h. Averaging 40 km h⁻¹ over 40 km allows only 1 h in total — already used. The descent would need zero time. <b>No speed is enough.</b>',
+    onDone: () => { hb.hidden = true; hint.hidden = true; const cs = ph.querySelector('#cs'), s = ph.querySelector('#s13'), vv = ph.querySelector('#v13'); cs.hidden = false; const up = () => { vv.textContent = `${s.value} km h⁻¹`; graph(+s.value); }; s.oninput = up; up(); } });
+}
+/* ======================= 14 · notebook card ======================= */
+{
+  shell({ title: '14. Карточка в блокнот', note: 'Конец урока — короткая карточка с формулой и главной оговоркой. Дальше обычный разбор и Lesson complete.', part: 5, fill: 100,
+    body: `<svg viewBox="0 0 360 150" role="img" aria-label="Equal distances and equal times compared as strips">
+      ${T(30, 22, 'EQUAL DISTANCES', { a: 'start', size: 11, w: 800, fill: 'var(--muted)' })}
+      <rect x="31" y="32" width="73" height="22" rx="5" fill="var(--aSoft)" stroke="var(--a)" stroke-width="1.5"/><rect x="106" y="32" width="223" height="22" rx="5" fill="var(--bSoft)" stroke="var(--b)" stroke-width="1.5"/>
+      ${T(180, 74, 'time: the slow part lasts longer → average below the middle', { size: 11.5, w: 600, fill: 'var(--muted)' })}
+      ${T(30, 104, 'EQUAL TIMES', { a: 'start', size: 11, w: 800, fill: 'var(--muted)' })}
+      <rect x="31" y="114" width="148" height="22" rx="5" fill="var(--aSoft)" stroke="var(--a)" stroke-width="1.5"/><rect x="181" y="114" width="148" height="22" rx="5" fill="var(--bSoft)" stroke="var(--b)" stroke-width="1.5"/></svg>
+      <div class="card"><span class="tag">NOTEBOOK</span><div class="f">average speed = total distance ÷ total time</div>
+      <p>Average the speeds only when the times are equal. With equal distances the slow part lasts longer, so the average sits below the middle. Stops count as time.</p></div>` });
+}
+})();
+</script>
