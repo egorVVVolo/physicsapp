@@ -1,0 +1,216 @@
+<title>Warm-up Premium</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* One screen at full polish, rules lifted: light, depth, glass, motion.
+   The scene plays itself out: two spheres roll down lit glass rails, a camera flash fires every second
+   and leaves a ghost behind, then the finish distances count up. The question waits underneath. */
+:root{
+  --page:#DDE3EE; --ink:#0F1320; --muted:#5A6275; --line:#E4E8F0; --lv:#3567F0; --lvSoft:#EAF0FF;
+  --ok:#16824A; --okBg:#E3F6EA; --bad:#C2303A; --badBg:#FDE9EA;
+  --read:'Figtree',system-ui,sans-serif; --display:'Space Grotesk','Figtree',system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(1200px 700px at 50% -10%,#F3F6FC 0%,var(--page) 70%);color:var(--ink);font:500 15px/1.5 var(--read);-webkit-font-smoothing:antialiased;min-height:100vh}
+main{max-width:980px;margin:0 auto;padding-block:34px 72px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start;justify-content:center}
+.intro{flex:1 1 300px;max-width:420px;padding-top:40px}
+.intro h1{font:700 34px/1.08 var(--display);letter-spacing:-.025em;margin:0 0 12px;text-wrap:balance}
+.intro p{color:var(--muted);margin:0 0 12px;font-size:16px}
+.intro ul{margin:0;padding-left:18px;color:var(--muted)}
+.intro li{margin-bottom:6px}
+button{font-family:var(--read);cursor:pointer;color:inherit}
+button:focus-visible{outline:3px solid var(--lv);outline-offset:3px}
+
+.phone{width:min(100%,390px);height:844px;border-radius:46px;background:#fff;position:relative;overflow:hidden;flex:none;
+  box-shadow:0 40px 80px -30px rgba(20,30,70,.45),0 12px 30px -12px rgba(20,30,70,.25),0 0 0 10px #10131C,0 0 0 11px #2A2F3C}
+.stage{position:relative;height:520px;overflow:hidden}
+.stage svg{display:block;width:100%;height:100%}
+svg text{font-family:var(--display)}
+.top{position:absolute;left:0;right:0;top:0;padding:22px 22px 0;display:flex;align-items:center;gap:14px;z-index:3}
+.close{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:0}
+.prog{flex:1;height:10px;border-radius:6px;background:rgba(53,103,240,.14);overflow:hidden}
+.prog i{display:block;height:100%;width:12%;border-radius:6px;background:linear-gradient(90deg,#5B8CFF,#3567F0);box-shadow:0 0 12px rgba(53,103,240,.5)}
+.kick{position:absolute;left:24px;top:64px;z-index:3;font:700 12.5px/1 var(--read);letter-spacing:.18em;color:#3567F0}
+.replay{position:absolute;right:20px;top:56px;z-index:3;width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.8);background:rgba(255,255,255,.6);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:grid;place-items:center;box-shadow:0 6px 18px -6px rgba(20,30,70,.35)}
+.sheet{position:absolute;left:0;right:0;bottom:0;top:492px;background:#fff;border-radius:28px 28px 0 0;padding:26px 22px 26px;display:flex;flex-direction:column;box-shadow:0 -14px 40px -18px rgba(20,30,70,.28);z-index:4}
+.q{font:700 24px/1.27 var(--read);letter-spacing:-.012em;margin:0;text-wrap:pretty}
+.mark{background:linear-gradient(180deg,transparent 60%,rgba(255,197,49,.55) 60%);padding:0 2px;border-radius:2px}
+.tiles{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:20px}
+.tile{height:68px;border-radius:20px;border:1.5px solid #E1E6EF;background:linear-gradient(180deg,#FFFFFF 0%,#F5F7FB 100%);box-shadow:0 1px 0 #fff inset,0 6px 0 -1px #DCE2EC,0 10px 18px -12px rgba(20,30,70,.35);font:700 25px/1 var(--display);transition:transform .14s ease,box-shadow .14s ease,border-color .14s,background .14s}
+.tile:active{transform:translateY(4px);box-shadow:0 1px 0 #fff inset,0 2px 0 -1px #DCE2EC,0 4px 10px -8px rgba(20,30,70,.35)}
+.tile.word{font-size:20px}
+.tile[aria-pressed="true"]{border-color:#5B8CFF;background:linear-gradient(180deg,#F3F7FF,#E6EEFF);box-shadow:0 0 0 4px rgba(53,103,240,.14),0 6px 0 -1px #B9CBFA,0 10px 18px -12px rgba(53,103,240,.6)}
+.tile.ok{border-color:#3BB070;background:linear-gradient(180deg,#F0FBF4,#DDF4E6);box-shadow:0 0 0 4px rgba(22,130,74,.14),0 6px 0 -1px #A9DDBF}
+.tile.bad{border-color:#E06A72;background:linear-gradient(180deg,#FFF4F5,#FCE5E7);box-shadow:0 6px 0 -1px #F2BCC0;opacity:.75}
+.unsure{border:0;background:none;color:var(--muted);font:700 16px var(--read);min-height:44px;margin:4px auto 0;display:block}
+.grow{flex:1}
+.main{height:58px;border:0;border-radius:999px;color:#fff;font:700 18px var(--read);background:linear-gradient(180deg,#262C3D,#0F1320);box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 5px 0 #000,0 14px 24px -12px rgba(15,19,32,.6);transition:transform .12s,box-shadow .12s}
+.main:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 1px 0 #000}
+.main:disabled{background:#EEF1F5;color:#959CAA;box-shadow:none;cursor:default;transform:none}
+.verdict{position:absolute;left:0;right:0;bottom:0;padding:24px 22px 28px;border-radius:30px 30px 0 0;background:linear-gradient(180deg,#EAF9EF,#DDF4E6);transform:translateY(105%);transition:transform .38s cubic-bezier(.2,.8,.2,1);z-index:6;box-shadow:0 -18px 40px -20px rgba(20,60,40,.35)}
+.verdict.show{transform:none}
+.verdict.no{background:linear-gradient(180deg,#FFF1F2,#FCE4E6)}
+.verdict strong{display:block;font:700 26px var(--display);color:var(--ok);margin-bottom:6px;letter-spacing:-.01em}
+.verdict.no strong{color:var(--bad)}
+.verdict p{margin:0 0 20px;font:600 17.5px/1.45 var(--read)}
+.shake{animation:shake .34s}
+@keyframes shake{20%{transform:translateX(-7px)}50%{transform:translateX(6px)}80%{transform:translateX(-3px)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<main>
+  <section class="intro">
+    <h1>Один экран на максимум</h1>
+    <p>Разминка урока 1, ограничения сняты: свет, глубина, стекло, движение.</p>
+    <ul>
+      <li>Сцена сама разыгрывает задачу: шары катятся по стеклянным рельсам, каждую секунду вспышка камеры оставляет «снимок».</li>
+      <li>В конце досчитываются расстояния — 100 m и 150 m.</li>
+      <li>Шары объёмные: свет сверху-слева, блик, тень на рельсе. Подписи — стеклянные таблички.</li>
+      <li>Кнопка повтора — справа сверху. Ответ можно дать в любой момент.</li>
+    </ul>
+  </section>
+
+  <div class="phone" id="ph">
+    <div class="stage">
+      <div class="top"><button class="close" type="button" aria-label="Close the lesson"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="#4A5266" stroke-width="2.2" stroke-linecap="round"/></svg></button><div class="prog"><i></i></div></div>
+      <div class="kick">WARM-UP</div>
+      <button class="replay" type="button" aria-label="Replay"><svg width="20" height="20" viewBox="0 0 18 18" aria-hidden="true"><path d="M14.5 9a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3.2h-3.2" fill="none" stroke="#0F1320" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <svg id="scene" viewBox="0 0 390 520" role="img" aria-label="Two spheres photographed once a second for five seconds: A ends at 100 m, B at 150 m">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6F8FF"/><stop offset=".55" stop-color="#E9EEFC"/><stop offset="1" stop-color="#DCE4F8"/></linearGradient>
+          <radialGradient id="glow" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".95"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+          <linearGradient id="railTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E8EDF8"/></linearGradient>
+          <linearGradient id="railFront" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C8D3EC"/><stop offset="1" stop-color="#A7B5D8"/></linearGradient>
+          <radialGradient id="ballA" cx=".34" cy=".3" r=".78"><stop offset="0" stop-color="#E4ECFF"/><stop offset=".22" stop-color="#9DB8FF"/><stop offset=".62" stop-color="#4F7BF7"/><stop offset="1" stop-color="#1D3B9E"/></radialGradient>
+          <radialGradient id="ballB" cx=".34" cy=".3" r=".78"><stop offset="0" stop-color="#E2FFF9"/><stop offset=".22" stop-color="#8BEBDB"/><stop offset=".62" stop-color="#1CB39D"/><stop offset="1" stop-color="#086357"/></radialGradient>
+          <linearGradient id="chipA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5D87FF"/><stop offset="1" stop-color="#2E57D6"/></linearGradient>
+          <linearGradient id="chipB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#25C2AA"/><stop offset="1" stop-color="#0B8574"/></linearGradient>
+          <filter id="soft" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="6"/></filter>
+          <filter id="blur3" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>
+          <filter id="lift" x="-20%" y="-40%" width="140%" height="200%"><feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#14204A" flood-opacity=".22"/></filter>
+        </defs>
+        <rect width="390" height="520" fill="url(#sky)"/>
+        <ellipse cx="195" cy="300" rx="260" ry="190" fill="url(#glow)"/>
+        <g id="layer"></g>
+        <rect id="flash" width="390" height="520" fill="#fff" opacity="0" pointer-events="none"/>
+      </svg>
+    </div>
+    <div class="sheet">
+      <p class="q">Five photos, one second apart. Which has the greater <span class="mark">average</span> speed?</p>
+      <div class="tiles"><button class="tile" type="button" aria-pressed="false">A</button><button class="tile" type="button" aria-pressed="false">B</button><button class="tile word" type="button" aria-pressed="false">Same</button></div>
+      <button class="unsure" type="button">I'm not sure</button>
+      <div class="grow"></div>
+      <button class="main" type="button" disabled>Check</button>
+    </div>
+    <div class="verdict" role="status"><strong></strong><p></p><button class="main" type="button" style="width:100%">Continue</button></div>
+  </div>
+</main>
+
+<script>
+(() => {
+'use strict';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NB = ' ', R = 25;
+const X = (m) => 42 + m * 2.05;                 // 150 m across 307 pt
+const LANES = [
+  { y: 204, name: 'A', id: 'A', at: (t) => 20 * t, end: 100 },          // steady 20 m/s
+  { y: 376, name: 'B', id: 'B', at: (t) => 5 * t * t + 5 * t, end: 150 }, // u = 5 m/s, a = 10 m/s²: 0, 10, 30, 60, 100, 150
+];
+const layer = document.getElementById('layer'), flash = document.getElementById('flash');
+const T = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-size="${o.size || 18}" font-weight="${o.w || 700}" fill="${o.fill || '#0F1320'}" text-anchor="${o.a || 'middle'}"${o.ls ? ` letter-spacing="${o.ls}"` : ''}${o.op != null ? ` opacity="${o.op}"` : ''}>${s}</text>`;
+const glass = (x, y, w, h, op = 1) => `<g opacity="${op}" filter="url(#lift)"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="#FFFFFF" fill-opacity=".78" stroke="#FFFFFF" stroke-width="1.5"/></g>`;
+function rail(y) {
+  const top = y + R - 2;
+  return `<rect x="16" y="${top + 6}" width="358" height="22" rx="11" fill="#1A2550" opacity=".16" filter="url(#soft)"/>
+    <rect x="18" y="${top}" width="354" height="16" rx="8" fill="url(#railTop)"/>
+    <rect x="18" y="${top + 9}" width="354" height="11" rx="5.5" fill="url(#railFront)"/>
+    <rect x="26" y="${top + 3}" width="338" height="2" rx="1" fill="#FFFFFF" opacity=".9"/>`;
+}
+function ticks(lane, upTo) {
+  let s = '';
+  for (let k = 0; k <= upTo; k++) {
+    const m = lane.at(k), x = X(m), y = lane.y + R + 26;
+    s += `<rect x="${x - 1.2}" y="${y - 8}" width="2.4" height="9" rx="1.2" fill="#7D89A8"/>`;
+    if (!(lane.id === 'B' && k === 1)) s += T(x, y + 18, k ? `${k}${NB}s` : '0', { size: 14, w: 600, fill: '#7D89A8' });
+  }
+  return s;
+}
+function ball(x, y, id, op = 1, stretch = 0) {
+  const sx = 1 + stretch, sy = 1 - stretch * 0.5;
+  return `<g opacity="${op}">
+    <ellipse cx="${x + 3}" cy="${y + R - 1}" rx="${R * 0.9}" ry="5" fill="#0B1640" opacity="${0.32}" filter="url(#blur3)"/>
+    <g transform="translate(${x} ${y}) scale(${sx} ${sy})">
+      <circle r="${R}" fill="url(#ball${id})"/>
+      <circle r="${R - 0.8}" fill="none" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="1.2"/>
+      <ellipse cx="${-R * 0.36}" cy="${-R * 0.42}" rx="${R * 0.26}" ry="${R * 0.16}" transform="rotate(-32 ${-R * 0.36} ${-R * 0.42})" fill="#FFFFFF" opacity=".95"/>
+      <ellipse cx="${R * 0.3}" cy="${R * 0.48}" rx="${R * 0.42}" ry="${R * 0.14}" fill="#FFFFFF" opacity=".16"/>
+    </g></g>`;
+}
+function label(lane) {
+  return `${glass(16, lane.y - R - 52, 46, 34)}${T(39, lane.y - R - 29, lane.name, { size: 19, fill: lane.id === 'A' ? '#2E57D6' : '#0B8574' })}`;
+}
+function endChip(lane, k) {
+  const v = Math.round(lane.end * k), x = Math.min(X(lane.end), 330);
+  const w = 104, y = lane.y - R - 58;
+  return `<g opacity="${Math.min(1, k * 1.6)}" transform="translate(0 ${(1 - Math.min(1, k * 1.6)) * 8})"><g filter="url(#lift)"><rect x="${x - w / 2}" y="${y}" width="${w}" height="40" rx="20" fill="url(#chip${lane.id})"/></g>
+    <rect x="${x - w / 2 + 2}" y="${y + 2}" width="${w - 4}" height="16" rx="8" fill="#fff" opacity=".18"/>${T(x, y + 27, `${v}${NB}m`, { size: 21, fill: '#fff' })}</g>`;
+}
+/* the timeline of one play: 0 → 5 s of motion over 4.5 s, flashes at whole seconds, then the count-up */
+let raf = 0;
+function paint(t, count) {
+  const sec = Math.floor(t + 1e-6);
+  let s = '';
+  // header chip
+  LANES.forEach((L) => {
+    s += rail(L.y) + label(L) + ticks(L, Math.min(sec, 5));
+    for (let k = 0; k <= Math.min(sec, 5); k++) if (k < 5 || t < 5) s += ball(X(L.at(k)), L.y, L.id, 0.24 + 0.04 * k);
+    const v = L.id === 'A' ? 20 : 10 * t + 5;           // m/s now, for a touch of squash at speed
+    if (t <= 5) s += ball(X(L.at(Math.min(t, 5))), L.y, L.id, 1, Math.min(0.06, v / 900));
+    if (count > 0) s += endChip(L, count);
+  });
+  const moving = t > 0 && t < 5, cap = moving ? `t = ${t.toFixed(1)} s` : 'one photo every 1 s', cw = moving ? 112 : 170;
+  s += `${glass(195 - cw / 2, 462, cw, 34)}${T(195, 485, cap.replace(/ s$/, `${NB}s`), { size: 15, fill: '#2A3248' })}`;
+  layer.innerHTML = s;
+}
+function play() {
+  cancelAnimationFrame(raf);
+  if (reduce) { paint(5, 1); return; }
+  const t0 = performance.now(), MOVE = 4500, COUNT = 700; let lastSec = -1;
+  const step = (now) => {
+    const e = now - t0;
+    const t = Math.min(5, (e / MOVE) * 5);
+    const sec = Math.floor(t + 1e-6);
+    if (sec !== lastSec) { lastSec = sec; flash.setAttribute('opacity', '.55'); }
+    const fo = +flash.getAttribute('opacity'); if (fo > 0) flash.setAttribute('opacity', Math.max(0, fo - 0.05).toFixed(3));
+    const c = e > MOVE ? Math.min(1, (e - MOVE) / COUNT) : 0;
+    paint(t, c < 1 ? 1 - Math.pow(1 - c, 3) : 1);
+    if (e < MOVE + COUNT || fo > 0) raf = requestAnimationFrame(step);
+  };
+  raf = requestAnimationFrame(step);
+}
+paint(0, 0);
+setTimeout(play, 500);
+document.querySelector('.replay').onclick = play;
+
+/* the answer */
+const ph = document.getElementById('ph'), tiles = [...ph.querySelectorAll('.tile')], check = ph.querySelector('.sheet .main'), sure = ph.querySelector('.unsure');
+let pick = null, tries = 0, done = false;
+tiles.forEach((b, i) => b.onclick = () => { if (done || b.classList.contains('bad')) return; tiles.forEach((x) => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); pick = i; check.disabled = false; });
+const show = (ok, head, text) => { const v = ph.querySelector('.verdict'); v.classList.toggle('no', !ok); v.querySelector('strong').textContent = head; v.querySelector('p').textContent = text; v.classList.add('show'); v.querySelector('.main').onclick = () => v.classList.remove('show'); };
+const WHY = `In the same 5${NB}s, B covers 150${NB}m and A only 100${NB}m. B starts slowly, but over the whole time it goes further.`;
+const finish = (ok, head) => { done = true; check.disabled = true; sure.hidden = true; tiles[1].classList.add('ok'); show(ok, head, WHY); };
+sure.onclick = () => { if (!done) { tiles.forEach((x) => x.setAttribute('aria-pressed', 'false')); finish(false, 'Here is how it goes'); } };
+check.onclick = () => {
+  if (done || pick == null) return;
+  const b = tiles[pick]; b.setAttribute('aria-pressed', 'false');
+  if (pick === 1) return finish(true, tries ? 'Right, second go' : 'Right');
+  b.classList.add('bad');
+  if (tries) return finish(false, 'Not this time');
+  tries = 1; b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); pick = null; check.disabled = true;
+};
+})();
+</script>
