@@ -87,7 +87,7 @@ function LessonRoute() {
       });
     }
     setState(s);
-    saveProgress(lesson.id, s);
+    saveProgress(lesson, s);
   };
 
   if (lesson.edition !== 'motion' && !started && !state.finished) {

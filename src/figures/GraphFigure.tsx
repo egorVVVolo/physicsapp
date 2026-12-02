@@ -10,7 +10,7 @@ import { tripAcceleration, tripDisplacement, tripDuration, tripPosition, tripVel
 import { fixed } from '@/physics/format';
 import type { GraphFig } from '@/content/types';
 import { useTheme } from '@/theme/ThemeContext';
-import { stroke } from '@/theme/tokens';
+import { motionTrace, stroke } from '@/theme/tokens';
 import { STILL, type DrawClock } from './anim';
 import { DrawnFade, DrawnPath, FILLS, ForceLetter, MonoLabel } from './draw';
 import type { TapProps, TapTarget } from './Sheet';
@@ -90,10 +90,12 @@ export function graphTargets(fig: GraphFig): TapTarget[] {
 type Props = { fig: GraphFig; live?: number; tap?: TapProps; clock?: DrawClock };
 
 export function GraphFigure({ fig, live, tap, clock = STILL }: Props) {
-  const { palette: p, soft } = useTheme();
+  const { palette: p, soft, dark } = useTheme();
+  const motionTones = motionTrace[dark ? 'dark' : 'light'];
   // each line has its body's tone; the areas under it are filled with the same tone
   // a body named A or B keeps its tone even when drawn alone
-  const toneOf = (id: string) => (id === 'B' ? soft.B : id === 'A' ? soft.A : fig.lines.findIndex((l) => l.id === id) === 1 ? soft.B : soft.A);
+  const tones = fig.colors === 'motion-lab' ? [fig.lines.length > 1 ? motionTones.teal : motionTones.blue, motionTones.blue] : [soft.A, soft.B];
+  const toneOf = (id: string) => tones[id === 'B' || (id !== 'A' && fig.lines.findIndex((l) => l.id === id) === 1) ? 1 : 0];
   const { yMin, X, Y, value, lineOf, untilOf } = frame(fig);
   const fills = (children: ReactNode) => (
     <DrawnFade clock={clock} from={FILLS[0]} to={FILLS[1]}>
@@ -174,7 +176,7 @@ export function GraphFigure({ fig, live, tap, clock = STILL }: Props) {
         fig.between?.map((reg, i) => {
           const a = samples(fig, fig.lines[0].trip, reg.from, reg.to);
           const b = samples(fig, fig.lines[1].trip, reg.from, reg.to).reverse();
-          return <Path key={i} d={pathOf([...a, ...b]) + ' Z'} fill={(i % 2 === 0 ? soft.A : soft.B).fill} fillOpacity={0.55} />;
+          return <Path key={i} d={pathOf([...a, ...b]) + ' Z'} fill={tones[i % 2].fill} fillOpacity={0.55} />;
         }),
       )}
       {/* explore: the area under each line up to the cursor */}

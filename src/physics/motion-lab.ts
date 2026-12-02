@@ -1,4 +1,4 @@
-import { G, position, velocity, brakingDistance, brakingPosition, brakingVelocity } from './kinematics.ts';
+import { G, position, velocity, brakingDistance, brakingPosition, brakingVelocity, tripAcceleration, tripDistance, tripDuration, tripPosition, tripVelocity, type Trip } from './kinematics.ts';
 import { components, sizeAtRightAngles } from './vectors.ts';
 import { projectileRange } from './projectile.ts';
 
@@ -27,6 +27,24 @@ export function trolley(t: number) {
 export function chase(t: number) {
   const leader = { s0: 0, u: 6, a: 0 }, follower = { s0: 0, u: 0, a: 2 };
   return { leader: position(t, leader), follower: position(t, follower), vA: velocity(t, leader), vB: velocity(t, follower) };
+}
+export const signedTrip: Trip = { u: 4, phases: [{ dt: 2, a: 0 }, { dt: 3, a: -2 }, { dt: 3, a: 0 }] };
+export const signedTripDuration = tripDuration(signedTrip);
+
+/** One clock drives the trace, position on the track, and both area readouts. */
+export function signedJourney(t: number) {
+  const time = Math.min(Math.max(0, t), signedTripDuration);
+  return {
+    velocity: tripVelocity(time, signedTrip),
+    acceleration: tripAcceleration(time, signedTrip),
+    displacement: tripPosition(time, signedTrip),
+    distance: tripDistance(0, time, signedTrip),
+  };
+}
+
+/** A smooth v–t trace with a continuously changing tangent. */
+export function curvedVelocity(t: number) {
+  return { velocity: 0.5 * t * t, acceleration: t };
 }
 export function slowing(t: number, speed: number) {
   const model = { u: speed, a: -2, react: 0 };

@@ -14,6 +14,7 @@ import { CycleStage } from './CycleStage';
 import { Diagram } from './Diagrams';
 import { DropLab } from './DropLab';
 import { ToolButton } from './Controls';
+import { VelocityLab } from './VelocityLab';
 
 const configs: Partial<Record<Experiment,{label:string;unit:string;min:number;max:number;step:number;start:number}>>={
   cycle:{label:'Twin speed',unit:'m/s',min:1,max:7,step:.5,start:3},
@@ -24,7 +25,15 @@ const configs: Partial<Record<Experiment,{label:string;unit:string;min:number;ma
   flight:{label:'Drop to landing surface',unit:'m',min:0,max:4,step:1,start:0},
 };
 export function LabView({screen,onNext}:{screen:LabScreen;onNext:()=>void}){
-  const e=screen.experiment, cycle=e==='cycle'||e==='cyclePractice'||e==='cycleSwitch';
+  const { experiment } = screen;
+  if (experiment === 'velocityJourney' || experiment === 'velocitySlope' || experiment === 'velocityPursuit') {
+    return <VelocityLab experiment={experiment} screen={screen} onNext={onNext} />;
+  }
+  return <GeneralLab screen={screen} experiment={experiment} onNext={onNext} />;
+}
+
+function GeneralLab({screen,experiment:e,onNext}:{screen:LabScreen;experiment:Exclude<Experiment, 'velocityJourney' | 'velocitySlope' | 'velocityPursuit'>;onNext:()=>void}){
+  const cycle=e==='cycle'||e==='cyclePractice'||e==='cycleSwitch';
   const cfg=(e==='flight'&&screen.id==='level')?undefined:configs[e];
   const [value,setValue]=useState(cfg?.start??(e==='cycleSwitch'?4:0));
   const [alt,setAlt]=useState(false),[time,setTime]=useState(0),[playing,setPlaying]=useState(false);
@@ -32,7 +41,7 @@ export function LabView({screen,onNext}:{screen:LabScreen;onNext:()=>void}){
   const [measured,setMeasured]=useState(false),[matched,setMatched]=useState(false);
   const reduced=useReducedMotionPref(),{palette:p}=useTheme();
   const ride=cycleRide(e==='cycleSwitch'&&alt,2,e==='cyclePractice'?8:6,e==='cyclePractice'?30:24);
-  const end=cycle?Math.max(ride.total,ride.length/value):e==='route'?10:e==='frame'?4:e==='chase'?6:e==='velocity'?(alt?4:7):e==='throw'?2:
+  const end=cycle?Math.max(ride.total,ride.length/value):e==='route'?10:e==='frame'?4:e==='throw'?2:
     e==='bench'?flightTime({u:4,angle:0,h:2}):e==='flight'?flightTime({u:12,angle:60,h:value}):4;
   const hasTime=!['drop','components','map'].includes(e);
   const rate=e==='bench'||e==='throw'||e==='flight'?.45:1;
@@ -53,7 +62,7 @@ export function LabView({screen,onNext}:{screen:LabScreen;onNext:()=>void}){
   const reset=()=>{setPlaying(false);setTime(0);};
   const change=(v:number)=>{setValue(v);reset();};
   const switchMode=(b:boolean)=>{setAlt(b);reset();};
-  const options=e==='cycleSwitch'?['Equal time','Equal distance']:e==='frame'?['Platform','Carriage']:e==='components'?['From east','From north']:e==='velocity'?['Velocity trace','Varying acceleration']:null;
+  const options=e==='cycleSwitch'?['Equal time','Equal distance']:e==='frame'?['Platform','Carriage']:e==='components'?['From east','From north']:null;
   const fmt=(n:number,u:string)=>u==='°'?rounded(n,1)+'°':rounded(n,2)+' '+u;
   const required=e==='drop'?!measured:e==='cyclePractice'?!matched:false;
   const stepTime=()=>{setPlaying(false);setTime(t=>t>=end?0:Math.min(end,t+end/8));};

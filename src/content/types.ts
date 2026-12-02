@@ -142,6 +142,7 @@ export type EquationsFig = {
  */
 export type GraphFig = {
   kind: 'graph';
+  colors?: 'motion-lab';
   y: 's' | 'v' | 'a';
   /** The given values, written in the sheet header. */
   header: string;
@@ -1212,7 +1213,8 @@ export type ExamPart =
  */
 export type ExamCardScreen = Base & { kind: 'examCard'; context: string; fig?: Fig; parts: ExamPart[] };
 
-export type Experiment = 'cycle' | 'cyclePractice' | 'cycleSwitch' | 'route' | 'position' | 'slope' | 'crossing' | 'velocity' | 'chase' | 'frame' | 'equations' | 'brakes' | 'throw' | 'drop' | 'map' | 'components' | 'bench' | 'flight';
+export type VelocityExperiment = 'velocityJourney' | 'velocitySlope' | 'velocityPursuit';
+export type Experiment = VelocityExperiment | 'cycle' | 'cyclePractice' | 'cycleSwitch' | 'route' | 'position' | 'slope' | 'crossing' | 'frame' | 'equations' | 'brakes' | 'throw' | 'drop' | 'map' | 'components' | 'bench' | 'flight';
 export type LabScreen = Base & { kind: 'lab'; experiment: Experiment; title: string; body: string; action: string };
 export type ChallengeScreen = Base & { kind: 'challenge'; prompt: string; hint: string; solution: string };
 export type ResponseScreen = Base & {
@@ -1226,6 +1228,8 @@ export type Question = ResponseScreen | OptionQuestion | BuildScreen | OrderScre
 
 export type Lesson = {
   edition?: 'motion';
+  /** Bump when replacing the sequence so an old index cannot open an unrelated screen. */
+  progressRevision?: number;
   id: string;
   title: string;
   spec: number[]; // WPH11 specification points covered
@@ -1235,6 +1239,8 @@ export type Lesson = {
   chapters: { title: string; from: string }[];
   /** Exam-level questions at the end: one try each, "Why?" only after the answer. An exam-style card may come last. */
   skillCheck: (Question | ExamCardScreen)[];
+  /** A skippable extension after the Skill check, with no scored outcome. */
+  challenge?: ChallengeScreen;
   /** The people in the lesson's story (format v3: no name is reused in another lesson). */
   cast: string[];
   youCanNow: string[];

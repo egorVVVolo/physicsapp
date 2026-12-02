@@ -24,6 +24,7 @@ import { Row, StatementCard, type RowState } from './OrderView';
 type Props = {
   screen: ExamCardScreen;
   figN: number;
+  restoredScores?: number[];
   /** A part is answered: its outcome and its marks [got, of]. */
   onPart: (partId: string, o: Outcome, marks: [number, number]) => void;
   onWrong: (partId: string, id: string) => void;
@@ -41,12 +42,13 @@ const asBuild = (part: Extract<ExamPart, { kind: 'build' }>): BuildScreen => ({ 
 /** Marks for a build part: one lost for each wrong box, never below zero. */
 export const buildMarks = (marks: number, wrongBoxes: number) => Math.max(0, marks - wrongBoxes);
 
-export function ExamCardView({ screen, figN, onPart, onWrong, onNext }: Props) {
+export function ExamCardView({ screen, figN, restoredScores = [], onPart, onWrong, onNext }: Props) {
   const { palette: p } = useTheme();
   const reduced = useReducedMotionPref();
-  const [at, setAt] = useState(0);
-  const [scores, setScores] = useState<number[]>([]); // marks got in each answered part
-  const part = screen.parts[at];
+  const [at, setAt] = useState(restoredScores.length);
+  const [scores, setScores] = useState(restoredScores); // marks got in each answered part
+  const complete = at === screen.parts.length;
+  const part = screen.parts[Math.min(at, screen.parts.length - 1)];
   const last = at === screen.parts.length - 1;
 
   // the open part's answer (reset when the next part opens)
@@ -213,8 +215,8 @@ export function ExamCardView({ screen, figN, onPart, onWrong, onNext }: Props) {
 
   return (
     <Frame
-      fig={screen.fig && <Sheet fig={checked && last ? revealed(screen.fig) : screen.fig} n={figN} />}
-      footer={<MainButton label="Check" onPress={check} disabled={!ready || checked !== null} />}
+      fig={screen.fig && <Sheet fig={complete || (checked && last) ? revealed(screen.fig) : screen.fig} n={figN} />}
+      footer={complete ? <MainButton label="Continue" onPress={onNext} /> : <MainButton label="Check" onPress={check} disabled={!ready || checked !== null} />}
       sheet={verdict ? <VerdictSheet verdict={verdict} button={last ? { label: 'Continue', onPress: onNext } : { label: 'Next part', onPress: nextPart }} /> : null}
       follow={at}
     >
@@ -228,11 +230,11 @@ export function ExamCardView({ screen, figN, onPart, onWrong, onNext }: Props) {
       {screen.parts.slice(0, at).map((x, i) => (
         <FoldedPart key={x.id} letter={LETTERS[i]} part={x} got={scores[i]} />
       ))}
-      <View style={styles.open}>
+      {!complete && <View style={styles.open}>
         <PartHead letter={LETTERS[at]} part={part} />
         <Instruction>{instruction}</Instruction>
         {body}
-      </View>
+      </View>}
     </Frame>
   );
 }

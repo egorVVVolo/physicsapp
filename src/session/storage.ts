@@ -16,10 +16,10 @@ export async function loadProgress(lesson: Lesson): Promise<SavedProgress | null
   }
 }
 
-export async function saveProgress(lessonId: string, state: LessonState): Promise<void> {
-  const data: SavedProgress = { v: 2, lessonId, state, updatedAt: Date.now() };
+export async function saveProgress(lesson: Lesson, state: LessonState): Promise<void> {
+  const data: SavedProgress = { v: 2, lessonId: lesson.id, revision: lesson.progressRevision, state, updatedAt: Date.now() };
   try {
-    await AsyncStorage.setItem(key(lessonId), JSON.stringify(data));
+    await AsyncStorage.setItem(key(lesson.id), JSON.stringify(data));
   } catch {
     // nothing to do: the lesson still works, it just will not resume
   }

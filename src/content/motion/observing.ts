@@ -1,4 +1,4 @@
-import { cycleRide, rate, outAndBack, travelTime, gradient, chase, trolley } from '../../physics/motion-lab.ts';
+import { cycleRide, rate, outAndBack, travelTime, gradient, trolley } from '../../physics/motion-lab.ts';
 import { choice, challenge, explain, graph, lab, lesson, note, number } from './author.ts';
 
 const timed = cycleRide(false), split = cycleRide(true);
@@ -47,17 +47,3 @@ export const positionGraph = lesson('position-graph','v = Δx / Δt','The slope 
   number('tangent-data','A tangent on an x–t graph goes through (2 s, 5 m) and (5 s, 20 m). Find the instantaneous velocity in m/s.',gradient(2,5,5,20),'m/s','The tangent rises 15 m in 3 s, giving 5 m/s.','Use two points on the tangent.'),
   explain('flat','A position trace is horizontal for two seconds at x = 7 m. Describe the motion.', 'I said the body stays at 7 m and has zero velocity during the interval.','Its position is unchanged over a non-zero time, so the slope and velocity are zero.'),
 ],graph('s','Trolley position',0,2,4,16,4));
-
-export const velocityGraph = lesson('velocity-graph','Δx = area under v–t','The height gives velocity, the slope gives acceleration, and signed area gives displacement.',[
-  lab('area','velocity','Build a journey from strips','A strip of width one second and height 3 m/s represents 3 m of displacement. When the strip lies below zero its displacement is negative.', 'Move through the journey and watch the signed area accumulate.'),
-  note('acceleration','Acceleration is change of velocity per second. It is the slope of a v–t trace. On an a–t graph the signed area gives the change in velocity. A varying slope means the acceleration changes.'),
-  number('base','A cart moves at +3 m/s for 4 s, then −2 m/s for 3 s. Find the displacement in metres.',3*4-2*3,'m','The two signed areas are +12 m and −6 m.','Keep the sign when adding the areas.'),
-  choice('turn','A and B start together. A travels steadily at 6 m/s. B accelerates from rest at 2 m/s². When their velocities first match, what happens to the gap?', 'It reaches its maximum',
-    [['It becomes zero','Compare the distances accumulated before that instant.','K-DIST-DISP'],['It starts growing faster','Which body was gaining, and which gains next?']], 'A was pulling away. After their speeds match B gains. Their equal speeds mark the largest separation.'),
-  lab('gap','chase','Equal speeds, different places','Use the time cursor to compare the separation and the two velocities. The catch occurs when the areas under the velocity traces match.', 'Find the largest gap, then run on until the positions match.'),
-  challenge('A v–t curve bends upwards and becomes steeper. How could you estimate the changing acceleration?', 'Draw a short tangent at each time of interest.', 'Take the slope of each tangent. A steeper positive slope corresponds to larger positive acceleration; a single chord gives only the average.'),
-],[
-  number('gap-value','A travels at 6 m/s while B starts beside it from rest at 2 m/s². Calculate their separation after 3 s in metres.',chase(3).leader-chase(3).follower,'m','A covers 18 m and B covers 9 m. The gap is 9 m.','Compare the areas of the rectangle and triangle.'),
-  {...number('a-area','The acceleration graph shows a constant value for 4 s. Calculate the change in velocity in m/s.',2*4,'m/s','The area is 2 m/s² × 4 s = 8 m/s.','Read the height and width.'),fig:graph('a','Accelerometer trace',0,2,4,4,1)},
-  explain('negative-area','A v–t trace crosses below zero. Explain how to find the total distance travelled.', 'I add the magnitudes of areas on both sides of the time axis.','Separate the intervals at zero velocity. Each area gives a signed displacement. Add their absolute sizes for distance.'),
-],graph('v','Accelerating follower',0,2,6,12,3));

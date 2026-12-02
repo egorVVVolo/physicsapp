@@ -6,7 +6,7 @@ import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Fig, Lesson } from '@/content/types';
 import { puzzleQuestionId } from '@/session/puzzle';
-import { carriedFig, chapterOf, figNumbers, figOf, itemsOf, next, progressOf, recordMarks, recordOutcome, recordPick, recordWrong, type LessonState, type Outcome } from '@/session/logic';
+import { carriedFig, chapterOf, examScores, figNumbers, figOf, itemsOf, next, progressOf, recordMarks, recordOutcome, recordPick, recordWrong, type LessonState, type Outcome } from '@/session/logic';
 import { LessonFigs, SharedSheet, type FigMemory, type SharedFig } from '@/figures/anim';
 import { useTheme } from '@/theme/ThemeContext';
 import { colorOfLesson } from '@/theme/levelColor';
@@ -138,6 +138,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
         <ExamCardView
           screen={s}
           figN={n}
+          restoredScores={examScores(s, state.marks)}
           onPart={(partId, o, marks) => change((st) => recordMarks(recordOutcome(st, q(partId), o), q(partId), marks))}
           onWrong={(partId, id) => change((st) => recordWrong(st, q(partId), id))}
           onNext={go}
@@ -145,7 +146,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
       );
     }
     if (s.kind === 'build' || s.kind === 'order' || s.kind === 'spotError' || s.kind === 'sort' || s.kind === 'estimate' || s.kind === 'graphPick') {
-      const graded = { figN: n, phase: item.phase, onOutcome: (o: Outcome) => change((st) => recordOutcome(st, s.id, o)), onWrong: (o: string) => change((st) => recordWrong(st, s.id, o)), onNext: go };
+      const graded = { figN: n, phase: item.phase, onOutcome: (o: Outcome) => grade(s.id, o), onWrong: (o: string) => change((st) => recordWrong(st, s.id, o)), onNext: go };
       const firstBuild = [lesson.story, lesson.skillCheck].some((part) => part.find((x) => x.kind === 'build')?.id === s.id);
       if (s.kind === 'build') body = <BuildView screen={s} {...graded} explain={firstBuild} />;
       if (s.kind === 'order') body = <OrderView screen={s} {...graded} />;

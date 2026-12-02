@@ -1,5 +1,5 @@
 // Pure lesson logic: which screen is on, the honest outcome of each question, what is saved. No React.
-import { questionIds, type Fig, type Lesson, type Screen } from '../content/types.ts';
+import { questionIds, type ExamCardScreen, type Fig, type Lesson, type Screen } from '../content/types.ts';
 import { revealed } from './reveal.ts';
 
 /** independent: right first time · assisted: right after a hint · revealed: the answer was shown. */
@@ -27,7 +27,7 @@ export function estimateOutcome(guess: number, answer: number, tolerance: number
   return 'revealed';
 }
 
-/** What the player shows, in order: the story, the "Skill check" splash, the Skill check questions. */
+/** The story, Skill check splash and questions, then an optional extension. */
 export type Item = { kind: 'screen'; screen: Screen; phase: Phase } | { kind: 'checkIntro' };
 
 export function itemsOf(lesson: Lesson): Item[] {
@@ -35,6 +35,7 @@ export function itemsOf(lesson: Lesson): Item[] {
     ...lesson.story.map((screen) => ({ kind: 'screen' as const, screen, phase: 'story' as const })),
     { kind: 'checkIntro' },
     ...lesson.skillCheck.map((screen) => ({ kind: 'screen' as const, screen, phase: 'check' as const })),
+    ...(lesson.challenge ? [{ kind: 'screen' as const, screen: lesson.challenge, phase: 'story' as const }] : []),
   ];
 }
 
@@ -119,6 +120,17 @@ export function recordPick(s: LessonState, predictId: string, optionId: string):
 export function recordMarks(s: LessonState, partId: string, marks: [number, number]): LessonState {
   if (s.marks?.[partId]) return s;
   return { ...s, marks: { ...s.marks, [partId]: marks } };
+}
+
+/** The parts already answered, in order, for resuming an exam card. */
+export function examScores(screen: ExamCardScreen, marks: LessonState['marks']): number[] {
+  const scores: number[] = [];
+  for (const id of questionIds(screen)) {
+    const marked = marks?.[id];
+    if (!marked) break;
+    scores.push(marked[0]);
+  }
+  return scores;
 }
 
 /**
@@ -213,7 +225,7 @@ export function runOf(lesson: Lesson, s: LessonState, now: number): Run {
 
 // ── What is saved on the device ──────────────────────────────────────────────────────────
 
-export type SavedProgress = { v: 2; lessonId: string; state: LessonState; updatedAt: number };
+export type SavedProgress = { v: 2; lessonId: string; revision?: number; state: LessonState; updatedAt: number };
 
 /** Read saved progress; anything unexpected (old version, changed content) means "start from the beginning". */
 export function parseProgress(json: string | null, lesson: Lesson): SavedProgress | null {
@@ -224,7 +236,7 @@ export function parseProgress(json: string | null, lesson: Lesson): SavedProgres
     const all = [...lesson.story, ...lesson.skillCheck];
     const questions = new Set(all.flatMap(questionIds));
     const recordedInputs = new Set(all.filter((x) => x.kind === 'predict' || x.kind === 'response').map((x) => x.id));
-    if (p.v !== 2 || p.lessonId !== lesson.id || !st || typeof st.outcomes !== 'object' || typeof st.picks !== 'object') return null;
+    if (p.v !== 2 || p.lessonId !== lesson.id || p.revision !== lesson.progressRevision || !st || typeof st.outcomes !== 'object' || typeof st.picks !== 'object') return null;
     const outcomesOk = Object.entries(st.outcomes).every(([id, o]) => questions.has(id) && ['independent', 'assisted', 'revealed'].includes(o));
     const picksOk = Object.keys(st.picks).every((id) => recordedInputs.has(id));
     const total = itemsOf(lesson).length;

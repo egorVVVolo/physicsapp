@@ -1,4 +1,4 @@
-import type { ChallengeScreen, ChoiceScreen, Experiment, GraphFig, LabScreen, Lesson, Question, ResponseScreen, Screen } from '../types.ts';
+import type { ChallengeScreen, ChoiceScreen, Experiment, GraphFig, LabScreen, Lesson, ResponseScreen, Screen } from '../types.ts';
 import { motionRefs, type MotionId } from './outline.ts';
 
 export const lab = (id: string, experiment: Experiment, title: string, body: string, action: string): LabScreen =>
@@ -18,7 +18,7 @@ export const choice = (id: string, prompt: string, right: string, wrong: Wrong[]
 export const challenge = (prompt: string, hint: string, solution: string): ChallengeScreen => ({ id: 'challenge', kind: 'challenge', prompt, hint, solution });
 export const graph = (y: GraphFig['y'], header: string, u: number, a: number, time: number, max: number, tick: number): GraphFig =>
   ({ kind: 'graph', y, header, lines: [{ id: 'A', trip: { u, phases: [{ dt: time, a }] } }], tMax: time, tTick: 1, yMax: max, yTick: tick });
-export function lesson(id: MotionId, formula: string, idea: string, story: Screen[], skillCheck: Question[], recap: Lesson['recap']['fig']): Lesson {
+export function lesson(id: MotionId, formula: string, idea: string, story: Screen[], skillCheck: Lesson['skillCheck'], recap: Lesson['recap']['fig']): Lesson {
   const ref = motionRefs.find(r => r.id === id)!;
   const chapters = id === 'motion-workout' ? [] : [
     { title: 'See it move', from: story[0].id }, { title: 'Try the idea', from: 'base' }, { title: 'Change one thing', from: 'turn' },

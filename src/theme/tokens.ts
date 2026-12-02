@@ -70,6 +70,11 @@ export const courseBlue: LevelColor = {
   inner: '#7CA6F7',
   text: '#1F4FB8',
 };
+/** Solo/follower trace in blue, leader trace in teal, shared by the experiment and its questions. */
+export const motionTrace = {
+  light: { blue: { edge: '#254EB6', fill: '#B3C6F0' }, teal: { edge: '#006B68', fill: '#A1D8D2' } },
+  dark: { blue: { edge: '#8CACFF', fill: '#355385' }, teal: { edge: '#69DDCD', fill: '#286764' } },
+};
 /** Pucks of lessons that are not built yet: flat grey, same facets. */
 export const soonGrey: LevelColor = { main: '#9CA3AD', lip: '#737B86', soft: '#EEF1F4', face: '#9CA3AD', side: '#737B86', inner: '#BCC2CA', text: '#646C79' };
 /** The grey stand-in for the reward yellow: a level's object before it is earned. */

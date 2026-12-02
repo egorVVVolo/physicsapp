@@ -2,7 +2,7 @@ import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
 import type { Experiment } from '@/content/types';
 import { G as gravity, position, velocity } from '@/physics/kinematics';
 import { flightTime, projectilePosition } from '@/physics/projectile';
-import { chase, outAndBack, rangeAt, rounded, slowing, triangle, trolley } from '@/physics/motion-lab';
+import { outAndBack, rangeAt, rounded, slowing, triangle, trolley } from '@/physics/motion-lab';
 import { Arrow, blue, Cart, grid, ink, Label, orange, paper, Plot, sample, teal, type Point } from './plot';
 
 type Props = { experiment: Experiment; t: number; value: number; alternate: boolean };
@@ -35,24 +35,13 @@ function diagram({experiment:e,t,value,alternate}:Props) {
       ]} dots={[{p:[t,point.x],color:orange}]}/>
       <Label x={17} y={241} size={13}>{e==='slope'?`Tangent: ${fmt(point.v)} m/s · chord: 4 m/s`:`Trolley at ${fmt(point.x)} m`}</Label></>;
   }
-  if(e==='velocity'){
-    if(alternate) return <><Plot xMax={4} max={8} top={64} bottom={186} yLabel="Acceleration (m/s²)" curves={[
-      {points:[[0,0],[4,8]],color:blue},{points:[[0,0],[Math.min(4,t),2*Math.min(4,t)]],color:teal,area:true}]} />
-      <Label x={17} y={236} bold>Velocity gained: {fmt(Math.min(4,t)**2)} m/s</Label></>;
-    const points:Point[]=[[0,3],[4,3],[4,-2],[7,-2]],end=Math.min(t,7);
-    const partial:Point[]=end<=4?[[0,3],[end,3]]:[[0,3],[4,3],[4,-2],[end,-2]];
-    return <><Plot xMax={7} min={-4} max={4} top={55} bottom={184} yLabel="Velocity (m/s)" curves={[{points,color:blue},{points:partial,color:teal,area:true}]}/>
-      <Label x={17} y={236} bold>Signed area = {fmt(3*Math.min(t,4)-2*Math.max(t-4,0))} m</Label></>;
-  }
-  if(e==='chase'||e==='brakes'){
-    const isChase=e==='chase',run=chase(t);
-    const a=isChase?{x:run.leader,v:run.vA}:slowing(t,4),b=isChase?{x:run.follower,v:run.vB}:slowing(t,8);
-    const scale=isChase?6.8:17;
+  if(e==='brakes'){
+    const a=slowing(t,4),b=slowing(t,8),scale=17;
     return <><Label x={17} y={25} size={13} bold color={teal}>A · {fmt(a.v)} m/s</Label><Label x={332} y={25} anchor="end" size={13} bold color={blue}>B · {fmt(b.v)} m/s</Label>
       <Track y={50}/><Cart x={34+scale*a.x} y={47} color={teal}/><Track y={79}/><Cart x={34+scale*b.x} y={76}/>
-      {!isChase&&<Line x1={34+4*scale} x2={34+4*scale} y1={34} y2={86} stroke={orange} strokeWidth={2} strokeDasharray="4 3"/>}
-      <Plot top={120} bottom={199} xMax={isChase?6:4} max={isChase?12:8} yLabel="Velocity (m/s)"
-        curves={[{points:sample(t,k=>isChase?chase(k).vA:slowing(k,4).v),color:teal,area:true},{points:sample(t,k=>isChase?chase(k).vB:slowing(k,8).v),color:blue,area:true}]}/>
+      <Line x1={34+4*scale} x2={34+4*scale} y1={34} y2={86} stroke={orange} strokeWidth={2} strokeDasharray="4 3"/>
+      <Plot top={120} bottom={199} xMax={4} max={8} yLabel="Velocity (m/s)"
+        curves={[{points:sample(t,k=>slowing(k,4).v),color:teal,area:true},{points:sample(t,k=>slowing(k,8).v),color:blue,area:true}]}/>
       <Label x={17} y={239} size={14} bold>Separation: {fmt(Math.abs(a.x-b.x))} m</Label></>;
   }
   if(e==='frame'){

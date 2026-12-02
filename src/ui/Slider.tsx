@@ -1,7 +1,7 @@
 // A slider with ticks and a value bubble above the thumb, like a ruler. Snaps to `step`.
 // Works with touch, mouse and screen readers (adjustable: swipe up/down to change).
 import { useState } from 'react';
-import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Platform, StyleSheet, Text, View, type LayoutChangeEvent, type ViewProps } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useTheme } from '@/theme/ThemeContext';
@@ -19,6 +19,8 @@ type Props = {
   format: (v: number) => string; // the bubble text
   formatEnd?: (v: number) => string; // the numbers at both ends of the ruler
   onChange: (v: number) => void;
+  /** Show the ruler without a value bubble when time is already displayed alongside it. */
+  compact?: boolean;
   /** Locked: the thumb no longer moves (an estimate after Check). */
   disabled?: boolean;
   /** The true value, shown after an estimate: a green mark under the ruler, the tolerance band on the track. */
@@ -30,7 +32,7 @@ const THUMB = 30;
 const BUBBLE_W = 190;
 const TRUTH_ROW = 40; // room under the ruler for the true value
 
-export function Slider({ value, min, max, step, tick = step, label, format, formatEnd = format, onChange, disabled = false, truth }: Props) {
+export function Slider({ value, min, max, step, tick = step, label, format, formatEnd = format, onChange, compact = false, disabled = false, truth }: Props) {
   const { palette: p } = useTheme();
   const [width, setWidth] = useState(0);
   const span = Math.max(1, width - THUMB);
@@ -43,6 +45,28 @@ export function Slider({ value, min, max, step, tick = step, label, format, form
     const v = Number(snap(x).toFixed(6));
     if (v !== value) onChange(v);
   };
+  const adjust = (v: number) => {
+    if (!disabled) onChange(Number(Math.min(max, Math.max(min, v)).toFixed(6)));
+  };
+  const keyboard: ViewProps | undefined = compact && Platform.OS === 'web' ? {
+    tabIndex: disabled ? -1 as const : 0 as const,
+    'aria-valuemin': min,
+    'aria-valuemax': max,
+    'aria-valuenow': value,
+    'aria-valuetext': format(value),
+    onKeyDown: (event) => {
+      const key = 'key' in event && typeof event.key === 'string' ? event.key : event.nativeEvent.key;
+      const byKey: Record<string, number> = {
+        ArrowLeft: value - step, ArrowDown: value - step,
+        ArrowRight: value + step, ArrowUp: value + step,
+        PageDown: value - 1, PageUp: value + 1, Home: min, End: max,
+      };
+      if (Object.hasOwn(byKey, key)) {
+        event.preventDefault();
+        adjust(byKey[key]);
+      }
+    },
+  } : undefined;
 
   const pan = Gesture.Pan()
     .enabled(!disabled)
@@ -62,24 +86,25 @@ export function Slider({ value, min, max, step, tick = step, label, format, form
 
   return (
     <View
+      {...keyboard}
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel={label}
-      accessibilityValue={{ text: format(value) }}
+      accessibilityValue={{ min, max, now: value, text: format(value) }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       accessibilityState={{ disabled }}
-      onAccessibilityAction={(e) => !disabled && onChange(Math.min(max, Math.max(min, value + (e.nativeEvent.actionName === 'increment' ? step : -step))))}
+      onAccessibilityAction={(e) => adjust(value + (e.nativeEvent.actionName === 'increment' ? step : -step))}
     >
       <GestureDetector gesture={pan}>
-        <View style={[styles.area, truth && { height: 76 + TRUTH_ROW }]} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
+        <View style={[styles.area, compact && styles.compactArea, truth && { height: 76 + TRUTH_ROW }]} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
           {width > 0 && (
             <>
-              <View style={[styles.bubble, { backgroundColor: p.ink, left: Math.min(Math.max(x + THUMB / 2 - BUBBLE_W / 2, 0), width - BUBBLE_W) }]} pointerEvents="none">
+              {!compact && <View style={[styles.bubble, { backgroundColor: p.ink, left: Math.min(Math.max(x + THUMB / 2 - BUBBLE_W / 2, 0), width - BUBBLE_W) }]} pointerEvents="none">
                 <Text style={[styles.bubbleText, { color: p.page }]}>{format(value)}</Text>
-              </View>
-              <View style={[styles.track, { backgroundColor: p.drawFill, left: THUMB / 2, right: THUMB / 2 }]} />
+              </View>}
+              <View style={[styles.track, compact && styles.compactTrack, { backgroundColor: p.drawFill, left: THUMB / 2, right: THUMB / 2 }]} />
               {ticks.map((t) => (
-                <View key={t} style={[styles.tick, { left: toX(t) + THUMB / 2 - 1, height: t === 0 ? 18 : 10, top: t === 0 ? 47 : 51, backgroundColor: t === 0 ? p.draw : p.lineStrong }]} />
+                <View key={t} style={[styles.tick, { left: toX(t) + THUMB / 2 - 1, height: t === 0 ? 18 : 10, top: compact ? (t === 0 ? 13 : 17) : (t === 0 ? 47 : 51), backgroundColor: t === 0 ? p.draw : p.lineStrong }]} />
               ))}
               {truth && (
                 <>
@@ -99,29 +124,32 @@ export function Slider({ value, min, max, step, tick = step, label, format, form
                   </Rise>
                 </>
               )}
-              <View style={[styles.thumb, { left: x, borderColor: p.ink, backgroundColor: p.page }]} pointerEvents="none">
+              <View style={[styles.thumb, compact && styles.compactThumb, { left: x, borderColor: compact ? p.select : p.ink, backgroundColor: p.page }]} pointerEvents="none">
                 <View style={[styles.thumbDot, { backgroundColor: p.ink }]} />
               </View>
             </>
           )}
         </View>
       </GestureDetector>
-      <View style={styles.ends}>
+      {!compact && <View style={styles.ends}>
         <Text style={[styles.end, { color: p.faint }]}>{formatEnd(min)}</Text>
         <Text style={[styles.caption, { color: p.muted }]}>{label}</Text>
         <Text style={[styles.end, { color: p.faint }]}>{formatEnd(max)}</Text>
-      </View>
+      </View>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   area: { height: 76, justifyContent: 'flex-start' },
+  compactArea: { height: 44 },
   bubble: { position: 'absolute', top: 0, width: BUBBLE_W, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   bubbleText: { fontFamily: font.monoBold, fontSize: 14 },
   track: { position: 'absolute', top: 54, height: 4, borderRadius: 2 },
+  compactTrack: { top: 20 },
   tick: { position: 'absolute', width: 2 },
   thumb: { position: 'absolute', top: 41, width: THUMB, height: THUMB, borderRadius: THUMB / 2, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
+  compactThumb: { top: 7 },
   band: { position: 'absolute', top: 52, height: 8, borderRadius: 4, opacity: 0.45 },
   truthWrap: { position: 'absolute', top: 0, bottom: 0 },
   truthLine: { position: 'absolute', top: 44, height: 40, width: 2 },
