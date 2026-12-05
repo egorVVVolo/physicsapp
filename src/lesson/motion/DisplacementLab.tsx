@@ -165,7 +165,7 @@ function Harbour({ clock, showArrow, showResult }: { clock: SharedValue<number>;
 }
 
 function RouteBoat({ route, length, clock, hull, edge, cabin }: { route: Route; length: number; clock: SharedValue<number>; hull: string; edge: string; cabin: string }) {
-  const props = useAnimatedProps(() => {
+  const props = useAnimatedProps<{ transform?: string; matrix?: number[]; opacity: number }>(() => {
     const t = clock.get();
     const distance = length * t;
     const point = routePosition(route, distance);
