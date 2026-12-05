@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Physicsapp · Lesson previews</title>
+  <link rel="stylesheet" href="/pilot.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="header">
+      <nav aria-label="Lesson previews">
+        <a href="#dive" aria-current="page">Dive log</a>
+        <a href="#wrench">Turning forces</a>
+      </nav>
+      <button id="theme" type="button" class="theme" aria-label="Use dark appearance" title="Change appearance">◐</button>
+    </header>
+
+    <main>
+      <section id="dive" aria-labelledby="dive-title">
+        <h1 id="dive-title">Will it reach the dock?</h1>
+        <p class="lede">The sub has travelled 5 m to the right of its dock. Use the full velocity record to predict where it will stop.</p>
+
+        <div class="dive-stage scene">
+          <div class="water" role="img" aria-label="The sub is 5 metres to the right of the dock before its return">
+            <div class="seafloor"></div>
+            <div class="mark dock">Dock</div>
+            <div class="mark finish" hidden>Stop</div>
+            <div class="sub" aria-hidden="true"><i></i><b></b></div>
+          </div>
+          <svg id="recording" viewBox="0 0 430 206" role="img" aria-labelledby="recording-title recording-description">
+            <title id="recording-title">Velocity against time</title>
+            <desc id="recording-description">Velocity in metres per second: 0 at 0 seconds, 2 at 2.5 seconds, 0 at 5 seconds, negative 4 at 7.5 seconds, and 0 at 10 seconds.</desc>
+          </svg>
+        </div>
+
+        <form id="prediction">
+          <fieldset>
+            <legend>Where does the sub stop?</legend>
+            <div class="answers">
+              <label><input type="radio" name="prediction" value="left"><span>Left of dock</span></label>
+              <label><input type="radio" name="prediction" value="mark"><span>At the dock</span></label>
+              <label><input type="radio" name="prediction" value="right"><span>Right of dock</span></label>
+            </div>
+          </fieldset>
+          <p id="dive-hint" class="hint" role="status" hidden></p>
+          <button type="submit" class="primary" id="check-dive" disabled>Check</button>
+        </form>
+
+        <div id="dive-result" class="result" hidden>
+          <div>
+            <p id="dive-verdict" class="verdict" role="status"></p>
+            <p id="dive-explanation" class="explanation"></p>
+          </div>
+          <div class="result-actions">
+            <button type="button" class="secondary" id="transport" aria-controls="recording">Replay</button>
+            <button type="button" class="secondary plain" id="reset-dive">Try again</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="wrench" aria-labelledby="wrench-title" hidden>
+        <h1 id="wrench-title">Turn the pull</h1>
+        <p class="lede">Drag the purple arrow. The pull stays at 40 N. Watch what happens to the perpendicular distance.</p>
+
+        <div class="wrench-stage scene">
+          <svg id="spanner" viewBox="0 0 430 237" role="img" aria-labelledby="spanner-title">
+            <title id="spanner-title">Wrench, pivot, and adjustable force direction</title>
+            <defs>
+              <linearGradient id="steel" x2="0%" y2="100%">
+                <stop offset="0" stop-color="#f8f2ff"/>
+                <stop offset=".18" stop-color="#c5bddf"/>
+                <stop offset=".55" stop-color="#a79bc8"/>
+                <stop offset=".81" stop-color="#8375a5"/>
+                <stop offset="1" stop-color="#5a4d76"/>
+              </linearGradient>
+              <linearGradient id="bolt" x2="0%" y2="100%">
+                <stop offset="0" stop-color="#fcf8ff"/>
+                <stop offset=".48" stop-color="#cfc8dd"/>
+                <stop offset="1" stop-color="#8d7ba6"/>
+              </linearGradient>
+              <filter id="tool-shadow" x="-25%" y="-85%" width="150%" height="270%">
+                <feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#37234c" flood-opacity=".28"/>
+              </filter>
+              <marker id="force-head" viewBox="0 0 12 12" refX="10.5" refY="6" markerWidth="14" markerHeight="14" orient="auto" markerUnits="userSpaceOnUse">
+                <path d="M1 1 L11 6 L1 11 Z" fill="var(--force)"/>
+              </marker>
+              <marker id="arc-head" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto" markerUnits="userSpaceOnUse">
+                <path d="M1 1 L11 6 L1 11 Z" fill="var(--arm)"/>
+              </marker>
+            </defs>
+            <use id="turn-preview" href="#tool-body" visibility="hidden"/>
+            <g id="tool-body">
+              <path d="M98 102 C110 106 120 108 134 108 L281 105 Q298 105 298 118 Q298 132 281 132 L134 130 Q111 130 98 136 A32 32 0 1 1 98 102 Z"
+                fill="url(#steel)" stroke="#594d73" stroke-width="1.5" filter="url(#tool-shadow)"/>
+              <path d="M113 111 L279 110 Q290 110 292 115 M117 125 L279 126" fill="none" stroke="#f4eaff" stroke-opacity=".55" stroke-linecap="round"/>
+              <path d="M74 98 L92 108 L92 129 L74 139 L56 129 L56 108 Z" fill="url(#bolt)" stroke="#625474" stroke-width="1.5"/>
+              <circle cx="74" cy="118.5" r="4" fill="#48375d" stroke="#f2eaff" stroke-width="1.5"/>
+            </g>
+            <path id="force-line" class="force-line"/>
+            <path id="lever-arm" class="lever-arm"/>
+            <path id="right-angle" class="right-angle"/>
+            <path id="turn-arc" class="turn-arc" marker-end="url(#arc-head)"/>
+            <circle cx="74" cy="118.5" r="4" class="pivot-point"/>
+            <text id="pivot-label" class="diagram-label pivot-label" x="74" y="185" text-anchor="middle">Pivot</text>
+            <circle cx="282" cy="118.5" r="5" class="force-joint"/>
+            <path id="force-arrow" class="force-arrow" marker-end="url(#force-head)"/>
+            <circle id="force-grip" r="15" class="force-grip"/>
+            <circle id="force-hit" r="28" fill="transparent" aria-hidden="true"/>
+          </svg>
+          <div class="readings">
+            <div><span>Lever arm</span><strong id="arm-value">0.15 m</strong></div>
+            <div><span>Moment</span><strong id="moment-value">6.0 N m</strong><small id="moment-direction">Clockwise</small></div>
+          </div>
+        </div>
+
+        <div class="directions" aria-label="Set force direction">
+          <button type="button" data-angle="0" aria-pressed="false">Along</button>
+          <button type="button" data-angle="90" aria-pressed="false">Across <span aria-hidden="true">↓</span><span class="sr-only"> down</span></button>
+          <button type="button" data-angle="-90" aria-pressed="false">Across <span aria-hidden="true">↑</span><span class="sr-only"> up</span></button>
+        </div>
+        <p id="wrench-summary" class="wrench-summary" role="status">The moment depends on the distance from the pivot to the dashed line.</p>
+        <button type="button" id="show-turn" class="secondary">Show turn</button>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="/pilot.mjs"></script>
+</body>
+</html>
