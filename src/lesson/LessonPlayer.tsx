@@ -19,6 +19,7 @@ import { CONTENT_MAX } from './Frame';
 import { LEAVE_SHEET_OUT, LeaveSheet } from './LeaveSheet';
 import { LabView } from './motion/LabView';
 import { AverageSpeedLab } from './motion/AverageSpeedLab';
+import { AverageSpeedChallenge, AverageSpeedPaper } from './motion/AverageSpeedPractice';
 import { ChallengeView, ResponseView } from './motion/Answers';
 import { BuildView } from './screens/BuildView';
 import { EstimateView } from './screens/EstimateView';
@@ -128,8 +129,11 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
         ? <AverageSpeedLab screen={s} onNext={go} />
         : <LabView screen={s} onNext={go} />;
     }
-    if (s.kind === 'challenge') body = <ChallengeView screen={s} onNext={go} />;
-    if (s.kind === 'response') body = <ResponseView screen={s} figN={n} phase={item.phase} restored={state.outcomes[s.id]} draft={state.picks[s.id]} attempts={state.wrong[s.id]?.length}
+    if (s.kind === 'challenge') body = lesson.id === 'average-speed'
+      ? <AverageSpeedChallenge screen={s} onNext={go} />
+      : <ChallengeView screen={s} onNext={go} />;
+    if (s.kind === 'response') body = <ResponseView screen={s} figN={n} phase={item.phase}
+      question={lesson.id === 'average-speed' && s.id === 'photo-speed' ? <AverageSpeedPaper prompt={s.prompt} /> : undefined} restored={state.outcomes[s.id]} draft={state.picks[s.id]} attempts={state.wrong[s.id]?.length}
       onDraft={v => change(st => recordPick(st,s.id,v))} onWrong={v => change(st => recordWrong(st,s.id,v))}
       onOutcome={o => grade(s.id,o)} onNext={go}/>;
     if (s.kind === 'intro') body = <IntroView screen={s} figN={n} onNext={go} />;
@@ -155,7 +159,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
       const firstBuild = [lesson.story, lesson.skillCheck].some((part) => part.find((x) => x.kind === 'build')?.id === s.id);
       if (s.kind === 'build') body = <BuildView screen={s} {...graded} explain={firstBuild} />;
       if (s.kind === 'order') body = <OrderView screen={s} {...graded} />;
-      if (s.kind === 'spotError') body = <SpotErrorView screen={s} {...graded} />;
+      if (s.kind === 'spotError') body = <SpotErrorView screen={s} {...graded} inline={lesson.id === 'average-speed'} />;
       if (s.kind === 'sort') body = <SortView screen={s} {...graded} />;
       if (s.kind === 'estimate') body = <EstimateView screen={s} {...graded} />;
       if (s.kind === 'graphPick') body = <GraphPickView screen={s} {...graded} />;

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import type { ChallengeScreen, ResponseScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
@@ -21,8 +21,8 @@ export function ChallengeView({screen,onNext}:{screen:ChallengeScreen;onNext:()=
   </Frame>;
 }
 type Props = {screen:ResponseScreen;figN:number;phase:Phase;onOutcome:(o:Outcome)=>void;onWrong:(v:string)=>void;onNext:()=>void;
-  restored?:Outcome;draft?:string;onDraft?:(text:string)=>void;attempts?:number};
-export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restored,draft,onDraft,attempts=0}:Props){
+  question?: ReactNode; restored?:Outcome;draft?:string;onDraft?:(text:string)=>void;attempts?:number};
+export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restored,draft,onDraft,attempts=0,question}:Props){
   const [entry,setEntry]=useState(draft??''),[result,setResult]=useState<Outcome|undefined>(restored);
   const [tries,setTries]=useState(attempts),[compare,setCompare]=useState(!!draft||!!restored);
   const [hint,setHint]=useState(false);const {palette:p}=useTheme();
@@ -38,7 +38,7 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
   }
   return <Frame fig={screen.fig?<Sheet fig={screen.fig} n={figN}/>:undefined}
     footer={<MainButton label={result?'Continue':written?'Compare with mark point':'Check answer'} disabled={!result&&(!entry.trim()||(written&&compare))} onPress={submit}/>}>
-    <Prompt>{screen.prompt}</Prompt>
+    {question ?? <Prompt>{screen.prompt}</Prompt>}
     <TextInput accessibilityLabel={written?'Your explanation':'Value and unit'} value={entry} onChangeText={setEntry}
       editable={!result&&(!written||!compare)} placeholder={written?'Write your explanation…':'Value and unit'} placeholderTextColor={p.muted}
       autoCapitalize="none" autoCorrect={written} multiline={written} style={{color:p.ink,backgroundColor:p.paper,borderColor:p.lineStrong,borderWidth:1.5,borderRadius:12,padding:14,minHeight:written?110:52,fontFamily:font.body,fontSize:18,textAlignVertical:'top'}}/>

@@ -25,7 +25,8 @@ const cartB = { shell: '#9675D9', edge: '#58428A', light: '#EEDEFF' };
 type Run = typeof runA;
 
 export function AverageSpeedLab({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
-  return screen.experiment === 'cycle' ? <CartRace screen={screen} onNext={onNext} /> : <CompareTimes screen={screen} onNext={onNext} />;
+  if (screen.experiment === 'cycle') return <CartRace screen={screen} onNext={onNext} />;
+  return <WorkedRace screen={screen} onNext={onNext} />;
 }
 
 function CartRace({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
@@ -77,18 +78,18 @@ function CartRace({ screen, onNext }: { screen: LabScreen; onNext: () => void })
     <Frame footer={footer}>
       <View style={styles.heading}>
         <Title>{screen.title}</Title>
-        <Body>{screen.body}</Body>
+        <Body style={[styles.setup, { color: p.muted }]}>{screen.body}</Body>
       </View>
       <RaceTrack elapsed={elapsed} showTimes={result} />
       {result ? (
         <View style={styles.result}>
           <View style={styles.resultCopy} accessibilityLiveRegion="polite">
             <Text style={[styles.resultTitle, { color: p.ink }]}>Cart A arrives first</Text>
-            <Body style={{ color: p.muted }}>It spends less time at 3 m/s.</Body>
+            <Body style={[styles.setup, { color: p.muted }]}>It spends less time at 3 m/s.</Body>
           </View>
           {!reduced && <ToolButton label="Replay" onPress={play} />}
         </View>
-      ) : <Text style={[styles.caption, { color: p.muted }]}>{running ? 'Both carts are racing.' : screen.action}</Text>}
+      ) : null}
     </Frame>
   );
 }
@@ -116,6 +117,7 @@ function RaceTrack({ elapsed, showTimes }: { elapsed: SharedValue<number>; showT
         <Rect width={360} height={224} fill={'url(#' + id + ')'} />
         <Path d="M0 24C71 45 147 1 217 0H0Z" fill={dark ? '#607DA8' : '#FFFFFF'} opacity={dark ? 0.18 : 0.5} />
         <Path d="M232 224C272 193 301 206 360 188V224Z" fill={dark ? '#5B5779' : '#FFFFFF'} opacity={dark ? 0.32 : 0.55} />
+        <SvgText x={trackStart} y={31} textAnchor="middle" fill={caption} fontFamily={font.bodySemi} fontSize={15}>36 m</SvgText>
         <SvgText x={trackEnd} y={31} textAnchor="middle" fill={caption} fontFamily={font.bodySemi} fontSize={15}>Finish</SvgText>
         {[{ y: 80, name: 'A', run: runA, colors: cartA }, { y: 161, name: 'B', run: runB, colors: cartB }].map(({ y, name, run, colors }) => {
           const marker = trackStart + trackLength * run.change / run.length;
@@ -158,44 +160,76 @@ function Cart({ elapsed, run, y, colors }: { elapsed: SharedValue<number>; run: 
   );
 }
 
-function CompareTimes({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
+function WorkedRace({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
+  const { palette: p } = useTheme();
+  const distances = screen.id === 'whole-distance';
+  const formula = screen.id === 'average-rule';
+  return (
+    <Frame footer={<MainButton label={screen.action} onPress={onNext} />}>
+      <View style={styles.heading}>
+        <Title>{screen.title}</Title>
+        {screen.body && <Body style={[styles.setup, { color: p.muted }]}>{screen.body}</Body>}
+      </View>
+      {formula ? <AverageFormula /> : <RaceBars distances={distances} />}
+    </Frame>
+  );
+}
+
+function RaceBars({ distances }: { distances: boolean }) {
   const { dark, palette: p } = useTheme();
   const colors = dark
     ? { slow: '#334C74', fast: '#315F5C', label: '#F1F6FF' }
     : { slow: '#DBE9FF', fast: '#D5F0E7', label: '#233752' };
-
+  const unit = distances ? 'm' : 's';
   return (
-    <Frame footer={<MainButton label="Continue" onPress={onNext} />}>
-      <View style={styles.heading}>
-        <Title>{screen.title}</Title>
-        <Body>{screen.body}</Body>
-      </View>
-      <View style={[styles.comparison, { backgroundColor: p.paper }]}>
-        {[{ name: 'Cart A', run: runA }, { name: 'Cart B', run: runB }].map(({ name, run }) => (
-          <View key={name} style={[styles.times, { width: (100 * run.total / runB.total) + '%' }]}>
+    <View style={[styles.comparison, { backgroundColor: p.paper }]}>
+      {[{ name: 'Cart A', run: runA }, { name: 'Cart B', run: runB }].map(({ name, run }) => {
+        const total = distances ? run.length : run.total;
+        const split = distances ? run.change : run.first;
+        return (
+          <View key={name} style={[styles.times, { width: distances ? '100%' : (100 * total / runB.total) + '%' }]}>
             <View style={styles.timeHeader}>
               <Text style={[styles.timeTitle, { color: p.ink }]}>{name}</Text>
-              <Text style={[styles.timeTotal, { color: p.ink }]}>{run.total} s</Text>
+              <Text style={[styles.timeTotal, { color: p.ink }]}>{total} {unit}</Text>
             </View>
             <View style={styles.timeBar}>
-              {[{ duration: run.first, speed: run.slow, fill: colors.slow }, { duration: run.total - run.first, speed: run.fast, fill: colors.fast }].map(({ duration, speed, fill }) => (
-                <View key={speed} style={[styles.timeLeg, { flex: duration, backgroundColor: fill }]}>
-                  <Text style={[styles.timeValue, { color: colors.label }]}>{duration} s</Text>
+              {[{ amount: split, speed: run.slow, fill: colors.slow }, { amount: total - split, speed: run.fast, fill: colors.fast }].map(({ amount, speed, fill }) => (
+                <View key={speed} style={[styles.timeLeg, { flex: amount, backgroundColor: fill }]}>
+                  <Text style={[styles.timeValue, { color: colors.label }]}>{amount} {unit}</Text>
                   <Text style={[styles.timeSpeed, { color: colors.label }]}>{speed} m/s</Text>
                 </View>
               ))}
             </View>
-            <Text style={[styles.caption, { color: p.muted }]}>{run.length} m ÷ {run.total} s = {rounded(run.mean)} m/s</Text>
           </View>
-        ))}
+        );
+      })}
+    </View>
+  );
+}
+
+function AverageFormula() {
+  const { palette: p } = useTheme();
+  return (
+    <View style={[styles.comparison, { backgroundColor: p.paper }]}>
+      <View style={styles.formula} accessible accessibilityLabel="Average speed equals total distance divided by total time">
+        <Text style={[styles.fraction, { color: p.ink }]}>Total distance</Text>
+        <View style={[styles.fractionRule, { backgroundColor: p.select }]} />
+        <Text style={[styles.fraction, { color: p.ink }]}>Total time</Text>
       </View>
-      <Body style={styles.takeaway}>Average speed = total distance ÷ total time.</Body>
-    </Frame>
+      {[{ name: 'Cart A', run: runA }, { name: 'Cart B', run: runB }].map(({ name, run }) => (
+        <View key={name} style={[styles.substitution, { borderTopColor: p.line }]}>
+          <Text style={[styles.timeTitle, { color: p.ink }]}>{name}</Text>
+          <Text style={[styles.caption, { color: p.muted }]}>{run.length} m ÷ {run.total} s</Text>
+          <Text style={[styles.answer, { color: p.ink }]}>{rounded(run.mean)} m/s</Text>
+        </View>
+      ))}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   heading: { gap: 7 },
+  setup: { fontSize: 17, lineHeight: 24 },
   scene: { width: '100%', aspectRatio: 360 / 224, overflow: 'hidden', borderRadius: 22 },
   choices: { flexDirection: 'row', gap: 10 },
   choice: { flex: 1, minHeight: 55, flexDirection: 'row', gap: 8, justifyContent: 'center', alignItems: 'center', padding: 8, borderRadius: 16, borderWidth: 1, borderBottomWidth: 3 },
@@ -214,5 +248,9 @@ const styles = StyleSheet.create({
   timeLeg: { minHeight: 58, padding: 5, alignItems: 'center', justifyContent: 'center' },
   timeValue: { fontFamily: font.bodySemi, fontSize: 16 },
   timeSpeed: { fontFamily: font.bodyMedium, fontSize: 14, textAlign: 'center' },
-  takeaway: { fontFamily: font.bodySemi },
+  formula: { alignSelf: 'center', alignItems: 'center', gap: 5, paddingVertical: 8 },
+  fraction: { fontFamily: font.bodyBold, fontSize: 29, lineHeight: 35, textAlign: 'center' },
+  fractionRule: { height: 2, alignSelf: 'stretch' },
+  substitution: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, paddingTop: 13, borderTopWidth: 1 },
+  answer: { fontFamily: font.bodyBold, fontSize: 21, lineHeight: 26 },
 });
