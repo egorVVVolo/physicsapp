@@ -4,12 +4,9 @@ Nov 4, 2026 · updated Nov 11, 2026 (section 1b: lesson format v2 overrides olde
 
 ## 1. Purpose and how to use
 
-Every lesson is built from this framework: one idea per lesson, split into sessions of about 10 minutes (Core, Exam workout, Tricky cases), one path at exam level, ending in exam-style questions.
+Use [PRODUCT_CRAFT.md](PRODUCT_CRAFT.md) for owner preferences, prerequisites, learning flow, motion and review. Use this guide for WPH11 alignment, original exam items, the misconception bank, typed step mechanics and physics validation. The dated formats below describe different generations of lessons. Identify the target player before choosing a template. Existing tests and saved progress remain compatibility constraints. A change to a tested format needs an explicit change to its contract.
 
-- **For Claude Code:** before writing any lesson, fill the template in section 13, check it against the misconception bank (section 12) and the definition of done (section 15). Content lives in `src/content/` as typed data; every number is computed by `src/physics/`.
-- **For Egor:** review a lesson spec (section 13 format) before it is built — it is the cheapest point to fix physics, level and flow. Then play the built lesson on a phone.
-- **Language:** lesson content in English; this framework is the source of truth for structure, step types, visuals and exam alignment.
-- **Scope:** written for Kinematics (Edexcel IAL Unit 1, WPH11), designed to reuse for every later module.
+Draft the smallest spec that explains the learning decision. The designer selects the example, checks the physics and brings Egor a playable slice when the presentation is uncertain. Sections 12–15 supply domain material, a template and review prompts.
 
 ## 1c. Lesson format v3 (22 Nov 2026)
 
@@ -625,13 +622,13 @@ Shared
 
 ## 15. Definition of done
 
-A lesson ships only when every box is ticked; Claude Code checks the first two groups, Egor the last.
+These checks were written for the original Core format. Apply content, physics and accessibility checks throughout. Use the current owner-review workflow in PRODUCT_CRAFT.md.
 
 **Spec and content**
 
 - [ ] Spec template filled; one idea; spec statements listed
 - [ ] Hook targets a named misconception; every distractor has an id and feedback
-- [ ] A trap problem at exam level, chosen by Egor, is the `build-solution` step
+- [ ] The exam-level problem targets a specific misconception and the learner has the prerequisites to attempt it
 - [ ] Options can be told apart without calculating; no step needs mental arithmetic
 - [ ] At least three step types per session; exam cards have command words, marks and units
 - [ ] One exam card uses a context not seen in the Core session
@@ -641,8 +638,8 @@ A lesson ships only when every box is ticked; Claude Code checks the first two g
 
 - [ ] Every number in the text and every answer comes from `src/physics/`; a test checks each one
 - [ ] Scene motion follows the model; arrows attached; nothing is revealed before Check or ahead of a later question
-- [ ] Each step fits one screen at 375×667 without scrolling (screenshot)
-- [ ] Pause, replay and reduced motion work; screen-reader description present
+- [ ] At 375×667 the focal point and next action are clear; longer content and large text remain reachable
+- [ ] Reduced motion and screen-reader description work; applicable pause and replay controls perform a useful action
 - [ ] Text within length limits; contrast ≥ 4.5:1; touch targets ≥ 44 pt
 - [ ] Played end to end on a real phone; timing of one motion checked with a stopwatch
 
