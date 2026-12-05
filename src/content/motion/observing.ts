@@ -1,17 +1,32 @@
-import { rate, gradient, trolley } from '../../physics/motion-lab.ts';
-import { choice, challenge, explain, graph, lab, lesson, note, number } from './author.ts';
+import { examTangent } from '../../physics/position-tangent.ts';
+import { choice, challenge, graph, lab, lesson, number } from './author.ts';
 
-export const positionGraph = lesson('position-graph','v = Δx / Δt','The slope of a position graph gives velocity. A tangent measures it at one instant.',[
-  lab('trace','position','Leave a trace','Move a trolley through its run. Each instant leaves a dot at its time and position. Read time across and position up.', 'Drag the time control to draw the trace.'),
-  lab('tangent','slope','Zoom in on an instant','A chord connects two moments and gives average velocity. A tangent follows the direction of the curve at one point. Its slope gives instantaneous velocity.', 'Move the point and compare the tangent with the fixed chord.'),
-  number('base','A lift moves from position 8 m to position 2 m between 1 s and 4 s. Find its average velocity in m/s.',gradient(1,8,4,2),'m/s','The rise is −6 m over 3 s. The slope is −2 m/s.','Use changes on both axes.'),
-  choice('turn','Two position–time traces meet. One climbs steeply and the other slopes down. What must be true?', 'The bodies share a position at that instant',
-    [['Their velocities are equal','Look at the slopes at the intersection.','K-SPEED-VEL'],['They stay together after crossing','Follow the two lines past that instant.']], 'Equal height on an x–t graph means equal position. The slopes here have opposite signs.'),
-  lab('two-traces','crossing','Meet for one instant','Both trolleys pass the same marker when their position traces intersect. The curves continue with different slopes, so the trolleys immediately separate.', 'Stop at 2 s and read both positions. Step forward to see which way each trolley moves.'),
-  note('same-place','Draw a horizontal line at a fixed position. Two intersections with one curved trace mean the same body visited that place twice.'),
-  challenge('A position graph has no numbered scales. Can you tell which of two bodies moves faster at their crossing?', 'Both traces use the same axes. Compare the sizes of their slopes.', 'Yes, if one tangent is visibly steeper in magnitude. The missing scales prevent a numerical speed but cancel in a comparison.'),
-],[
-  {...number('read-slope','Read the mean velocity from 0 to 4 s on this position graph. Give the answer in m/s.',rate(trolley(4).x,4),'m/s','The rise is 16 m in 4 s. The mean is 4 m/s.','Read the endpoints.'), fig:graph('s','Trolley position',0,2,4,16,4)},
-  number('tangent-data','A tangent on an x–t graph goes through (2 s, 5 m) and (5 s, 20 m). Find the instantaneous velocity in m/s.',gradient(2,5,5,20),'m/s','The tangent rises 15 m in 3 s, giving 5 m/s.','Use two points on the tangent.'),
-  explain('flat','A position trace is horizontal for two seconds at x = 7 m. Describe the motion.', 'I said the body stays at 7 m and has zero velocity during the interval.','Its position is unchanged over a non-zero time, so the slope and velocity are zero.'),
-],graph('s','Trolley position',0,2,4,16,4));
+const sled = graph('s', 'Test sled', 0, 1, 6, 18, 2);
+
+export const positionGraph = {
+  ...lesson('position-graph', 'v = Δx / Δt', 'The slope of a position graph gives velocity. A tangent measures it at one instant.', [
+    lab('plot-positions', 'position', 'Make the graph', 'Tap 2 m in the 0 s column.', 'Read the slope'),
+    lab('read-slope', 'position', 'Read the slope', 'How far does the carrier move from 2 s to 4 s?', 'Look for a stop'),
+    lab('turn', 'position', 'Find the stop', 'Tap the stretch where the carrier is at rest.', 'Try a tangent'),
+    lab('match-tangent', 'slope', 'Read an instant', 'Match the curve’s direction at 2 s.', 'Continue'),
+  ], [
+    choice('stop-at-seven', 'A position trace is flat at 7 m from 1 s to 3 s. Describe the motion.',
+      'It stays at 7 m, with zero velocity.', [
+        ['It moves at a steady 7 m/s.', 'The height tells you its position. What does the slope tell you?', 'K-SLOPE-HEIGHT'],
+        ['It moves 7 m in 2 s.', 'The start and finish are at the same position.', 'K-POINT-INTERVAL'],
+      ], 'Its position stays at 7 m throughout the interval. The slope and the velocity are both zero.'),
+    {
+      ...number('sled-tangent', 'Determine the velocity of the sled at 4 s. Show your graphical method.',
+        examTangent.slope, 'm/s', 'A tangent at 4 s passes through (2 s, 0 m) and (6 s, 16 m). Its slope is +4 m/s.',
+        'Use two well-separated points on the tangent.', 0.5),
+      fig: { ...sled, tangent: { line: 'A', at: 4 } },
+    },
+  ], { ...sled, tangent: { line: 'A', at: 4 } }),
+  chapters: [],
+  progressRevision: 1,
+  challenge: challenge(
+    'When do the two carriers pass side by side?',
+    'Work out where each carrier will be at 6 s.',
+    'A ends at +6 m and B ends at 0 m. The traces cross at 4 s, at position +2 m.',
+  ),
+};

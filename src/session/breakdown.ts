@@ -74,6 +74,23 @@ export function entriesOf(lesson: Lesson): Entry[] {
   return out;
 }
 
+export function skillCheckScore(lesson: Lesson, state: LessonState) {
+  const score = { earned: 0, available: 0, partial: 0 };
+  for (const screen of lesson.skillCheck) {
+    const parts = screen.kind === 'examCard'
+      ? screen.parts.map(part => ({ id: `${screen.id}.${part.id}`, marks: part.marks }))
+      : [{ id: screen.id, marks: 1 }];
+    for (const part of parts) {
+      const earned = state.outcomes[part.id] === 'independent' ? part.marks : 0;
+      const [got, worth] = state.marks?.[part.id] ?? [earned, part.marks];
+      score.earned += got;
+      score.available += worth;
+      if (got > 0 && got < worth) score.partial++;
+    }
+  }
+  return score;
+}
+
 /** The outcome kept for a question; a question somehow left unanswered counts as shown. */
 const outcomeFor = (state: LessonState, id: string): Outcome => state.outcomes[id] ?? 'revealed';
 
@@ -96,7 +113,8 @@ export function ribbonOf(lesson: Lesson, state: LessonState): Ribbon {
 }
 
 /** The ribbon in words, for a screen reader: "9 on your own, 2 after a hint, 1 shown". */
-export const ribbonLabel = (c: Record<Outcome, number>): string => `${c.independent} on your own, ${c.assisted} after a hint, ${c.revealed} shown`;
+export const ribbonLabel = (c: Record<Outcome, number>, assistedLabel = 'after a hint'): string =>
+  `${c.independent} on your own, ${c.assisted} ${assistedLabel}, ${c.revealed} shown`;
 
 /** "9/12": the questions answered right first time, out of all of them. */
 export const onYourOwn = (c: Record<Outcome, number>): string => `${c.independent}/${c.independent + c.assisted + c.revealed}`;

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Lesson } from '@/content/types';
-import { minutesOf, onYourOwn, predictionMarks, predictionOf, reviewLine, ribbonLabel, ribbonOf, trippedUp } from '@/session/breakdown';
+import { minutesOf, onYourOwn, predictionMarks, predictionOf, reviewLine, ribbonLabel, ribbonOf, skillCheckScore, trippedUp } from '@/session/breakdown';
 import type { LessonState, Outcome, Run } from '@/session/logic';
 import { setLastRunFeel } from '@/session/storage';
 import { bankOf } from '@/practice/bank';
@@ -33,6 +33,9 @@ export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay }
   const tripped = trippedUp(lesson, state);
   const prediction = predictionOf(lesson, state);
   const marks = predictionMarks(lesson, state);
+  const score = skillCheckScore(lesson, state);
+  const assistedLabel = score.partial === 0 ? 'after a hint' : score.partial === ribbon.counts.assisted ? 'partial credit' : 'hint or partial credit';
+  const hasSelfAssessment = lesson.skillCheck.some(screen => screen.kind === 'response' && 'criterion' in screen.answer);
   const [feel, setFeel] = useState<Run['feel']>(null);
 
   return (
@@ -46,8 +49,8 @@ export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay }
         </View>
 
         {lesson.edition === 'motion' && <View style={{gap:6}}>
-          <Text style={{fontFamily:font.display,fontSize:19,color:p.ink}}>Skill check · {Object.values(state.marks ?? {}).reduce((sum, pair) => sum + pair[0], 0)} / {lesson.skillCheck.length}</Text>
-          <Text style={{fontFamily:font.body,color:p.muted}}>Each answer is worth one mark. Written explanations are self-assessed.</Text>
+          <Text style={{fontFamily:font.display,fontSize:19,color:p.ink}}>Skill check · {score.earned} / {score.available} marks</Text>
+          {hasSelfAssessment && <Text style={{fontFamily:font.body,color:p.muted}}>Written explanations are self-assessed.</Text>}
         </View>}
 
         {/* three numbers on a drawing-sheet table */}
@@ -56,10 +59,10 @@ export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay }
             <Text style={[styles.value, { color: p.ink }]}>{onYourOwn(ribbon.counts)}</Text>
           </Cell>
           <View style={[styles.rule, { backgroundColor: p.paperLine }]} />
-          <Cell label="TIME" a11y={`Time: ${minutesOf(state.activeMs)} minutes`}>
+          <Cell label="TIME" a11y={`Time: ${minutesOf(state.activeMs)} min`}>
             <Text style={[styles.value, { color: p.ink }]}>{minutesOf(state.activeMs)} MIN</Text>
           </Cell>
-          {lesson.id !== 'average-speed' && (
+          {lesson.id !== 'average-speed' && lesson.id !== 'position-graph' && (
             <>
               <View style={[styles.rule, { backgroundColor: p.paperLine }]} />
               <Cell label="PREDICTION" a11y={marks ? `Prediction: ${marks.map((m) => (m ? 'right' : 'wrong')).join(', then ')}` : 'No prediction'}>
@@ -80,7 +83,7 @@ export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay }
 
         {/* a square for every graded question */}
         <View style={{ gap: 12 }}>
-          <View accessible accessibilityLabel={ribbonLabel(ribbon.counts)} style={{ gap: 12 }}>
+          <View accessible accessibilityLabel={ribbonLabel(ribbon.counts, assistedLabel)} style={{ gap: 12 }}>
             {ribbon.groups.map((g) => (
               <View key={g.label} style={{ gap: 6 }}>
                 <Text style={[styles.mono, { color: p.muted }]}>{g.label}</Text>
@@ -94,7 +97,7 @@ export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay }
           </View>
           <View style={styles.legend}>
             <Key outcome="independent" color={c.main} text={`on your own ${ribbon.counts.independent}`} />
-            <Key outcome="assisted" color={c.main} text={`after a hint ${ribbon.counts.assisted}`} />
+            <Key outcome="assisted" color={c.main} text={`${assistedLabel} ${ribbon.counts.assisted}`} />
             <Key outcome="revealed" color={c.main} text={`answer shown ${ribbon.counts.revealed}`} />
           </View>
         </View>

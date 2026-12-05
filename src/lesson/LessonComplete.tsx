@@ -11,7 +11,7 @@ import Svg, { Path, Polygon } from 'react-native-svg';
 import { stamp } from '@/art/brand';
 import { object } from '@/art/objects';
 import type { Lesson } from '@/content/types';
-import { stampKind } from '@/session/breakdown';
+import { skillCheckScore, stampKind } from '@/session/breakdown';
 import { figNumbers, type LessonState } from '@/session/logic';
 import { LessonTile } from '@/figures/LessonIcon';
 import { Puck } from '@/figures/Puck';
@@ -44,11 +44,12 @@ export function LessonComplete({ lesson, state, finish, onContinue }: Props) {
   const c = colorOfLesson(lesson.id);
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotionPref();
-  const shortRecap = lesson.id === 'average-speed' || lesson.id === 'distance-direction';
+  const shortRecap = lesson.id === 'average-speed' || lesson.id === 'distance-direction' || lesson.id === 'position-graph';
   const figCount = figNumbers(lesson).count; // the recap is the next FIG
   // gold: every Skill check answer on the first try · the level's colour: with some help · grey: most answers were shown
   const kind = stampKind(lesson, state);
-  const stampLabel = kind === 'independent' ? 'On your own' : kind === 'assisted' ? 'With some help' : 'Answers shown';
+  const stampLabel = kind === 'independent' ? 'On your own' : kind === 'revealed' ? 'Answers shown'
+    : skillCheckScore(lesson, state).partial > 0 ? 'Partial credit' : 'With some help';
   // the whole screen jolts down a little when the stamp hits
   const jolt = useSharedValue(0);
   const joltStyle = useAnimatedStyle(() => ({ transform: [{ translateY: jolt.get() }] }));

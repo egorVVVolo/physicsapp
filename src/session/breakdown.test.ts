@@ -3,13 +3,24 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lessons } from '../content/lessons.ts';
 import { questionIds } from '../content/types.ts';
-import { entriesOf, minutesOf, onYourOwn, predictionMarks, predictionOf, reviewLine, ribbonLabel, ribbonOf, shorten, stampKind, trippedUp } from './breakdown.ts';
+import { entriesOf, minutesOf, onYourOwn, predictionMarks, predictionOf, reviewLine, ribbonLabel, ribbonOf, shorten, skillCheckScore, stampKind, trippedUp } from './breakdown.ts';
 import { puzzleQuestionId } from './puzzle.ts';
 import { startState, type LessonState, type Outcome } from './logic.ts';
 
 const L = lessons['f-ma'];
 const ids = [...L.story, ...L.skillCheck].flatMap(questionIds);
 const solved = (over: Record<string, Outcome> = {}): LessonState => ({ ...startState, outcomes: { ...Object.fromEntries(ids.map((id) => [id, 'independent' as Outcome])), ...over } });
+
+test('Skill check counts partial credit out of the available marks for that lesson', () => {
+  const lesson = lessons['position-graph'];
+  const state: LessonState = {
+    ...startState,
+    outcomes: { 'stop-at-seven': 'independent', 'sled-tangent': 'assisted' },
+    marks: { 'stop-at-seven': [1, 1], 'sled-tangent': [1, 2], retired: [4, 4] },
+  };
+  assert.deepEqual(skillCheckScore(lesson, state), { earned: 2, available: 3, partial: 1 });
+  assert.deepEqual(skillCheckScore(lesson, { ...state, marks: undefined }), { earned: 1, available: 2, partial: 0 });
+});
 
 test('one entry per graded question, exam parts separately, in lesson order', () => {
   const entries = entriesOf(L);

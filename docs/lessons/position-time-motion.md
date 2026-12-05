@@ -1,6 +1,6 @@
 # Position–time graphs
 
-Third Motion lesson, ready for implementation. Target length is 8–10 minutes. Learners start with a signed position on a line and average velocity. Here they build a position–time graph and use it to answer two different questions: where the object is, and how fast and in which direction it moves. Three short scenes lead to a graphical exam question and an optional transfer task.
+Third Motion lesson. Open **Motion → Reading a position graph**. Target length is 8–10 minutes. Learners start with a signed position on a line and average velocity. They build a position–time graph, locate a stop and a reversal, and estimate instantaneous velocity. A graphical exam task comes before the optional two-carrier Challenge.
 
 ## From a moving carrier to a graph
 
@@ -32,4 +32,8 @@ The form of the question adapts the graphical route in Pearson WPH11/01 June 202
 
 > Two carriers move on parallel rails for 6 s. A starts at −6 m and travels at +2 m/s. B starts at +6 m and travels at −1 m/s. When do they pass side by side?
 
-Show the starting dots and let the learner place each dot at 6 s. Connect each start to its endpoint once the learner asks to plot both lines. Then tap the crossing to give the shared time and position. The endpoints are +6 m and 0 m. The shared reading is 4 s at +2 m. After checking, play both carriers once to show the instant they reach the same coordinate, then continue so their opposite directions remain visible. If the learner presses **One hint**, ask where each carrier will be at 6 s. **Skip challenge** ends the lesson. For recall, use a different crossing or a flat segment above zero and ask what the vertical reading tells us and what the slope tells us.
+Show the starting dots and let the learner place each dot at 6 s. Connect each start to its endpoint once the learner asks to plot both lines. Then tap the crossing or reach it with the coordinate buttons. The endpoints are +6 m and 0 m. The shared reading is 4 s at +2 m. After checking, play both carriers once to show the instant they reach the same coordinate, then continue so their opposite directions remain visible. If the learner presses **One hint**, ask where each carrier will be at 6 s. **Skip challenge** ends the lesson. For recall, use a different crossing or a flat segment above zero and ask what the vertical reading tells us and what the slope tells us.
+
+Revision 1 starts unfinished runs from before the redesign at the new opening. Previously completed runs stay in history. The exam preserves the line and number while in progress, and preserves both the earned marks and available marks after checking.
+
+Checked from the Motion map at mobile browser widths of 320 and 390 px, including missed answers, drag, keyboard adjustments, interrupted exam drafts, full and partial marks, and the optional Challenge. A local dark preview also exercised reduced motion. The gesture and motion still need a physical phone check.

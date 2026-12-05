@@ -1,0 +1,33 @@
+export type PositionSample = { time: number; position: number };
+
+export const risingTrace: readonly PositionSample[] = [
+  { time: 0, position: 2 },
+  { time: 2, position: 6 },
+  { time: 4, position: 10 },
+];
+
+export const stoppingTrace: readonly PositionSample[] = [
+  risingTrace[0], risingTrace[1],
+  { time: 4, position: 6 },
+  { time: 6, position: 2 },
+];
+
+export function positionInterval(start: PositionSample, end: PositionSample) {
+  const displacement = end.position - start.position;
+  const elapsed = end.time - start.time;
+  return { displacement, elapsed, velocity: displacement / elapsed };
+}
+
+export function positionAt(trace: readonly PositionSample[], time: number): number {
+  'worklet';
+  if (time <= trace[0].time) return trace[0].position;
+  for (let i = 1; i < trace.length; i++) {
+    const end = trace[i];
+    if (time <= end.time) {
+      const start = trace[i - 1];
+      const progress = (time - start.time) / (end.time - start.time);
+      return start.position + (end.position - start.position) * progress;
+    }
+  }
+  return trace[trace.length - 1].position;
+}
