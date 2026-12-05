@@ -39,3 +39,6 @@ test-results/
 *.orig.*
 .metro-health-check*
 npm-debug.*
+
+# Local personal notes
+/personal-project/

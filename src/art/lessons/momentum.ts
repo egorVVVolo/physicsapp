@@ -1,5 +1,5 @@
 // Momentum and moments: four drawings, magenta.
-// The drawings as approved in prototypes/v5-art-mm.html; their code is carried over line for line.
+// The drawings as approved in prototypes/archive/v5-art-mm.html; their code is carried over line for line.
 // The Russian notes of the prototype stay there; the comments here say what each drawing shows.
 import { Scene, type Drawing } from '../scene.ts';
 

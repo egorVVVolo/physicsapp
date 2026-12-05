@@ -84,7 +84,7 @@ Skill check: **graphPick** (a car braking to a stop), **build** (`s = ½ × t ×
 
 ## v3.1 changes (28 Nov)
 
-Polish (V3 task L2; checklist in `docs/V3_TASKS.md`). The puzzle and its answer are unchanged. 12 screens + 4 Skill check.
+Polish (V3 task L2; checklist in `docs/archive/V3_TASKS.md`). The puzzle and its answer are unchanged. 12 screens + 4 Skill check.
 
 | Was | Now | Why |
 |---|---|---|

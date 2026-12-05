@@ -1,4 +1,4 @@
-// The story of "The push from the floor" (prototypes/v6-lesson-visuals.html, approved 30 Nov): Bo, a 60 kg panda,
+// The story of "The push from the floor" (prototypes/archive/v6-lesson-visuals.html, approved 30 Nov): Bo, a 60 kg panda,
 // takes the bathroom scales into a lift. Drawn like a textbook picture: flat facets with no outlines, greys and one
 // violet, straight on the page. Blue stays the force's colour. Bo's face shows how hard the scales are pushing, so
 // a figure may only change it where the answer is already on the sheet.

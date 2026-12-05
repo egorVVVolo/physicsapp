@@ -1,5 +1,5 @@
 // The launch animation, once per app launch (not when coming back from a lesson): "Orbits"
-// (prototypes/v5-launch.html, approved 30 Nov). Six bodies in the colours of the six levels fly in on their own
+// (prototypes/archive/v5-launch.html, approved 30 Nov). Six bodies in the colours of the six levels fly in on their own
 // orbits, the orbits merge into one, the leader draws the ring and brakes into the planet of the logo; the star
 // appears at the focus, then the name. Every place is a formula of the time (src/art/orbit.ts).
 // One linear clock on the UI thread. A tap anywhere skips it. With reduced motion it is not shown at all.

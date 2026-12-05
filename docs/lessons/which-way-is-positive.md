@@ -87,7 +87,7 @@ Deviations from the task text: the hiker (3 + 4 km) became the worked example in
 
 ## v3.1 changes (26 Nov)
 
-Polish pilot (V3 task L1; rules in `docs/V3_TASKS.md`, the lesson checklist). The puzzle and its answer are unchanged. 14 screens + 4 Skill check.
+Polish pilot (V3 task L1; rules in `docs/archive/V3_TASKS.md`, the lesson checklist). The puzzle and its answer are unchanged. 14 screens + 4 Skill check.
 
 | Was | Now | Why |
 |---|---|---|

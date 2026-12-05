@@ -1,14 +1,24 @@
-# Physicsapp (working name)
+# Physicsapp
 
-Interactive physics lessons for **Pearson Edexcel International A Level Physics — Unit 1**.
-See the physics move, then answer like the examiner wants.
+Interactive physics lessons for **Pearson Edexcel International A Level Physics, Unit 1 (WPH11)**. One Expo app for iOS, Android and web.
 
-- First module: **Kinematics** — motion graphs, SUVAT, free fall, projectiles.
-- Platforms: iOS, Android and web from one codebase (Expo / React Native).
-- Status: **early development** — MVP planned for the end of 2026.
+## Run locally
 
-Product plan: [`docs/PLAN.md`](docs/PLAN.md)
+    npm ci
+    npm run web
 
----
+For Expo Go, use `npm start` and open the project from the QR code. Run checks with `npm run check`.
 
-Built by Egor, an A level student in Cyprus.
+To open the scene previews, run `node prototypes/wph11/serve.mjs` and visit [the local preview](http://127.0.0.1:4193/). Their model checks run with `node --test prototypes/wph11/scene.test.mjs`.
+
+## Where things live
+
+| Path | Contents |
+|---|---|
+| `src/app/` | Navigation and screen entry points |
+| `src/content/`, `src/lesson/` | Course and lesson content, lesson player and question interactions |
+| `src/physics/`, `src/figures/` | Physics models and lesson diagrams |
+| `src/session/`, `src/practice/` | Saved progress and review |
+| `src/theme/`, `src/ui/` | Theme, shared controls and feedback |
+| [Project plan](docs/PLAN.md), [working rules](AGENTS.md) | Roadmap and current status |
+| [Archive](docs/archive/README.md) | Earlier plans, decisions and prototypes |

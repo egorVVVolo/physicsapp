@@ -87,7 +87,7 @@ Found while building: the equation board let a power (`²`) or a bracket fall on
 
 ## v3.1 changes (28 Nov)
 
-Polish (V3 task L2; checklist in `docs/V3_TASKS.md`). The puzzle and its answer are unchanged. 13 screens + 4 Skill check.
+Polish (V3 task L2; checklist in `docs/archive/V3_TASKS.md`). The puzzle and its answer are unchanged. 13 screens + 4 Skill check.
 
 | Was | Now | Why |
 |---|---|---|

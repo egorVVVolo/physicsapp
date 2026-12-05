@@ -1,4 +1,4 @@
-// The middle of Home, "the open page" (version B, approved in prototypes/v5-home.html): the next lesson's 3D drawing
+// The middle of Home, "the open page" (version B, approved in prototypes/archive/v5-home.html): the next lesson's 3D drawing
 // standing on the page itself, as large as the room allows, then the level, the title, one bar per chapter with the
 // time, and one button in the level's colour. No card and no frame.
 // When every lesson is done: a card with the all-done picture and a pointer to Revise.

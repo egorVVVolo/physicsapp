@@ -1,5 +1,7 @@
 # Physicsapp — Feature List
 
+> Архив. История проекта на дату этого документа. Актуальный порядок работы описан в [плане](../PLAN.md).
+
 Nov 4, 2026 · updated Nov 10, 2026 (pilot build first; mirrors `docs/PLAN.md` v1.2) · Egor · live version: https://claude.ai/artifact/RkbXTxbuZNJHZ7d4FfiiFd
 
 The app has eight feature areas. A **pilot build** comes first: 3 Kinematics lessons, no accounts and no placement, shared as a web link. The full MVP then adds 2 more lessons, placement, accounts, Practice, Review and Progress; payments, notifications and new modules wait for the pilot’s results.

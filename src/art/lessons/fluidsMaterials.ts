@@ -1,5 +1,5 @@
 // Fluids (teal) and Materials (green): six drawings.
-// The drawings as approved in prototypes/v5-art-fm.html; their code is carried over line for line.
+// The drawings as approved in prototypes/archive/v5-art-fm.html; their code is carried over line for line.
 // The Russian notes of the prototype stay there; the comments here say what each drawing shows.
 import { Scene, iso, f2, type Drawing } from '../scene.ts';
 

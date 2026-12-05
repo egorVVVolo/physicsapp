@@ -98,8 +98,7 @@ export const touch = 44; // minimum touch target, pt
 export const LIP = 4; // height of the bottom lip under main buttons and the picked card
 
 // ───────────────────────────────────────────────────────────────────────────────────────────────
-// Design system v1 (12 Nov, docs/DESIGN.md). `levelPalette` is switched on in the app (13 Nov, task 1.1);
-// `darkPalette` waits for task 5.1. The rest is switched on step by step (docs/DESIGN_TASKS.md).
+// Shared theme tokens for level colors, rewards, and dark appearance (docs/DESIGN.md).
 // ───────────────────────────────────────────────────────────────────────────────────────────────
 
 /**

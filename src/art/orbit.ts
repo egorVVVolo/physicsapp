@@ -1,4 +1,4 @@
-// The app's logo, "Orbit", and the launch animation that draws it (prototypes/v5-launch.html, approved 30 Nov).
+// The app's logo, "Orbit", and the launch animation that draws it (prototypes/archive/v5-launch.html, approved 30 Nov).
 // One set of formulas for both, so the last frame of the animation is the logo.
 //
 // The logo is a Kepler orbit (e = 0.5) seen at a tilt, a star at its focus and a planet on it.
