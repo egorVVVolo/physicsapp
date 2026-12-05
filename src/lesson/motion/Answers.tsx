@@ -10,6 +10,7 @@ import { MainButton } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Body, Instruction, Prompt, Title } from '../text';
 import { ToolButton } from './Controls';
+import { LessonCalculator } from './LessonCalculator';
 
 export function ChallengeView({screen,onNext}:{screen:ChallengeScreen;onNext:()=>void}){
   const [hint,setHint]=useState(false),[shown,setShown]=useState(false);
@@ -27,6 +28,7 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
   const [tries,setTries]=useState(attempts),[compare,setCompare]=useState(!!draft||!!restored);
   const [hint,setHint]=useState(false);const {palette:p}=useTheme();
   const written='criterion' in screen.answer;
+  const answerUnit = 'unit' in screen.answer ? screen.answer.unit : null;
   const finish=(o:Outcome)=>{setResult(o);onOutcome(o);};
   function submit(){
     if(result)return onNext();
@@ -39,9 +41,14 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
   return <Frame fig={screen.fig?<Sheet fig={screen.fig} n={figN}/>:undefined}
     footer={<MainButton label={result?'Continue':written?'Compare with mark point':'Check answer'} disabled={!result&&(!entry.trim()||(written&&compare))} onPress={submit}/>}>
     {question ?? <Prompt>{screen.prompt}</Prompt>}
-    <TextInput accessibilityLabel={written?'Your explanation':'Value and unit'} value={entry} onChangeText={setEntry}
-      editable={!result&&(!written||!compare)} placeholder={written?'Write your explanation…':'Value and unit'} placeholderTextColor={p.muted}
-      autoCapitalize="none" autoCorrect={written} multiline={written} style={{color:p.ink,backgroundColor:p.paper,borderColor:p.lineStrong,borderWidth:1.5,borderRadius:12,padding:14,minHeight:written?110:52,fontFamily:font.body,fontSize:18,textAlignVertical:'top'}}/>
+    <View style={{gap:8}}>
+      <TextInput accessibilityLabel={written?'Your explanation':'Value and unit'} value={entry} onChangeText={setEntry}
+        editable={!result&&(!written||!compare)} placeholder={written?'Write your explanation…':'Value and unit'} placeholderTextColor={p.muted}
+        autoCapitalize="none" autoCorrect={written} multiline={written} style={{color:p.ink,backgroundColor:p.paper,borderColor:p.lineStrong,borderWidth:1.5,borderRadius:12,padding:14,minHeight:written?110:52,fontFamily:font.body,fontSize:18,textAlignVertical:'top'}}/>
+      {question && !result && answerUnit && (
+        <LessonCalculator onUseResult={value => setEntry(value + ' ' + answerUnit)} />
+      )}
+    </View>
     {hint&&!result&&<Instruction>{screen.hint+' Include the requested unit.'}</Instruction>}
     {written&&compare&&'criterion' in screen.answer&&<View style={{gap:10}}>
       <Instruction>Self-assessment · 1 mark</Instruction><Body>{screen.answer.criterion}</Body>

@@ -15,7 +15,7 @@ export function pacePosition(run: ReturnType<typeof paceRun>, time: number) {
   return Math.min(run.length, run.slow * Math.min(elapsed, run.first) + run.fast * Math.max(0, elapsed - run.first));
 }
 
-export const photoTrial = { positions: [10, 25, 46], intervalMs: 200 } as const;
+export const photoTrial = { positionsMetres: [0.2, 0.4, 0.8], intervalSeconds: 0.25 } as const;
 
 const legDistance = 18;
 const target = 3;

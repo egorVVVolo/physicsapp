@@ -14,7 +14,10 @@ test('Average speed demonstrates the method before asking learners to order it a
   const check = lesson.skillCheck[0];
   assert.ok(check.kind === 'response' && 'value' in check.answer);
   assert.match(check.prompt, /average speed between P and R/);
-  assert.deepEqual(check.answer, { value: 0.9, unit: 'm/s', tolerance: 0.001 });
+  assert.equal(check.id, 'photo-speed-si');
+  assert.deepEqual(check.answer, { value: 1.2, unit: 'm/s', tolerance: 0.001 });
+  assert.match(check.why, /0\.25\s+s/);
+  assert.doesNotMatch(check.why, /\d\s*(cm|ms)\b/);
   assert.equal(lesson.challenge?.kind, 'challenge');
 });
 

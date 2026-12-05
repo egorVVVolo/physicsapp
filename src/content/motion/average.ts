@@ -2,9 +2,8 @@ import { averageSpeedChallenge, equalTimeRun, photoTrial } from '../../physics/a
 import { rate, rounded, travelTime } from '../../physics/motion-lab.ts';
 import { challenge, explain, graph, lab, lesson, number } from './author.ts';
 
-const frameGap = photoTrial.intervalMs / 1000;
-const elapsed = (photoTrial.positions.length - 1) * frameGap;
-const distance = (photoTrial.positions[2] - photoTrial.positions[0]) / 100;
+const elapsed = (photoTrial.positionsMetres.length - 1) * photoTrial.intervalSeconds;
+const distance = photoTrial.positionsMetres[2] - photoTrial.positionsMetres[0];
 const challengeLength = averageSpeedChallenge.legDistance * 2;
 const timeAllowance = travelTime(challengeLength, averageSpeedChallenge.target);
 
@@ -38,8 +37,8 @@ export const average = {
       why: 'The robot spends 8 s at 3 m/s and only 4 s at 6 m/s. Averaging the two speeds gives them equal weight.',
     },
   ], [
-    number('photo-speed', 'Calculate the average speed between P and R. Give your answer in m/s.',
-      rounded(rate(distance, elapsed)), 'm/s', 'The ruler shows 46 − 10 = 36 cm, or 0.36 m. Two intervals of 200 ms make 0.40 s. Average speed = 0.36 ÷ 0.40 = 0.90 m/s.',
+    number('photo-speed-si', 'Calculate the average speed between P and R. Give your answer in m/s.',
+      rounded(rate(distance, elapsed)), 'm/s', 'From P to R the glider travels 0.8 − 0.2 = 0.6 m. Two intervals of 0.25 s make 0.5 s. Average speed = 0.6 m ÷ 0.5 s = 1.2 m/s.',
       'Read the distance travelled and count the intervals between P and R.'),
     explain('inspection-window', 'A tracker reports the moving average speed of an inspection cart. Between departure and arrival it stood still once. Explain why the tracker reports a higher speed than the average for the whole trip.',
       'My explanation says that both calculations use the same distance. The tracker divides by less time because it leaves out the stop.',

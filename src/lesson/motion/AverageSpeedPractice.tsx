@@ -14,24 +14,29 @@ import { ToolButton } from './Controls';
 export function AverageSpeedPaper({ prompt }: { prompt: string }) {
   const { palette: p } = useTheme();
   const origin = 26;
-  const scale = 5.65;
-  const x = (cm: number) => origin + scale * cm;
+  const scale = 282.5;
+  const x = (metres: number) => origin + scale * metres;
+  const frameLabels = photoTrial.positionsMetres.map((position, i) => 'Frame ' + 'PQR'[i] + ' at ' + position.toFixed(1) + ' metres');
   return (
     <View style={[styles.paper, { borderColor: p.lineStrong }]}>
       <Text accessibilityRole="header" style={[styles.paperHeading, { color: p.ink }]}>Exam practice</Text>
-      <Body style={styles.examText}>{'Three consecutive frames show a glider moving to the right. The camera takes a frame every ' + photoTrial.intervalMs + ' ms.'}</Body>
+      <Body style={styles.examText}>{'Three consecutive frames show a glider moving to the right. The camera takes a frame every ' + photoTrial.intervalSeconds + ' s.'}</Body>
       <View style={styles.diagram} accessible accessibilityRole="image"
-        accessibilityLabel="Ruler in centimetres. The glider is at 10 cm in frame P, 25 cm in frame Q and 46 cm in frame R.">
+        accessibilityLabel={'Ruler in metres. ' + frameLabels.join(', ')}>
         <Svg width="100%" height="100%" viewBox="0 0 360 142" aria-hidden>
-          <Line x1={x(0)} x2={x(50)} y1={97} y2={97} stroke={p.ink} strokeWidth={1.4} />
-          {Array.from({ length: 51 }, (_, n) => (
-            <G key={n}>
-              <Line x1={x(n)} x2={x(n)} y1={97} y2={n % 10 === 0 ? 108 : n % 5 === 0 ? 105 : 102} stroke={p.ink} strokeWidth={n % 5 === 0 ? 1.4 : 0.8} />
-              {n % 10 === 0 && <SvgText x={x(n)} y={128} textAnchor="middle" fill={p.ink} fontFamily={font.body} fontSize={16}>{n}</SvgText>}
-            </G>
-          ))}
-          <SvgText x={325} y={128} fill={p.ink} fontFamily={font.body} fontSize={16}>cm</SvgText>
-          {photoTrial.positions.map((position, i) => (
+          <Line x1={x(0)} x2={x(1)} y1={97} y2={97} stroke={p.ink} strokeWidth={1.4} />
+          {Array.from({ length: 11 }, (_, i) => {
+            const metres = i / 10;
+            const major = i % 2 === 0;
+            return (
+              <G key={i}>
+                <Line x1={x(metres)} x2={x(metres)} y1={97} y2={major ? 108 : 103} stroke={p.ink} strokeWidth={major ? 1.4 : 0.8} />
+                {major && <SvgText x={x(metres)} y={128} textAnchor="middle" fill={p.ink} fontFamily={font.body} fontSize={17}>{metres.toFixed(1)}</SvgText>}
+              </G>
+            );
+          })}
+          <SvgText x={330} y={128} fill={p.ink} fontFamily={font.body} fontSize={17}>m</SvgText>
+          {photoTrial.positionsMetres.map((position, i) => (
             <G key={position} x={x(position)}>
               <SvgText x={0} y={24} textAnchor="middle" fill={p.ink} fontFamily={font.bodySemi} fontSize={19}>{'PQR'[i]}</SvgText>
               <Path d="M-19 57H19L14 47H-13ZM-19 57V64H19V57M-15 64V68M15 64V68" fill={p.page} stroke={p.ink} strokeWidth={1.6} strokeLinejoin="round" />

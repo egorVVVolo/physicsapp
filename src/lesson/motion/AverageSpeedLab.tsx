@@ -168,7 +168,7 @@ function WorkedRace({ screen, onNext }: { screen: LabScreen; onNext: () => void 
     <Frame footer={<MainButton label={screen.action} onPress={onNext} />}>
       <View style={styles.heading}>
         <Title>{screen.title}</Title>
-        {screen.body && <Body style={[styles.setup, { color: p.muted }]}>{screen.body}</Body>}
+        {screen.body ? <Body style={[styles.setup, { color: p.muted }]}>{screen.body}</Body> : null}
       </View>
       {formula ? <AverageFormula /> : <RaceBars distances={distances} />}
     </Frame>
