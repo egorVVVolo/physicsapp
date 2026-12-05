@@ -19,7 +19,12 @@ import { CONTENT_MAX } from './Frame';
 import { LEAVE_SHEET_OUT, LeaveSheet } from './LeaveSheet';
 import { LabView } from './motion/LabView';
 import { AverageSpeedLab } from './motion/AverageSpeedLab';
-import { AverageSpeedChallenge, AverageSpeedPaper } from './motion/AverageSpeedPractice';
+import { AverageSpeedPaper } from './motion/AverageSpeedPractice';
+import { DisplacementLab } from './motion/DisplacementLab';
+import { DisplacementPaper } from './motion/DisplacementPaper';
+import { MeasurementChallenge } from './motion/MeasurementChallenge';
+import { averageSpeedChallenge } from '@/physics/average-speed';
+import { challengeTurn } from '@/physics/displacement';
 import { ChallengeView, ResponseView } from './motion/Answers';
 import { BuildView } from './screens/BuildView';
 import { EstimateView } from './screens/EstimateView';
@@ -125,17 +130,27 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
     const s = item.screen;
     const n = figs[s.id] ?? 0;
     if (s.kind === 'lab') {
-      body = lesson.id === 'average-speed'
-        ? <AverageSpeedLab screen={s} onNext={go} />
-        : <LabView screen={s} onNext={go} />;
+      if (lesson.id === 'average-speed') body = <AverageSpeedLab screen={s} onNext={go} />;
+      else if (lesson.id === 'distance-direction') body = <DisplacementLab screen={s} onNext={go} />;
+      else body = <LabView screen={s} onNext={go} />;
     }
-    if (s.kind === 'challenge') body = lesson.id === 'average-speed'
-      ? <AverageSpeedChallenge screen={s} onNext={go} />
-      : <ChallengeView screen={s} onNext={go} />;
-    if (s.kind === 'response') body = <ResponseView screen={s} figN={n} phase={item.phase}
-      question={lesson.id === 'average-speed' && s.id === 'photo-speed-si' ? <AverageSpeedPaper prompt={s.prompt} /> : undefined} restored={state.outcomes[s.id]} draft={state.picks[s.id]} attempts={state.wrong[s.id]?.length}
+    if (s.kind === 'challenge') {
+      if (lesson.id === 'average-speed') {
+        body = <MeasurementChallenge screen={s} onNext={go} value={averageSpeedChallenge.requiredSpeed} unit="m/s" inputLabel="Speed for the second leg" placeholder="Enter speed" />;
+      } else if (lesson.id === 'distance-direction') {
+        body = <MeasurementChallenge screen={s} onNext={go} value={challengeTurn} unit="m" inputLabel="Distance from the dock at the turn" placeholder="Enter distance" />;
+      } else body = <ChallengeView screen={s} onNext={go} />;
+    }
+    if (s.kind === 'response') {
+      let question = undefined;
+      if (lesson.id === 'average-speed' && s.id === 'photo-speed-si') question = <AverageSpeedPaper prompt={s.prompt} />;
+      if (lesson.id === 'distance-direction' && (s.id === 'yard-distance' || s.id === 'yard-velocity')) {
+        question = <DisplacementPaper prompt={s.prompt} part={s.id === 'yard-distance' ? 'a' : 'b'} />;
+      }
+      body = <ResponseView screen={s} figN={n} phase={item.phase} question={question} restored={state.outcomes[s.id]} draft={state.picks[s.id]} attempts={state.wrong[s.id]?.length}
       onDraft={v => change(st => recordPick(st,s.id,v))} onWrong={v => change(st => recordWrong(st,s.id,v))}
       onOutcome={o => grade(s.id,o)} onNext={go}/>;
+    }
     if (s.kind === 'intro') body = <IntroView screen={s} figN={n} onNext={go} />;
     if (s.kind === 'text') body = <TextView screen={s} figN={n} carried={carriedFig(lesson, state.index)} onNext={go} />;
     if (s.kind === 'predict') body = <PredictView screen={s} figN={n} picked={state.picks[s.id]} onPick={(id) => change((st) => recordPick(st, s.id, id))} onNext={go} />;

@@ -1,0 +1,61 @@
+import { StyleSheet, Text, View } from 'react-native';
+import Svg, { G, Line, Path, Text as SvgText } from 'react-native-svg';
+import { inspectionTrip } from '@/physics/displacement';
+import { useTheme } from '@/theme/ThemeContext';
+import { font } from '@/theme/tokens';
+import { Body, Prompt } from '../text';
+
+const axisX = (position: number) => 210 + position * 19;
+const positions = [
+  { label: 'S', coordinate: inspectionTrip.start },
+  { label: 'T', coordinate: inspectionTrip.turn },
+  { label: 'F', coordinate: inspectionTrip.finish },
+];
+
+export function DisplacementPaper({ prompt, part }: { prompt: string; part: 'a' | 'b' }) {
+  const { palette: p } = useTheme();
+  return (
+    <View style={[styles.paper, { borderColor: p.lineStrong }]}>
+      <Text accessibilityRole="header" style={[styles.heading, { color: p.ink }]}>Exam practice</Text>
+      <Body style={styles.context}>{'A scanner starts at S, reverses at T and stops at F. The whole trip takes ' + inspectionTrip.time + ' s.'}</Body>
+      <View style={styles.diagram} accessible accessibilityRole="image"
+        accessibilityLabel="Positions in metres with east to the right. S is at plus 4. The scanner goes left to T at minus 8, then right to F at minus 2.">
+        <Svg width="100%" height="100%" viewBox="0 0 360 152" aria-hidden>
+          <Line x1={34} x2={313} y1={109} y2={109} stroke={p.ink} strokeWidth={1.6} />
+          <Path d="M306 103l7 6-7 6" fill="none" stroke={p.ink} strokeWidth={1.6} />
+          <SvgText x={316} y={95} fill={p.ink} fontFamily={font.body} fontSize={15}>East</SvgText>
+          <Line x1={axisX(0)} x2={axisX(0)} y1={104} y2={115} stroke={p.ink} />
+          <SvgText textAnchor="middle" x={axisX(0)} y={138} fill={p.ink} fontFamily={font.body} fontSize={16}>0</SvgText>
+          {positions.map(({ label, coordinate }) => (
+            <G key={label} x={axisX(coordinate)}>
+              <SvgText x={0} y={24} textAnchor="middle" fill={p.ink} fontFamily={font.bodyBold} fontSize={20}>{label}</SvgText>
+              <Line x1={0} x2={0} y1={33} y2={110} stroke={p.muted} strokeWidth={1} strokeDasharray="3 4" />
+              <Line x1={0} x2={0} y1={104} y2={115} stroke={p.ink} />
+              <SvgText x={0} y={138} textAnchor="middle" fill={p.ink} fontFamily={font.bodySemi} fontSize={16}>
+                {coordinate < 0 ? '−' + Math.abs(coordinate) : '+' + coordinate}
+              </SvgText>
+            </G>
+          ))}
+          <Line x1={axisX(inspectionTrip.start)} x2={axisX(inspectionTrip.turn)} y1={46} y2={46} stroke={p.ink} strokeWidth={2} />
+          <Path d={'M' + (axisX(inspectionTrip.turn) + 8) + ' 40l-8 6 8 6'} stroke={p.ink} strokeWidth={2} fill="none" />
+          <Line x1={axisX(inspectionTrip.turn)} x2={axisX(inspectionTrip.finish)} y1={76} y2={76} stroke={p.ink} strokeWidth={2} />
+          <Path d={'M' + (axisX(inspectionTrip.finish) - 8) + ' 70l8 6-8 6'} stroke={p.ink} strokeWidth={2} fill="none" />
+          <SvgText x={316} y={138} fill={p.ink} fontFamily={font.body} fontSize={16}>m</SvgText>
+        </Svg>
+      </View>
+      <View style={styles.question}>
+        <Prompt>{'(' + part + ')  ' + prompt}</Prompt>
+        <Text style={[styles.mark, { color: p.ink }]} accessibilityLabel="1 mark">(1)</Text>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  paper: { borderWidth: 1, borderRadius: 4, padding: 14, gap: 11 },
+  heading: { fontFamily: font.bodyBold, fontSize: 20, lineHeight: 26 },
+  context: { fontSize: 17, lineHeight: 24 },
+  diagram: { width: '100%', aspectRatio: 360 / 152 },
+  question: { gap: 2 },
+  mark: { alignSelf: 'flex-end', fontFamily: font.bodySemi, fontSize: 16, lineHeight: 23 },
+});
