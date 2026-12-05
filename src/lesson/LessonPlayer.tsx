@@ -144,9 +144,6 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
     if (s.kind === 'response') {
       let question = undefined;
       if (lesson.id === 'average-speed' && s.id === 'photo-speed-si') question = <AverageSpeedPaper prompt={s.prompt} />;
-      if (lesson.id === 'distance-direction' && (s.id === 'yard-distance' || s.id === 'yard-velocity')) {
-        question = <DisplacementPaper prompt={s.prompt} part={s.id === 'yard-distance' ? 'a' : 'b'} />;
-      }
       body = <ResponseView screen={s} figN={n} phase={item.phase} question={question} restored={state.outcomes[s.id]} draft={state.picks[s.id]} attempts={state.wrong[s.id]?.length}
       onDraft={v => change(st => recordPick(st,s.id,v))} onWrong={v => change(st => recordWrong(st,s.id,v))}
       onOutcome={o => grade(s.id,o)} onNext={go}/>;
@@ -172,7 +169,12 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
     if (s.kind === 'build' || s.kind === 'order' || s.kind === 'spotError' || s.kind === 'sort' || s.kind === 'estimate' || s.kind === 'graphPick') {
       const graded = { figN: n, phase: item.phase, onOutcome: (o: Outcome) => grade(s.id, o), onWrong: (o: string) => change((st) => recordWrong(st, s.id, o)), onNext: go };
       const firstBuild = [lesson.story, lesson.skillCheck].some((part) => part.find((x) => x.kind === 'build')?.id === s.id);
-      if (s.kind === 'build') body = <BuildView screen={s} {...graded} explain={firstBuild} />;
+      if (s.kind === 'build') {
+        const part = s.id === 'yard-distance' ? 'a' : s.id === 'yard-velocity' ? 'b' : null;
+        body = <BuildView screen={s} {...graded} explain={firstBuild}
+          question={part ? <DisplacementPaper prompt={s.prompt} part={part} /> : undefined}
+          restored={part ? state.outcomes[s.id] : undefined} />;
+      }
       if (s.kind === 'order') body = <OrderView screen={s} {...graded} />;
       if (s.kind === 'spotError') body = <SpotErrorView screen={s} {...graded} inline={lesson.id === 'average-speed'} />;
       if (s.kind === 'sort') body = <SortView screen={s} {...graded} />;

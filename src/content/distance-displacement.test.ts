@@ -2,18 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lessons } from './lessons.ts';
 import { detourRoute, directRoute, eastPositions, lineDisplacement, routeDistance, routePosition } from '../physics/displacement.ts';
+import { checkBuild, solvedFilled } from '../session/build.ts';
 import { parseProgress, startState } from '../session/logic.ts';
 
 test('a shared finish introduces displacement before signs and the two averages', () => {
   const lesson = lessons['distance-direction'];
   assert.deepEqual(lesson.story.slice(0, 4).map(screen => screen.id), [
-    'harbour-prediction', 'endpoint-vector', 'positive-axis', 'compare-averages',
+    'harbour-routes', 'endpoint-vector', 'positive-axis', 'compare-averages',
   ]);
   assert.equal(lesson.challenge?.kind, 'challenge');
-  assert.deepEqual(lesson.skillCheck.slice(0, 2).map(screen => screen.kind === 'response' ? screen.answer : null), [
-    { value: 18, unit: 'm', tolerance: 0.001 },
-    { value: -1, unit: 'm/s', tolerance: 0.001 },
-  ]);
+  const [distance, velocity] = lesson.skillCheck;
+  assert.ok(distance.kind === 'build');
+  assert.ok(velocity.kind === 'build');
+  assert.deepEqual([distance.result.value, velocity.result.value], [18, -1]);
+  assert.ok(checkBuild(distance, solvedFilled(distance)).ok);
+  assert.ok(checkBuild(velocity, solvedFilled(velocity)).ok);
+  assert.equal(checkBuild(velocity, { Finish: 'start', Start: 'finish', Time: 'time' }).ok, false);
 });
 
 test('older unfinished saves do not jump into a different task in the revised route', () => {
@@ -22,6 +26,22 @@ test('older unfinished saves do not jump into a different task in the revised ro
   assert.equal(parseProgress(JSON.stringify(old), lesson), null);
   const current = { ...old, revision: lesson.progressRevision };
   assert.equal(parseProgress(JSON.stringify(current), lesson)?.state.index, 1);
+});
+
+test('switching the scanner questions from numeric input to formula building retains progress', () => {
+  const lesson = lessons['distance-direction'];
+  const progress = {
+    v: 2, lessonId: lesson.id, revision: lesson.progressRevision, updatedAt: 1,
+    state: {
+      ...startState, index: 7,
+      picks: { 'yard-distance': '18', 'yard-velocity': '-' },
+      outcomes: { 'yard-distance': 'independent' },
+    },
+  };
+  const restored = parseProgress(JSON.stringify(progress), lesson)?.state;
+  assert.equal(restored?.index, 7);
+  assert.deepEqual(restored?.outcomes, progress.state.outcomes);
+  assert.deepEqual(restored?.picks, {});
 });
 
 test('the boats share endpoints, and changing the axis only changes the signed component', () => {

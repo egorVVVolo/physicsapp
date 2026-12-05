@@ -3,7 +3,7 @@ import Svg, { G, Line, Path, Text as SvgText } from 'react-native-svg';
 import { inspectionTrip } from '@/physics/displacement';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
-import { Body, Prompt } from '../text';
+import { Body } from '../text';
 
 const axisX = (position: number) => 210 + position * 19;
 const positions = [
@@ -17,7 +17,7 @@ export function DisplacementPaper({ prompt, part }: { prompt: string; part: 'a' 
   return (
     <View style={[styles.paper, { borderColor: p.lineStrong }]}>
       <Text accessibilityRole="header" style={[styles.heading, { color: p.ink }]}>Exam practice</Text>
-      <Body style={styles.context}>{'A scanner starts at S, reverses at T and stops at F. The whole trip takes ' + inspectionTrip.time + ' s.'}</Body>
+      <Body style={styles.context}>{'A scanner travels from S to T to F in ' + inspectionTrip.time + ' s.'}</Body>
       <View style={styles.diagram} accessible accessibilityRole="image"
         accessibilityLabel="Positions in metres with east to the right. S is at plus 4. The scanner goes left to T at minus 8, then right to F at minus 2.">
         <Svg width="100%" height="100%" viewBox="0 0 360 152" aria-hidden>
@@ -44,7 +44,7 @@ export function DisplacementPaper({ prompt, part }: { prompt: string; part: 'a' 
         </Svg>
       </View>
       <View style={styles.question}>
-        <Prompt>{'(' + part + ')  ' + prompt}</Prompt>
+        <Text accessibilityRole="header" style={[styles.prompt, { color: p.ink }]}>{'(' + part + ')  ' + prompt}</Text>
         <Text style={[styles.mark, { color: p.ink }]} accessibilityLabel="1 mark">(1)</Text>
       </View>
     </View>
@@ -52,10 +52,11 @@ export function DisplacementPaper({ prompt, part }: { prompt: string; part: 'a' 
 }
 
 const styles = StyleSheet.create({
-  paper: { borderWidth: 1, borderRadius: 4, padding: 14, gap: 11 },
+  paper: { borderWidth: 1, borderRadius: 4, padding: 12, gap: 8 },
   heading: { fontFamily: font.bodyBold, fontSize: 20, lineHeight: 26 },
   context: { fontSize: 17, lineHeight: 24 },
   diagram: { width: '100%', aspectRatio: 360 / 152 },
   question: { gap: 2 },
+  prompt: { fontFamily: font.displaySemi, fontSize: 19, lineHeight: 25 },
   mark: { alignSelf: 'flex-end', fontFamily: font.bodySemi, fontSize: 16, lineHeight: 23 },
 });

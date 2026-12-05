@@ -3,7 +3,7 @@
 // Right: the result counts up under the equation, then the green sheet with Why?.
 // Tries: two in the story, one in the Skill check, for the equation and for the boxes each; after the last miss of a stage
 // its answer is put in (honest "revealed"). Right after any miss counts as "assisted".
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { BuildScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
@@ -19,7 +19,7 @@ import { useRightSound } from '../puzzle';
 import { Shake, useReducedMotionPref } from '@/ui/motion';
 import { MainButton, Mark, OptionCard, OptionList, VerdictSheet, type CardState, type Verdict } from '@/ui/parts';
 import { Frame } from '../Frame';
-import { Instruction, Prompt } from '../text';
+import { Body, Instruction, Prompt } from '../text';
 
 type Props = {
   screen: BuildScreen;
@@ -31,6 +31,8 @@ type Props = {
   onNext: () => void;
   /** The first build of the story or of the Skill check: only it explains how the boxes are filled. */
   explain?: boolean;
+  question?: ReactNode;
+  restored?: Outcome;
 };
 
 type Status = 'answering' | 'retry' | 'right' | 'revealed';
@@ -40,7 +42,7 @@ export function resultText(r: BuildScreen['result']): string {
   return `${sig(r.value, r.sf ?? 3)} ${r.unit}`;
 }
 
-export function BuildView({ screen, figN, phase, onOutcome, onWrong, onNext, explain = false }: Props) {
+export function BuildView({ screen, figN, phase, onOutcome, onWrong, onNext, explain = false, question, restored }: Props) {
   const playRight = useRightSound(screen.id);
   const { palette: p } = useTheme();
   const reduced = useReducedMotionPref();
@@ -48,23 +50,24 @@ export function BuildView({ screen, figN, phase, onOutcome, onWrong, onNext, exp
   const options = useMemo(() => (screen.choose ? shuffled(screen.choose.options, screen.id) : []), [screen]);
   const rightEq = screen.choose?.options.find((o) => o.correct);
 
-  const [stage, setStage] = useState<'choose' | 'fill'>(screen.choose ? 'choose' : 'fill');
+  const [stage, setStage] = useState<'choose' | 'fill'>(screen.choose && !restored ? 'choose' : 'fill');
   const [eqMisses, setEqMisses] = useState(0); // wrong Checks of the equation
   const [boxMisses, setBoxMisses] = useState(0); // wrong Checks of the boxes
-  const [decided, setDecided] = useState(false); // the outcome is recorded (it is the first one that counts)
+  const [decided, setDecided] = useState(!!restored); // the outcome is recorded (it is the first one that counts)
   // choose stage
   const [pick, setPick] = useState<string | null>(null);
   const [wrongEqs, setWrongEqs] = useState<string[]>([]);
   const [eqStatus, setEqStatus] = useState<'answering' | 'retry' | 'revealed'>('answering');
   // fill stage
-  const [filled, setFilled] = useState<Filled>(() => emptyFilled(screen));
+  const [filled, setFilled] = useState<Filled>(() => restored ? solvedFilled(screen) : emptyFilled(screen));
   const [active, setActive] = useState<string | null>(null); // a box tapped first: the next chip goes there
-  const [status, setStatus] = useState<Status>('answering');
+  const [status, setStatus] = useState<Status>(restored === 'revealed' ? 'revealed' : restored ? 'right' : 'answering');
   const [wrongBoxes, setWrongBoxes] = useState<string[]>([]);
   const locked = status === 'right' || status === 'revealed';
+  const onPaper = Boolean(question);
 
-  // the result counts up from 0 once the boxes are right (or the solution is shown), then the sheet comes up
-  const count = useCountUp(locked, reduced);
+  const animatedCount = useCountUp(locked && !onPaper, reduced);
+  const count = onPaper && locked ? 1 : animatedCount;
 
   const record = (n: number) => {
     if (decided) return;
@@ -181,12 +184,13 @@ export function BuildView({ screen, figN, phase, onOutcome, onWrong, onNext, exp
   return (
     <Frame
       fig={screen.fig && <Sheet fig={locked ? revealed(screen.fig) : screen.fig} n={figN} />}
-      footer={footer}
-      sheet={verdict ? <VerdictSheet verdict={verdict} button={button} /> : null}
+      footer={question && verdict ? <MainButton {...button} /> : footer}
+      sheet={!question && verdict ? <VerdictSheet verdict={verdict} button={button} /> : null}
       // the values must be above the button: on arrival, and again once the first one is placed
-      endInView={stage === 'fill' && !verdict ? (used.size > 0 ? 2 : 1) : undefined}
+      endInView={!question && stage === 'fill' && !verdict ? (used.size > 0 ? 2 : 1) : undefined}
+      follow={question && verdict ? 1 : undefined}
     >
-      <Prompt>{screen.prompt}</Prompt>
+      {question ?? <Prompt>{screen.prompt}</Prompt>}
       {stage === 'choose' && screen.choose ? (
         <View style={styles.block}>
           <Text style={[styles.sub, { color: p.ink }]}>{screen.choose.prompt}</Text>
@@ -206,11 +210,14 @@ export function BuildView({ screen, figN, phase, onOutcome, onWrong, onNext, exp
           </OptionList>
         </View>
       ) : null}
-      {stage === 'fill' && explain ? <Instruction>Tap a value to put it in the next empty box. Tap a box to empty it.</Instruction> : null}
-      {stage === 'fill' ? (
-        <EquationBoard build={screen} filled={filled} boxState={boxState} disabled={status !== 'answering'} onTapBox={tapBox} count={locked ? count : null} />
+      {stage === 'fill' && explain && (!onPaper || !locked) ? (
+        <Instruction>{onPaper ? 'Tap values to fill the boxes.' : 'Tap a value to put it in the next empty box. Tap a box to empty it.'}</Instruction>
       ) : null}
-      {stage === 'fill' ? <ChipRow chips={screen.chips} boxes={screen.boxes} order={screen.id} used={used} dim={locked} disabled={status !== 'answering'} onTap={tapChip} /> : null}
+      {stage === 'fill' ? (
+        <EquationBoard build={screen} filled={filled} boxState={boxState} disabled={status !== 'answering'} onTapBox={tapBox} count={locked ? count : null} compact={onPaper} />
+      ) : null}
+      {stage === 'fill' && (!onPaper || !locked) ? <ChipRow chips={screen.chips} boxes={screen.boxes} order={screen.id} used={used} dim={locked} disabled={status !== 'answering'} onTap={tapChip} compact={onPaper} /> : null}
+      {question && verdict ? <Body style={[styles.inlineFeedback, { color: p.ink }]} accessibilityLiveRegion="polite">{verdict.title + ' ' + (verdict.why ?? verdict.text ?? '')}</Body> : null}
     </Frame>
   );
 }
@@ -238,7 +245,7 @@ type BuildParts = Pick<BuildScreen, 'equation' | 'chips' | 'result'>;
  * The equation on drawing paper with its boxes, and once `count` is given, the result counting up under it.
  * The fill stage of a build step, and the body of a build part of an exam-style card.
  */
-export function EquationBoard({ build, filled, boxState, disabled, onTapBox, count }: { build: BuildParts; filled: Filled; boxState: (box: string) => BoxState; disabled: boolean; onTapBox: (box: string) => void; count: number | null }) {
+export function EquationBoard({ build, filled, boxState, disabled, onTapBox, count, compact = false }: { build: BuildParts; filled: Filled; boxState: (box: string) => BoxState; disabled: boolean; onTapBox: (box: string) => void; count: number | null; compact?: boolean }) {
   const { palette: p } = useTheme();
   const pieces = useMemo(() => parseEquation(build.equation), [build.equation]);
   const label = (chipId: string | null) => build.chips.find((c) => c.id === chipId)?.label ?? null;
@@ -246,15 +253,15 @@ export function EquationBoard({ build, filled, boxState, disabled, onTapBox, cou
   const dp = (sig(r.value, r.sf ?? 3).split('.')[1] ?? '').length;
   const result = `${r.symbol} = ${resultText(r)}`;
   return (
-    <View style={[styles.sheet, { backgroundColor: p.paper, borderColor: p.paperLine }]}>
-      <View style={styles.equation}>
+    <View style={[styles.sheet, compact && styles.compactSheet, { backgroundColor: p.paper, borderColor: p.paperLine }]}>
+      <View style={[styles.equation, compact && styles.compactGap]}>
         {lineItems(pieces).map((item, i) => {
           const box = item.box;
           return (
-            <View key={i} style={styles.glue}>
+            <View key={i} style={[styles.glue, compact && styles.compactGap]}>
               {item.lead !== undefined && <Text style={[styles.eqText, { color: p.ink }]}>{item.lead}</Text>}
               {item.text !== undefined && <Text style={[styles.eqText, { color: p.ink }]}>{item.text}</Text>}
-              {box !== undefined && <Box name={box} label={label(filled[box])} state={boxState(box)} disabled={disabled} onPress={() => onTapBox(box)} />}
+              {box !== undefined && <Box name={box} label={label(filled[box])} state={boxState(box)} disabled={disabled} onPress={() => onTapBox(box)} compact={compact} />}
               {item.after !== undefined && <Text style={[styles.eqText, { color: p.ink }]}>{item.after}</Text>}
             </View>
           );
@@ -270,12 +277,12 @@ export function EquationBoard({ build, filled, boxState, disabled, onTapBox, cou
 }
 
 /** The values to place, in a wrapping row. */
-export function ChipRow({ chips, boxes, order, used, dim, disabled, onTap }: { chips: BuildScreen['chips']; boxes: BuildScreen['boxes']; /** The key the chips are shuffled by (the step's id). */ order: string; used: Set<string>; dim: boolean; disabled: boolean; onTap: (chipId: string) => void }) {
+export function ChipRow({ chips, boxes, order, used, dim, disabled, onTap, compact = false }: { chips: BuildScreen['chips']; boxes: BuildScreen['boxes']; /** The key the chips are shuffled by (the step's id). */ order: string; used: Set<string>; dim: boolean; disabled: boolean; onTap: (chipId: string) => void; compact?: boolean }) {
   const shown = useMemo(() => shuffledChips(chips, boxes, order), [chips, boxes, order]);
   return (
-    <View style={styles.chips} accessibilityLabel="Values">
+    <View style={[styles.chips, compact && styles.compactGap]} accessibilityLabel="Values">
       {shown.map((c) => (
-        <ChipCard key={c.id} label={c.label} used={used.has(c.id)} dim={dim} disabled={disabled || used.has(c.id)} onPress={() => onTap(c.id)} />
+        <ChipCard key={c.id} label={c.label} used={used.has(c.id)} dim={dim} disabled={disabled || used.has(c.id)} onPress={() => onTap(c.id)} compact={compact} />
       ))}
     </View>
   );
@@ -328,7 +335,7 @@ function lineItems(pieces: ReturnType<typeof parseEquation>): LineItem[] {
 export type BoxState = 'empty' | 'active' | 'filled' | 'wrong' | 'right' | 'shown';
 
 /** One box of the equation: dashed while empty, blue when chosen, red and shaking after a wrong Check. */
-function Box({ name, label, state, disabled, onPress }: { name: string; label: string | null; state: BoxState; disabled: boolean; onPress: () => void }) {
+function Box({ name, label, state, disabled, onPress, compact = false }: { name: string; label: string | null; state: BoxState; disabled: boolean; onPress: () => void; compact?: boolean }) {
   const { palette: p } = useTheme();
   const border = state === 'active' ? p.select : state === 'wrong' ? p.bad : state === 'right' ? p.ok : state === 'shown' ? p.ok : state === 'filled' ? p.lineStrong : p.lineStrong;
   const bg = state === 'active' ? p.selectBg : state === 'wrong' ? p.badBg : state === 'right' || state === 'shown' ? p.okBg : p.page;
@@ -339,11 +346,12 @@ function Box({ name, label, state, disabled, onPress }: { name: string; label: s
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${name}: ${label ?? 'empty'}${said}`}
+        accessibilityHint={compact && !disabled && label ? 'Clears this value' : undefined}
         accessibilityState={{ selected: state === 'active', disabled }}
         disabled={disabled}
         onPress={onPress}
         hitSlop={4}
-        style={[styles.box, { borderColor: border, backgroundColor: bg, borderStyle: label === null && state !== 'active' ? 'dashed' : 'solid' }]}
+        style={[styles.box, compact && styles.compactBox, { borderColor: border, backgroundColor: bg, borderStyle: label === null && state !== 'active' ? 'dashed' : 'solid' }]}
       >
         <Text style={[styles.boxText, { color: label ? color : p.faint }]}>{label ?? name}</Text>
       </Pressable>
@@ -357,7 +365,7 @@ function Box({ name, label, state, disabled, onPress }: { name: string; label: s
 }
 
 /** A value to place. Once placed it leaves a dashed gap, so the row does not jump. */
-function ChipCard({ label, used, dim, disabled, onPress }: { label: string; used: boolean; dim: boolean; disabled: boolean; onPress: () => void }) {
+function ChipCard({ label, used, dim, disabled, onPress, compact }: { label: string; used: boolean; dim: boolean; disabled: boolean; onPress: () => void; compact: boolean }) {
   const { palette: p } = useTheme();
   return (
     <Pressable
@@ -368,6 +376,7 @@ function ChipCard({ label, used, dim, disabled, onPress }: { label: string; used
       onPress={onPress}
       style={({ pressed }) => [
         styles.chip,
+        compact && styles.compactChip,
         used ? { borderColor: p.line, borderStyle: 'dashed', backgroundColor: p.page } : { borderColor: p.line, backgroundColor: pressed ? p.selectBg : p.page, borderBottomWidth: 2 + LIP },
       ]}
     >
@@ -379,6 +388,7 @@ function ChipCard({ label, used, dim, disabled, onPress }: { label: string; used
 }
 
 const styles = StyleSheet.create({
+  inlineFeedback: { fontSize: 17, lineHeight: 24 },
   block: { gap: 12 },
   sub: { fontFamily: font.displaySemi, fontSize: 17, lineHeight: 23 },
   sheet: { borderWidth: 1, borderRadius: radius.m, paddingHorizontal: 14, paddingVertical: 18, gap: 14 },
@@ -392,4 +402,8 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
   chip: { minHeight: touch + 6, minWidth: 64, borderWidth: 2, borderRadius: radius.m, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   chipText: { fontFamily: font.bodyMedium, fontSize: 17 },
+  compactSheet: { paddingHorizontal: 8, paddingVertical: 12 },
+  compactGap: { gap: 5 },
+  compactBox: { paddingHorizontal: 5 },
+  compactChip: { minWidth: 58, paddingHorizontal: 11 },
 });

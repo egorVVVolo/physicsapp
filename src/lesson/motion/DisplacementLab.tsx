@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedProps, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Line, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
@@ -23,10 +23,16 @@ const westDock = 67;
 const dockY = 164;
 const eastJetty = westDock + directDistance * metresToPixels;
 const detourY = dockY - detourRoute[1][1] * metresToPixels;
+type Boat = 'direct' | 'detour';
+
+const boats = {
+  direct: { name: 'Direct boat', colour: '#3C91BE', length: directDistance },
+  detour: { name: 'Detour boat', colour: '#E0A14C', length: detourDistance },
+};
 const signed = (value: number) => value < 0 ? '−' + Math.abs(value) : '+' + value;
 
 export function DisplacementLab({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
-  if (screen.id === 'harbour-prediction') return <HarbourPrediction screen={screen} onNext={onNext} />;
+  if (screen.id === 'harbour-routes') return <HarbourRoutes screen={screen} onNext={onNext} />;
   return (
     <Frame footer={<MainButton label={screen.action} onPress={onNext} />}>
       <LessonHeading screen={screen} />
@@ -45,66 +51,81 @@ function LessonHeading({ screen }: { screen: LabScreen }) {
   </View>;
 }
 
-function HarbourPrediction({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
+function HarbourRoutes({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
   const { palette: p } = useTheme();
   const reduced = useReducedMotionPref();
-  const clock = useSharedValue(0);
-  const [picked, setPicked] = useState(false);
-  const [running, setRunning] = useState(false);
-  const finished = picked && !running;
+  const direct = useSharedValue(0);
+  const detour = useSharedValue(0);
+  const clocks = { direct, detour };
+  const [sailing, setSailing] = useState<Boat | null>(null);
+  const [measured, setMeasured] = useState<Partial<Record<Boat, boolean>>>({});
 
-  function reveal() {
-    cancelAnimation(clock);
-    clock.set(1);
-    setRunning(false);
+  function arrive(boat: Boat) {
+    setMeasured(current => current[boat] ? current : { ...current, [boat]: true });
+    setSailing(current => current === boat ? null : current);
   }
 
-  function play() {
-    setPicked(true);
+  function showDistance(boat: Boat) {
+    const clock = clocks[boat];
+    cancelAnimation(clock);
+    clock.set(1);
+    arrive(boat);
+  }
+
+  function sail(boat: Boat) {
     if (reduced) {
-      reveal();
+      showDistance(boat);
       return;
     }
+    const clock = clocks[boat];
+    setSailing(boat);
     clock.set(0);
-    setRunning(true);
-    clock.set(withTiming(1, { duration: 2800, easing: Easing.linear }, done => {
-      if (done) scheduleOnRN(setRunning, false);
+    clock.set(withTiming(1, { duration: boat === 'direct' ? 1550 : 2250, easing: Easing.linear }, done => {
+      if (done) scheduleOnRN(arrive, boat);
     }));
   }
 
   return (
-    <Frame footer={picked ? <MainButton label={finished ? 'Continue' : 'Show result'} onPress={finished ? onNext : reveal} /> : (
-      <View style={styles.options}>
-        <ToolButton label="Same distance" onPress={play} />
-        <ToolButton label="Different distances" onPress={play} />
-      </View>
+    <Frame footer={sailing ? (
+      <MainButton label="Show distance" onPress={() => showDistance(sailing)} />
+    ) : (
+      <MainButton label="See the displacement" disabled={!measured.direct || !measured.detour} onPress={onNext} />
     )}>
       <LessonHeading screen={screen} />
-      <Harbour clock={clock} showArrow={false} showResult={finished} />
-      {finished ? (
-        <View style={styles.result} accessibilityLiveRegion="polite">
-          <View style={styles.resultText}>
-            <Text style={[styles.resultTitle, { color: p.ink }]}>Different distances</Text>
-            <Body style={styles.setup}>Direct: 12 m. Detour: 20 m.</Body>
-          </View>
-          {!reduced && <ToolButton label="Replay" onPress={play} />}
-        </View>
-      ) : null}
+      <Harbour clocks={clocks} />
+      <View style={styles.boatOptions}>
+        {(['direct', 'detour'] as const).map(boat => {
+          const info = boats[boat];
+          const caption = measured[boat] ? info.length + ' m' : sailing === boat ? 'On the way' : null;
+          return (
+            <Pressable key={boat} accessibilityRole="button"
+              accessibilityLabel={info.name + (caption ? ', ' + caption : '')}
+              accessibilityState={{ disabled: sailing !== null }} disabled={sailing !== null} onPress={() => sail(boat)}
+              style={({ pressed }) => [styles.boatOption, { backgroundColor: pressed ? p.selectBg : p.page, borderColor: p.lineStrong }]}>
+              <View style={[styles.boatSwatch, { backgroundColor: info.colour }]} />
+              <View style={styles.resultText} accessibilityLiveRegion="polite">
+                <Text style={[styles.boatTitle, { color: p.ink }]}>{info.name}</Text>
+                {caption ? <Text style={[styles.boatDistance, { color: p.ink }]}>{caption}</Text> : null}
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
     </Frame>
   );
 }
 
 function EndpointExample() {
-  const clock = useSharedValue(1);
   return (
     <>
-      <Harbour clock={clock} showArrow showResult />
+      <Harbour />
       <Body style={styles.setup}>Distance has size only. It is a **scalar**. Displacement has size and direction. It is a **vector**, shown here as bold **d**.</Body>
     </>
   );
 }
 
-function Harbour({ clock, showArrow, showResult }: { clock: SharedValue<number>; showArrow: boolean; showResult: boolean }) {
+function Harbour({ clocks }: { clocks?: Record<Boat, SharedValue<number>> }) {
+  const showArrow = !clocks;
   const { dark } = useTheme();
   const uid = 'harbour-' + useId().replace(/[^a-zA-Z0-9]/g, '');
   const ink = dark ? '#E1F7EE' : '#173E3D';
@@ -114,8 +135,7 @@ function Harbour({ clock, showArrow, showResult }: { clock: SharedValue<number>;
   const landmark = dark ? '#B9C9A8' : '#728763';
   const routeOpacity = showArrow ? 0.32 : 0.85;
   const alt = showArrow ? 'The displacement vector d points 12 metres east from the shared start to the shared finish.'
-    : showResult ? 'The direct boat travels 12 metres. The detour boat travels 20 metres. They share the same endpoints.'
-      : 'One boat takes a direct route and the other makes a three-leg detour. The routes start and end at the same two docks.';
+    : 'Two boats at the dock. The blue boat follows a solid straight line. The gold boat follows a dashed detour to the same jetty.';
   return (
     <View style={styles.harbour} accessible accessibilityRole="image" accessibilityLabel={alt}>
       <Svg width="100%" height="100%" viewBox="0 0 360 232" aria-hidden>
@@ -132,9 +152,9 @@ function Harbour({ clock, showArrow, showResult }: { clock: SharedValue<number>;
         </Defs>
         <Rect width={360} height={232} fill={'url(#' + uid + 'water)'} />
         <Rect width={360} height={232} fill={'url(#' + uid + 'light)'} />
-        <Path d="M0 0H142C111 17 110 35 79 44C55 51 24 48 0 74ZM360 232H250C272 215 302 219 317 189C328 174 344 171 360 160Z"
+        <Path d="M0 0H142C111 17 110 35 79 44C55 51 24 48 0 74ZM360 232H271C292 222 320 227 338 198C347 183 352 181 360 178Z"
           fill={land} stroke={landmark} strokeWidth={0.75} />
-        <Path d="M1 82C33 56 70 66 96 53C125 38 124 22 161 8M240 227C266 191 299 211 313 181C323 161 348 153 360 149"
+        <Path d="M1 82C33 56 70 66 96 53C125 38 124 22 161 8M260 228C277 213 310 224 331 195C343 177 351 173 360 170"
           fill="none" stroke="#FFFFFF" opacity={0.46} strokeWidth={1.3} />
         <Path d="M113 116C140 112 146 117 168 115M122 121C139 119 144 123 161 121M224 53C245 50 253 54 273 51M247 207C268 199 284 205 293 195M23 198C44 194 47 197 68 194"
           fill="none" stroke="#FFFFFF" strokeWidth={1.1} strokeLinecap="round" opacity={0.57} />
@@ -155,33 +175,45 @@ function Harbour({ clock, showArrow, showResult }: { clock: SharedValue<number>;
         <Circle cx={eastJetty} cy={dockY} r={4} fill={ink} />
         <SvgText x={westDock} y={dockY + 36} textAnchor="middle" fill={ink} fontFamily={font.bodySemi} fontSize={16}>Dock</SvgText>
         <SvgText x={eastJetty} y={dockY + 36} textAnchor="middle" fill={ink} fontFamily={font.bodySemi} fontSize={16}>Jetty</SvgText>
-        {!showArrow && <>
-          <RouteBoat route={directRoute} length={directDistance} clock={clock} hull="#3C91BE" edge="#195370" cabin="#E4F6F5" />
-          <RouteBoat route={detourRoute} length={detourDistance} clock={clock} hull="#E0A14C" edge="#8B5727" cabin="#FFF1C9" />
-        </>}
+        {clocks ? <>
+          <RouteBoat route={directRoute} length={directDistance} clock={clocks.direct} hull={boats.direct.colour} edge="#195370" cabin="#E4F6F5" berth={-1} />
+          <RouteBoat route={detourRoute} length={detourDistance} clock={clocks.detour} hull={boats.detour.colour} edge="#8B5727" cabin="#FFF1C9" berth={1} />
+        </> : null}
       </Svg>
     </View>
   );
 }
 
-function RouteBoat({ route, length, clock, hull, edge, cabin }: { route: Route; length: number; clock: SharedValue<number>; hull: string; edge: string; cabin: string }) {
-  const props = useAnimatedProps<{ transform?: string; matrix?: number[]; opacity: number }>(() => {
-    const t = clock.get();
-    const distance = length * t;
-    const point = routePosition(route, distance);
-    const before = routePosition(route, distance - 0.24);
-    const after = routePosition(route, distance + 0.24);
-    const x = westDock + point.east * metresToPixels;
-    const y = dockY - point.north * metresToPixels;
-    const angle = Math.atan2(before.north - after.north, after.east - before.east);
-    const opacity = length === directDistance ? Math.min(1, (1 - t) * 12) : Math.min(1, t * 12, (1 - t) * 12);
-    // The browser consumes an SVG transform. Native animated updates target RNSVGGroup's matrix prop.
+function boatPoint(route: Route, length: number, time: number, berth: number) {
+  'worklet';
+  const t = Math.max(0, Math.min(1, time));
+  if (t < 0.13) {
+    const fromBerth = 1 - t / 0.13;
+    return { x: westDock - 29 * fromBerth, y: dockY + berth * 26 * fromBerth };
+  }
+  if (t > 0.89) {
+    const intoBerth = (t - 0.89) / 0.11;
+    return { x: eastJetty + 28 * intoBerth, y: dockY + berth * 26 * intoBerth };
+  }
+  const point = routePosition(route, length * (t - 0.13) / 0.76);
+  return { x: westDock + point.east * metresToPixels, y: dockY - point.north * metresToPixels };
+}
+
+function RouteBoat({ route, length, clock, hull, edge, cabin, berth }: {
+  route: Route; length: number; clock: SharedValue<number>; hull: string; edge: string; cabin: string; berth: number;
+}) {
+  const props = useAnimatedProps<{ transform?: string; matrix?: number[] }>(() => {
+    const time = clock.get();
+    const { x, y } = boatPoint(route, length, time, berth);
+    const before = boatPoint(route, length, time - 0.012, berth);
+    const after = boatPoint(route, length, time + 0.012, berth);
+    const angle = Math.atan2(after.y - before.y, after.x - before.x);
     return web
-      ? { transform: 'translate(' + x + ' ' + y + ') rotate(' + angle * 180 / Math.PI + ')', opacity }
-      : { matrix: [Math.cos(angle), Math.sin(angle), -Math.sin(angle), Math.cos(angle), x, y], opacity };
+      ? { transform: 'translate(' + x + ' ' + y + ') rotate(' + angle * 180 / Math.PI + ')' }
+      : { matrix: [Math.cos(angle), Math.sin(angle), -Math.sin(angle), Math.cos(angle), x, y] };
   });
   return (
-    <AnimatedGroup animatedProps={props} transform={'translate(' + westDock + ' ' + dockY + ')'}>
+    <AnimatedGroup animatedProps={props} transform={'translate(' + (westDock - 29) + ' ' + (dockY + berth * 26) + ')'}>
       <Ellipse cx={-1} cy={2} rx={17} ry={9} fill="#204854" opacity={0.2} />
       <Path d="M-15 -4l-10 -3M-15 4l-10 3" stroke="#FFFFFF" strokeWidth={1.1} strokeLinecap="round" opacity={0.73} />
       <Path d="M-14 -7C-6 -9 7 -8 16 0C7 8 -6 9 -14 7Z" fill={hull} stroke={edge} strokeWidth={1.2} />
@@ -253,7 +285,11 @@ const styles = StyleSheet.create({
   setup: { fontSize: 17, lineHeight: 24 },
   options: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
   harbour: { aspectRatio: 360 / 232, width: '100%', overflow: 'hidden', borderRadius: 22 },
-  result: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 },
+  boatOptions: { flexDirection: 'row', gap: 8 },
+  boatOption: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 65, padding: 10, borderWidth: 1, borderRadius: 14 },
+  boatSwatch: { width: 10, height: 10, borderRadius: 5 },
+  boatTitle: { fontFamily: font.bodySemi, fontSize: 16, lineHeight: 21 },
+  boatDistance: { fontFamily: font.bodyBold, fontSize: 18, lineHeight: 23 },
   resultText: { flex: 1, gap: 4 },
   resultTitle: { fontFamily: font.bodyBold, fontSize: 20, lineHeight: 27 },
   caption: { fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 23 },

@@ -236,9 +236,11 @@ export function parseProgress(json: string | null, lesson: Lesson): SavedProgres
     const all = [...lesson.story, ...lesson.skillCheck];
     const questions = new Set(all.flatMap(questionIds));
     const recordedInputs = new Set(all.filter((x) => x.kind === 'predict' || x.kind === 'response').map((x) => x.id));
+    // A numeric question may keep its id when its input changes to a formula build. Keep its outcome and discard the old text draft.
+    const builds = new Set(all.filter((x) => x.kind === 'build').map((x) => x.id));
     if (p.v !== 2 || p.lessonId !== lesson.id || p.revision !== lesson.progressRevision || !st || typeof st.outcomes !== 'object' || typeof st.picks !== 'object') return null;
     const outcomesOk = Object.entries(st.outcomes).every(([id, o]) => questions.has(id) && ['independent', 'assisted', 'revealed'].includes(o));
-    const picksOk = Object.keys(st.picks).every((id) => recordedInputs.has(id));
+    const picksOk = Object.keys(st.picks).every((id) => recordedInputs.has(id) || builds.has(id));
     const total = itemsOf(lesson).length;
     if (!outcomesOk || !picksOk || !Number.isInteger(st.index) || st.index < 0 || st.index > total) return null;
     // saves from before the run record have no wrong / activeMs / lastAt: start those afresh
@@ -246,7 +248,7 @@ export function parseProgress(json: string | null, lesson: Lesson): SavedProgres
     const state: LessonState = {
       index: st.index,
       outcomes: st.outcomes,
-      picks: st.picks,
+      picks: Object.fromEntries(Object.entries(st.picks).filter(([id]) => recordedInputs.has(id))),
       finished: st.finished === true,
       wrong: wrongOk ? st.wrong : {},
       activeMs: Number.isFinite(st.activeMs) && st.activeMs >= 0 ? st.activeMs : 0,
