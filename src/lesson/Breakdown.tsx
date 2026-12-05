@@ -47,9 +47,7 @@ export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay }
 
         {lesson.edition === 'motion' && <View style={{gap:6}}>
           <Text style={{fontFamily:font.display,fontSize:19,color:p.ink}}>Skill check · {Object.values(state.marks ?? {}).reduce((sum, pair) => sum + pair[0], 0)} / {lesson.skillCheck.length}</Text>
-          <Text style={{fontFamily:font.body,color:p.muted}}>{lesson.id === 'average-speed'
-            ? 'One mark each for method, value with unit, and explanation. The explanation is self-assessed.'
-            : 'Each answer is worth one mark. Written explanations are self-assessed.'}</Text>
+          <Text style={{fontFamily:font.body,color:p.muted}}>Each answer is worth one mark. Written explanations are self-assessed.</Text>
         </View>}
 
         {/* three numbers on a drawing-sheet table */}
@@ -61,21 +59,23 @@ export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay }
           <Cell label="TIME" a11y={`Time: ${minutesOf(state.activeMs)} minutes`}>
             <Text style={[styles.value, { color: p.ink }]}>{minutesOf(state.activeMs)} MIN</Text>
           </Cell>
-          <View style={[styles.rule, { backgroundColor: p.paperLine }]} />
-          <Cell label="PREDICTION" a11y={marks ? `Prediction: ${marks.map((m) => (m ? 'right' : 'wrong')).join(', then ')}` : 'No prediction'}>
-            {marks ? (
-              <View style={styles.marks}>
-                {marks.map((ok, i) => (
-                  <View key={i} style={styles.marks}>
-                    {i > 0 && <Text style={[styles.arrow, { color: p.muted }]}>→</Text>}
-                    <Mark kind={ok ? 'ok' : 'bad'} color={ok ? p.ok : p.bad} size={24} />
+          {lesson.id !== 'average-speed' && (
+            <>
+              <View style={[styles.rule, { backgroundColor: p.paperLine }]} />
+              <Cell label="PREDICTION" a11y={marks ? `Prediction: ${marks.map((m) => (m ? 'right' : 'wrong')).join(', then ')}` : 'No prediction'}>
+                {marks ? (
+                  <View style={styles.marks}>
+                    {marks.map((ok, i) => (
+                      <View key={i} style={styles.marks}>
+                        {i > 0 && <Text style={[styles.arrow, { color: p.muted }]}>→</Text>}
+                        <Mark kind={ok ? 'ok' : 'bad'} color={ok ? p.ok : p.bad} size={24} />
+                      </View>
+                    ))}
                   </View>
-                ))}
-              </View>
-            ) : (
-              <Text style={[styles.value, { color: p.muted }]}>—</Text>
-            )}
-          </Cell>
+                ) : <Text style={[styles.value, { color: p.muted }]}>—</Text>}
+              </Cell>
+            </>
+          )}
         </View>
 
         {/* a square for every graded question */}

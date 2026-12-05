@@ -1,23 +1,5 @@
-import { cycleRide, rate, outAndBack, travelTime, gradient, trolley } from '../../physics/motion-lab.ts';
+import { rate, outAndBack, travelTime, gradient, trolley } from '../../physics/motion-lab.ts';
 import { choice, challenge, explain, graph, lab, lesson, note, number } from './author.ts';
-
-const timed = cycleRide(false), split = cycleRide(true);
-export const average = lesson('average-speed', 'v̄ = distance ÷ time', 'A steady rider at your average speed covers the same distance in the same elapsed time.', [
-  lab('ride', 'cycle', 'One ride, two riders', 'The cyclist changes speed. The faded rider keeps a speed you choose. Give them the same starting point and the same finish line.', 'Adjust the faded rider and play the ride. Try to make both front wheels finish together.'),
-  lab('worked', 'cycle', 'Six seconds on the clock', 'Three seconds at 2 m/s covers 6 m. Three more at 6 m/s adds 18 m. A steady rider covering the same 24 m in 6 s travels at 4 m/s. That is the average speed.', 'Set the twin to 4 m/s and replay. Watch where the orange section ends.'),
-  lab('base', 'cyclePractice', 'Find the steady twin', 'A new run covers 30 m. The rider spends three seconds at each speed, first 2 m/s and then 8 m/s.', 'Tune the twin until both wheels finish together.'),
-  number('record', 'A film trolley covers 35 m in 7 s. Give its average speed in m/s.', rate(35,7), 'm/s', 'A steady trolley covering 5 m each second travels 35 m in 7 s.', 'Divide the whole distance by the elapsed time.'),
-  choice('turn', 'Keep the 24 m road and the 2 and 6 m/s speeds. Now change speed halfway along the road. Who finishes first?', 'The steady 4 m/s twin',
-    [['Both finish together','Which speed now occupies more seconds?', 'K-SPEED-VEL'],['The changing rider','Time the first 12 m at the lower speed.']], 'The changing rider spends longer at the slow speed. The steady twin finishes in 6 s.'),
-  lab('switch', 'cycleSwitch', 'What did “half” measure?', 'Switch between equal times and equal distances. The track and both riding speeds stay fixed. Only the point where the rider changes pace moves.', 'Compare the two time ribbons. Replay either ride.'),
-  number('split-time', 'A rider covers 12 m at 2 m/s and 12 m at 6 m/s. What is the average speed in m/s?', split.mean, 'm/s', 'The legs take 6 s and 2 s. The full 24 m takes 8 s, giving 3 m/s.', 'Calculate the time of each leg before combining them.'),
-  challenge('A bike must average 4 m/s over two equal lengths. The first is ridden at 2 m/s. What return speed would work?', 'Imagine each length is 12 m. How much time may the entire ride take?', 'The 24 m trip allows 6 s. The first 12 m already takes all 6 s. No finite return speed can meet the target.'),
-], [
-  choice('courier-method','A courier covers 600 m in 120 s, waits 60 s and covers another 300 m in 60 s. Which calculation measures the whole order?', '900 ÷ (120 + 60 + 60)',
-    [['900 ÷ (120 + 60)','Which interval would that omit?'],['(600 ÷ 120 + 300 ÷ 60) ÷ 2','Where does waiting enter that average?']], 'The order runs from departure to delivery, including the wait.'),
-  number('courier-value', 'A courier travels 900 m. The order takes 240 s including waiting. Calculate the average speed in m/s.', rate(900,240), 'm/s', '900 m ÷ 240 s = 3.75 m/s.', 'Use the elapsed time.'),
-  explain('courier-display','The courier’s app pauses during a wait and shows 5 m/s. Explain why this exceeds the whole-order average.', 'My answer says that pausing removes time while the measured distance stays the same.', 'Both methods count 900 m. The app divides by 180 moving seconds; the order lasted 240 seconds. The smaller denominator gives a larger speed.'),
-], graph('s','The steady twin',timed.mean,0,timed.total,timed.length,6));
 
 export const direction = lesson('distance-direction','v̄ = Δx / Δt','Distance adds every leg. Displacement points from the starting position to the ending position.',[
   lab('route','route','Two records of one walk','A counter records every metre. A second instrument draws one arrow from the start to your present position. Choose east as positive.', 'Move the walker out and back. Watch the counter and the arrow.'),

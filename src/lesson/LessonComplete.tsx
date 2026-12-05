@@ -44,6 +44,7 @@ export function LessonComplete({ lesson, state, finish, onContinue }: Props) {
   const c = colorOfLesson(lesson.id);
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotionPref();
+  const shortRecap = lesson.id === 'average-speed';
   const figCount = figNumbers(lesson).count; // the recap is the next FIG
   // gold: every Skill check answer on the first try · the level's colour: with some help · grey: most answers were shown
   const kind = stampKind(lesson, state);
@@ -54,7 +55,7 @@ export function LessonComplete({ lesson, state, finish, onContinue }: Props) {
 
   return (
     <Animated.View style={[{ flex: 1, paddingTop: insets.top + 8, paddingBottom: insets.bottom, backgroundColor: p.page }, joltStyle]}>
-      <Frame footer={<MainButton label="Continue" onPress={onContinue} tone="level" color={c} />}>
+      <Frame center={shortRecap} footer={<MainButton label={shortRecap ? 'View results' : 'Continue'} onPress={onContinue} tone="level" color={c} />}>
         {/* the moment: puck + burst */}
         <View style={styles.hero}>
           <Burst reduced={reduced} />
@@ -73,16 +74,15 @@ export function LessonComplete({ lesson, state, finish, onContinue }: Props) {
           </View>
         </Rise>
 
-        {/* the puzzle, solved */}
         <Rise delay={600} reduced={reduced}>
           <View style={{ gap: 12 }}>
-            <Sheet fig={lesson.recap.fig} n={figCount + 1} caption="the puzzle, solved" />
-            <Text style={[styles.recap, { color: p.ink }]}>{lesson.recap.text}</Text>
+            {!shortRecap && <Sheet fig={lesson.recap.fig} n={figCount + 1} caption="the puzzle, solved" />}
+            <Text style={[styles.recap, { color: p.ink }, shortRecap && styles.shortRecap]}>{lesson.recap.text}</Text>
           </View>
         </Rise>
 
-        {finish?.firstTime && <NotebookCard lesson={lesson} reduced={reduced} />}
-        {finish && (
+        {!shortRecap && finish?.firstTime && <NotebookCard lesson={lesson} reduced={reduced} />}
+        {!shortRecap && finish && (
           <Rise delay={MOMENTUM_AT} reduced={reduced}>
             <MomentumRow finish={finish} reduced={reduced} />
           </Rise>
@@ -279,6 +279,7 @@ const styles = StyleSheet.create({
   title: { fontFamily: font.display, fontSize: 32, lineHeight: 38, letterSpacing: -0.4, textAlign: 'center' },
   lessonName: { fontFamily: font.bodyMedium, fontSize: 17, textAlign: 'center' },
   recap: { fontFamily: font.body, fontSize: 17, lineHeight: 25 },
+  shortRecap: { textAlign: 'center', alignSelf: 'center', maxWidth: 300 },
   nbCard: { flexDirection: 'row', alignItems: 'center', gap: 14, borderWidth: 2, borderBottomWidth: 4, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14 },
   nbLabel: { fontFamily: font.mono, fontSize: 11, letterSpacing: 0.5 },
   nbFormula: { fontFamily: font.display, fontSize: 22, lineHeight: 28, marginTop: 6 },

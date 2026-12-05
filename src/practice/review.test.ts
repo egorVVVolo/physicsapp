@@ -32,9 +32,10 @@ test('when text', () => {
 test('Revise rows: a level opens with its first finished lesson', async () => {
   const { levelRows, levelLine } = await import('./reviseRows.ts');
   const rows = levelRows(new Set(['average-speed']));
+  const questions = bankOf(['average-speed']).length;
   assert.equal(rows.length, 6);
-  assert.deepEqual([rows[0].open, rows[0].lessonsDone, rows[0].questions], [true, 1, 5]);
-  assert.equal(levelLine(rows[0]), '5 questions · 1 lesson done');
+  assert.deepEqual([rows[0].open, rows[0].lessonsDone, rows[0].questions], [true, 1, questions]);
+  assert.equal(levelLine(rows[0]), `${questions} questions · 1 lesson done`);
   assert.equal(rows[1].open, false);
   assert.equal(levelLine(rows[1]), 'Finish a lesson in Forces first');
 });

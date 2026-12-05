@@ -1,7 +1,7 @@
 import type { LessonRef } from '../types.ts';
 
 export const outline = [
-  ['average-speed', 'Average speed', [], 'Match a changing ride with one steady speed.', 'cycle'],
+  ['average-speed', 'Average speed', [], 'Find the average speed of a trip with changing speeds and stops.', 'cycle'],
   ['distance-direction', 'Distance, displacement and direction', [4], 'Track how far you travel and where you finish.', 'vectors-signs'],
   ['position-graph', 'Reading a position graph', [2, 3], 'Trace a journey and measure the slope at an instant.', 'position'],
   ['velocity-graph', 'What a velocity graph tells you', [2, 3], 'Recover a journey from slopes and signed areas.', 'motion-graphs'],

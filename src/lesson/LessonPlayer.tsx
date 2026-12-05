@@ -18,6 +18,7 @@ import { PuzzleContext, type PuzzleMoment } from './puzzle';
 import { CONTENT_MAX } from './Frame';
 import { LEAVE_SHEET_OUT, LeaveSheet } from './LeaveSheet';
 import { LabView } from './motion/LabView';
+import { AverageSpeedLab } from './motion/AverageSpeedLab';
 import { ChallengeView, ResponseView } from './motion/Answers';
 import { BuildView } from './screens/BuildView';
 import { EstimateView } from './screens/EstimateView';
@@ -122,7 +123,11 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
   if (item && item.kind !== 'checkIntro') {
     const s = item.screen;
     const n = figs[s.id] ?? 0;
-    if (s.kind === 'lab') body = <LabView screen={s} onNext={go} />;
+    if (s.kind === 'lab') {
+      body = lesson.id === 'average-speed'
+        ? <AverageSpeedLab screen={s} onNext={go} />
+        : <LabView screen={s} onNext={go} />;
+    }
     if (s.kind === 'challenge') body = <ChallengeView screen={s} onNext={go} />;
     if (s.kind === 'response') body = <ResponseView screen={s} figN={n} phase={item.phase} restored={state.outcomes[s.id]} draft={state.picks[s.id]} attempts={state.wrong[s.id]?.length}
       onDraft={v => change(st => recordPick(st,s.id,v))} onWrong={v => change(st => recordWrong(st,s.id,v))}

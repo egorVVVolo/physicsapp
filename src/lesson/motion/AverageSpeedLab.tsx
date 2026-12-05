@@ -1,0 +1,218 @@
+import { useId, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { cancelAnimation, Easing, useAnimatedProps, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
+import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Line, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
+import type { LabScreen } from '@/content/types';
+import { equalDistanceRun, equalTimeRun, pacePosition } from '@/physics/average-speed';
+import { rounded } from '@/physics/motion-lab';
+import { useTheme } from '@/theme/ThemeContext';
+import { font } from '@/theme/tokens';
+import { useReducedMotionPref } from '@/ui/motion';
+import { MainButton } from '@/ui/parts';
+import { Frame } from '../Frame';
+import { Body, Title } from '../text';
+import { ToolButton } from './Controls';
+
+const AnimatedGroup = Animated.createAnimatedComponent(G);
+const runA = equalTimeRun;
+const runB = equalDistanceRun;
+const trackStart = 51;
+const trackEnd = 308;
+const trackLength = trackEnd - trackStart;
+const cartA = { shell: '#537FE9', edge: '#244C99', light: '#C4DBFF' };
+const cartB = { shell: '#9675D9', edge: '#58428A', light: '#EEDEFF' };
+type Run = typeof runA;
+
+export function AverageSpeedLab({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
+  return screen.experiment === 'cycle' ? <CartRace screen={screen} onNext={onNext} /> : <CompareTimes screen={screen} onNext={onNext} />;
+}
+
+function CartRace({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
+  const { palette: p } = useTheme();
+  const reduced = useReducedMotionPref();
+  const elapsed = useSharedValue(0);
+  const [picked, setPicked] = useState<'A' | 'B' | null>(null);
+  const [running, setRunning] = useState(false);
+  const result = picked !== null && !running;
+
+  function reveal() {
+    cancelAnimation(elapsed);
+    elapsed.set(runB.total);
+    setRunning(false);
+  }
+
+  function play() {
+    if (reduced) {
+      reveal();
+      return;
+    }
+    elapsed.set(0);
+    setRunning(true);
+    elapsed.set(withTiming(runB.total, { duration: 3000, easing: Easing.linear }, finished => {
+      if (finished) scheduleOnRN(setRunning, false);
+    }));
+  }
+
+  function pick(cart: 'A' | 'B') {
+    setPicked(cart);
+    play();
+  }
+
+  const footer = picked ? (
+    <MainButton label={result ? 'Continue' : 'Show result'} onPress={result ? onNext : reveal} />
+  ) : (
+    <View style={styles.choices}>
+      {(['A', 'B'] as const).map(cart => (
+        <Pressable key={cart} accessibilityRole="button" onPress={() => pick(cart)}
+          style={({ pressed }) => [styles.choice, { borderColor: p.lineStrong, backgroundColor: pressed ? p.selectBg : p.page }]}>
+          <View style={[styles.dot, { backgroundColor: (cart === 'A' ? cartA : cartB).shell }]} />
+          <Text style={[styles.choiceText, { color: p.ink }]}>Cart {cart}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+
+  return (
+    <Frame footer={footer}>
+      <View style={styles.heading}>
+        <Title>{screen.title}</Title>
+        <Body>{screen.body}</Body>
+      </View>
+      <RaceTrack elapsed={elapsed} showTimes={result} />
+      {result ? (
+        <View style={styles.result}>
+          <View style={styles.resultCopy} accessibilityLiveRegion="polite">
+            <Text style={[styles.resultTitle, { color: p.ink }]}>Cart A arrives first</Text>
+            <Body style={{ color: p.muted }}>It spends less time at 3 m/s.</Body>
+          </View>
+          {!reduced && <ToolButton label="Replay" onPress={play} />}
+        </View>
+      ) : <Text style={[styles.caption, { color: p.muted }]}>{running ? 'Both carts are racing.' : screen.action}</Text>}
+    </Frame>
+  );
+}
+
+function RaceTrack({ elapsed, showTimes }: { elapsed: SharedValue<number>; showTimes: boolean }) {
+  const { dark } = useTheme();
+  const id = 'cart-race-' + useId().replace(/[^a-zA-Z0-9]/g, '');
+  const caption = dark ? '#E1E9FD' : '#283F62';
+  const lane = dark ? '#3A4B69' : '#FCFDFF';
+  const track = dark ? '#23324A' : '#B0C7E4';
+  const trackDescription = showTimes
+    ? 'Cart A finishes in 8 seconds. Cart B finishes in 9 seconds.'
+    : 'Two equal length tracks. Cart A speeds up one third of the way along. Cart B speeds up halfway along.';
+
+  return (
+    <View style={styles.scene} accessible accessibilityRole="image" accessibilityLabel={trackDescription}>
+      <Svg width="100%" height="100%" viewBox="0 0 360 224" aria-hidden>
+        <Defs>
+          <LinearGradient id={id} x1="0%" y1="0%" x2="95%" y2="100%">
+            <Stop offset="0" stopColor={dark ? '#293C61' : '#E5F5FC'} />
+            <Stop offset="0.64" stopColor={dark ? '#23354D' : '#DCEAFE'} />
+            <Stop offset="1" stopColor={dark ? '#373451' : '#E7E0F7'} />
+          </LinearGradient>
+        </Defs>
+        <Rect width={360} height={224} fill={'url(#' + id + ')'} />
+        <Path d="M0 24C71 45 147 1 217 0H0Z" fill={dark ? '#607DA8' : '#FFFFFF'} opacity={dark ? 0.18 : 0.5} />
+        <Path d="M232 224C272 193 301 206 360 188V224Z" fill={dark ? '#5B5779' : '#FFFFFF'} opacity={dark ? 0.32 : 0.55} />
+        <SvgText x={trackEnd} y={31} textAnchor="middle" fill={caption} fontFamily={font.bodySemi} fontSize={15}>Finish</SvgText>
+        {[{ y: 80, name: 'A', run: runA, colors: cartA }, { y: 161, name: 'B', run: runB, colors: cartB }].map(({ y, name, run, colors }) => {
+          const marker = trackStart + trackLength * run.change / run.length;
+          return (
+            <G key={name}>
+              <Rect x={29} y={y - 16} width={302} height={40} rx={13} fill={track} />
+              <Rect x={29} y={y - 20} width={302} height={40} rx={13} fill={lane} />
+              <Path d={'M' + trackStart + ' ' + y + 'H' + trackEnd} stroke={track} strokeWidth={2} strokeDasharray="2 7" strokeLinecap="round" />
+              <Path d={'M' + marker + ' ' + (y + 14) + 'V' + (y - 13)} stroke={colors.shell} strokeWidth={2} strokeDasharray="3 4" />
+              <Path d={'M' + (marker - 5) + ' ' + (y - 25) + 'l5 -5 5 5 -5 5z'} fill={colors.shell} />
+              <Line x1={trackEnd} y1={y - 19} x2={trackEnd} y2={y + 19} stroke={caption} strokeWidth={2} strokeDasharray="3 3" />
+              <SvgText x={trackStart} y={y + 42} textAnchor="middle" fill={caption} fontFamily={font.bodyBold} fontSize={16}>{name}</SvgText>
+              {showTimes && <SvgText x={trackEnd} y={y + 42} textAnchor="middle" fill={caption} fontFamily={font.bodyBold} fontSize={16}>{run.total + ' s'}</SvgText>}
+              <Cart elapsed={elapsed} run={run} y={y} colors={colors} />
+            </G>
+          );
+        })}
+      </Svg>
+    </View>
+  );
+}
+
+function Cart({ elapsed, run, y, colors }: { elapsed: SharedValue<number>; run: Run; y: number; colors: typeof cartA }) {
+  const movement = useAnimatedProps(() => ({
+    x: trackStart + trackLength * pacePosition(run, elapsed.get()) / run.length,
+  }));
+  return (
+    <AnimatedGroup x={trackStart} y={y} animatedProps={movement}>
+      <Ellipse cx={1} cy={8} rx={22} ry={12} fill="#172945" opacity={0.19} />
+      <Rect x={-15} y={-13} width={31} height={7} rx={2} fill="#27344D" />
+      <Rect x={-15} y={7} width={31} height={7} rx={2} fill="#27344D" />
+      <Path d="M-19 -9H11L20 -3V7L13 12H-16L-20 8V-6Z" fill={colors.edge} />
+      <Path d="M-19 -12H11L20 -6V4L13 9H-16L-20 5V-8Z" fill={colors.shell} />
+      <Path d="M-16 -10H10L16 -6H-16Z" fill={colors.light} opacity={0.8} />
+      <Path d="M-3 -7H11L16 -3V2L11 5H-3Z" fill="#24354E" />
+      <Path d="M0 -5H11L14 -2H0Z" fill={colors.light} opacity={0.88} />
+      <Circle cx={-12} cy={1} r={2} fill={colors.light} />
+      <Path d="M18 -3V-1M18 1V3" stroke="#FFFFFF" strokeWidth={1.5} strokeLinecap="round" />
+    </AnimatedGroup>
+  );
+}
+
+function CompareTimes({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
+  const { dark, palette: p } = useTheme();
+  const colors = dark
+    ? { slow: '#334C74', fast: '#315F5C', label: '#F1F6FF' }
+    : { slow: '#DBE9FF', fast: '#D5F0E7', label: '#233752' };
+
+  return (
+    <Frame footer={<MainButton label="Continue" onPress={onNext} />}>
+      <View style={styles.heading}>
+        <Title>{screen.title}</Title>
+        <Body>{screen.body}</Body>
+      </View>
+      <View style={[styles.comparison, { backgroundColor: p.paper }]}>
+        {[{ name: 'Cart A', run: runA }, { name: 'Cart B', run: runB }].map(({ name, run }) => (
+          <View key={name} style={[styles.times, { width: (100 * run.total / runB.total) + '%' }]}>
+            <View style={styles.timeHeader}>
+              <Text style={[styles.timeTitle, { color: p.ink }]}>{name}</Text>
+              <Text style={[styles.timeTotal, { color: p.ink }]}>{run.total} s</Text>
+            </View>
+            <View style={styles.timeBar}>
+              {[{ duration: run.first, speed: run.slow, fill: colors.slow }, { duration: run.total - run.first, speed: run.fast, fill: colors.fast }].map(({ duration, speed, fill }) => (
+                <View key={speed} style={[styles.timeLeg, { flex: duration, backgroundColor: fill }]}>
+                  <Text style={[styles.timeValue, { color: colors.label }]}>{duration} s</Text>
+                  <Text style={[styles.timeSpeed, { color: colors.label }]}>{speed} m/s</Text>
+                </View>
+              ))}
+            </View>
+            <Text style={[styles.caption, { color: p.muted }]}>{run.length} m ÷ {run.total} s = {rounded(run.mean)} m/s</Text>
+          </View>
+        ))}
+      </View>
+      <Body style={styles.takeaway}>Average speed = total distance ÷ total time.</Body>
+    </Frame>
+  );
+}
+
+const styles = StyleSheet.create({
+  heading: { gap: 7 },
+  scene: { width: '100%', aspectRatio: 360 / 224, overflow: 'hidden', borderRadius: 22 },
+  choices: { flexDirection: 'row', gap: 10 },
+  choice: { flex: 1, minHeight: 55, flexDirection: 'row', gap: 8, justifyContent: 'center', alignItems: 'center', padding: 8, borderRadius: 16, borderWidth: 1, borderBottomWidth: 3 },
+  dot: { width: 10, height: 10, borderRadius: 5 },
+  choiceText: { fontFamily: font.bodyBold, fontSize: 17 },
+  caption: { fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 22 },
+  result: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  resultCopy: { flex: 1, gap: 3 },
+  resultTitle: { fontFamily: font.displaySemi, fontSize: 21, lineHeight: 26 },
+  comparison: { borderRadius: 22, padding: 18, gap: 20 },
+  times: { gap: 7 },
+  timeHeader: { flexDirection: 'row', justifyContent: 'space-between', gap: 6 },
+  timeTitle: { fontFamily: font.bodyBold, fontSize: 18 },
+  timeTotal: { fontFamily: font.bodyBold, fontSize: 18, fontVariant: ['tabular-nums'] },
+  timeBar: { borderRadius: 8, overflow: 'hidden', flexDirection: 'row', gap: 2 },
+  timeLeg: { minHeight: 58, padding: 5, alignItems: 'center', justifyContent: 'center' },
+  timeValue: { fontFamily: font.bodySemi, fontSize: 16 },
+  timeSpeed: { fontFamily: font.bodyMedium, fontSize: 14, textAlign: 'center' },
+  takeaway: { fontFamily: font.bodySemi },
+});

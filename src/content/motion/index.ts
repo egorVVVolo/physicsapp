@@ -1,4 +1,5 @@
-import { average, direction, positionGraph } from './observing.ts';
+import { average } from './average.ts';
+import { direction, positionGraph } from './observing.ts';
 import { velocityGraph } from './velocity.ts';
 import { anotherSeat, acceleration, freeFall } from './modelling.ts';
 import { vectors, projectiles, workout } from './flight.ts';
