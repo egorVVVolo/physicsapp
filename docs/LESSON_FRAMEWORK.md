@@ -10,6 +10,15 @@ Use this guide with the [WPH11 coverage map](WPH11_AUDIT.md) and [product and de
 4. Tie each question to one reason for asking it. Use a choice for a meaningful distinction, an open answer for method selection or calculation, and a sketch for construction. Give the learner enough information to solve it. If only one value has suitable units, decide whether interpreting units is the intended skill.
 5. Explain the specific issue behind a mistake. After help, offer a similar problem with different data or a different context. Use the existing misconception ids below when they fit.
 
+## Teaching through the screen
+
+- **Make the explanation visible where it applies.** Put the label or short sentence beside the part of the figure the learner needs, in the same state to which it refers. When connecting motion to a graph, use the same event in both views and help the learner find the correspondence. Reveal new detail when it becomes relevant and keep the instructions and controls easy to find.
+- **Model a new method, then reduce the help.** Show a worked example with the reason for the key step. A learner who needs practice can finish a partly worked example before solving a fresh case. A learner who demonstrates the skill can move on. Keep worked solutions and cues that give away the method out of the independent check.
+- **Write for the learner's current knowledge.** Give enough data, units and conventions before asking for a result. Introduce a technical term where it first helps explain something and use it consistently. Put the action first in the prompt, such as “Mark where the velocity changes sign.” Keep essential information visible while the learner answers.
+- **Use mistakes and later recall to teach.** After a wrong answer, point to the missing distinction and offer a next move, such as “Check the sign on each side of zero.” Offer a new attempt that requires the same reasoning. Use Revise to bring back that reasoning later in a fresh example, with the answer available after the attempt.
+
+Teaching references for these choices include the [IES practice guide on worked examples, graphics and spaced retrieval](https://ies.ed.gov/ncee/wwc/PracticeGuide/1) and the [EEF guide on misconceptions, models and feedback in secondary science](https://educationendowmentfoundation.org.uk/education-evidence/guidance-reports/science-ks3-ks4). Test how they carry over to WPH11 in the pilots. See also the [product guidance for visual hierarchy and typography](PRODUCT_CRAFT.md#2-что-должно-считываться-с-первого-взгляда).
+
 ## WPH11 and feedback
 
 - Use original conditions, diagrams and solutions. Take format and difficulty from [Pearson](https://qualifications.pearson.com/en/qualifications/edexcel-international-advanced-levels/physics-2018.html). Match command words and marks to what the learner actually does.
@@ -24,7 +33,7 @@ Record the title and skill, prerequisites, worked solution, independent transfer
 
 ## 12. Misconception bank — Kinematics
 
-Every lesson targets at least one id below; every distractor and wrong-answer feedback cites one.
+Use the bank to design a distractor or a hint when an entry matches the reasoning you want to test. Add a new entry when a recurring error needs its own explanation.
 
 | Id | Misconception | How it shows up | Scene that breaks it |
 | --- | --- | --- | --- |
