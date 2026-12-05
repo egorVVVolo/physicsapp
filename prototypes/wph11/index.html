@@ -19,53 +19,27 @@
 
     <main>
       <section id="dive" aria-labelledby="dive-title">
-        <h1 id="dive-title">Will it reach the dock?</h1>
-        <p class="lede">The sub has travelled 5 m to the right of its dock. Use the full velocity record to predict where it will stop.</p>
-
-        <div class="dive-stage scene">
-          <div class="water" role="img" aria-label="The sub is 5 metres to the right of the dock before its return">
-            <div class="seafloor"></div>
+        <h1 id="dive-title" class="sr-only">Dive log</h1>
+        <div class="dive-stage">
+          <div class="water" role="img" aria-label="The sub is at the dock">
             <div class="mark dock">Dock</div>
-            <div class="mark finish" hidden>Stop</div>
+            <div class="mark turn-position" hidden>5 m right</div>
+            <div class="mark finish" hidden>5 m left</div>
             <div class="sub" aria-hidden="true"><i></i><b></b></div>
           </div>
-          <svg id="recording" viewBox="0 0 430 206" role="img" aria-labelledby="recording-title recording-description">
+          <svg id="recording" viewBox="0 0 430 232" role="img" aria-labelledby="recording-title recording-description">
             <title id="recording-title">Velocity against time</title>
             <desc id="recording-description">Velocity in metres per second: 0 at 0 seconds, 2 at 2.5 seconds, 0 at 5 seconds, negative 4 at 7.5 seconds, and 0 at 10 seconds.</desc>
           </svg>
         </div>
-
-        <form id="prediction">
-          <fieldset>
-            <legend>Where does the sub stop?</legend>
-            <div class="answers">
-              <label><input type="radio" name="prediction" value="left"><span>Left of dock</span></label>
-              <label><input type="radio" name="prediction" value="mark"><span>At the dock</span></label>
-              <label><input type="radio" name="prediction" value="right"><span>Right of dock</span></label>
-            </div>
-          </fieldset>
-          <p id="dive-hint" class="hint" role="status" hidden></p>
-          <button type="submit" class="primary" id="check-dive" disabled>Check</button>
-        </form>
-
-        <div id="dive-result" class="result" hidden>
-          <div>
-            <p id="dive-verdict" class="verdict" role="status"></p>
-            <p id="dive-explanation" class="explanation"></p>
-          </div>
-          <div class="result-actions">
-            <button type="button" class="secondary" id="transport" aria-controls="recording">Replay</button>
-            <button type="button" class="secondary plain" id="reset-dive">Try again</button>
-          </div>
-        </div>
+        <button type="button" class="primary" id="transport" aria-controls="recording">Play</button>
       </section>
 
       <section id="wrench" aria-labelledby="wrench-title" hidden>
-        <h1 id="wrench-title">Turn the pull</h1>
-        <p class="lede">Drag the purple arrow. The pull stays at 40 N. Watch what happens to the perpendicular distance.</p>
+        <h1 id="wrench-title" class="sr-only">Turning forces</h1>
 
         <div class="wrench-stage scene">
-          <svg id="spanner" viewBox="0 0 430 237" role="img" aria-labelledby="spanner-title">
+          <svg id="spanner" viewBox="0 0 430 254" role="img" aria-labelledby="spanner-title">
             <title id="spanner-title">Wrench, pivot, and adjustable force direction</title>
             <defs>
               <linearGradient id="steel" x2="0%" y2="100%">
@@ -107,21 +81,25 @@
             <circle cx="282" cy="118.5" r="5" class="force-joint"/>
             <path id="force-arrow" class="force-arrow" marker-end="url(#force-head)"/>
             <circle id="force-grip" r="15" class="force-grip"/>
-            <circle id="force-hit" r="28" fill="transparent" aria-hidden="true"/>
+            <circle id="force-hit" r="34" fill="transparent" aria-hidden="true"/>
+            <text id="arm-label" class="scene-label" text-anchor="middle" pointer-events="none">0.15 m</text>
+            <text id="force-label" class="scene-label force-label" text-anchor="middle" pointer-events="none">40 N</text>
           </svg>
           <div class="readings">
-            <div><span>Lever arm</span><strong id="arm-value">0.15 m</strong></div>
             <div><span>Moment</span><strong id="moment-value">6.0 N m</strong><small id="moment-direction">Clockwise</small></div>
+            <button type="button" id="show-turn" class="secondary">Show turn</button>
           </div>
         </div>
 
-        <div class="directions" aria-label="Set force direction">
-          <button type="button" data-angle="0" aria-pressed="false">Along</button>
-          <button type="button" data-angle="90" aria-pressed="false">Across <span aria-hidden="true">↓</span><span class="sr-only"> down</span></button>
-          <button type="button" data-angle="-90" aria-pressed="false">Across <span aria-hidden="true">↑</span><span class="sr-only"> up</span></button>
-        </div>
-        <p id="wrench-summary" class="wrench-summary" role="status">The moment depends on the distance from the pivot to the dashed line.</p>
-        <button type="button" id="show-turn" class="secondary">Show turn</button>
+        <details class="direction-controls">
+          <summary>Set direction without dragging</summary>
+          <div class="directions" aria-label="Set force direction">
+            <button type="button" data-angle="0" aria-pressed="false">Along</button>
+            <button type="button" data-angle="90" aria-pressed="false">Across <span aria-hidden="true">↓</span><span class="sr-only"> down</span></button>
+            <button type="button" data-angle="-90" aria-pressed="false">Across <span aria-hidden="true">↑</span><span class="sr-only"> up</span></button>
+          </div>
+        </details>
+        <p id="wrench-summary" class="sr-only" role="status"></p>
       </section>
     </main>
   </div>

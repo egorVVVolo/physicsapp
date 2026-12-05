@@ -7,6 +7,8 @@ const files = [
   ['/pilot.css', './pilot.css', 'text/css'],
   ['/pilot.mjs', './pilot.mjs', 'text/javascript'],
   ['/scene.mjs', './scene.mjs', 'text/javascript'],
+  ['/fonts/plex-regular.ttf', '../../node_modules/@expo-google-fonts/ibm-plex-sans/400Regular/IBMPlexSans_400Regular.ttf', 'font/ttf'],
+  ['/fonts/plex-semibold.ttf', '../../node_modules/@expo-google-fonts/ibm-plex-sans/600SemiBold/IBMPlexSans_600SemiBold.ttf', 'font/ttf'],
   ['/src/physics/kinematics.ts', '../../src/physics/kinematics.ts', 'text/javascript'],
   ['/src/physics/moments.ts', '../../src/physics/moments.ts', 'text/javascript'],
 ];

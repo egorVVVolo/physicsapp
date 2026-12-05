@@ -11,11 +11,6 @@ export const dive = {
   returnDistance: positionAt(turnTime) - positionAt(endTime),
 };
 
-export function checkPrediction(choice, wrongAttempts) {
-  if (choice === 'left') return 'correct';
-  return wrongAttempts === 0 ? 'hint' : 'reveal';
-}
-
 export const force = 40;
 export const handle = 0.30;
 

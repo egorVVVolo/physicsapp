@@ -1,4 +1,4 @@
-import { checkPrediction, dive, handle, wrench } from './scene.mjs';
+import { dive, force, handle, wrench } from './scene.mjs';
 
 const select = query => document.querySelector(query);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -24,58 +24,57 @@ function svg(parent, name, attributes, text) {
 
 const recording = select('#recording');
 const x = time => 44 + time * 35.5;
-const y = velocity => 89 - velocity * 18;
+const y = velocity => 104 - velocity * 22;
 const point = (a, b) => a + ',' + b;
 const trace = times => times.map(time => point(x(time), y(dive.velocityAt(time)))).join(' ');
 const end = dive.positionAt(dive.endTime);
 const outward = dive.positionAt(dive.turnTime);
 const positionOnWater = metres => (50 + metres * 6.7) + '%';
 const metresLabel = metres => (metres < 0 ? '−' : '+') + Math.abs(metres) + ' m';
-const form = select('#prediction');
-const check = select('#check-dive');
-const hint = select('#dive-hint');
-const outcome = select('#dive-result');
-const verdict = select('#dive-verdict');
-const explanation = select('#dive-explanation');
 const transport = select('#transport');
+const turnMark = select('.turn-position');
 const stopMark = select('.finish');
 const sub = select('.sub');
 const water = select('.water');
 
 for (const time of dive.times) {
-  svg(recording, 'line', { class: 'plot-grid', x1: x(time), x2: x(time), y1: 48, y2: y(-4) });
-  svg(recording, 'text', { class: 'plot-label', x: x(time), y: 181, 'text-anchor': 'middle' }, String(time));
+  svg(recording, 'line', { class: 'plot-grid', x1: x(time), x2: x(time), y1: 54, y2: y(-4) });
+  svg(recording, 'text', { class: 'plot-label', x: x(time), y: 208, 'text-anchor': 'middle' }, String(time));
 }
 for (const velocity of [2, 0, -2, -4]) {
   svg(recording, 'line', { class: 'plot-grid', x1: x(0), x2: x(dive.endTime), y1: y(velocity), y2: y(velocity) });
   svg(recording, 'text', { class: 'plot-label', x: 34, y: y(velocity) + 4, 'text-anchor': 'end' }, String(velocity).replace('-', '−'));
 }
-const outwardTimes = dive.times.filter(time => time <= dive.turnTime);
-const returnTimes = dive.times.filter(time => time >= dive.turnTime);
-svg(recording, 'polygon', { class: 'plot-out', points: trace(outwardTimes) });
-const returnedArea = svg(recording, 'polygon', { class: 'plot-return', points: trace(returnTimes), opacity: '.58' });
-svg(recording, 'path', { class: 'plot-axis', d: 'M44 48 V161 M44 89 H' + x(dive.endTime) });
+const clip = svg(svg(recording, 'defs', {}), 'clipPath', { id: 'elapsed-area' });
+const clipRect = svg(clip, 'rect', { x: x(0), y: 54, width: 0, height: y(-4) - 54 });
+const area = svg(recording, 'g', { 'clip-path': 'url(#elapsed-area)' });
+svg(area, 'polygon', { class: 'plot-out', points: trace(dive.times.filter(time => time <= dive.turnTime)) });
+svg(area, 'polygon', { class: 'plot-return', points: trace(dive.times.filter(time => time >= dive.turnTime)) });
+svg(recording, 'path', { class: 'plot-axis', d: 'M44 54 V192 M44 104 H' + x(dive.endTime) });
 svg(recording, 'polyline', { class: 'plot-trace', points: trace(dive.times) });
-svg(recording, 'text', { class: 'plot-label', x: 44, y: 27 }, 'Velocity (m/s)');
-svg(recording, 'text', { class: 'plot-label', x: x(dive.endTime), y: 199, 'text-anchor': 'end' }, 'Time (s)');
-svg(recording, 'text', { class: 'area-label', x: x(2.5), y: y(.67), 'text-anchor': 'middle' }, metresLabel(outward));
-const returnLabel = svg(recording, 'text', { class: 'area-label', x: x(7.5), y: y(-1.6), 'text-anchor': 'middle', visibility: 'hidden' }, metresLabel(-dive.returnDistance));
-const cursor = svg(recording, 'line', { class: 'plot-cursor', y1: 48, y2: y(-4), visibility: 'hidden' });
-const dot = svg(recording, 'circle', { class: 'plot-dot', r: 4.2, visibility: 'hidden' });
+svg(recording, 'text', { class: 'plot-label', x: 44, y: 28 }, 'Velocity (m/s)');
+svg(recording, 'text', { class: 'plot-label', x: x(dive.endTime), y: 228, 'text-anchor': 'end' }, 'Time (s)');
+const outLabel = svg(recording, 'text', { class: 'area-label', x: x(2.5), y: y(.55), 'text-anchor': 'middle' }, metresLabel(outward));
+const returnLabel = svg(recording, 'text', { class: 'area-label', x: x(7.5), y: y(-1.6), 'text-anchor': 'middle' }, metresLabel(-dive.returnDistance));
+const dot = svg(recording, 'circle', { class: 'plot-dot', r: 5 });
 
-let wrongAttempts = 0;
-let playhead = dive.turnTime;
+turnMark.style.left = positionOnWater(outward);
+stopMark.style.left = positionOnWater(end);
+let playhead = 0;
 let playing = false;
 let frame;
 let previous;
-let revealed = false;
 
 function drawDive() {
-  const position = dive.positionAt(playhead);
-  sub.style.left = positionOnWater(position);
-  sub.classList.toggle('returning', revealed);
-  cursor.setAttribute('x1', x(playhead));
-  cursor.setAttribute('x2', x(playhead));
+  sub.style.left = positionOnWater(dive.positionAt(playhead));
+  sub.classList.toggle('returning', playhead > dive.turnTime);
+  const turned = playhead >= dive.turnTime;
+  const finished = playhead >= dive.endTime;
+  turnMark.hidden = !turned;
+  stopMark.hidden = !finished;
+  clipRect.setAttribute('width', x(playhead) - x(0));
+  outLabel.setAttribute('visibility', turned ? 'visible' : 'hidden');
+  returnLabel.setAttribute('visibility', finished ? 'visible' : 'hidden');
   dot.setAttribute('cx', x(playhead));
   dot.setAttribute('cy', y(dive.velocityAt(playhead)));
 }
@@ -84,7 +83,7 @@ function stopDive() {
   playing = false;
   cancelAnimationFrame(frame);
   previous = undefined;
-  transport.textContent = playhead < dive.endTime ? 'Resume' : 'Replay';
+  transport.textContent = playhead === 0 ? 'Play' : playhead < dive.endTime ? 'Resume' : 'Replay';
 }
 
 function finishDive() {
@@ -110,68 +109,17 @@ function playDive() {
     finishDive();
     return;
   }
-  if (playhead >= dive.endTime) playhead = dive.turnTime;
+  if (playhead >= dive.endTime) playhead = 0;
+  water.setAttribute('aria-label', 'The sub is moving relative to the dock.');
   drawDive();
   playing = true;
   transport.textContent = 'Pause';
   frame = requestAnimationFrame(tick);
 }
 
-function revealDive(result) {
-  revealed = true;
-  outcome.hidden = false;
-  form.hidden = true;
-  verdict.classList.toggle('correct', result === 'correct');
-  verdict.textContent = result === 'correct' ? 'Correct. It passes the dock.' : 'It passes the dock.';
-  explanation.textContent = outward + ' m right and ' + dive.returnDistance + ' m left puts it ' + Math.abs(end) + ' m left of the dock.';
-  returnLabel.setAttribute('visibility', 'visible');
-  returnedArea.setAttribute('opacity', '1');
-  cursor.setAttribute('visibility', 'visible');
-  dot.setAttribute('visibility', 'visible');
-  stopMark.style.left = positionOnWater(end);
-  stopMark.hidden = false;
-  transport.hidden = reduceMotion.matches;
-  select('#reset-dive').focus({ preventScroll: true });
-  playDive();
-}
-
-form.addEventListener('change', () => { check.disabled = false; });
-form.addEventListener('submit', event => {
-  event.preventDefault();
-  const choice = new FormData(form).get('prediction');
-  if (!choice || revealed) return;
-  const result = checkPrediction(choice, wrongAttempts);
-  if (result === 'hint') {
-    wrongAttempts += 1;
-    hint.textContent = 'Both legs took 5 s. Which triangle covers more area?';
-    hint.hidden = false;
-    return;
-  }
-  revealDive(result);
-});
-
 transport.addEventListener('click', () => playing ? stopDive() : playDive());
-select('#reset-dive').addEventListener('click', () => {
-  stopDive();
-  revealed = false;
-  wrongAttempts = 0;
-  playhead = dive.turnTime;
-  form.reset();
-  check.disabled = true;
-  outcome.hidden = true;
-  hint.hidden = true;
-  stopMark.hidden = true;
-  form.hidden = false;
-  returnedArea.setAttribute('opacity', '.58');
-  for (const shape of [returnLabel, cursor, dot]) shape.setAttribute('visibility', 'hidden');
-  water.setAttribute('aria-label', 'The sub is 5 metres to the right of the dock before its return.');
-  drawDive();
-  select('input[name="prediction"]').focus({ preventScroll: true });
-});
 reduceMotion.addEventListener('change', () => {
-  if (!revealed) return;
-  transport.hidden = reduceMotion.matches;
-  if (reduceMotion.matches) finishDive();
+  if (reduceMotion.matches && playing) finishDive();
 });
 drawDive();
 
@@ -179,7 +127,8 @@ const spanner = select('#spanner');
 const grip = select('#force-hit');
 const visibleGrip = select('#force-grip');
 const turnPreview = select('#turn-preview');
-const armValue = select('#arm-value');
+const armLabel = select('#arm-label');
+const forceLabel = select('#force-label');
 const momentValue = select('#moment-value');
 const momentDirection = select('#moment-direction');
 const wrenchSummary = select('#wrench-summary');
@@ -230,7 +179,14 @@ function drawWrench(angle, announce = false) {
   angleMark.style.visibility = model.arm * scale >= 12 ? 'visible' : 'hidden';
   turnArc.style.visibility = model.arm > 0 ? 'visible' : 'hidden';
 
-  updateText(armValue, model.arm.toFixed(2) + ' m');
+  const armText = model.arm.toFixed(2) + ' m';
+  armLabel.setAttribute('visibility', model.arm * scale >= 18 ? 'visible' : 'hidden');
+  armLabel.setAttribute('x', (pivot[0] + foot[0]) / 2);
+  armLabel.setAttribute('y', (pivot[1] + foot[1]) / 2 - 13);
+  updateText(armLabel, armText);
+  forceLabel.setAttribute('x', Math.min(402, Math.max(26, tip[0])));
+  forceLabel.setAttribute('y', tip[1] < joint[1] ? tip[1] - 22 : tip[1] + 30);
+  updateText(forceLabel, force + ' N');
   updateText(momentValue, model.moment === 0 ? '0 N m' : Math.abs(model.moment).toFixed(1) + ' N m');
   updateText(momentDirection, direction);
   showTurn.disabled = model.moment === 0;
@@ -239,7 +195,7 @@ function drawWrench(angle, announce = false) {
   }
   if (announce) updateText(wrenchSummary, model.arm === 0
     ? 'The line of action passes through the pivot. The moment is zero.'
-    : 'Lever arm: ' + armValue.textContent + '. ' + momentValue.textContent + ' ' + direction.toLowerCase() + '.');
+    : 'Lever arm: ' + armText + '. ' + momentValue.textContent + ' ' + direction.toLowerCase() + '.');
 }
 
 function clearTurn() {
