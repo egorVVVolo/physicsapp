@@ -1,23 +1,60 @@
 # Average speed
 
-**Student outcome.** Given a trip with changing speeds or a pause, find a single steady speed that preserves distance and elapsed time. Explain which intervals count.
+First script adapted from the [selected Motion material](MOTION_EDITORIAL.md#1-average-speed). This is an English content draft for Motion lesson 1.
 
-| Screen | What the learner sees and does | Evidence or feedback |
-|---|---|---|
-| One ride, two riders | One cyclist changes pace on a 24 m road. Adjust the faded rider’s speed and run or step the film. | The clock, wheels and progress marker share a time. At the finish, feedback identifies the first rider or a tie. |
-| Six seconds on the clock | Follow three seconds at 2 m/s and three at 6 m/s. Set the twin to 4 m/s and replay. | The legs contribute 6 m and 18 m. A steady 4 m/s covers 24 m in the same 6 s. Introduce the term average speed. |
-| Find the steady twin | On a 30 m road the two speeds are 2 and 8 m/s for three seconds each. Find the speed giving a tie. | At 5 m/s the riders finish together. A mismatch gives the direction of the error and the learner can retry. |
-| Record a measurement | A film trolley covers 35 m in 7 s. Enter its average speed with the unit. | 5 m/s. A missing unit or wrong value prompts a second attempt. |
-| Change one thing | Predict who finishes first if the change of pace happens at the midpoint of the original road. | A prediction of a tie prompts the learner to compare the times spent at each speed. The steady twin finishes first. |
-| What did “half” measure? | Switch between equal time and equal distance. Watch the changeover marker on the road and the two intervals in the time ribbon. | Equal time gives 3 s + 3 s. Equal distances take 6 s + 2 s. |
-| Reconstruct the ride | Calculate the average over the two 12 m legs. | 24 m divided by 8 s gives 3 m/s. |
-| Optional challenge | Ride the first of two equal lengths at 2 m/s. Can the complete trip average 4 m/s? Open a hint, reveal the reasoning or skip. | For two 12 m legs the entire allowance is 6 s. The first leg uses all of it. |
-| Courier skill check | Read a delivery log, select the whole-order calculation, enter a value with its unit and write why the paused app shows a different speed. | One mark each for method, 3.75 m/s and the explanation. The last mark is explicitly self-assessed against the criterion after submission. |
+**Outcome.** Given a trip at changing speeds, including a stop, find the steady speed that would cover the same distance in the same elapsed time. Explain which intervals count. This skill supports signed motion and graph interpretation in later lessons.
 
-## Instructor route
+**Prerequisites.** Read seconds and metres and use speed × time for a constant-speed leg. Keep metres, seconds and m/s consistent in the first lesson. The distinction between speed and velocity comes next.
 
-Open [Motion](https://egorvvvolo.github.io/physicsapp/motion). Every lesson is directly available. The final mixed workout uses fresh contexts, including a measurement graph and a written explanation.
+## Opening · Two logs
 
-## Illustration
+Show two runs of a test cart as timing records. Both record 3 m/s on the first leg and 6 m/s on the second. Run A spent 5 s at each speed. Run B travelled 24 m at each speed. Label which column is time and which is distance.
 
-The cyclist is an original transparent ImageGen cutout. The prompt requested a right-facing track cyclist in an ultramarine jersey and white helmet, on a vermilion track bike with three-spoke wheels, in a faceted editorial sports illustration. The two lanes use the same asset with different opacity. All distances refer to the same point on the front wheel.
+Ask **“Both runs used 3 m/s and 6 m/s. Do they have the same average speed?”** Offer **“Same”**, **“Different”** and **“Show me”**. This prediction is optional and ungraded. Keep it with the learner so they can revise it after the comparison.
+
+## Explain · Match the whole trip
+
+Use Run A to show what average speed preserves. “A steady speed matches this run if it covers the same distance in the same time.”
+
+| Part of Run A | Speed | Time | Distance |
+|---|---:|---:|---:|
+| First leg | 3 m/s | 5 s | 15 m |
+| Second leg | 6 m/s | 5 s | 30 m |
+| Whole run | | 10 s | 45 m |
+
+Show the distance calculation beside the corresponding time row, then put the two totals together: **45 m ÷ 10 s = 4.5 m/s**. Point out why averaging the two speeds happens to work here: the cart spends the same time at each speed. If the learner needs the multiplication step, expand the first row as **3 m/s × 5 s = 15 m**.
+
+## Practice · Solve the other log
+
+Keep the two records available. Start with **“How long does each part of Run B take?”** Learners can enter both durations or open a worked first row (24 m ÷ 3 m/s = 8 s). The second row takes 4 s. Then ask **“Find the average speed for the whole run.”**
+
+- **Correct.** “48 m in 12 s gives 4.0 m/s. Run B spent longer at 3 m/s.”
+- **4.5 m/s.** “Compare the two times in Run B. Add them before dividing the total distance.” Keep 8 s and 4 s visible.
+- **Other error.** “Check the total distance and total time.” If needed, expose the worked calculation after a further attempt. A learner who solves both rows and explains the comparison can move straight to the new task.
+
+Close the comparison with **“Same speeds, different averages. Compare how long each speed lasts.”**
+
+## Independent check · Account for the stop
+
+> A maintenance cart travels 36 m at 3.0 m/s, waits for 4.0 s, then travels 24 m at 6.0 m/s.
+>
+> Calculate its average speed from departure to arrival. Show how you worked out the elapsed time.
+
+Accept a numerical answer with m/s and a separate method response, with the option to work on paper and self-check the method after submitting the number. The initial problem shows all the data. The explanation and calculated leg times appear after submission.
+
+| Criterion | Evidence |
+|---|---|
+| Elapsed time · 1 | Adds 12 s, 4 s waiting and 4 s to obtain 20 s |
+| Average speed · 1 | Divides 60 m by 20 s and gives 3.0 m/s |
+
+For **3.75 m/s**, point to **“from departure to arrival”** and ask which interval uses time without adding distance. For **4.5 m/s**, point back to the difference between the two leg times. If help reveals the method, record assistance and offer a fresh check: a cart travels 18 m at 3 m/s, pauses for 3 s, then travels 12 m at 4 m/s. The independent recheck gives **30 m ÷ 12 s = 2.5 m/s**. Keep the result of the first attempt separate.
+
+## Optional challenge · Is the target possible?
+
+> A cart travels the first 18 m at 2.0 m/s. Its remaining 18 m must be at one steady speed of at most 5.0 m/s. Can the whole trip average 3.0 m/s?
+
+**Key.** To average 3.0 m/s, the cart has 12 s overall. The first leg uses 9 s. The second would need 18 m in the remaining 3 s, which requires 6.0 m/s. An equivalent comparison uses 3.6 s as the fastest possible second leg, for 36 m in 12.6 s. Offer “What is the time allowance for the whole trip?” as a hint.
+
+## Return later
+
+Give a short journey described by times on a clock and a distance for each leg, with a pause between them. Ask the learner to write the elapsed interval before calculating. Use the resulting error to distinguish omitting the pause from averaging the individual speeds. Continue to distance and displacement when the learner can account for the whole trip.
