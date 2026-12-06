@@ -13,7 +13,7 @@ Reviewed the 28 playable lesson drawings above their actual puck artwork, not th
 | Free fall and measuring g | Polish | A measuring scale and landing pad replace the unlabelled launch; three equal-time positions fall 0, 24 and 96 model units from rest. |
 | Adding and resolving vectors | Keep | The two component arrows are distinct from the main diagonal and meet at the common endpoint. |
 | Two motions, one clock | Keep | The path crossing a tall edge is clear; the shared animated/settled projectile artwork remains untouched. |
-| Motion workout | Polish | A clipboard and three entries replace a near-duplicate of the position trace; a check mark identifies practice. |
+| Motion workout | Polish | A clipboard and three entries replace a near-duplicate of the position trace; a pencil identifies practice without implying an earned gold mark on the locked puck. |
 | Drawing the forces | Keep | The single isolated crate with four separated arrow directions introduces the idea; preserve the subdued versus accent colors. |
 | Force and acceleration | Keep | Three carts and growing gaps already make the before/later states readable without a number. |
 | The push from the floor | Keep | Scales sit under a load in a visible lift frame; the upward accent is separate from the scale reading. |
@@ -33,4 +33,4 @@ Reviewed the 28 playable lesson drawings above their actual puck artwork, not th
 | Reading material graphs | Keep | The ascending curve and straight unloading line distinguish the loading and return paths; the leftover segment is visible. |
 | Elastic strain energy | Keep | The horizontal compressed spring differs clearly from the hanging Hooke's law rig. |
 
-The five changes reuse the existing flat-color geometry, size fitting and theme cache. No filter, bitmap, font, resource request or animation was added. Both themes serialize **149,835** SVG bytes for the 28 art assets (previously **148,755**, about **0.73%** more). This is a size measurement, not a frame-rate benchmark. The Position Graph axis/face contrast is tested separately in both themes. No lesson data, assessment drawings, CoursePicker or drum behavior is changed. The in-app `/gallery/art` route also presents the artworks.
+The five changes reuse the existing flat-color geometry, size fitting and theme cache. No filter, bitmap, font, resource request or animation was added. Both themes serialize **149,883** SVG bytes for the 28 art assets (previously **148,755**, about **0.76%** more). This is a size measurement, not a frame-rate benchmark. The Position Graph axis/face contrast is tested separately in both themes. No lesson data, assessment drawings, CoursePicker or drum behavior is changed. The in-app `/gallery/art` route also presents the artworks.

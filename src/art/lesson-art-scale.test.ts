@@ -53,3 +53,11 @@ test('a position graph has contrasting axes and a visually level interval, not a
   }
   assert.notEqual(lessonArt('position-graph',true)?.xml, lessonArt('motion-workout',true)?.xml);
 });
+
+test('workout art describes practice without implying a medal on a locked or open puck', () => {
+  for (const dark of darkLight) {
+    const work = lessonArt('motion-workout', dark)!;
+    assert.match(work.label, /pencil/);
+    assert.doesNotMatch(work.label, /check|gold|done|earned/i);
+  }
+});

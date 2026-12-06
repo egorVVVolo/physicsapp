@@ -142,16 +142,14 @@ function workoutSheet(){
   S.box(-6,-5,0,124,94,5,'b',true);
   S.box(0,0,5,111,83,3,'p');
   S.box(-2,28,8,16,28,4,'a'); // clipboard clip
-  // Three distinct tasks, not another unlabeled graph. One fresh check is complete.
-  const X=[38,60,82];
-  X.forEach((x,i)=>{
-    const col=i===2?'--b-top':'--b-right';
-    S.poly([[x,13,z],[x+13,13,z],[x+13,26,z],[x,26,z]],col);
-    S.poly([[x+2,37,z],[x+10,37,z],[x+10,70,z],[x+2,70,z]],'--a-right');
-  });
-  const [cx,cy]=iso([89,21,9]);
-  S.raw(`<path d="M${f2(cx-6)} ${f2(cy)}l4 4 9-9" fill="none" stroke="var(--y)" stroke-width="4.3" stroke-linecap="round" stroke-linejoin="round"/>`);
-  return S.svg('A clipboard for the mixed Motion workout: three answer rows and a clear yellow check on the last one');
+  // Three blank tasks and a pencil, not a checkmark that appears to award gold on a locked puck.
+  for(const x of [37,58,79]){
+    S.poly([[x,13,z],[x+12,13,z],[x+12,25,z],[x,25,z]],'--b-right');
+    S.poly([[x+2,35,z],[x+9,35,z],[x+9,67,z],[x+2,67,z]],'--a-right');
+  }
+  const [px,py]=iso([92,35,11]);
+  S.raw(`<g transform="translate(${f2(px)} ${f2(py)}) rotate(-26)"><path d="M0 0h32v6H0z" fill="var(--y-side)"/><path d="M0 -1h32v4H0z" fill="var(--y)"/><path d="M32 -1l9 3-9 4z" fill="var(--a-right)"/></g>`);
+  return S.svg('A clipboard for the mixed Motion workout: three answer rows with a short yellow pencil beside them');
 }
 
 export function instrument(kind: 'train' | 'position' | 'cycle' | 'workout'): Drawing {
