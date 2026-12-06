@@ -1,6 +1,6 @@
 // Me, one calm screen: the streak as a widget, the course as six level columns, one or a few lessons worth a look (from
 // the memory model, with the reason). Tapping a column slides the columns up (the streak folds away above them) and
-// opens that level's lessons under them, in place of the topics. No percentages. Settings are behind the gear.
+// opens that level's answer record under them, in place of the topics. No percentages. Settings are behind the gear.
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -89,7 +89,7 @@ export default function Me() {
             <LevelColumns finished={s.finished} examDays={s.profile.exam ? daysToExam(s.profile.exam, now) : null} chosen={chosen} open={open} onChoose={choose} />
             {section && (
               <Animated.View style={rising} pointerEvents={isOpen ? 'auto' : 'none'}>
-                <LevelSection levelId={section} state={s} today={today} />
+                <LevelSection key={section} levelId={section} state={s} today={today} />
               </Animated.View>
             )}
             {/* one thing at a time: while a level is open, the topics step aside */}
