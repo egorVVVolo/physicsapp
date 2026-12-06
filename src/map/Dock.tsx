@@ -32,7 +32,7 @@ export function Dock({ title, label, locked, color, position, onPress }: Props) 
             {title}
           </Text>
           {locked ? (
-            <View accessible accessibilityRole="button" accessibilityState={{ disabled: true }} style={[styles.locked, { backgroundColor: p.disabled }]}>
+            <View accessible accessibilityRole="button" accessibilityState={{ disabled: true }} aria-disabled style={[styles.locked, { backgroundColor: p.disabled }]}>
               <Text style={[styles.lockedText, { color: p.onDisabled }]} numberOfLines={2} maxFontSizeMultiplier={1.2}>
                 {label}
               </Text>
