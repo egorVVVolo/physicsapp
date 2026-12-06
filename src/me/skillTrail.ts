@@ -13,7 +13,7 @@ export const trails: Record<string, Skill[]> = {
   motion: [
     skill('Find average speed', 'average-speed', ['inspection-window', 'build-the-method', 'turn', 'photo-speed-si'], ['motion-workout/inspection']),
     skill('Read a tangent slope', 'position-graph', ['sled-tangent']),
-    skill('Count signed area', 'velocity-graph', ['greenhouse-cart.displacement'], ['motion-workout/encoder']),
+    skill('Find displacement from v–t area', 'velocity-graph', ['greenhouse-cart.displacement'], ['motion-workout/encoder']),
     skill('Find g from a slope', 'measuring-g', ['fit'], ['motion-workout/drop-data', 'motion-workout/cp1-raw-g']),
     skill('Split a vector', 'adding-vectors', ['north-ref'], ['motion-workout/beacon']),
     skill('Link flight time and range', 'one-clock', ['tray-transfer'], ['motion-workout/runway-clearance']),
@@ -48,11 +48,12 @@ export const trails: Record<string, Skill[]> = {
   ],
 };
 
-export type SkillRow = Skill & { status: 'retry' | 'practised' | 'unrecorded'; source?: string; outcome?: Outcome; variant?: string; locked: boolean };
+export type SkillEvidence = 'unseen' | 'retry' | 'mixed' | 'single' | 'repeated';
+export type SkillRow = Skill & { signal: SkillEvidence; solo: number; recorded: number; status: 'retry' | 'practised' | 'unrecorded'; source?: string; outcome?: Outcome; variant?: string; locked: boolean };
 type Evidence = { key: string; outcome: Outcome; day: string };
 export function skillTrail(level: string, available: ReadonlySet<string>, finished: ReadonlySet<string>, memory: Memory, runs: Record<string, Run | undefined>): SkillRow[] {
   return (trails[level] ?? []).map(s => {
-    const evidence = s.keys.flatMap((key): Evidence[] => {
+    const evidence = [...new Set(s.keys)].flatMap((key): Evidence[] => {
       const [lesson, q] = key.split('/');
       if (!finished.has(lesson)) return [];
       // Memory is updated by later practice. A missing practice-bank key can still
@@ -71,14 +72,21 @@ export function skillTrail(level: string, available: ReadonlySet<string>, finish
       return outcome && runDay ? [{ key, outcome, day: runDay }] : [];
 
     });
-    // Show one piece of evidence: the most recent date, then the outcome needing more support
-    // on a tied date so a same-day miss is not hidden by another question.
+    // A card retains the latest outcome for one distinct question. Multiple
+    // attempts at that same question do not establish independent transfer.
+    const solo = evidence.filter(row => row.outcome === 'independent').length;
+    const signal: SkillEvidence = !evidence.length ? 'unseen' : solo === 0 ? 'retry'
+      : solo < evidence.length ? 'mixed' : solo === 1 ? 'single' : 'repeated';
     const rank = { revealed: 0, assisted: 1, independent: 2 };
-    evidence.sort((a,b) => b.day.localeCompare(a.day) || rank[a.outcome] - rank[b.outcome]);
-    const e = evidence[0];
+    const sorted = evidence.sort((a, b) => b.day.localeCompare(a.day) || rank[a.outcome] - rank[b.outcome]);
+    const e = sorted.find(row => row.outcome !== 'independent') ?? sorted[0];
     const [lesson, q] = e?.key.split('/') ?? [];
     const variant = e && e.outcome !== 'independent' ? transferForRun(lesson, { [q]: e.outcome })?.id : undefined;
-    return { ...s, locked: !available.has(s.lesson), status: !e ? 'unrecorded' : e.outcome === 'independent' ? 'practised' : 'retry', source: e?.key, outcome: e?.outcome, variant };
+    return {
+      ...s, signal, solo, recorded: evidence.length, locked: !available.has(s.lesson),
+      status: !e ? 'unrecorded' : e.outcome === 'independent' ? 'practised' : 'retry',
+      source: e?.key, outcome: e?.outcome, variant,
+    };
   });
 }
 export function firstSkill(rows: SkillRow[]): SkillRow | undefined {

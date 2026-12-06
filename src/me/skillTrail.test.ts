@@ -49,3 +49,22 @@ test('a same-day first-card synthetic reveal is not evidence when no answer was 
   assert.equal(t[0].status,'unrecorded');
   assert.equal(t[0].variant,undefined);
 });
+
+test('one question answered solo repeatedly is still one distinct piece of evidence', () => {
+  const key = 'average-speed/inspection-window';
+  const m = recordAnswers(mem(key, 'independent'), [{ key, outcome: 'independent' }], [], '2026-12-10');
+  const r = skillTrail('motion', available, new Set(['average-speed']), m, {})[0];
+  assert.deepEqual([r.signal, r.solo, r.recorded], ['single', 1, 1]);
+});
+test('independent responses on two different mapped questions support repetition, not mastery', () => {
+  const m = recordAnswers(mem('average-speed/inspection-window', 'independent'), [{key:'average-speed/turn',outcome:'independent'}], [], '2026-12-07');
+  const r = skillTrail('motion',available,new Set(['average-speed']),m,{})[0];
+  assert.deepEqual([r.signal,r.solo,r.recorded],['repeated',2,2]);
+});
+test('mixed results keep the exact retry visible even after a later solo response to another question', () => {
+  const m=recordAnswers(mem('average-speed/inspection-window','revealed'),[{key:'average-speed/turn',outcome:'independent'}],[],'2026-12-10');
+  const r=skillTrail('motion',available,new Set(['average-speed']),m,{})[0];
+  assert.deepEqual([r.signal,r.solo,r.recorded,r.variant],['mixed',1,2,'elapsed']);
+  const no=skillTrail('motion',available,new Set(['average-speed']),emptyMemory(),{})[0];
+  assert.deepEqual([no.signal,no.solo,no.recorded],['unseen',0,0]);
+});
