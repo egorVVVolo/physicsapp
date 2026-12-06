@@ -25,11 +25,6 @@ const BACK_TO_FRONT = [5, 4, 3, 2, 1, 0]; // the leader is drawn last, on top
 
 let played = false; // module state: survives navigation, resets when the app starts again
 
-/** The app opens on onboarding: no launch animation this time. */
-export function skipLaunch() {
-  played = true;
-}
-
 export function Launch() {
   const reduced = useReducedMotion();
   const [show, setShow] = useState(() => !played && !reduced);

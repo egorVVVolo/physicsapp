@@ -43,7 +43,12 @@ function LessonRoute() {
     loadProgress(lesson).then((saved) => setState({ ...(saved && !saved.state.finished ? saved.state : startState), lastAt: Date.now() }));
   }, [lesson]);
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace(lesson?.edition === 'motion' ? '/motion' : '/learn'));
+  const openMotionMap = () => router.replace({ pathname: '/learn', params: { level: 'motion' } });
+  const back = () => {
+    if (router.canGoBack()) router.back();
+    else if (lesson?.edition === 'motion') openMotionMap();
+    else router.replace('/learn');
+  };
 
   if (!lesson) {
     return (
@@ -125,7 +130,7 @@ function LessonRoute() {
         lesson={lesson}
         state={state}
         // the lesson finished a level: the main button goes to Level complete
-        onNext={lesson.id === 'motion-workout' ? () => router.replace('/motion') : levelFinish ? () => setStage('level') : onNext}
+        onNext={lesson.id === 'motion-workout' ? openMotionMap : levelFinish ? () => setStage('level') : onNext}
         nextLabel={lesson.id === 'motion-workout' ? 'Back to Motion' : levelFinish ? 'Continue' : undefined}
         onDone={back}
         onReplay={replay}

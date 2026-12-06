@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { View } from 'react-native';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -14,6 +15,7 @@ import {
 import { IBMPlexMono_500Medium, IBMPlexMono_600SemiBold } from '@expo-google-fonts/ibm-plex-mono';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Launch } from '@/map/Launch';
 import { ThemeProvider, useTheme } from '@/theme/ThemeContext';
 import { loadPrefs } from '@/session/storage';
 import { feedback } from '@/ui/feedback';
@@ -62,7 +64,7 @@ function Screens() {
     });
   }, []);
   return (
-    <>
+    <View style={{ flex: 1 }}>
       <StatusBar style={dark ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: p.page } }}>
         <Stack.Screen name="(tabs)" />
@@ -71,6 +73,7 @@ function Screens() {
         <Stack.Screen name="practice/[mode]" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
         <Stack.Screen name="welcome" options={{ animation: 'fade', gestureEnabled: false }} />
       </Stack>
-    </>
+      <Launch />
+    </View>
   );
 }
