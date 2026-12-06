@@ -1,7 +1,7 @@
 // Spot the error: a worked solution as a page of an exercise book; tap the one wrong line, then Check.
 // Right: the line is struck through in red and the fix slides in below it in green, marked "Fixed".
 // Wrong: the hint of the line picked. Tries: two in the story, one in the Skill check; then the mistake is shown.
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { SpotErrorScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
@@ -16,10 +16,10 @@ import { MainButton, Mark, VerdictSheet, type Verdict } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Body, Instruction, Prompt, Title } from '../text';
 
-type Props = { screen: SpotErrorScreen; figN: number; phase: Phase; onOutcome: (o: Outcome) => void; onWrong: (id: string) => void; onNext: () => void; inline?: boolean };
+type Props = { screen: SpotErrorScreen; figN: number; phase: Phase; onOutcome: (o: Outcome) => void; onWrong: (id: string) => void; onNext: () => void; inline?: boolean; diagram?: ReactNode };
 type Status = 'answering' | 'retry' | 'right' | 'revealed';
 
-export function SpotErrorView({ screen, figN, phase, onOutcome, onWrong, onNext, inline = false }: Props) {
+export function SpotErrorView({ screen, figN, phase, onOutcome, onWrong, onNext, inline = false, diagram }: Props) {
   const playRight = useRightSound(screen.id);
   const { palette: p } = useTheme();
   const tries = phase === 'check' ? 1 : STORY_TRIES;
@@ -76,6 +76,7 @@ export function SpotErrorView({ screen, figN, phase, onOutcome, onWrong, onNext,
         <Title>Tap the wrong line</Title>
         <Body style={[styles.context, { color: p.muted }]}>{screen.prompt}</Body>
       </View> : <Prompt>{screen.prompt}</Prompt>}
+      {diagram}
       {!inline && <Instruction>Tap the wrong line, then Check.</Instruction>}
       <View style={inline ? styles.steps : [styles.page, { backgroundColor: p.paper, borderColor: p.paperLine }]} accessibilityRole="radiogroup">
         {screen.lines.map((line, i) => {

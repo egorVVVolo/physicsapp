@@ -16,6 +16,15 @@ export const stoppingTrace: readonly PositionSample[] = [
   { time: 6, position: 2 },
 ];
 
+// Readings either side of the turn, on two different straight parts of the trace.
+export const inspectionTrace = [
+  { time: 0, position: 2 },
+  { time: 2, position: 4 },
+  { time: 4, position: 6 },
+  { time: 5, position: 4 },
+  { time: 6, position: 2 },
+] as const satisfies readonly PositionSample[];
+
 export function positionInterval(start: PositionSample, end: PositionSample) {
   const displacement = end.position - start.position;
   const elapsed = end.time - start.time;

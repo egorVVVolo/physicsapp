@@ -18,6 +18,10 @@ Use a carrier slowing down on a plot covering 0–3 s and 0–16 m. A short anim
 
 For authors the curve is $x(t)=15-7t+t^2$. At 2 s, $x=5$ m and the tangent is $x=11-3t$. At 0 s and 3 s the tangent gives 11 m and 2 m, so the velocity at 2 s is $(2-11)/3=-3$ m/s. Picking the *curve's* readings of 15 m and 3 m would give the average of −4 m/s over those 3 s. Highlight the two readings on the straight line. The graph shows $x$ relative to a fixed origin. Its rise gives displacement over an interval.
 
+## Repair the lift log
+
+Before the exam, show a fresh position trace with the same reading at 2 s and 5 s. Learners find the one wrong line in a technician’s log. At both times the lift is at 4 m. The outward gradient is +1 m/s and the return gradient is −2 m/s, so it is moving in the opposite direction and twice as fast on the return. The log allows a second attempt after a targeted hint, then shows the two signed gradients next to the correction. The graph and the answer use the same inspection trace.
+
 ## Exam practice
 
 Use a fresh monochrome graph with labelled axes in metres and seconds. Keep the plot large enough to draw on and show one numbered part at a time.
@@ -34,6 +38,8 @@ The form of the question adapts the graphical route in Pearson WPH11/01 June 202
 
 Show the starting dots and let the learner place each dot at 6 s. Connect each start to its endpoint once the learner asks to plot both lines. Then tap the crossing or reach it with the coordinate buttons. The endpoints are +6 m and 0 m. The shared reading is 4 s at +2 m. After checking, play both carriers once to show the instant they reach the same coordinate, then continue so their opposite directions remain visible. If the learner presses **One hint**, ask where each carrier will be at 6 s. **Skip challenge** ends the lesson. For recall, use a different crossing or a flat segment above zero and ask what the vertical reading tells us and what the slope tells us.
 
-Revision 1 starts unfinished runs from before the redesign at the new opening. Previously completed runs stay in history. The exam preserves the line and number while in progress, and preserves both the earned marks and available marks after checking.
+Revision 2 preserves the previously saved stage, marks and draft for revision 1. Unfinished runs from before the redesign still start at the new opening. Previously completed runs stay in history. The exam preserves the line and number while in progress, and preserves both the earned marks and available marks after checking.
 
 Checked from the Motion map at mobile browser widths of 320 and 390 px, including missed answers, drag, keyboard adjustments, interrupted exam drafts, full and partial marks, and the optional Challenge. A local dark preview also exercised reduced motion. The gesture and motion still need a physical phone check.
+
+Revision 2 was checked in the local web app at 320 and 390 px: opening, missed log entry, retry, correction, full tangent marks and completion. The new pass did not test a physical phone.

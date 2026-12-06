@@ -23,6 +23,8 @@ import { AverageSpeedPaper } from './motion/AverageSpeedPractice';
 import { DisplacementLab } from './motion/DisplacementLab';
 import { DisplacementPaper } from './motion/DisplacementPaper';
 import { MeasurementChallenge } from './motion/MeasurementChallenge';
+import { inspectionTrace } from '@/physics/position-time';
+import { PositionPlot } from './motion/PositionPlot';
 import { PositionLesson } from './motion/PositionLesson';
 import { PositionMeeting } from './motion/PositionMeeting';
 import { PositionTangentExam, PositionTangentPractice } from './motion/PositionTangent';
@@ -195,7 +197,11 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
           restored={part ? state.outcomes[s.id] : undefined} />;
       }
       if (s.kind === 'order') body = <OrderView screen={s} {...graded} />;
-      if (s.kind === 'spotError') body = <SpotErrorView screen={s} {...graded} inline={lesson.id === 'average-speed' || lesson.id === 'velocity-graph'} />;
+      if (s.kind === 'spotError') {
+        const liftLog = lesson.id === 'position-graph' && s.id === 'same-height-log';
+        body = <SpotErrorView screen={s} {...graded} inline={liftLog || lesson.id === 'average-speed' || lesson.id === 'velocity-graph'}
+          diagram={liftLog ? <PositionPlot trace={inspectionTrace} /> : undefined} />;
+      }
       if (s.kind === 'sort') body = <SortView screen={s} {...graded} />;
       if (s.kind === 'estimate') body = <EstimateView screen={s} {...graded} />;
       if (s.kind === 'graphPick') body = <GraphPickView screen={s} {...graded} />;

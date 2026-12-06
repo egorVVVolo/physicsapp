@@ -62,16 +62,16 @@ export function PositionPlot({ trace, visibleCount = trace.length, targets, exam
           {yTicks.map(tick => <G key={tick}>
             <Line x1={left} x2={right} y1={y(tick)} y2={y(tick)} stroke={grid} />
             <SvgText x={left - 12} y={y(tick) + 5} fill={tick === guide?.position ? color : p.muted} textAnchor="end"
-              fontFamily={tick === guide?.position ? font.bodyBold : font.body} fontSize={16}>{tick}</SvgText>
+              fontFamily={tick === guide?.position ? font.bodyBold : font.body} fontSize={18}>{tick}</SvgText>
           </G>)}
           {trace.map(({ time: tick }) => <G key={tick}>
             <Line x1={x(tick)} x2={x(tick)} y1={top} y2={baseline + 5} stroke={grid} />
             <SvgText x={x(tick)} y={baseline + 24} fill={tick === guide?.time ? color : p.muted} textAnchor="middle"
-              fontFamily={tick === guide?.time ? font.bodyBold : font.body} fontSize={16}>{tick}</SvgText>
+              fontFamily={tick === guide?.time ? font.bodyBold : font.body} fontSize={18}>{tick}</SvgText>
           </G>)}
           <Path d={`M${left} ${top}V${baseline}H${right + 10}`} fill="none" stroke={line} strokeWidth={1.4} />
-          <SvgText x={left} y={22} fill={p.ink} fontFamily={font.bodySemi} fontSize={16}>Position (m)</SvgText>
-          <SvgText x={right} y={258} fill={p.ink} textAnchor="end" fontFamily={font.bodySemi} fontSize={16}>Time (s)</SvgText>
+          <SvgText x={left} y={23} fill={p.ink} fontFamily={font.bodySemi} fontSize={18}>Position (m)</SvgText>
+          <SvgText x={right} y={258} fill={p.ink} textAnchor="end" fontFamily={font.bodySemi} fontSize={18}>Time (s)</SvgText>
           {guide && <Path d={`M${left - 5} ${y(guide.position)}H${x(guide.time)}V${baseline + 6}`}
             fill="none" stroke={color} strokeWidth={1.7} strokeDasharray="4 5" />}
           {(visibleCount === trace.length || (linkSamples && visible.length > 1)) && <Polyline points={visible.map(point => `${x(point.time)},${y(point.position)}`).join(' ')}
@@ -115,8 +115,8 @@ function SlopeTriangle({ start, end, from, to, color }: { start: PositionSample;
   const delta = positionInterval(start, end);
   return <G>
     <Path d={`M${from} ${y(start.position)}H${to}V${y(end.position)}`} fill="none" stroke={color} strokeWidth={1.9} strokeDasharray="5 4" />
-    <SvgText x={(from + to) / 2} y={y(start.position) + 23} fill={color} textAnchor="middle" fontFamily={font.bodySemi} fontSize={17}>{delta.elapsed + ' s'}</SvgText>
-    <SvgText x={to - 8} y={(y(start.position) + y(end.position)) / 2 + 5} fill={color} textAnchor="end" fontFamily={font.bodySemi} fontSize={17}>{'+' + delta.displacement + ' m'}</SvgText>
+    <SvgText x={(from + to) / 2} y={y(start.position) + 23} fill={color} textAnchor="middle" fontFamily={font.bodySemi} fontSize={19}>{delta.elapsed + ' s'}</SvgText>
+    <SvgText x={to - 8} y={(y(start.position) + y(end.position)) / 2 + 5} fill={color} textAnchor="end" fontFamily={font.bodySemi} fontSize={19}>{'+' + delta.displacement + ' m'}</SvgText>
   </G>;
 }
 

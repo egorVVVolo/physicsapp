@@ -63,17 +63,19 @@ export function PositionRail({ position, restingAt, snapshotTime }: {
           </G>;
         })}
         <AnimatedGroup animatedProps={props} transform={'translate(' + initialX + ' 0)'}>
-          <Ellipse cx={3} cy={76} rx={25} ry={5} fill="#243747" opacity={0.24} />
-          <Circle cx={-13} cy={70} r={6} fill="#263747" />
-          <Circle cx={15} cy={70} r={6} fill="#263747" />
-          <Circle cx={-13} cy={70} r={2.2} fill="#BACDDB" />
-          <Circle cx={15} cy={70} r={2.2} fill="#BACDDB" />
-          <Path d="M-24 58-17 48H17L25 56 24 68H-25Z" fill={'url(#' + name + 'chassis)'} stroke="#874727" strokeWidth={1.3} strokeLinejoin="round" />
-          <Path d="M-24 58H24M-18 50h34" stroke="#FFE2B4" strokeWidth={1.2} opacity={0.85} />
-          <Path d="M-13 48-9 37h15l8 11Z" fill="#A0C6D9" stroke="#36536B" strokeWidth={1.3} strokeLinejoin="round" />
-          <Path d="M-7 39h10l4 4H-9Z" fill="#E6F6FE" opacity={0.82} />
-          <Rect x={16} y={59} width={7} height={3} rx={1.2} fill="#FFF0CF" />
-          <Rect x={-23} y={60} width={4} height={3} rx={1} fill="#9D3A27" />
+          <G transform="translate(0 76) scale(1.22) translate(0 -76)">
+            <Ellipse cx={3} cy={76} rx={25} ry={5} fill="#243747" opacity={0.24} />
+            <Circle cx={-13} cy={70} r={6} fill="#263747" />
+            <Circle cx={15} cy={70} r={6} fill="#263747" />
+            <Circle cx={-13} cy={70} r={2.2} fill="#BACDDB" />
+            <Circle cx={15} cy={70} r={2.2} fill="#BACDDB" />
+            <Path d="M-24 58-17 48H17L25 56 24 68H-25Z" fill={'url(#' + name + 'chassis)'} stroke="#874727" strokeWidth={1.3} strokeLinejoin="round" />
+            <Path d="M-24 58H24M-18 50h34" stroke="#FFE2B4" strokeWidth={1.2} opacity={0.85} />
+            <Path d="M-13 48-9 37h15l8 11Z" fill="#A0C6D9" stroke="#36536B" strokeWidth={1.3} strokeLinejoin="round" />
+            <Path d="M-7 39h10l4 4H-9Z" fill="#E6F6FE" opacity={0.82} />
+            <Rect x={16} y={59} width={7} height={3} rx={1.2} fill="#FFF0CF" />
+            <Rect x={-23} y={60} width={4} height={3} rx={1} fill="#9D3A27" />
+          </G>
           <Path d="M0 74V88m-4 0h8l-4 7Z" fill={ink} stroke={ink} strokeWidth={1.6} strokeLinejoin="round" />
         </AnimatedGroup>
       </Svg>

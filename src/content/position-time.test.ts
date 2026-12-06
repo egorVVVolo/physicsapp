@@ -7,7 +7,7 @@ import { parseProgress, recordMarks, recordOutcome, recordPick, startState } fro
 const lesson = lessons['position-graph'];
 
 test('position graphs start with plotting, then teach intervals before the tangent exam', () => {
-  assert.deepEqual(lesson.story.map(screen => screen.id), ['plot-positions', 'read-slope', 'turn', 'match-tangent']);
+  assert.deepEqual(lesson.story.map(screen => screen.id), ['plot-positions', 'read-slope', 'turn', 'match-tangent', 'same-height-log']);
   assert.equal(lesson.skillCheck.at(-1)?.id, 'sled-tangent');
   assert.equal(lesson.challenge?.kind, 'challenge');
 });
@@ -16,6 +16,26 @@ test('an unfinished run from before the redesign starts on the new first screen'
   const saved = { v: 2, lessonId: lesson.id, state: { ...startState, index: 2 }, updatedAt: 1 };
   assert.equal(parseProgress(JSON.stringify(saved), lesson), null);
   assert.equal(parseProgress(JSON.stringify({ ...saved, revision: lesson.progressRevision }), lesson)?.state.index, 2);
+});
+
+test('a fresh trace checks height versus gradient before the exam', () => {
+  const recall = lesson.story.at(-1);
+  assert.equal(recall?.id, 'same-height-log');
+  assert.equal(recall?.kind, 'spotError');
+  assert.deepEqual(recall.lines.filter(line => line.wrong).map(line => line.id), ['velocity']);
+  assert.match(recall.lines.find(line => line.wrong)?.fix?.replaceAll('\u00a0', ' ') ?? '', /\+1 m\/s.*−2 m\/s/);
+});
+
+test('revision one keeps an existing tangent draft at the same question', () => {
+  const draft = JSON.stringify({ slope: 3, entry: '4' });
+  const state = recordPick({ ...startState, index: 6 }, 'sled-tangent', draft);
+  const old = { v: 2, lessonId: lesson.id, revision: 1, state, updatedAt: 1 };
+  const migrated = parseProgress(JSON.stringify(old), lesson);
+  assert.equal(migrated?.state.index, 7);
+  assert.equal(migrated?.state.picks['sled-tangent'], draft);
+  const finished = parseProgress(JSON.stringify({ ...old, state: { ...state, index: 8, finished: true } }), lesson);
+  assert.equal(finished?.state.finished, true);
+  assert.equal(finished?.state.index, 9);
 });
 
 test('the rail and its trace share the same positions, including a stop and a reversal', () => {
