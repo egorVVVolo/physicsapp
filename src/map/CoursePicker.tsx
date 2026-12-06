@@ -1,24 +1,29 @@
-// The first screen of Learn: the courses. The built course is a big card with a moving picture, how far you are and
-// one tap to its map; the others are quiet "Coming soon" cards with a still line drawing.
+// The course picker uses the same lesson artwork and machined puck as the map. One live course,
+// one explicit action; unavailable units are an uninteractive list rather than competing cards.
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { uiIcon } from '@/art/uiIcons';
+import { lessonArt } from '@/art/lessons';
+import { puckArt } from '@/art/puck';
 import { courses, type CourseArt, type CourseEntry } from '@/content/courses';
 import { CONTENT_MAX } from '@/lesson/Frame';
-import { readyRefs } from '@/session/progress';
+import { lessons } from '@/content/lessons';
+import { continueInfo } from '@/session/progress';
 import { useCourseState } from '@/session/useCourseState';
 import { useTheme } from '@/theme/ThemeContext';
-import { courseBlue, font } from '@/theme/tokens';
+import { font, levelColors, puckTones } from '@/theme/tokens';
 import { Art } from '@/ui/Art';
 import { Rise } from '@/ui/motion';
-import { SceneBox } from './CourseScene';
+import { coursePreview } from './coursePreview';
 
 export function CoursePicker({ onOpen }: { onOpen: (id: string) => void }) {
   const { palette: p } = useTheme();
   const insets = useSafeAreaInsets();
   const s = useCourseState();
-  const total = readyRefs.length;
+  const preview = s.loaded ? coursePreview(s.finished) : undefined;
+  const nextId = preview?.next?.id;
+  const chapterDone = nextId && s.started.has(nextId) ? Math.max(0, continueInfo(lessons[nextId], s.saved[nextId]).chapter - 1) : 0;
   return (
     <ScrollView style={{ backgroundColor: p.page }} contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}>
       <View style={styles.column}>
@@ -28,41 +33,51 @@ export function CoursePicker({ onOpen }: { onOpen: (id: string) => void }) {
           </Text>
           <Text style={[styles.sub, { color: p.muted }]}>Edexcel International A Level Physics</Text>
         </Rise>
-        {courses.map((c, i) => (
-          <Rise key={c.id} delay={90 + i * 90}>
-            {c.ready ? <ReadyCard c={c} done={s.finished.size} total={total} loaded={s.loaded} onOpen={() => onOpen(c.id)} /> : <SoonCard c={c} />}
-          </Rise>
+        {courses.filter(c => c.ready).map(c => (
+          <Rise key={c.id} delay={60}><ReadyCard c={c} preview={preview} chapterDone={chapterDone} onOpen={() => onOpen(c.id)} /></Rise>
         ))}
+        <View style={styles.upcoming}>
+          <Text accessibilityRole="header" style={[styles.groupTitle, { color: p.ink }]}>Coming later</Text>
+          {courses.filter(c => !c.ready).map(c => <SoonCard key={c.id} c={c} />)}
+        </View>
       </View>
     </ScrollView>
   );
 }
 
-function ReadyCard({ c, done, total, loaded, onOpen }: { c: CourseEntry; done: number; total: number; loaded: boolean; onOpen: () => void }) {
-  const { palette: p } = useTheme();
-  const line = !loaded ? ' ' : done === 0 ? `${total} lessons · not started` : done >= total ? `All ${total} lessons done` : `${done} of ${total} lessons`;
+function ReadyCard({ c, preview, chapterDone, onOpen }: { c: CourseEntry; preview?: ReturnType<typeof coursePreview>; chapterDone: number; onOpen: () => void }) {
+  const { palette: p, dark, level } = useTheme();
+  const next = preview?.next;
+  const levelId = next?.levelId ?? 'motion';
+  const color = level(levelColors[levelId]);
+  const art = next && lessonArt(next.id, dark);
+  const look = preview && !next ? 'done' : 'next';
+  const line = !preview ? '' : next ? `${preview.done} of ${preview.total} lessons finished` : `All ${preview.total} lessons finished`;
+  const detail = next ? `Next in ${next.level}: ${next.title}` : undefined;
+  const accessibleName = [`${c.title}, ${c.unit}`, detail, line, 'Open course map'].filter(Boolean).join('. ');
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${c.title}, ${c.unit}. ${line}. Open`} onPress={onOpen} style={[styles.lip, { backgroundColor: p.lineStrong }]}>
-      {({ pressed }) => (
-        <View style={[styles.card, { backgroundColor: p.page, borderColor: p.line, transform: [{ translateY: pressed ? 4 : 0 }] }]}>
-          <View style={[styles.scene, { backgroundColor: p.paper, borderBottomColor: p.paperLine }]} pointerEvents="none">
-            <SceneBox />
-          </View>
-          <View style={styles.body}>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text style={[styles.unit, { color: p.label }]}>{c.unit.toUpperCase()}</Text>
-              <Text style={[styles.cardTitle, { color: p.ink }]}>{c.title}</Text>
-              <Text style={[styles.line, { color: p.muted }]}>{line}</Text>
-              <View style={[styles.track, { backgroundColor: p.disabled }]}>
-                <View style={[styles.fill, { backgroundColor: courseBlue.main, width: `${total ? Math.min(100, (done / total) * 100) : 0}%` }]} />
-              </View>
-            </View>
-            <View style={[styles.go, { backgroundColor: courseBlue.main }]}>
-              <Art xml={uiIcon('forward')} width={22} color="#FFFFFF" />
-            </View>
-          </View>
+    <Pressable accessibilityRole="button" accessibilityLabel={accessibleName}
+      onPress={onOpen} style={({ pressed }) => [styles.card, { borderColor: color.text, backgroundColor: p.page, opacity: pressed ? 0.88 : 1 }]}>
+      <View style={styles.heading}>
+        <Text style={[styles.unit, { color: color.text }]}>{c.unit}</Text>
+        <Text style={[styles.cardTitle, { color: p.ink }]}>{c.title}</Text>
+      </View>
+      <View style={[styles.preview, { backgroundColor: color.soft }]}>
+        <View style={styles.object} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {art && <View style={styles.drawing}><Art xml={art.xml} width={Math.min(96, Math.round(54 * art.width / art.height))} /></View>}
+          <Art xml={puckArt(look, puckTones(levelId, dark, look), { total: next ? lessons[next.id].chapters.length : 1, done: next ? chapterDone : 1 })} width={89} />
         </View>
-      )}
+        <View style={styles.info}>
+          <Text style={[styles.eyeline, { color: color.text }]}>{next ? `Next in ${next.level}` : preview ? 'Course complete' : 'Course map'}</Text>
+          <Text style={[styles.lesson, { color: p.ink }]}>{next?.title ?? (preview ? 'Revisit a lesson' : 'Mechanics and materials')}</Text>
+        </View>
+      </View>
+      <View style={styles.bottom}>
+        {!!line && <Text style={[styles.line, { color: p.muted }]}>{line}</Text>}
+        <View style={[styles.action, { backgroundColor: color.main }]}>
+          <Text style={styles.actionText}>Open course map</Text><Art xml={uiIcon('forward')} width={18} color="#FFFFFF" />
+        </View>
+      </View>
     </Pressable>
   );
 }
@@ -70,16 +85,11 @@ function ReadyCard({ c, done, total, loaded, onOpen }: { c: CourseEntry; done: n
 function SoonCard({ c }: { c: CourseEntry }) {
   const { palette: p } = useTheme();
   return (
-    <View accessible accessibilityLabel={`${c.title}, ${c.unit}. Coming soon`} style={[styles.soon, { borderColor: p.line }]}>
-      <View style={[styles.soonArt, { backgroundColor: p.paper }]}>
-        <SoonArt kind={c.art} color={p.lineStrong} />
-      </View>
-      <View style={{ flex: 1, gap: 3 }}>
-        <Text style={[styles.unit, { color: p.faint }]}>{c.unit.toUpperCase()}</Text>
-        <Text style={[styles.soonTitle, { color: p.muted }]}>{c.title}</Text>
-      </View>
-      <View style={[styles.tag, { borderColor: p.line }]}>
-        <Text style={[styles.tagText, { color: p.faint }]}>SOON</Text>
+    <View accessible accessibilityLabel={`${c.title}, ${c.unit}. Coming soon`} style={[styles.soon, { borderTopColor: p.line }]}>
+      <View style={styles.soonArt} aria-hidden><SoonArt kind={c.art} color={p.muted} /></View>
+      <View style={styles.info}>
+        <Text style={[styles.unit, { color: p.muted }]}>{c.unit}</Text>
+        <Text style={[styles.soonTitle, { color: p.ink }]}>{c.title}</Text>
       </View>
     </View>
   );
@@ -112,20 +122,24 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingBottom: 32 },
   column: { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', gap: 20 },
   title: { fontFamily: font.display, fontSize: 30, lineHeight: 36 },
-  sub: { fontFamily: font.bodyMedium, fontSize: 15, marginTop: 2 },
-  lip: { borderRadius: 24, paddingBottom: 5 },
-  card: { borderWidth: 2, borderRadius: 24, overflow: 'hidden' },
-  scene: { borderBottomWidth: 1 },
-  body: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16 },
-  unit: { fontFamily: font.mono, fontSize: 11, letterSpacing: 0.8 },
-  cardTitle: { fontFamily: font.display, fontSize: 22, lineHeight: 27 },
-  line: { fontFamily: font.bodyMedium, fontSize: 15 },
-  track: { height: 6, borderRadius: 3, overflow: 'hidden', marginTop: 6 },
-  fill: { height: '100%', borderRadius: 3 },
-  go: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  soon: { flexDirection: 'row', alignItems: 'center', gap: 14, borderWidth: 2, borderStyle: 'dashed', borderRadius: 20, padding: 12 },
-  soonArt: { width: 72, height: 72, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  sub: { fontFamily: font.bodyMedium, fontSize: 15, lineHeight: 21, marginTop: 2 },
+  card: { borderWidth: 2, borderRadius: 22, overflow: 'hidden' },
+  heading: { paddingHorizontal: 17, paddingTop: 16, paddingBottom: 12, gap: 3 },
+  unit: { fontFamily: font.bodySemi, fontSize: 14, lineHeight: 19 },
+  cardTitle: { fontFamily: font.display, fontSize: 25, lineHeight: 30 },
+  preview: { minHeight: 119, flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 15, paddingVertical: 9 },
+  object: { width: 96, alignItems: 'center', justifyContent: 'center' },
+  drawing: { height: 54, alignItems: 'center', justifyContent: 'flex-end', marginBottom: -3 },
+  info: { flex: 1, minWidth: 0, gap: 3 },
+  eyeline: { fontFamily: font.bodySemi, fontSize: 14, lineHeight: 19 },
+  lesson: { fontFamily: font.displaySemi, fontSize: 21, lineHeight: 25 },
+  bottom: { paddingHorizontal: 14, paddingVertical: 12, gap: 9 },
+  line: { fontFamily: font.bodyMedium, fontSize: 14, lineHeight: 19, paddingHorizontal: 3 },
+  action: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 48, borderRadius: 14, paddingHorizontal: 15, paddingVertical: 10 },
+  actionText: { fontFamily: font.displaySemi, fontSize: 16, lineHeight: 22, color: '#FFFFFF', flexShrink: 1 },
+  upcoming: { gap: 2 },
+  groupTitle: { fontFamily: font.displaySemi, fontSize: 18, lineHeight: 24, marginBottom: 4 },
+  soon: { flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 10 },
+  soonArt: { width: 48, alignItems: 'center', justifyContent: 'center' },
   soonTitle: { fontFamily: font.bodySemi, fontSize: 16, lineHeight: 21 },
-  tag: { borderWidth: 1.5, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
-  tagText: { fontFamily: font.mono, fontSize: 10, letterSpacing: 0.8 },
 });
