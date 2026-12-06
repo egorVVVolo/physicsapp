@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   velocityAdaptiveEntry, velocityAdaptiveRetry, velocityAdaptiveSupport, velocityAdaptiveTransfer, velocityAdaptiveWorkedGraph,
-  type VelocityAdaptiveAuthoredCase,
+  velocityAdaptiveWorkedSteps, type VelocityAdaptiveAuthoredCase,
 } from '@/content/motion/adaptive-velocity-cases';
 import { AdaptiveFrame, AdaptiveQuestion, PilotOutcome, PilotText, type PilotDraft, type PilotField } from '@/lesson/motion/VelocityAdaptiveView';
 import { adaptiveVelocityOptions, hintAdaptiveVelocity, startAdaptiveVelocity, submitAdaptiveVelocity } from '@/practice/adaptive-velocity-policy';
@@ -118,8 +118,8 @@ export default function VelocityAdaptiveRoute() {
   if (step === 'intro') return (
     <AdaptiveFrame key={step} onFull={fullLesson} label="Start the check" disabled={busy} onAction={() => change(previous => ({ ...previous, step: 'entry' }))} centered>
       <PilotText title="Ready for a fresh graph?" body={[
-        'Try one new velocity graph before the full explanation. Your signed working decides what to try next. There is no timer.',
-        'This optional practice does not change your lesson mark or review schedule.',
+        'Try one new velocity graph. Your answers decide what practice is offered next.',
+        'No timer or lesson marks. Your review schedule stays the same.',
       ]} />
     </AdaptiveFrame>
   );
@@ -127,19 +127,14 @@ export default function VelocityAdaptiveRoute() {
   if (step === 'offer') return (
     <AdaptiveFrame key={step} onFull={fullLesson} label="Try a harder problem" disabled={busy} onAction={() => beginFollowup('transfer')} centered>
       <PilotText title="Your three values match" body={[
-        'Both signed contributions and the net displacement match. Try applying the idea over only part of a graph, or take another look at the explanation.',
+        'Try applying signed area to just part of a graph.',
       ]} alternate={{ label: 'See the full explanation', press: () => change(previous => ({ ...previous, step: 'support' })) }} />
     </AdaptiveFrame>
   );
 
   if (step === 'support') {
     const reason = run.checkpoint.checkpoint === 'support' ? run.checkpoint.reason : 'full';
-    return (
-      <AdaptiveFrame key={step} onFull={fullLesson} label="Try a new graph" disabled={busy} onAction={() => beginFollowup('retry')} figure={velocityAdaptiveWorkedGraph}>
-        <PilotText title={supportTitles[reason]} body={reason === 'full' ? [velocityAdaptiveSupport.full]
-          : [velocityAdaptiveSupport[reason], velocityAdaptiveSupport.full]} />
-      </AdaptiveFrame>
-    );
+    return <Support key={reason} reason={reason} onFull={fullLesson} onRetry={() => beginFollowup('retry')} busy={busy} />;
   }
 
   if (step === 'retry-result' || step === 'transfer-result') {
@@ -148,7 +143,7 @@ export default function VelocityAdaptiveRoute() {
     return (
       <AdaptiveFrame key={step} onFull={fullLesson} label="Finish practice" onAction={fullLesson}>
         <PilotOutcome title={matches ? 'Those values match' : 'Compare your answers'}
-          lead={step === 'retry-result' ? 'Read both sides of zero' : 'Only count the interval you need'} note={card.solution} />
+          result={card.result} graph={card.graph} workings={card.workings} />
       </AdaptiveFrame>
     );
   }
@@ -169,6 +164,33 @@ export default function VelocityAdaptiveRoute() {
             : { ...previous, followupDraft: { ...previous.followupDraft, [field]: value } }, false);
         }} onHint={() => change(previous => isEntry ? { ...previous, checkpoint: hintAdaptiveVelocity(previous.checkpoint) }
           : previous.followup ? { ...previous, followup: hintAdaptiveVelocity(previous.followup) } : previous)} />
+    </AdaptiveFrame>
+  );
+}
+
+function Support({ reason, onFull, onRetry, busy }: {
+  reason: keyof typeof supportTitles; onFull: () => void; onRetry: () => void; busy: boolean;
+}) {
+  const [detail, setDetail] = useState<number | undefined>(() => reason === 'full' ? 0 : undefined);
+  const part = detail === undefined ? undefined : velocityAdaptiveWorkedSteps[detail];
+
+  if (!part || detail === undefined) {
+    const clue = reason === 'full' ? 'Read each side of zero before adding them.' : velocityAdaptiveSupport[reason];
+    return (
+      <AdaptiveFrame onFull={onFull} label="Try a new graph" onAction={onRetry} disabled={busy} centered>
+        <PilotText title={supportTitles[reason]} body={[clue]}
+          alternate={{ label: 'See a worked example', press: () => setDetail(0) }} />
+      </AdaptiveFrame>
+    );
+  }
+
+  const done = detail + 1 === velocityAdaptiveWorkedSteps.length;
+  const label = done ? 'Try a new graph' : detail === 0 ? 'Read below zero' : 'Add both contributions';
+  const graph = done ? velocityAdaptiveWorkedGraph : { ...velocityAdaptiveWorkedGraph, areas: velocityAdaptiveWorkedGraph.areas?.slice(detail, detail + 1) };
+  return (
+    <AdaptiveFrame onFull={onFull} label={label} onAction={done ? onRetry : () => setDetail(detail + 1)} disabled={busy}
+      figure={graph}>
+      <PilotText title={part.title} body={[part.line]} />
     </AdaptiveFrame>
   );
 }

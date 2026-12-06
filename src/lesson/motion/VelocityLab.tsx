@@ -60,20 +60,20 @@ function Glide({ screen, onNext, onFastCheck }: Props) {
   }
 
   const prompt = stage === 'ready' ? screen.body
-    : stage === 'observe' ? shot.playing ? 'Watch the puck reach the first mark.' : `In one second it went ${firstStep} m right.`
-    : stage === 'guess' ? missed ? 'Look only at the two extra seconds. Each one adds the same distance.' : 'It keeps the same speed. How much farther in two more seconds?'
-    : shot.playing ? 'Watch the extra area build as the puck moves.' : `The extra area gives the extra ${extra} m.`;
+    : stage === 'observe' ? shot.playing ? 'Watch the puck reach the first mark.' : null
+    : stage === 'guess' ? missed ? 'Keep the speed unchanged. Count only the next two seconds.' : 'At the same speed, how far does it go in two more seconds?'
+    : shot.playing ? 'Watch the extra area build.' : null;
   const label = shot.playing ? 'Show the snapshot' : stage === 'ready' ? 'Glide for one second'
     : stage === 'observe' ? 'Try two more seconds' : stage === 'guess' ? 'Check distance' : screen.action;
 
   return <Frame footer={<MainButton label={label} disabled={stage === 'guess' && !selection} onPress={advance} />}>
     <View style={styles.stack}>
       <Title>{screen.title}</Title>
-      <PuckStage trip={glideTrial.trip} clock={shot.clock} time={shot.at} running={shot.playing} />
-      <TeachingText>{prompt}</TeachingText>
-      {stage !== 'ready' && (stage !== 'observe' || !shot.playing) && <Rise>
+      {(stage === 'ready' || stage === 'observe' || shot.playing) && <PuckStage trip={glideTrial.trip} clock={shot.clock} time={shot.at} running={shot.playing} />}
+      {(stage === 'guess' || stage === 'verify') && <Rise>
         <VelocityPlot trace={glideTrial} clock={shot.clock} area compact />
       </Rise>}
+      {prompt && <TeachingText>{prompt}</TeachingText>}
     </View>
     {stage === 'ready' && onFastCheck && <ToolButton label="Try a fast check" onPress={onFastCheck} />}
     {stage === 'observe' && !shot.playing && <Formula>{`1 s × 2 m/s = ${firstStep} m`}</Formula>}
@@ -99,16 +99,13 @@ function ReadTheGraph({ screen, onNext }: Props) {
 
   return <Frame footer={<MainButton label={label} onPress={advance} />}>
     <View style={styles.stack}>
-      <Title>{screen.title}</Title>
-      <PuckStage trip={brakeRun.trip} clock={shot.clock} time={shot.at} running={shot.playing} />
+      <Title>{step === 'height' ? 'Height gives velocity' : step === 'slope' ? 'Slope gives acceleration' : 'Area gives displacement'}</Title>
+      {shot.playing && <PuckStage trip={brakeRun.trip} clock={shot.clock} time={shot.at} running />}
       <VelocityPlot trace={brakeRun} clock={shot.clock} heightGuide={step === 'height'} slope={step === 'slope'} area={step === 'area'} />
       <Rise key={step}>
-        <View style={styles.stack}>
-          <Formula>{step === 'height' ? 'Height gives velocity' : step === 'slope' ? 'Slope gives acceleration' : 'Area gives displacement'}</Formula>
-          <TeachingText>{step === 'height' ? 'At 3 s the trace is at +2 m/s. The puck is moving right.'
-            : step === 'slope' ? 'From 2 to 4 s the velocity falls by 4 m/s. The slope is −2 m/s². The puck still moves right.'
-            : shot.playing ? 'The area grows as the puck covers more ground.' : 'The triangle gives 8 m to the right. Area below zero would count in the opposite direction.'}</TeachingText>
-        </View>
+        <TeachingText>{step === 'height' ? 'At 3 s, +2 m/s means the puck is moving right.'
+          : step === 'slope' ? 'Velocity drops by 4 m/s in 2 s: −2 m/s². The puck is still moving right.'
+          : shot.playing ? 'Watch the area grow as the puck moves.' : 'The triangle gives 8 m to the right. Below zero would count the other way.'}</TeachingText>
       </Rise>
     </View>
   </Frame>;
@@ -152,8 +149,8 @@ function Sketch({ screen, onNext }: Props) {
   return <Frame footer={<MainButton label={solved ? screen.action : drawing ? 'Check point' : 'Check reversal'}
     disabled={drawing ? selected === undefined || wrong : !turn || turnWrong} onPress={check} />}>
     <View style={styles.stack}>
-      <Title>{screen.title}</Title>
-      <TeachingText>{screen.body}</TeachingText>
+      <Title>{drawing ? screen.title : 'Find the turn'}</Title>
+      {drawing && <TeachingText>{screen.body}</TeachingText>}
       <VelocityPlot trace={shuttleTrace} sketch={drawing ? { points, time, selected, wrong, onPick: speed => {
         feedback.pick();
         setSelected(speed);
@@ -175,6 +172,8 @@ function CompareAreas({ screen, onNext, compactAreasOnArrival }: Props) {
   const [answered, setAnswered] = useState(false);
   const [missed, setMissed] = useState(false);
   const [compared, setCompared] = useState(false);
+  const [workedPart, setWorkedPart] = useState<'outward' | 'return'>('outward');
+  const [finishPosition, setFinishPosition] = useState(false);
   const [eligible, setEligible] = useState(false);
   const [usedHint, setUsedHint] = useState(false);
   const [compact, setCompact] = useState(false);
@@ -191,9 +190,10 @@ function CompareAreas({ screen, onNext, compactAreasOnArrival }: Props) {
   }, [compactAreasOnArrival, screen.id]);
 
   function advance() {
+    if (finishPosition) return setFinishPosition(false);
     if (shot.playing) return shot.jump(puckFinish);
     if (showTotals) return onNext();
-    if (answered) return setCompared(true);
+    if (answered) return workedPart === 'outward' ? setWorkedPart('return') : setCompared(true);
     if (selection !== 'right') {
       feedback.wrong();
       setSelection(undefined);
@@ -207,14 +207,23 @@ function CompareAreas({ screen, onNext, compactAreasOnArrival }: Props) {
     shot.play(0, puckFinish);
   }
 
-  return <Frame footer={<MainButton label={shot.playing ? 'Show the finish' : showTotals ? screen.action : answered ? 'Compare the totals' : 'Check prediction'}
+  const footer = finishPosition ? 'Back to the graph' : shot.playing ? 'Show the finish' : showTotals ? screen.action : !answered ? 'Check prediction'
+    : workedPart === 'outward' ? 'Find the return area' : 'Compare the totals';
+
+  return <Frame footer={<MainButton label={footer}
     disabled={!selection} onPress={advance} />}>
+    {finishPosition ? <View style={styles.stack}>
+      <Title>Finish position</Title>
+      <PuckStage trip={puckRun.trip} clock={shot.clock} time={shot.at} running={false} />
+      <TeachingText>{`The puck finishes ${run.displacement} m to the right of its start.`}</TeachingText>
+    </View> : <>
     <View style={styles.stack}>
-      <Title>{screen.title}</Title>
-      <PuckStage trip={puckRun.trip} clock={shot.clock} time={shot.at} running={shot.playing} />
-      <TeachingText>{answered ? shot.playing ? 'Follow the two areas as the puck moves.' : `It went ${run.outward} m right and ${Math.abs(run.backward)} m back.`
-        : missed ? 'The two parts take the same time. Compare how tall they are on each side of zero.' : screen.body}</TeachingText>
+      <Title>{!answered ? screen.title : shot.playing ? 'Follow the puck' : showTotals ? 'Compare the totals'
+        : workedPart === 'outward' ? 'Area above zero' : 'Area below zero'}</Title>
+      {shot.playing && <PuckStage trip={puckRun.trip} clock={shot.clock} time={shot.at} running />}
       <VelocityPlot trace={puckRun} clock={shot.clock} area={answered} compact />
+      {(!answered || shot.playing) && <TeachingText>{shot.playing ? 'Watch the two areas build.'
+        : missed ? 'The time is equal. Compare the heights on each side of zero.' : screen.body}</TeachingText>}
     </View>
     {!answered ? <View style={styles.stack}>
       <Options options={[{ value: 'left', label: 'Left of start' }, { value: 'zero', label: 'At start' }, { value: 'right', label: 'Right of start' }]}
@@ -227,12 +236,14 @@ function CompareAreas({ screen, onNext, compactAreasOnArrival }: Props) {
       : !shot.playing && (showTotals ? <View style={styles.stack}>
         <View><TeachingText>Displacement</TeachingText><Formula>{`${run.outward} − ${Math.abs(run.backward)} = +${run.displacement} m`}</Formula></View>
         <View><TeachingText>Distance</TeachingText><Formula>{`${run.outward} + ${Math.abs(run.backward)} = ${run.distance} m`}</Formula></View>
-        {compact && <ToolButton label="Show the worked areas" onPress={() => { setCompact(false); setCompared(false); }} />}
+        {compact && <ToolButton label="Show the worked areas" onPress={() => { setCompact(false); setCompared(false); setWorkedPart('outward'); }} />}
       </View> : <View style={styles.stack}>
-        <TeachingText>Each triangle is half its base times its height.</TeachingText>
-        <Formula>{`Right: ½ × 4 s × 4 m/s = ${run.outward} m`}</Formula>
-        <Formula>{`Left: ½ × 4 s × 2 m/s = ${Math.abs(run.backward)} m`}</Formula>
+        <TeachingText>{workedPart === 'outward' ? 'Use half the base times the height.' : 'Below zero counts towards the left.'}</TeachingText>
+        <Formula>{workedPart === 'outward' ? `½ × 4 s × 4 m/s = ${run.outward} m` : `−(½ × 4 s × 2 m/s) = −${Math.abs(run.backward)} m`}</Formula>
       </View>)}
+    {shot.reduced && answered && !shot.playing && (compact || (!compared && workedPart === 'outward')) &&
+      <ToolButton label="See the puck at the finish" onPress={() => setFinishPosition(true)} />}
+    </>}
   </Frame>;
 }
 
@@ -271,7 +282,7 @@ function usePuckPlayback(start: number) {
       done => { if (done) scheduleOnRN(arrive, to, id); }));
   }
 
-  return { clock, playing, at, play, jump };
+  return { clock, playing, at, play, jump, reduced };
 }
 
 function Options({ selection, setSelection, options }: { selection?: string; setSelection: (value: string) => void; options: Option[] }) {

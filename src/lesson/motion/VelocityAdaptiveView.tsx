@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { GraphFig } from '@/content/types';
@@ -96,14 +96,21 @@ export function PilotText({ title, body, alternate }: { title: string; body: rea
   );
 }
 
-export function PilotOutcome({ title, lead, note }: { title: string; lead: string; note: string }) {
-  const { palette: p } = useTheme();
+export function PilotOutcome({ title, result, graph, workings }: { title: string; result: string; graph: GraphFig; workings: readonly { title: string; line: string }[] }) {
+  const [detail, setDetail] = useState<number>();
+  const step = detail === undefined ? undefined : workings[detail];
+
   return (
     <View style={styles.section} accessibilityLiveRegion="polite">
-      <Title>{title}</Title>
-      <Prompt>{lead}</Prompt>
-      <PilotNote note={note} />
-      <Body style={{ color: p.muted }}>This pilot does not change your lesson progress or review schedule.</Body>
+      <Title>{step?.title ?? title}</Title>
+      {step ? <>
+        <Sheet fig={graph} n={1} still />
+        <PilotNote note={step.line} />
+      </> : <Prompt>{result}</Prompt>}
+      {workings.length > 0 && <View style={styles.alternate}>
+        <ToolButton label={detail === undefined ? 'Show the calculation' : detail + 1 < workings.length ? `Next: ${workings[detail + 1].title}` : 'Back to the result'}
+          onPress={() => setDetail(value => value === undefined ? 0 : value + 1 < workings.length ? value + 1 : undefined)} />
+      </View>}
     </View>
   );
 }
