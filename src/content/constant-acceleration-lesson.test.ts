@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { acceleration } from './motion/modelling.ts';
-import { brakingDistance, position, speedAfter } from '../physics/kinematics.ts';
+import { brakingDistance, position, speedAfter, timeAtRest, velocity } from '../physics/kinematics.ts';
 import { itemsOf, parseProgress, startState } from '../session/logic.ts';
 
 const clean = (text: string) => text.replace(/\s/g, ' ');
@@ -23,12 +23,33 @@ test('the tug warm-up has no formula or worked answer before the prediction', ()
   assert.match(clean(worked.body[2]), /8 m/);
 });
 
-test('the comparison refers to one position, not one instant', () => {
-  const comparison = acceleration.story.find(screen => screen.id === 'turn');
-  assert.ok(comparison?.kind === 'choice');
-  assert.match(comparison.prompt, /crosses that mark/);
-  assert.match(comparison.why, /time.*not (needed|given)/i);
-  assert.match(comparison.why, /6\.9/);
+test('braking at one mark and braking until one clock reading are different comparisons', () => {
+  const example = acceleration.story.find(screen => screen.id === 'turn');
+  assert.ok(example?.kind === 'choice');
+  const slow = { s0: 0, u: 6, a: -2 }, fast = { ...slow, u: 10 };
+  const time = timeAtRest(slow)!;
+  const mark = brakingDistance(slow.u, slow.a);
+  const atMark = speedAfter(fast.u, fast.a, mark)!;
+  const atTime = velocity(time, fast);
+  assert.match(example.prompt, /same instant/);
+  assert.match(example.prompt, /6 m\/s.*10 m\/s/);
+  assert.match(example.prompt, /crosses that mark/);
+  assert.ok(example.why.includes(`at the ${mark} m mark`));
+  assert.ok(example.why.includes(`v = ${atMark} m/s`));
+  assert.ok(example.why.includes(`At ${time} s`));
+  assert.ok(example.why.includes(`${atTime} m/s`));
+  assert.ok(position(time, fast) > mark && atMark > atTime);
+});
+
+test('the guided braking example does not give away the independent exit-speed answer', () => {
+  const gate = acceleration.skillCheck.find(screen => screen.id === 'gate');
+  assert.ok(gate?.kind === 'response' && 'value' in gate.answer);
+  const worked = acceleration.story.find(screen => screen.id === 'turn');
+  assert.ok(worked?.kind === 'choice');
+  const roundedGateSpeed = gate.answer.value.toFixed(1);
+  assert.equal(roundedGateSpeed, '6.9'); // retain the established check and saved numerical picks
+  const learnerCopy = [worked.prompt, worked.why, ...worked.options.flatMap(o => [o.label, o.hint])].join(' ');
+  assert.ok(!learnerCopy.includes(roundedGateSpeed));
 });
 
 test('a fresh transfer has its own identity without borrowing a saved answer or score', () => {

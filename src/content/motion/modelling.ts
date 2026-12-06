@@ -1,5 +1,5 @@
 import { accelerationAreas, tugExample } from '../../physics/acceleration-lesson.ts';
-import { G, brakingDistance, gFromGradient, position, speedAfter, velocity } from '../../physics/kinematics.ts';
+import { G, brakingDistance, gFromGradient, position, speedAfter, timeAtRest, velocity } from '../../physics/kinematics.ts';
 import { dropHeight, gradient, relativeSpeed, travelTime } from '../../physics/motion-lab.ts';
 import { frameSample, observerTransfer } from '../../physics/relative-motion.ts';
 import { choice, challenge, explain, graph, lab, lesson, note, number } from './author.ts';
@@ -64,11 +64,14 @@ export const anotherSeat = {
 };
 
 const tug = accelerationAreas(tugExample.duration);
-const comparisonSlower = 4;
-const comparisonFaster = 8;
+// Different from the independent gate test: this example compares a place with an instant.
+const comparisonSlower = 6;
+const comparisonFaster = 10;
 const comparisonAcceleration = -2;
 const comparisonMark = brakingDistance(comparisonSlower, comparisonAcceleration);
 const comparisonExit = speedAfter(comparisonFaster, comparisonAcceleration, comparisonMark)!;
+const slowStopTime = timeAtRest({ s0: 0, u: comparisonSlower, a: comparisonAcceleration })!;
+const fastAtSlowStop = velocity(slowStopTime, { s0: 0, u: comparisonFaster, a: comparisonAcceleration });
 const tunnelInitialVelocity = -10;
 const tunnelAcceleration = 2;
 const tunnelDisplacement = -11;
@@ -96,13 +99,13 @@ export const acceleration = {
       'You know u, a and t. Use Δx = ut + ½at² without first finding v. The initial-speed rectangle is 8 m and the triangle adds 24 m, giving 32 m.',
       'The final velocity is not given. Which area split uses only the starting velocity, acceleration and time?'),
     choice('turn',
-      `Two trolleys start braking at the same line at ${comparisonSlower} m/s and ${comparisonFaster} m/s, both at −${Math.abs(comparisonAcceleration)} m/s². The slower one stops at a mark on the rail. When the faster one crosses that mark, what is its speed?`,
-      'More than 4 m/s.',
+      `Two trolleys cross a line at the same instant: ${comparisonSlower} m/s and ${comparisonFaster} m/s, both east. They brake at ${Math.abs(comparisonAcceleration)} m/s². When the slower trolley stops at a mark, the faster one is moving at ${fastAtSlowStop} m/s. What can you say about its speed when it crosses that mark?`,
+      `More than ${fastAtSlowStop} m/s.`,
       [
-        ['Exactly 4 m/s.', 'That speed belongs to the instant the slow trolley stops. The fast trolley reaches the same position earlier.', 'K-V-DISTANCE'],
+        [`Exactly ${fastAtSlowStop} m/s.`, 'That compares the two trolleys at the instant the slow one stops. Does the faster one reach the mark earlier or later?', 'K-V-DISTANCE'],
         ['It has already stopped.', 'The faster trolley starts with a larger squared speed. An equal braking distance removes the same amount of squared speed.', 'K-BRAKE-LINEAR'],
       ],
-      `Time is not needed. Use v² = u² + 2aΔx. Setting v = 0 for the slower trolley gives the mark at ${comparisonMark} m. Over the same distance the faster trolley loses 16 m²/s² of squared speed, so its speed there is about ${comparisonExit.toFixed(1)} m/s.`),
+      `The slow trolley stops at ${comparisonSlower}² ÷ (2 × ${Math.abs(comparisonAcceleration)}) = ${comparisonMark} m. For the faster one at the ${comparisonMark} m mark, v² = ${comparisonFaster}² − 2 × ${Math.abs(comparisonAcceleration)} × ${comparisonMark} = ${comparisonExit ** 2} m²/s², so v = ${comparisonExit} m/s. At ${slowStopTime} s, when the slow one stops, the faster one is already past the mark and moving at ${fastAtSlowStop} m/s. Same place and same time are different comparisons.`),
     lab('measure', 'brakes', 'Double the speed',
       'Both tugs brake at 2 m/s². How does doubling the starting speed change the stopping distance?',
       'Try a new stop.'),
