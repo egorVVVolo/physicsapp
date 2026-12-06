@@ -17,3 +17,14 @@ The map entry, optional challenge checkpoint, physics, draft schema and marking 
 The unseen transfer still supplies the smooth rail, steady cable forces, initial velocity and sign convention. It hides the worked solution until an attempt. A wrong or malformed response now gets a cue at the relevant field. On completion the form gives way to the finding or explicitly requested solution; no line is printed a character at a time and there is no timed disclosure.
 
 At matched 320 × 680 browser size, the turning screen went from 90 to 13 words of heading, ordinary copy and formulas before disclosure (excluding figure labels, controls and screen-reader-only text). The original view cut off the lower explanation behind the sticky action at first paint. The comparison uses the same scene and checkpoint, not a smaller font or different problem.
+
+Independent dark/reduced-motion Chromium measurements at 320 × 680 (visible non-control wording, excluding SVG labels and accessible-only descriptions):
+
+| Stage | Words before → after | Scroll needed before → after |
+| --- | ---: | ---: |
+| Resultant | 63 → 13 | 132 → 0 px |
+| Direction prediction | 64 → 17 | 74 → 0 px |
+| Turning instant | 84 → 13 (14 → 4 wrapped lines) | 248 → 0 px |
+| Fresh calculation | 97 → 23 | 440 → 26 px |
+
+This second word count uses a different, matched DOM selector from the manual count above. The statically exported web build was also tested with a 320 × 680 simulated iPhone touch profile in Chromium: open and close the calculation, move backwards, reload the turning stage, get both invalid-input and sign feedback on the transfer, reload the response, correct and finish without changing prior marks. This is not a run on iOS hardware or a native screen reader.
