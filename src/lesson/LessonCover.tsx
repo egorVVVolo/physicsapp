@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { course, levelIdOf } from '@/content/course';
 import type { Lesson } from '@/content/types';
 import { LessonTile } from '@/figures/LessonIcon';
-import { chapterOf } from '@/session/logic';
+import { coverButtonLabel } from '@/session/logic';
 import { useTheme } from '@/theme/ThemeContext';
 import { colorOfLesson } from '@/theme/levelColor';
 import { font, motion } from '@/theme/tokens';
@@ -14,14 +14,6 @@ import { Rise } from '@/ui/motion';
 import { CONTENT_MAX } from './Frame';
 
 type Props = { lesson: Lesson; /** where saved progress stands (0: not started) */ index: number; onStart: () => void; onClose: () => void };
-
-/** The cover's button: Start, or where the learner left off. */
-export function coverButtonLabel(lesson: Lesson, index: number): string {
-  if (index <= 0) return 'Start';
-  if (index >= lesson.story.length) return 'Continue · Skill check';
-  const ch = chapterOf(lesson, index);
-  return ch === null ? 'Continue' : `Continue · chapter ${ch + 1}`;
-}
 
 export function LessonCover({ lesson, index, onStart, onClose }: Props) {
   const { palette: p, level } = useTheme();

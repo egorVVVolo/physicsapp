@@ -67,7 +67,9 @@ test('the ladder: the smooth wall pushes 27.4 N; friction 27.4 N towards the wal
   near(w * 0.5 * Math.cos(a), X.ladder.wall * Math.sin(a)); // moments about the foot
   near(X.ladder.friction, X.ladder.wall);
   near(X.ladder.normal, w);
-  assert.equal(label('foot', 'right'), `27.4${NB}N towards the wall`);
+  assert.equal(label('foot', 'right'), 'The same size, towards the wall');
+  const guided = q('foot');
+  assert.ok(!JSON.stringify(guided).includes('27.4'), 'the story must not disclose the exam calculation');
   assert.equal(right('wall'), 'normal');
   const card = all.find((s) => s.id === 'ladder-card') as ExamCardScreen;
   const [pa, pb] = card.parts;
@@ -114,4 +116,13 @@ test('every option label is different within a question', () => {
 test('the lesson is playable from the map', () => {
   assert.equal(lessons[L.id]?.id, L.id);
   assert.ok(course.levels.flatMap((lv) => lv.lessons).some((l) => l.id === L.id && l.ready));
+});
+
+test('only one line is false in the released crate; the balance premise requires unchanged direction', () => {
+  const motion = L.story.find(s => s.id === 'motion') as SpotErrorScreen;
+  assert.equal(motion.lines.filter(line => line.wrong).length, 1);
+  assert.match(motion.lines.find(line => line.id === 'end')!.text, /opposite to the sliding/);
+  const balance = L.story.find(s => s.id === 'balance')!;
+  assert.ok(balance.kind === 'text' && balance.body.join(' ').includes('straight line'));
+  assert.ok(!L.card.idea.includes('one force wherever'));
 });

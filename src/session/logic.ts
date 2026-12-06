@@ -40,6 +40,16 @@ export function itemsOf(lesson: Lesson): Item[] {
   ];
 }
 
+/** The cover's button: Start, or where the learner left off. */
+export function coverButtonLabel(lesson: Lesson, index: number): string {
+  if (index <= 0) return 'Start';
+  const item = itemsOf(lesson)[index];
+  if (item?.kind === 'screen' && item.screen.kind === 'challenge') return 'Continue · Optional challenge';
+  if (index >= lesson.story.length) return 'Continue · Skill check';
+  const ch = chapterOf(lesson, index);
+  return ch === null ? 'Continue' : `Continue · chapter ${ch + 1}`;
+}
+
 /** The figure an item shows, if any (the Skill check splash shows none). */
 export function figOf(item: Item | undefined): Fig | undefined {
   if (item?.kind === 'screen' && item.screen.kind === 'graphPick') return item.screen.scene ?? item.screen.graphs[0].fig;
@@ -238,6 +248,8 @@ export function parseProgress(json: string | null, lesson: Lesson): SavedProgres
     const questions = new Set(all.flatMap(questionIds));
     const recordedInputs = new Set(all.filter(x => x.kind === 'predict' || x.kind === 'response'
       || (lesson.id === 'measuring-g' && x.kind === 'lab' && x.id === 'experiment' && x.experiment === 'drop')).map(x => x.id));
+    // Optional constructions may save a draft, never an outcome or exam mark.
+    if (lesson.challenge) recordedInputs.add(lesson.challenge.id);
     // A numeric question may keep its id when its input changes to a formula build. Keep its outcome and discard the old text draft.
     const builds = new Set(all.filter((x) => x.kind === 'build').map((x) => x.id));
     if (p.v !== 2 || p.lessonId !== lesson.id || !st || typeof st.outcomes !== 'object' || typeof st.picks !== 'object') return null;

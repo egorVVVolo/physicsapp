@@ -48,6 +48,7 @@ import { VelocityCurveChallenge } from './motion/VelocityCurveChallenge';
 import { averageSpeedChallenge } from '@/physics/average-speed';
 import { challengeTurn } from '@/physics/displacement';
 import { ChallengeView, ResponseView } from './motion/Answers';
+import { PanelChallenge } from './forces/PanelChallenge';
 import { BuildView } from './screens/BuildView';
 import { EstimateView } from './screens/EstimateView';
 import { ExamCardView } from './screens/ExamCardView';
@@ -192,6 +193,8 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
         body = <PositionMeeting screen={s} onNext={go} />;
       } else if (lesson.id === 'velocity-graph') {
         body = <VelocityCurveChallenge screen={s} onNext={go} />;
+      } else if (lesson.id === 'free-body' && s.id === 'panel-diagram') {
+        body = <PanelChallenge screen={s} saved={state.picks[s.id]} onDraft={draft => change(st => recordPick(st, s.id, draft))} onNext={go} />;
       } else body = <ChallengeView screen={s} onNext={go} />;
     }
     if (s.kind === 'response') {

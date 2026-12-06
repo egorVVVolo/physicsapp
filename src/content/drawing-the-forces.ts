@@ -144,21 +144,21 @@ export const drawingTheForces: Lesson = {
       lines: [
         { id: 'data', text: 'Rose lets go: the crate slides on and slows down.', hint: 'That line only describes what happens.' },
         { id: 'forces', text: `On the crate: W = ${n0(W)} down, N = ${n0(W)} up, friction F back.`, hint: 'That line is right: the Earth and the floor both act.' },
-        { id: 'forward', text: 'It also has a forward force, to keep it moving.', wrong: true, fix: 'No forward force: nothing touches the front. Friction slows it.' },
-        { id: 'end', text: 'So the diagram has 4 forces: W, N, F and a forward force.', hint: 'This follows from the line above. A force needs a push or a pull.' },
+        { id: 'forward', text: 'It also has a forward force, to keep it moving.', wrong: true, fix: 'The rope no longer acts. Friction is the only horizontal force, so the crate slows down.' },
+        { id: 'end', text: 'The friction arrow points opposite to the sliding.', hint: 'That line is right: the crate slides right relative to the floor, so friction on the crate points left.' },
       ],
       why: 'Only the Earth and the floor act on the crate now. It needs no forward force to keep moving: friction is the reason it slows down.',
     },
     {
       id: 'balance',
       kind: 'text',
-      body: ['Steady speed means no acceleration, so the forces **balance up and down, and side to side**.'],
+      body: ['The crate moves at steady speed **in a straight line**. Its velocity is constant, so the resultant force is zero. Balance the horizontal and vertical forces separately.'],
       fig: crate({ forces: ALL, values: true, split: true, ask: [{ force: 'N', answer: 'unknown' }, { force: 'F', answer: 'unknown' }] }),
     },
     {
       id: 'body',
       kind: 'text',
-      body: ['A ladder can turn, so it is an **extended body**: draw each force where it acts.'],
+      body: ['For a **rigid body**, the tail of a force arrow matters. The weight of this uniform ladder acts at its midpoint. Contact forces start at the foot and at the wall, not at the middle.'],
       fig: ladder({}),
     },
     {
@@ -177,15 +177,15 @@ export const drawingTheForces: Lesson = {
     {
       id: 'foot',
       kind: 'choice',
-      prompt: `The ladder does not slip. The wall pushes with ${ln(X.ladder.wall)}. What is the friction force at the foot?`,
-      fig: ladder({ forces: ['W', 'S', 'N', 'F'], askF: 'afterCheck' }),
+      prompt: 'The ladder stays still. How does friction at its foot compare with the wall’s horizontal push?',
+      fig: ladder({ forces: ['W', 'S', 'N', 'F'], values: undefined, askF: 'afterCheck' }),
       options: [
-        { id: 'away', label: `${ln(X.ladder.friction)} away from the wall`, hint: 'Then both sideways forces point away from the wall. They must cancel.' },
+        { id: 'away', label: 'The same size, away from the wall', hint: 'Then both sideways forces point away from the wall. They must cancel.' },
         { id: 'zero', label: n0(0), hint: 'Then the wall would push the foot out. The floor has to hold it.' },
-        { id: 'right', label: `${ln(X.ladder.friction)} towards the wall`, correct: true },
-        { id: 'weight', label: `${ln(X.ladder.weight)} towards the wall`, hint: "That's the weight. It is balanced by N, up and down." },
+        { id: 'right', label: 'The same size, towards the wall', correct: true },
+        { id: 'weight', label: 'Equal to the weight, towards the wall', hint: "That's the weight. It is balanced by N, up and down." },
       ],
-      why: `Side to side only S and F act, so they cancel: F = ${ln(X.ladder.friction)}, towards the wall. Up and down N = W = ${ln(X.ladder.normal)}.`,
+      why: 'The only horizontal forces are the wall’s push and friction at the foot. For a stationary ladder they must be equal and opposite. The vertical forces balance separately.',
     },
     {
       id: 'friction',
@@ -334,7 +334,7 @@ export const drawingTheForces: Lesson = {
         {
           id: 'b',
           command: 'Calculate',
-          text: 'the friction force at the foot of the ladder.',
+          text: 'the friction force at the foot of the ladder. For this uniform ladder you may use S = W ÷ (2 tan θ), where S is the wall’s push.',
           marks: 2,
           kind: 'build',
           build: {
@@ -349,11 +349,17 @@ export const drawingTheForces: Lesson = {
             ],
             result: { symbol: 'F', value: X.ladder.friction, unit: 'N' },
           },
-          why: `Moments about the foot give the wall's push S = W ÷ (2 tan ${LADDER.angle}°) = ${ln(X.ladder.wall)}. Sideways F = S: ${ln(X.ladder.friction)}. One mark for the values, one for the answer.`,
+          why: `Moments about the foot give the wall's push S = W ÷ (2 tan ${LADDER.angle}°) = ${ln(X.ladder.wall)}. Sideways F = S: ${ln(X.ladder.friction)}. The wall’s push and friction have equal magnitudes because the horizontal forces balance.`,
         },
       ],
     },
   ],
+  challenge: {
+    id: 'panel-diagram', kind: 'challenge',
+    prompt: 'A non-uniform panel rests on two smooth horizontal supports. Draw only the forces acting on the panel.',
+    hint: 'A and B touch the supports. M is the midpoint. G marks the centre of gravity. Arrow lengths are not assessed.',
+    solution: 'Draw upward support forces at A and B, and weight downward at G. The forces the panel exerts on the supports belong on different diagrams.',
+  },
   youCanNow: [
     'Draw a free-body diagram for a body that is pulled, pushed or leaning',
     'Leave out forces a body exerts on others, and any "force of motion"',
@@ -366,6 +372,6 @@ export const drawingTheForces: Lesson = {
   },
   card: {
     formula: 'ΣF = 0 each way',
-    idea: 'Draw one body alone: its weight, plus one force wherever something touches it. Balanced means steady velocity.',
+    idea: 'Draw only forces on the chosen body. A rough contact can exert both a normal force and friction.',
   },
 };
