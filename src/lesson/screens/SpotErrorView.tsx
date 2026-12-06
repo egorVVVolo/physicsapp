@@ -13,7 +13,7 @@ import { font, radius, touch } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
 import { useRightSound } from '../puzzle';
 import { Rise, Shake } from '@/ui/motion';
-import { MainButton, Mark, VerdictSheet, type Verdict } from '@/ui/parts';
+import { MainButton, Mark, VerdictFooter, type Verdict } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Body, Instruction, Prompt, Title } from '../text';
 
@@ -88,7 +88,7 @@ export function SpotErrorView({
     <Frame
       fig={!diagram && screen.fig && <Sheet fig={locked ? revealed(screen.fig) : screen.fig} n={figN} />}
       footer={inlineResult ? <MainButton {...button} /> : <MainButton label="Check" onPress={check} disabled={!sel || status !== 'answering'} />}
-      sheet={!inline && verdict ? <VerdictSheet verdict={verdict} button={button} /> : null}
+      answerFooter={!inline && verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
       follow={inline ? Number(locked) : undefined}
     >
       {inline ? <View style={styles.heading}>

@@ -1,12 +1,10 @@
-// The layout every lesson screen shares: the figure sheet on top, then scrolling content, a footer with
-// the one main button, and the verdict sheet sliding over the footer after Check.
-// While the sheet is up, the content gets room underneath and scrolls to its end,
-// so the answer cards (and the one you picked) stay visible above the sheet.
-// The figure always comes first, so when the next screen shows the same kind of figure its sheet is exactly
-// where it was: it stays (gliding back if the screen was scrolled) and only the new text moves in.
+// Shared lesson layout: scrollable figure and content, then one sticky action section.
+// A checked answer replaces the regular footer in flow; no invisible duplicate Check,
+// no overlay on the figure. The selected answer remains reachable above the action.
 import { Children, isValidElement, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { LessonFigs, SharedSheet, SheetVisible } from '@/figures/anim';
+import { useTheme } from '@/theme/ThemeContext';
 import { Glide, Rise, ScreenEnter, useReducedMotionPref } from '@/ui/motion';
 
 // Children.toArray normalizes keys (including nested arrays) across in-place reveals.
@@ -16,13 +14,13 @@ export const CONTENT_MAX = 560;
 const PAD_TOP = 12; // the content's top padding: the figure starts this far down
 
 /**
- * `figFirst`: when the verdict sheet comes up, keep the figure in view instead of scrolling to the answer cards
+ * `figFirst`: when answer feedback appears, keep the figure in view instead of scrolling to the answer cards
  * (the figure shows what the question hid: a flight that plays, a number on the scales).
  */
 type Props = {
   children: ReactNode;
   footer: ReactNode;
-  sheet?: ReactNode;
+  answerFooter?: ReactNode;
   center?: boolean;
   fig?: ReactNode;
   figFirst?: boolean;
@@ -36,8 +34,10 @@ type Props = {
   scrollToTop?: number;
 };
 
-export function Frame({ children, footer, sheet, center, fig, figFirst, stillContent, follow, endInView, scrollToTop }: Props) {
+export function Frame({ children, footer, answerFooter, center, fig, figFirst, stillContent, follow, endInView, scrollToTop }: Props) {
   const reduced = useReducedMotionPref();
+  const { palette: p } = useTheme();
+  const hasAnswerFooter = answerFooter != null;
   const blocks = Children.toArray(children);
   // A new page already has one entrance, owned by its player. Only blocks added AFTER an action rise separately.
   const [openingKeys] = useState(() => new Set(blocks.map(blockKey)));
@@ -45,13 +45,9 @@ export function Frame({ children, footer, sheet, center, fig, figFirst, stillCon
   const shared = useContext(SharedSheet);
   const kept = !!fig && shared !== null; // the sheet stays from the screen before
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const [footerH, setFooterH] = useState(0);
-  const [sheetH, setSheetH] = useState(0);
   // the figure's height and whether it is still in view: scrolled more than 70 % of it above the top, its loops pause
   const [figH, setFigH] = useState(0);
   const [figInView, setFigInView] = useState(true);
-  // how far the sheet reaches above the footer, into the scrolling content
-  const cover = sheet ? Math.max(0, sheetH - footerH) : 0;
 
   // a new screen starts at the top
   useEffect(() => {
@@ -81,19 +77,19 @@ export function Frame({ children, footer, sheet, center, fig, figFirst, stillCon
   }, [scrollToTop]);
 
   useEffect(() => {
-    if (cover <= 0) return;
+    if (!hasAnswerFooter) return;
     const id = requestAnimationFrame(() =>
       figFirst ? scroll.current?.scrollTo({ y: 0, animated: !reduced }) : scroll.current?.scrollToEnd({ animated: !reduced }),
     );
     return () => cancelAnimationFrame(id);
-  }, [cover, reduced, figFirst]);
+  }, [hasAnswerFooter, reduced, figFirst]);
 
   return (
     <View style={styles.root}>
       <ScrollView
         ref={scroll}
         style={styles.scroll}
-        contentContainerStyle={[styles.content, center && styles.center, { paddingBottom: 40 + cover }]}
+        contentContainerStyle={[styles.content, center && styles.center]}
         keyboardShouldPersistTaps="handled"
         scrollEventThrottle={32}
         onScroll={(e) => {
@@ -121,16 +117,9 @@ export function Frame({ children, footer, sheet, center, fig, figFirst, stillCon
           )}
         </View>
       </ScrollView>
-      <View style={styles.footer} onLayout={(e) => setFooterH(e.nativeEvent.layout.height)}>
-        <View style={styles.column}>{footer}</View>
+      <View style={[styles.footer, hasAnswerFooter && styles.answerFooter, hasAnswerFooter && { backgroundColor: p.page, borderTopColor: p.line }]}>
+        <View style={styles.column}>{answerFooter ?? footer}</View>
       </View>
-      {sheet ? (
-        <View style={styles.sheetLayer} pointerEvents="box-none">
-          <View style={styles.column} onLayout={(e) => setSheetH(e.nativeEvent.layout.height)}>
-            {sheet}
-          </View>
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -138,10 +127,10 @@ export function Frame({ children, footer, sheet, center, fig, figFirst, stillCon
 const styles = StyleSheet.create({
   root: { flex: 1 },
   scroll: { flex: 1 },
-  content: { paddingHorizontal: 16, paddingTop: PAD_TOP, flexGrow: 1 },
+  content: { paddingHorizontal: 16, paddingTop: PAD_TOP, paddingBottom: 40, flexGrow: 1 },
   center: { justifyContent: 'center' },
   column: { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', gap: 20 },
   blocks: { gap: 20 },
   footer: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16 },
-  sheetLayer: { position: 'absolute', left: 0, right: 0, bottom: 0, top: 0, justifyContent: 'flex-end' },
+  answerFooter: { borderTopWidth: 1, paddingTop: 10 },
 });

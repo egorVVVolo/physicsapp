@@ -25,6 +25,12 @@ export function answerExplanation(why?: string, lead?: string, previewWhy = true
   return { reason: full };
 }
 
+/** Join feedback fragments without appending another stop to an authored sentence. */
+export function asAnswerSentence(text: string): string {
+  const line = text.trim();
+  return !line || /[.!?][”’"']?$/.test(line) ? line : `${line}.`;
+}
+
 const precisionWords: Record<string, number> = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
 
 /** A display reference, not a grading rule. Follow explicit precision where the question gives it. */
