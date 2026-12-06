@@ -110,7 +110,7 @@ export const workDoneLesson: Lesson = {
         'Only the force component **along the displacement** does work.',
         'A suitcase rolls horizontally. An upward force does **no work** on it: the angle is 90° and cos 90° = 0.',
       ],
-      card: { term: 'Force at an angle', text: 'For a constant force, ΔW = FΔs cos θ. θ is the angle between the force and the displacement.' },
+      card: { term: 'Force at an angle', text: 'ΔW = FΔs cos θ. F is constant; θ is the angle between the force and the displacement.' },
     },
     {
       id: 'which',
