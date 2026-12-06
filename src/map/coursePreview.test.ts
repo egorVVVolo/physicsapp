@@ -16,3 +16,14 @@ test('course card shows the same next lesson as the live map, including a level 
     if (n < readyRefs.length) finished.add(readyRefs[n].r.id);
   }
 });
+
+test('out-of-order finishes still preview the real first unfinished map stop', () => {
+  const reached = new Set(readyRefs.slice(1).map(({ r }) => r.id));
+  reached.add('retired-lesson');
+  const preview = coursePreview(reached);
+  assert.equal(preview.next?.id, readyRefs[0].r.id);
+  assert.equal(preview.next?.levelId, readyRefs[0].levelId);
+  assert.equal(preview.done, preview.total - 1);
+  const actualMap = mapLessons(course.levels, { finished: reached, started: new Set(), gold: () => false });
+  assert.equal(preview.next?.id, actualMap.next);
+});
