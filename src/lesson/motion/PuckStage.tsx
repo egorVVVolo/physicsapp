@@ -12,8 +12,10 @@ const origin = 54;
 const scale = 29;
 const marks = [0, 2, 4, 6, 8];
 
-export function PuckStage({ trip, clock, time, running }: { trip: Trip; clock: SharedValue<number>; time: number; running: boolean }) {
-  const { dark } = useTheme();
+export function PuckStage({ trip, clock, time, running, measuredFrom }: {
+  trip: Trip; clock: SharedValue<number>; time: number; running: boolean; measuredFrom?: number;
+}) {
+  const { dark, palette: p } = useTheme();
   const id = 'puck-' + useId().replace(/[^a-zA-Z0-9]/g, '');
   const fill = (name: string) => `url(#${id}${name})`;
   const trace = useAnimatedProps<{ transform?: string; matrix?: number[] }>(() => {
@@ -21,11 +23,13 @@ export function PuckStage({ trip, clock, time, running }: { trip: Trip; clock: S
     return web ? { transform: `translate(${x} 0)` } : { matrix: [1, 0, 0, 1, x, 0] };
   });
   const at = tripPosition(time, trip);
+  const start = measuredFrom === undefined ? undefined : tripPosition(measuredFrom, trip);
   const [initialX] = useState(() => origin + at * scale);
   const ink = dark ? '#E1E9FD' : '#283F69';
   const edge = dark ? '#6A7EAB' : '#7992C3';
   const emphasis = dark ? '#E9CCFF' : '#5D408E';
-  const alt = running ? 'The puck is gliding along the track.' : `At ${time} ${time === 1 ? 'second' : 'seconds'}, the puck is at ${at} metres.`;
+  const alt = running ? 'The puck is gliding along the track.' : `At ${time} ${time === 1 ? 'second' : 'seconds'}, the puck is at ${at} metres.` +
+    (start !== undefined ? ` The marked movement is from ${start} to ${at} metres.` : '');
 
   return <View style={styles.scene} accessible accessibilityRole="image" accessibilityLabel={alt}>
     <Svg width="100%" height="100%" viewBox="0 0 360 152" aria-hidden>
@@ -66,6 +70,8 @@ export function PuckStage({ trip, clock, time, running }: { trip: Trip; clock: S
       })}
       <SvgText x={323} y={134} fill={ink} fontFamily={font.bodySemi} fontSize={18}>m</SvgText>
       <SvgText x={318} y={31} textAnchor="end" fill={ink} fontFamily={font.bodySemi} fontSize={20}>{running ? '…' : `${time} s`}</SvgText>
+      {start !== undefined && <Path d={`M${origin + start * scale} 43V34H${origin + at * scale}v9`}
+        fill="none" stroke={p.okText} strokeWidth={2.8} strokeLinecap="round" />}
       <AnimatedGroup transform={`translate(${initialX} 0)`} animatedProps={trace}>
         <G transform="translate(0 90) scale(1.2) translate(0 -90)">
           <Ellipse cx={3} cy={83} rx={25} ry={10} fill="#243273" opacity={0.25} />

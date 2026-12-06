@@ -26,11 +26,12 @@ type Props = {
   area?: boolean;
   slope?: boolean;
   heightGuide?: boolean;
+  interval?: { from: number; to: number; mode: 'retry' | 'verified' };
   sketch?: PlotInput;
   compact?: boolean;
 };
 
-export function VelocityPlot({ trace, clock, area, slope, heightGuide, sketch, compact, paper }: Props) {
+export function VelocityPlot({ trace, clock, area, slope, heightGuide, interval, sketch, compact, paper }: Props) {
   const { palette: p, dark } = useTheme();
   const id = 'velocity-' + useId().replace(/[^a-zA-Z0-9]/g, '');
   const maxTime = trace.times[trace.times.length - 1];
@@ -49,13 +50,15 @@ export function VelocityPlot({ trace, clock, area, slope, heightGuide, sketch, c
   const hatchId = id + '-negative';
   const description = 'Velocity in metres per second against time in seconds. ' +
     points.map(pt => pt.speed + ' metres per second at ' + pt.time + (pt.time === 1 ? ' second' : ' seconds')).join(', ') + '.' +
-    (signedArea ? ' Positive area is shaded above zero. Negative area is striped below zero.' : '');
+    (signedArea ? ' Positive area is shaded above zero. Negative area is striped below zero.' : '') +
+    (interval ? ` The marked interval runs from ${interval.from} to ${interval.to} seconds.` : '');
   const blue = paper ? p.ink : dark ? '#A8C6FF' : '#2B51A1';
   const positive = dark ? '#31466D' : '#DAE5FD';
   const negative = dark ? '#573C67' : '#EBDCF6';
   const secondStrip = dark ? '#473E71' : '#DFDAF9';
   const axis = paper ? p.ink : dark ? '#A5B5D9' : '#445677';
   const graphBg = paper ? p.page : dark ? '#1A2335' : '#F6F8FD';
+  const windowLine = interval?.mode === 'verified' ? p.okText : axis;
   const crop = useAnimatedProps<{ width: number }>(() => ({ width: (clock?.get() ?? 0) / maxTime * (right - left) }));
   const cursor = useAnimatedProps<{ cx: number; cy: number }>(() => {
     const t = (clock?.get() ?? 0);
@@ -77,6 +80,9 @@ export function VelocityPlot({ trace, clock, area, slope, heightGuide, sketch, c
         {returnArea && <Path d={returnArea} fill={signedArea ? negative : secondStrip} />}
         {returnArea && signedArea && <Path d={returnArea} fill={'url(#' + hatchId + ')'} />}
       </G>}
+      {interval?.mode === 'verified' && <G clipPath={'url(#' + id + ')'}>
+        <Path d={piece(interval.from, interval.to)} fill={p.okBg} />
+      </G>}
       {trace.velocityTicks.map(v => <G key={v}>
         <Line x1={left} x2={right} y1={y(v)} y2={y(v)} stroke={p.paperLine} strokeWidth={0.8} />
         <SvgText x={left - 10} y={y(v) + 5} textAnchor="end" fill={p.ink} fontFamily={font.body} fontSize={18}>{v < 0 ? '−' + Math.abs(v) : v}</SvgText>
@@ -96,6 +102,9 @@ export function VelocityPlot({ trace, clock, area, slope, heightGuide, sketch, c
         fill="none" stroke={blue} strokeWidth={2} strokeDasharray="5 5" />}
       {slope && <Path d={'M' + x(2) + ' ' + y(4) + 'H' + x(4) + 'V' + y(0)}
         fill="none" stroke={blue} strokeWidth={1.8} strokeDasharray="5 6" />}
+      {interval && <Path
+        d={`M${x(interval.from)} ${y(0) - 25}v12H${x(interval.to)}v-12`}
+        fill="none" stroke={windowLine} strokeWidth={2.2} strokeDasharray={interval.mode === 'retry' ? '5 4' : undefined} />}
       {clock && <AnimatedCircle animatedProps={cursor} r={5.5} fill={graphBg} stroke={blue} strokeWidth={2.2} />}
     </Svg>
     </View>
