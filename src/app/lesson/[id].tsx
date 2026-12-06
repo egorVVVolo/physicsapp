@@ -135,6 +135,7 @@ function LessonRoute() {
         onDone={back}
         onReplay={replay}
         onTransfer={lesson.edition === 'motion' ? id => router.push(`/practice/transfer-${id}`) : undefined}
+        onAccelerationPilot={lesson.id === 'velocity-graph' ? () => router.push('/pilot/acceleration-graph') : undefined}
       />
     );
   }

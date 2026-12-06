@@ -32,6 +32,7 @@ import { RelativeMotionLab } from './motion/RelativeMotionLab';
 import { OvertakeDiagram } from './motion/OvertakeDiagram';
 import { AccelerationLesson } from './motion/AccelerationLesson';
 import { AccelerationEquationSteps } from './motion/AccelerationEquationSteps';
+import { AccelerationGraphLab } from './motion/AccelerationGraphLab';
 import { BrakingComparison } from './motion/BrakingComparison';
 import { FreeFallApex } from './motion/FreeFallApex';
 import { FreeFallSlopeBridge } from './motion/FreeFallSlopeBridge';
@@ -157,6 +158,8 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
     const n = figs[s.id] ?? 0;
     if (s.kind === 'lab') {
       if (lesson.id === 'average-speed') body = <AverageSpeedLab screen={s} onNext={go} />;
+      else if (s.experiment === 'accelerationGraph') body = <AccelerationGraphLab screen={s} onNext={go}
+        saved={state.picks[s.id]} onDraft={draft => change(st => recordPick(st, s.id, draft))} />;
       else if (lesson.id === 'distance-direction') body = <DisplacementLab screen={s} onNext={go} />;
       else if (lesson.id === 'constant-acceleration' && s.id === 'strip') body = <AccelerationLesson screen={s} onNext={go} />;
       else if (lesson.id === 'constant-acceleration' && s.id === 'measure') body = <BrakingComparison screen={s} onNext={go} />;

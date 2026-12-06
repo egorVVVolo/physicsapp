@@ -247,6 +247,7 @@ export function parseProgress(json: string | null, lesson: Lesson): SavedProgres
     const all = [...lesson.story, ...lesson.skillCheck];
     const questions = new Set(all.flatMap(questionIds));
     const recordedInputs = new Set(all.filter(x => x.kind === 'predict' || x.kind === 'response'
+      || (x.kind === 'lab' && x.experiment === 'accelerationGraph')
       || (lesson.id === 'measuring-g' && x.kind === 'lab' && x.id === 'experiment' && x.experiment === 'drop')).map(x => x.id));
     // Optional constructions may save a draft, never an outcome or exam mark.
     if (lesson.challenge) recordedInputs.add(lesson.challenge.id);

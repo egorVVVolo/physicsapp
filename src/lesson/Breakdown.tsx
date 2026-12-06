@@ -16,7 +16,7 @@ import { font, reward } from '@/theme/tokens';
 import { MainButton, Mark } from '@/ui/parts';
 import { Frame } from './Frame';
 
-type Props = { lesson: Lesson; state: LessonState; onNext?: () => void; /** The main button's words when there is a next step (default: Next lesson). */ nextLabel?: string; onDone: () => void; onReplay: () => void; onTransfer?: (id: string) => void };
+type Props = { lesson: Lesson; state: LessonState; onNext?: () => void; /** The main button's words when there is a next step (default: Next lesson). */ nextLabel?: string; onDone: () => void; onReplay: () => void; onTransfer?: (id: string) => void; onAccelerationPilot?: () => void };
 
 const CELL = 18; // a square of the ribbon
 
@@ -26,7 +26,7 @@ const FEELS: { id: NonNullable<Run['feel']>; label: string }[] = [
   { id: 'hard', label: 'Too hard' },
 ];
 
-export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay, onTransfer }: Props) {
+export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay, onTransfer, onAccelerationPilot }: Props) {
   const { palette: p } = useTheme();
   const c = colorOfLesson(lesson.id);
   const insets = useSafeAreaInsets();
@@ -138,6 +138,14 @@ export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay, 
             <Text style={[styles.h, { color: p.ink }]}>Try a similar problem</Text>
             <Text style={[styles.body, { color: p.muted }]}>New numbers, same skill. Your lesson score stays the same.</Text>
             <MainButton label="Start one question" onPress={() => onTransfer(transfer.id)} shape="soft" />
+          </View>
+        )}
+
+        {onAccelerationPilot && (
+          <View style={[styles.transfer, { borderColor: p.paperLine, backgroundColor: p.paper }]}>
+            <Text style={[styles.h, { color: p.ink }]}>Optional Motion pilot</Text>
+            <Text style={[styles.body, { color: p.muted }]}>Use an acceleration graph to work out when a trolley turns.</Text>
+            <MainButton label="Preview acceleration graphs" onPress={onAccelerationPilot} shape="soft" />
           </View>
         )}
 
