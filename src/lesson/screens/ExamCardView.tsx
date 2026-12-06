@@ -220,7 +220,7 @@ export function ExamCardView({ screen, figN, paperFigure, restoredScores = [], o
     <Frame
       fig={paperFigure ?? (screen.fig && <Sheet fig={complete || (checked && last) ? revealed(screen.fig) : screen.fig} n={figN} />)}
       footer={complete ? <MainButton label="Continue" onPress={onNext} /> : <MainButton label="Check" onPress={check} disabled={!ready || checked !== null} />}
-      sheet={verdict ? <VerdictSheet verdict={verdict} button={last ? { label: 'Continue', onPress: onNext } : { label: 'Next part', onPress: nextPart }} /> : null}
+      sheet={verdict ? <VerdictSheet verdict={verdict} previewWhy={false} button={last ? { label: 'Continue', onPress: onNext } : { label: 'Next part', onPress: nextPart }} /> : null}
       follow={at}
     >
       <View style={styles.head}>

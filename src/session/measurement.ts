@@ -7,3 +7,10 @@ export function checkMeasurement(text: string, answer: { value: number; unit: st
   if(!match)return false;
   return normaliseUnit(match[2])===normaliseUnit(answer.unit) && Math.abs(Number(match[1])-answer.value)<=answer.tolerance+1e-9;
 }
+
+/** Presentation-only cue. It checks the input's form, never the numerical answer. */
+export function hasMissingOrDifferentUnit(text: string, expected: string): boolean {
+  const match = text.trim().replace(/−/g, '-').replace(',', '.')
+    .match(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?\s*(.*)$/i);
+  return Boolean(match && normaliseUnit(match[1]) !== normaliseUnit(expected));
+}
