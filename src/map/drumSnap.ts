@@ -32,9 +32,10 @@ type WheelRun = {
   peak: number;
   last: number;
   lastAt: number;
+  speed: number;
   drops: number;
   tail: boolean;
-  committed: boolean;
+  destination?: number;
 };
 
 const deliberate = (run: WheelRun) => run.peak >= WHEEL_PEAK_PX || run.strokes >= 5;
@@ -42,7 +43,10 @@ const deliberate = (run: WheelRun) => run.peak >= WHEEL_PEAK_PX || run.strokes >
 /** Below half a row, require travel plus a distinct pulse or sustained deliberate movement. */
 function wheelStop(anchors: number[], now: number, run: WheelRun) {
   const origin = nearest(anchors, run.start);
-  const current = nearest(anchors, now);
+  const visible = nearest(anchors, now);
+  // While regrabbing an in-flight landing, a second stroke is entitled to the disk the
+  // first stroke already chose. The physical scroll may not have crossed its midpoint yet.
+  const current = (visible - origin) * run.direction < 0 ? origin : visible;
   const adjacent = origin + run.direction;
   if (current !== origin || anchors[adjacent] === undefined) return anchors[current];
   const pitch = Math.abs(anchors[adjacent] - anchors[origin]);
@@ -83,7 +87,7 @@ export function createDrumSnap(anchors: number[], reduced: boolean, runtime: Run
     write(top);
   }
 
-  function move(top: number, firm = false) {
+  function move(top: number, releaseSpeed?: number) {
     // A just-finished lesson can schedule its own focus while a finger is already down.
     // The user's active gesture still owns the surface, even if it started before that schedule.
     if (held) return;
@@ -96,11 +100,18 @@ export function createDrumSnap(anchors: number[], reduced: boolean, runtime: Run
     if (reduced || Math.abs(delta) <= 1 || farJump) return write(top);
 
     const start = runtime.now();
-    const duration = firm ? Math.min(108, 72 + Math.abs(delta) / 8) : settleDuration(delta, speed);
+    const duration = releaseSpeed === undefined ? settleDuration(delta, speed)
+      : Math.min(184, 82 + 0.34 * Math.abs(delta));
+    // Hermite interpolation: enter at the remaining gesture speed, leave at rest. Cap the
+    // normalized tangent so one late or coalesced wheel packet cannot kick a third of a row.
+    const tangent = releaseSpeed === undefined ? undefined
+      : Math.max(0, Math.min(0.9, releaseSpeed * duration / delta));
     const step = (now: number) => {
       const progress = Math.min(1, Math.max(0, (now - start) / duration));
       const rest = 1 - progress;
-      const next = Math.round(progress === 1 ? top : top - delta * rest * rest * rest);
+      const fraction = tangent === undefined ? 1 - rest * rest * rest
+        : progress * progress * (3 - 2 * progress) + tangent * progress * rest * rest;
+      const next = Math.round(progress === 1 ? top : from + delta * fraction);
       write(next);
       animation = next !== top ? runtime.frame(step) : undefined;
     };
@@ -112,8 +123,11 @@ export function createDrumSnap(anchors: number[], reduced: boolean, runtime: Run
     wheelRun.tail = true;
     const top = runtime.read();
     const target = wheelStop(anchors, top, wheelRun);
-    wheelRun.committed = target !== anchors[nearest(anchors, wheelRun.start)];
-    move(target, true);
+    wheelRun.destination = target !== anchors[nearest(anchors, wheelRun.start)] ? target : undefined;
+    // A timeout means the wheel has already stopped. During a real decay, hand its last
+    // measured speed to the animation; opposite-direction corrections start from rest.
+    const stillMoving = runtime.now() - wheelRun.lastAt < WHEEL_QUIET_MS;
+    move(target, stillMoving ? wheelRun.speed : 0);
   }
 
   function wheel(delta: number) {
@@ -126,7 +140,7 @@ export function createDrumSnap(anchors: number[], reduced: boolean, runtime: Run
     const reverse = previous?.direction !== direction;
     // A render delay between moderate packets must not turn a single short stroke into several
     // dead gestures. Continue the partial travel if it had not actually elected another disk.
-    const continued = previous?.tail && !previous.committed && !reverse &&
+    const continued = previous?.tail && previous.destination === undefined && !reverse &&
       amount >= 5 && gap < WHEEL_NEW_BURST_MS;
     const restart = previous?.tail &&
       ((amount >= 4 && amount > previous.last + Math.max(3, previous.last * 0.35)) ||
@@ -144,9 +158,11 @@ export function createDrumSnap(anchors: number[], reduced: boolean, runtime: Run
     if (continued && run) {
       run.tail = false;
     } else if (!run || run.tail || gap >= WHEEL_NEW_BURST_MS || reverse) {
-      const start = runtime.read();
-      wheelRun = run = { direction, start, position: start, travel: 0, strokes: 0, peak: 0, last: 0, lastAt: at, drops: 0, tail: false, committed: false };
+      const position = runtime.read();
+      const start = !reverse && previous?.tail ? previous.destination ?? position : position;
+      wheelRun = run = { direction, start, position, travel: 0, strokes: 0, peak: 0, last: 0, lastAt: at, speed: 0, drops: 0, tail: false };
     }
+    run.speed = run === previous && gap > 0 && gap < WHEEL_QUIET_MS ? delta / gap : 0;
     if (amount >= 5) run.strokes += 1;
     if (run.last > 0 && amount <= run.last * 0.9) run.drops += 1;
     else if (amount > run.last * 1.06) run.drops = 0;
@@ -223,7 +239,7 @@ export function createDrumSnap(anchors: number[], reduced: boolean, runtime: Run
   function select(top: number) {
     if (wheelRun) {
       wheelRun.tail = true;
-      wheelRun.committed = true;
+      wheelRun.destination = top;
     }
     move(top);
   }

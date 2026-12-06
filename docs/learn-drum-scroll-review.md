@@ -1,12 +1,25 @@
 # Learn drum scroll review
 
-## Behavior
+## Current browser behavior
+
+An ordinary vertical wheel stroke moves the map directly. When a deliberate stroke ends, the drum eases into the selected disk rather than jumping most of the remaining distance in its first two frames. If momentum is still decaying, the finish begins at a bounded estimate of that speed; after a pause it starts from rest. It reaches the anchor without a spring, overshoot, or second correction. A new stroke interrupts it at the visible position. Two distinct deliberate strokes can select two lessons even if the second begins before the first landing reaches its midpoint; a few incidental pixels cannot buy a second lesson.
+
+Matched production Chromium traces at 390 × 844 (median of three, simulated wheel, previous firm finish → soft finish):
+
+| Input | First autonomous frame | Peak per 16.7 ms | Last active packet to exact stop |
+| --- | ---: | ---: | ---: |
+| Single 75 px stroke | 70 → 2 px | 98 → 41 px | 183 → 267 ms |
+| 90 px stroke followed by decay | 95 → 11 px | 95 → 35 px | 167 → 234 ms |
+
+Both still landed at 376 px. The 75 px stroke itself painted in about 2 ms in both builds. The extra time is spent moving, not waiting for the operating system's momentum to end. These measurements describe the local browser fixture, not a physical trackpad or iPhone.
+
+## First pass: browser-owned scroll
 
 - On web, the browser owns the wheel, drag, keyboard scroll and inertia. After 64 ms without new motion, one short finish lands at the existing nearest disk. It stops as soon as the learner scrolls again. The finishing animation does not trigger another one.
 - Picking a disk, returning from its lesson, and using the next-lesson button target the same existing stops. Reduced motion uses a single position change after the browser stops. Native ScrollView keeps its original system motion and offsets.
 - Course progress, what unlocks, and what the Dock starts are unchanged.
 
-## Before and after
+### First-pass timings
 
 Matched production web builds in Chromium on the same Mac, viewport 390 × 844. Values are the median of three runs per input, from the last browser wheel event or simulated touch release to the final change in scroll position.
 

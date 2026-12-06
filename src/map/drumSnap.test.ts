@@ -4,7 +4,7 @@ import { createDrumSnap, settleDuration, SNAP_QUIET_MS } from './drumSnap.ts';
 
 const anchors = [0, 376, 752, 1128, 1504];
 
-function fixture(reduced = false) {
+function fixture(reduced = false, frameMs = 16) {
   let time = 0;
   let top = 0;
   let sequence = 0;
@@ -20,7 +20,7 @@ function fixture(reduced = false) {
     now: () => time,
     delay: (ms, task) => schedule(ms, task),
     cancelDelay: id => { pending.delete(id); },
-    frame: callback => schedule(16, () => callback(time)),
+    frame: callback => schedule(frameMs, () => callback(time)),
     cancelFrame: id => { pending.delete(id); },
   });
   function advance(to: number) {
@@ -141,26 +141,43 @@ function wheelBurst(f: ReturnType<typeof fixture>, deltas: number[], start = 0, 
   deltas.forEach((delta, i) => { f.advance(start + i * stride); f.snap.wheel(delta); });
 }
 
+test('a short wheel release builds into a smooth landing instead of kicking one third of a row in one frame', () => {
+  const f = fixture();
+  f.snap.wheel(75);
+  assert.equal(f.top, 75, 'active movement remains direct');
+  f.advance(400);
+  const frames = f.writes.slice(1);
+  const steps = frames.map(([, y], i) => y - (i ? frames[i - 1][1] : 75));
+  const peak = Math.max(...steps);
+  assert.equal(f.top, 376);
+  assert.ok(steps.every(dx => dx >= 0), 'no overshoot or spring back');
+  assert.ok(steps[0] <= 20, `release kicked ${steps[0]} px in the first 16 ms`);
+  assert.ok(peak <= 45 && steps[0] < peak && steps.at(-1)! < peak / 4,
+    `expected bounded acceleration and a soft arrival, got ${steps}`);
+  assert.ok(frames.at(-1)![0] <= 255, 'quiet detection and landing stay within a quarter second');
+  assert.equal(f.pending.size, 0);
+});
+
 test('an intentional short wheel flick reaches its neighbor without crossing half of the pitch', () => {
   const f = fixture();
   wheelBurst(f, [18, 22, 24, 26]);
   assert.equal(f.top, 90);
-  f.advance(48 + 165);
+  f.advance(48 + 250);
   assert.equal(f.top, 376);
   assert.equal(f.pending.size, 0);
   const tapered = fixture();
   wheelBurst(tapered, [25, 18, 14, 10]);
-  tapered.advance(230);
+  tapered.advance(255);
   assert.equal(tapered.top, 376, 'count the boundary sample before suppressing the coast');
 });
 
-test('one firm wheel finish completes while the same-direction tail is still flowing', () => {
+test('one soft wheel finish completes while the same-direction tail is still flowing', () => {
   const f = fixture();
   wheelBurst(f, [18, 22, 24, 26]);
   wheelBurst(f, [20, 15, 11, 9, 7, 5, 4, 3, 2, 1, .9, .8, .7, .6, .5, .4, .3, .2, .2, .1], 64);
   const completed = f.writes.findIndex(([, y]) => y === 376);
   assert.ok(completed >= 0);
-  assert.ok(f.writes[completed][0] <= 48 + 151);
+  assert.ok(f.writes[completed][0] <= 48 + 220);
   assert.equal(completed, f.writes.length - 1, 'wheel tail must not move away from the latched stop');
   assert.equal(f.top, 376);
 });
@@ -168,7 +185,7 @@ test('one firm wheel finish completes while the same-direction tail is still flo
 test('small sustained inputs can commit, but fine creep still moves and returns to the same disk', () => {
   const sustained = fixture();
   wheelBurst(sustained, [5, 6, 8, 8, 8, 8, 7, 8, 6]);
-  sustained.advance(350);
+  sustained.advance(128 + 250);
   assert.equal(sustained.top, 376);
   const creep = fixture(true);
   wheelBurst(creep, [.3, .2, 1.5, 3, 5, 2]);
@@ -190,8 +207,36 @@ test('a reversal and a genuinely new acceleration both interrupt a wheel finish'
   f.snap.place(0);
   wheelBurst(f, [14, 33, 25, 16], 330);
   wheelBurst(f, [10, 7, 3, 15, 19, 21, 21], 394);
-  f.advance(640);
+  f.advance(490 + 250);
   assert.equal(f.top, 752, 'renewed forward movement takes over at the disk the user is reaching');
+});
+
+test('a second deliberate stroke counts from the selected disk even before the softer finish reaches halfway', () => {
+  const f = fixture();
+  wheelBurst(f, [14, 33, 25, 16, 10, 7, 3], 0, 14);
+  f.advance(98);
+  assert.ok(f.top < anchors[1] / 2, 'the first landing is still approaching the midpoint');
+  const actual = f.top;
+  wheelBurst(f, [15, 19, 21, 21], 98, 14);
+  assert.equal(f.writes.find(([t]) => t === 98)?.[1], actual + 15,
+    'renewed direct input takes over at the visible position, never teleporting to the elected anchor');
+  f.advance(500);
+  assert.equal(f.top, anchors[2], 'two distinct intentional strokes reach two lessons');
+});
+
+test('a tiny same-way regrab does not buy another lesson, in either direction or refresh rate', () => {
+  for (const frameMs of [8, 16, 33]) for (const sign of [-1, 1]) {
+    const f = fixture(false, frameMs);
+    f.snap.place(anchors[2]);
+    wheelBurst(f, [14, 33, 25, 16, 10, 7, 3].map(x => sign * x), 0, 14);
+    f.advance(98);
+    const heldAt = f.top;
+    f.snap.wheel(sign * 8); // a new, but subthreshold, acceleration during the landing
+    assert.equal(f.top, heldAt + sign * 8);
+    f.advance(550);
+    assert.equal(f.top, anchors[2 + sign], `sign=${sign}, frame=${frameMs}ms`);
+    assert.equal(f.pending.size, 0);
+  }
 });
 
 test('one deliberate continuous motion can still cross several lessons; touch or keyboard takes over', () => {
