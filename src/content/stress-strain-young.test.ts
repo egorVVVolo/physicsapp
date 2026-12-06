@@ -47,6 +47,8 @@ test('the Young modulus built: 3.06 × 10⁸ Pa ÷ 1.46 × 10⁻³ = 210 GPa', (
   near(b.result.value * 1e9, E_STEEL, 1e-9);
   assert.deepEqual(b.boxes, { 'σ': 'stress', 'ε': 'strain' });
   assert.equal(chip(b, 'stress'), `3.06 × 10⁸${NB}Pa`);
+  assert.equal(chip(b, 'quarterStress'), `7.64 × 10⁷${NB}Pa`);
+  near(X.error.sigma, X.stress.right / 4);
   assert.equal(chip(b, 'strain'), '1.46 × 10⁻³');
   assert.equal(chip(b, 'ext'), `2.18${NB}mm`);
 });
@@ -75,8 +77,11 @@ test('spotError: the diameter in πr² makes the area 4 times too big and the st
   assert.ok(s.lines.find((l) => l.id === 'sigma')!.text.includes(`7.64 × 10⁷${NB}Pa`));
 });
 
-test('the Core Practical 2 order: length, diameter, loading, graph', () => {
+test('Young modulus is labelled Core Practical 3 but keeps the saved chapter and screen ID', () => {
   const o = L.story.find((x) => x.id === 'cp2') as OrderScreen;
+  assert.match(o.prompt, /^Core Practical 3:/);
+  assert.ok(L.chapters.some(chapter => chapter.from === 'cp2'));
+  assert.ok(L.spec.includes(31));
   assert.deepEqual(o.steps.map((s) => s.id), ['length', 'diameter', 'load', 'plot']);
   assert.equal(right('long-thin'), 'right');
 });
@@ -113,6 +118,32 @@ test('Skill check: rod 3.57 mm (built), why the elastic limit matters, halved wi
     assert.equal(chip(bb.build, 'ext'), `3.90${NB}mm`);
   }
   assert.equal(a.marks + bb.marks, 4);
+});
+
+test('SI diameter and radius chips reproduce the magnitudes used for marks in all three formulas', () => {
+  const fromLabel = (label: string) => {
+    assert.match(label, /^0\.\d+ m$/);
+    return Number(label.split(' ')[0]);
+  };
+  const measuredDiameter = (b: Pick<BuildScreen, 'chips'>, d: number) => {
+    const diameter = fromLabel(chip(b, 'diameter'));
+    const radius = fromLabel(chip(b, 'radius'));
+    assert.ok(diameter > radius && radius > 0);
+    assert.equal(diameter, d);
+    assert.equal(radius, d / 2);
+    return diameter;
+  };
+  const first = build('stress');
+  near(first.result.value * 1e6, LOAD / area(measuredDiameter(first, WA.d)));
+  const lab = build('gradient');
+  near(lab.result.value * 1e9, (LAB.k * LAB.L) / area(measuredDiameter(lab, LAB.d)));
+  const exam = all.find((s) => s.id === 'steel-wire') as ExamCardScreen;
+  const [stress, modulus] = exam.parts;
+  assert.ok(stress.kind === 'build' && modulus.kind === 'build');
+  const examStress = TEST.F / area(measuredDiameter(stress.build, TEST.d));
+  near(stress.build.result.value * 1e6, examStress);
+  near(modulus.build.result.value * 1e9, examStress / (TEST.dx / TEST.L));
+  assert.deepEqual(exam.parts.map(part => part.marks), [2, 2]);
 });
 
 test('every option label is different within a question', () => {

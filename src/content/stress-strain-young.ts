@@ -1,5 +1,5 @@
 // Lesson "Stress, strain, Young modulus" — σ = F ÷ A, ε = Δx ÷ L, E = σ ÷ ε, the wire's extension FL ÷ (AE), and
-// Core Practical 2: E from the gradient of a force–extension graph (WPH11 points 28 and 31). The puzzle: two wires of
+// Core Practical 3: E from the gradient of a force–extension graph (WPH11 points 28 and 31). The puzzle: two wires of
 // the same steel carry the same 60 N; B is twice as long and twice as wide. How far does B stretch compared with A?
 // Half as far: length doubles it, width (area ∝ d²) quarters it.
 // Every number below comes from src/physics; wrong options are named mistakes, recomputed by the test.
@@ -20,7 +20,7 @@ export const LOAD = 60; // N, on each wire
 export const WA: WireSpec = { name: 'A', L: 1.5, d: 0.5e-3 };
 export const WB: WireSpec = { name: 'B', L: 3.0, d: 1.0e-3 };
 export const EXPLORE = { max: 70 }; // N, the slider
-/** Core Practical 2: the lab wire and the gradient of its force–extension graph. */
+/** Core Practical 3: the lab wire and the gradient of its force–extension graph. */
 export const LAB = { L: 1.6, d: 0.4e-3, k: 1.6e4 };
 // Skill check.
 export const ROD = { F: 400, L: 1.5, A: 0.8e-6 }; // N, m, m²
@@ -178,7 +178,7 @@ export const stressStrainYoung: Lesson = {
         { id: 'ext', label: MM(dxA), hint: 'That is the extension. Strain is extension ÷ length, with no unit.' },
         { id: 'length', label: `${fixed(WA.L, 1)}${NB}m`, hint: 'That is the length. The strain is Δx ÷ L: a ratio.' },
         { id: 'extM', label: EP(dxA), hint: 'That is the extension in metres. Strain divides it by the length.' },
-        { id: 'quarterStress', label: PA(X.stress.radiusAsD), hint: 'That stress used the diameter as the radius: four times too small.' },
+        { id: 'quarterStress', label: PA(X.error.sigma), hint: 'That stress used the diameter as the radius: four times too small.' },
       ],
       result: { symbol: 'E', value: X.young.right / 1e9, unit: 'GPa' },
       why: `E = σ ÷ ε = ${sci(sigmaA)} ÷ ${sci(epsA)} = ${PA(X.young.right)}. Steel is stiff: it takes a huge stress to strain it.`,
@@ -197,9 +197,9 @@ export const stressStrainYoung: Lesson = {
       why: `πr² needs the radius, 0.25 mm. With the diameter the area comes out 4 times too big and the stress 4 times too small. σ = ${PA(X.stress.right)}.`,
     },
     {
-      id: 'cp2',
+      id: 'cp2', // Historic progress key. Learner-facing title follows Pearson's CP3 numbering.
       kind: 'order',
-      prompt: 'Core Practical 2: find the Young modulus of a wire. Put the steps of the experiment in order.',
+      prompt: 'Core Practical 3: find the Young modulus of a wire. Put the steps of the experiment in order.',
       fig: labFig({ view: 'rig' }),
       steps: [
         { id: 'length', text: 'Measure the wire’s length from the clamp to the marker.' },

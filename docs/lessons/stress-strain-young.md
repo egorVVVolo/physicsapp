@@ -2,12 +2,14 @@
 
 21 Nov 2026 · status: **spec and lesson built together** (the owner: "make the lessons, I'll go through them all later"); not yet seen by the owner · format: story + Skill check (`docs/LESSON_FRAMEWORK.md`, 1b)
 
-- **id:** `young` · level 6 "Materials", second lesson · WPH11 points **28** (stress, strain, Young modulus) and **31** (Core Practical 2: Young modulus of a metal wire) · ~10 min
+- **id:** `young` · level 6 "Materials", second lesson · WPH11 points **28** (stress, strain, Young modulus) and **31** ([Core Practical 3: Young modulus of a material](https://qualifications.pearson.com/content/dam/pdf/International%20Advanced%20Level/Physics/2018/Specification%20and%20Sample%20Assessment/9781446957783_IAL_Physics_Iss3.pdf#page=22)) · ~10 min
 - **Idea:** Hooke's k belongs to the object. To compare materials, divide out the size: **stress** σ = F ÷ A (Pa) and **strain** ε = Δx ÷ L (no unit). Their ratio, the **Young modulus** E = σ ÷ ε (Pa), belongs to the material: the same for a short thin wire and a long thick one. A wire stretches by Δx = FL ÷ (AE): longer means more, thicker means less, and the area goes as d². In the lab: a long thin wire, d read with a micrometer, L clamp to marker, E = gradient × L ÷ A from a force–extension graph.
 - **Not in this lesson:** the limit of proportionality, elastic and plastic, the breaking stress (lesson 23, points 29–30), strain energy (lesson 24). Uncertainty in E only as the Skill check's diameter question.
 - **Misconceptions** (bank, 12f): Y-RADIUS, Y-PI, Y-MM, Y-STRAIN-DX, Y-INVERT, Y-WIDTH, Y-MATERIAL-K, Y-LONG-THIN, Y-NO-LENGTH, Y-D-SQUARED, Y-UNIT.
 - **The puzzle:** two wires of the same steel hang side by side under the same 60 N. Wire B is twice as long as wire A and twice as wide. How far does B stretch compared with A?
 - **The "oh, interesting" moment:** **half as far**. Twice as long would double it; twice as wide quarters it (area goes as d²). 2 × ¼ = ½. Most people say "the same": two doublings cancel.
+
+The practical keeps the historical screen ID `cp2` so a saved lesson still resumes at the same place. The visible title is Core Practical 3.
 
 All numbers from `src/physics/young.ts`, re-checked by `src/content/stress-strain-young.test.ts`. Steel: E = 2.1 × 10¹¹ Pa.
 
@@ -65,7 +67,7 @@ Task D12. The puzzle (B stretches half as far as A, 1.09 mm against 2.18 mm) and
 | choice `young` | **build** `E = σ ÷ ε`, 210 GPa (wrong chips: the extension 2.18 mm, the length 1.5 m) |
 | choice `hook-again` | **build** `Δx = F × L ÷ (A × E)` for B, 1.09 mm (wrong chips: A's length and area) |
 | — | **spotError** `error`: Hana puts the diameter into πr² (stress 76.4 MPa, 4 times too small) |
-| — | **order** `cp2`: Core Practical 2 — length, diameter, loading, graph |
+| — | **order** `cp2`: Core Practical 3 — length, diameter, loading, graph |
 | choice `gradient` | **build** `E = k × L ÷ (π × d² ÷ 4)`, 204 GPa (wrong chip: the radius) |
 | text `rules` | one sentence, with a figure |
 
