@@ -1,14 +1,15 @@
 // "Leave the lesson?" — slides up over the lesson when × (or Android back) is pressed mid-lesson.
 // Staying is the dark main button; leaving is the quiet text button. Tapping the dimmed lesson also stays.
 // Progress is already saved after every step, so leaving loses nothing.
-import { useEffect } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useId } from 'react';
+import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, touch } from '@/theme/tokens';
 import { MainButton, useReducedMotionPref } from '@/ui/parts';
 import { CONTENT_MAX } from './Frame';
+import { LeaveDialogBoundary, LeaveDialogDismissArea } from './LeaveDialogBoundary';
 
 /** How long the sheet takes to slide away before it is removed (ms). */
 export const LEAVE_SHEET_OUT = 200;
@@ -19,7 +20,10 @@ export function LeaveSheet({ closing, onStay, onLeave }: Props) {
   const { palette: p } = useTheme();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotionPref();
-  const k = useSharedValue(0); // 0 hidden, 1 shown
+  const titleId = useId();
+  const descriptionId = useId();
+  const web = Platform.OS === 'web';
+  const k = useSharedValue(reduced ? 1 : 0); // 0 hidden, 1 shown
 
   useEffect(() => {
     if (reduced) k.set(closing ? 0 : 1);
@@ -28,23 +32,23 @@ export function LeaveSheet({ closing, onStay, onLeave }: Props) {
   }, [closing, reduced, k]);
 
   useEffect(() => {
-    AccessibilityInfo.announceForAccessibility('Leave the lesson? Your progress is saved.');
-  }, []);
+    if (!web) AccessibilityInfo.announceForAccessibility('Leave the lesson? Your progress is saved.');
+  }, [web]);
 
-  const scrim = useAnimatedStyle(() => ({ opacity: Math.min(1, k.get()) }));
-  const sheet = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - k.get()) * 320 }] }));
+  const scrim = useAnimatedStyle(() => ({ opacity: reduced ? (closing ? 0 : 1) : Math.min(1, k.get()) }));
+  const sheet = useAnimatedStyle(() => ({ transform: [{ translateY: reduced ? (closing ? 320 : 0) : (1 - k.get()) * 320 }] }));
 
   return (
-    <View style={StyleSheet.absoluteFill}>
+    <LeaveDialogBoundary titleId={titleId} descriptionId={descriptionId} onStay={onStay}>
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: p.scrim }, scrim]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onStay} accessibilityLabel="Keep going with the lesson" accessibilityRole="button" />
+        <LeaveDialogDismissArea onStay={onStay} />
       </Animated.View>
-      <Animated.View accessibilityViewIsModal style={[styles.sheet, { backgroundColor: p.page, paddingBottom: insets.bottom + 16 }, sheet]}>
+      <Animated.View accessibilityViewIsModal={!web} style={[styles.sheet, { backgroundColor: p.page, paddingBottom: insets.bottom + 16 }, sheet]}>
         <View style={styles.inner}>
-          <Text style={[styles.title, { color: p.ink }]} accessibilityRole="header">
+          <Text nativeID={titleId} style={[styles.title, { color: p.ink }]} accessibilityRole="header">
             Leave the lesson?
           </Text>
-          <Text style={[styles.text, { color: p.muted }]}>Your progress is saved. Next time you'll pick up on this screen.</Text>
+          <Text nativeID={descriptionId} style={[styles.text, { color: p.muted }]}>Your progress is saved. Next time you'll pick up on this screen.</Text>
           <View style={styles.buttons}>
             <MainButton label="Keep going" onPress={onStay} />
             <Pressable accessibilityRole="button" onPress={onLeave} style={({ pressed }) => [styles.leave, { opacity: pressed ? 0.6 : 1 }]}>
@@ -53,7 +57,7 @@ export function LeaveSheet({ closing, onStay, onLeave }: Props) {
           </View>
         </View>
       </Animated.View>
-    </View>
+    </LeaveDialogBoundary>
   );
 }
 

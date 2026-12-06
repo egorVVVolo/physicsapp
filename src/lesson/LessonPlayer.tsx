@@ -2,7 +2,7 @@
 // Each new screen slides in; the progress fill glides, a Skill check dot pops when answered.
 // When the next screen shows the same kind of figure, its sheet stays in place and only the text moves in.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Platform, Pressable, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Fig, Lesson } from '@/content/types';
 import { puzzleQuestionId } from '@/session/puzzle';
@@ -129,14 +129,25 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
   const newChapter = left !== null && left.index === state.index - 1 && chapter !== null && chapter > 0 && chapter !== chapterOf(lesson, left.index) ? chapter : null;
 
   // × asks "Leave the lesson?" — except on the very first screen, where there is nothing to lose.
+  const reduced = useReducedMotionPref();
   const [leave, setLeave] = useState<'closed' | 'open' | 'closing'>('closed');
   const stayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => {
     if (stayTimer.current) clearTimeout(stayTimer.current);
   }, []);
-  const askToLeave = () => (state.index === 0 ? onClose() : setLeave('open'));
+  const askToLeave = (event?: GestureResponderEvent) => {
+    if (state.index === 0) return onClose();
+    // Some web browsers don't focus a button on pointer press. Record the actual invoker
+    // for the modal's built-in focus return (also when the Skill check splash is showing).
+    if (Platform.OS === 'web') {
+      const invoker = event?.currentTarget;
+      if (invoker instanceof HTMLElement) invoker.focus({ preventScroll: true });
+    }
+    setLeave('open');
+  };
   const stay = () => {
     if (leave !== 'open') return;
+    if (reduced) return setLeave('closed');
     setLeave('closing');
     stayTimer.current = setTimeout(() => setLeave('closed'), LEAVE_SHEET_OUT);
   };
