@@ -13,9 +13,10 @@ import { revealed } from '@/session/reveal';
 import { shuffled } from '@/session/shuffle';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, motion, radius } from '@/theme/tokens';
+import { asAnswerSentence } from '@/ui/answer-explanation';
 import { feedback } from '@/ui/feedback';
 import { useReducedMotionPref } from '@/ui/motion';
-import { MainButton, Mark, OptionCard, OptionList, VerdictSheet, type CardState, type Verdict } from '@/ui/parts';
+import { MainButton, Mark, OptionCard, OptionList, VerdictFooter, type CardState, type Verdict } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Instruction } from '../text';
 import { ChipRow, EquationBoard, useCountUp, type BoxState } from './BuildView';
@@ -106,7 +107,8 @@ export function ExamCardView({ screen, figN, paperFigure, restoredScores = [], o
   let verdict: Verdict | null = null;
   if (settled && checked) {
     const marks = `${checked.got}/${part.marks} ${part.marks === 1 ? 'mark' : 'marks'}.`;
-    const answer = part.kind === 'choice' && !checked.ok ? ` The answer is: ${part.options.find((o) => o.correct)?.label}.` : '';
+    const correctChoice = part.kind === 'choice' && !checked.ok ? part.options.find((o) => o.correct) : undefined;
+    const answer = correctChoice ? ` ${asAnswerSentence(`The answer is: ${correctChoice.label}`)}` : '';
     verdict = { tone: checked.ok ? 'ok' : 'bad', title: checked.ok ? 'Correct!' : 'Not quite', text: marks + answer, why: part.why };
   }
 
@@ -220,7 +222,7 @@ export function ExamCardView({ screen, figN, paperFigure, restoredScores = [], o
     <Frame
       fig={paperFigure ?? (screen.fig && <Sheet fig={complete || (checked && last) ? revealed(screen.fig) : screen.fig} n={figN} />)}
       footer={complete ? <MainButton label="Continue" onPress={onNext} /> : <MainButton label="Check" onPress={check} disabled={!ready || checked !== null} />}
-      sheet={verdict ? <VerdictSheet verdict={verdict} previewWhy={false} button={last ? { label: 'Continue', onPress: onNext } : { label: 'Next part', onPress: nextPart }} /> : null}
+      answerFooter={verdict ? <VerdictFooter verdict={verdict} previewWhy={false} button={last ? { label: 'Continue', onPress: onNext } : { label: 'Next part', onPress: nextPart }} /> : null}
       follow={at}
     >
       <View style={styles.head}>

@@ -17,7 +17,7 @@ import { font, LIP, motion, radius, touch } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
 import { useRightSound } from '../puzzle';
 import { Shake, useReducedMotionPref } from '@/ui/motion';
-import { MainButton, Mark, OptionCard, OptionList, VerdictSheet, type CardState, type Verdict } from '@/ui/parts';
+import { MainButton, Mark, OptionCard, OptionList, VerdictFooter, type CardState, type Verdict } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Body, Instruction, Prompt } from '../text';
 
@@ -192,7 +192,7 @@ export function BuildView({ screen, figN, phase, onOutcome, onWrong, onNext, exp
     <Frame
       fig={screen.fig && <Sheet fig={locked ? revealed(screen.fig) : screen.fig} n={figN} />}
       footer={question && verdict ? <MainButton {...button} /> : footer}
-      sheet={!question && verdict ? <VerdictSheet verdict={verdict} button={button} /> : null}
+      answerFooter={!question && verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
       // the values must be above the button: on arrival, and again once the first one is placed
       endInView={!question && stage === 'fill' && !verdict ? (used.size > 0 ? 2 : 1) : undefined}
       follow={question && verdict ? 1 : undefined}

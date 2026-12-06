@@ -15,7 +15,7 @@ import { font, LIP, motion, radius, touch } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
 import { useRightSound } from '../puzzle';
 import { Pop, Rise, Shake, useReducedMotionPref } from '@/ui/motion';
-import { MainButton, Mark, VerdictSheet, type Verdict } from '@/ui/parts';
+import { MainButton, Mark, VerdictFooter, type Verdict } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Instruction, Prompt } from '../text';
 
@@ -118,7 +118,7 @@ export function SortView({ screen, figN, phase, onOutcome, onWrong, onNext }: Pr
     <Frame
       fig={screen.fig && <Sheet fig={locked ? revealed(screen.fig) : screen.fig} n={figN} />}
       footer={<MainButton label="Check" onPress={check} disabled={!allPlaced || status !== 'answering'} />}
-      sheet={verdict ? <VerdictSheet verdict={verdict} button={button} /> : null}
+      answerFooter={verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
     >
       <Prompt>{screen.prompt}</Prompt>
       <Instruction>Tap an item, then the box it belongs in.</Instruction>

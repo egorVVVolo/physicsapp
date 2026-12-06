@@ -9,7 +9,7 @@ import { fixed, sig } from '@/physics/format';
 import { estimateOutcome, type Outcome, type Phase } from '@/session/logic';
 import { feedback } from '@/ui/feedback';
 import { useRightSound } from '../puzzle';
-import { MainButton, VerdictSheet, type Verdict } from '@/ui/parts';
+import { MainButton, VerdictFooter, type Verdict } from '@/ui/parts';
 import { Slider } from '@/ui/Slider';
 import { Frame } from '../Frame';
 import { Instruction, Prompt } from '../text';
@@ -54,7 +54,7 @@ export function EstimateView({ screen, figN, phase, onOutcome, onWrong, onNext }
     <Frame
       fig={<Sheet fig={checked ? screen.after : screen.fig} n={figN} />}
       footer={<MainButton label="Check" onPress={check} disabled={!moved || checked} />}
-      sheet={verdict ? <VerdictSheet verdict={verdict} button={{ label: 'Continue', onPress: onNext }} /> : null}
+      answerFooter={verdict ? <VerdictFooter verdict={verdict} button={{ label: 'Continue', onPress: onNext }} /> : null}
     >
       <Prompt>{screen.prompt}</Prompt>
       <Instruction>Drag the slider to your estimate, then Check.</Instruction>

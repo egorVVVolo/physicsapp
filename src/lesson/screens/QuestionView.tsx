@@ -1,6 +1,6 @@
 // A graded question: answer cards (choice) or tap targets on the figure (tapFig).
-// Check → green sheet with Why? and Continue, or red: a hint and Try again (story),
-// and after the last allowed miss the right answer is shown with Why? (honest "revealed").
+// After Check, the footer reports the reason, then offers the next action.
+// A retry gets a hint; the last miss shows the answer and is recorded as revealed.
 import { useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { Fig, Option, OptionQuestion } from '@/content/types';
@@ -11,7 +11,8 @@ import { shuffled } from '@/session/shuffle';
 import { outcomeOf, STORY_TRIES, type Outcome, type Phase } from '@/session/logic';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius } from '@/theme/tokens';
-import { MainButton, OptionCard, OptionList, VerdictSheet, type CardState, type Verdict } from '@/ui/parts';
+import { MainButton, OptionCard, OptionList, VerdictFooter, type CardState, type Verdict } from '@/ui/parts';
+import { asAnswerSentence } from '@/ui/answer-explanation';
 import { feedback } from '@/ui/feedback';
 import { useRightSound } from '../puzzle';
 import { Frame } from '../Frame';
@@ -75,7 +76,7 @@ export function QuestionView({ screen, figN, phase, earlierPick, diagram, restor
   let verdict: Verdict | null = null;
   if (status === 'right') verdict = { tone: 'ok', title: 'Correct!', why: screen.why };
   if (status === 'retry') verdict = { tone: 'bad', title: 'Not quite', text: screen.options.find((o) => o.id === sel)?.hint ?? 'Look again and try once more.' };
-  if (status === 'revealed') verdict = { tone: 'bad', title: 'Not quite', text: `The answer is: ${right.label}.`, why: screen.why };
+  if (status === 'revealed') verdict = { tone: 'bad', title: 'Not quite', text: asAnswerSentence(`The answer is: ${right.label}`), why: screen.why };
 
   const sheetButton =
     status === 'retry'
@@ -127,7 +128,7 @@ export function QuestionView({ screen, figN, phase, earlierPick, diagram, restor
       fig={fig}
       figFirst={revealsAfterCheck(screen.fig)}
       footer={<MainButton label="Check" onPress={check} disabled={!sel || status !== 'answering'} />}
-      sheet={verdict ? <VerdictSheet verdict={verdict} button={sheetButton} /> : null}
+      answerFooter={verdict ? <VerdictFooter verdict={verdict} button={sheetButton} /> : null}
     >
       <Prompt>{screen.prompt}</Prompt>
       {diagram}

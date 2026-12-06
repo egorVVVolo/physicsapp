@@ -14,7 +14,7 @@ import { font, LIP, motion, radius, touch } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
 import { useRightSound } from '../puzzle';
 import { Rise, Shake, useReducedMotionPref } from '@/ui/motion';
-import { MainButton, Mark, VerdictSheet, type Verdict } from '@/ui/parts';
+import { MainButton, Mark, VerdictFooter, type Verdict } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Instruction, Prompt } from '../text';
 
@@ -103,7 +103,7 @@ export function OrderView({ screen, figN, phase, onOutcome, onWrong, onNext }: P
     <Frame
       fig={screen.fig && <Sheet fig={locked ? revealed(screen.fig) : screen.fig} n={figN} />}
       footer={<MainButton label="Check" onPress={check} disabled={rows.includes(null) || status !== 'answering'} />}
-      sheet={verdict ? <VerdictSheet verdict={verdict} button={button} /> : null}
+      answerFooter={verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
     >
       <Prompt>{screen.prompt}</Prompt>
       <Instruction>Tap the statements in order. Tap a row to send it back.</Instruction>

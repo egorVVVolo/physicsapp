@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { answerExplanation, measurementReference, shownMeasurement } from './answer-explanation.ts';
+import { answerExplanation, asAnswerSentence, measurementReference, shownMeasurement } from './answer-explanation.ts';
 import { workout } from '../content/motion/workout-lesson.ts';
 import { lessons } from '../content/lessons.ts';
 import { checkMeasurement } from '../session/measurement.ts';
@@ -41,6 +41,13 @@ test('a deliberately authored lead preserves the full working and does not repea
     assert.equal(result.detail,s.why);
   }
   assert.deepEqual(answerExplanation('Compare the signs.', 'Compare the signs.'), { reason:'Compare the signs.',detail:undefined });
+});
+
+test('released choices keep authored punctuation when joined to another sentence', () => {
+  assert.equal(asAnswerSentence('It stays at 7 m, with zero velocity.'), 'It stays at 7 m, with zero velocity.');
+  assert.equal(asAnswerSentence('16 m'), '16 m.');
+  assert.equal(asAnswerSentence('Ask “Why?”'), 'Ask “Why?”');
+  assert.equal(asAnswerSentence(' '), '');
 });
 
 test('released reference fits the precision requested and does not change grade tolerance', () => {

@@ -15,7 +15,7 @@ import { font, LIP, radius, touch } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
 import { useRightSound } from '../puzzle';
 import { Pop, Shake } from '@/ui/motion';
-import { MainButton, Mark, VerdictSheet, type Verdict } from '@/ui/parts';
+import { MainButton, Mark, VerdictFooter, type Verdict } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Instruction, Prompt } from '../text';
 
@@ -144,7 +144,7 @@ export function GraphPickView({ screen, figN, phase, restoredMisses, restoredOut
       }
       figFirst
       footer={<MainButton label="Check" onPress={check} disabled={!sel || status !== 'answering' || wrong.includes(sel)} />}
-      sheet={verdict ? <VerdictSheet verdict={verdict} button={button} /> : null}
+      answerFooter={verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
     >
       <Prompt>{screen.prompt}</Prompt>
       <Instruction>Tap A, B or C, or swipe across the graph. Then Check.</Instruction>

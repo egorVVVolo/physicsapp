@@ -7,7 +7,7 @@ import { checkMeasurement, hasMissingOrDifferentUnit } from '@/session/measureme
 import { restoreResponseDraft, writeResponseDraft } from '@/session/response-draft';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
-import { MainButton, VerdictSheet, type Verdict } from '@/ui/parts';
+import { MainButton, VerdictFooter, type Verdict } from '@/ui/parts';
 import { answerExplanation, shownMeasurement } from '@/ui/answer-explanation';
 import { Frame } from '../Frame';
 import { Body, Instruction, Prompt, Title } from '../text';
@@ -90,10 +90,9 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
   } : undefined;
   const label = result ? 'Continue' : written ? 'Compare with mark point' : hint ? 'Check again' : 'Check answer';
   return <Frame fig={screen.fig?<Sheet fig={screen.fig} n={figN}/>:undefined} follow={written && compare ? 1 : 0}
-    footer={<View style={{gap:7}}>
-      {verdict && <VerdictSheet verdict={verdict} compact />}
-      <MainButton label={label} disabled={!result&&(!entry.trim()||(written&&compare))} onPress={submit}/>
-    </View>}>
+    answerFooter={verdict && <VerdictFooter verdict={verdict} button={{label,onPress:submit,disabled:!result&&!entry.trim()}} />}
+    footer={<MainButton label={label} disabled={!entry.trim()||(written&&compare)} onPress={submit}/>}
+  >
     {question ?? <Prompt>{screen.prompt}</Prompt>}
     {diagram}
     <View style={{gap:8}}>
