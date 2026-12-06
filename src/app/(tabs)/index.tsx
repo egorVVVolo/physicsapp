@@ -5,16 +5,16 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { homePlan } from '@/home/plan';
 import { NextLesson } from '@/home/NextLesson';
 import { Greeting } from '@/home/parts';
 import { ReviewRow } from '@/home/ReviewRow';
 import { bankOf } from '@/practice/bank';
-import { nextReviewDay, nextStep, pickReview } from '@/practice/memory';
+import { nextReviewDay, pickReview } from '@/practice/memory';
 import { nextInputOf } from '@/practice/next';
 import { whenText } from '@/practice/review';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { MomentumSheet } from '@/map/Momentum';
-import { nextLessonId } from '@/session/progress';
 import { dayKey } from '@/session/streak';
 import { useCourseState } from '@/session/useCourseState';
 import { useTheme } from '@/theme/ThemeContext';
@@ -30,17 +30,16 @@ export default function Home() {
   const [rise] = useState(() => !risen);
   if (s.loaded) risen = true;
   const now = new Date();
-  const next = nextLessonId(s.finished);
   const today = dayKey(now);
   const bank = bankOf(s.finished);
   // what today's review would play: the due questions, or questions not practised since their lesson
   const due = pickReview(s.memory, bank, today).length;
   const nd = nextReviewDay(s.memory, bank, today);
   // the memory model's one thing to do now: when it is practice, that row comes first, with its reason
-  const step = nextStep(nextInputOf({ mem: s.memory, finished: s.finished, started: s.started, lastRuns: s.lastRuns }, today), today);
+  const { lessonId: next, priority: step } = homePlan(nextInputOf({ mem: s.memory, finished: s.finished, started: s.started, lastRuns: s.lastRuns }, today), today);
   const first =
-    step.kind === 'review' ? { title: `Review first · ${step.items.length} ${step.items.length === 1 ? 'question' : 'questions'}`, reason: step.reason }
-    : step.kind === 'practise' ? { title: `Practise first · ${step.items.length} ${step.items.length === 1 ? 'question' : 'questions'}`, reason: step.reason }
+    step?.kind === 'review' ? { title: `Review first · ${step.items.length} ${step.items.length === 1 ? 'question' : 'questions'}`, reason: step.reason }
+    : step?.kind === 'practise' ? { title: `Practise first · ${step.items.length} ${step.items.length === 1 ? 'question' : 'questions'}`, reason: step.reason }
     : undefined;
   const review = (
     <ReviewRow
@@ -50,7 +49,7 @@ export default function Home() {
       next={nd ? whenText(nd.day, today) : null}
       empty={s.finished.size === 0}
       first={first}
-      onStart={() => router.push(step.kind === 'practise' ? '/practice/next' : '/practice/review')}
+      onStart={() => router.push(step?.kind === 'practise' ? '/practice/next' : '/practice/review')}
     />
   );
   const hero = <NextLesson key="next" lessonId={next} saved={next ? s.saved[next] : undefined} onStart={() => next && router.push(`/lesson/${next}`)} />;

@@ -66,3 +66,18 @@ test('stamps from the latest run', () => {
 });
 
 
+
+test('chapterless Motion lessons name the actual saved step, including the last screen', () => {
+  const chapterless = Object.values(lessons).filter(l => l.edition === 'motion' && !l.chapters.length);
+  assert.ok(chapterless.some(l => l.id === 'position-graph'));
+  assert.ok(chapterless.some(l => l.id === 'motion-workout'));
+  for (const l of chapterless) {
+    const total = itemsOf(l).length;
+    assert.equal(continueLine(l, undefined), `~${l.minutes} min`);
+    for (const index of [1, l.story.length, total - 1]) {
+      const expectedLeft = Math.max(1, Math.round(l.minutes * (1 - index / total)));
+      assert.equal(continueLine(l, { index, finished: false }), `Step ${index + 1} of ${total} · ~${expectedLeft} min left`);
+    }
+    assert.equal(continueLine(l, { index: total, finished: true }), `~${l.minutes} min`);
+  }
+});

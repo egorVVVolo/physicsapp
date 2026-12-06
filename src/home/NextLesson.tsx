@@ -70,13 +70,13 @@ export function NextLesson({ lessonId, saved, onStart }: { lessonId: string | un
         </Text>
         <View style={styles.where}>
           {/* one bar per chapter, filled as far as the lesson was left; the words beside them say the same */}
-          <View style={styles.bars} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {info.chapters > 0 && <View style={styles.bars} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             {info.shares.map((share, i) => (
               <View key={i} style={[styles.bar, { backgroundColor: p.lineStrong }]}>
                 <View style={{ width: `${share * 100}%`, height: '100%', backgroundColor: lc.main }} />
               </View>
             ))}
-          </View>
+          </View>}
           <Text style={[styles.line, { color: p.muted }]}>{continueLine(lesson, saved)}</Text>
         </View>
       </View>

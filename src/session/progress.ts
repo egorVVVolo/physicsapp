@@ -17,19 +17,21 @@ export function nextLessonId(finished: Set<string>): string | undefined {
   return readyRefs.find((x) => !finished.has(x.r.id))?.r.id;
 }
 
-/** Where a learner stands in a lesson: "Chapter 2 of 3 · ~6 min left" or not started. */
-export function continueInfo(lesson: Lesson, saved: Saved | undefined): { started: boolean; chapter: number; chapters: number; shares: number[]; minutesLeft: number } {
+/** Where a learner stands, using their next saved screen (not the last one completed). */
+export function continueInfo(lesson: Lesson, saved: Saved | undefined): { started: boolean; chapter: number; chapters: number; shares: number[]; minutesLeft: number; step: number; steps: number } {
   const total = itemsOf(lesson).length;
   const index = saved && !saved.finished ? saved.index : 0;
   const chapter = chapterOf(lesson, Math.min(index, lesson.story.length - 1)) ?? lesson.chapters.length - 1;
   const left = Math.max(1, Math.round(lesson.minutes * (1 - index / total)));
-  return { started: index > 0, chapter: chapter + 1, chapters: lesson.chapters.length, shares: chapterShares(lesson, index), minutesLeft: left };
+  return { started: index > 0, chapter: chapter + 1, chapters: lesson.chapters.length, shares: chapterShares(lesson, index), minutesLeft: left, step: Math.min(total, index + 1), steps: total };
 }
 
 /** The words beside the chapter bars under the lesson's title on Home. */
 export function continueLine(lesson: Lesson, saved: Saved | undefined): string {
   const c = continueInfo(lesson, saved);
-  return c.started ? `Chapter ${c.chapter} of ${c.chapters} · ~${c.minutesLeft} min left` : `~${lesson.minutes} min`;
+  if (!c.started) return `~${lesson.minutes} min`;
+  const where = c.chapters ? `Chapter ${c.chapter} of ${c.chapters}` : `Step ${c.step} of ${c.steps}`;
+  return `${where} · ~${c.minutesLeft} min left`;
 }
 
 /** Each level with how many of its lessons are finished. */
