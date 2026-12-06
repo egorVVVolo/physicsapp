@@ -1,6 +1,6 @@
 // The course picker uses the same lesson artwork and machined puck as the map. One live course,
 // one explicit action; unavailable units are an uninteractive list rather than competing cards.
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { uiIcon } from '@/art/uiIcons';
@@ -47,6 +47,8 @@ export function CoursePicker({ onOpen }: { onOpen: (id: string) => void }) {
 
 function ReadyCard({ c, preview, chapterDone, onOpen }: { c: CourseEntry; preview?: ReturnType<typeof coursePreview>; chapterDone: number; onOpen: () => void }) {
   const { palette: p, dark, level } = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const compact = width < 360 || fontScale > 1.25;
   const next = preview?.next;
   const levelId = next?.levelId ?? 'motion';
   const color = level(levelColors[levelId]);
@@ -62,12 +64,12 @@ function ReadyCard({ c, preview, chapterDone, onOpen }: { c: CourseEntry; previe
         <Text style={[styles.unit, { color: color.text }]}>{c.unit}</Text>
         <Text style={[styles.cardTitle, { color: p.ink }]}>{c.title}</Text>
       </View>
-      <View style={[styles.preview, { backgroundColor: color.soft }]}>
-        <View style={styles.object} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View style={[styles.preview, compact && styles.compactPreview, { backgroundColor: color.soft }]}>
+        <View style={[styles.object, compact && styles.compactObject]} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {art && <View style={styles.drawing}><Art xml={art.xml} width={Math.min(96, Math.round(54 * art.width / art.height))} /></View>}
-          <Art xml={puckArt(look, puckTones(levelId, dark, look), { total: next ? lessons[next.id].chapters.length : 1, done: next ? chapterDone : 1 })} width={89} />
+          <Art xml={puckArt(look, puckTones(levelId, dark, look), { total: next ? lessons[next.id].chapters.length : 1, done: next ? chapterDone : 1 })} width={compact ? 65 : 89} />
         </View>
-        <View style={styles.info}>
+        <View style={compact ? styles.compactInfo : styles.info}>
           <Text style={[styles.eyeline, { color: color.text }]}>{next ? `Next in ${next.level}` : preview ? 'Course complete' : 'Course map'}</Text>
           <Text style={[styles.lesson, { color: p.ink }]}>{next?.title ?? (preview ? 'Revisit a lesson' : 'Mechanics and materials')}</Text>
         </View>
@@ -128,6 +130,9 @@ const styles = StyleSheet.create({
   unit: { fontFamily: font.bodySemi, fontSize: 14, lineHeight: 19 },
   cardTitle: { fontFamily: font.display, fontSize: 25, lineHeight: 30 },
   preview: { minHeight: 119, flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 15, paddingVertical: 9 },
+  compactPreview: { flexDirection: 'column', alignItems: 'stretch', gap: 5, paddingVertical: 11 },
+  compactInfo: { gap: 3 },
+  compactObject: { alignSelf: 'center', height: 85 },
   object: { width: 96, alignItems: 'center', justifyContent: 'center' },
   drawing: { height: 54, alignItems: 'center', justifyContent: 'flex-end', marginBottom: -3 },
   info: { flex: 1, minWidth: 0, gap: 3 },
