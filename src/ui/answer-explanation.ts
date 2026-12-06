@@ -5,11 +5,13 @@ import { fixed, sig } from '../physics/format.ts';
  * Decimal points and units stay together; a following capital/digit after sentence
  * punctuation identifies where the author continues the worked explanation.
  */
-export function answerExplanation(why?: string, lead?: string): { reason?: string; detail?: string } {
+export function answerExplanation(why?: string, lead?: string, previewWhy = true): { reason?: string; detail?: string } {
   const full = why?.trim();
+  // In a marked exam part the points are immediate; the worked answer is opt-in.
+  if (!previewWhy) return full ? { detail: full } : {};
   if (!full) return lead?.trim() ? { reason: lead.trim() } : {};
   if (lead?.trim()) return { reason: lead.trim(), detail: full === lead.trim() ? undefined : full };
-  // Short reasons fit naturally and do not need a second interaction.
+  // Keep the conclusion beside a short observation; do not make a hollow Why? button.
   if (full.length <= 130) return { reason: full };
   const end = /[.!?](?=\s+["“‘'(]?[A-Z0-9ΔΣ−])/g;
   for (const match of full.matchAll(end)) {
