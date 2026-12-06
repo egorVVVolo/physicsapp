@@ -1,7 +1,7 @@
 // Motion: six drawings, blue.
 // The drawings as approved in prototypes/archive/v5-art-motion.html; their code is carried over line for line.
 // The Russian notes of the prototype stay there; the comments here say what each drawing shows.
-import { Scene, f2, type Drawing } from '../scene.ts';
+import { Scene, f2, iso, type Drawing } from '../scene.ts';
 
 /* ── 1 · Which way is positive? A track marked like a number line; one ball at zero,
    one arrow each way: the same speed, opposite signs. ── */
@@ -59,19 +59,22 @@ function braking(){
   return S.svg('A car on a road; ahead of it a yellow bar for its stopping distance, divided into four equal parts');
 }
 
-/* ── 4 · Up, stop, down. A ball thrown straight up, caught three times on the way: the arrow shrinks
-   by the same amount each time, and at the top there is no arrow at all. ── */
-function upStop(){
-  const S = Scene();
-  S.slab(-20, -20, 88, 88);
-  S.box(4, 4, 0, 40, 40, 12, 'b', true);               // the launch pad
-  // each arrow starts at the top of its ball and stops short of the next one: 40, then 20, then nothing
-  const zs = [36, 100, 150], len = [36, 18, 0], R = 12.5;
-  zs.forEach((z, i) => {
-    if (len[i]) S.ribbon([[24, 24, z + R + 1], [24, 24, z + R + 1 + len[i]]], { wide: 9, head: 13, lip: [3, 3] });
-    S.ball([24, 24, z], R, i < 2);
+/* ── 4 · Measuring g. Three equal-time observations of a ball released from rest.
+   The gaps grow 1:3. A ruler and landing pad establish this as the drop practical. ── */
+function dropRig(){
+  const S = Scene(), z0 = 156, y = 33, x = 26, r = 11;
+  S.slab(-18, -12, 118, 79);
+  S.box(56, 20, 0, 15, 11, 164, 'b');
+  const ticks = [20, 40, 60, 80, 100, 120, 140, 160].map(z => {
+    const wide = z % 40 === 0 ? 13 : 7;
+    return [iso([57,31.2,z]),iso([57+wide,31.2,z])];
   });
-  return S.svg('A ball thrown straight up from a pad, shown at three heights; its upward arrow gets shorter and there is none at the top');
+  S.raw(`<path d="${ticks.map(([a,b]) => `M${a.map(f2).join(' ')}L${b.map(f2).join(' ')}`).join('')}" stroke="var(--p-top)" stroke-width="2.6"/>`,ticks.flat());
+  S.box(15, 20, 0, 27, 24, 6, 'a'); // landing pad
+  S.box(22, 23, z0+r, 39, 20, 7, 'a'); // release head
+  [z0,z0-24,z0-96].forEach((z,i) => S.ball([x,y,z],r,i===1));
+  S.ribbon([[4,y,z0-9],[4,y,z0-68],[4,y,z0-83]], {wide:8,head:15,lip:[3,3]});
+  return S.svg('A free-fall measuring rig: a ball released from rest beside a ruler, with three equal-time positions getting farther apart as it falls');
 }
 
 /* ── 5 · Splitting a vector. A crate pulled at an angle by a yellow arrow; two pale arrows, along the
@@ -115,24 +118,60 @@ export const motionDrawings: Record<string, () => Drawing> = {
   'vectors-signs': signs,
   'motion-graphs': graphs,
   'suvat': braking,
-  'up-stop-down': upStop,
+  'up-stop-down': dropRig,
   'resolving': splitting,
   'projectiles': projectiles,
 };
 
+function positionBoard(){
+  const S = Scene(), W=182, H=130;
+  const panel = (pts:number[][],color:string) => S.raw(`<polygon points="${pts.map(p=>p.join(',')).join(' ')}" fill="var(${color})"/>`,pts);
+  panel([[0,0],[W,0],[W+8,-7],[8,-7]],'--p-top');
+  panel([[W,0],[W+8,-7],[W+8,H-7],[W,H]],'--p-right');
+  panel([[0,0],[W,0],[W,H],[0,H]],'--p-left');
+  S.raw('<path d="M22 18V109H164" fill="none" stroke="var(--axis-ink)" stroke-width="4" stroke-linecap="round"/>');
+  // A held position is visually horizontal, unlike a rising or falling interval.
+  S.raw('<path d="M25 92L64 54H118L157 85" fill="none" stroke="var(--y-side)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 2)"/>');
+  S.raw('<path d="M25 92L64 54H118L157 85" fill="none" stroke="var(--y)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>');
+  S.raw('<circle cx="97" cy="54" r="8" fill="var(--ball-lit)"/><circle cx="94.5" cy="51.6" r="2" fill="var(--ball-hi)"/>');
+  return S.svg('A position graph on an upright board: it rises, stays level, and returns partway; a blue dot marks a point on the level section');
+}
+
+function workoutSheet(){
+  const S = Scene(), z=8.2;
+  S.box(-6,-5,0,124,94,5,'b',true);
+  S.box(0,0,5,111,83,3,'p');
+  S.box(-2,28,8,16,28,4,'a'); // clipboard clip
+  // Three blank tasks and a pencil, not a checkmark that appears to award gold on a locked puck.
+  for(const x of [37,58,79]){
+    S.poly([[x,13,z],[x+12,13,z],[x+12,25,z],[x,25,z]],'--b-right');
+    S.poly([[x+2,35,z],[x+9,35,z],[x+9,67,z],[x+2,67,z]],'--a-right');
+  }
+  const [px,py]=iso([92,35,11]);
+  S.raw(`<g transform="translate(${f2(px)} ${f2(py)}) rotate(-26)"><path d="M0 0h32v6H0z" fill="var(--y-side)"/><path d="M0 -1h32v4H0z" fill="var(--y)"/><path d="M32 -1l9 3-9 4z" fill="var(--a-right)"/></g>`);
+  return S.svg('A clipboard for the mixed Motion workout: three answer rows with a short yellow pencil beside them');
+}
+
 export function instrument(kind: 'train' | 'position' | 'cycle' | 'workout'): Drawing {
+  if (kind === 'position') return positionBoard();
+  if (kind === 'workout') return workoutSheet();
   const s = Scene();
-  s.slab(0, 0, 220, 56);
+  s.slab(0, 0, kind === 'cycle' ? 192 : 220, 56);
   if (kind === 'train') {
     s.box(25, 10, 12, 150, 36, 45, 'b');
     for (const x of [37,73,109,145]) s.box(x, 45, 28, 17, 2, 20, 'p');
     for (const x of [47,151]) s.wheel(x, 46, 11, 12);
-  } else if (kind === 'cycle') {
-    for (const x of [57,139]) s.wheel(x, 27, 24, 23);
-    s.ribbon([[57,27,24],[85,27,55],[98,27,24],[124,27,57],[139,27,24]], {wide:5,head:3});
   } else {
-    s.ribbon([[16,22,12],[74,22,20],[122,22,kind==='workout'?62:41],[194,22,86]], {wide:8,head:14});
-    s.ball([122,22,kind==='workout'?62:41],9);
+    const y=28, rear=[47,y,22], front=[148,y,22], pedal=[94,y,21], seat=[78,y,56], stem=[129,y,56];
+    s.wheel(rear[0],y,rear[2],21);
+    s.wheel(front[0],y,front[2],21);
+    const tube={wide:5,tip:false,lip:[0,1.8]};
+    s.ribbon([rear,seat,pedal,rear],tube);
+    s.ribbon([seat,stem,pedal],tube);
+    s.ribbon([front,stem,[127,y,69],[141,y+2,69]],tube);
+    s.box(70,y-4,56,19,8,4,'b'); // seat above the rear triangle
   }
-  return s.svg({train:'A railway carriage with four windows seen from a moving frame',cycle:'A track bicycle with two wheels and a triangular frame on the course track',position:'A rising position trace with a marker on the curve',workout:'An instrument plotting a measured journey from its samples'}[kind]);
+  return s.svg(kind==='train'
+    ? 'A railway carriage with four windows seen from a moving frame'
+    : 'A track bicycle with two wheels, a triangular frame, saddle and handlebar');
 }
