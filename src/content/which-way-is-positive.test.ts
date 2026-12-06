@@ -105,6 +105,9 @@ test('Skill check: river 1.5 m s⁻¹ (built), bounce −10.0 m s⁻¹ (the sign
   assert.equal(chip(r, 'across'), `1.2${NB}m${NB}s⁻¹`);
   assert.equal(chip(r, 'current'), `0.9${NB}m${NB}s⁻¹`);
   assert.equal(chip(r, 'added'), `2.1${NB}m${NB}s⁻¹`);
+  assert.match(r.why, /Add the velocities tip to tail\. They meet at a right angle/);
+  assert.match(r.why, /Add the magnitudes directly only when both vectors point in the same direction/);
+  assert.ok(r.result.value < SWIM.across + SWIM.current);
   near(X.bounce.right, BOUNCE.v - BOUNCE.u);
   near(X.bounce.sizes, -2);
   const wrong = spot('bounce').lines.find((l) => l.wrong)!;

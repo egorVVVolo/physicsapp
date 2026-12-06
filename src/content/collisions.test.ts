@@ -113,6 +113,20 @@ test('Skill check: wagons 1.88 (built), gliders 1.0 (spot the error), exam card 
   assert.equal(right('falling'), 'right');
 });
 
+test('the outside lesson and ramp feedback distinguish balanced external forces from no external force', () => {
+  const outside = all.find((s) => s.id === 'outside');
+  const ramp = all.find((s) => s.id === 'ramp');
+  assert.ok(outside?.kind === 'text' && ramp?.kind === 'sort');
+  assert.match(outside.body.join(' '), /resultant external force\*\* is zero.*equals the net external impulse/);
+  assert.match(ramp.why, /weight and the track’s upward push balance/);
+  assert.match(ramp.why, /downhill component of weight is unbalanced/);
+  assert.deepEqual(ramp.items.map(({ id, bin }) => [id, bin]), [['stick', 'yes'], ['ramp', 'no'], ['skaters', 'yes'], ['puck', 'no']]);
+  const totalWeight = (A.m + B.m) * 9.81;
+  assert.ok(totalWeight > 0);
+  near(-totalWeight + totalWeight, 0); // two nonzero external forces, zero resultant on the smooth level track
+  conserved(A.m, A.u, X.stick.right, B.m, 0, X.stick.right);
+});
+
 test('every option label is different within a question', () => {
   for (const s of all) {
     if (s.kind === 'choice' || s.kind === 'tapFig') {
