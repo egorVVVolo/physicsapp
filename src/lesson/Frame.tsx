@@ -31,9 +31,11 @@ type Props = {
   follow?: number;
   /** Set, and each time it changes: if the end of the content is hidden below the footer, scroll it into view. */
   endInView?: number;
+  /** A change returns the viewport to the top when an in-place activity swaps its main figure. */
+  scrollToTop?: number;
 };
 
-export function Frame({ children, footer, sheet, center, fig, figFirst, figStill, follow, endInView }: Props) {
+export function Frame({ children, footer, sheet, center, fig, figFirst, figStill, follow, endInView, scrollToTop }: Props) {
   const reduced = useReducedMotionPref();
   const ordered = useContext(OrderedLesson);
   const [footerDelay] = useState(() => Math.min(350, 110 + Children.toArray(children).length * 75));
@@ -77,6 +79,12 @@ export function Frame({ children, footer, sheet, center, fig, figFirst, figStill
     const id = setTimeout(() => scroll.current?.scrollToEnd({ animated: !reduced }), endInView > 1 ? 60 : 700);
     return () => clearTimeout(id);
   }, [endInView, reduced]);
+
+  useEffect(() => {
+    if (scrollToTop === undefined) return;
+    const id = requestAnimationFrame(() => scroll.current?.scrollTo({ y: 0, animated: false }));
+    return () => cancelAnimationFrame(id);
+  }, [scrollToTop]);
 
   useEffect(() => {
     if (cover <= 0) return;

@@ -1,3 +1,4 @@
+import { accelerationAreas, tugExample } from '../../physics/acceleration-lesson.ts';
 import { G, brakingDistance, gFromGradient, position, speedAfter, velocity } from '../../physics/kinematics.ts';
 import { dropHeight, gradient, relativeSpeed, travelTime } from '../../physics/motion-lab.ts';
 import { frameSample, observerTransfer } from '../../physics/relative-motion.ts';
@@ -62,30 +63,110 @@ export const anotherSeat = {
   minutes: 8,
 };
 
-export const acceleration = lesson('constant-acceleration','v² = u² + 2aΔx','For constant acceleration, velocity changes linearly and displacement is the area under that line.',[
-  lab('strip','equations','Build the braking graph','Start with velocity u. After t seconds at constant acceleration a, the change in velocity is at. The final height of the line is v = u + at.', 'Move the time cursor. Follow the top edge of the shaded region.'),
-  note('area-rule','Split the area into a rectangle ut and a signed triangle ½at². Adding them gives Δx = ut + ½at². The same trapezium has area ½(u + v)t.','Eliminating t using v = u + at gives v² = u² + 2aΔx. All four equations assume constant acceleration. Choose one containing the known quantities and the unknown.'),
-  number('base','A cart starts at 2 m/s and accelerates at 3 m/s² for 4 s. Calculate its displacement in metres.',position(4,{s0:0,u:2,a:3}),'m','The initial-speed rectangle is 8 m. The acceleration triangle adds 24 m.','Use the rectangle and triangle on the velocity graph.'),
-  choice('turn','Two trolleys start braking at the same line at 4 and 8 m/s, both at −2 m/s². At the point where the slower one stops, how fast is the faster one going?', 'More than 4 m/s',
-    [['Exactly 4 m/s','Equal distances do not mean equal braking times.','K-SPEED-VEL'],['It has already stopped','Compare the original areas under the velocity traces.']], 'The slower trolley stops after 4 m. For the faster one, v² = 64 − 16 = 48, so it is still moving at about 6.9 m/s.'),
-  lab('measure','brakes','Brake from the same line','The distance needed to stop increases with the square of the initial speed. The mark is the stopping position of the slower trolley.', 'Scrub time. Compare the faster trolley’s speed as its nose crosses the mark.'),
-  challenge('An unknown constant braking acceleration stops a cart from speed u in distance d. It starts again at 3u. How far does it travel before slowing to u?', 'Compare squared speeds in v² − u² = 2aΔx.', 'The squared-speed loss is 9u² − u² = 8u². Each loss of u² takes distance d, so the distance is 8d.'),
-],[
-  number('without-time','A tram brakes uniformly from 12 m/s at −3 m/s². Calculate its stopping distance in metres.',brakingDistance(12,-3),'m','Set v = 0 in v² = u² + 2aΔx. The stopping distance is 24 m.','Use the equation without time.'),
-  number('gate','A cart enters a 4 m braking zone at 8 m/s and decelerates at 2 m/s². Calculate its exit speed in m/s to one decimal place.',speedAfter(8,-2,4)!,'m/s','v² = 8² − 2 × 2 × 4 = 48. Taking the positive root gives 6.9 m/s.','Use the displacement between the gates.',0.051),
-  explain('assume','A motion sensor shows a curved v–t line. Explain why using a single constant a may give the wrong displacement.', 'I linked the changing slope to changing acceleration and displacement to area.','The slope and hence acceleration vary. The area under the actual curve can differ from the trapezium joining its endpoints.'),
-],graph('v','A uniform stop',8,-2,4,8,2));
+const tug = accelerationAreas(tugExample.duration);
+const comparisonSlower = 4;
+const comparisonFaster = 8;
+const comparisonAcceleration = -2;
+const comparisonMark = brakingDistance(comparisonSlower, comparisonAcceleration);
+const comparisonExit = speedAfter(comparisonFaster, comparisonAcceleration, comparisonMark)!;
+const tunnelInitialVelocity = -10;
+const tunnelAcceleration = 2;
+const tunnelDisplacement = -11;
+const tunnelExitVelocity = -speedAfter(tunnelInitialVelocity, tunnelAcceleration, tunnelDisplacement)!;
+const tunnelExitSquared = tunnelInitialVelocity ** 2 + 2 * tunnelAcceleration * tunnelDisplacement;
 
-export const freeFall = lesson('measuring-g','g = 2 × slope of h–t²','For release from rest, h = ½gt². The gradient of h against t² is half the free-fall acceleration.',[
-  lab('apex','throw','Stop the film at the top','Ignore air resistance. A ball leaves the hand moving up. Gravity changes its velocity downwards by the same amount each second, including at the highest point.', 'Step through the top. Compare the velocity and acceleration readouts.'),
-  note('axis','With up positive, a = −g throughout the flight. Before the top v is positive, at the top v = 0, and after the top v is negative. At equal heights the speeds match if air resistance is negligible.'),
-  number('base','A ball leaves the hand at 9.81 m/s vertically upwards. Take g = 9.81 m/s². Find its time to the top in seconds.',travelTime(9.81,G),'s','At the top v = 0, so t = u/g = 1.00 s.','Use v = u − gt.'),
-  choice('turn','A camera records a dropped ball at several heights. Which axes give a straight line whose gradient is g/2?', 'Vertical drop height against elapsed time squared',
-    [['Drop height against elapsed time','Doubling the time multiplies the drop distance by four.','X-HALF'],['Elapsed time squared against drop height','Swapping the axes inverts the gradient.']], 'Starting from rest, h = ½gt². Plotting h vertically against t² horizontally gives gradient ½g.'),
-  lab('experiment','drop','Measure gravity','Release from at least three heights. The light gate times each drop to the nearest millisecond. Plot your measurements and find g from twice the slope.', 'Choose a height, release the ball and collect a new dot. Compare the fitted value with 9.81 m/s².'),
-  challenge('A timer starts after the ball has already fallen a short way. Does h = ½gt² still describe the drop from the timer’s start?', 'What was the speed when that clock read zero?', 'No. The ball already had a downward speed. Measured from the timer’s start, the distance includes u₀t as well as ½gt².'),
-],[
-  number('fit','A best-fit line on an h against t² graph passes through (0.04 s², 0.196 m) and (0.16 s², 0.784 m). Find g in m/s².',gFromGradient(gradient(.04,.196,.16,.784)),'m/s²','The gradient is 0.588/0.12 = 4.9 m/s². Double it to obtain 9.8 m/s².','Use two well-separated points on the line.'),
-  number('downward','A ball is released from rest. Up is positive. Take g = 9.81 m/s². Give its velocity after 0.50 s in m/s to two significant figures.',velocity(.5,{s0:0,u:0,a:-G}),'m/s','v = −gt = −4.905 m/s, or −4.9 m/s.','The velocity is downward.',.051),
-  explain('systematic','The timer includes the same extra delay on every drop. Explain why repeated readings alone will not remove this error.', 'I identified a systematic time offset which remains when readings are averaged.','Repetition can reduce scatter, but the same offset affects every result. Check the release trigger against the instant the ball starts moving.'),
-],{kind:'fallGraph',gradient:dropHeight(1)});
+export const acceleration = {
+  ...lesson('constant-acceleration', 'v² = u² + 2aΔx', 'With constant acceleration, velocity changes linearly and displacement is the signed area under the trace.', [
+    lab('strip', 'equations', 'How far in three seconds?',
+      `A tug enters a test lane at ${tugExample.initialVelocity} m/s and slows steadily to ${tug.velocity} m/s in ${tug.time} s.`,
+      'Build the area under the trace.'),
+    note('area-rule',
+      `Keep the tug at its initial velocity and it would travel ${tug.initialRectangle} m. But the velocity drops by ${tugExample.initialVelocity - tug.velocity} m/s. The triangular shortfall is ${Math.abs(tug.signedTriangle)} m, so the tug moves ${tug.initialRectangle} − ${Math.abs(tug.signedTriangle)} = ${tug.displacement} m forwards. That is Δx = ut + ½at². The minus sign comes from a, not from travelling backwards.`,
+      `You can also split the actual area into a ${tug.finalRectangle} m rectangle and a ${tug.differenceTriangle} m triangle: still ${tug.displacement} m. Treat it as one trapezium and you get Δx = ½(u + v)t. With constant acceleration the trace is straight, so both splits work. Pick the relation that uses what you know. For u, a and t use the first; for u, v and t use the second.`,
+      'What if time is missing? Multiply Δx = ½(u + v)t by 2a. Since at = v − u, this gives 2aΔx = (u + v)(v − u) = v² − u². If u and v are known and a is nonzero, this relation gives Δx. A scooter slowing from +6 to +2 m/s at −2 m/s² travels (2² − 6²) ÷ (−4) = 8 m.'),
+    number('base',
+      'A cart starts at 2 m/s and accelerates at 3 m/s² for 4 s. Calculate its displacement in metres.',
+      position(4, { s0: 0, u: 2, a: 3 }), 'm',
+      'You know u, a and t. Use Δx = ut + ½at² without first finding v. The initial-speed rectangle is 8 m and the triangle adds 24 m, giving 32 m.',
+      'The final velocity is not given. Which area split uses only the starting velocity, acceleration and time?'),
+    choice('turn',
+      `Two trolleys start braking at the same line at ${comparisonSlower} m/s and ${comparisonFaster} m/s, both at −${Math.abs(comparisonAcceleration)} m/s². The slower one stops at a mark on the rail. When the faster one crosses that mark, what is its speed?`,
+      'More than 4 m/s.',
+      [
+        ['Exactly 4 m/s.', 'That speed belongs to the instant the slow trolley stops. The fast trolley reaches the same position earlier.', 'K-V-DISTANCE'],
+        ['It has already stopped.', 'The faster trolley starts with a larger squared speed. An equal braking distance removes the same amount of squared speed.', 'K-BRAKE-LINEAR'],
+      ],
+      `Time is not needed. Use v² = u² + 2aΔx. Setting v = 0 for the slower trolley gives the mark at ${comparisonMark} m. Over the same distance the faster trolley loses 16 m²/s² of squared speed, so its speed there is about ${comparisonExit.toFixed(1)} m/s.`),
+    lab('measure', 'brakes', 'Double the speed',
+      'Both tugs brake at 2 m/s². How does doubling the starting speed change the stopping distance?',
+      'Try a new stop.'),
+    challenge(
+      'A cart brakes from speed u to rest in distance d. Starting at 3u, it brakes with the same constant acceleration until its speed is u. Enter the multiple of d it travels on the second run.',
+      'You need a distance, not a time. Compare the falls in squared speed.',
+      'The first run loses u² of squared speed in distance d. The second loses 9u² − u² = 8u². With the same braking acceleration, that is eight times as far: 8d.'),
+  ], [
+    number('without-time',
+      'A tram brakes uniformly from 12 m/s at −3 m/s². Calculate its stopping distance in metres.',
+      brakingDistance(12, -3), 'm',
+      '“Stopping” gives v = 0. No time is given, so use v² = u² + 2aΔx: 0 = 144 − 6Δx. The stopping distance is 24 m.',
+      '“Stopping” tells you a final velocity. Which relation links the two velocities, acceleration and distance without using time?'),
+    number('gate','A cart enters a 4 m braking zone at 8 m/s and decelerates at 2 m/s². Calculate its exit speed in m/s to one decimal place.',speedAfter(8,-2,4)!,'m/s','v² = 8² − 2 × 2 × 4 = 48. Taking the positive root gives 6.9 m/s.','Use the displacement between the gates.',0.051),
+    explain('assume',
+      'A motion sensor records a curved velocity–time trace. Explain why using a single constant acceleration may give the wrong displacement.',
+      'My explanation says that the changing gradient means acceleration is not constant, and that displacement is the signed area under the actual curve.',
+      'A single constant acceleration predicts a straight line. The curved trace has a changing gradient, and its signed area can differ from the area under the straight line joining its endpoints.'),
+    number('westbound-gate',
+      `A maintenance rover moves west at ${Math.abs(tunnelInitialVelocity)} m/s into a tunnel. Over the next ${Math.abs(tunnelDisplacement)} m it accelerates uniformly at ${tunnelAcceleration} m/s² east, without turning. Take east as positive. Calculate the rover’s signed exit velocity in m/s to one decimal place.`,
+      tunnelExitVelocity, 'm/s',
+      `u = −${Math.abs(tunnelInitialVelocity)} m/s, a = +${tunnelAcceleration} m/s² and Δx = −${Math.abs(tunnelDisplacement)} m. Then v² = (−${Math.abs(tunnelInitialVelocity)})² + 2(+${tunnelAcceleration})(−${Math.abs(tunnelDisplacement)}) = ${tunnelExitSquared} m²/s². It has not turned, so take the negative root: v = −${Math.abs(tunnelExitVelocity).toFixed(1)} m/s.`,
+      'Put east and west on one signed axis. Which sign belongs to the displacement during braking?', 0.051),
+  ], graph('v', 'A uniform stop', 8, -2, 4, 8, 2)),
+  minutes: 8,
+};
+
+export const freeFall = {
+  ...lesson('measuring-g', 'g = 2 × slope of h–t²', 'For release from rest, h = ½gt². The gradient of h against t² is half the free-fall acceleration.', [
+    lab('apex', 'throw', 'At the top',
+      'A ball is thrown straight up. At its highest point, which way is its acceleration? Ignore air resistance.',
+      'Check the frame.'),
+    note('axis',
+      'Take up as positive. At the top v = 0 for an instant. The velocity is positive just before and negative just after; it keeps changing downwards. Gravity gives a = −g throughout the flight.',
+      'For a ball released from rest, measure the drop height h positive downwards. Then h = ½gt², so the slope of h against t² is g/2. On a practice line, use two widely spaced points: slope = (1.50 − 0.50) ÷ (0.30 − 0.10) = 5.0 m/s². Double it: g = 10 m/s².'),
+    number('base',
+      'A ball leaves the hand at 9.81 m/s vertically upwards. Take g = 9.81 m/s². Find its time to the top in seconds.',
+      travelTime(9.81, G), 's',
+      'At the highest point velocity is zero. With up positive, v = u − gt, so 0 = 9.81 − 9.81t and t = 1.00 s.',
+      'Set the final velocity to zero, not the acceleration.'),
+    choice('turn',
+      'A camera times balls dropped from rest at several heights. Which axes give a straight line whose gradient is g/2?',
+      'Drop height on the vertical axis; time squared on the horizontal axis.',
+      [
+        ['Drop height on the vertical axis; elapsed time on the horizontal axis.', 'Doubling the time multiplies the drop height by four, so those axes produce a curve.', 'X-HALF'],
+        ['Time squared on the vertical axis; drop height on the horizontal axis.', 'Swapping the axes gives the reciprocal gradient, 2/g.'],
+      ],
+      'Starting from rest, h = (g/2)t². That is a straight line through the origin in the ideal model, with the coefficient of t² as the gradient.'),
+    lab('experiment', 'drop', 'Measure gravity',
+      'For each drop, the timer starts at release and stops when the ball first breaks the light gate. Estimate g from the graph of height against time squared.',
+      'Use two well-separated points on the line.'),
+    challenge(
+      'The timer starts just after the ball has started falling instead of at release. Can you use h = ½gt² for the drop height measured from when this late timer starts?',
+      'Was the ball at rest when the late timer read zero?',
+      'No. The ball already has a downward velocity when this clock starts. With down positive, the height fallen after this start is u₀t + ½gt². You can only drop the u₀t term if the ball starts this measured interval at rest.'),
+  ], [
+    number('fit',
+      'A best-fit line on an h against t² graph passes through (0.04 s², 0.196 m) and (0.16 s², 0.784 m). Find g in m/s².',
+      gFromGradient(gradient(.04, .196, .16, .784)), 'm/s²',
+      'The line rises by 0.784 − 0.196 = 0.588 m over 0.16 − 0.04 = 0.12 s². The gradient is 4.9 m/s². Double it to obtain 9.8 m/s².',
+      'Find rise over run with two widely spaced points on the line, not two scattered readings.'),
+    number('downward',
+      'A ball is released from rest. Up is positive. Take g = 9.81 m/s². Give its velocity after 0.50 s in m/s to two significant figures.',
+      velocity(.5, { s0: 0, u: 0, a: -G }), 'm/s',
+      'The ball starts from rest and accelerates downwards, so v = −gt = −4.905 m/s, or −4.9 m/s.',
+      'Choose the sign using the given upwards axis.', .051),
+    explain('systematic',
+      'The timer includes the same extra delay on every drop. Explain why repeated readings alone will not remove this error.',
+      'I identified a systematic time offset which remains when readings are averaged.',
+      'The same delay is added to every reading, so the average still has that delay. At a fixed height this makes the single-drop estimate 2h/t² too low. Check the release trigger against the instant the ball starts moving, and the gate trigger against the first interruption of the beam.'),
+  ], { kind: 'fallGraph', gradient: dropHeight(1) }),
+  minutes: 8,
+};

@@ -33,6 +33,7 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
   const { palette: p } = useTheme();
   const [camera, setCamera] = useState<Viewpoint>(0);
   const [compared, setCompared] = useState(false);
+  const [solvedReplay, setSolvedReplay] = useState(false);
   const [walking, setWalking] = useState<number>();
   const [played, setPlayed] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -53,7 +54,7 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
   const sample = frameSample(played ? 1 : 0, frame, setup);
   const ground = frameSample(1, platform, setup);
   const right = challenge && played && ground.passenger.velocity === 0;
-  const canCompare = challenge ? right : played;
+  const canCompare = challenge ? solvedReplay : played || compared;
   const complete = challenge ? right : compared;
   const showResults = played && !playing;
   const status = challenge
@@ -71,7 +72,7 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
     setPlaying(false);
     setPlayed(true);
     if (challenge) {
-      if (ground.passenger.velocity === 0) feedback.right();
+      if (ground.passenger.velocity === 0) { setSolvedReplay(true); feedback.right(); }
       else feedback.wrong();
     }
   }
@@ -105,6 +106,7 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
     setPlayed(false);
     setCamera(0);
     viewpoint.set(0);
+    setSolvedReplay(false);
     setWalking(speed);
     feedback.pick();
   }
@@ -132,8 +134,9 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
       )}
       {canCompare && (challenge || compared) && (
         <View style={styles.buttons} accessibilityLabel="Camera position">
-          <ToolButton label="Platform" selected={camera === 0} onPress={() => moveCamera(0)} />
-          <ToolButton label="Carriage" selected={camera === 1} onPress={() => moveCamera(1)} />
+          <ToolButton label="Platform" disabled={playing} selected={camera === 0} onPress={() => moveCamera(0)} />
+          <ToolButton label="Carriage" disabled={playing} selected={camera === 1} onPress={() => moveCamera(1)} />
+          <ToolButton label="Replay in this view" disabled={playing} onPress={run} />
         </View>
       )}
       {showResults && <View style={[styles.readings, { borderColor: p.lineStrong }]} accessibilityLiveRegion="polite">

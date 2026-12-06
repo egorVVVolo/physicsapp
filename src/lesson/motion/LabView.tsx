@@ -39,6 +39,7 @@ function GeneralLab({screen,experiment:e,onNext}:{screen:LabScreen;experiment:Ex
   const [alt,setAlt]=useState(false),[time,setTime]=useState(0),[playing,setPlaying]=useState(false);
   const [piece,setPiece]=useState<string|null>(null);
   const [measured,setMeasured]=useState(false),[matched,setMatched]=useState(false);
+  const [plotChanges,setPlotChanges]=useState(0);
   const reduced=useReducedMotionPref(),{palette:p}=useTheme();
   const ride=cycleRide(e==='cycleSwitch'&&alt,2,e==='cyclePractice'?8:6,e==='cyclePractice'?30:24);
   const end=cycle?Math.max(ride.total,ride.length/value):e==='route'?10:e==='frame'?4:e==='throw'?2:
@@ -66,10 +67,10 @@ function GeneralLab({screen,experiment:e,onNext}:{screen:LabScreen;experiment:Ex
   const fmt=(n:number,u:string)=>u==='°'?rounded(n,1)+'°':rounded(n,2)+' '+u;
   const required=e==='drop'?!measured:e==='cyclePractice'?!matched:false;
   const stepTime=()=>{setPlaying(false);setTime(t=>t>=end?0:Math.min(end,t+end/8));};
-  return <Frame footer={<MainButton label="Continue" disabled={required} onPress={onNext}/>}>
+  return <Frame scrollToTop={plotChanges || undefined} footer={<MainButton label="Continue" disabled={required} onPress={onNext}/>}>
     <Title>{screen.title}</Title>
     <Body>{screen.body}</Body>
-    {e==='drop'?<DropLab onMeasured={()=>setMeasured(true)}/>:<View style={{gap:10}}>
+    {e==='drop'?<DropLab onMeasured={()=>setMeasured(true)} onPlot={()=>setPlotChanges(n=>n+1)}/>:<View style={{gap:10}}>
       <View style={{aspectRatio:350/248,width:'100%'}}>{cycle?<CycleStage ride={ride} twin={value} time={time}/>:<Diagram experiment={e} t={time} value={value} alternate={alt}/>}</View>
       {options&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{options.map((name,i)=><ToolButton key={name} label={name} selected={alt===!!i} onPress={()=>switchMode(!!i)}/>)}</View>}
       {hasTime&&<View style={{flexDirection:'row',alignItems:'center',gap:7,flexWrap:'wrap'}}>

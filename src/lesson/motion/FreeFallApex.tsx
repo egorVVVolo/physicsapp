@@ -1,0 +1,155 @@
+import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
+import type { LabScreen } from '@/content/types';
+import { G, position, velocity } from '@/physics/kinematics';
+import { useTheme } from '@/theme/ThemeContext';
+import { font, radius } from '@/theme/tokens';
+import { feedback } from '@/ui/feedback';
+import { MainButton } from '@/ui/parts';
+import { Frame } from '../Frame';
+import { Body, Title } from '../text';
+import { ToolButton } from './Controls';
+
+const times = [0.75, 1, 1.25] as const;
+type Time = typeof times[number];
+type Direction = 'Up' | 'Zero' | 'Down';
+const throwUp = { s0: 0, u: G, a: -G };
+const top = position(1, throwUp);
+const sampleSpeed = Math.abs(velocity(0.75, throwUp));
+
+function signed(value: number) {
+  return value === 0 ? '0' : (value < 0 ? '−' : '+') + Math.abs(value).toFixed(2);
+}
+
+export function FreeFallApex({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
+  const { palette: p } = useTheme();
+  const [picked, setPicked] = useState<Direction>();
+  const [missed, setMissed] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  const [time, setTime] = useState<Time>(1);
+  const [seenBefore, setSeenBefore] = useState(false);
+  const [seenAfter, setSeenAfter] = useState(false);
+  const complete = seenBefore && seenAfter;
+  const speed = velocity(time, throwUp);
+
+  function choose(direction: Direction) {
+    setPicked(direction);
+    setMissed(false);
+    feedback.pick();
+  }
+
+  function check() {
+    if (!picked) return;
+    if (picked === 'Down') {
+      setRevealed(true);
+      feedback.right();
+    } else {
+      setPicked(undefined);
+      setMissed(true);
+      feedback.wrong();
+    }
+  }
+
+  function show(next: Time) {
+    setTime(next);
+    if (next < 1) setSeenBefore(true);
+    if (next > 1) setSeenAfter(true);
+    feedback.pick();
+  }
+
+  const observation = time < 1
+    ? 'Velocity points up and acceleration points down. The ball slows as it rises.'
+    : time > 1
+      ? 'Both point down. The ball speeds up as it falls.'
+      : 'At the top, velocity is zero for an instant. Gravity still gives it downward acceleration.';
+
+  return <Frame footer={<MainButton label={revealed ? (complete ? 'Continue' : 'View both sides of the top') : 'Check prediction'}
+    onPress={revealed ? onNext : check} disabled={revealed ? !complete : !picked} />}>
+    <View style={styles.stack}>
+      <Title>{screen.title}</Title>
+      <Body style={[styles.copy, { color: p.muted }]}>{revealed ? 'Up is positive. Select an instant just before and just after the top.' : screen.body}</Body>
+      <ApexFigure time={time} revealed={revealed} />
+      {revealed ? <View style={styles.buttons} accessibilityLabel="Choose a time">
+        {times.map(t => <ToolButton key={t} label={t + ' s'} selected={time === t} onPress={() => show(t)} />)}
+      </View> : <View style={styles.buttons} accessibilityLabel="Direction of acceleration">
+        {(['Up', 'Zero', 'Down'] as const).map(direction => <ToolButton key={direction} label={direction}
+          selected={picked === direction} onPress={() => choose(direction)} />)}
+      </View>}
+      {missed && <Body style={[styles.copy, { color: p.badText }]} accessibilityLiveRegion="polite">
+        Which force is still acting on the ball at the top?
+      </Body>}
+      {revealed && <View style={[styles.measurements, { borderColor: p.lineStrong }]} accessibilityLiveRegion="polite">
+        <Readout value={signed(speed) + ' m/s'} label="Velocity" />
+        <Readout value={signed(-G) + ' m/s²'} label="Acceleration" />
+        <Body style={[styles.copy, styles.observation]}>{observation}</Body>
+      </View>}
+    </View>
+  </Frame>;
+}
+
+function Readout({ value, label }: { value: string; label: string }) {
+  const { palette: p } = useTheme();
+  return <View style={styles.readout}>
+    <Text style={[styles.value, { color: p.ink }]}>{value}</Text>
+    <Text style={[styles.label, { color: p.muted }]}>{label}</Text>
+  </View>;
+}
+
+function ApexFigure({ time, revealed }: { time: Time; revealed: boolean }) {
+  const { dark } = useTheme();
+  const height = position(time, throwUp);
+  const y = 52 + (top - height) * 112;
+  const v = velocity(time, throwUp);
+  const ink = dark ? '#D8E9FC' : '#1E3955';
+  const surface = dark ? '#202C3D' : '#EDF2F8';
+  const guide = dark ? '#718CA7' : '#627A91';
+  const cool = dark ? '#A9DDFF' : '#235A99';
+  const warm = dark ? '#FFBE91' : '#953C20';
+  const describe = revealed
+    ? (v === 0 ? 'Velocity is zero.' : v > 0 ? 'Velocity points up.' : 'Velocity points down.') + ' Acceleration points down.'
+    : 'The ball is momentarily at rest at the top of its flight.';
+  return <View style={styles.figure} accessible accessibilityRole="image"
+    accessibilityLabel={'Near the top at ' + time + (time === 1 ? ' second. ' : ' seconds. ') + describe}>
+    <Svg width="100%" height="100%" viewBox="0 0 360 204" aria-hidden>
+      <Rect width={360} height={204} fill={surface} />
+      <Line x1={180} x2={180} y1={28} y2={170} stroke={guide} strokeWidth={1.5} strokeDasharray="4 5" />
+      <Line x1={42} x2={318} y1={52} y2={52} stroke={guide} strokeWidth={1.25} strokeDasharray="6 5" />
+      <SvgText x={21} y={45} fill={ink} fontFamily={font.bodySemi} fontSize={17}>Highest point</SvgText>
+      <SvgText x={21} y={183} fill={ink} fontFamily={font.bodySemi} fontSize={17}>Near the top</SvgText>
+      <SvgText x={338} y={183} fill={ink} textAnchor="end" fontFamily={font.bodySemi} fontSize={17}>{time + ' s'}</SvgText>
+      <Circle cx={180} cy={y} r={14} fill="#E5854B" stroke={warm} strokeWidth={2} />
+      <Circle cx={176} cy={y - 5} r={3.5} fill="#FFD4B7" />
+      {revealed && <>
+        {v === 0 ? <SvgText x={140} y={y + 22} textAnchor="end" fill={cool} fontFamily={font.bodySemi} fontSize={20}>v = 0</SvgText>
+          : <Vector x={142} y={y} delta={-40 * v / sampleSpeed} color={cool} label="v" side="left" />}
+        <Vector x={220} y={y} delta={48} color={warm} label="a" side="right" />
+      </>}
+    </Svg>
+  </View>;
+}
+
+function Vector({ x, y, delta, color, label, side }: {
+  x: number; y: number; delta: number; color: string; label: string; side: 'left' | 'right';
+}) {
+  const end = y + delta;
+  const offset = delta > 0 ? -8 : 8;
+  return <>
+    <Path d={'M' + x + ' ' + y + 'V' + end + 'm-6 ' + offset + ' 6 ' + (-offset) + ' 6 ' + offset}
+      fill="none" stroke={color} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+    <SvgText x={x + (side === 'left' ? -13 : 13)} y={(y + end) / 2 + 5} textAnchor={side === 'left' ? 'end' : 'start'}
+      fill={color} fontFamily={font.bodyBold} fontSize={20}>{label}</SvgText>
+  </>;
+}
+
+const styles = StyleSheet.create({
+  stack: { gap: 12 },
+  copy: { fontSize: 17, lineHeight: 24 },
+  figure: { width: '100%', aspectRatio: 360 / 204, overflow: 'hidden', borderRadius: radius.m },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  measurements: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingVertical: 9, borderTopWidth: StyleSheet.hairlineWidth },
+  readout: { flexGrow: 1, flexBasis: 105 },
+  value: { fontFamily: font.bodyBold, fontSize: 23, lineHeight: 28 },
+  label: { fontFamily: font.bodyMedium, fontSize: 16 },
+  observation: { width: '100%' },
+});

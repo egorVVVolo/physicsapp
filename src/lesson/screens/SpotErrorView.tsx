@@ -1,12 +1,13 @@
 // Spot the error: a worked solution as a page of an exercise book; tap the one wrong line, then Check.
 // Right: the line is struck through in red and the fix slides in below it in green, marked "Fixed".
 // Wrong: the hint of the line picked. Tries: two in the story, one in the Skill check; then the mistake is shown.
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { SpotErrorScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
 import { outcomeOf, STORY_TRIES, type Outcome, type Phase } from '@/session/logic';
 import { revealed } from '@/session/reveal';
+import { resumeSpotError } from '@/session/spot-error';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius, touch } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
@@ -16,17 +17,26 @@ import { MainButton, Mark, VerdictSheet, type Verdict } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Body, Instruction, Prompt, Title } from '../text';
 
-type Props = { screen: SpotErrorScreen; figN: number; phase: Phase; onOutcome: (o: Outcome) => void; onWrong: (id: string) => void; onNext: () => void; inline?: boolean; diagram?: ReactNode };
+type Props = {
+  screen: SpotErrorScreen; figN: number; phase: Phase;
+  onOutcome: (o: Outcome) => void; onWrong: (id: string) => void; onNext: () => void;
+  inline?: boolean; diagram?: ReactNode;
+  restoredMisses?: readonly string[]; restoredOutcome?: Outcome;
+};
 type Status = 'answering' | 'retry' | 'right' | 'revealed';
 
-export function SpotErrorView({ screen, figN, phase, onOutcome, onWrong, onNext, inline = false, diagram }: Props) {
+export function SpotErrorView({
+  screen, figN, phase, onOutcome, onWrong, onNext, inline = false, diagram, restoredMisses, restoredOutcome,
+}: Props) {
   const playRight = useRightSound(screen.id);
   const { palette: p } = useTheme();
   const tries = phase === 'check' ? 1 : STORY_TRIES;
   const wrongLine = screen.lines.find((l) => l.wrong)!;
-  const [sel, setSel] = useState<string | null>(null);
-  const [missed, setMissed] = useState<string[]>([]);
-  const [status, setStatus] = useState<Status>('answering');
+  const [resume] = useState(() => resumeSpotError(screen.lines, restoredMisses, restoredOutcome, phase));
+  const [sel, setSel] = useState(resume.selected);
+  const [missed, setMissed] = useState(resume.missed);
+  const [status, setStatus] = useState<Status>(resume.status);
+  const pendingReveal = useRef(resume.status === 'revealed' && restoredOutcome === undefined);
   const locked = status === 'right' || status === 'revealed';
 
   const check = () => {
@@ -47,8 +57,17 @@ export function SpotErrorView({ screen, figN, phase, onOutcome, onWrong, onNext,
     } else setStatus('retry');
   };
 
+  function continueAfterFeedback() {
+    // An interrupted save can retain the final miss without its corresponding outcome.
+    if (pendingReveal.current && restoredOutcome === undefined) {
+      pendingReveal.current = false;
+      onOutcome('revealed');
+    }
+    onNext();
+  }
+
   let verdict: Verdict | null = null;
-  let button = { label: 'Continue', onPress: onNext };
+  let button = { label: 'Continue', onPress: continueAfterFeedback };
   const lineNo = screen.lines.indexOf(wrongLine) + 1;
   if (status === 'retry') {
     verdict = { tone: 'bad', title: 'Not quite', text: screen.lines.find((l) => l.id === sel)?.hint ?? 'That line is right. Look again.' };

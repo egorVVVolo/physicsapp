@@ -26,9 +26,9 @@ export function IntroView({ screen, figN, onNext }: { screen: IntroScreen; figN:
  * Reading text. Two paragraphs come one at a time: Continue first shows the second, then moves on.
  * Without a figure of its own, the screen shows the last figure (`carried`) small and still at the top.
  */
-export function TextView({ screen, figN, carried, onNext }: { screen: TextScreen; figN: number; carried?: Fig; onNext: () => void }) {
+export function TextView({ screen, figN, carried, onNext, sequential = false }: { screen: TextScreen; figN: number; carried?: Fig; onNext: () => void; sequential?: boolean }) {
   const total = screen.body.length;
-  const [shown, setShown] = useState(total === 2 ? 1 : total);
+  const [shown, setShown] = useState(sequential || total === 2 ? 1 : total);
   const sheet = screen.fig ? <Sheet fig={screen.fig} n={figN} /> : carried ? <Sheet fig={carried} n={figN} compact /> : undefined;
   const more = () => {
     if (shown >= total) return onNext();
