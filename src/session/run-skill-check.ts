@@ -2,15 +2,31 @@ import { questionIds, type Lesson } from '../content/types.ts';
 import type { Run } from './logic.ts';
 
 const originalWorkoutIds = ['inspection', 'encoder', 'sled', 'beacon', 'drop-data', 'film'];
-const expandedWorkoutIds = ['same-speed-or-place', 'cp1-raw-axes', 'cp1-raw-g', 'cp1-trigger'];
+const originalAccelerationIds = ['without-time', 'gate', 'assume'];
+const interimAccelerationIds = [...originalAccelerationIds, 'westbound-gate'];
+export const workoutReplacement = { retired: 'cp1-raw-axes', current: 'runway-clearance' } as const;
 
-/** Use a historical Workout's original questions only when its saved run identifies that edition. */
+const hasEvidence = (run: Run, id: string) =>
+  Object.hasOwn(run.outcomes, id) || Object.hasOwn(run.marks ?? {}, id) || Object.hasOwn(run.wrong ?? {}, id);
+
+function earlierSet(run: Run, current: string[], ids: string[]) {
+  return ids.every(id => Object.hasOwn(run.outcomes, id))
+    && !current.some(id => !ids.includes(id) && hasEvidence(run, id));
+}
+
+/** The checks an actual finished historical run could take, without awarding any new outcomes. */
 export function runSkillCheckIds(lesson: Lesson, run: Run): string[] {
-  if (
-    lesson.id === 'motion-workout'
-    && originalWorkoutIds.every(id => Object.hasOwn(run.outcomes, id))
-    && !expandedWorkoutIds.some(id =>
-      Object.hasOwn(run.outcomes, id) || Object.hasOwn(run.marks, id) || Object.hasOwn(run.wrong, id))
-  ) return [...originalWorkoutIds];
-  return lesson.skillCheck.flatMap(questionIds);
+  const current = lesson.skillCheck.flatMap(questionIds);
+  if (lesson.id === 'motion-workout') {
+    const { retired, current: replacement } = workoutReplacement;
+    if (Object.hasOwn(run.outcomes, retired) && !hasEvidence(run, replacement)) {
+      return current.map(id => id === replacement ? retired : id);
+    }
+    if (!hasEvidence(run, retired) && earlierSet(run, current, originalWorkoutIds)) return originalWorkoutIds;
+  }
+  if (lesson.id === 'constant-acceleration') {
+    if (earlierSet(run, current, interimAccelerationIds)) return interimAccelerationIds;
+    if (earlierSet(run, current, originalAccelerationIds)) return originalAccelerationIds;
+  }
+  return current;
 }

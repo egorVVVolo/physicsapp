@@ -19,6 +19,7 @@ test('the worked example comes before CP1 and uses t² as its horizontal coordin
   assert.equal(worked.body.length, 2);
   assert.match(worked.body[0], /v = 0/);
   assert.match(worked.body[1], /h = ½gt²/);
+  assert.match(worked.body[1], /same downward acceleration/);
   assert.match(clean(worked.body[1]), /\(1\.50 − 0\.50\).*\(0\.30 − 0\.10\)/);
   assert.match(clean(worked.body[1]), /Double.*10 m\/s²/);
   const lab = freeFall.story.find(screen => screen.id === 'experiment');
@@ -42,4 +43,19 @@ test('the practical critique gives the direction of the bias without resetting o
   const restored = parseProgress(JSON.stringify(saved), freeFall);
   assert.equal(restored?.state.index, 7);
   assert.equal(restored?.state.picks.fit, '9.8');
+});
+
+test('late timing feedback distinguishes a moving interval from fixed-height timing bias', () => {
+  const challenge = freeFall.story.find(screen => screen.kind === 'challenge');
+  assert.ok(challenge?.kind === 'challenge');
+  assert.match(challenge.solution, /u₀t/);
+  assert.match(challenge.solution, /same release-to-gate height.*shorter.*too high/);
+});
+
+test('the practical lab draft is retained without permitting arbitrary lab picks', () => {
+  const save = (picks: Record<string, string>) => JSON.stringify({
+    v: 2, lessonId: 'measuring-g', state: { ...startState, index: 4, picks },
+  });
+  assert.equal(parseProgress(save({ experiment: 'drop:v1:draft' }), freeFall)?.state.picks.experiment, 'drop:v1:draft');
+  assert.equal(parseProgress(save({ apex: 'invalid-lab-key' }), freeFall), null);
 });

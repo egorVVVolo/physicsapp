@@ -6,7 +6,7 @@ import { workoutCarts, workoutDrop } from '../physics/motion-workout.ts';
 import { itemsOf, parseProgress, startState } from '../session/logic.ts';
 
 const legacyIds = ['inspection', 'encoder', 'sled', 'beacon', 'drop-data', 'film'];
-const newIds = ['same-speed-or-place', 'cp1-raw-axes', 'cp1-raw-g', 'cp1-trigger'];
+const newIds = ['same-speed-or-place', 'runway-clearance', 'cp1-raw-g', 'cp1-trigger'];
 const clean = (text: string) => text.replace(/\s/g, ' ');
 
 test('the mixed Workout appends four fresh checks without changing the order or grades of old checks', () => {
@@ -41,11 +41,18 @@ test('the cart comparison requests both times before naming the two graph operat
   assert.match(comparison.why, /signed area/);
 });
 
-test('raw CP1 asks for correct axes, a fit using every raw reading, and a change to the actual trigger', () => {
-  const axes = workout.skillCheck.find(screen => screen.id === 'cp1-raw-axes');
-  assert.ok(axes?.kind === 'choice');
-  assert.match(axes.prompt, /straight line with gradient g\/2/);
-  assert.match(axes.options.find(option => option.correct)?.label ?? '', /height.*vertical.*time squared.*horizontal/i);
+test('a projectile clearance is a fresh calculation at a horizontal checkpoint, not a landing-time problem', () => {
+  const clearance = workout.skillCheck.find(screen => screen.id === 'runway-clearance');
+  assert.ok(clearance?.kind === 'response' && 'value' in clearance.answer);
+  assert.match(clearance.prompt, /8 m\/s.*25 m above.*3 m wall.*16 m ahead/);
+  assert.doesNotMatch(clearance.prompt, /2\.38|after 2 s|starts at zero/);
+  assert.ok(Math.abs(clearance.answer.value - 2.38) < 1e-12);
+  assert.equal(clearance.answer.unit, 'm');
+  assert.match(clearance.why, /16 ÷ 8 = 2 s.*19\.62 m.*2\.38 m/);
+  assert.ok(!workout.skillCheck.some(screen => screen.id === 'cp1-raw-axes'));
+});
+
+test('raw CP1 asks for a fit using every raw reading and a change to the actual trigger', () => {
   const estimate = workout.skillCheck.find(screen => screen.id === 'cp1-raw-g');
   assert.ok(estimate?.kind === 'response' && 'value' in estimate.answer);
   assert.match(estimate.prompt, /all four raw readings.*best-fit straight line on paper.*two well-separated points.*Only your numerical estimate is marked/);

@@ -22,11 +22,12 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
   const [picked, setPicked] = useState<Pick>();
   const [phase, setPhase] = useState<Phase>(0);
   const [hasSeenBoth, setHasSeenBoth] = useState(false);
+  const [explained, setExplained] = useState(false);
   const { shallow, steep } = complementaryFlights(depth);
   const time = [0, shallow.landingTime, steep.landingTime][phase];
   const sample = sampleComplementary(time, depth);
   const result = depth === 0
-    ? '30° travels faster sideways; 60° stays in the air longer. At the same landing level, these two effects exactly balance for 30° and 60°.'
+    ? 'At the launch height, the landing time is t = 2uᵧ/g, so range = uₓt = 2uₓuᵧ/g. The two angles swap uₓ and uᵧ, leaving their product unchanged.'
     : 'Both throws get extra flight time because the ground is lower. The 60° throw still lands later, but 30° is faster sideways and now reaches farther.';
 
   function show(next: Phase) {
@@ -36,15 +37,17 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
   }
 
   const footer = hasSeenBoth
-    ? { label: 'Continue', onPress: onNext }
+    ? explained
+      ? { label: 'Continue', onPress: onNext }
+      : { label: 'Read the explanation', onPress: () => setExplained(true) }
     : phase === 1
       ? { label: 'Step to the next landing', onPress: () => show(2) }
       : { label: 'Step to the first landing', onPress: () => show(1), disabled: picked === undefined };
 
-  return <Frame footer={<MainButton {...footer} />}>
+  return <Frame scrollToTop={phase} endInView={explained ? 2 : undefined} footer={<MainButton {...footer} />}>
     <View style={styles.scene}>
       <Title>{screen.title}</Title>
-      <Body style={{ color: p.muted }}>{screen.body}</Body>
+      {phase === 0 && <Body style={{ color: p.muted }}>{screen.body}</Body>}
       <FlightDiagram depth={depth} phase={phase} time={time} />
       <View style={styles.legend}>
         <View style={styles.legendItem}><View style={[styles.lineKey, { borderColor: p.force }]} /><Body style={styles.strong}>30° · solid</Body></View>
@@ -56,13 +59,10 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
           {choices.map(([choice, label]) => <ToolButton key={choice} label={label} selected={picked === choice} onPress={() => setPicked(choice)} />)}
         </View>
       </View>}
-      {phase !== 0 && <View accessibilityLiveRegion="polite">
+      {phase === 1 && <View accessibilityLiveRegion="polite">
         <Body style={styles.strong}>{`Shared clock: ${fmt(time)} s`}</Body>
-        {phase === 1 && <>
-          <Body>{`30°: landed at ${fmt(shallow.range)} m.`}</Body>
-          <Body>{`60°: still in the air at ${fmt(sample.steep.x)} m.`}</Body>
-        </>}
-        {phase === 2 && <Body>Both balls are on the ground.</Body>}
+        <Body>{`30°: landed at ${fmt(shallow.range)} m.`}</Body>
+        <Body>{`60°: still in the air at ${fmt(sample.steep.x)} m.`}</Body>
       </View>}
       {hasSeenBoth && <View style={styles.block}>
         <View style={[styles.readout, { backgroundColor: p.paper, borderColor: p.line }]} accessibilityLiveRegion="polite">
@@ -73,16 +73,19 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
               ? 'You predicted equal range, but the 30° ball lands farther.'
               : `You predicted ${picked}° would land farther, but ${depth === 0 ? 'the balls land at the same spot' : 'the 30° ball lands farther'}.`}</Body>
           <Body>{`30°: ${fmt(shallow.range)} m in ${fmt(shallow.landingTime)} s. 60°: ${fmt(steep.range)} m in ${fmt(steep.landingTime)} s.`}</Body>
-          <Body>{result}</Body>
-          <Body>{depth === 0
-            ? 'The start also sits on the ground, so t = 0 marks release. The later ground crossing is the landing.'
-            : 'A negative root lies before release. Only the positive time can mark a landing in this experiment.'}</Body>
         </View>
         <View style={styles.controls}>
           <ToolButton label="Launch" selected={phase === 0} onPress={() => show(0)} />
           <ToolButton label="First landing" selected={phase === 1} onPress={() => show(1)} />
           <ToolButton label="Both landed" selected={phase === 2} onPress={() => show(2)} />
         </View>
+        {explained && <View style={[styles.readout, { backgroundColor: p.paper, borderColor: p.line }]}>
+          <Body style={styles.strong}>{depth === 0 ? 'Why the ranges match' : 'Find the landing time'}</Body>
+          <Body>{result}</Body>
+          <Body>{depth === 0
+            ? 'The start also sits on the ground, so t = 0 marks release. The later ground crossing is the landing.'
+            : `For the 30° throw, set Δy = −4 m in Δy = uᵧt − ½gt². The roots are −${fmt(Math.abs(shallow.otherRoot))} s (before release) and ${fmt(shallow.landingTime)} s (landing). Use only the latter in range = uₓt.`}</Body>
+        </View>}
       </View>}
     </View>
   </Frame>;

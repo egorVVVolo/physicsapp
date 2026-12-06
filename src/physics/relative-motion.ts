@@ -34,6 +34,18 @@ export function frameSample(time: number, frame: MotionFrame, setup: TrainSetup 
   };
 }
 
+/** Start and finish in the same camera. The two samples never mix coordinate systems. */
+export function frameInterval(frame: MotionFrame, elapsed: number, setup: TrainSetup = trainExample) {
+  const start = frameSample(0, frame, setup);
+  const end = frameSample(elapsed, frame, setup);
+  const compare = (subject: 'passenger' | 'lamp') => ({
+    start: start[subject].position,
+    end: end[subject].position,
+    change: end[subject].position - start[subject].position,
+  });
+  return { passenger: compare('passenger'), lamp: compare('lamp') };
+}
+
 const observerVelocity = -5;
 const bodyRelativeVelocity = 2;
 

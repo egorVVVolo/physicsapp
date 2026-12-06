@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { acceleration } from './motion/modelling.ts';
-import { brakingDistance, speedAfter } from '../physics/kinematics.ts';
+import { brakingDistance, position, speedAfter } from '../physics/kinematics.ts';
 import { itemsOf, parseProgress, startState } from '../session/logic.ts';
 
 const clean = (text: string) => text.replace(/\s/g, ' ');
@@ -56,9 +56,30 @@ test('a fresh transfer has its own identity without borrowing a saved answer or 
   assert.equal(restored?.state.outcomes['westbound-gate'], undefined);
   const items = itemsOf(acceleration);
   const originalItem = items[8];
-  const newItem = items.at(-1);
+  const newItem = items.at(-2);
   assert.ok(originalItem.kind === 'screen' && originalItem.screen.id === 'gate');
   assert.ok(newItem?.kind === 'screen' && newItem.screen.id === 'westbound-gate');
   assert.deepEqual(acceleration.story.map(screen => screen.id), ['strip', 'area-rule', 'base', 'turn', 'measure', 'challenge']);
-  assert.deepEqual(acceleration.skillCheck.map(screen => screen.id), ['without-time', 'gate', 'assume', 'westbound-gate']);
+  assert.deepEqual(acceleration.skillCheck.map(screen => screen.id), ['without-time', 'gate', 'assume', 'westbound-gate', 'scan-displacement']);
+});
+
+
+test('the final transfer independently asks for displacement across a reversal', () => {
+  const item = itemsOf(acceleration).at(-1);
+  assert.ok(item?.kind === 'screen' && item.screen.kind === 'response');
+  const q = item.screen;
+  assert.equal(q.id, 'scan-displacement');
+  assert.match(q.prompt, /east.*3 m\/s.*constant.*6 s.*west.*5 m\/s.*signed displacement/);
+  assert.doesNotMatch(q.prompt, /mean|area|trapezium|equation|−6 m/);
+  assert.ok('value' in q.answer);
+  assert.equal(q.answer.value, position(6, { s0: 0, u: 3, a: (-5 - 3) / 6 }));
+  assert.equal(q.answer.value, -6);
+  assert.match(q.why, /linearly.*mean velocity.*−6 m.*reverses/);
+  const old = { v: 2, lessonId: 'constant-acceleration', state: {
+    ...startState, index: 10, picks: { 'westbound-gate': '-7.5' }, outcomes: { 'westbound-gate': 'independent' },
+  } };
+  const saved = parseProgress(JSON.stringify(old), acceleration);
+  assert.equal(saved?.state.index, itemsOf(acceleration).length - 2);
+  assert.equal(saved?.state.outcomes['westbound-gate'], 'independent');
+  assert.equal(saved?.state.outcomes[q.id], undefined);
 });

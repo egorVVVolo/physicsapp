@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { frameSample, observerTransfer, trainExample } from './relative-motion.ts';
+import { frameInterval, frameSample, observerTransfer, trainExample } from './relative-motion.ts';
 
 test('the same two-second observation has frame-specific positions and signed velocities', () => {
   assert.deepEqual(frameSample(2, 'platform'), {
@@ -44,4 +44,14 @@ test('motion to the east relative to a westbound cart can still be west in the p
     bodyPlatformVelocity: -3,
     lampRelativeVelocity: 5,
   });
+});
+
+test('the same one-second comparison gives signed start-to-end displacements in both cameras', () => {
+  const view = (frame: 'platform' | 'carriage') => frameInterval(frame, 1);
+  assert.deepEqual(view('platform').passenger, { start: 2, end: 5, change: 3 });
+  assert.deepEqual(view('carriage').passenger, { start: 2, end: 1, change: -1 });
+  assert.deepEqual(view('platform').lamp, { start: 8, end: 8, change: 0 });
+  assert.deepEqual(view('carriage').lamp, { start: 8, end: 4, change: -4 });
+  const held = { ...trainExample, lampStart: trainExample.passengerStart, passengerRelativeVelocity: -4 };
+  assert.deepEqual(frameInterval('platform', 1, held).passenger, { start: 2, end: 2, change: 0 });
 });

@@ -4,7 +4,7 @@ import Animated, { cancelAnimation, Easing, useAnimatedProps, useSharedValue, wi
 import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import type { LabScreen } from '@/content/types';
-import { frameSample, trainExample, type MotionFrame, type TrainSetup } from '@/physics/relative-motion';
+import { frameInterval, frameSample, trainExample, type MotionFrame, type TrainSetup } from '@/physics/relative-motion';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
@@ -52,6 +52,7 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
   } : trainExample;
   const frame = camera === 0 ? platform : carriage;
   const sample = frameSample(played ? 1 : 0, frame, setup);
+  const interval = frameInterval(frame, 1, setup);
   const ground = frameSample(1, platform, setup);
   const right = challenge && played && ground.passenger.velocity === 0;
   const canCompare = challenge ? solvedReplay : played || compared;
@@ -140,21 +141,24 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
         </View>
       )}
       {showResults && <View style={[styles.readings, { borderColor: p.lineStrong }]} accessibilityLiveRegion="polite">
-        <Reading label="Passenger" value={sample.passenger.velocity} />
-        <Reading label="Platform lamp" value={sample.lamp.velocity} />
+        <Reading label="Passenger" value={sample.passenger.velocity} displacement={interval.passenger.change} />
+        <Reading label="Platform lamp" value={sample.lamp.velocity} displacement={interval.lamp.change} />
         <Body style={[styles.copy, styles.result, { color: p.ink }]}>{status}</Body>
       </View>}
     </View>
   </Frame>;
 }
 
-function Reading({ label, value }: { label: string; value: number }) {
+function Reading({ label, value, displacement }: { label: string; value: number; displacement: number }) {
   const { palette: p } = useTheme();
   return <View style={styles.reading}>
-    <Text style={[styles.measurement, { color: p.ink }]}>{signed(value)} m/s</Text>
     <Text style={[styles.figureLabel, { color: p.muted }]}>{label}</Text>
+    <Text style={[styles.measurement, { color: p.ink }]}>{signed(value)} m/s</Text>
+    <Text style={[styles.delta, { color: p.muted }]}>{signed(displacement)} m in 1 s</Text>
   </View>;
 }
+
+const metres = (value: number) => value + (Math.abs(value) === 1 ? ' metre' : ' metres');
 
 function TrainFilm({ setup, time, viewpoint, camera, playing, elapsed }: {
   setup: TrainSetup; time: SharedValue<number>; viewpoint: SharedValue<Viewpoint>;
@@ -173,7 +177,7 @@ function TrainFilm({ setup, time, viewpoint, camera, playing, elapsed }: {
   const rail = dark ? '#758A85' : '#57736D';
   const description = (camera === 0 ? 'Platform camera. ' : 'Carriage camera. ') + (playing
     ? 'One second of motion is playing.'
-    : 'At ' + elapsed + (elapsed === 1 ? ' second, passenger at ' : ' seconds, passenger at ') + atRest.passenger.position + ' metres and lamp at ' + atRest.lamp.position + ' metres. East is right and positive.');
+    : `At ${elapsed} ${elapsed === 1 ? 'second' : 'seconds'}, passenger at ${metres(atRest.passenger.position)} and lamp at ${metres(atRest.lamp.position)}. East is right and positive.`);
 
   return <View style={styles.film} accessible accessibilityRole="image" accessibilityLabel={description}>
     <Svg width="100%" height="100%" viewBox="0 0 360 174" aria-hidden>
@@ -233,5 +237,6 @@ const styles = StyleSheet.create({
   reading: { flexGrow: 1, flexBasis: 105 },
   measurement: { fontFamily: font.bodyBold, fontSize: 24, lineHeight: 29 },
   figureLabel: { fontFamily: font.bodyMedium, fontSize: 16 },
+  delta: { fontFamily: font.body, fontSize: 15, lineHeight: 20 },
   result: { width: '100%' },
 });

@@ -15,3 +15,5 @@ Budget about eight minutes for the current route; actual time needs a learner ru
 The initial conditions and the inverse-transfer numbers are defined in the shared relative-motion model, so the teaching copy and simulations agree. The lesson keeps the existing screen and question IDs, order, and saved assessment values. New wording does not invalidate a draft answer.
 
 The reverse-frame challenge accepts a signed numerical answer with m/s shown beside the input. A hint and a skip remain available; the method is shown only after a submitted answer.
+
+The two cameras show the signed change in position over the same second beside the velocity in m/s. The independent overtaking task shows the front and rear alignment events in a neutral ground-frame sketch, including in Revise. It does not show the relative speed or choose the method.

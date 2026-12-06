@@ -13,6 +13,7 @@ import { ProjectileTrayCheck, ScaledVectorCheck, WorkoutCatchCheck } from '@/les
 import { PositionPlot } from '@/lesson/motion/PositionPlot';
 import { PositionTangentExam } from '@/lesson/motion/PositionTangent';
 import { WorkoutDropTable } from '@/lesson/motion/WorkoutFigures';
+import { OvertakeDiagram } from '@/lesson/motion/OvertakeDiagram';
 import { BuildView } from '@/lesson/screens/BuildView';
 import { EstimateView } from '@/lesson/screens/EstimateView';
 import { ExamCardView } from '@/lesson/screens/ExamCardView';
@@ -54,8 +55,7 @@ export function PracticePlayer({ items, salt, onClose, onFinish }: Props) {
   const graded = { figN: index + 1, phase: 'check' as const, onOutcome: (o: Outcome) => record(item.key, o), onWrong: wrong, onNext: next };
   const is = (lesson: string, screen: string) => item.lessonId === lesson && item.screen.id === screen;
   let body = null;
-  if (s.kind === 'choice' || s.kind === 'tapFig') body = <QuestionView screen={s} {...graded}
-    diagram={is('motion-workout', 'cp1-raw-axes') ? <WorkoutDropTable /> : undefined} />;
+  if (s.kind === 'choice' || s.kind === 'tapFig') body = <QuestionView screen={s} {...graded} />;
   if (s.kind === 'response') {
     const TwoMarkCheck = is('position-graph', 'sled-tangent') ? PositionTangentExam
       : is('motion-workout', 'same-speed-or-place') ? WorkoutCatchCheck
@@ -69,7 +69,7 @@ export function PracticePlayer({ items, salt, onClose, onFinish }: Props) {
         }} />
       : <ResponseView screen={s} {...graded}
           question={is('average-speed', 'photo-speed-si') ? <AverageSpeedPaper prompt={s.prompt} /> : undefined}
-          diagram={is('motion-workout', 'cp1-raw-g') ? <WorkoutDropTable /> : undefined}
+          diagram={is('motion-workout', 'cp1-raw-g') ? <WorkoutDropTable /> : is('another-seat', 'overtake') ? <OvertakeDiagram /> : undefined}
           onOutcome={o => { record(item.key, o); result.marks[item.key] = [o === 'independent' ? 1 : 0, 1]; }} />;
   }
   if (s.kind === 'build') {

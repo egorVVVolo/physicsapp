@@ -67,7 +67,8 @@ const exam: ExamCardScreen = {
       why: `The velocity falls from +2 m/s to −4 m/s over 6 s. The gradient is ${accelerationLabel(gradient)}.`,
     },
     {
-      id: 'displacement', kind: 'build', command: 'Calculate', text: `the displacement during the first ${displacementEnd} s.`, marks: 2,
+      id: 'displacement', kind: 'build', command: 'Determine',
+      text: `the two area magnitudes for the first ${displacementEnd} s. Place them in the displacement expression. One mark per area.`, marks: 2,
       build: {
         equation: 'Δx = {east} − {west}',
         boxes: { east: 'east-area', west: 'west-area' },
@@ -79,7 +80,7 @@ const exam: ExamCardScreen = {
         ],
         result: { symbol: 'Δx', value: displacement, unit: 'm', sf: 1 },
       },
-      why: `The cart goes ${metres(east)} east from 0 to 4 s and ${metres(west)} west from 4 to 8 s. So its displacement after 8 s is ${metres(displacement)}.`,
+      why: `The cart goes ${metres(east)} east from 0 to ${crossing} s and ${metres(west)} west from ${crossing} to ${displacementEnd} s. The westward area is below zero, so subtract its magnitude: ${metres(east)} − ${metres(west)} = ${metres(displacement)}.`,
     },
     {
       id: 'distance', kind: 'choice', command: 'Calculate', text: `the total distance travelled from 0 s to ${distanceEnd} s.`, marks: 1,

@@ -8,6 +8,7 @@ import {
   dropHeights, dropLineFor, dropReadings, dropSample,
   matchesDropEstimate, matchesDropGradient,
 } from '@/physics/free-fall-practical';
+import { readDropLabDraft, writeDropLabDraft } from '@/session/drop-lab-draft';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, motionTrace, radius } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
@@ -24,25 +25,67 @@ const gateY = 142;
 const ballRadius = 8;
 const heightScale = 59;
 
-export function DropLab({ onMeasured, onPlot }: { onMeasured: () => void; onPlot?: () => void }) {
+function parseEntry(entry: string) {
+  const input = entry.trim().replace(',', '.');
+  return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(input) ? Number(input) : NaN;
+}
+
+function retryHint(value: number, unit: Unit | undefined, line: DropLine, estimating: boolean) {
+  if (unit !== 'm/s²') return 'Height is in metres and the horizontal axis is in seconds squared. Divide those units as well as the numbers.';
+  if (!Number.isFinite(value)) return 'Enter one number, such as a decimal. Select the unit separately.';
+  if (!estimating) return 'Use the two squares, A and B. Divide their difference in height by their difference in squared time.';
+  if (matchesDropGradient(value, line.gradient)) return 'That is the gradient, not g. Compare h = ½gt² with the equation of a straight line: what multiplies t²?';
+  return 'The coefficient of t² is half of g. Use the checked gradient to find g.';
+}
+
+export function DropLab({ onMeasured, onPlot, saved, onDraft }: {
+  onMeasured: () => void; onPlot?: () => void; saved?: string; onDraft?: (value: string) => void;
+}) {
   const { palette: p } = useTheme();
   const reduced = useReducedMotionPref();
-  const [height, setHeight] = useState<number>(dropHeights[2]);
-  const [readings, setReadings] = useState<Reading[]>([]);
+  const [initial] = useState(() => {
+    const draft = readDropLabDraft(saved);
+    return { draft, readings: dropReadings.filter(row => draft.heights.includes(row.height)) };
+  });
+  const [height, setHeight] = useState<number>(initial.draft.selectedHeight);
+  const [readings, setReadings] = useState<Reading[]>(initial.readings);
   const [running, setRunning] = useState(false);
-  const [line, setLine] = useState<DropLine>();
+  const [line, setLine] = useState<DropLine | undefined>(() => initial.draft.plotted ? dropLineFor(initial.readings) : undefined);
+  const [plotReading, setPlotReading] = useState<Reading | undefined>(() => initial.readings.find(row => row.height === initial.draft.plotHeight));
+  const [squareHint, setSquareHint] = useState('');
   const [readingsOpen, setReadingsOpen] = useState(false);
-  const [entry, setEntry] = useState('');
-  const [unit, setUnit] = useState<Unit>();
-  const [hint, setHint] = useState('');
-  const [gradientResult, setGradientResult] = useState<Result>();
-  const [attempted, setAttempted] = useState(false);
-  const [result, setResult] = useState<Result>();
+  const [entry, setEntry] = useState(initial.draft.entry ?? '');
+  const [unit, setUnit] = useState<Unit | undefined>(initial.draft.unit);
+  const [hint, setHint] = useState(() => {
+    if (!initial.draft.attempted || !line || !entry.trim() || !unit || initial.draft.result) return '';
+    const value = parseEntry(entry);
+    const estimating = !!initial.draft.gradientResult;
+    const matches = estimating ? matchesDropEstimate(value, line.estimate) : matchesDropGradient(value, line.gradient);
+    return unit === 'm/s²' && matches ? '' : retryHint(value, unit, line, estimating);
+  });
+  const [gradientResult, setGradientResult] = useState<Result | undefined>(initial.draft.gradientResult);
+  const [attempted, setAttempted] = useState(!!initial.draft.attempted);
+  const [result, setResult] = useState<Result | undefined>(initial.draft.result);
   const active = useRef(false);
-  const completed = useRef(false);
+  const completed = useRef(initial.draft.result !== undefined);
   const token = useRef(0);
-  const clock = useSharedValue(0);
+  const clock = useSharedValue(initial.draft.heights.includes(initial.draft.selectedHeight)
+    ? dropSample(initial.draft.selectedHeight, 1).time : 0);
   const currentReading = readings.find(row => row.height === height);
+
+  const [canonicalInitial] = useState(() => writeDropLabDraft(initial.draft));
+  const lastDraft = useRef(canonicalInitial);
+  useEffect(() => {
+    if (!onDraft) return;
+    const next = writeDropLabDraft({
+      heights: readings.map(row => row.height), selectedHeight: height, plotHeight: plotReading?.height,
+      plotted: !!line, gradientResult, result,
+      ...(line && !result ? { entry, unit, attempted: attempted ? true as const : undefined } : {}),
+    });
+    if (lastDraft.current === next) return;
+    lastDraft.current = next;
+    onDraft(next);
+  }, [attempted, entry, gradientResult, height, line, onDraft, plotReading, readings, result, unit]);
 
   useEffect(() => () => {
     token.current++;
@@ -108,22 +151,53 @@ export function DropLab({ onMeasured, onPlot }: { onMeasured: () => void; onPlot
     if (completed.current || !line) return;
     Keyboard.dismiss();
     setAttempted(true);
-    const input = entry.trim().replace(',', '.');
-    const value = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(input) ? Number(input) : NaN;
+    const value = parseEntry(entry);
     if (unit === 'm/s²' && Number.isFinite(value)) {
       if (!gradientResult && matchesDropGradient(value, line.gradient)) return acceptGradient('checked');
       if (gradientResult && matchesDropEstimate(value, line.estimate)) return finish('checked');
     }
     feedback.wrong();
-    if (unit !== 'm/s²') setHint('Height is in metres and the horizontal axis is in seconds squared. Divide those units as well as the numbers.');
-    else if (!Number.isFinite(value)) setHint('Enter one number, such as a decimal. Select the unit separately.');
-    else if (!gradientResult) setHint('Use the two squares, A and B. Divide their difference in height by their difference in squared time.');
-    else if (matchesDropGradient(value, line.gradient)) setHint('That is the gradient, not g. Compare h = ½gt² with the equation of a straight line: what multiplies t²?');
-    else setHint('The coefficient of t² is half of g. Use the checked gradient to find g.');
+    setHint(retryHint(value, unit, line, !!gradientResult));
   }
 
+  function preparePlot() {
+    if (active.current || readings.length < 3) return;
+    feedback.pick();
+    setPlotReading(currentReading ?? readings.at(-1));
+    onPlot?.();
+  }
+
+  function checkSquaredTime(option: 'squared' | 'raw' | 'double') {
+    if (!plotReading || line) return;
+    const time = plotReading.time.toFixed(3);
+    if (option !== 'squared') {
+      feedback.wrong();
+      setSquareHint(option === 'raw'
+        ? `${time} s is the timer reading. To get seconds squared, multiply the reading in seconds by itself.`
+        : 'Squaring the time means multiplying the time by itself, not multiplying it by 2.');
+      return;
+    }
+    feedback.right();
+    setLine(dropLineFor(readings));
+    onPlot?.();
+  }
+
+  const squareOptions = ['raw', 'squared', 'double'] as const;
+  const optionOffset = plotReading ? dropHeights.findIndex(value => value === plotReading.height) : 0;
+
   return <View style={styles.stack}>
-    {!line ? <>
+    {!line && plotReading ? <>
+      <Prompt>Prepare a point for the graph</Prompt>
+      <Body style={styles.copy}>{keepUnitsIn(`For the ${plotReading.height.toFixed(2)} m drop, you recorded ${plotReading.time.toFixed(3)} s. What is t² for this drop, to four decimal places?`)}</Body>
+      <View style={styles.options}>
+        {squareOptions.map((_, index) => {
+          const option = squareOptions[(optionOffset + index) % squareOptions.length];
+          const value = option === 'squared' ? plotReading.timeSquared : option === 'raw' ? plotReading.time : 2 * plotReading.time;
+          return <ToolButton key={option} label={keepUnitsIn(`${value.toFixed(4)} s²`)} onPress={() => checkSquaredTime(option)} />;
+        })}
+      </View>
+      {!!squareHint && <Body style={[styles.copy, { color: p.badText }]} accessibilityLiveRegion="polite">{squareHint}</Body>}
+    </> : !line ? <>
       <Apparatus height={height} clock={clock} reading={currentReading} running={running} />
       <View style={styles.options}>
         {dropHeights.map(value => <ToolButton key={value} label={keepUnitsIn(value.toFixed(2) + ' m')}
@@ -137,18 +211,14 @@ export function DropLab({ onMeasured, onPlot }: { onMeasured: () => void; onPlot
       <View style={styles.options}>
         <ToolButton label={running ? 'Timing…' : currentReading ? 'Reading recorded' : 'Release the ball'}
           disabled={running || !!currentReading} selected={!currentReading && !running} onPress={release} />
-        {readings.length >= 3 && <ToolButton label="Plot readings" selected={!!currentReading} disabled={running}
-          onPress={() => {
-            if (active.current || readings.length < 3) return;
-            feedback.pick();
-            setLine(dropLineFor(readings));
-            onPlot?.();
-          }} />}
+        {readings.length >= 3 && <ToolButton label="Plot readings" selected={!!currentReading} disabled={running} onPress={preparePlot} />}
       </View>
       {readings.length > 0 && <ReadingsTable readings={readings} />}
       <Body style={[styles.detail, { color: p.muted }]}>Playback is slowed down. The simulated timer rounds each reading to the nearest 0.001 s.</Body>
     </> : <>
       <DropPlot readings={readings} line={line} />
+      {plotReading && <Body style={[styles.detail, { color: p.muted }]}>{keepUnitsIn(
+        `(${plotReading.time.toFixed(3)} s)² ≈ ${plotReading.timeSquared.toFixed(4)} s². This gives one dot: ${plotReading.timeSquared.toFixed(4)} s² across and ${plotReading.height.toFixed(2)} m up.`)}</Body>}
       <Body style={[styles.detail, { color: p.muted }]}>Dots are your readings. A and B are reference points on a fit to your readings, not extra drops. The fit goes through the origin: for an ideal release from rest, zero drop height means zero fall time.</Body>
       <View style={[styles.points, { borderColor: p.paperLine }]}>
         {line.readings.map((row, i) => <View key={row.timeSquared} style={styles.point}>
@@ -158,11 +228,11 @@ export function DropLab({ onMeasured, onPlot }: { onMeasured: () => void; onPlot
       </View>
       {result ? <View accessibilityLiveRegion="polite" style={styles.stack}>
         <Prompt>{result === 'checked' ? 'Estimate checked' : 'Worked estimate'}</Prompt>
-        <Body style={styles.copy}>{keepUnitsIn(`Gradient ≈ ${line.gradient.toFixed(2)} m/s². The gradient is g ÷ 2, so double it to estimate g.`)}</Body>
+        <Body style={styles.copy}>{keepUnitsIn(`Gradient ≈ ${line.gradient.toFixed(3)} m/s². The gradient is g ÷ 2. Double the unrounded gradient for g.`)}</Body>
         <Text style={[styles.result, { color: p.ink }]}>{keepUnitsIn(`g ≈ ${line.estimate.toFixed(2)} m/s²`)}</Text>
       </View> : <>
         {gradientResult && <Body style={[styles.copy, { color: p.muted }]} accessibilityLiveRegion="polite">
-          {keepUnitsIn(`Gradient ≈ ${line.gradient.toFixed(2)} m/s². In h = ½gt², how does g relate to this gradient?`)}
+          {keepUnitsIn(`Gradient ≈ ${line.gradient.toFixed(3)} m/s². Keep your unrounded result. In h = ½gt², how does g relate to this gradient?`)}
         </Body>}
         <Prompt>{gradientResult ? 'Estimate g from the gradient' : 'Find the gradient between A and B'}</Prompt>
         <TextInput value={entry} onChangeText={value => { setEntry(value); setHint(''); }}
@@ -187,7 +257,7 @@ export function DropLab({ onMeasured, onPlot }: { onMeasured: () => void; onPlot
           {readingsOpen ? 'Hide recorded readings' : 'Show recorded readings'}
         </Text>
       </Pressable>
-      {readingsOpen && <ReadingsTable readings={readings} />}
+      {readingsOpen && <ReadingsTable readings={readings} showSquared />}
     </>}
   </View>;
 }
@@ -229,15 +299,15 @@ function Apparatus({ height, clock, reading, running }: {
   </View>;
 }
 
-function ReadingsTable({ readings }: { readings: readonly Reading[] }) {
+function ReadingsTable({ readings, showSquared = false }: { readings: readonly Reading[]; showSquared?: boolean }) {
   const { palette: p } = useTheme();
   return <View style={[styles.table, { borderColor: p.lineStrong }]}>
     <View style={[styles.row, { backgroundColor: p.paper }]}>
-      {['Height (m)', 'Time (s)', 'Time² (s²)'].map(heading => <Text key={heading} style={[styles.cell, styles.head, { color: p.ink }]}>{heading}</Text>)}
+      {['Height (m)', 'Time (s)', ...(showSquared ? ['Time² (s²)'] : [])].map(heading => <Text key={heading} style={[styles.cell, styles.head, { color: p.ink }]}>{heading}</Text>)}
     </View>
     {readings.map(row => <View key={row.height} style={[styles.row, { borderTopWidth: 1, borderColor: p.paperLine }]}
-      accessible accessibilityLabel={`${row.height} metres; ${row.time.toFixed(3)} seconds; squared time ${row.timeSquared.toFixed(4)} seconds squared`}>
-      {[row.height.toFixed(2), row.time.toFixed(3), row.timeSquared.toFixed(4)].map((value, i) =>
+      accessible accessibilityLabel={`${row.height} metres; ${row.time.toFixed(3)} seconds` + (showSquared ? `; squared time ${row.timeSquared.toFixed(4)} seconds squared` : '')}>
+      {[row.height.toFixed(2), row.time.toFixed(3), ...(showSquared ? [row.timeSquared.toFixed(4)] : [])].map((value, i) =>
         <Text key={i} style={[styles.cell, { color: p.ink }]}>{value}</Text>)}
     </View>)}
   </View>;
@@ -271,13 +341,13 @@ function DropPlot({ readings, line }: { readings: readonly Reading[]; line: Drop
       <SvgText x={x(0.4)} y={209} fill={p.ink} textAnchor="end" fontFamily={font.bodySemi} fontSize={18}>Time squared (s²)</SvgText>
       <Line x1={x(a.timeSquared)} y1={y(a.height)} x2={x(0.4)} y2={y(0.4 * line.gradient)}
         stroke={blue.edge} strokeWidth={2.4} />
-      {readings.map(row => <Circle key={row.height} cx={x(row.timeSquared)} cy={y(row.height)} r={4.5}
-        fill={data} stroke={p.paper} strokeWidth={1.1} />)}
       {[a, b].map((row, i) => <G key={row.timeSquared}>
-        <Rect x={x(row.timeSquared) - 4.5} y={y(row.height) - 4.5} width={9} height={9} fill={p.paper} stroke={blue.edge} strokeWidth={2} />
+        <Rect x={x(row.timeSquared) - 4.5} y={y(row.height) - 4.5} width={9} height={9} fill="none" stroke={blue.edge} strokeWidth={2} />
         <SvgText x={x(row.timeSquared) + (i === 0 ? 13 : -13)} y={y(row.height) - 10} textAnchor={i === 0 ? 'start' : 'end'}
           fill={p.ink} fontFamily={font.bodyBold} fontSize={18}>{i === 0 ? 'A' : 'B'}</SvgText>
       </G>)}
+      {readings.map(row => <Circle key={row.height} cx={x(row.timeSquared)} cy={y(row.height)} r={4.5}
+        fill={data} stroke={p.paper} strokeWidth={1.1} />)}
     </Svg>
   </View>;
 }

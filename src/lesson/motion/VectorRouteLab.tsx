@@ -102,7 +102,7 @@ export function VectorRouteLab({ screen, onNext }: { screen: LabScreen; onNext: 
     : stage === 'move' ? 'Put the tail of arrow 2 at the tip of arrow 1. Its length stays 3 m, and it still points at 60° to east.'
     : stage === 'join' ? moving ? 'Arrow 2 slides without turning.' : 'The dashed arrow shows where arrow 2 began. The solid one now starts exactly where arrow 1 ends.'
     : stage === 'length' ? 'The resultant joins the original start to the final tip. The grid gives its east and north components.'
-    : 'Give the angle from east towards north. Measure from the east axis, not from either route arrow.';
+    : 'At the original tail, measure anticlockwise from east to the resultant.';
 
   return <Frame footer={<MainButton label={action} disabled={moving || (stage === 'predict' && (!picked || picked === missed))} onPress={advance} />}>
     <View style={styles.stack}>
@@ -119,6 +119,7 @@ export function VectorRouteLab({ screen, onNext }: { screen: LabScreen; onNext: 
       {stage === 'heading' && <View style={styles.maths}>
         <Text style={[styles.formula, { color: p.ink }]}>{keepUnitsIn(`${magnitude.toFixed(2)} m at ${headingDegrees.toFixed(1)}° north of east`)}</Text>
         <Body style={[styles.note, { color: p.muted }]}>{`A protractor reads the marked angle. The component check is tan θ ≈ ${formatComponent(resultant.north)} ÷ ${formatComponent(resultant.east)}.`}</Body>
+        <Body style={[styles.note, { color: p.muted }]}>Northwest lies between north (90°) and west (180°).</Body>
       </View>}
     </View>
   </Frame>;

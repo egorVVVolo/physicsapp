@@ -1,6 +1,7 @@
 import { components } from '../../physics/vectors.ts';
-import { gFromGradient, position } from '../../physics/kinematics.ts';
+import { G, gFromGradient, position } from '../../physics/kinematics.ts';
 import { gradient, rate } from '../../physics/motion-lab.ts';
+import { projectilePosition } from '../../physics/projectile.ts';
 import { workoutCarts, workoutDrop } from '../../physics/motion-workout.ts';
 import { choice, explain, graph, lesson, note, number } from './author.ts';
 
@@ -9,9 +10,15 @@ const secondFitCoordinate = 0.30;
 const firstFitHeight = (workoutDrop.originGradient * firstFitCoordinate).toFixed(2);
 const secondFitHeight = (workoutDrop.originGradient * secondFitCoordinate).toFixed(2);
 
+const clearanceLaunch = { u: 8, angle: 0, h: 25 };
+const wallDistance = 16;
+const wallHeight = 3;
+const wallTime = rate(wallDistance, clearanceLaunch.u);
+const wallClearance = projectilePosition(wallTime, clearanceLaunch).y - wallHeight;
+
 export const workout = {
   ...lesson('motion-workout', 'Δx = ∫v dt', 'Use the units, axes and physical conditions to decide which method a new situation needs.', [
-    note('brief', 'Work through ten mixed checks. Keep paper handy for sketches and working. Give the units the question asks for. For written explanations, compare your answer with the mark point after you write it. Allow about 18 minutes.'),
+    note('brief', 'Work through ten mixed practice checks. Feedback follows each question. Keep paper handy for sketches and working. Give the units the question asks for. For written explanations, compare your answer with the mark point after you write it. Allow about 18 minutes.'),
   ], [
     number('inspection','A cable inspector travels 480 m in 80 s, waits 40 s, then travels 120 m in 30 s. Find the mean speed over the full inspection in m/s.',rate(600,150),'m/s','Use the whole 600 m and all 150 s, including the stop.','Include time spent at rest.'),
     {...number('encoder','An encoder records the velocity below. Determine the displacement in the first 4 s in metres.',position(4,{s0:0,u:2,a:1}),'m','The trapezium has parallel sides 2 and 6 m/s, separated by 4 s. Its area is 16 m.','Read the axes.'),fig:graph('v','Encoder recording',2,1,4,8,2)},
@@ -23,15 +30,11 @@ export const workout = {
       'Two carts start at the same point at t = 0 and move east. From the graph, give the time they match speeds and the first time they meet again, both in seconds (only these times are marked).',
       'Method reminder (not marked): separate the graph’s height at an instant from the accumulated signed area since launch.',
       `The traces cross at ${workoutCarts.equalSpeedTime} s, so the carts have the same speed then. To compare positions, start at their common origin and add the signed area under each trace from launch. Cart A has travelled 4t metres and cart B has travelled t + ½t² metres. Equating the areas gives t = 0 or t = ${workoutCarts.catchTime} s. The first is launch; the other is when they meet again, ${workoutCarts.catchPosition} m from their start.`),
-    choice('cp1-raw-axes',
-      'A ball falls from rest. Which axes give a straight line with gradient g/2?',
-      'Drop height on the vertical axis; time squared on the horizontal axis.',
-      [
-        ['Drop height on the vertical axis; elapsed time on the horizontal axis.', 'The height does not grow in direct proportion to elapsed time.'],
-        ['Time squared on the vertical axis; drop height on the horizontal axis.', 'These variables can also form a straight line, but this arrangement makes the gradient the reciprocal of the one used to estimate g from height.'],
-        ['Drop height squared on the vertical axis; elapsed time on the horizontal axis.', 'Square the time, not the height.'],
-      ],
-      'Draw height against time squared so that the gradient measures the drop height per unit of squared time. A ball released from rest is expected to follow this linear relationship.'),
+    number('runway-clearance',
+      `A ball leaves a platform horizontally at ${clearanceLaunch.u} m/s, ${clearanceLaunch.h} m above the floor. A ${wallHeight} m wall stands ${wallDistance} m ahead. At the wall, how high is the ball above the top? Give your answer in metres. Use g = ${G} m/s² and ignore air resistance.`,
+      wallClearance, 'm',
+      `The ball reaches the wall after ${wallDistance} ÷ ${clearanceLaunch.u} = ${wallTime} s. It launched horizontally, so its vertical speed started at zero. It drops ½ × ${G} × ${wallTime}² = ${(clearanceLaunch.h - wallHeight - wallClearance).toFixed(2)} m. Subtract this drop and the wall height from the launch height: the clearance is ${wallClearance.toFixed(2)} m.`,
+      'Find when the ball reaches the wall horizontally. Use that time to work out its drop, then compare its height with the top of the wall.', .03),
     number('cp1-raw-g',
       'Use all four raw readings shown. Square each measured time. Sketch the best-fit straight line on paper with drop height on the vertical axis and time squared on the horizontal axis. Use two well-separated points on your line to estimate g in m/s². Only your numerical estimate is marked here.',
       workoutDrop.originG, 'm/s²',

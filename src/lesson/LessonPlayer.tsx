@@ -28,9 +28,11 @@ import { observerTransfer } from '@/physics/relative-motion';
 import { inspectionTrace } from '@/physics/position-time';
 import { PositionPlot } from './motion/PositionPlot';
 import { RelativeMotionLab } from './motion/RelativeMotionLab';
+import { OvertakeDiagram } from './motion/OvertakeDiagram';
 import { AccelerationLesson } from './motion/AccelerationLesson';
 import { BrakingComparison } from './motion/BrakingComparison';
 import { FreeFallApex } from './motion/FreeFallApex';
+import { FreeFallSlopeBridge } from './motion/FreeFallSlopeBridge';
 import { VectorRouteLab } from './motion/VectorRouteLab';
 import { VectorResolveLab } from './motion/VectorResolveLab';
 import { ProjectileTrayCheck, ScaledVectorCheck, WorkoutCatchCheck } from './motion/PairedMeasurementCheck';
@@ -163,7 +165,10 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
       else if (lesson.id === 'another-seat' && s.experiment === 'frame') body = <RelativeMotionLab screen={s} onNext={go} />;
       else if (lesson.id === 'position-graph') body = s.id === 'match-tangent'
         ? <PositionTangentPractice screen={s} onNext={go} /> : <PositionLesson screen={s} onNext={go} />;
-      else body = <LabView screen={s} onNext={go} />;
+      else body = <LabView screen={s} onNext={go}
+        {...(lesson.id === 'measuring-g' && s.id === 'experiment' ? {
+          saved: state.picks[s.id], onDraft: (draft: string) => change(st => recordPick(st, s.id, draft)),
+        } : {})} />;
     }
     if (s.kind === 'challenge') {
       if (lesson.id === 'average-speed') {
@@ -207,13 +212,14 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
           onGrade={got => change(st => recordMarks(recordOutcome(st, s.id, got === 2 ? 'independent' : got === 1 ? 'assisted' : 'revealed'), s.id, [got, 2]))} />;
       } else {
         const question = lesson.id === 'average-speed' && s.id === 'photo-speed-si' ? <AverageSpeedPaper prompt={s.prompt} /> : undefined;
-        body = <ResponseView screen={s} figN={n} phase={item.phase} question={question} diagram={s.id === "cp1-raw-g" ? <WorkoutDropTable /> : undefined} restored={state.outcomes[s.id]} draft={state.picks[s.id]} attempts={state.wrong[s.id]?.length}
+        body = <ResponseView screen={s} figN={n} phase={item.phase} question={question} diagram={s.id === 'cp1-raw-g' ? <WorkoutDropTable /> : lesson.id === 'another-seat' && s.id === 'overtake' ? <OvertakeDiagram /> : undefined} restored={state.outcomes[s.id]} draft={state.picks[s.id]} attempts={state.wrong[s.id]?.length}
           onDraft={v => change(st => recordPick(st, s.id, v))} onWrong={v => change(st => recordWrong(st, s.id, v))}
           onOutcome={o => grade(s.id, o)} onNext={go} />;
       }
     }
     if (s.kind === 'intro') body = <IntroView screen={s} figN={n} onNext={go} />;
-    if (s.kind === 'text') body = <TextView screen={s} figN={n} carried={carriedFig(lesson, state.index)} onNext={go}
+    if (s.kind === 'text') body = lesson.id === 'measuring-g' && s.id === 'axis'
+      ? <FreeFallSlopeBridge screen={s} onNext={go} /> : <TextView screen={s} figN={n} carried={carriedFig(lesson, state.index)} onNext={go}
       sequential={lesson.id === 'constant-acceleration' && s.id === 'area-rule'} />;
     if (s.kind === 'predict') body = <PredictView screen={s} figN={n} picked={state.picks[s.id]} onPick={(id) => change((st) => recordPick(st, s.id, id))} onNext={go} />;
     if (s.kind === 'explore') body = <ExploreView screen={s} figN={n} onNext={go} />;
@@ -256,7 +262,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
     if (s.kind === 'choice' || s.kind === 'tapFig') {
       const earlier = s.kind === 'choice' && s.revisitOf ? lesson.story.find((x) => x.id === s.revisitOf) : undefined;
       const earlierPick = earlier?.kind === 'predict' ? earlier.options.find((o) => o.id === state.picks[earlier.id]) : undefined;
-      body = <QuestionView screen={s} figN={n} phase={item.phase} earlierPick={earlierPick} diagram={s.id === "cp1-raw-axes" ? <WorkoutDropTable /> : undefined} restoredMisses={state.wrong[s.id]} restoredOutcome={state.outcomes[s.id]} onOutcome={o => grade(s.id,o)} onWrong={(o) => change((st) => recordWrong(st, s.id, o))} onNext={go} />;
+      body = <QuestionView screen={s} figN={n} phase={item.phase} earlierPick={earlierPick} restoredMisses={state.wrong[s.id]} restoredOutcome={state.outcomes[s.id]} onOutcome={o => grade(s.id,o)} onWrong={(o) => change((st) => recordWrong(st, s.id, o))} onNext={go} />;
     }
   }
 

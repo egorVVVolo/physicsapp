@@ -1,6 +1,7 @@
 // Pure lesson logic: which screen is on, the honest outcome of each question, what is saved. No React.
 import { questionIds, type ExamCardScreen, type Fig, type Lesson, type Screen } from '../content/types.ts';
 import { revealed } from './reveal.ts';
+import { workoutReplacement } from './run-skill-check.ts';
 
 /** independent: right first time · assisted: right after a hint · revealed: the answer was shown. */
 export type Outcome = 'independent' | 'assisted' | 'revealed';
@@ -235,11 +236,13 @@ export function parseProgress(json: string | null, lesson: Lesson): SavedProgres
     const st = p.state;
     const all = [...lesson.story, ...lesson.skillCheck];
     const questions = new Set(all.flatMap(questionIds));
-    const recordedInputs = new Set(all.filter((x) => x.kind === 'predict' || x.kind === 'response').map((x) => x.id));
+    const recordedInputs = new Set(all.filter(x => x.kind === 'predict' || x.kind === 'response'
+      || (lesson.id === 'measuring-g' && x.kind === 'lab' && x.id === 'experiment' && x.experiment === 'drop')).map(x => x.id));
     // A numeric question may keep its id when its input changes to a formula build. Keep its outcome and discard the old text draft.
     const builds = new Set(all.filter((x) => x.kind === 'build').map((x) => x.id));
     if (p.v !== 2 || p.lessonId !== lesson.id || !st || typeof st.outcomes !== 'object' || typeof st.picks !== 'object') return null;
-    const outcomesOk = Object.entries(st.outcomes).every(([id, o]) => questions.has(id) && ['independent', 'assisted', 'revealed'].includes(o));
+    const retired = lesson.id === 'motion-workout' ? workoutReplacement.retired : undefined;
+    const outcomesOk = Object.entries(st.outcomes).every(([id, o]) => (questions.has(id) || id === retired) && ['independent', 'assisted', 'revealed'].includes(o));
     const picksOk = Object.keys(st.picks).every((id) => recordedInputs.has(id) || builds.has(id));
     const total = itemsOf(lesson).length;
     const index = p.revision === lesson.progressRevision ? st.index
@@ -247,15 +250,27 @@ export function parseProgress(json: string | null, lesson: Lesson): SavedProgres
     if (!outcomesOk || !picksOk || !Number.isInteger(st.index) || index === undefined || !Number.isInteger(index) || index < 0 || index > total) return null;
     // saves from before the run record have no wrong / activeMs / lastAt: start those afresh
     const wrongOk = st.wrong && typeof st.wrong === 'object' && Object.values(st.wrong).every((v) => Array.isArray(v) && v.every((x) => typeof x === 'string'));
+    // A previous Workout replaced one check in place. Keep the rest of the run;
+    // a finished run stays finished, but a live session must answer the new check.
+    const withoutRetired = <T>(record: Record<string, T>) =>
+      retired ? Object.fromEntries(Object.entries(record).filter(([id]) => id !== retired)) : record;
+    const marks = st.marks && typeof st.marks === 'object' ? st.marks : undefined;
+    const wrong = wrongOk ? st.wrong : {};
+    const hadRetired = retired && (Object.hasOwn(st.outcomes, retired) || Object.hasOwn(wrong, retired) || Object.hasOwn(marks ?? {}, retired));
+    const replacement = workoutReplacement.current;
+    const replacementRecorded = Object.hasOwn(st.outcomes, replacement) || Object.hasOwn(wrong, replacement) || Object.hasOwn(marks ?? {}, replacement);
+    const replacementIndex = hadRetired && !replacementRecorded && !st.finished
+      ? itemsOf(lesson).findIndex(item => item.kind === 'screen' && item.screen.id === replacement)
+      : -1;
     const state: LessonState = {
-      index,
-      outcomes: st.outcomes,
+      index: replacementIndex >= 0 ? Math.min(index, replacementIndex) : index,
+      outcomes: withoutRetired(st.outcomes),
       picks: Object.fromEntries(Object.entries(st.picks).filter(([id]) => recordedInputs.has(id))),
       finished: st.finished === true,
-      wrong: wrongOk ? st.wrong : {},
+      wrong: withoutRetired(wrong),
       activeMs: Number.isFinite(st.activeMs) && st.activeMs >= 0 ? st.activeMs : 0,
       lastAt: Number.isFinite(st.lastAt) ? st.lastAt : null,
-      ...(st.marks && typeof st.marks === 'object' ? { marks: st.marks } : {}),
+      ...(marks ? { marks: withoutRetired(marks) } : {}),
     };
     return { ...p, revision: lesson.progressRevision, state };
   } catch {

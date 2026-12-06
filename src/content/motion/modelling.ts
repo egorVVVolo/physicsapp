@@ -51,7 +51,7 @@ export const anotherSeat = {
       `The slower train carries the camera east. Subtract its +${slowerTrain} m/s from the faster train’s +${fasterTrain} m/s to get +${relativeSpeed(fasterTrain, slowerTrain)} m/s.`,
       'The slower train is the observer. Which of the two velocities belongs to it?'),
     number('overtake',
-      `A ${trainLength} m train overtakes a cyclist. The train moves east at ${passingTrain} m/s and the cyclist moves east at ${cyclist} m/s, both relative to the ground. Calculate the time from the front of the train reaching the cyclist to its rear clearing the cyclist.`,
+      `An eastbound ${trainLength} m train overtakes an eastbound cyclist. Their speeds relative to the ground are ${passingTrain} m/s and ${cyclist} m/s respectively. How much time passes between the two events shown?`,
       travelTime(trainLength, relativeSpeed(passingTrain, cyclist)), 's',
       `In the cyclist’s frame, the train moves at ${passingTrain} − ${cyclist} = ${relativeSpeed(passingTrain, cyclist)} m/s. One train length passes the fixed cyclist: ${trainLength} m ÷ ${relativeSpeed(passingTrain, cyclist)} m/s = ${travelTime(trainLength, relativeSpeed(passingTrain, cyclist))} s.`,
       'Work from the cyclist’s frame. How much of the train has to pass that fixed point?'),
@@ -74,6 +74,12 @@ const tunnelAcceleration = 2;
 const tunnelDisplacement = -11;
 const tunnelExitVelocity = -speedAfter(tunnelInitialVelocity, tunnelAcceleration, tunnelDisplacement)!;
 const tunnelExitSquared = tunnelInitialVelocity ** 2 + 2 * tunnelAcceleration * tunnelDisplacement;
+const scanStartVelocity = 3;
+const scanEndVelocity = -5;
+const scanTime = 6;
+const scanMeanVelocity = (scanStartVelocity + scanEndVelocity) / 2;
+const scanDisplacement = scanMeanVelocity * scanTime;
+
 
 export const acceleration = {
   ...lesson('constant-acceleration', 'v² = u² + 2aΔx', 'With constant acceleration, velocity changes linearly and displacement is the signed area under the trace.', [
@@ -120,6 +126,11 @@ export const acceleration = {
       tunnelExitVelocity, 'm/s',
       `u = −${Math.abs(tunnelInitialVelocity)} m/s, a = +${tunnelAcceleration} m/s² and Δx = −${Math.abs(tunnelDisplacement)} m. Then v² = (−${Math.abs(tunnelInitialVelocity)})² + 2(+${tunnelAcceleration})(−${Math.abs(tunnelDisplacement)}) = ${tunnelExitSquared} m²/s². It has not turned, so take the negative root: v = −${Math.abs(tunnelExitVelocity).toFixed(1)} m/s.`,
       'Put east and west on one signed axis. Which sign belongs to the displacement during braking?', 0.051),
+    number('scan-displacement',
+      `An inspection carriage initially runs east along a conveyor at ${scanStartVelocity} m/s. Its acceleration is constant. After ${scanTime} s it is moving west at ${Math.abs(scanEndVelocity)} m/s. Take east as positive. Calculate its signed displacement over those ${scanTime} s in metres.`,
+      scanDisplacement, 'm',
+      `The velocity changes linearly from +${scanStartVelocity} to −${Math.abs(scanEndVelocity)} m/s, so its mean velocity is (+${scanStartVelocity} − ${Math.abs(scanEndVelocity)}) ÷ 2 = −${Math.abs(scanMeanVelocity)} m/s. Over ${scanTime} s that gives −${Math.abs(scanDisplacement)} m. The carriage reverses: the area below zero (westward motion) outweighs the area above zero.`,
+      'These two velocities point in opposite directions. How should that affect your calculation of the net change in position?'),
   ], graph('v', 'A uniform stop', 8, -2, 4, 8, 2)),
   minutes: 8,
 };
@@ -131,7 +142,7 @@ export const freeFall = {
       'Check the frame.'),
     note('axis',
       'Take up as positive. At the top v = 0 for an instant. The velocity is positive just before and negative just after; it keeps changing downwards. Gravity gives a = −g throughout the flight.',
-      'For a ball released from rest, measure the drop height h positive downwards. Then h = ½gt², so the slope of h against t² is g/2. On a practice line, use two widely spaced points: slope = (1.50 − 0.50) ÷ (0.30 − 0.10) = 5.0 m/s². Double it: g = 10 m/s².'),
+      'In the drop rig, take down as positive. The same downward acceleration is now +g, so h = ½gt² from rest. The gradient from A to B is (1.50 − 0.50) ÷ (0.30 − 0.10) = 5.0 m/s². The graph gives g/2. Double the gradient: g = 10 m/s².'),
     number('base',
       'A ball leaves the hand at 9.81 m/s vertically upwards. Take g = 9.81 m/s². Find its time to the top in seconds.',
       travelTime(9.81, G), 's',
@@ -151,7 +162,7 @@ export const freeFall = {
     challenge(
       'The timer starts just after the ball has started falling instead of at release. Can you use h = ½gt² for the drop height measured from when this late timer starts?',
       'Was the ball at rest when the late timer read zero?',
-      'No. The ball already has a downward velocity when this clock starts. With down positive, the height fallen after this start is u₀t + ½gt². You can only drop the u₀t term if the ball starts this measured interval at rest.'),
+      'No. The ball already has a downward velocity when this clock starts. With down positive, the height fallen after this start is u₀t + ½gt². The u₀t term is zero only for an interval starting from rest. If you instead keep the same release-to-gate height, a late start records a shorter time and makes 2h/t² too high.'),
   ], [
     number('fit',
       'A best-fit line on an h against t² graph passes through (0.04 s², 0.196 m) and (0.16 s², 0.784 m). Find g in m/s².',

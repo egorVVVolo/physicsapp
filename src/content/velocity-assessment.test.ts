@@ -23,6 +23,10 @@ test('the displacement build gives independent credit for each area read from th
   assert.ok(exam?.kind === 'examCard');
   const part = exam.parts.find(item => item.kind === 'build');
   assert.ok(part?.kind === 'build');
+  assert.equal(part.id, 'displacement');
+  assert.equal(part.command, 'Determine');
+  assert.match(part.text, /two area magnitudes.*displacement expression.*One mark per area/);
+  assert.equal(part.build.equation, 'Δx = {east} − {west}');
   const screen = { ...part.build, kind: 'build' as const, id: part.id, prompt: part.text, why: part.why };
   const correct = solvedFilled(screen);
   assert.deepEqual(checkBuild(screen, correct), { ok: true, wrongBoxes: [] });

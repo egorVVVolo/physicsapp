@@ -3,6 +3,7 @@ import { AppState, Text, View } from 'react-native';
 import type { Experiment, LabScreen } from '@/content/types';
 import { cycleRide, rounded } from '@/physics/motion-lab';
 import { flightTime } from '@/physics/projectile';
+import { readDropLabDraft } from '@/session/drop-lab-draft';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 import { MainButton } from '@/ui/parts';
@@ -24,27 +25,42 @@ const configs: Partial<Record<Experiment,{label:string;unit:string;min:number;ma
   components:{label:'Angle above east',unit:'°',min:0,max:90,step:5,start:30},
   flight:{label:'Drop to landing surface',unit:'m',min:0,max:4,step:1,start:0},
 };
-export function LabView({screen,onNext}:{screen:LabScreen;onNext:()=>void}){
+type LabProps = { screen: LabScreen; onNext: () => void; saved?: string; onDraft?: (draft: string) => void };
+
+export function LabView({ screen, onNext, saved, onDraft }: LabProps) {
   const { experiment } = screen;
   if (experiment === 'velocityJourney' || experiment === 'velocitySlope' || experiment === 'velocityGlide' || experiment === 'velocitySketch') {
     return <VelocityLab experiment={experiment} screen={screen} onNext={onNext} />;
   }
+  if (experiment === 'drop') return <DropLabScreen screen={screen} onNext={onNext} saved={saved} onDraft={onDraft} />;
   return <GeneralLab screen={screen} experiment={experiment} onNext={onNext} />;
 }
 
-function GeneralLab({screen,experiment:e,onNext}:{screen:LabScreen;experiment:Exclude<Experiment, 'velocityJourney' | 'velocitySlope' | 'velocityGlide' | 'velocitySketch'>;onNext:()=>void}){
+function DropLabScreen({ screen, onNext, saved, onDraft }: LabProps) {
+  const [measured, setMeasured] = useState(() => readDropLabDraft(saved).result !== undefined);
+  const [plotChanges, setPlotChanges] = useState(0);
+  return (
+    <Frame scrollToTop={plotChanges || undefined} footer={<MainButton label="Continue" disabled={!measured} onPress={onNext} />}>
+      <Title>{screen.title}</Title>
+      <Body>{screen.body}</Body>
+      <DropLab saved={saved} onDraft={onDraft} onMeasured={() => setMeasured(true)} onPlot={() => setPlotChanges(n => n + 1)} />
+      <Instruction>{screen.action}</Instruction>
+    </Frame>
+  );
+}
+
+function GeneralLab({screen,experiment:e,onNext}:{screen:LabScreen;experiment:Exclude<Experiment, 'drop' | 'velocityJourney' | 'velocitySlope' | 'velocityGlide' | 'velocitySketch'>;onNext:()=>void}){
   const cycle=e==='cycle'||e==='cyclePractice'||e==='cycleSwitch';
   const cfg=(e==='flight'&&screen.id==='level')?undefined:configs[e];
   const [value,setValue]=useState(cfg?.start??(e==='cycleSwitch'?4:0));
   const [alt,setAlt]=useState(false),[time,setTime]=useState(0),[playing,setPlaying]=useState(false);
   const [piece,setPiece]=useState<string|null>(null);
-  const [measured,setMeasured]=useState(false),[matched,setMatched]=useState(false);
-  const [plotChanges,setPlotChanges]=useState(0);
+  const [matched,setMatched]=useState(false);
   const reduced=useReducedMotionPref(),{palette:p}=useTheme();
   const ride=cycleRide(e==='cycleSwitch'&&alt,2,e==='cyclePractice'?8:6,e==='cyclePractice'?30:24);
   const end=cycle?Math.max(ride.total,ride.length/value):e==='route'?10:e==='frame'?4:e==='throw'?2:
     e==='bench'?flightTime({u:4,angle:0,h:2}):e==='flight'?flightTime({u:12,angle:60,h:value}):4;
-  const hasTime=!['drop','components','map'].includes(e);
+  const hasTime=!['components','map'].includes(e);
   const rate=e==='bench'||e==='throw'||e==='flight'?.45:1;
   useEffect(()=>{
     if(!playing)return;
@@ -65,12 +81,12 @@ function GeneralLab({screen,experiment:e,onNext}:{screen:LabScreen;experiment:Ex
   const switchMode=(b:boolean)=>{setAlt(b);reset();};
   const options=e==='cycleSwitch'?['Equal time','Equal distance']:e==='frame'?['Platform','Carriage']:e==='components'?['From east','From north']:null;
   const fmt=(n:number,u:string)=>u==='°'?rounded(n,1)+'°':rounded(n,2)+' '+u;
-  const required=e==='drop'?!measured:e==='cyclePractice'?!matched:false;
+  const required=e==='cyclePractice'&&!matched;
   const stepTime=()=>{setPlaying(false);setTime(t=>t>=end?0:Math.min(end,t+end/8));};
-  return <Frame scrollToTop={plotChanges || undefined} footer={<MainButton label="Continue" disabled={required} onPress={onNext}/>}>
+  return <Frame footer={<MainButton label="Continue" disabled={required} onPress={onNext}/>}>
     <Title>{screen.title}</Title>
     <Body>{screen.body}</Body>
-    {e==='drop'?<DropLab onMeasured={()=>setMeasured(true)} onPlot={()=>setPlotChanges(n=>n+1)}/>:<View style={{gap:10}}>
+    <View style={{gap:10}}>
       <View style={{aspectRatio:350/248,width:'100%'}}>{cycle?<CycleStage ride={ride} twin={value} time={time}/>:<Diagram experiment={e} t={time} value={value} alternate={alt}/>}</View>
       {options&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{options.map((name,i)=><ToolButton key={name} label={name} selected={alt===!!i} onPress={()=>switchMode(!!i)}/>)}</View>}
       {hasTime&&<View style={{flexDirection:'row',alignItems:'center',gap:7,flexWrap:'wrap'}}>
@@ -90,7 +106,7 @@ function GeneralLab({screen,experiment:e,onNext}:{screen:LabScreen;experiment:Ex
       {cycle&&time>=end-.001&&<Text accessibilityLiveRegion="polite" style={{fontFamily:font.bodyMedium,color:p.ink}}>
         {Math.abs(value-ride.mean)<.001?'Together at the line. Average speed = '+ride.mean+' m/s.':value>ride.mean?'The steady twin finishes first.':'The changing rider finishes first.'}
       </Text>}
-    </View>}
+    </View>
     {e==='equations'&&<View style={{gap:8}}>
       <Body>The rectangle contributes ut. Which piece completes the displacement?</Body>
       <View style={{flexDirection:'row',gap:8}}>{['½at²','at','at²'].map(term=><ToolButton key={term} label={term} selected={term===piece} onPress={()=>setPiece(term)}/>)}</View>
