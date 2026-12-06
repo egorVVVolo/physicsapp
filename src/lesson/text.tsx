@@ -3,6 +3,8 @@ import { StyleSheet, Text, View, type TextProps } from 'react-native';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius } from '@/theme/tokens';
 import { splitFormula } from './formula';
+import { fraction, variable } from './math';
+import { MathDisplay } from './MathDisplay';
 
 export { splitFormula };
 
@@ -38,11 +40,16 @@ export function Instruction({ children }: { children: string }) {
 export function TermCard({ term, text }: { term: string; text: string }) {
   const { palette: p } = useTheme();
   const { formula, rest } = splitFormula(text);
+  // Only this authored card has opted in; other definition prefixes still use their original typography.
+  const fieldStrength = term === 'Gravitational field strength' && formula === 'g = F / m';
   return (
     <View style={[t.card, { backgroundColor: p.paper, borderLeftColor: p.draw }]}>
       <Text style={[t.cardLabel, { color: p.label }]}>DEFINITION</Text>
       <Text style={[t.term, { color: p.ink }]}>{term}</Text>
-      {formula && <Text style={[t.formula, { color: p.ink }]}>{formula}</Text>}
+      {fieldStrength ? <MathDisplay compact
+        expression={[[variable('g'), '=', fraction([variable('F')], [variable('m')])]]}
+        spoken="Gravitational field strength equals gravitational force divided by mass."/>
+        : formula && <Text style={[t.formula, { color: p.ink }]}>{formula}</Text>}
       {rest !== '' && <Text style={[t.cardText, { color: p.ink }]}>{rest}</Text>}
     </View>
   );
