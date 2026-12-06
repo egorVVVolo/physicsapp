@@ -7,6 +7,9 @@ const RELEVANT_SPEED_MS = 125;
 const WHEEL_QUIET_MS = 54;
 const WHEEL_NEW_BURST_MS = 105;
 const WHEEL_PEAK_PX = 14;
+const WHEEL_DIRECT_PX = 28;
+const WHEEL_HEAVY_PX = 52;
+const WHEEL_FOLLOW_MS = 36;
 
 export function settleDuration(distance: number, speed: number): number {
   const aligned = distance * speed > 0 ? Math.min(20, Math.abs(speed) * 22) : 0;
@@ -36,6 +39,7 @@ type WheelRun = {
   drops: number;
   tail: boolean;
   destination?: number;
+  follow?: { position: number; at: number };
 };
 
 const deliberate = (run: WheelRun) => run.peak >= WHEEL_PEAK_PX || run.strokes >= 5;
@@ -69,9 +73,13 @@ export function createDrumSnap(anchors: number[], reduced: boolean, runtime: Run
     animation = undefined;
   }
 
-  function stop() {
+  function stopIdle() {
     if (idle !== undefined) runtime.cancelDelay(idle);
     idle = undefined;
+  }
+
+  function stop() {
+    stopIdle();
     stopMotion();
   }
 
@@ -97,11 +105,11 @@ export function createDrumSnap(anchors: number[], reduced: boolean, runtime: Run
     const speed = runtime.now() - movement.time <= RELEVANT_SPEED_MS ? movement.speed : 0;
     const nearestRow = nearest(anchors, from);
     const farJump = Math.abs(nearest(anchors, top) - nearestRow) > 2;
-    if (reduced || Math.abs(delta) <= 1 || farJump) return write(top);
+    if (reduced || Math.abs(delta) <= 1 || farJump && releaseSpeed === undefined) return write(top);
 
     const start = runtime.now();
     const duration = releaseSpeed === undefined ? settleDuration(delta, speed)
-      : Math.min(184, 82 + 0.34 * Math.abs(delta));
+      : Math.min(330, 98 + 0.61 * Math.abs(delta));
     // Hermite interpolation: enter at the remaining gesture speed, leave at rest. Cap the
     // normalized tangent so one late or coalesced wheel packet cannot kick a third of a row.
     const tangent = releaseSpeed === undefined ? undefined
@@ -118,16 +126,47 @@ export function createDrumSnap(anchors: number[], reduced: boolean, runtime: Run
     animation = runtime.frame(step);
   }
 
+  function followWheel(run: WheelRun, at: number) {
+    // Precise trackpad samples still track the finger directly. One large/coalesced packet
+    // starts moving now, but spends the next few paints catching up rather than taking one leap.
+    if (!run.follow) {
+      const from = runtime.read();
+      const remaining = run.position - from;
+      if (reduced || Math.abs(remaining) <= WHEEL_DIRECT_PX) return write(run.position);
+      const position = from + Math.sign(remaining) * Math.min(24, Math.abs(remaining) / 3);
+      run.follow = { position, at };
+      write(position);
+    }
+    if (animation !== undefined) return; // new packets retarget the same animation, never delay its next paint
+    const step = (now: number) => {
+      const follow = run.follow!;
+      const blend = 1 - Math.exp(-Math.max(0, now - follow.at) / WHEEL_FOLLOW_MS);
+      follow.position += (run.position - follow.position) * blend;
+      follow.at = Math.max(now, follow.at);
+      if (Math.abs(run.position - follow.position) < 0.5) {
+        run.follow = undefined;
+        animation = undefined;
+        write(run.position);
+      } else {
+        if (Math.round(follow.position) !== runtime.read()) write(follow.position);
+        animation = runtime.frame(step);
+      }
+    };
+    animation = runtime.frame(step);
+  }
+
   function finishWheel() {
     if (!wheelRun || wheelRun.tail) return;
     wheelRun.tail = true;
-    const top = runtime.read();
-    const target = wheelStop(anchors, top, wheelRun);
+    // Intent follows the full input, not how much of a coarse packet has painted yet.
+    const target = wheelStop(anchors, wheelRun.position, wheelRun);
     wheelRun.destination = target !== anchors[nearest(anchors, wheelRun.start)] ? target : undefined;
-    // A timeout means the wheel has already stopped. During a real decay, hand its last
-    // measured speed to the animation; opposite-direction corrections start from rest.
-    const stillMoving = runtime.now() - wheelRun.lastAt < WHEEL_QUIET_MS;
-    move(target, stillMoving ? wheelRun.speed : 0);
+    // Carry the current visual velocity into the catch. A precise packet can also trigger
+    // a catch during measured decay; after silence there is no direct speed left to carry.
+    const speed = wheelRun.follow ? (wheelRun.position - wheelRun.follow.position) / WHEEL_FOLLOW_MS
+      : runtime.now() - wheelRun.lastAt < WHEEL_QUIET_MS ? wheelRun.speed : 0;
+    wheelRun.follow = undefined;
+    move(target, speed);
   }
 
   function wheel(delta: number) {
@@ -140,8 +179,12 @@ export function createDrumSnap(anchors: number[], reduced: boolean, runtime: Run
     const reverse = previous?.direction !== direction;
     // A render delay between moderate packets must not turn a single short stroke into several
     // dead gestures. Continue the partial travel if it had not actually elected another disk.
-    const continued = previous?.tail && previous.destination === undefined && !reverse &&
-      amount >= 5 && gap < WHEEL_NEW_BURST_MS;
+    // A long, heavy stroke can pause for a frame under browser load but still deliver
+    // substantial movement. Preserve the stroke's raw travel until its packets get small.
+    const heavyContinuation = previous && previous.peak >= 2 * WHEEL_HEAVY_PX &&
+      amount >= WHEEL_HEAVY_PX && amount <= previous.last;
+    const continued = previous?.tail && !reverse && gap < WHEEL_NEW_BURST_MS &&
+      (heavyContinuation || previous.destination === undefined && amount >= 5);
     const restart = previous?.tail &&
       ((amount >= 4 && amount > previous.last + Math.max(3, previous.last * 0.35)) ||
        (gap >= WHEEL_QUIET_MS && (!deliberate(previous) || amount >= 24 && amount >= previous.last * 0.9)));
@@ -169,12 +212,13 @@ export function createDrumSnap(anchors: number[], reduced: boolean, runtime: Run
     run.peak = Math.max(run.peak, amount);
     run.last = amount;
     run.lastAt = at;
-    stop();
+    stopIdle();
+    if (!run.follow) stopMotion();
     // Keep fractional input even when the browser rounds each individual position write.
     run.position = Math.max(anchors[0], Math.min(anchors[anchors.length - 1], run.position + delta));
     run.travel += amount;
-    write(run.position);
-    if (deliberate(run) && run.drops >= 2 && amount <= run.peak * 0.61) {
+    followWheel(run, at);
+    if (deliberate(run) && run.drops >= 2 && amount <= Math.min(WHEEL_HEAVY_PX, run.peak * 0.61)) {
       finishWheel();
       return;
     }
@@ -239,6 +283,7 @@ export function createDrumSnap(anchors: number[], reduced: boolean, runtime: Run
   function select(top: number) {
     if (wheelRun) {
       wheelRun.tail = true;
+      wheelRun.follow = undefined;
       wheelRun.destination = top;
     }
     move(top);
