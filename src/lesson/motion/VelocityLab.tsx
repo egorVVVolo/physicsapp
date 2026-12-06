@@ -1,156 +1,223 @@
-import { useEffect, useState } from 'react';
-import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import { useEffect, useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { cancelAnimation, Easing, useSharedValue, withTiming } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import type { LabScreen, VelocityExperiment } from '@/content/types';
-import { chase, curvedVelocity, rounded, signedJourney, signedTripDuration } from '@/physics/motion-lab';
+import { tripDisplacement } from '@/physics/kinematics';
+import { brakeRun, glideTrial, puckFinish, puckRun, signedPuckRun } from '@/physics/velocity-puck';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
-import { useReducedMotionPref } from '@/ui/motion';
+import { feedback } from '@/ui/feedback';
+import { Rise, useReducedMotionPref } from '@/ui/motion';
 import { MainButton } from '@/ui/parts';
-import { Slider } from '@/ui/Slider';
 import { Frame } from '../Frame';
 import { Body, Title } from '../text';
-import { TrolleyTrack, VelocityPlot } from './VelocityPlot';
+import { ToolButton } from './Controls';
+import { PuckStage } from './PuckStage';
+import { VelocityPlot } from './VelocityPlot';
 
-type Props = { experiment: VelocityExperiment; screen: LabScreen; onNext: () => void };
-const duration: Record<VelocityExperiment, number> = { velocityJourney: signedTripDuration, velocitySlope: 4, velocityPursuit: 6 };
-const format = (n: number) => String(rounded(n, 1)).replace('-', '−');
-const withSign = (n: number) => rounded(n, 1) > 0 ? `+${format(n)}` : format(n);
+type Props = { screen: LabScreen; onNext: () => void };
+type Option = { label: string; value: string };
 
-export function VelocityLab({ experiment, screen, onNext }: Props) {
-  const { palette: p } = useTheme();
-  const reduced = useReducedMotionPref();
-  const [time, setTime] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  const end = duration[experiment];
-  const atEnd = time >= end;
-  const journey = experiment === 'velocityJourney';
-  const pursuit = experiment === 'velocityPursuit';
-  const position = signedJourney(time);
-  const curve = curvedVelocity(time);
-  const pair = chase(time);
-
-  useEffect(() => {
-    if (!playing || reduced) return;
-    let last = performance.now();
-    const timer = setInterval(() => {
-      const now = performance.now();
-      const elapsed = Math.min(0.1, (now - last) / 1000);
-      last = now;
-      setTime(t => Math.min(end, t + elapsed));
-    }, 33);
-    const subscription = AppState.addEventListener('change', state => {
-      if (state !== 'active') setPlaying(false);
-    });
-    return () => {
-      clearInterval(timer);
-      subscription.remove();
-    };
-  }, [end, playing, reduced]);
-
-  useEffect(() => {
-    if (atEnd || reduced) setPlaying(false);
-  }, [atEnd, reduced]);
-
-  const seek = (value: number) => {
-    setPlaying(false);
-    setTime(value);
-  };
-  const step = () => seek(atEnd ? 0 : Math.min(end, rounded(time + 1, 2)));
-  const play = () => {
-    if (atEnd) seek(0);
-    setPlaying(atEnd || !playing);
-  };
-  const timeLabel = `${format(time)} s`;
-  const [label, value] = journey
-    ? ['Displacement', `${withSign(position.displacement)} m`]
-    : pursuit
-      ? ['Gap', `${format(Math.abs(pair.leader - pair.follower))} m`]
-      : ['Acceleration', `${format(curve.acceleration)} m/s²`];
-  const graphDescription = journey
-    ? 'Velocity is 4 metres per second until 2 seconds. It falls to zero at 4 seconds and to minus 2 at 5 seconds, then stays steady until 8 seconds.'
-    : pursuit
-      ? 'A holds 6 metres per second. B accelerates steadily from rest to 12 metres per second after 6 seconds.'
-      : 'The velocity trace starts at zero and curves upwards, getting steeper over time.';
-
-  return (
-    <Frame footer={<View style={styles.lesson}><MainButton label="Continue" onPress={onNext} /></View>}>
-      <View style={styles.lesson}>
-        <View style={styles.intro}>
-          <Title>{screen.title}</Title>
-          <Body style={styles.body}>{screen.body}</Body>
-        </View>
-        <View style={styles.stage}>
-          <View style={styles.plot} accessible accessibilityRole="image" accessibilityLabel={graphDescription}>
-            <VelocityPlot experiment={experiment} time={time} />
-          </View>
-          {(journey || pursuit) && (
-            <View style={styles.track} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <TrolleyTrack time={time} pursuit={pursuit} displacement={position.displacement} />
-            </View>
-          )}
-          <View style={styles.reading} accessible accessibilityLabel={`${label}: ${value}`}>
-            <Text style={[styles.readingLabel, { color: p.muted }]}>{label}</Text>
-            <Text style={[styles.value, { color: p.ink }]}>{value}</Text>
-          </View>
-          <View style={[styles.transport, { borderColor: p.line }]}>
-            {reduced
-              ? <TransportButton icon={atEnd ? 'back' : 'step'} label={atEnd ? 'Reset time' : 'Forward one second'} onPress={step} />
-              : <TransportButton icon={playing ? 'pause' : 'play'} label={atEnd ? 'Replay' : playing ? 'Pause' : 'Play'} onPress={play} />}
-            <Text accessible accessibilityLabel={`Time ${timeLabel}`} style={[styles.clock, { color: p.ink }]}>{timeLabel}</Text>
-            <View style={styles.seek}>
-              <Slider compact label="Experiment time" value={time} min={0} max={end} step={0.1} tick={1} format={n => `${format(n)} s`} onChange={seek} />
-            </View>
-          </View>
-        </View>
-      </View>
-    </Frame>
-  );
+export function VelocityLab({ experiment, ...props }: Props & { experiment: VelocityExperiment }) {
+  if (experiment === 'velocityGlide') return <Glide {...props} />;
+  if (experiment === 'velocitySlope') return <Braking {...props} />;
+  return <CompareAreas {...props} />;
 }
 
-const icons = {
-  play: 'M8 5L19 12L8 19Z',
-  pause: 'M9 5V19M15 5V19',
-  back: 'M16 7L11 12L16 17M7 7V17',
-  step: 'M8 7L13 12L8 17M17 7V17',
-};
+function Glide({ screen, onNext }: Props) {
+  const shot = usePuckPlayback(0);
+  const [stage, setStage] = useState<'ready' | 'observe' | 'guess' | 'verify'>('ready');
+  const [selection, setSelection] = useState<string>();
+  const [missed, setMissed] = useState(false);
+  const firstStep = tripDisplacement(0, 1, glideTrial.trip);
+  const extra = tripDisplacement(1, 3, glideTrial.trip);
+  const goal = stage === 'observe' ? 1 : 3;
 
-function TransportButton({ icon, label, onPress }: { icon: keyof typeof icons; label: string; onPress: () => void }) {
+  function advance() {
+    if (shot.playing) return shot.jump(goal);
+    if (stage === 'ready') {
+      setStage('observe');
+      shot.play(0, 1);
+    } else if (stage === 'observe') {
+      setStage('guess');
+    } else if (stage === 'guess') {
+      if (selection !== String(extra)) {
+        feedback.wrong();
+        setSelection(undefined);
+        setMissed(true);
+        return;
+      }
+      feedback.right();
+      setMissed(false);
+      setStage('verify');
+      shot.play(1, 3);
+    } else onNext();
+  }
+
+  const prompt = stage === 'ready' ? screen.body
+    : stage === 'observe' ? shot.playing ? 'Watch the puck reach the first mark.' : `In one second it went ${firstStep} m right.`
+    : stage === 'guess' ? missed ? 'Look only at the two extra seconds. Each one adds the same distance.' : 'It keeps the same speed. How much farther in two more seconds?'
+    : shot.playing ? 'Watch the extra area build as the puck moves.' : `The extra area gives the extra ${extra} m.`;
+  const label = shot.playing ? 'Show the snapshot' : stage === 'ready' ? 'Glide for one second'
+    : stage === 'observe' ? 'Try two more seconds' : stage === 'guess' ? 'Check distance' : screen.action;
+
+  return <Frame footer={<MainButton label={label} disabled={stage === 'guess' && !selection} onPress={advance} />}>
+    <View style={styles.stack}>
+      <Title>{screen.title}</Title>
+      <PuckStage trip={glideTrial.trip} clock={shot.clock} time={shot.at} running={shot.playing} />
+      <TeachingText>{prompt}</TeachingText>
+      {stage !== 'ready' && (stage !== 'observe' || !shot.playing) && <Rise>
+        <VelocityPlot trace={glideTrial} clock={shot.clock} area compact />
+      </Rise>}
+    </View>
+    {stage === 'observe' && !shot.playing && <Formula>{`1 s × 2 m/s = ${firstStep} m`}</Formula>}
+    {stage === 'guess' && <Options selection={selection} setSelection={value => { setSelection(value); setMissed(false); }}
+      options={[2, 4, 6].map(value => ({ value: String(value), label: value + ' m' }))} />}
+    {stage === 'verify' && !shot.playing && <Formula>{`2 s × 2 m/s = ${extra} m`}</Formula>}
+  </Frame>;
+}
+
+function Braking({ screen, onNext }: Props) {
+  const shot = usePuckPlayback(2);
+  const [selection, setSelection] = useState<string>();
+  const [answered, setAnswered] = useState(false);
+  const [missed, setMissed] = useState(false);
+  function advance() {
+    if (shot.playing) return shot.jump(4);
+    if (answered) return onNext();
+    if (selection !== 'brake') {
+      feedback.wrong();
+      setSelection(undefined);
+      setMissed(true);
+      return;
+    }
+    feedback.right();
+    setAnswered(true);
+    shot.play(2, 4);
+  }
+
+  const prompt = answered ? shot.playing ? 'The puck is still moving right.' : 'It moved right as its velocity fell to zero.'
+    : missed ? 'Both sections are above zero. Find the part where the line slopes down.' : screen.body;
+
+  return <Frame footer={<MainButton label={shot.playing ? 'Show the snapshot' : answered ? screen.action : 'Check interval'}
+    disabled={!selection} onPress={advance} />}>
+    <View style={styles.stack}>
+      <Title>{screen.title}</Title>
+      <PuckStage trip={brakeRun.trip} clock={shot.clock} time={shot.at} running={shot.playing} />
+      <TeachingText>{prompt}</TeachingText>
+      <VelocityPlot trace={brakeRun} clock={shot.clock} slope={answered} compact />
+    </View>
+    {!answered ? <Options options={[{ value: 'push', label: '0–2 s' }, { value: 'brake', label: '2–4 s' }]}
+      selection={selection} setSelection={value => { setSelection(value); setMissed(false); }} />
+      : !shot.playing && <View style={styles.stack}>
+        <Formula>−4 m/s ÷ 2 s = −2 m/s²</Formula>
+        <TeachingText>The slope gives the acceleration. On a curve, use the slope of a tangent.</TeachingText>
+      </View>}
+  </Frame>;
+}
+
+function CompareAreas({ screen, onNext }: Props) {
+  const shot = usePuckPlayback(0);
+  const [selection, setSelection] = useState<string>();
+  const [answered, setAnswered] = useState(false);
+  const [missed, setMissed] = useState(false);
+  const [compared, setCompared] = useState(false);
+  const run = signedPuckRun;
+  function advance() {
+    if (shot.playing) return shot.jump(puckFinish);
+    if (compared) return onNext();
+    if (answered) return setCompared(true);
+    if (selection !== 'right') {
+      feedback.wrong();
+      setSelection(undefined);
+      setMissed(true);
+      return;
+    }
+    feedback.right();
+    setAnswered(true);
+    shot.play(0, puckFinish);
+  }
+
+  return <Frame footer={<MainButton label={shot.playing ? 'Show the finish' : compared ? screen.action : answered ? 'Compare the totals' : 'Check prediction'}
+    disabled={!selection} onPress={advance} />}>
+    <View style={styles.stack}>
+      <Title>{screen.title}</Title>
+      <PuckStage trip={puckRun.trip} clock={shot.clock} time={shot.at} running={shot.playing} />
+      <TeachingText>{answered ? shot.playing ? 'Follow the two areas as the puck moves.' : `It went ${run.outward} m right and ${Math.abs(run.backward)} m back.`
+        : missed ? 'The two parts take the same time. Compare how tall they are on each side of zero.' : screen.body}</TeachingText>
+      <VelocityPlot trace={puckRun} clock={shot.clock} area={answered} compact />
+    </View>
+    {!answered ? <Options options={[{ value: 'left', label: 'Left of start' }, { value: 'zero', label: 'At start' }, { value: 'right', label: 'Right of start' }]}
+      selection={selection} setSelection={value => { setSelection(value); setMissed(false); }} />
+      : !shot.playing && (compared ? <View style={styles.stack}>
+        <View><TeachingText>Displacement</TeachingText><Formula>{`${run.outward} − ${Math.abs(run.backward)} = +${run.displacement} m`}</Formula></View>
+        <View><TeachingText>Distance</TeachingText><Formula>{`${run.outward} + ${Math.abs(run.backward)} = ${run.distance} m`}</Formula></View>
+      </View> : <View style={styles.stack}>
+        <TeachingText>Each triangle is half its base times its height.</TeachingText>
+        <Formula>{`Right: ½ × 4 s × 4 m/s = ${run.outward} m`}</Formula>
+        <Formula>{`Left: ½ × 4 s × 2 m/s = ${Math.abs(run.backward)} m`}</Formula>
+      </View>)}
+  </Frame>;
+}
+
+function usePuckPlayback(start: number) {
+  const reduced = useReducedMotionPref();
+  const clock = useSharedValue(start);
+  const [playing, setPlaying] = useState(false);
+  const [at, setAt] = useState(start);
+  const request = useRef(0);
+
+  useEffect(() => () => {
+    request.current++;
+    cancelAnimation(clock);
+  }, [clock]);
+
+  function arrive(end: number, id: number) {
+    if (id !== request.current) return;
+    setAt(end);
+    setPlaying(false);
+  }
+
+  function jump(end: number) {
+    request.current++;
+    cancelAnimation(clock);
+    clock.set(end);
+    setAt(end);
+    setPlaying(false);
+  }
+
+  function play(from: number, to: number) {
+    if (reduced) return jump(to);
+    const id = ++request.current;
+    setPlaying(true);
+    clock.set(from);
+    clock.set(withTiming(to, { duration: Math.max(850, (to - from) * 395), easing: Easing.linear },
+      done => { if (done) scheduleOnRN(arrive, to, id); }));
+  }
+
+  return { clock, playing, at, play, jump };
+}
+
+function Options({ selection, setSelection, options }: { selection?: string; setSelection: (value: string) => void; options: Option[] }) {
+  return <View style={styles.options}>
+    {options.map(option => <ToolButton key={option.value} label={option.label} selected={option.value === selection}
+      onPress={() => { feedback.pick(); setSelection(option.value); }} />)}
+  </View>;
+}
+
+function TeachingText({ children }: { children: string }) {
   const { palette: p } = useTheme();
-  const [focused, setFocused] = useState(false);
-  const ink = p.onPrimary;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      style={({ pressed }) => [styles.tool, {
-        backgroundColor: p.primary,
-        borderColor: focused ? p.select : p.primary,
-        opacity: pressed ? 0.8 : 1,
-      }]}
-    >
-      <Svg width={23} height={23} viewBox="0 0 24 24" aria-hidden>
-        <Path d={icons[icon]} fill={icon === 'play' ? ink : 'none'} stroke={ink} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
-      </Svg>
-    </Pressable>
-  );
+  return <Body accessibilityLiveRegion="polite" style={[styles.copy, { color: p.ink }]}>{children}</Body>;
+}
+
+function Formula({ children }: { children: string }) {
+  return <Body accessibilityLiveRegion="polite" style={styles.formula}>{children}</Body>;
 }
 
 const styles = StyleSheet.create({
-  lesson: { gap: 14, width: '100%', maxWidth: 470, alignSelf: 'center' },
-  intro: { gap: 5 },
-  body: { fontSize: 16, lineHeight: 22 },
-  stage: { gap: 5 },
-  plot: { width: '100%', aspectRatio: 360 / 244 },
-  track: { width: '100%', aspectRatio: 360 / 73 },
-  transport: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, borderTopWidth: StyleSheet.hairlineWidth },
-  tool: { width: 44, height: 44, borderRadius: 11, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  clock: { fontFamily: font.monoBold, fontSize: 14, minWidth: 46, textAlign: 'center' },
-  seek: { flex: 1, minWidth: 0 },
-  reading: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, paddingHorizontal: 8, paddingVertical: 5 },
-  readingLabel: { fontFamily: font.bodyMedium, fontSize: 15, lineHeight: 20 },
-  value: { fontFamily: font.display, fontVariant: ['tabular-nums'], fontSize: 25, lineHeight: 30 },
+  stack: { gap: 12 },
+  copy: { fontSize: 17, lineHeight: 24 },
+  formula: { fontFamily: font.displaySemi, fontSize: 23, lineHeight: 30, textAlign: 'center' },
+  options: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
 });

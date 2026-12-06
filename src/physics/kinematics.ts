@@ -157,6 +157,7 @@ export function tripDuration(trip: Trip): number {
 
 /** Time, velocity and displacement at the start of the phase that holds time t (the last one, past the end). */
 function phaseAt(t: number, trip: Trip): { t0: number; v0: number; s0: number; a: number } {
+  'worklet';
   let t0 = 0;
   let v0 = trip.u;
   let s0 = 0;
@@ -177,12 +178,14 @@ export function tripAcceleration(t: number, trip: Trip): number {
 
 /** Velocity at time t: v = u + at inside each phase. */
 export function tripVelocity(t: number, trip: Trip): number {
+  'worklet';
   const ph = phaseAt(Math.max(0, t), trip);
   return ph.v0 + ph.a * (Math.max(0, t) - ph.t0);
 }
 
 /** Displacement from the start at time t: the signed area under the v–t graph from 0 to t. */
 export function tripPosition(t: number, trip: Trip): number {
+  'worklet';
   const tt = Math.max(0, t);
   const ph = phaseAt(tt, trip);
   const dt = tt - ph.t0;

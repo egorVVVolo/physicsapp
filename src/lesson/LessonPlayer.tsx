@@ -26,6 +26,8 @@ import { MeasurementChallenge } from './motion/MeasurementChallenge';
 import { PositionLesson } from './motion/PositionLesson';
 import { PositionMeeting } from './motion/PositionMeeting';
 import { PositionTangentExam, PositionTangentPractice } from './motion/PositionTangent';
+import { VelocityPaper } from './motion/VelocityPlot';
+import { VelocityCurveChallenge } from './motion/VelocityCurveChallenge';
 import { averageSpeedChallenge } from '@/physics/average-speed';
 import { challengeTurn } from '@/physics/displacement';
 import { ChallengeView, ResponseView } from './motion/Answers';
@@ -49,7 +51,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
   const insets = useSafeAreaInsets();
   const items = itemsOf(lesson);
   const item = items[state.index];
-  const opensOnTheRail = lesson.id === 'position-graph' && state.index === 0;
+  const opensOnTheRail = (lesson.id === 'position-graph' || lesson.id === 'velocity-graph') && state.index === 0;
   const figs = figNumbers(lesson).of;
   const prog = progressOf(state, lesson);
   // what the lesson remembers about its figures (only the first of each kind draws itself; see FigMemory)
@@ -147,6 +149,8 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
         body = <MeasurementChallenge screen={s} onNext={go} value={challengeTurn} unit="m" inputLabel="Distance from the dock at the turn" placeholder="Enter distance" />;
       } else if (lesson.id === 'position-graph') {
         body = <PositionMeeting screen={s} onNext={go} />;
+      } else if (lesson.id === 'velocity-graph') {
+        body = <VelocityCurveChallenge screen={s} onNext={go} />;
       } else body = <ChallengeView screen={s} onNext={go} />;
     }
     if (s.kind === 'response') {
@@ -172,6 +176,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
         <ExamCardView
           screen={s}
           figN={n}
+          paperFigure={lesson.id === 'velocity-graph' && s.fig?.kind === 'graph' ? <VelocityPaper fig={s.fig} /> : undefined}
           restoredScores={examScores(s, state.marks)}
           onPart={(partId, o, marks) => change((st) => recordMarks(recordOutcome(st, q(partId), o), q(partId), marks))}
           onWrong={(partId, id) => change((st) => recordWrong(st, q(partId), id))}

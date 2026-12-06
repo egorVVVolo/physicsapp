@@ -32,14 +32,14 @@ test('the velocity lesson opens with the track and ends with a marked exam and a
   const end = items.at(-1);
   const exam = lesson.skillCheck.at(-1);
   assert.equal(lesson.story[0].kind, 'lab');
-  assert.deepEqual(lesson.story.filter(s => s.kind === 'lab').map(s => s.experiment), ['velocityJourney', 'velocitySlope', 'velocityPursuit']);
+  assert.deepEqual(lesson.story.filter(s => s.kind === 'lab').map(s => s.experiment), ['velocityGlide', 'velocitySlope', 'velocityJourney']);
   assert.equal(exam?.kind, 'examCard');
   assert.ok(exam?.kind === 'examCard' && exam.parts.reduce((marks, part) => marks + part.marks, 0) >= 4);
   const [gradient, net, distance] = exam.parts;
   assert.ok(gradient.kind === 'choice' && net.kind === 'build' && distance.kind === 'choice');
-  assert.equal(gradient.options.find(o => o.correct)?.label.replaceAll('\u00a0', ' '), '2 m/s²');
-  assert.equal(net.build.result.value, 32);
-  assert.equal(distance.options.find(o => o.correct)?.label.replaceAll('\u00a0', ' '), '48 m');
+  assert.equal(gradient.options.find(o => o.correct)?.label.replaceAll('\u00a0', ' '), '−1 m/s²');
+  assert.equal(net.build.result.value, -2);
+  assert.equal(distance.options.find(o => o.correct)?.label.replaceAll('\u00a0', ' '), '22 m');
   assert.ok(end?.kind === 'screen' && end.screen.kind === 'challenge');
   assert.ok(next({ ...startState, index: items.length - 1 }, lesson).finished);
 });

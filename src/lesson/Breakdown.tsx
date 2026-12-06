@@ -36,6 +36,7 @@ export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay }
   const score = skillCheckScore(lesson, state);
   const assistedLabel = score.partial === 0 ? 'after a hint' : score.partial === ribbon.counts.assisted ? 'partial credit' : 'hint or partial credit';
   const hasSelfAssessment = lesson.skillCheck.some(screen => screen.kind === 'response' && 'criterion' in screen.answer);
+  const reviewCount = bankOf([lesson.id]).filter(it => (state.outcomes[it.screen.id] ?? 'revealed') !== 'independent').length;
   const [feel, setFeel] = useState<Run['feel']>(null);
 
   return (
@@ -62,7 +63,7 @@ export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay }
           <Cell label="TIME" a11y={`Time: ${minutesOf(state.activeMs)} min`}>
             <Text style={[styles.value, { color: p.ink }]}>{minutesOf(state.activeMs)} MIN</Text>
           </Cell>
-          {lesson.id !== 'average-speed' && lesson.id !== 'position-graph' && (
+          {lesson.id !== 'average-speed' && lesson.id !== 'position-graph' && lesson.id !== 'velocity-graph' && (
             <>
               <View style={[styles.rule, { backgroundColor: p.paperLine }]} />
               <Cell label="PREDICTION" a11y={marks ? `Prediction: ${marks.map((m) => (m ? 'right' : 'wrong')).join(', then ')}` : 'No prediction'}>
@@ -127,7 +128,7 @@ export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay }
 
         <View style={{ gap: 6 }}>
           <Text style={[styles.h, { color: p.ink }]}>Coming back in review</Text>
-          <Text style={[styles.body, { color: p.ink }]}>{reviewLine(bankOf([lesson.id]).filter((it) => (state.outcomes[it.screen.id] ?? 'revealed') !== 'independent').length)}</Text>
+          <Text style={[styles.body, { color: p.ink }]}>{reviewCount === 0 && tripped.length > 0 ? 'No questions are queued from this run.' : reviewLine(reviewCount)}</Text>
         </View>
 
         <View style={{ gap: 10 }}>

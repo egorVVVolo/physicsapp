@@ -44,7 +44,7 @@ export function LessonComplete({ lesson, state, finish, onContinue }: Props) {
   const c = colorOfLesson(lesson.id);
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotionPref();
-  const shortRecap = lesson.id === 'average-speed' || lesson.id === 'distance-direction' || lesson.id === 'position-graph';
+  const shortRecap = lesson.id === 'average-speed' || lesson.id === 'distance-direction' || lesson.id === 'position-graph' || lesson.id === 'velocity-graph';
   const figCount = figNumbers(lesson).count; // the recap is the next FIG
   // gold: every Skill check answer on the first try · the level's colour: with some help · grey: most answers were shown
   const kind = stampKind(lesson, state);

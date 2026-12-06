@@ -1213,7 +1213,7 @@ export type ExamPart =
  */
 export type ExamCardScreen = Base & { kind: 'examCard'; context: string; fig?: Fig; parts: ExamPart[] };
 
-export type VelocityExperiment = 'velocityJourney' | 'velocitySlope' | 'velocityPursuit';
+export type VelocityExperiment = 'velocityJourney' | 'velocitySlope' | 'velocityGlide';
 export type Experiment = VelocityExperiment | 'cycle' | 'cyclePractice' | 'cycleSwitch' | 'route' | 'position' | 'slope' | 'crossing' | 'frame' | 'equations' | 'brakes' | 'throw' | 'drop' | 'map' | 'components' | 'bench' | 'flight';
 export type LabScreen = Base & { kind: 'lab'; experiment: Experiment; title: string; body: string; action: string };
 export type ChallengeScreen = Base & { kind: 'challenge'; prompt: string; hint: string; solution: string };

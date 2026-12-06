@@ -24,6 +24,7 @@ import { Row, StatementCard, type RowState } from './OrderView';
 type Props = {
   screen: ExamCardScreen;
   figN: number;
+  paperFigure?: ReactNode;
   restoredScores?: number[];
   /** A part is answered: its outcome and its marks [got, of]. */
   onPart: (partId: string, o: Outcome, marks: [number, number]) => void;
@@ -42,7 +43,7 @@ const asBuild = (part: Extract<ExamPart, { kind: 'build' }>): BuildScreen => ({ 
 /** Marks for a build part: one lost for each wrong box, never below zero. */
 export const buildMarks = (marks: number, wrongBoxes: number) => Math.max(0, marks - wrongBoxes);
 
-export function ExamCardView({ screen, figN, restoredScores = [], onPart, onWrong, onNext }: Props) {
+export function ExamCardView({ screen, figN, paperFigure, restoredScores = [], onPart, onWrong, onNext }: Props) {
   const { palette: p } = useTheme();
   const reduced = useReducedMotionPref();
   const [at, setAt] = useState(restoredScores.length);
@@ -84,7 +85,7 @@ export function ExamCardView({ screen, figN, restoredScores = [], onPart, onWron
     }
     if (c.ok) feedback.right();
     else feedback.wrong();
-    onPart(key, c.ok ? 'independent' : 'revealed', [c.got, part.marks]);
+    onPart(key, c.ok ? 'independent' : c.got > 0 ? 'assisted' : 'revealed', [c.got, part.marks]);
     setChecked(c);
   };
 
@@ -152,6 +153,7 @@ export function ExamCardView({ screen, figN, restoredScores = [], onPart, onWron
             } else setActive(active === b ? null : b);
           }}
           count={checked ? count : null}
+          compact={Boolean(paperFigure)}
         />
         <ChipRow
           chips={part.build.chips}
@@ -159,6 +161,7 @@ export function ExamCardView({ screen, figN, restoredScores = [], onPart, onWron
           order={`${screen.id}.${part.id}`}
           used={used}
           dim={checked !== null}
+          compact={Boolean(paperFigure)}
           disabled={checked !== null}
           onTap={(chip) => {
             feedback.pick();
@@ -215,14 +218,16 @@ export function ExamCardView({ screen, figN, restoredScores = [], onPart, onWron
 
   return (
     <Frame
-      fig={screen.fig && <Sheet fig={complete || (checked && last) ? revealed(screen.fig) : screen.fig} n={figN} />}
+      fig={paperFigure ?? (screen.fig && <Sheet fig={complete || (checked && last) ? revealed(screen.fig) : screen.fig} n={figN} />)}
       footer={complete ? <MainButton label="Continue" onPress={onNext} /> : <MainButton label="Check" onPress={check} disabled={!ready || checked !== null} />}
       sheet={verdict ? <VerdictSheet verdict={verdict} button={last ? { label: 'Continue', onPress: onNext } : { label: 'Next part', onPress: nextPart }} /> : null}
       follow={at}
     >
       <View style={styles.head}>
-        <Text style={[styles.tag, { color: p.muted, borderColor: p.lineStrong }]}>EXAM-STYLE</Text>
-        <Text style={[styles.total, { color: p.faint }]}>{`${total} marks`}</Text>
+        {paperFigure
+          ? <Text accessibilityRole="header" style={[styles.paperTitle, { color: p.ink }]}>Exam practice</Text>
+          : <Text style={[styles.tag, { color: p.muted, borderColor: p.lineStrong }]}>EXAM-STYLE</Text>}
+        <Text style={[styles.total, Boolean(paperFigure) && styles.paperTotal, { color: p.faint }]}>{`${total} marks`}</Text>
       </View>
       <Text style={[styles.context, { color: p.ink }]} maxFontSizeMultiplier={1.3}>
         {screen.context}
@@ -232,7 +237,7 @@ export function ExamCardView({ screen, figN, restoredScores = [], onPart, onWron
       ))}
       {!complete && <View style={styles.open}>
         <PartHead letter={LETTERS[at]} part={part} />
-        <Instruction>{instruction}</Instruction>
+        {paperFigure ? part.kind === 'build' && <Instruction>Tap values to fill the boxes.</Instruction> : <Instruction>{instruction}</Instruction>}
         {body}
       </View>}
     </Frame>
@@ -275,6 +280,8 @@ function FoldedPart({ letter, part, got }: { letter: string; part: ExamPart; got
 }
 
 const styles = StyleSheet.create({
+  paperTitle: { fontFamily: font.bodyBold, fontSize: 20 },
+  paperTotal: { fontFamily: font.bodySemi, fontSize: 15 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   tag: { fontFamily: font.mono, fontSize: 12, letterSpacing: 1.4, borderWidth: 1, borderRadius: radius.s, paddingHorizontal: 8, paddingVertical: 3 },
   total: { fontFamily: font.mono, fontSize: 12 },
