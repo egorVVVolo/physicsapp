@@ -5,10 +5,23 @@ import { workout } from '../content/motion/workout-lesson.ts';
 import { lessons } from '../content/lessons.ts';
 import { checkMeasurement } from '../session/measurement.ts';
 
-test('a short authored reason is shown whole rather than hidden behind another tap', () => {
-  const why = 'Its position stays at 7 m throughout the interval. The slope and the velocity are both zero.';
+test('a one-line reason is visible without a redundant disclosure', () => {
+  const why = 'The slope and the velocity are both zero.';
   assert.deepEqual(answerExplanation(why), { reason: why });
   assert.deepEqual(answerExplanation(), {});
+});
+
+test('a short two-part reason keeps the observation and its physical conclusion together', () => {
+  const reason = 'Its position stays at 7 m throughout the interval.';
+  const detail = 'The slope and the velocity are both zero.';
+  const why = `${reason} ${detail}`;
+  assert.deepEqual(answerExplanation(why), { reason: why });
+});
+
+test('a marked exam part keeps its complete reasoning behind Why? without a spoiler or empty control', () => {
+  const why = 'The slope and the velocity are both zero.';
+  assert.deepEqual(answerExplanation(why, 'The line is flat.', false), { detail: why });
+  assert.deepEqual(answerExplanation(' ', undefined, false), {});
 });
 
 test('long working begins with a complete original sentence and preserves decimals and all later lines', () => {
