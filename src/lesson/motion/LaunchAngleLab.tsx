@@ -1,0 +1,150 @@
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
+import type { LabScreen } from '@/content/types';
+import { angleExperiment, complementaryFlights, sampleComplementary } from '@/physics/projectile-lesson';
+import { useTheme } from '@/theme/ThemeContext';
+import { font, radius } from '@/theme/tokens';
+import { feedback } from '@/ui/feedback';
+import { MainButton } from '@/ui/parts';
+import { Frame } from '../Frame';
+import { Body, Title } from '../text';
+import { ToolButton } from './Controls';
+
+type Pick = '30' | 'same' | '60';
+type Phase = 0 | 1 | 2;
+const choices: [Pick, string][] = [['30', '30°'], ['same', 'Same range'], ['60', '60°']];
+const fmt = (n: number) => n.toFixed(2);
+
+export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
+  const { palette: p } = useTheme();
+  const depth = screen.id === 'ledge' ? 4 : 0;
+  const [picked, setPicked] = useState<Pick>();
+  const [phase, setPhase] = useState<Phase>(0);
+  const [hasSeenBoth, setHasSeenBoth] = useState(false);
+  const { shallow, steep } = complementaryFlights(depth);
+  const time = [0, shallow.landingTime, steep.landingTime][phase];
+  const sample = sampleComplementary(time, depth);
+  const result = depth === 0
+    ? '30° travels faster sideways; 60° stays in the air longer. At the same landing level, these two effects exactly balance for 30° and 60°.'
+    : 'Both throws get extra flight time because the ground is lower. The 60° throw still lands later, but 30° is faster sideways and now reaches farther.';
+
+  function show(next: Phase) {
+    setPhase(next);
+    if (next === 2) setHasSeenBoth(true);
+    feedback.pick();
+  }
+
+  const footer = hasSeenBoth
+    ? { label: 'Continue', onPress: onNext }
+    : phase === 1
+      ? { label: 'Step to the next landing', onPress: () => show(2) }
+      : { label: 'Step to the first landing', onPress: () => show(1), disabled: picked === undefined };
+
+  return <Frame footer={<MainButton {...footer} />}>
+    <View style={styles.scene}>
+      <Title>{screen.title}</Title>
+      <Body style={{ color: p.muted }}>{screen.body}</Body>
+      <FlightDiagram depth={depth} phase={phase} time={time} />
+      <View style={styles.legend}>
+        <View style={styles.legendItem}><View style={[styles.lineKey, { borderColor: p.force }]} /><Body style={styles.strong}>30° · solid</Body></View>
+        <View style={styles.legendItem}><View style={[styles.lineKey, styles.dashed, { borderColor: p.ink }]} /><Body style={styles.strong}>60° · dashed</Body></View>
+      </View>
+      {phase === 0 && !hasSeenBoth && <View style={styles.block}>
+        <Body>Which ball will land farther from the launch point?</Body>
+        <View style={styles.controls}>
+          {choices.map(([choice, label]) => <ToolButton key={choice} label={label} selected={picked === choice} onPress={() => setPicked(choice)} />)}
+        </View>
+      </View>}
+      {phase !== 0 && <View accessibilityLiveRegion="polite">
+        <Body style={styles.strong}>{`Shared clock: ${fmt(time)} s`}</Body>
+        {phase === 1 && <>
+          <Body>{`30°: landed at ${fmt(shallow.range)} m.`}</Body>
+          <Body>{`60°: still in the air at ${fmt(sample.steep.x)} m.`}</Body>
+        </>}
+        {phase === 2 && <Body>Both balls are on the ground.</Body>}
+      </View>}
+      {hasSeenBoth && <View style={styles.block}>
+        <View style={[styles.readout, { backgroundColor: p.paper, borderColor: p.line }]} accessibilityLiveRegion="polite">
+          <Body style={styles.strong}>{depth === 0 ? 'Same range, different times' : '30° goes farther, 60° lands later'}</Body>
+          <Body>{picked === (depth === 0 ? 'same' : '30')
+            ? 'The landing points match your prediction.'
+            : picked === 'same'
+              ? 'You predicted equal range, but the 30° ball lands farther.'
+              : `You predicted ${picked}° would land farther, but ${depth === 0 ? 'the balls land at the same spot' : 'the 30° ball lands farther'}.`}</Body>
+          <Body>{`30°: ${fmt(shallow.range)} m in ${fmt(shallow.landingTime)} s. 60°: ${fmt(steep.range)} m in ${fmt(steep.landingTime)} s.`}</Body>
+          <Body>{result}</Body>
+          <Body>{depth === 0
+            ? 'The start also sits on the ground, so t = 0 marks release. The later ground crossing is the landing.'
+            : 'A negative root lies before release. Only the positive time can mark a landing in this experiment.'}</Body>
+        </View>
+        <View style={styles.controls}>
+          <ToolButton label="Launch" selected={phase === 0} onPress={() => show(0)} />
+          <ToolButton label="First landing" selected={phase === 1} onPress={() => show(1)} />
+          <ToolButton label="Both landed" selected={phase === 2} onPress={() => show(2)} />
+        </View>
+      </View>}
+    </View>
+  </Frame>;
+}
+
+const width = 300;
+const height = 190;
+const ox = 38;
+const ground = 159;
+const scale = 13;
+const x = (metres: number) => ox + scale * metres;
+const y = (metres: number, depth: number) => ground - scale * (metres + depth);
+
+function FlightDiagram({ depth, phase, time }: { depth: 0 | 4; phase: Phase; time: number }) {
+  const { palette: p } = useTheme();
+  const now = sampleComplementary(time, depth);
+  const curves = (['shallow', 'steep'] as const).map(key => {
+    const end = now[key].time;
+    const points = Array.from({ length: 31 }, (_, i) => sampleComplementary(end * i / 30, depth)[key]);
+    return points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${x(point.x)} ${y(point.y, depth)}`).join(' ');
+  });
+  const start = y(0, depth);
+  const location = depth === 0 ? 'The start and finish are on the same level.' : 'The launch point is on a ledge 4 metres above the ground.';
+  const accessible = phase === 0
+    ? `${location} Both balls start there at ${angleExperiment.speed} metres per second, at 30 and 60 degrees above the horizontal.`
+    : `${location} At ${fmt(time)} seconds, the 30 degree ball has landed. The 60 degree ball ${now.steep.landed ? 'has also landed' : 'is still in the air'}.`;
+  return <View style={[styles.sheet, { backgroundColor: p.paper, borderColor: p.line }]} accessible accessibilityRole="image" accessibilityLabel={accessible}>
+    <Svg width="100%" height="100%" viewBox={`0 0 ${width} ${height}`} aria-hidden={true}>
+      <Rect x={0} y={ground} width={width} height={height - ground} fill={p.drawFill} />
+      {depth > 0 && <>
+        <Rect x={0} y={start} width={ox} height={ground - start} fill={p.drawFill} />
+        <Path d={`M 0 ${start} H ${ox} V ${ground}`} fill="none" stroke={p.muted} strokeWidth={2} />
+        <SvgText x={ox - 3} y={ground - 18} textAnchor="end" fill={p.ink} fontFamily={font.mono} fontSize={15}>4 m</SvgText>
+      </>}
+      <Line x1={depth > 0 ? ox : 0} y1={ground} x2={width} y2={ground} stroke={p.muted} strokeWidth={2} />
+      <SvgText x={width - 11} y={height - 10} textAnchor="end" fill={p.ink} fontFamily={font.mono} fontSize={15}>Ground</SvgText>
+      <SvgText x={ox + 5} y={start + 20} fill={p.ink} fontFamily={font.mono} fontSize={15}>Launch</SvgText>
+      {phase === 0 ? <>
+        <Line x1={ox} y1={start} x2={ox + 34 * Math.cos(Math.PI / 6)} y2={start - 34 * Math.sin(Math.PI / 6)} stroke={p.force} strokeWidth={3} />
+        <Line x1={ox} y1={start} x2={ox + 34 * Math.cos(Math.PI / 3)} y2={start - 34 * Math.sin(Math.PI / 3)} stroke={p.ink} strokeWidth={2.5} strokeDasharray="5 4" />
+        <SvgText x={ox + 37} y={start - 12} fill={p.forceText} fontFamily={font.monoBold} fontSize={16}>30°</SvgText>
+        <SvgText x={ox + 16} y={start - 36} fill={p.ink} fontFamily={font.monoBold} fontSize={16}>60°</SvgText>
+        <Circle cx={ox} cy={start} r={4} fill={p.ink} />
+      </> : <>
+        <Path d={curves[0]} stroke={p.force} strokeWidth={3} fill="none" />
+        <Path d={curves[1]} stroke={p.ink} strokeWidth={2.5} strokeDasharray="6 4" fill="none" />
+        <Circle cx={x(now.shallow.x)} cy={y(now.shallow.y, depth)} r={6} fill={p.force} />
+        <Circle cx={x(now.steep.x)} cy={y(now.steep.y, depth)} r={now.steep.landed && depth === 0 ? 3 : 5} fill={p.paper} stroke={p.ink} strokeWidth={2} />
+      </>}
+    </Svg>
+  </View>;
+}
+
+const styles = StyleSheet.create({
+  scene: { gap: 12 },
+  block: { gap: 8 },
+  controls: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  lineKey: { width: 25, borderTopWidth: 3 },
+  dashed: { borderStyle: 'dashed' },
+  readout: { borderWidth: 1, borderRadius: radius.m, padding: 12, gap: 5 },
+  sheet: { width: '100%', aspectRatio: width / height, borderWidth: 1, borderRadius: radius.m, overflow: 'hidden' },
+  strong: { fontFamily: font.bodySemi },
+});

@@ -1,0 +1,14 @@
+# Two motions, one clock
+
+Target about eight minutes for the main route; timing needs a learner run. Prerequisites: signed displacement, constant acceleration and perpendicular components. WPH11 point 7: analyse both directions of projectile motion using one elapsed time, and reject solutions outside the physical interval.
+
+| Step | What the learner does | What it checks |
+| --- | --- | --- |
+| Which ball lands first? | Predict the order, then inspect two synchronized moments for a ball dropped from rest and another rolled off the same shelf. | Same release height, vertical initial velocity and vertical acceleration imply the same fall time, not the same horizontal displacement. With 1.25 m height and g = 10 m/s², both take 0.50 s. The 4 m/s horizontal launch moves 2.0 m in that time. |
+| Use the shared time | Find the horizontal displacement of a fresh horizontal launch from its measured fall time. | The original time and speed inputs yield 1.8 m; no separate horizontal clock is needed. |
+| Two launches, level ground | Compare two projectiles at the same launch speed but different angles. | Set Δy = 0 at the launch height: t = 0 is release, and t = 2uᵧ/g is the later landing. The 30° launch has greater uₓ but shorter time than the 60° launch; their level-ground ranges match. |
+| Move the landing surface | Keep the launch data and compare a target 4 m lower. Inspect the two roots of the vertical equation before using the later time in x = uₓt. | With positive drop depth h, t = (uᵧ ± √(uᵧ² + 2gh))/g and the minus root is pre-launch. The shallower launch now lands farther; complementary angles do not guarantee equal ranges at unequal heights. |
+| Train challenge | Enter horizontal travel relative to the point on the carriage floor below release. | 0 m. In the steady carriage frame the ball starts without horizontal velocity, and there is no horizontal acceleration. |
+| Independent tray transfer | From a release 0.800 m above the floor to a tray at 0.250 m, calculate time to tray height and horizontal offset for a 2.40 m/s horizontal launch. Use the unrounded time when finding range, then enter both values to three significant figures before feedback. | With g = 9.81 m/s², h = 0.550 m, t ≈ 0.335 s and x ≈ 0.804 m. Award only the two numerical marks separately (tolerance ±0.002 s for time and ±0.01 m for distance). The offset is between the tray edges (0.76–0.86 m), so the ball reaches it; this is a contextual conclusion in the worked feedback, not a third mark. |
+
+Opening, level/lower flight and tray figures use the shared projectile lesson model. The level and lower demonstrations use the same launch speed, angles and g; only the target depth changes. The old time, range and written shelf checks retain their original IDs, indices, grader values and outcomes. The tray task has its own new ID and never inherits the shelf explanation’s grade.

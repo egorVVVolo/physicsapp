@@ -1,7 +1,6 @@
 import { forceExample, routeExample, routeTransfer } from '../../physics/vector-lesson.ts';
 import { components, sizeAtRightAngles } from '../../physics/vectors.ts';
 import { gFromGradient, position } from '../../physics/kinematics.ts';
-import { flightTime } from '../../physics/projectile.ts';
 import { gradient, rate, triangle } from '../../physics/motion-lab.ts';
 import { challenge, choice, explain, graph, lab, lesson, note, number } from './author.ts';
 
@@ -65,20 +64,7 @@ export const vectors = {
   ],
 };
 
-export const projectiles = lesson('one-clock','x = uₓt','Horizontal and vertical motion share a time. With negligible drag, only the vertical velocity changes.',[
-  lab('pair','bench','One release, one clock','At the same instant, one ball rolls horizontally off a shelf while another drops from rest. Both begin with zero vertical velocity and the same downward acceleration.', 'Scrub the fall. Compare the balls against each horizontal guide.'),
-  note('components','With negligible air resistance, x = uₓt and Δy = uᵧt − ½gt² for up positive. Find the time from the vertical motion, then apply it to the horizontal motion.'),
-  number('base','A parcel leaves a horizontal conveyor at 3 m/s. It takes 0.60 s to reach the floor. Calculate its horizontal travel in metres.',3*.6,'m','Horizontal speed remains 3 m/s, giving 1.8 m.','Use the same flight time in both directions.'),
-  lab('level','flight','Launch from level ground','Two balls leave at the same speed, one at 30° and one at 60°. At the launch height the lower angle gains horizontal speed and loses flight time in just the right proportion.', 'Compare both landing marks with the landing surface at launch level.'),
-  choice('turn','Lower the landing surface while keeping the launch point fixed. Which equal-range assumption has changed?', 'The balls now land below the height from which they were launched',
-    [['Gravity becomes weaker for the high arc','Both balls still have the same downward acceleration.','K-ACC-DIR'],['Horizontal velocity decreases with height','There is no horizontal acceleration in this model.']], 'The extra falling time changes the two horizontal distances differently. Complementary angles guarantee equal ranges only at equal launch and landing heights.'),
-  lab('ledge','flight','Lower the landing surface','Keep both launch speeds at 12 m/s. The two velocities keep their horizontal components while the balls fall further.', 'Lower the landing surface by 4 m. Compare the new landing marks.'),
-  challenge('A ball is carried horizontally and released inside a steadily moving train. Where does it land relative to its release point on the carriage floor?', 'Which horizontal velocity does it inherit at release?', 'Directly below its release point in the carriage frame, ignoring air currents. Both the ball and the floor retain the train’s horizontal velocity.'),
-],[
-  number('time','A ball rolls horizontally from a 1.25 m ledge. Use g = 10 m/s². Calculate its flight time in seconds.',flightTime({u:3,angle:0,h:1.25},10),'s','1.25 = ½ × 10 × t². Take the positive root, 0.50 s.','Use the vertical fall.'),
-  number('range','A horizontal launch has speed 7 m/s. A camera measures 0.40 s from release to landing. Find its range in metres.',7*.4,'m','Range = 7 × 0.40 = 2.8 m.','Horizontal speed stays constant.'),
-  explain('shelf','Two balls roll from the same shelf at different horizontal speeds. Explain why they land at the same time if drag is negligible.', 'I identified equal initial vertical velocities, equal heights and equal vertical acceleration.','The balls have the same vertical initial conditions and the same g. Their different horizontal velocities change range but do not enter the vertical fall equation.'),
-],{kind:'graph',header:'Horizontal velocity',y:'v',lines:[{id:'A',trip:{u:3,phases:[{dt:2,a:0}]}}],tMax:2,tTick:.5,yMax:4,yTick:1});
+export { projectiles } from './projectile-lesson.ts';
 
 export const workout = lesson('motion-workout','Δx = ∫v dt','Use the units, axes and physical conditions to decide which method a new situation needs.',[
   note('brief','Work through six unfamiliar measurements. Choose your own method and include the requested units. Keep paper handy for a sketch. Written answers have a mark point for you to check after writing.'),

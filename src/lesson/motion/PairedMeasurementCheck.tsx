@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Keyboard, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { ResponseScreen } from '@/content/types';
 import { gradeVectorReadings, readVectorDraft, vectorReading } from '@/session/vector-measurement';
+import { gradeProjectileReadings, projectileReading, readProjectileDraft } from '@/session/projectile-measurement';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
@@ -9,64 +10,102 @@ import { MainButton } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Body, Title } from '../text';
 
-type Draft = ReturnType<typeof readVectorDraft>;
-type Grade = ReturnType<typeof gradeVectorReadings>;
-
-export function ScaledVectorCheck({ screen, saved, restored, onDraft, onGrade, onNext }: {
+type Draft = readonly [string, string];
+type Grade = readonly [boolean, boolean];
+type Field = { label: string; unit: string };
+type Setup = {
+  title: string;
+  entryNote: string;
+  fields: readonly [Field, Field];
+  decode: (saved?: string) => Draft;
+  encode: (draft: Draft) => string;
+  ready: (draft: Draft) => boolean;
+  grade: (draft: Draft) => Grade;
+};
+type Props = {
   screen: ResponseScreen;
   saved?: string;
   restored?: [number, number];
   onDraft: (value: string) => void;
   onGrade: (marks: number) => void;
   onNext: () => void;
-}) {
+};
+
+const scaledRoute: Setup = {
+  title: 'Draw and measure',
+  entryNote: 'Enter the two measurements from your drawing.',
+  fields: [{ label: 'Resultant length', unit: 'm' }, { label: 'Angle anticlockwise from east', unit: '°' }],
+  decode: saved => { const { magnitude, heading } = readVectorDraft(saved); return [magnitude, heading]; },
+  encode: ([magnitude, heading]) => JSON.stringify({ magnitude, heading }),
+  ready: ([magnitude, heading]) => vectorReading(magnitude, 'm') !== undefined && vectorReading(heading, '°') !== undefined,
+  grade: ([magnitude, heading]) => { const result = gradeVectorReadings({ magnitude, heading }); return [result.magnitude, result.heading]; },
+};
+
+const trayFlight: Setup = {
+  title: 'Will it reach the tray?',
+  entryNote: 'Submit both readings together. Then check the landing position against the edges.',
+  fields: [{ label: 'Time to reach tray height', unit: 's' }, { label: 'Horizontal distance at tray height', unit: 'm' }],
+  decode: saved => { const { time, range } = readProjectileDraft(saved); return [time, range]; },
+  encode: ([time, range]) => JSON.stringify({ time, range }),
+  ready: ([time, range]) => projectileReading(time, 's') !== undefined && projectileReading(range, 'm') !== undefined,
+  grade: ([time, range]) => { const result = gradeProjectileReadings({ time, range }); return [result.time, result.range]; },
+};
+
+export function ScaledVectorCheck(props: Props) {
+  return <PairedMeasurementCheck {...props} setup={scaledRoute} />;
+}
+
+export function ProjectileTrayCheck(props: Props) {
+  return <PairedMeasurementCheck {...props} setup={trayFlight} />;
+}
+
+function PairedMeasurementCheck({ screen, saved, restored, onDraft, onGrade, onNext, setup }: Props & { setup: Setup }) {
   const { palette: p } = useTheme();
-  const [draft, setDraft] = useState(() => readVectorDraft(saved));
-  const [result, setResult] = useState<Grade | null>(() => restored ? gradeVectorReadings(draft) : null);
+  const [draft, setDraft] = useState(() => setup.decode(saved));
+  const [result, setResult] = useState<Grade | null>(() => restored ? setup.grade(draft) : null);
   const latest = useRef(draft);
   const submitted = useRef(restored !== undefined);
-  const ready = vectorReading(draft.magnitude, 'm') !== undefined && vectorReading(draft.heading, '°') !== undefined;
+  const ready = setup.ready(draft);
   const checked = result !== null;
 
-  function update(key: keyof Draft, value: string) {
+  function update(key: 0 | 1, value: string) {
     if (submitted.current) return;
-    const next = { ...latest.current, [key]: value };
+    const next: Draft = key === 0 ? [value, latest.current[1]] : [latest.current[0], value];
     latest.current = next;
     setDraft(next);
-    onDraft(JSON.stringify(next));
+    onDraft(setup.encode(next));
   }
 
   function check() {
     const current = latest.current;
-    if (submitted.current || vectorReading(current.magnitude, 'm') === undefined || vectorReading(current.heading, '°') === undefined) return;
+    if (submitted.current || !setup.ready(current)) return;
     submitted.current = true;
-    const grade = gradeVectorReadings(current);
-    if (grade.marks === 2) feedback.right();
-    else if (grade.marks === 0) feedback.wrong();
+    const grade = setup.grade(current);
+    const marks = Number(grade[0]) + Number(grade[1]);
+    if (marks === 2) feedback.right();
+    else if (marks === 0) feedback.wrong();
     Keyboard.dismiss();
-    onDraft(JSON.stringify(current));
+    onDraft(setup.encode(current));
     setResult(grade);
-    onGrade(grade.marks);
+    onGrade(marks);
   }
 
   return <Frame footer={<MainButton label={checked ? 'Continue' : 'Check both readings'} onPress={checked ? onNext : check}
     disabled={!checked && !ready} />} follow={checked ? 1 : 0}>
     <View style={styles.stack}>
       <View style={styles.heading}>
-        <Title>Draw and measure</Title>
+        <Title>{setup.title}</Title>
         <Text style={[styles.markLabel, { color: p.muted }]} accessibilityLabel="2 marks">(2)</Text>
       </View>
       <Body style={styles.copy}>{screen.prompt}</Body>
     </View>
     <View style={styles.stack}>
-      <Quantity label="Resultant length" unit="m" value={draft.magnitude} onChange={value => update('magnitude', value)}
-        checked={result?.magnitude} />
-      <Quantity label="Angle anticlockwise from east" unit="°" value={draft.heading} onChange={value => update('heading', value)}
-        checked={result?.heading} />
-      {!checked && <Body style={[styles.copy, { color: p.muted }]}>Enter the two measurements from your drawing.</Body>}
+      {([0, 1] as const).map(index => <Quantity key={index} {...setup.fields[index]}
+        value={draft[index]} onChange={value => update(index, value)} checked={result?.[index]} />)}
+      {!checked && <Body style={[styles.copy, { color: p.muted }]}>{setup.entryNote}</Body>}
     </View>
     {result && <View style={[styles.review, { backgroundColor: p.paper }]} accessibilityLiveRegion="polite">
-      <Text style={[styles.result, { color: p.ink }]}>{(restored?.[0] ?? result.marks) + ' / 2 marks'}</Text>
+      <Text style={[styles.result, { color: p.ink }]}>{(restored?.[0] ?? (Number(result[0]) + Number(result[1]))) + ' / 2 marks'}</Text>
       <Body style={styles.copy}>{screen.why}</Body>
       {'criterion' in screen.answer && <Body style={[styles.copy, { color: p.muted }]}>{screen.answer.criterion}</Body>}
     </View>}
