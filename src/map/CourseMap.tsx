@@ -18,6 +18,7 @@ import { attachDrumSnap } from '@/map/drumSnap';
 import { HEADER_H, LevelHeader, useLevelPosition } from '@/map/LevelHeader';
 import { MomentumChip, MomentumSheet } from '@/map/Momentum';
 import { mapLayout, mapMetrics, nearest, scrollFor, stops } from '@/map/layout';
+import { NEXT_CHIP_H, NEXT_CHIP_INSET, NEXT_CHIP_W, nextChipPlacement } from '@/map/nextChipLayout';
 import { LessonRow } from '@/map/rows';
 import { dockButton, mapLessons } from '@/map/states';
 import { lessons } from '@/content/lessons';
@@ -122,8 +123,13 @@ function Roll({ width, height, list, next, unlockBy, finished, saved }: RollProp
   }, [web, anchors, reduced, cancelQueuedGlide]);
 
   const place = (y: number) => {
-    if (webMotion.current) webMotion.current.place(y);
-    else view.current?.scrollTo({ y, animated: false });
+    if (webMotion.current) {
+      webMotion.current.place(y);
+      // A returning web view can already be at this offset and not emit scroll.
+      // Restore the visual focus with the known anchor, not with a later event.
+      scroll.set(y);
+      setFocus(nearest(anchors, y));
+    } else view.current?.scrollTo({ y, animated: false });
   };
   const glide = (to: number) => {
     cancelQueuedGlide();
@@ -273,7 +279,8 @@ function Roll({ width, height, list, next, unlockBy, finished, saved }: RollProp
         position={position}
         onPress={() => { exitAnchor.current = anchors[focus]; router.push(`/lesson/${lesson.id}`); }}
       />
-      <BackButton side={away} bottom={DOCK_H + 10} onPress={() => glide(scrollFor(ys[home], line))} />
+      <BackButton side={away} placement={nextChipPlacement(width <= CONTENT_MAX, HEADER_H + line, DOCK_H + 10)}
+        onPress={() => glide(scrollFor(ys[home], line))} />
     </View>
   );
 }
@@ -294,28 +301,39 @@ function TopFade() {
 }
 
 /** Round button that scrolls back to the next lesson; points the way it will scroll. */
-function BackButton({ side, bottom, onPress }: { side: 0 | 1 | -1; bottom: number; onPress: () => void }) {
+function BackButton({ side, placement, onPress }: {
+  side: 0 | 1 | -1; placement: ReturnType<typeof nextChipPlacement>; onPress: () => void;
+}) {
   const { palette: p } = useTheme();
   const reduced = useReducedMotionPref();
   const shown = useSharedValue(0);
+  const visible = side !== 0;
   /** The way it pointed when it last showed, so it keeps its arrow while fading out. */
   const [way, setWay] = useState<1 | -1>(-1);
   if (side !== 0 && side !== way) setWay(side);
   useEffect(() => {
-    shown.set(side === 0 ? withTiming(0, { duration: 140 }) : reduced ? 1 : withTiming(1, { duration: 220, easing: Easing.out(Easing.cubic) }));
-  }, [side, reduced, shown]);
+    const to = visible ? 1 : 0;
+    shown.set(reduced ? to : withTiming(to, { duration: visible ? 220 : 140, easing: Easing.out(Easing.cubic) }));
+  }, [visible, reduced, shown]);
   const style = useAnimatedStyle(() => ({ opacity: shown.get(), transform: [{ scale: 0.5 + 0.5 * shown.get() }] }));
+  const lip = [styles.backLip, { backgroundColor: p.lineStrong }];
+  const face = (pressed: boolean) => (
+    <View style={[styles.backFace, { backgroundColor: p.page, borderColor: p.line, transform: [{ translateY: pressed ? 3 : 0 }] }]}>
+      <Svg width={22} height={22} viewBox="0 0 22 22">
+        <Path d={way === -1 ? 'M5 14l6-6 6 6' : 'M5 8l6 6 6-6'} stroke={p.ink} strokeWidth={2.6} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      </Svg>
+    </View>
+  );
   return (
-    <Animated.View style={[styles.back, { bottom }, style]} pointerEvents={side === 0 ? 'none' : 'auto'}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Back to your next lesson" onPress={onPress} style={[styles.backLip, { backgroundColor: p.lineStrong }]}>
-        {({ pressed }) => (
-          <View style={[styles.backFace, { backgroundColor: p.page, borderColor: p.line, transform: [{ translateY: pressed ? 3 : 0 }] }]}>
-            <Svg width={22} height={22} viewBox="0 0 22 22">
-              <Path d={way === -1 ? 'M5 14l6-6 6 6' : 'M5 8l6 6 6-6'} stroke={p.ink} strokeWidth={2.6} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-            </Svg>
-          </View>
-        )}
-      </Pressable>
+    <Animated.View style={[styles.back, placement, style]} pointerEvents={visible ? 'auto' : 'none'}>
+      {visible ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="Back to your next lesson" onPress={onPress} style={lip}>
+          {({ pressed }) => face(pressed)}
+        </Pressable>
+      ) : (
+        // The drawing can fade out; the invisible action cannot be tabbed to or announced.
+        <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={lip}>{face(false)}</View>
+      )}
     </Animated.View>
   );
 }
@@ -330,7 +348,7 @@ const styles = StyleSheet.create({
   coursesText: { fontFamily: font.displaySemi, fontSize: 16 },
   count: { alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderBottomWidth: 4, borderRadius: 999, paddingHorizontal: 12, minHeight: 44 },
   countText: { fontFamily: font.displaySemi, fontSize: 16 },
-  back: { position: 'absolute', left: 16, width: 56, height: 60 },
-  backLip: { width: 56, height: 60, borderRadius: 28, paddingBottom: 4 },
-  backFace: { width: 56, height: 56, borderRadius: 28, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  back: { position: 'absolute', left: NEXT_CHIP_INSET, width: NEXT_CHIP_W, height: NEXT_CHIP_H },
+  backLip: { width: NEXT_CHIP_W, height: NEXT_CHIP_H, borderRadius: NEXT_CHIP_W / 2, paddingBottom: 4 },
+  backFace: { width: NEXT_CHIP_W, height: NEXT_CHIP_H - 4, borderRadius: NEXT_CHIP_W / 2, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
 });
