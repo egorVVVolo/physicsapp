@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import type { ChallengeScreen } from '@/content/types';
 import { clock, demonstration, forceState, independent, independentAt, inspectTransfer, parseDirectionDraft, type DirectionDraft, type Field } from '@/physics/force-direction';
@@ -142,7 +142,10 @@ export function ForceDirectionChallenge({ screen, saved, onDraft, onNext }: { sc
       {right && <Body>It is still moving left at 2 s even though its acceleration is to the right.</Body>}
       <Body style={{color:p.muted}}>This optional problem does not change your lesson mark.</Body>
     </>}
-    {!right&&!model && <ToolButton label="Skip optional challenge" onPress={onNext}/>}
+    {!right&&!model && <Pressable accessibilityRole="button" onPress={onNext}
+      style={({pressed})=>[styles.skip, {opacity:pressed?0.65:1}]}>
+      <Text style={[styles.skipText,{color:p.muted}]}>Skip optional challenge</Text>
+    </Pressable>}
   </Frame>;
 }
 
@@ -154,4 +157,6 @@ const styles=StyleSheet.create({
   entry:{minHeight:touch,flexDirection:'row',alignItems:'center',borderWidth:1,borderRadius:radius.m},
   input:{flex:1,minWidth:48,minHeight:touch,paddingHorizontal:12,fontFamily:font.mono,fontSize:18},
   unit:{fontFamily:font.bodyMedium,fontSize:15,lineHeight:21,paddingRight:12},
+  skip:{alignSelf:'flex-start',minHeight:touch,justifyContent:'center',marginBottom:8},
+  skipText:{fontFamily:font.bodyMedium,fontSize:14,lineHeight:21,textDecorationLine:'underline'},
 });
