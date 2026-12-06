@@ -54,3 +54,9 @@ test('tray transfer has two requested measurements and never inherits shelf cred
   const originalItem = itemsOf(projectiles)[10];
   assert.ok(originalItem.kind === 'screen' && originalItem.screen.id === 'shelf');
 });
+
+test('the worked shelf example does not give the flight-time assessment answer', () => {
+  const assessment = projectiles.skillCheck.find(screen => screen.id === 'time');
+  assert.ok(assessment?.kind === 'response' && 'value' in assessment.answer);
+  assert.notEqual(shelfExperiment.landingTime, assessment.answer.value);
+});

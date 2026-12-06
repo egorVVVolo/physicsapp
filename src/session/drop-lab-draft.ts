@@ -1,5 +1,7 @@
 import { dropHeights } from '../physics/free-fall-practical.ts';
 
+export type SquareMistake = 'raw' | 'double';
+
 type DropResult = 'checked' | 'revealed';
 
 export type DropLabDraft = {
@@ -7,6 +9,7 @@ export type DropLabDraft = {
   selectedHeight: number;
   plotHeight?: number;
   plotted: boolean;
+  squareMistake?: SquareMistake;
   gradientResult?: DropResult;
   result?: DropResult;
   entry?: string;
@@ -23,6 +26,8 @@ function validate(data: Record<string, unknown> = {}): DropLabDraft {
   const selectedHeight = isHeight(data.selectedHeight) ? data.selectedHeight : dropHeights[2];
   const plotHeight = heights.length >= 3 && isHeight(data.plotHeight) && heights.includes(data.plotHeight) ? data.plotHeight : undefined;
   const plotted = plotHeight !== undefined && data.plotted === true;
+  const squareMistake = plotHeight !== undefined && !plotted && (data.squareMistake === 'raw' || data.squareMistake === 'double')
+    ? data.squareMistake : undefined;
   const gradientResult = plotted && isResult(data.gradientResult) ? data.gradientResult : undefined;
   const result = gradientResult !== undefined && isResult(data.result) ? data.result : undefined;
   const editable = plotted && result === undefined;
@@ -30,6 +35,7 @@ function validate(data: Record<string, unknown> = {}): DropLabDraft {
   const unit = editable && (data.unit === 'm/s' || data.unit === 'm/s²') ? data.unit : undefined;
   const attempted = editable && data.attempted === true ? true : undefined;
   return { heights, selectedHeight, ...(plotHeight !== undefined && { plotHeight }), plotted,
+    ...(squareMistake !== undefined && { squareMistake }),
     ...(gradientResult !== undefined && { gradientResult }), ...(result !== undefined && { result }),
     ...(entry !== undefined && { entry }), ...(unit !== undefined && { unit }), ...(attempted && { attempted }) };
 }

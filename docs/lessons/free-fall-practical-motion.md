@@ -15,4 +15,4 @@ The virtual practical uses deterministic model data with a 1 ms timer and fits a
 
 The lesson keeps existing screen IDs and indices, numeric answer values and units, and the existing self-mark criterion for systematic error; an estimated direction of bias is extra feedback, not a new requirement for old marks.
 
-Reloading or returning restores measured heights, the pending manipulation of t², the gradient/estimate stage, the current field and attempted feedback, and a checked or disclosed result. The app reconstructs the plot from the rounded timer data; it does not store derived values.
+Reloading or returning restores measured heights, the pending manipulation of t² and its last retry hint, the gradient/estimate stage, the current field and attempted feedback, and a checked or disclosed result. The app reconstructs the plot from the rounded timer data; it does not store derived values.

@@ -37,14 +37,14 @@ export function LabView({ screen, onNext, saved, onDraft }: LabProps) {
 }
 
 function DropLabScreen({ screen, onNext, saved, onDraft }: LabProps) {
+  const [plotStarted, setPlotStarted] = useState(() => readDropLabDraft(saved).plotHeight !== undefined);
   const [measured, setMeasured] = useState(() => readDropLabDraft(saved).result !== undefined);
   const [plotChanges, setPlotChanges] = useState(0);
   return (
     <Frame scrollToTop={plotChanges || undefined} footer={<MainButton label="Continue" disabled={!measured} onPress={onNext} />}>
       <Title>{screen.title}</Title>
-      <Body>{screen.body}</Body>
-      <DropLab saved={saved} onDraft={onDraft} onMeasured={() => setMeasured(true)} onPlot={() => setPlotChanges(n => n + 1)} />
-      <Instruction>{screen.action}</Instruction>
+      {!plotStarted && <Body>{screen.body}</Body>}
+      <DropLab saved={saved} onDraft={onDraft} onMeasured={() => setMeasured(true)} onPlot={() => { setPlotStarted(true); setPlotChanges(n => n + 1); }} />
     </Frame>
   );
 }

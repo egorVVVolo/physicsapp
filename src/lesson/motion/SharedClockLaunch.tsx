@@ -18,7 +18,7 @@ import { ToolButton } from './Controls';
 const size = { width: 340, height: 202 };
 const floor = 157;
 const sphere = 7.5;
-const scale = 68;
+const scale = 58;
 const droppedX = 72;
 const launchedX = 160;
 const shelfSurface = floor - shelfExperiment.height * scale;
@@ -131,10 +131,10 @@ function ShelfScene({ clock, stage, running }: { clock: SharedValue<number>; sta
   const endX = launchedX + finishReading.launched.x * scale;
   const labelledX = stage === 'half' ? midX : endX;
   const description = stage === 'predict'
-    ? 'Both balls start 1.25 metres above the floor. The dropped ball has no sideways motion. The launched ball starts at four metres per second horizontally.'
+    ? `Both balls start ${shelfExperiment.height} metres above the floor. The dropped ball has no sideways motion. The launched ball starts at ${shelfExperiment.horizontalSpeed} metres per second horizontally.`
     : running ? 'Both balls are moving on one timer.'
-      : stage === 'half' ? 'At a quarter-second, both balls are at the same height. Only the launched ball has moved sideways.'
-        : 'Both balls touch the floor at half a second. The launched ball lands two metres from its release line.';
+      : stage === 'half' ? `At ${halfTime.toFixed(2)} seconds, both balls are at the same height. Only the launched ball has moved sideways.`
+        : `Both balls touch the floor at ${shelfExperiment.landingTime.toFixed(2)} seconds. The launched ball lands ${shelfExperiment.range.toFixed(1)} metres from its release line.`;
   return <View style={[styles.scene, { backgroundColor: paper }]} accessible accessibilityRole="image" accessibilityLabel={description}>
     <Svg width="100%" height="100%" viewBox={`0 0 ${size.width} ${size.height}`} aria-hidden>
       <Rect x={0} y={floor} width={size.width} height={size.height - floor} fill={terrain} />

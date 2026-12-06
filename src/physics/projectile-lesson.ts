@@ -32,7 +32,7 @@ function sampleFlight(elapsed: number, flight: Flight, g: number) {
   };
 }
 
-const shelfHeight = 1.25;
+const shelfHeight = 1.8;
 const shelfSpeed = 4;
 const shelfGravity = 10;
 const shelfLaunch = fromLaunch({ h: shelfHeight, u: shelfSpeed, angle: 0 }, shelfGravity);

@@ -8,7 +8,7 @@ import {
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-10, `${a} != ${b}`);
 
 test('same shelf, same shared clock, equal vertical motion and different horizontal motion', () => {
-  assert.deepEqual(shelfExperiment, { height: 1.25, horizontalSpeed: 4, g: 10, landingTime: 0.5, range: 2 });
+  assert.deepEqual(shelfExperiment, { height: 1.8, horizontalSpeed: 4, g: 10, landingTime: 0.6, range: 2.4 });
   const first = { time: 0, x: 0, y: 0, landed: false };
   assert.deepEqual(sampleShelf(-1), { launched: first, dropped: first });
   assert.deepEqual(sampleShelf(0.25), {
@@ -16,8 +16,8 @@ test('same shelf, same shared clock, equal vertical motion and different horizon
     dropped: { time: 0.25, x: 0, y: -0.3125, landed: false },
   });
   assert.deepEqual(sampleShelf(0.80), {
-    launched: { time: 0.5, x: 2, y: -1.25, landed: true },
-    dropped: { time: 0.5, x: 0, y: -1.25, landed: true },
+    launched: { time: 0.6, x: 2.4, y: -1.8, landed: true },
+    dropped: { time: 0.6, x: 0, y: -1.8, landed: true },
   });
 });
 

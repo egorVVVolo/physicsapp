@@ -27,7 +27,7 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
   const time = [0, shallow.landingTime, steep.landingTime][phase];
   const sample = sampleComplementary(time, depth);
   const result = depth === 0
-    ? 'At the launch height, the landing time is t = 2uᵧ/g, so range = uₓt = 2uₓuᵧ/g. The two angles swap uₓ and uᵧ, leaving their product unchanged.'
+    ? 'The 30° and 60° launches swap their horizontal and vertical speeds. Their product stays the same, so the ranges match.'
     : 'Both throws get extra flight time because the ground is lower. The 60° throw still lands later, but 30° is faster sideways and now reaches farther.';
 
   function show(next: Phase) {
@@ -39,14 +39,14 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
   const footer = hasSeenBoth
     ? explained
       ? { label: 'Continue', onPress: onNext }
-      : { label: 'Read the explanation', onPress: () => setExplained(true) }
+      : { label: 'Read the explanation', onPress: () => { setPhase(2); setExplained(true); } }
     : phase === 1
       ? { label: 'Step to the next landing', onPress: () => show(2) }
       : { label: 'Step to the first landing', onPress: () => show(1), disabled: picked === undefined };
 
-  return <Frame scrollToTop={phase} endInView={explained ? 2 : undefined} footer={<MainButton {...footer} />}>
+  return <Frame scrollToTop={explained ? 3 : phase} footer={<MainButton {...footer} />}>
     <View style={styles.scene}>
-      <Title>{screen.title}</Title>
+      <Title>{explained ? depth === 0 ? 'Why the ranges match' : 'Find the landing time' : screen.title}</Title>
       {phase === 0 && <Body style={{ color: p.muted }}>{screen.body}</Body>}
       <FlightDiagram depth={depth} phase={phase} time={time} />
       <View style={styles.legend}>
@@ -64,7 +64,7 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
         <Body>{`30°: landed at ${fmt(shallow.range)} m.`}</Body>
         <Body>{`60°: still in the air at ${fmt(sample.steep.x)} m.`}</Body>
       </View>}
-      {hasSeenBoth && <View style={styles.block}>
+      {hasSeenBoth && !explained && <View style={styles.block}>
         <View style={[styles.readout, { backgroundColor: p.paper, borderColor: p.line }]} accessibilityLiveRegion="polite">
           <Body style={styles.strong}>{depth === 0 ? 'Same range, different times' : '30° goes farther, 60° lands later'}</Body>
           <Body>{picked === (depth === 0 ? 'same' : '30')
@@ -79,13 +79,13 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
           <ToolButton label="First landing" selected={phase === 1} onPress={() => show(1)} />
           <ToolButton label="Both landed" selected={phase === 2} onPress={() => show(2)} />
         </View>
-        {explained && <View style={[styles.readout, { backgroundColor: p.paper, borderColor: p.line }]}>
-          <Body style={styles.strong}>{depth === 0 ? 'Why the ranges match' : 'Find the landing time'}</Body>
-          <Body>{result}</Body>
-          <Body>{depth === 0
-            ? 'The start also sits on the ground, so t = 0 marks release. The later ground crossing is the landing.'
-            : `For the 30° throw, set Δy = −4 m in Δy = uᵧt − ½gt². The roots are −${fmt(Math.abs(shallow.otherRoot))} s (before release) and ${fmt(shallow.landingTime)} s (landing). Use only the latter in range = uₓt.`}</Body>
-        </View>}
+      </View>}
+      {explained && <View style={styles.block}>
+        {depth === 0 && <Body style={styles.formula}>Range = 2uₓuᵧ/g</Body>}
+        <Body>{result}</Body>
+        <Body>{depth === 0
+          ? 'At the launch height the two times are t = 0 at release and t = 2uᵧ/g at landing. Multiply the later time by uₓ to get the range.'
+          : `For the 30° throw, set Δy = −4 m in Δy = uᵧt − ½gt². The roots are −${fmt(Math.abs(shallow.otherRoot))} s (before release) and ${fmt(shallow.landingTime)} s (landing). Use only the latter in range = uₓt.`}</Body>
       </View>}
     </View>
   </Frame>;
@@ -118,16 +118,16 @@ function FlightDiagram({ depth, phase, time }: { depth: 0 | 4; phase: Phase; tim
       {depth > 0 && <>
         <Rect x={0} y={start} width={ox} height={ground - start} fill={p.drawFill} />
         <Path d={`M 0 ${start} H ${ox} V ${ground}`} fill="none" stroke={p.muted} strokeWidth={2} />
-        <SvgText x={ox - 3} y={ground - 18} textAnchor="end" fill={p.ink} fontFamily={font.mono} fontSize={15}>4 m</SvgText>
+        <SvgText x={ox - 3} y={ground - 18} textAnchor="end" fill={p.ink} fontFamily={font.bodySemi} fontSize={15}>4 m</SvgText>
       </>}
       <Line x1={depth > 0 ? ox : 0} y1={ground} x2={width} y2={ground} stroke={p.muted} strokeWidth={2} />
-      <SvgText x={width - 11} y={height - 10} textAnchor="end" fill={p.ink} fontFamily={font.mono} fontSize={15}>Ground</SvgText>
-      <SvgText x={ox + 5} y={start + 20} fill={p.ink} fontFamily={font.mono} fontSize={15}>Launch</SvgText>
+      <SvgText x={width - 11} y={height - 10} textAnchor="end" fill={p.ink} fontFamily={font.bodySemi} fontSize={15}>Ground</SvgText>
+      <SvgText x={ox + 5} y={start + 20} fill={p.ink} fontFamily={font.bodySemi} fontSize={15}>Launch</SvgText>
       {phase === 0 ? <>
         <Line x1={ox} y1={start} x2={ox + 34 * Math.cos(Math.PI / 6)} y2={start - 34 * Math.sin(Math.PI / 6)} stroke={p.force} strokeWidth={3} />
         <Line x1={ox} y1={start} x2={ox + 34 * Math.cos(Math.PI / 3)} y2={start - 34 * Math.sin(Math.PI / 3)} stroke={p.ink} strokeWidth={2.5} strokeDasharray="5 4" />
-        <SvgText x={ox + 37} y={start - 12} fill={p.forceText} fontFamily={font.monoBold} fontSize={16}>30°</SvgText>
-        <SvgText x={ox + 16} y={start - 36} fill={p.ink} fontFamily={font.monoBold} fontSize={16}>60°</SvgText>
+        <SvgText x={ox + 37} y={start - 12} fill={p.forceText} fontFamily={font.bodyBold} fontSize={16}>30°</SvgText>
+        <SvgText x={ox + 16} y={start - 36} fill={p.ink} fontFamily={font.bodyBold} fontSize={16}>60°</SvgText>
         <Circle cx={ox} cy={start} r={4} fill={p.ink} />
       </> : <>
         <Path d={curves[0]} stroke={p.force} strokeWidth={3} fill="none" />
@@ -150,4 +150,5 @@ const styles = StyleSheet.create({
   readout: { borderWidth: 1, borderRadius: radius.m, padding: 12, gap: 5 },
   sheet: { width: '100%', aspectRatio: width / height, borderWidth: 1, borderRadius: radius.m, overflow: 'hidden' },
   strong: { fontFamily: font.bodySemi },
+  formula: { fontFamily: font.bodyBold, fontSize: 24, lineHeight: 31 },
 });
