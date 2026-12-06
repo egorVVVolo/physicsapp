@@ -9,13 +9,14 @@ import { minutesOf, onYourOwn, predictionMarks, predictionOf, reviewLine, ribbon
 import type { LessonState, Outcome, Run } from '@/session/logic';
 import { setLastRunFeel } from '@/session/storage';
 import { bankOf } from '@/practice/bank';
+import { transferForRun } from '@/practice/motion-transfer';
 import { useTheme } from '@/theme/ThemeContext';
 import { colorOfLesson } from '@/theme/levelColor';
 import { font, reward } from '@/theme/tokens';
 import { MainButton, Mark } from '@/ui/parts';
 import { Frame } from './Frame';
 
-type Props = { lesson: Lesson; state: LessonState; onNext?: () => void; /** The main button's words when there is a next step (default: Next lesson). */ nextLabel?: string; onDone: () => void; onReplay: () => void };
+type Props = { lesson: Lesson; state: LessonState; onNext?: () => void; /** The main button's words when there is a next step (default: Next lesson). */ nextLabel?: string; onDone: () => void; onReplay: () => void; onTransfer?: (id: string) => void };
 
 const CELL = 18; // a square of the ribbon
 
@@ -25,7 +26,7 @@ const FEELS: { id: NonNullable<Run['feel']>; label: string }[] = [
   { id: 'hard', label: 'Too hard' },
 ];
 
-export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay }: Props) {
+export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay, onTransfer }: Props) {
   const { palette: p } = useTheme();
   const c = colorOfLesson(lesson.id);
   const insets = useSafeAreaInsets();
@@ -37,6 +38,7 @@ export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay }
   const assistedLabel = score.partial === 0 ? 'after a hint' : score.partial === ribbon.counts.assisted ? 'partial credit' : 'hint or partial credit';
   const hasSelfAssessment = lesson.skillCheck.some(screen => screen.kind === 'response' && 'criterion' in screen.answer);
   const reviewCount = bankOf([lesson.id]).filter(it => (state.outcomes[it.screen.id] ?? 'revealed') !== 'independent').length;
+  const transfer = onTransfer ? transferForRun(lesson.id, state.outcomes) : undefined;
   const [feel, setFeel] = useState<Run['feel']>(null);
 
   return (
@@ -131,6 +133,14 @@ export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay }
           <Text style={[styles.body, { color: p.ink }]}>{reviewCount === 0 && tripped.length > 0 ? 'No questions are queued from this run.' : reviewLine(reviewCount)}</Text>
         </View>
 
+        {transfer && onTransfer && (
+          <View style={[styles.transfer, { borderColor: p.paperLine, backgroundColor: p.paper }]}>
+            <Text style={[styles.h, { color: p.ink }]}>Try a similar problem</Text>
+            <Text style={[styles.body, { color: p.muted }]}>New numbers, same skill. Your lesson score stays the same.</Text>
+            <MainButton label="Start one question" onPress={() => onTransfer(transfer.id)} shape="soft" />
+          </View>
+        )}
+
         <View style={{ gap: 10 }}>
           <Text style={[styles.h, { color: p.ink }]}>How was it?</Text>
           <View style={styles.feels} accessibilityRole="radiogroup">
@@ -212,6 +222,7 @@ const styles = StyleSheet.create({
   key: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   keyCell: { width: 12, height: 12, borderRadius: 3 },
   keyText: { fontFamily: font.body, fontSize: 14 },
+  transfer: { gap: 10, padding: 12, borderWidth: 1, borderRadius: 10 },
   h: { fontFamily: font.display, fontSize: 19 },
   body: { fontFamily: font.body, fontSize: 16, lineHeight: 23 },
   trip: { borderLeftWidth: 3, paddingLeft: 12, gap: 4 },

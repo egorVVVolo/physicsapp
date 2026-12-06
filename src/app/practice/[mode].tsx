@@ -8,6 +8,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { course } from '@/content/course';
 import { bankOf, examCardsOf } from '@/practice/bank';
 import { focusTopics } from '@/practice/focus';
+import { motionTransfer, transferModes } from '@/practice/motion-transfer';
 import { PracticePlayer, type PracticeItem, type PracticeResult } from '@/practice/PracticePlayer';
 import { PracticeSummary } from '@/practice/PracticeSummary';
 import { mistakeItems, nextReviewDay, nextStep, pickReview, pickWeighted, recordAnswers, slipsOfPractice } from '@/practice/memory';
@@ -26,6 +27,7 @@ const MOCK_SET = 10;
 const LEVEL_SET = 6;
 
 function titleOf(mode: string): string {
+  if (mode.startsWith('transfer-')) return 'Similar problem';
   if (mode === 'review') return "Today's review";
   if (mode === 'mistakes') return 'Your mistakes';
   if (mode === 'next' || mode.startsWith('topic-')) return 'Practice';
@@ -35,17 +37,23 @@ function titleOf(mode: string): string {
 }
 
 export function generateStaticParams() {
-  const modes=['review','mistakes','next','mock', ...course.levels.map(l=>'level-'+l.id), ...course.levels.flatMap(l=>l.lessons.map(r=>'topic-'+r.id))];
+  const modes=['review','mistakes','next','mock', ...transferModes, ...course.levels.map(l=>'level-'+l.id), ...course.levels.flatMap(l=>l.lessons.map(r=>'topic-'+r.id))];
   return modes.map(mode=>({mode}));
 }
 export default function PracticeRoute() {
   const { mode = 'review' } = useLocalSearchParams<{ mode: string }>();
   const { palette: p } = useTheme();
   const today = dayKey(new Date());
+  const oneOff = mode.startsWith('transfer-');
   const [items, setItems] = useState<PracticeItem[] | null>(null);
   const [summary, setSummary] = useState<{ outcomes: Outcome[]; marks: [number, number] | null; examCardOnly: boolean; next: string | null } | null>(null);
 
   useEffect(() => {
+    if (oneOff) {
+      const item = motionTransfer(mode);
+      setItems(item ? [item] : []);
+      return;
+    }
     (async () => {
       const [finished, mem] = await Promise.all([loadFinishedLessons(), loadMemory()]);
       const done = readyRefs.filter((x) => finished.has(x.r.id)).map((x) => x.r.id);
@@ -69,11 +77,16 @@ export default function PracticeRoute() {
       const ids = new Set(level?.lessons.map((r) => r.id) ?? []);
       setItems(pickWeighted(mem, bank.filter((it) => ids.has(it.lessonId)), today, LEVEL_SET));
     })();
-  }, [mode, today]);
+  }, [mode, today, oneOff]);
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/revise'));
 
   const finish = async (r: PracticeResult) => {
+    if (oneOff) {
+      // A near-term transfer check does not rewrite a score, the review queue, or the streak.
+      setSummary({ outcomes: Object.values(r.outcomes), marks: null, examCardOnly: false, next: null });
+      return;
+    }
     const graded = (items ?? []).filter((it) => it.screen.kind !== 'examCard' && r.outcomes[it.key]);
     const before = await loadMemory();
     const all = graded as Parameters<typeof slipsOfPractice>[0];
@@ -91,7 +104,7 @@ export default function PracticeRoute() {
   };
 
   if (!items) return <View style={{ flex: 1, backgroundColor: p.page }} />;
-  if (summary) return <PracticeSummary title={titleOf(mode)} {...summary} onDone={back} />;
+  if (summary) return <PracticeSummary title={titleOf(mode)} {...summary} footnote={oneOff ? "Your lesson score and review schedule are unchanged." : undefined} onDone={back} />;
   if (items.length === 0) {
     return (
       <View style={[styles.empty, { backgroundColor: p.page }]}>

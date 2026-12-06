@@ -129,6 +129,7 @@ function LessonRoute() {
         nextLabel={lesson.id === 'motion-workout' ? 'Back to Motion' : levelFinish ? 'Continue' : undefined}
         onDone={back}
         onReplay={replay}
+        onTransfer={lesson.edition === 'motion' ? id => router.push(`/practice/transfer-${id}`) : undefined}
       />
     );
   }
