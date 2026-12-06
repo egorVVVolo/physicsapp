@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { freeFall } from './motion/modelling.ts';
-import { parseProgress, startState } from '../session/logic.ts';
+import { itemsOf, parseProgress, startState } from '../session/logic.ts';
 
 const clean = (text: string) => text.replace(/\s/g, ' ');
 
@@ -16,12 +16,15 @@ test('the apex opens with a prediction rather than giving away the acceleration'
 test('the worked example comes before CP1 and uses t² as its horizontal coordinate', () => {
   const worked = freeFall.story[1];
   assert.ok(worked.kind === 'text');
-  assert.equal(worked.body.length, 2);
-  assert.match(worked.body[0], /v = 0/);
-  assert.match(worked.body[1], /h = ½gt²/);
-  assert.match(worked.body[1], /same downward acceleration/);
-  assert.match(clean(worked.body[1]), /\(1\.50 − 0\.50\).*\(0\.30 − 0\.10\)/);
-  assert.match(clean(worked.body[1]), /Double.*10 m\/s²/);
+  assert.equal(worked.body.length, 3);
+  assert.match(worked.body[0], /v = 0.*−g/);
+  assert.match(worked.body[1], /down is positive.*rise in height.*time squared/);
+  assert.doesNotMatch(worked.body[1], /Double|g\/2/);
+  assert.match(clean(worked.body[2]), /h = ½gt².*g\/2.*Double/);
+  const old = { v: 2, lessonId: 'measuring-g', state: { ...startState, index: 1 } };
+  const restored = parseProgress(JSON.stringify(old), freeFall);
+  assert.equal(restored?.state.index, 1);
+  assert.deepEqual(itemsOf(freeFall)[1], { kind: 'screen', screen: worked, phase: 'story' });
   const lab = freeFall.story.find(screen => screen.id === 'experiment');
   assert.ok(lab?.kind === 'lab' && lab.experiment === 'drop');
   assert.match(lab.body, /starts at release/);

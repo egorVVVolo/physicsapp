@@ -30,6 +30,7 @@ import { PositionPlot } from './motion/PositionPlot';
 import { RelativeMotionLab } from './motion/RelativeMotionLab';
 import { OvertakeDiagram } from './motion/OvertakeDiagram';
 import { AccelerationLesson } from './motion/AccelerationLesson';
+import { AccelerationEquationSteps } from './motion/AccelerationEquationSteps';
 import { BrakingComparison } from './motion/BrakingComparison';
 import { FreeFallApex } from './motion/FreeFallApex';
 import { FreeFallSlopeBridge } from './motion/FreeFallSlopeBridge';
@@ -219,8 +220,10 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
     }
     if (s.kind === 'intro') body = <IntroView screen={s} figN={n} onNext={go} />;
     if (s.kind === 'text') body = lesson.id === 'measuring-g' && s.id === 'axis'
-      ? <FreeFallSlopeBridge screen={s} onNext={go} /> : <TextView screen={s} figN={n} carried={carriedFig(lesson, state.index)} onNext={go}
-      sequential={lesson.id === 'constant-acceleration' && s.id === 'area-rule'} />;
+      ? <FreeFallSlopeBridge screen={s} onNext={go} />
+      : lesson.id === 'constant-acceleration' && s.id === 'area-rule'
+        ? <AccelerationEquationSteps screen={s} onNext={go} />
+        : <TextView screen={s} figN={n} carried={carriedFig(lesson, state.index)} onNext={go} />;
     if (s.kind === 'predict') body = <PredictView screen={s} figN={n} picked={state.picks[s.id]} onPick={(id) => change((st) => recordPick(st, s.id, id))} onNext={go} />;
     if (s.kind === 'explore') body = <ExploreView screen={s} figN={n} onNext={go} />;
     if (s.kind === 'worked') body = <WorkedView screen={s} figN={n} onNext={go} />;

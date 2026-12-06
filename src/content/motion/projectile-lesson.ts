@@ -32,7 +32,7 @@ export const projectiles = {
         ['Gravity becomes weaker for the high arc', 'Both balls still have the same downward acceleration.', 'K-ACC-DIR'],
         ['Horizontal velocity decreases with height', 'There is no horizontal acceleration in this model.'],
       ],
-      `At launch height, 0 = t(uᵧ − gt/2). The root t = 0 is launch; t = 2uᵧ/g is the later landing. At a lower surface of depth h, set −h = uᵧt − ½gt² instead. Now t = (uᵧ ± √(uᵧ² + 2gh))/g. Since the square root is larger than uᵧ, the minus root lies before launch. Use the positive root in x = uₓt. Lowering the surface does not give both angles the same extra range.`),
+      'The balls land below launch. Flight ends at Δy = −h rather than Δy = 0, so the equal-range argument no longer applies.'),
     lab('ledge', 'flight', 'Lower the landing surface',
       `Keep the launch speeds and angles. The landing surface is now ${lowerLaunch.shallow.depth} m below the launch point.`,
       'Try a moving observer.'),

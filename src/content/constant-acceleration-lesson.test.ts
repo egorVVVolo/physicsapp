@@ -15,12 +15,13 @@ test('the tug warm-up has no formula or worked answer before the prediction', ()
   assert.doesNotMatch(opening.body, /15 m|Δx|trapezium/);
   const worked = acceleration.story[1];
   assert.ok(worked.kind === 'text');
-  assert.equal(worked.body.length, 3);
+  assert.equal(worked.body.length, 4);
   assert.match(clean(worked.body[0]), /24.*9.*15 m/);
   assert.match(clean(worked.body[1]), /6.*9.*15 m/);
   assert.match(worked.body[1], /constant acceleration/);
   assert.match(worked.body[2], /2aΔx = \(u \+ v\)\(v − u\) = v² − u²/);
-  assert.match(clean(worked.body[2]), /8 m/);
+  assert.match(clean(worked.body[3]), /8 m/);
+  assert.ok(worked.body.every(line => line.length < 230));
 });
 
 test('braking at one mark and braking until one clock reading are different comparisons', () => {

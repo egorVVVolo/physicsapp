@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import type { LabScreen } from '@/content/types';
+import { keepUnits } from '@/content/units';
 import { angleExperiment, complementaryFlights, sampleComplementary } from '@/physics/projectile-lesson';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius } from '@/theme/tokens';
@@ -23,12 +24,13 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
   const [phase, setPhase] = useState<Phase>(0);
   const [hasSeenBoth, setHasSeenBoth] = useState(false);
   const [explained, setExplained] = useState(false);
+  const [calculation, setCalculation] = useState(false);
   const { shallow, steep } = complementaryFlights(depth);
   const time = [0, shallow.landingTime, steep.landingTime][phase];
   const sample = sampleComplementary(time, depth);
   const result = depth === 0
-    ? 'The 30° and 60° launches swap their horizontal and vertical speeds. Their product stays the same, so the ranges match.'
-    : 'Both throws get extra flight time because the ground is lower. The 60° throw still lands later, but 30° is faster sideways and now reaches farther.';
+    ? 'The launches swap horizontal and vertical speeds. Their product stays the same, so the ranges match.'
+    : '60° stays in the air longer. 30° is faster sideways and now reaches farther.';
 
   function show(next: Phase) {
     setPhase(next);
@@ -44,7 +46,7 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
       ? { label: 'Step to the next landing', onPress: () => show(2) }
       : { label: 'Step to the first landing', onPress: () => show(1), disabled: picked === undefined };
 
-  return <Frame scrollToTop={explained ? 3 : phase} footer={<MainButton {...footer} />}>
+  return <Frame scrollToTop={explained ? 3 : phase} endInView={calculation ? 2 : undefined} footer={<MainButton {...footer} />}>
     <View style={styles.scene}>
       <Title>{explained ? depth === 0 ? 'Why the ranges match' : 'Find the landing time' : screen.title}</Title>
       {phase === 0 && <Body style={{ color: p.muted }}>{screen.body}</Body>}
@@ -81,11 +83,25 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
         </View>
       </View>}
       {explained && <View style={styles.block}>
-        {depth === 0 && <Body style={styles.formula}>Range = 2uₓuᵧ/g</Body>}
         <Body>{result}</Body>
-        <Body>{depth === 0
-          ? 'At the launch height the two times are t = 0 at release and t = 2uᵧ/g at landing. Multiply the later time by uₓ to get the range.'
-          : `For the 30° throw, set Δy = −4 m in Δy = uᵧt − ½gt². The roots are −${fmt(Math.abs(shallow.otherRoot))} s (before release) and ${fmt(shallow.landingTime)} s (landing). Use only the latter in range = uₓt.`}</Body>
+        <Body style={styles.formula}>{keepUnits(depth === 0 ? 'Range = 2uₓuᵧ/g' : '−4 m = uᵧt − ½gt²')}</Body>
+        {depth !== 0 && <Body>Use the time after release in x = uₓt.</Body>}
+        <View style={styles.controls}>
+          <ToolButton label={calculation ? 'Hide calculation' : 'Show calculation'} onPress={() => setCalculation(value => !value)} />
+        </View>
+        {calculation && <View style={[styles.readout, { backgroundColor: p.paper, borderColor: p.line }]} accessibilityLiveRegion="polite">
+          {depth === 0 ? <>
+            <Body>At launch height, 0 = t(uᵧ − gt/2).</Body>
+            <Body>t = 0 at release; t = 2uᵧ/g at landing.</Body>
+            <Body>Range = horizontal speed × landing time.</Body>
+          </> : <>
+            <Body>If the ground is h below launch, solve Δy = −h for time.</Body>
+            <Body>t = (uᵧ ± √(uᵧ² + 2gh))/g</Body>
+            <Body>For the 30° launch, that gives two times:</Body>
+            <Body>{keepUnits(`t = −${fmt(Math.abs(shallow.otherRoot))} s: before release.`)}</Body>
+            <Body style={styles.strong}>{keepUnits(`t = ${fmt(shallow.landingTime)} s: use this for landing.`)}</Body>
+          </>}
+        </View>}
       </View>}
     </View>
   </Frame>;

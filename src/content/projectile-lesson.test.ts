@@ -22,7 +22,8 @@ test('the opening predicts before explaining, then derives a shared second from 
 test('level and lower surfaces distinguish the launch root from the pre-launch root', () => {
   const change = projectiles.story.find(screen => screen.id === 'turn');
   assert.ok(change?.kind === 'choice');
-  assert.match(change.why, /t = 0 is launch.*minus root lies before launch/);
+  assert.match(change.why, /below launch.*Δy = −h rather than Δy = 0/);
+  assert.doesNotMatch(change.why, /root|√/); // the full derivation is available on the diagram afterwards
   assert.ok(complementaryFlights(0).shallow.otherRoot === 0);
   assert.ok(complementaryFlights(4).shallow.otherRoot < 0);
   const train = projectiles.story.at(-1);
