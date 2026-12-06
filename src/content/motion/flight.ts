@@ -1,23 +1,69 @@
+import { forceExample, routeExample, routeTransfer } from '../../physics/vector-lesson.ts';
 import { components, sizeAtRightAngles } from '../../physics/vectors.ts';
 import { gFromGradient, position } from '../../physics/kinematics.ts';
 import { flightTime } from '../../physics/projectile.ts';
 import { gradient, rate, triangle } from '../../physics/motion-lab.ts';
 import { challenge, choice, explain, graph, lab, lesson, note, number } from './author.ts';
 
-export const vectors = lesson('adding-vectors','R² = x² + y²','Add vectors tip to tail. Resolve a vector by projecting it onto perpendicular axes.',[
-  lab('path','map','Join the arrows','A survey drone flies east and then north. Slide the northward leg. The arrow from departure to arrival is the resultant displacement.', 'Move the second waypoint and follow the direct arrow.'),
-  note('geometry','Draw each displacement to scale, starting the next arrow at the previous tip. This works at any angle. For perpendicular legs use Pythagoras to find the magnitude.'),
-  number('base','A boat goes 6 km east and then 8 km north. Calculate the magnitude of the resultant displacement in km.',sizeAtRightAngles(6,8),'km','The two legs form a right triangle. √(6² + 8²) = 10 km.','Join the starting point to the final point.'),
-  lab('project','components','Recover the two legs','A vector at angle θ above east has east component R cos θ and north component R sin θ. The component next to the marked angle uses cosine.', 'Rotate the vector. Switch the reference axis and inspect the angle arc.'),
-  choice('turn','A 10 m displacement is 30° east of north. Which expression gives its east component?', '10 sin 30°',
-    [['10 cos 30°','The marked angle touches the north axis.','X-TRIG'],['10 ÷ sin 30°','A component cannot be longer than the original arrow.']], 'The east component is opposite the angle measured from north. It is 5 m.'),
-  note('relabel','Keep the same arrow and re-label its angle from east instead. The complementary angle is 60°. The same east component is 10 cos 60°.'),
-  challenge('Two displacement arrows have lengths 5 m and 3 m. Can their resultant have length 1 m?', 'Try placing the second arrow exactly opposite the first.', 'The shortest possible resultant is 2 m, when they oppose one another. Rotating either arrow away from that alignment increases the magnitude.'),
-],[
-  number('north-ref','A glider travels 18 km at 30° east of north. Find the eastward displacement in km.',triangle(18,30,true).east,'km','East is opposite the angle. 18 sin 30° = 9 km.','Locate the angle relative to the axis.'),
-  number('result','A mapping robot ends 5 m west and 12 m south of its origin. Calculate the magnitude of its displacement in metres.',sizeAtRightAngles(5,12),'m','The signs give direction. The magnitude is √(5² + 12²) = 13 m.','Use perpendicular components.'),
-  explain('oblique','Describe how to find the resultant of two displacements at 70° using a scale drawing.', 'I used a consistent scale and direction, placed the arrows tip to tail, and measured the start-to-finish arrow.','Choose a scale, draw the first vector and translate the second to its tip without rotating it. Measure the resultant length and direction from the original tail to the final tip.'),
-],{kind:'vectors',header:'Two displacements',grid:2,unit:'m',legs:[{east:6,north:0,label:'East'},{east:0,north:8,label:'North'}],resultant:'shown'});
+const routeHeading = Math.round(routeExample.headingDegrees!);
+const routeDistance = routeExample.magnitude.toFixed(1);
+const transferHeading = Math.round(routeTransfer.headingDegrees!);
+const transferDistance = routeTransfer.magnitude.toFixed(1);
+
+export const vectors = {
+  ...lesson('adding-vectors', 'R² = x² + y²', 'Add vectors tip to tail. Resolve a vector by projecting it onto perpendicular axes.', [
+    lab('path', 'map', 'Where does the route end?',
+      'A survey robot travels 4 m east, then 3 m at 60° north of east. Predict its final position.',
+      'Read the route.'),
+    note('geometry',
+      'Set a scale: 1 cm on paper represents 1 m on the ground. Draw 4 cm east. Start the 3 cm arrow at its tip and measure 60° from east there. Keep the second arrow’s length and direction when you move it.',
+      `Join the original start to the new tip. That direct arrow is the resultant. A ruler should read about ${routeDistance} cm, or ${routeDistance} m on the ground. From an east line through the original start, measure about ${routeHeading}° north of east.`),
+    number('base',
+      'A boat goes 6 km east and then 8 km north. Calculate the magnitude of the resultant displacement in km.',
+      sizeAtRightAngles(6, 8), 'km',
+      'The two legs form a right triangle. √(6² + 8²) = 10 km. Only use Pythagoras directly on the legs when they are perpendicular.',
+      'Join the starting point to the final point. Are the given legs perpendicular?'),
+    lab('project', 'components', 'A force, two components',
+      `A line pulls with ${forceExample.magnitude} N at ${forceExample.references[0].degrees}° north of east.`,
+      'Try a new angle.'),
+    choice('turn',
+      'A 10 m displacement is 30° east of north. Which expression gives its east component?',
+      '10 sin 30°',
+      [
+        ['10 cos 30°', 'The marked angle touches the north axis. The east component is opposite the marked angle.', 'X-TRIG'],
+        ['10 ÷ sin 30°', 'The east component is a projection. Its length cannot exceed the whole arrow.'],
+      ],
+      'Draw perpendicular projections. The angle is measured from north, so the east component is opposite: 10 sin 30° = 5 m.'),
+    lab('relabel', 'components', 'Change the reference axis',
+      'The pull is unchanged. Measure its direction from north this time.',
+      'Try the challenge.'),
+    challenge(
+      'Two displacement arrows have lengths 5 m and 3 m. Determine the minimum possible magnitude of their resultant in metres.',
+      'Try placing the second arrow exactly opposite the first.',
+      'The shortest possible resultant is 2 m. The 3 m arrow cancels that much of the 5 m arrow when they point in opposite directions.'),
+  ], [
+    number('north-ref','A glider travels 18 km at 30° east of north. Find the eastward displacement in km.',triangle(18,30,true).east,'km','East is opposite the angle. 18 sin 30° = 9 km.','Locate the angle relative to the axis.'),
+    number('result','A mapping robot ends 5 m west and 12 m south of its origin. Calculate the magnitude of its displacement in metres.',sizeAtRightAngles(5,12),'m','The signs give direction. The magnitude is √(5² + 12²) = 13 m.','Use perpendicular components.'),
+    explain('oblique','Describe how to find the resultant of two displacements at 70° using a scale drawing.', 'I used a consistent scale and direction, placed the arrows tip to tail, and measured the start-to-finish arrow.','Choose a scale, draw the first vector and translate the second to its tip without rotating it. Measure the resultant length and direction from the original tail to the final tip.'),
+    explain('scaled-route',
+      'An inspection rover travels 5 m north, then 4 m at 30° south of west. On paper use 1 cm to represent 1 m. Draw the route to scale and measure its resultant. Enter the magnitude in metres and the direction in degrees anticlockwise from east.',
+      'Drawing check: use the stated scale for both legs, place them tip to tail, and draw the resultant from the first tail to the last tip. Measure its angle from east at that first tail.',
+      `Your 5 cm north arrow ends where the 4 cm arrow starts. Point the second arrow 30° south of west. The resultant ends northwest of the start, about ${transferDistance} m away at ${transferHeading}° anticlockwise from east.`),
+  ], {
+    kind: 'vectors', header: 'Survey route', grid: 1, unit: 'm', compass: true,
+    legs: [
+      { ...routeExample.first, label: 'First leg' },
+      { ...routeExample.second, label: 'Second leg' },
+    ],
+    resultant: 'shown', angle: 'shown',
+  }),
+  minutes: 8,
+  chapters: [
+    { title: 'Build a route', from: 'path' },
+    { title: 'Resolve a force', from: 'project' },
+    { title: 'Change the reference', from: 'turn' },
+  ],
+};
 
 export const projectiles = lesson('one-clock','x = uₓt','Horizontal and vertical motion share a time. With negligible drag, only the vertical velocity changes.',[
   lab('pair','bench','One release, one clock','At the same instant, one ball rolls horizontally off a shelf while another drops from rest. Both begin with zero vertical velocity and the same downward acceleration.', 'Scrub the fall. Compare the balls against each horizontal guide.'),

@@ -30,6 +30,9 @@ import { RelativeMotionLab } from './motion/RelativeMotionLab';
 import { AccelerationLesson } from './motion/AccelerationLesson';
 import { BrakingComparison } from './motion/BrakingComparison';
 import { FreeFallApex } from './motion/FreeFallApex';
+import { VectorRouteLab } from './motion/VectorRouteLab';
+import { VectorResolveLab } from './motion/VectorResolveLab';
+import { ScaledVectorCheck } from './motion/ScaledVectorCheck';
 import { PositionLesson } from './motion/PositionLesson';
 import { PositionMeeting } from './motion/PositionMeeting';
 import { PositionTangentExam, PositionTangentPractice } from './motion/PositionTangent';
@@ -148,6 +151,8 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
       else if (lesson.id === 'distance-direction') body = <DisplacementLab screen={s} onNext={go} />;
       else if (lesson.id === 'constant-acceleration' && s.id === 'strip') body = <AccelerationLesson screen={s} onNext={go} />;
       else if (lesson.id === 'constant-acceleration' && s.id === 'measure') body = <BrakingComparison screen={s} onNext={go} />;
+      else if (lesson.id === 'adding-vectors' && s.id === 'path') body = <VectorRouteLab screen={s} onNext={go} />;
+      else if (lesson.id === 'adding-vectors' && (s.id === 'project' || s.id === 'relabel')) body = <VectorResolveLab key={s.id} screen={s} onNext={go} />;
       else if (lesson.id === 'measuring-g' && s.id === 'apex') body = <FreeFallApex screen={s} onNext={go} />;
       else if (lesson.id === 'another-seat' && s.experiment === 'frame') body = <RelativeMotionLab screen={s} onNext={go} />;
       else if (lesson.id === 'position-graph') body = s.id === 'match-tangent'
@@ -159,6 +164,9 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
         body = <MeasurementChallenge screen={s} onNext={go} value={averageSpeedChallenge.requiredSpeed} unit="m/s" inputLabel="Speed for the second leg" placeholder="Enter speed" />;
       } else if (lesson.id === 'distance-direction') {
         body = <MeasurementChallenge screen={s} onNext={go} value={challengeTurn} unit="m" inputLabel="Distance from the dock at the turn" placeholder="Enter distance" />;
+      } else if (lesson.id === 'adding-vectors') {
+        body = <MeasurementChallenge screen={s} onNext={go} value={2} unit="m"
+          inputLabel="Minimum resultant length" placeholder="Enter the length" />;
       } else if (lesson.id === 'constant-acceleration') {
         body = <MeasurementChallenge screen={s} onNext={go} value={8} unit="d"
           inputLabel="Braking distance as a multiple of d" placeholder="Enter the multiple" />;
@@ -174,6 +182,10 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
     if (s.kind === 'response') {
       if (lesson.id === 'position-graph' && s.id === 'sled-tangent') {
         body = <PositionTangentExam screen={s} saved={state.picks[s.id]} restored={state.marks?.[s.id]} onNext={go}
+          onDraft={draft => change(st => recordPick(st, s.id, draft))}
+          onGrade={got => change(st => recordMarks(recordOutcome(st, s.id, got === 2 ? 'independent' : got === 1 ? 'assisted' : 'revealed'), s.id, [got, 2]))} />;
+      } else if (lesson.id === 'adding-vectors' && s.id === 'scaled-route') {
+        body = <ScaledVectorCheck screen={s} saved={state.picks[s.id]} restored={state.marks?.[s.id]} onNext={go}
           onDraft={draft => change(st => recordPick(st, s.id, draft))}
           onGrade={got => change(st => recordMarks(recordOutcome(st, s.id, got === 2 ? 'independent' : got === 1 ? 'assisted' : 'revealed'), s.id, [got, 2]))} />;
       } else {
