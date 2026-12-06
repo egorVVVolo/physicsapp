@@ -132,10 +132,10 @@ export const viscousDrag: Lesson = {
       id: 'viscosity',
       kind: 'text',
       body: [
-        'A liquid’s layers drag on one another as they slide. That is its **viscosity**, η, in Pa s: water 0.0010 Pa s, honey about 10 Pa s.',
-        'A body moving through a fluid drags the layers next to it, and they drag back: **viscous drag**, against the motion. The faster, the bigger.',
+        '**Viscosity** measures how strongly a fluid resists its layers sliding past each other.',
+        'As a ball moves through a fluid, it pulls nearby layers along. The layers pull back: **viscous drag** opposes the motion and grows with speed.',
       ],
-      card: { term: 'Viscosity', text: 'How strongly a fluid’s layers drag on one another: η, in Pa s. Viscous drag acts against a body’s motion.' },
+      card: { term: 'Viscosity', text: 'Symbol η, in Pa s. Water: 0.0010 Pa s; honey: about 10 Pa s.' },
     },
     {
       id: 'terminal',
@@ -205,10 +205,10 @@ export const viscousDrag: Lesson = {
       id: 'stokes',
       kind: 'text',
       body: [
-        'For a small sphere moving slowly, in laminar flow, the drag is given by **Stokes’ law**: F = 6πηrv, with r the radius and v the speed.',
-        'It fails for big or fast bodies, where the flow turns turbulent. So in the lab we time small balls in a very viscous liquid.',
+        '**Stokes’ law** gives the drag on a small sphere moving slowly through a fluid, with smooth, laminar flow around it.',
+        'In the lab, use a small ball and a viscous liquid to keep the flow slow.',
       ],
-      card: { term: 'Stokes’ law', text: 'F = 6πηrv: the drag on a small sphere moving slowly, in laminar flow. r is the radius, not the diameter.' },
+      card: { term: 'Stokes’ law', text: 'Drag F = 6πηrv. Here η is viscosity, r is radius and v is speed through the fluid.' },
     },
     {
       id: 'lab',

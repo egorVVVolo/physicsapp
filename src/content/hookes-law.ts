@@ -132,10 +132,10 @@ export const hookesLaw: Lesson = {
       id: 'law',
       kind: 'text',
       body: [
-        'The **extension** Δx is how much longer the spring gets: its new length minus its length with no load. Not the length itself.',
-        "Up to a limit, the force and the extension grow in step: **Hooke's law**, ΔF = kΔx. The constant k is the spring's **stiffness**, in N m⁻¹.",
+        '**Extension** Δx is the spring’s loaded length minus its unloaded length.',
+        'Up to the **limit of proportionality**, each extra newton stretches the spring by the same amount.',
       ],
-      card: { term: "Hooke's law", text: 'ΔF = kΔx: the change in force is proportional to the extension. k is the stiffness of the object, in N m⁻¹.' },
+      card: { term: "Hooke's law", text: 'ΔF = kΔx. The spring’s stiffness k is measured in N m⁻¹.' },
     },
     {
       id: 'graph',

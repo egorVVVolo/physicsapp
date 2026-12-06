@@ -118,10 +118,10 @@ export const whereTheEnergyGoes: Lesson = {
       id: 'conserve',
       kind: 'text',
       body: [
-        '**The principle of conservation of energy**: energy cannot be created or destroyed. It is only transferred from one store to another, so the total stays the same.',
-        'With no air resistance, a falling stone moves energy from its gravitational store to its kinetic store: the GPE it loses is the Ek it gains.',
+        'Energy can be transferred between stores. It cannot be created or destroyed.',
+        'As the stone falls, its gravitational store loses energy and its kinetic store gains energy.',
       ],
-      card: { term: 'Conservation of energy', text: 'The total energy stays the same. With no friction or air, the GPE lost, mgΔh, equals the Ek gained.' },
+      card: { term: 'Conservation of energy', text: 'Without air resistance: GPE lost (mgΔh) = kinetic energy gained.' },
     },
     {
       id: 'flight',

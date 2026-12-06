@@ -107,10 +107,10 @@ export const workDoneLesson: Lesson = {
       id: 'angle',
       kind: 'text',
       body: [
-        'Only the part of a force **along the motion** does work. Split the force in two: the part along the motion moves with the body, the part across it does not.',
-        'A force at θ to the motion does work FΔs cos θ. At 90°, cos θ = 0: a force at right angles to the motion does **no work**.',
+        'Only the force component **along the displacement** does work.',
+        'A suitcase rolls horizontally. An upward force does **no work** on it: the angle is 90° and cos 90° = 0.',
       ],
-      card: { term: 'Force at an angle', text: 'ΔW = FΔs cos θ, where θ is the angle between the force and the motion.' },
+      card: { term: 'Force at an angle', text: 'For a constant force, ΔW = FΔs cos θ. θ is the angle between the force and the displacement.' },
     },
     {
       id: 'which',
