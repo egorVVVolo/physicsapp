@@ -8,6 +8,8 @@ import { useTheme } from '@/theme/ThemeContext';
 import { font, radius, touch } from '@/theme/tokens';
 import { MainButton } from '@/ui/parts';
 import { Frame } from '../Frame';
+import { fraction, variable } from '../math';
+import { MathDisplay } from '../MathDisplay';
 import { ToolButton } from '../motion/Controls';
 import { Body, Prompt, Title } from '../text';
 
@@ -18,6 +20,7 @@ const fields: readonly [Field,string,string][] = [['a','Signed acceleration','m/
 type Cart = Parameters<typeof forceState>[0];
 const numberText = (n: number) => Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0$/, '');
 const signedText = (n: number) => (n > 0 ? '+' : n < 0 ? '−' : '')+numberText(Math.abs(n));
+const spokenSigned = (n: number) => (n > 0 ? 'positive ' : n < 0 ? 'negative ' : '') + numberText(Math.abs(n));
 
 /** The paper holds the force diagram still while the same cart's marker moves on the rail. */
 function CartSheet({ cart, time, showTrack = false }: { cart: Cart; time: number; showTrack?: boolean }) {
@@ -162,7 +165,13 @@ export function ForceDirectionChallenge({ screen, saved, onDraft, onNext }: { sc
     {canShowMath && <>
       <DetailLink label={mathOpen?'Hide the calculation':'Show the calculation'} expanded={mathOpen} onPress={()=>setMathOpen(!mathOpen)}/>
       {mathOpen && (right ? <Body>{screen.solution}</Body> : <View style={styles.copy} accessibilityLiveRegion="polite">
-        <Body>{`Weight and normal force balance. Horizontally, ΣF = ${demonstration.east} − ${demonstration.west} = ${signedText(fm.net)} N; a = ${signedText(fm.net)} ÷ ${demonstration.mass} = ${signedText(fm.a)} m/s².`}</Body>
+        <Body>Weight and normal force balance. Right is positive.</Body>
+        <MathDisplay compact
+          expression={[[variable('ΣF'), `= ${demonstration.east} N − ${demonstration.west} N`], [`= ${signedText(fm.net)} N`]]}
+          spoken={`Resultant force equals ${demonstration.east} newtons minus ${demonstration.west} newtons, equals ${spokenSigned(fm.net)} newtons.`}/>
+        <MathDisplay compact
+          expression={[[variable('a'), '=', fraction(`${signedText(fm.net)} N`, `${demonstration.mass} kg`)], [`= ${signedText(fm.a)} m/s²`]]}
+          spoken={`Acceleration equals ${spokenSigned(fm.net)} newtons divided by ${demonstration.mass} kilograms, equals ${spokenSigned(fm.a)} metres per second squared.`}/>
         {stage==='observe' && <Body>{`v = +${demonstration.initialVelocity} − ${Math.abs(fm.a)} × ${time} = ${signedText(fm.v)} m/s. Position: ${numberText(fm.x)} m right of the start.`}</Body>}
       </View>)}
     </>}
