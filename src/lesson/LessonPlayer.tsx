@@ -51,7 +51,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
   const insets = useSafeAreaInsets();
   const items = itemsOf(lesson);
   const item = items[state.index];
-  const ordered = lesson.id === 'average-speed';
+  const ordered = lesson.id === 'average-speed' || lesson.id === 'distance-direction';
   const opensOnTheRail = (ordered || lesson.id === 'position-graph' || lesson.id === 'velocity-graph') && state.index === 0;
   const figs = figNumbers(lesson).of;
   const prog = progressOf(state, lesson);

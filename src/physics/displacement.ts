@@ -5,6 +5,7 @@ export const directRoute = [[0, 0], [12, 0]] as const satisfies readonly Point[]
 export const detourRoute = [[0, 0], [0, 4], [12, 4], [12, 0]] as const satisfies readonly Point[];
 export const harbourTime = 4;
 export const eastPositions = { start: 2, finish: 14 };
+export const recallTrip = { start: -6, turn: 9, finish: 2 };
 export const inspectionTrip = { start: 4, turn: -8, finish: -2, time: 6 };
 export const turnChallenge = { finish: 6, distance: 14 };
 

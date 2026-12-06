@@ -53,3 +53,22 @@ test('the boats share endpoints, and changing the axis only changes the signed c
   assert.equal(lineDisplacement(eastPositions.start, eastPositions.finish), 12);
   assert.equal(lineDisplacement(eastPositions.start, eastPositions.finish, false), -12);
 });
+
+test('the recall trip distinguishes displacement from the full route and the last leg', () => {
+  const lesson = lessons['distance-direction'];
+  const recall = lesson.story.at(-1);
+  assert.ok(recall?.kind === 'choice' && recall.id === 'recall-crossing');
+  assert.equal(recall.options.find(option => option.correct)?.label.replaceAll(' ', ' '), '8 m east');
+  assert.deepEqual(recall.options.filter(option => !option.correct).map(option => option.label.replaceAll(' ', ' ')), ['22 m east', '7 m west']);
+});
+
+test('revision 1 resumes on the same exam question after recall is inserted', () => {
+  const lesson = lessons['distance-direction'];
+  const old = {
+    v: 2, lessonId: lesson.id, revision: 1, updatedAt: 1,
+    state: { ...startState, index: 7, outcomes: { 'yard-distance': 'assisted' } },
+  };
+  const migrated = parseProgress(JSON.stringify(old), lesson)?.state;
+  assert.equal(migrated?.index, 8);
+  assert.deepEqual(migrated?.outcomes, old.state.outcomes);
+});
