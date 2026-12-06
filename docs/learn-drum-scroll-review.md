@@ -1,6 +1,19 @@
 # Learn drum scroll review
 
-## Current browser behavior
+## Current browser behavior: follow, then catch
+
+Small wheel packets still move the map directly. A coarse packet moves it at once, then spreads the remaining movement across the next few frames. The catch takes over at the speed the drum is already showing, softens to rest at the selected disk, and does not add a spring or a second correction. A new stroke can interrupt either phase. Heavy decelerating packets still belong to the same stroke across short event-delivery delays; small momentum packets cannot pull the chosen lesson along.
+
+Matched production Chromium, a single 75 px CDP wheel packet, median of three runs (previous soft finish → follow and catch):
+
+| Viewport | First movement | Gap to next movement | Peak visible puck travel per frame | Exact rest after input |
+| --- | ---: | ---: | ---: | ---: |
+| 320 × 680 dark | 75 → 24 px | 82 → 15 ms | 35 → 22 px | 233 → 316 ms (310 px) |
+| 390 × 844 light | 75 → 24 px | 82 → 15 ms | 40 → 25 px | 267 → 366 ms (376 px) |
+
+Initial motion appeared in about 1 ms in both builds. At 390 px, the largest adjacent-frame change in estimated scroll velocity after this first movement fell from about 75 to 8 px per 16.7 ms; the adjacent-frame opacity change of the incoming puck's row fell from 4.9 to 3.1 percentage points. The longer travel is visible, rather than an extra wait. Browser fixtures also cover a paced wheel decay, an 850 px stroke with delayed heavy packets, reversal, separate repeated gestures, small creep, and emulated touch. A real precision trackpad and native Expo/iPhone motion were not measured.
+
+## Third pass: soften the finish
 
 An ordinary vertical wheel stroke moves the map directly. When a deliberate stroke ends, the drum eases into the selected disk rather than jumping most of the remaining distance in its first two frames. If momentum is still decaying, the finish begins at a bounded estimate of that speed; after a pause it starts from rest. It reaches the anchor without a spring, overshoot, or second correction. A new stroke interrupts it at the visible position. Two distinct deliberate strokes can select two lessons even if the second begins before the first landing reaches its midpoint; a few incidental pixels cannot buy a second lesson.
 
