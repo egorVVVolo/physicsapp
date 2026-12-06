@@ -1,37 +1,53 @@
 // Small entrance animations shared by lesson screens. All run on the UI thread (Reanimated) and once only;
 // with reduced motion everything is simply shown.
-import { useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import { motion } from '@/theme/tokens';
 
-/** True when the device asks for reduced motion (checked once). */
-export function useReducedMotionPref(): boolean {
-  const [reduced, setReduced] = useState(false);
+const MotionPref = createContext<boolean | null>(null);
+
+/** One live system preference for all screens, available before an entrance's first paint. */
+export function MotionProvider({ children }: { children: ReactNode }) {
+  const startup = useReducedMotion();
+  const [reduced, setReduced] = useState(startup);
   useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then(setReduced).catch(() => {});
+    let useInitialRead = true;
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', next => {
+      useInitialRead = false;
+      setReduced(next);
+    });
+    AccessibilityInfo.isReduceMotionEnabled().then(next => {
+      if (useInitialRead) setReduced(next);
+    }).catch(() => {});
+    return () => { useInitialRead = false; sub?.remove(); };
   }, []);
-  return reduced;
+  return <MotionPref.Provider value={reduced}>{children}</MotionPref.Provider>;
+}
+
+export function useReducedMotionPref(): boolean {
+  const startup = useReducedMotion();
+  return useContext(MotionPref) ?? startup;
 }
 
 const out = Easing.out(Easing.cubic);
 
 /**
- * Slides in from the right and fades in: a whole screen, or only its text when the figure stays in place.
+ * A short directional handoff, readable on the first frame. The outgoing page is not kept for a crossfade.
  * `still`: shown as it is, without moving (decided when it mounts).
  */
-export function ScreenEnter({ children, still = false, from = 36, axis = 'x', style }: {
+export function ScreenEnter({ children, still = false, from = 16, axis = 'x', style }: {
   children: ReactNode; still?: boolean; from?: number; axis?: 'x' | 'y'; style?: StyleProp<ViewStyle>;
 }) {
   const reduced = useReducedMotionPref();
-  const k = useSharedValue(still ? 1 : 0);
+  const k = useSharedValue(still || reduced ? 1 : 0);
   useEffect(() => {
-    if (!still) k.set(reduced ? 1 : withTiming(1, { duration: motion.screen, easing: out }));
+    k.set(still || reduced ? 1 : withTiming(1, { duration: motion.base, easing: out }));
   }, [k, reduced, still]);
   const anim = useAnimatedStyle(() => {
-    const progress = k.get();
+    const progress = still || reduced ? 1 : k.get();
     const offset = (1 - progress) * from;
-    return { opacity: progress, transform: axis === 'y' ? [{ translateY: offset }] : [{ translateX: offset }] };
+    return { opacity: 0.72 + progress * 0.28, transform: axis === 'y' ? [{ translateY: offset }] : [{ translateX: offset }] };
   });
   return <Animated.View style={[style ?? styles.fill, anim]}>{children}</Animated.View>;
 }
@@ -45,22 +61,25 @@ const GLIDE_MAX = 320;
  */
 export function Glide({ children, fromY }: { children: ReactNode; fromY: number }) {
   const reduced = useReducedMotionPref();
-  const y = useSharedValue(-Math.min(Math.max(0, fromY), GLIDE_MAX));
+  const y = useSharedValue(reduced ? 0 : -Math.min(Math.max(0, fromY), GLIDE_MAX));
   useEffect(() => {
     y.set(reduced ? 0 : withTiming(0, { duration: motion.screen, easing: Easing.inOut(Easing.cubic) }));
   }, [y, reduced]);
-  const anim = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() }] }));
+  const anim = useAnimatedStyle(() => ({ transform: [{ translateY: reduced ? 0 : y.get() }] }));
   return <Animated.View style={anim}>{children}</Animated.View>;
 }
 
 /** One block of a screen rises into place after `delay` ms. */
 export function Rise({ children, delay = 0, style }: { children: ReactNode; delay?: number; style?: StyleProp<ViewStyle> }) {
   const reduced = useReducedMotionPref();
-  const k = useSharedValue(0);
+  const k = useSharedValue(reduced ? 1 : 0);
   useEffect(() => {
     k.set(reduced ? 1 : withDelay(delay, withTiming(1, { duration: 380, easing: out })));
   }, [k, delay, reduced]);
-  const anim = useAnimatedStyle(() => ({ opacity: k.get(), transform: [{ translateY: (1 - k.get()) * 12 }] }));
+  const anim = useAnimatedStyle(() => {
+    const progress = reduced ? 1 : k.get();
+    return { opacity: progress, transform: [{ translateY: (1 - progress) * 12 }] };
+  });
   return <Animated.View style={[style, anim]}>{children}</Animated.View>;
 }
 

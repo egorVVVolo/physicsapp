@@ -16,7 +16,7 @@ import { ScreenEnter, useReducedMotionPref } from '@/ui/motion';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { ChapterBanner } from './ChapterBanner';
 import { PuzzleContext, type PuzzleMoment } from './puzzle';
-import { CONTENT_MAX, OrderedLesson } from './Frame';
+import { CONTENT_MAX } from './Frame';
 import { LEAVE_SHEET_OUT, LeaveSheet } from './LeaveSheet';
 import { LabView } from './motion/LabView';
 import { ForceDirectionChallenge } from './forces/ForceDirectionChallenge';
@@ -311,10 +311,8 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
         <LessonFigs.Provider value={memory}>
           <SharedSheet.Provider value={shared}>
             <PuzzleContext.Provider value={puzzle}>
-              <OrderedLesson.Provider value={ordered}>
-                <ScreenEnter still={shared !== null} axis={opensOnTheRail || ordered ? 'y' : 'x'}
-                  from={opensOnTheRail || ordered ? 12 : undefined}>{body}</ScreenEnter>
-              </OrderedLesson.Provider>
+              <ScreenEnter still={shared !== null} axis={opensOnTheRail || ordered ? 'y' : 'x'}
+                from={opensOnTheRail || ordered ? 12 : undefined}>{body}</ScreenEnter>
             </PuzzleContext.Provider>
           </SharedSheet.Provider>
         </LessonFigs.Provider>

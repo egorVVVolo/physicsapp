@@ -28,7 +28,7 @@ export default function Learn() {
   if (view === 'loading') return <View style={{ flex: 1, backgroundColor: p.page }} />;
   if (view === 'courses') {
     return (
-      <ScreenEnter key="courses" still={!moved} from={-28}>
+      <ScreenEnter key="courses" still={!moved} from={-16}>
         <CoursePicker
           onOpen={(id) => {
             saveCourseId(id);

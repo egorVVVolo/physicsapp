@@ -35,7 +35,7 @@ export function AdaptiveFrame({ label, onAction, onFull, disabled, children, cen
           <Text style={[styles.exitType, { color: p.ink }]}>Back to full lesson</Text>
         </Pressable>
       </View>
-      <Frame center={centered} fig={figure ? <Sheet fig={figure} n={1} still /> : undefined} figStill stillContent endInView={shownNote}
+      <Frame center={centered} fig={figure ? <Sheet fig={figure} n={1} still /> : undefined} stillContent endInView={shownNote}
         footer={<MainButton label={label} onPress={onAction} disabled={disabled} />}>
         {children}
       </Frame>
