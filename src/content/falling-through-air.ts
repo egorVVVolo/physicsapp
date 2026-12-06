@@ -102,14 +102,14 @@ export const fallingThroughAir: Lesson = {
     {
       id: 'start-a',
       kind: 'choice',
-      prompt: `Ines, ${SKY.m} kg, jumps from a hovering helicopter. What is her acceleration at the very moment she lets go?`,
+      prompt: `Ines (${SKY.m} kg) starts at rest relative to still air. Neglect upthrust. Find her acceleration at release.`,
       fig: diver({}),
       options: [
         { id: 'zero', label: ms2(0, 2), hint: 'Her speed is zero, but her weight already acts. v = 0 does not mean a = 0.' },
         { id: 'right', label: ms2(X.startA, 2), correct: true },
-        { id: 'less', label: `Less than ${ms2(G, 2)}, because of the air`, hint: 'Drag needs speed. At v = 0 there is none yet.' },
+        { id: 'less', label: `Less than ${ms2(G, 2)}, because of the air`, hint: 'Drag needs motion relative to the air. At release there is none.' },
       ],
-      why: `At v = 0 there is no drag, so ΣF = W and a = W / m = g = ${ms2(X.startA, 2)}, the same as in a vacuum.`,
+      why: `There is no drag at release. With upthrust neglected, ΣF = W and a = W ÷ m = g = ${ms2(X.startA, 2)} downwards.`,
     },
     {
       id: 'drag',
@@ -155,10 +155,10 @@ export const fallingThroughAir: Lesson = {
       id: 'terminal',
       kind: 'text',
       body: [
-        'When the drag has grown to equal the weight, ΣF = 0 and a = 0: the speed stops changing. This steady top speed is the **terminal velocity**.',
+        'When drag balances weight, ΣF = 0 and a = 0. **Terminal velocity** is the steady speed approached in this position.',
         `For Ines it is ${ms(SKY.vt, 0)}, about ${fixed(SKY.vt * 3.6, 0)} km/h. A heavier body of the same shape needs more drag, so it falls faster.`,
       ],
-      card: { term: 'Terminal velocity', text: 'The steady speed of a falling body, reached when the drag on it equals its weight.' },
+      card: { term: 'Terminal velocity', text: 'With upthrust neglected, a falling body’s steady speed when drag balances weight.' },
     },
     {
       id: 'chute',

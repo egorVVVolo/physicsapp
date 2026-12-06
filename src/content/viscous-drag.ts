@@ -143,13 +143,13 @@ export const viscousDrag: Lesson = {
       prompt: 'The small ball is released from rest in the glycerol. Put the steps in order: how does it reach a steady speed?',
       fig: tube({ balls: [BALLS.small], panel: 'forces', ask: 'afterCheck', play: true }),
       steps: [
-        { id: 'start', text: 'At first the weight W is the main force, so the ball speeds up.' },
+        { id: 'start', text: 'At release drag F is zero. Weight W exceeds upthrust U, so the ball accelerates downwards.' },
         { id: 'grows', text: 'As it speeds up, the viscous drag F grows.' },
         { id: 'shrinks', text: 'The resultant W − U − F shrinks, so the acceleration falls.' },
         { id: 'steady', text: 'When F = W − U the resultant is zero: a steady speed.' },
       ],
-      hint: 'First the weight acts alone, then the drag grows, then the two balance.',
-      why: `A steady speed means no resultant force: U + F = W. So F = ${sci(W)} − ${sci(U)} = ${N(F)}.`,
+      hint: 'Start with weight and upthrust. Drag begins at zero and grows with speed.',
+      why: `At release, W − U accelerates the ball downwards. At steady speed U + F = W, so F = ${sci(W)} − ${sci(U)} = ${N(F)}.`,
     },
     {
       id: 'vt-graph',

@@ -74,7 +74,7 @@ Task D11. The puzzle (the big ball sinks at 4.04 cm s⁻¹, four times as fast) 
 
 | Was | Now |
 |---|---|
-| choice `balance` (F = W − U) | **order** `terminal`: the weight alone → the drag grows → the resultant shrinks → a steady speed |
+| choice `balance` (F = W − U) | **order** `terminal`: weight and upthrust at zero drag → the drag grows → the resultant shrinks → a steady speed |
 | — | **graphPick** `vt-graph`: v against t for the first 6 ms after release, `stokesFall` (A), a straight ramp (B), an instant jump (C) |
 | — | **sort** `flow-sort`: laminar or turbulent for six everyday flows |
 | choice `lab` (η) | **build** `η = F ÷ (6π × r × v)`, 1.41 Pa s (wrong chips: the diameter, the weight 0.000321 N, v in cm s⁻¹) |

@@ -36,6 +36,8 @@ test('the puzzle: four times the weight, twice the terminal velocity, 2.40 m s�
 test('the skydiver: a = g at the start, near 50 m s⁻¹ at 15 s, 6.0 m s⁻¹ under the canopy', () => {
   near(X.startA, g);
   assert.equal(label('start-a', 'right'), `9.81${A}`);
+  assert.match(q('start-a').prompt, /at rest relative to still air.*Neglect upthrust/);
+  assert.match(q('start-a').why, /no drag at release.*upthrust neglected.*downwards/);
   assert.ok(X.at15 > 49.5 && X.at15 < SKY.vt);
   near(skydive(SKY.tEnd, { vt1: SKY.vt, vt2: CHUTE.vt, open: CHUTE.open, inflate: CHUTE.inflate }).v, CHUTE.vt, 1e-2);
   assert.equal(right('chute-dir'), 'right');
@@ -45,6 +47,14 @@ test('the order: the reasoning chain ends with D = W = 687 N and no resultant', 
   const o = L.story.find((s) => s.id === 'why-steady') as OrderScreen;
   assert.deepEqual(o.steps.map((s) => s.id), ['faster', 'shrinks', 'a', 'equal', 'steady']);
   assert.ok(o.steps[3].text.includes(`687${NB}N`));
+});
+
+test('terminal velocity is a steady state for the current posture, not a maximum', () => {
+  const terminal = L.story.find((s) => s.id === 'terminal');
+  assert.ok(terminal?.kind === 'text');
+  assert.match(terminal.body[0], /steady speed approached in this position/);
+  assert.doesNotMatch(terminal.body[0], /top speed|maximum/);
+  assert.ok(L.skillCheck.find((s) => s.id === 'down')?.kind === 'choice');
 });
 
 test('terminal velocity built from m, g and k: v = √(mg ÷ k) = 50.0 m s⁻¹', () => {

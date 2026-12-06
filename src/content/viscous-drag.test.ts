@@ -27,9 +27,12 @@ test('glycerol at 20 °C, the small ball: W, U and the drag at its steady speed'
   assert.equal(TEMP, 20);
 });
 
-test('the order: the weight alone, the drag grows, the resultant shrinks, a steady speed', () => {
+test('the order starts with weight and upthrust at zero drag, then approaches balance', () => {
   const o = L.story.find((s) => s.id === 'terminal') as OrderScreen;
   assert.deepEqual(o.steps.map((s) => s.id), ['start', 'grows', 'shrinks', 'steady']);
+  assert.match(o.steps[0].text, /drag F is zero.*Weight W exceeds upthrust U.*accelerates downwards/);
+  assert.match(o.hint, /weight and upthrust.*Drag begins at zero/);
+  assert.match(o.why, /At release, W − U.*At steady speed U \+ F = W/);
   assert.ok(o.why.includes(`2.69${NB}×${NB}10⁻⁴${NB}N`));
 });
 
