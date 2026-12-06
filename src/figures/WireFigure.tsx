@@ -3,7 +3,7 @@
 // the stretch is magnified ×300 (the sheet says so) with a dashed line where the end was with no load, and it comes in
 // (eased) once the question is answered. On the right: the cross-sections to scale, the readings (a column per wire),
 // or a stress–strain graph traced by the explore's point (the slider = the load).
-// view 'rig': the lab (Core Practical 2): a long thin wire from a clamp, a marker against a mm scale, a micrometer, weights.
+// view 'rig': the lab (Core Practical 3): a long thin wire from a clamp, a marker against a mm scale, a micrometer, weights.
 // view 'plot': the lab's force–extension plot with a gradient triangle.
 import { Circle, G as Group, Line, Path, Rect } from 'react-native-svg';
 import { fixed, sci, sig } from '@/physics/format';
@@ -28,7 +28,7 @@ const PR = 334; // … and right edge
 const SECTION = 48000; // viewBox units per metre of diameter, in the cross-sections
 
 export function wireParams(fig: WireFig): string {
-  if (fig.view === 'rig') return 'steel wire · Core Practical 2';
+  if (fig.view === 'rig') return 'steel wire · Core Practical 3';
   if (fig.view === 'plot') return `L = ${fixed(fig.wires[0].L, 2)} m · d = ${fixed(fig.wires[0].d * 1e3, 2)} mm`;
   return `stretch drawn × ${MAGNIFY}`;
 }
