@@ -16,9 +16,10 @@ type Props = {
   unit: string;
   inputLabel: string;
   placeholder: string;
+  allowSignedEntry?: boolean;
 };
 
-export function MeasurementChallenge({ screen, onNext, value, unit, inputLabel, placeholder }: Props) {
+export function MeasurementChallenge({ screen, onNext, value, unit, inputLabel, placeholder, allowSignedEntry = false }: Props) {
   const { palette: p } = useTheme();
   const [entry, setEntry] = useState('');
   const [hint, setHint] = useState(false);
@@ -37,7 +38,7 @@ export function MeasurementChallenge({ screen, onNext, value, unit, inputLabel, 
       </View>
       <View style={[styles.input, { backgroundColor: p.paper, borderColor: p.lineStrong }]}>
         <TextInput value={entry} onChangeText={setEntry} editable={!checked} accessibilityLabel={inputLabel}
-          inputMode="decimal" placeholder={placeholder} placeholderTextColor={p.muted} style={[styles.inputText, { color: p.ink }]} />
+          inputMode={allowSignedEntry ? "text" : "decimal"} placeholder={placeholder} placeholderTextColor={p.muted} style={[styles.inputText, { color: p.ink }]} />
         <Text style={[styles.unit, { color: p.ink }]}>{unit}</Text>
       </View>
       {checked ? <View style={[styles.result, { backgroundColor: correct ? p.okBg : p.paper }]} accessibilityLiveRegion="polite">

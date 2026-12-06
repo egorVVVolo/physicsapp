@@ -18,3 +18,5 @@
 ## Статус
 
 - 6 декабря 2026. В [Distance and displacement](docs/lessons/distance-displacement-motion.md) лодки запускаются с карты, стрелка раскрывается после маршрутов, знак меняется на той же оси. Перед экзаменом добавлен новый пример на припоминание. Маршрут проверен в мобильном размере браузера. В [Position–time graphs](docs/lessons/position-time-motion.md) визуально увеличили платформу и подписи; перед экзаменом разбираем ошибку в журнале лифта. Следующий по очереди — Velocity–time graphs. [План](docs/PLAN.md) · [Подборка материалов и задач](docs/lessons/MOTION_EDITORIAL.md)
+
+- 6 декабря 2026. В [Velocity–time graphs](docs/lessons/velocity-time-motion.md) усилили читаемость и проверку знаков, в [Motion from another seat](docs/lessons/relative-motion-motion.md) довели две камеры, опыт с фонарём и задания на перенос. Следующий по очереди — Constant acceleration; отдельная ветка ждёт ревью.

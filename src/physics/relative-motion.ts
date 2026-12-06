@@ -1,0 +1,46 @@
+export type MotionFrame = 'platform' | 'carriage';
+
+export type TrainSetup = {
+  readonly trainVelocity: number;
+  readonly passengerRelativeVelocity: number;
+  readonly passengerStart: number;
+  readonly lampStart: number;
+};
+
+type Reading = { position: number; velocity: number };
+export type FrameSample = { train: Reading; passenger: Reading; lamp: Reading };
+
+export const trainExample: TrainSetup = {
+  trainVelocity: 4,
+  passengerRelativeVelocity: -1,
+  passengerStart: 2,
+  lampStart: 8,
+};
+
+/**
+ * Both cameras sample the same time (s). Their origins coincide at t = 0.
+ * Positions are in metres and velocities in m/s, with east positive in both frames.
+ */
+export function frameSample(time: number, frame: MotionFrame, setup: TrainSetup = trainExample): FrameSample {
+  'worklet';
+  const observerVelocity = frame === 'carriage' ? setup.trainVelocity : 0;
+  const trainVelocity = setup.trainVelocity - observerVelocity;
+  const passengerVelocity = trainVelocity + setup.passengerRelativeVelocity;
+  const lampVelocity = 0 - observerVelocity;
+  return {
+    train: { position: trainVelocity * time, velocity: trainVelocity },
+    passenger: { position: setup.passengerStart + passengerVelocity * time, velocity: passengerVelocity },
+    lamp: { position: setup.lampStart + lampVelocity * time, velocity: lampVelocity },
+  };
+}
+
+const observerVelocity = -5;
+const bodyRelativeVelocity = 2;
+
+/** Transfer problem: use an observer's signed reading to recover platform velocity. */
+export const observerTransfer = {
+  observerVelocity,
+  bodyRelativeVelocity,
+  bodyPlatformVelocity: bodyRelativeVelocity + observerVelocity,
+  lampRelativeVelocity: 0 - observerVelocity,
+} as const;

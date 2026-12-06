@@ -1,20 +1,66 @@
 import { G, brakingDistance, gFromGradient, position, speedAfter, velocity } from '../../physics/kinematics.ts';
 import { dropHeight, gradient, relativeSpeed, travelTime } from '../../physics/motion-lab.ts';
+import { frameSample, observerTransfer } from '../../physics/relative-motion.ts';
 import { choice, challenge, explain, graph, lab, lesson, note, number } from './author.ts';
 
-export const anotherSeat = lesson('another-seat','vrel = vbody − vobserver','Describe both velocities along the same axis before subtracting the observer’s velocity.',[
-  lab('camera','frame','Ride with the camera','A train travels east at 4 m/s. A passenger walks towards the tail at 1 m/s relative to the carriage. Switch cameras and follow the same passenger.', 'Switch between Platform and Carriage. Compare the passenger with the lamp post.'),
-  note('rule','In one second the train carries the passenger 4 m east while the passenger walks 1 m west inside it. The ground observer sees 3 m east. To switch to a moving observer, subtract that observer’s velocity.'),
-  number('base','A ferry travels east at 5 m/s relative to shore. A walker heads west along its deck at 2 m/s relative to the ferry. Give ground velocity with east positive.',relativeSpeed(5,2),'m/s','The ferry adds +5 m/s to the walker’s −2 m/s.','Add the two signed velocities.'),
-  choice('turn','A passenger walks towards the tail. A platform camera still sees the passenger moving east. Which condition makes both observations possible?', 'The train travels east faster than the passenger walks west inside it',
-    [['The passenger must be changing direction','Try describing one instant from each camera.','K-SIGN-CONV'],['The train must be accelerating','Constant velocities can already produce this effect.']], 'The platform adds the train’s eastward velocity to the passenger’s westward velocity in the train.'),
-  lab('replay','frame','Make a stationary passenger','Increase the walking speed towards the tail. At one setting the passenger stays beside the same platform lamp while the carriage keeps moving.', 'Choose 4 m/s west and compare both cameras.'),
-  challenge('Two boats drift with the same uniform current. Can a rider on one measure that current by watching only the other boat?', 'Compare their ground velocities by subtraction.', 'No. The same current is added to both velocities and cancels in the relative velocity. A fixed shore mark would supply the missing reference.'),
-],[
-  number('camera-speed','Two trains travel east at 18 m/s and 12 m/s. From the slower train, find the faster train’s velocity in m/s with east positive.',relativeSpeed(18,12),'m/s','Subtract the observer’s +12 m/s from +18 m/s.','Use one positive axis.'),
-  number('overtake','A 60 m train moves east at 15 m/s. A cyclist beside the track moves east at 5 m/s. How long in seconds passes between the nose and tail passing the cyclist?',travelTime(60,relativeSpeed(15,5)),'s','The whole train length passes at 10 m/s relative to the cyclist, taking 6 s.','Use relative speed.'),
-  explain('frame-sign','A lamp bolted to a platform moves west on a train camera. Explain the observation.', 'I identified the moving observer and subtracted its eastward velocity from zero.','The lamp is at rest in the platform frame. Its position relative to an eastbound train decreases each second.'),
-],graph('s','Passenger relative to platform',3,0,4,12,3));
+const cameraSecond = 1;
+const platformReading = frameSample(cameraSecond, 'platform');
+const carriageReading = frameSample(cameraSecond, 'carriage');
+const ferrySpeed = 5;
+const deckVelocity = -2;
+const fasterTrain = 18;
+const slowerTrain = 12;
+const trainLength = 60;
+const passingTrain = 15;
+const cyclist = 5;
+
+export const anotherSeat = {
+  ...lesson('another-seat', 'vrel = vbody − vobserver', 'Choose positive, put both velocities in the same frame, then subtract the observer’s velocity.', [
+    lab('camera', 'frame', 'Same passenger, two cameras',
+      'Play one second from the platform, then switch to the carriage without restarting. Follow the passenger.',
+      'Compare the passenger and the lamp at the same instant.'),
+    note('rule',
+      `East is positive in both cameras. In one second the train moves ${platformReading.train.velocity} m east and the passenger walks ${Math.abs(carriageReading.passenger.velocity)} m west along it. From the platform the passenger moves ${platformReading.passenger.velocity} m east.`,
+      `From the carriage, subtract the train’s change in position. The passenger moves +${platformReading.passenger.velocity} − ${platformReading.train.velocity} = −${Math.abs(carriageReading.passenger.velocity)} m. The lamp moves 0 − ${platformReading.train.velocity} = −${Math.abs(carriageReading.lamp.velocity)} m. The same subtraction works for velocities.`),
+    number('base',
+      `A ferry travels east at ${ferrySpeed} m/s relative to shore. A walker heads west at ${Math.abs(deckVelocity)} m/s relative to the deck. Take east as positive. Calculate the walker’s velocity relative to shore.`,
+      relativeSpeed(ferrySpeed, -deckVelocity), 'm/s',
+      `From the shore, the walker's velocity is (+${ferrySpeed}) + (−${Math.abs(deckVelocity)}) = +${relativeSpeed(ferrySpeed, -deckVelocity)} m/s. The deck reading is only the second term.`,
+      'Write the deck’s velocity from the shore, then add the walker’s signed velocity from the deck.'),
+    choice('turn',
+      'A passenger walks west along a train, but a platform camera sees the passenger moving east. What must be true?',
+      'The train travels east faster than the passenger walks west along it.',
+      [
+        ['The passenger must be changing direction.', 'Both cameras record the same instant. Could the two velocities differ just because the cameras move differently?', 'K-SIGN-CONV'],
+        ['The train must be accelerating.', 'An eastward train velocity and a smaller westward walking velocity already give an eastward result.', 'K-SPEED-VEL'],
+        ['The train and the passenger have equal speeds.', 'Equal speeds in opposite directions would cancel in the platform frame.', 'K-SIGN-CONV'],
+      ],
+      'The platform adds the train’s eastward velocity to the passenger’s westward velocity in the train. For the sum to point east, the eastward term must be larger.'),
+    lab('replay', 'frame', 'Hold position over the platform',
+      `The train heads east at ${platformReading.train.velocity} m/s. Find the walking speed that keeps the passenger at the same spot on the platform.`,
+      'Change the walking speed, then compare both cameras at the same instant.'),
+    challenge(
+      `An inspection cart travels west at ${Math.abs(observerTransfer.observerVelocity)} m/s. Its camera sees a courier moving east at ${observerTransfer.bodyRelativeVelocity} m/s. Predict the courier’s signed velocity from the platform, with east positive.`,
+      'You have the relative velocity. What signed observer velocity must you add to get back to the platform?',
+      `Add the camera’s ground velocity to its reading: +${observerTransfer.bodyRelativeVelocity} + (−${Math.abs(observerTransfer.observerVelocity)}) = −${Math.abs(observerTransfer.bodyPlatformVelocity)} m/s. The courier is moving west relative to the platform.`),
+  ], [
+    number('camera-speed',
+      `Two trains move east at ${fasterTrain} m/s and ${slowerTrain} m/s relative to a station. A camera is fixed inside the slower train. Take east as positive. Determine the faster train’s velocity from the camera.`,
+      relativeSpeed(fasterTrain, slowerTrain), 'm/s',
+      `The slower train carries the camera east. Subtract its +${slowerTrain} m/s from the faster train’s +${fasterTrain} m/s to get +${relativeSpeed(fasterTrain, slowerTrain)} m/s.`,
+      'The slower train is the observer. Which of the two velocities belongs to it?'),
+    number('overtake',
+      `A ${trainLength} m train overtakes a cyclist. The train moves east at ${passingTrain} m/s and the cyclist moves east at ${cyclist} m/s, both relative to the ground. Calculate the time from the front of the train reaching the cyclist to its rear clearing the cyclist.`,
+      travelTime(trainLength, relativeSpeed(passingTrain, cyclist)), 's',
+      `In the cyclist’s frame, the train moves at ${passingTrain} − ${cyclist} = ${relativeSpeed(passingTrain, cyclist)} m/s. One train length passes the fixed cyclist: ${trainLength} m ÷ ${relativeSpeed(passingTrain, cyclist)} m/s = ${travelTime(trainLength, relativeSpeed(passingTrain, cyclist))} s.`,
+      'Work from the cyclist’s frame. How much of the train has to pass that fixed point?'),
+    explain('frame-sign',
+      'A lamp fixed to the platform appears to move west in footage taken from an eastbound train. Explain why.',
+      'My explanation states that the lamp is stationary relative to the platform and subtracts the train’s positive velocity to obtain a negative lamp velocity in the train’s frame.',
+      'In the platform frame the lamp has zero velocity. Relative to the moving camera it has 0 minus the train’s positive ground velocity. The negative sign means west.'),
+  ], graph('s', 'Passenger relative to platform', platformReading.passenger.velocity, 0, 4, 12, 3)),
+  minutes: 8,
+};
 
 export const acceleration = lesson('constant-acceleration','v² = u² + 2aΔx','For constant acceleration, velocity changes linearly and displacement is the area under that line.',[
   lab('strip','equations','Build the braking graph','Start with velocity u. After t seconds at constant acceleration a, the change in velocity is at. The final height of the line is v = u + at.', 'Move the time cursor. Follow the top edge of the shaded region.'),

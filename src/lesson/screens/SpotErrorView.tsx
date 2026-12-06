@@ -67,7 +67,7 @@ export function SpotErrorView({ screen, figN, phase, onOutcome, onWrong, onNext,
 
   return (
     <Frame
-      fig={screen.fig && <Sheet fig={locked ? revealed(screen.fig) : screen.fig} n={figN} />}
+      fig={!diagram && screen.fig && <Sheet fig={locked ? revealed(screen.fig) : screen.fig} n={figN} />}
       footer={inlineResult ? <MainButton {...button} /> : <MainButton label="Check" onPress={check} disabled={!sel || status !== 'answering'} />}
       sheet={!inline && verdict ? <VerdictSheet verdict={verdict} button={button} /> : null}
       follow={inline ? Number(locked) : undefined}

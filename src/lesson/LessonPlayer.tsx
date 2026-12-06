@@ -23,8 +23,10 @@ import { AverageSpeedPaper } from './motion/AverageSpeedPractice';
 import { DisplacementLab } from './motion/DisplacementLab';
 import { DisplacementPaper } from './motion/DisplacementPaper';
 import { MeasurementChallenge } from './motion/MeasurementChallenge';
+import { observerTransfer } from '@/physics/relative-motion';
 import { inspectionTrace } from '@/physics/position-time';
 import { PositionPlot } from './motion/PositionPlot';
+import { RelativeMotionLab } from './motion/RelativeMotionLab';
 import { PositionLesson } from './motion/PositionLesson';
 import { PositionMeeting } from './motion/PositionMeeting';
 import { PositionTangentExam, PositionTangentPractice } from './motion/PositionTangent';
@@ -141,6 +143,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
     if (s.kind === 'lab') {
       if (lesson.id === 'average-speed') body = <AverageSpeedLab screen={s} onNext={go} />;
       else if (lesson.id === 'distance-direction') body = <DisplacementLab screen={s} onNext={go} />;
+      else if (lesson.id === 'another-seat' && s.experiment === 'frame') body = <RelativeMotionLab screen={s} onNext={go} />;
       else if (lesson.id === 'position-graph') body = s.id === 'match-tangent'
         ? <PositionTangentPractice screen={s} onNext={go} /> : <PositionLesson screen={s} onNext={go} />;
       else body = <LabView screen={s} onNext={go} />;
@@ -150,6 +153,9 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
         body = <MeasurementChallenge screen={s} onNext={go} value={averageSpeedChallenge.requiredSpeed} unit="m/s" inputLabel="Speed for the second leg" placeholder="Enter speed" />;
       } else if (lesson.id === 'distance-direction') {
         body = <MeasurementChallenge screen={s} onNext={go} value={challengeTurn} unit="m" inputLabel="Distance from the dock at the turn" placeholder="Enter distance" />;
+      } else if (lesson.id === 'another-seat') {
+        body = <MeasurementChallenge screen={s} onNext={go} value={observerTransfer.bodyPlatformVelocity}
+          unit="m/s" inputLabel="Signed velocity relative to the platform" placeholder="Enter velocity" allowSignedEntry />;
       } else if (lesson.id === 'position-graph') {
         body = <PositionMeeting screen={s} onNext={go} />;
       } else if (lesson.id === 'velocity-graph') {
@@ -199,8 +205,9 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
       if (s.kind === 'order') body = <OrderView screen={s} {...graded} />;
       if (s.kind === 'spotError') {
         const liftLog = lesson.id === 'position-graph' && s.id === 'same-height-log';
+        const velocityAudit = lesson.id === 'velocity-graph' && s.id === 'area-reasoning' && s.fig?.kind === 'graph' ? s.fig : undefined;
         body = <SpotErrorView screen={s} {...graded} inline={liftLog || lesson.id === 'average-speed' || lesson.id === 'velocity-graph'}
-          diagram={liftLog ? <PositionPlot trace={inspectionTrace} /> : undefined} />;
+          diagram={liftLog ? <PositionPlot trace={inspectionTrace} /> : velocityAudit ? <VelocityPaper fig={velocityAudit} /> : undefined} />;
       }
       if (s.kind === 'sort') body = <SortView screen={s} {...graded} />;
       if (s.kind === 'estimate') body = <EstimateView screen={s} {...graded} />;
