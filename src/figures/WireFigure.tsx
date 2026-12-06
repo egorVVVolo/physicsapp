@@ -116,7 +116,7 @@ function Panel({ fig, F }: { fig: WireFig; F: number }) {
           <Group key={i}>
             <Circle cx={cxs[i]} cy={96} r={(w.d / 2) * SECTION} fill={soft[i === 0 ? 'A' : 'B'].fill} stroke={soft[i === 0 ? 'A' : 'B'].edge} strokeWidth={2} />
             <MonoLabel x={cxs[i]} y={146} text={w.name} color={p.ink} size={9.5} />
-            <MonoLabel x={cxs[i]} y={162} text={`d ${fixed(w.d * 1e3, 2)} mm`} color={p.label} size={8} />
+            <MonoLabel x={cxs[i]} y={162} text={`d ${fixed(w.d * 1e3, 2)}`} color={p.label} size={8} />
             <MonoLabel x={cxs[i]} y={176} text={`A ${sig(nums[i].A * 1e6)}`} color={p.ink} size={8} />
           </Group>
         ))}
@@ -251,7 +251,7 @@ function Rig({ fig, clock }: { fig: WireFig; clock: DrawClock }) {
         <Path d={`M${WIRE_X - 16},44 h32 v26 h-32 Z`} fill="none" stroke={p.draw} strokeWidth={stroke.thin} />
         <Rect x={WIRE_X + 16} y={50} width={22} height={14} rx={3} fill={soft.metal.fill} stroke={p.draw} strokeWidth={stroke.thin} />
         <Path d={`M${WIRE_X + 20},50 v14 M${WIRE_X + 25},50 v14 M${WIRE_X + 30},50 v14 M${WIRE_X + 35},50 v14`} stroke={p.label} strokeWidth={stroke.hair} />
-        <MonoLabel x={WIRE_X + 16} y={41} text={`d ${fixed(w.d * 1e3, 2)} mm`} color={p.label} size={8} anchor="start" />
+        <MonoLabel x={WIRE_X - 4} y={41} text={`d ${fixed(w.d * 1e3, 2)} mm`} color={p.label} size={8} anchor="start" />
         {/* the marker: a flag on the wire, against a mm scale */}
         <Rect x={118} y={marker - 24} width={14} height={48} fill={p.paper} stroke={p.draw} strokeWidth={stroke.thin} />
         <Path d={ticks.join(' ')} stroke={p.label} strokeWidth={stroke.hair} />
