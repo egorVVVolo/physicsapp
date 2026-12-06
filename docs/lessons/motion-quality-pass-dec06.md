@@ -16,8 +16,8 @@ Branch: `kent/motion-position-graphs`. This is a local branch for review, not a 
 
 - Harbour: both animations measure dock to jetty. The 12 m and 20 m travel distances lead to the same 12 m east displacement.
 - Train: “Replay in this view” shows motion from inside the carriage while preserving the viewpoint and the ability to continue.
-- Ordinary numeric feedback and drafts, written drafts before and after comparison, locked wrong choices, and Spot the error retries survive resuming. An interrupted final numeric miss cannot create a fresh attempt.
+- Ordinary numeric feedback and drafts, written drafts before and after comparison, locked wrong choices, and Spot the error retries survive resuming. Story choice hints are restored with the remaining retry. An interrupted final numeric miss cannot create a fresh attempt. Completed six-question Workout runs retain their earned badges.
 - Graphs, tables and separately graded fields required by a question now accompany those questions when they return in Revise. Mixed practice labels its numerical subtotal “Marks on scored items.”
-- Reviewed lesson flow and physics independently of implementation. Reproduced the five main lesson paths and the harbour at narrow web widths, plus reload/revisit for mistakes and draft states. Native export is not the same as a native interaction test: touch, dynamic type, haptics, screen reader and OS reduced-motion behavior still need a device check. No learner-study outcomes claimed.
+- Reviewed lesson flow and physics independently of implementation. Reproduced the five main lesson paths and the harbour at narrow web widths, plus reload/revisit for mistakes and draft states. Also checked the Workout graph and partial-credit summary in the dark web theme. Native export is not the same as a native interaction test: touch, dynamic type, haptics, screen reader and OS reduced-motion behavior still need a device check. No learner-study outcomes claimed.
 
 On the Mac, the preview is `http://localhost:8086/motion` while the review server is up. To restart in this branch, run `npm run web -- --port 8086`.

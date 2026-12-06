@@ -8,7 +8,7 @@ export function resumeQuestion(
   savedMisses: readonly string[] | undefined,
   outcome: Outcome | undefined,
   phase: Phase,
-): { wrong: string[]; selected: string | null; status: 'answering' | 'right' | 'revealed' } {
+): { wrong: string[]; selected: string | null; status: 'answering' | 'retry' | 'right' | 'revealed' } {
   const validWrong = new Set(options.filter(option => !option.correct).map(option => option.id));
   const wrong = [...new Set((savedMisses ?? []).filter(id => validWrong.has(id)))];
   if (outcome === 'independent' || outcome === 'assisted') {
@@ -17,6 +17,8 @@ export function resumeQuestion(
   if (outcome === 'revealed' || wrong.length >= (phase === 'check' ? 1 : STORY_TRIES)) {
     return { wrong, selected: wrong.at(-1) ?? null, status: 'revealed' };
   }
-  // With a retry left, reopen the unanswered question with previously tried targets disabled.
+  // Replay the last graded hint before offering the remaining retry; never restore an unchecked pick.
+  const lastMiss = wrong.at(-1);
+  if (lastMiss !== undefined) return { wrong, selected: lastMiss, status: 'retry' };
   return { wrong, selected: null, status: 'answering' };
 }

@@ -1,7 +1,7 @@
 // A level is done when every lesson of it has been finished. Pure: what the Level complete screen shows.
 import { course } from '../content/course.ts';
 import { lessons } from '../content/lessons.ts';
-import { questionIds } from '../content/types.ts';
+import { runSkillCheckIds } from './run-skill-check.ts';
 import type { Run } from './logic.ts';
 
 export type LevelFinish = {
@@ -20,7 +20,7 @@ export type LevelFinish = {
 export function isGold(lessonId: string, run: Run | undefined): boolean {
   const lesson = lessons[lessonId];
   if (!lesson || !run) return false;
-  return lesson.skillCheck.flatMap(questionIds).every((id) => run.outcomes[id] === 'independent');
+  return runSkillCheckIds(lesson, run).every((id) => run.outcomes[id] === 'independent');
 }
 
 /**

@@ -4,9 +4,9 @@ import { outcomeOf } from './logic.ts';
 import { resumeQuestion } from './question-resume.ts';
 
 const options = [{ id: 'b' }, { id: 'key', correct: true }, { id: 'a' }];
-test('a story miss uses stable option IDs, remains hidden, and uses the one remaining retry', () => {
+test('a story miss restores its hint by stable option ID and retains the one remaining retry', () => {
   const state = resumeQuestion(options, ['old-id', 'key', 'a', 'a'], undefined, 'story');
-  deepEqual(state, { wrong: ['a'], selected: null, status: 'answering' });
+  deepEqual(state, { wrong: ['a'], selected: 'a', status: 'retry' });
   equal(outcomeOf(state.wrong.length, 'story'), 'assisted');
 });
 

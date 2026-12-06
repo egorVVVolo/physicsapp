@@ -2,8 +2,9 @@
 // the levels at a glance and the lesson stamps.
 import { course } from '../content/course.ts';
 import { lessons } from '../content/lessons.ts';
-import { questionIds, type Lesson } from '../content/types.ts';
+import { type Lesson } from '../content/types.ts';
 import { chapterOf, chapterShares, itemsOf, type Outcome, type Run } from './logic.ts';
+import { runSkillCheckIds } from './run-skill-check.ts';
 import { dayNumber } from './streak.ts';
 
 /** What is saved for one lesson: where the learner is, and whether it is finished now. */
@@ -67,7 +68,7 @@ export type Stamp = 'independent' | 'assisted' | 'revealed' | 'none';
 export function stampOf(lessonId: string, run: Run | undefined): Stamp {
   const lesson = lessons[lessonId];
   if (!lesson || !run) return 'none';
-  const outcomes = lesson.skillCheck.flatMap(questionIds).map((id) => run.outcomes[id]);
+  const outcomes = runSkillCheckIds(lesson, run).map((id) => run.outcomes[id]);
   if (outcomes.every((o) => o === 'independent')) return 'independent';
   return outcomes.filter((o) => o === 'revealed').length * 2 > outcomes.length ? 'revealed' : 'assisted';
 }
