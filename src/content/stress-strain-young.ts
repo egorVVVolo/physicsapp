@@ -178,7 +178,7 @@ export const stressStrainYoung: Lesson = {
         { id: 'ext', label: MM(dxA), hint: 'That is the extension. Strain is extension ÷ length, with no unit.' },
         { id: 'length', label: `${fixed(WA.L, 1)}${NB}m`, hint: 'That is the length. The strain is Δx ÷ L: a ratio.' },
         { id: 'extM', label: EP(dxA), hint: 'That is the extension in metres. Strain divides it by the length.' },
-        { id: 'quarterStress', label: PA(X.stress.radiusAsD), hint: 'That stress used the diameter as the radius: four times too small.' },
+        { id: 'quarterStress', label: PA(X.error.sigma), hint: 'That stress used the diameter as the radius: four times too small.' },
       ],
       result: { symbol: 'E', value: X.young.right / 1e9, unit: 'GPa' },
       why: `E = σ ÷ ε = ${sci(sigmaA)} ÷ ${sci(epsA)} = ${PA(X.young.right)}. Steel is stiff: it takes a huge stress to strain it.`,

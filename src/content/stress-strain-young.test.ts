@@ -47,6 +47,8 @@ test('the Young modulus built: 3.06 × 10⁸ Pa ÷ 1.46 × 10⁻³ = 210 GPa', (
   near(b.result.value * 1e9, E_STEEL, 1e-9);
   assert.deepEqual(b.boxes, { 'σ': 'stress', 'ε': 'strain' });
   assert.equal(chip(b, 'stress'), `3.06 × 10⁸${NB}Pa`);
+  assert.equal(chip(b, 'quarterStress'), `7.64 × 10⁷${NB}Pa`);
+  near(X.error.sigma, X.stress.right / 4);
   assert.equal(chip(b, 'strain'), '1.46 × 10⁻³');
   assert.equal(chip(b, 'ext'), `2.18${NB}mm`);
 });
