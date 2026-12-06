@@ -346,7 +346,7 @@ export const whichWayIsPositive: Lesson = {
         { id: 'root', label: speed(x.swim.squaresSubtracted), hint: 'That is a root of a difference. The squares are added.' },
       ],
       result: { symbol: 'R', value: x.swim.right, unit: 'm s⁻¹', sf: 2 },
-      why: `The two velocities are at right angles: √(${fixed(SWIM.across, 1)}² + ${fixed(SWIM.current, 1)}²) = ${speed(x.swim.right)}. Adding only works for vectors in the same direction.`,
+      why: `Add the velocities tip to tail. They meet at a right angle, so the resultant speed is √(${fixed(SWIM.across, 1)}² + ${fixed(SWIM.current, 1)}²) = ${speed(x.swim.right)}. Add the magnitudes directly only when both vectors point in the same direction.`,
     },
     {
       id: 'bounce',

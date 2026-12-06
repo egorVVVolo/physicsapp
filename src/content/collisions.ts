@@ -187,9 +187,9 @@ export const collisions: Lesson = {
       kind: 'text',
       body: [
         'In a collision the two bodies push on each other. By **Newton’s third law** the pushes are equal and opposite, and they last the same time.',
-        'So whatever momentum one body loses, the other gains. The **total momentum** does not change.',
+        'The two changes in momentum are equal and opposite. On a level, smooth track the upward pushes balance the weights, so the **total momentum** stays the same.',
       ],
-      card: { term: 'Conservation of momentum', text: 'If no external force acts, the total momentum before a collision equals the total momentum after.' },
+      card: { term: 'Conservation of momentum', text: 'If the external forces balance, total momentum before a collision equals total momentum after.' },
     },
     {
       id: 'stick-graph',
@@ -272,26 +272,26 @@ export const collisions: Lesson = {
       id: 'outside',
       kind: 'text',
       body: [
-        'Momentum is conserved only if **no external force** acts: a force from something outside the bodies that collide.',
-        'A ball falling on its own gains momentum. Its weight comes from outside, from the Earth, so its momentum is not conserved.',
+        'Add the forces from outside the chosen group of bodies. If this **resultant external force** is zero, the group’s total momentum stays constant.',
+        'The change in total momentum over an interval equals the net external impulse. A freely falling ball gains downward momentum because its weight is unbalanced.',
       ],
-      card: { term: 'External force', text: 'A force on the bodies from something else. Friction, or a weight that is not balanced, changes the total momentum.' },
+      card: { term: 'External force', text: 'A force from outside the chosen group of bodies. Only the resultant external force changes the group’s total momentum.' },
     },
     {
       id: 'ramp',
       kind: 'sort',
-      prompt: 'Nothing else collides with these bodies. Is the total momentum conserved?',
+      prompt: 'Is total momentum conserved in each case? The smooth track and the ice are level.',
       bins: [
         { id: 'yes', label: 'Conserved' },
         { id: 'no', label: 'Not conserved' },
       ],
       items: [
-        { id: 'stick', label: 'Two trolleys stick on a smooth track', bin: 'yes', hint: 'They only push on each other: no external force.' },
-        { id: 'ramp', label: 'A trolley rolls up a ramp and slows', bin: 'no', hint: 'Part of its weight pulls it back down the ramp: a force from outside.' },
+        { id: 'stick', label: 'Two trolleys stick on a smooth track', bin: 'yes', hint: 'The weights and the track’s upward pushes balance. The trolleys’ pushes on one another are internal.' },
+        { id: 'ramp', label: 'A trolley rolls up a ramp and slows', bin: 'no', hint: 'The downhill component of its weight is an unbalanced external force along the ramp.' },
         { id: 'skaters', label: 'Two skaters push apart on smooth ice', bin: 'yes', hint: 'The push is internal, and nothing outside acts along the ice.' },
         { id: 'puck', label: 'A puck slows down on rough ice', bin: 'no', hint: 'Friction from the ice is an external force.' },
       ],
-      why: 'Momentum is conserved only when no external force acts. A weight pulling down a ramp, or friction, changes the total.',
+      why: 'On a smooth, level track, weight and the track’s upward push balance. On a ramp, the downhill component of weight is unbalanced; on rough ice, friction changes the puck’s momentum.',
     },
     {
       id: 'head-on',
@@ -434,6 +434,6 @@ export const collisions: Lesson = {
   },
   card: {
     formula: 'Σp before = Σp after',
-    idea: 'With no external force, the total momentum before a collision equals the total after.',
+    idea: 'The total momentum before and after a collision is the same when the net external impulse is zero.',
   },
 };
