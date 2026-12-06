@@ -25,12 +25,12 @@ const configs: Partial<Record<Experiment,{label:string;unit:string;min:number;ma
   components:{label:'Angle above east',unit:'°',min:0,max:90,step:5,start:30},
   flight:{label:'Drop to landing surface',unit:'m',min:0,max:4,step:1,start:0},
 };
-type LabProps = { screen: LabScreen; onNext: () => void; saved?: string; onDraft?: (draft: string) => void; onFastCheck?: () => void };
+type LabProps = { screen: LabScreen; onNext: () => void; saved?: string; onDraft?: (draft: string) => void; onFastCheck?: () => void; compactAreasOnArrival?: boolean };
 
-export function LabView({ screen, onNext, saved, onDraft, onFastCheck }: LabProps) {
+export function LabView({ screen, onNext, saved, onDraft, onFastCheck, compactAreasOnArrival }: LabProps) {
   const { experiment } = screen;
   if (experiment === 'velocityJourney' || experiment === 'velocitySlope' || experiment === 'velocityGlide' || experiment === 'velocitySketch') {
-    return <VelocityLab experiment={experiment} screen={screen} onNext={onNext} onFastCheck={onFastCheck} />;
+    return <VelocityLab experiment={experiment} screen={screen} onNext={onNext} onFastCheck={onFastCheck} compactAreasOnArrival={compactAreasOnArrival} />;
   }
   if (experiment === 'drop') return <DropLabScreen screen={screen} onNext={onNext} saved={saved} onDraft={onDraft} />;
   return <GeneralLab screen={screen} experiment={experiment} onNext={onNext} />;

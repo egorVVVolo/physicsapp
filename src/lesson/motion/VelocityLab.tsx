@@ -6,6 +6,8 @@ import { keepUnitsIn } from '@/content/units';
 import type { LabScreen, VelocityExperiment } from '@/content/types';
 import { tripDisplacement, tripVelocity } from '@/physics/kinematics';
 import { brakeRun, glideTrial, puckFinish, puckRun, shuttleTrace, signedPuckRun } from '@/physics/velocity-puck';
+import { mayOfferCompactVelocityAreas } from '@/practice/adaptive-velocity-scene';
+import { loadAdaptiveVelocityPilotRaw } from '@/session/storage';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
@@ -17,7 +19,7 @@ import { ToolButton } from './Controls';
 import { PuckStage } from './PuckStage';
 import { VelocityPlot } from './VelocityPlot';
 
-type Props = { screen: LabScreen; onNext: () => void; onFastCheck?: () => void };
+type Props = { screen: LabScreen; onNext: () => void; onFastCheck?: () => void; compactAreasOnArrival?: boolean };
 type Option = { label: string; value: string };
 
 export function VelocityLab({ experiment, ...props }: Props & { experiment: VelocityExperiment }) {
@@ -167,21 +169,37 @@ function Sketch({ screen, onNext }: Props) {
   </Frame>;
 }
 
-function CompareAreas({ screen, onNext }: Props) {
+function CompareAreas({ screen, onNext, compactAreasOnArrival }: Props) {
   const shot = usePuckPlayback(0);
   const [selection, setSelection] = useState<string>();
   const [answered, setAnswered] = useState(false);
   const [missed, setMissed] = useState(false);
   const [compared, setCompared] = useState(false);
+  const [eligible, setEligible] = useState(false);
+  const [usedHint, setUsedHint] = useState(false);
+  const [compact, setCompact] = useState(false);
   const run = signedPuckRun;
+  const showTotals = compared || (compact && answered && !shot.playing);
+
+  useEffect(() => {
+    let active = true;
+    // This is a read of the optional pilot only. Normal play never waits for it or writes to it.
+    if (screen.id === 'turn' && compactAreasOnArrival) void loadAdaptiveVelocityPilotRaw()
+      .then(raw => { if (active) setEligible(mayOfferCompactVelocityAreas(raw)); })
+      .catch(() => { /* Keep the ordinary explanation if the pilot record cannot be read. */ });
+    return () => { active = false; };
+  }, [compactAreasOnArrival, screen.id]);
+
   function advance() {
     if (shot.playing) return shot.jump(puckFinish);
-    if (compared) return onNext();
+    if (showTotals) return onNext();
     if (answered) return setCompared(true);
     if (selection !== 'right') {
       feedback.wrong();
       setSelection(undefined);
       setMissed(true);
+      setUsedHint(true);
+      setCompact(false);
       return;
     }
     feedback.right();
@@ -189,7 +207,7 @@ function CompareAreas({ screen, onNext }: Props) {
     shot.play(0, puckFinish);
   }
 
-  return <Frame footer={<MainButton label={shot.playing ? 'Show the finish' : compared ? screen.action : answered ? 'Compare the totals' : 'Check prediction'}
+  return <Frame footer={<MainButton label={shot.playing ? 'Show the finish' : showTotals ? screen.action : answered ? 'Compare the totals' : 'Check prediction'}
     disabled={!selection} onPress={advance} />}>
     <View style={styles.stack}>
       <Title>{screen.title}</Title>
@@ -198,11 +216,18 @@ function CompareAreas({ screen, onNext }: Props) {
         : missed ? 'The two parts take the same time. Compare how tall they are on each side of zero.' : screen.body}</TeachingText>
       <VelocityPlot trace={puckRun} clock={shot.clock} area={answered} compact />
     </View>
-    {!answered ? <Options options={[{ value: 'left', label: 'Left of start' }, { value: 'zero', label: 'At start' }, { value: 'right', label: 'Right of start' }]}
-      selection={selection} setSelection={value => { setSelection(value); setMissed(false); }} />
-      : !shot.playing && (compared ? <View style={styles.stack}>
+    {!answered ? <View style={styles.stack}>
+      <Options options={[{ value: 'left', label: 'Left of start' }, { value: 'zero', label: 'At start' }, { value: 'right', label: 'Right of start' }]}
+        selection={selection} setSelection={value => { setSelection(value); setMissed(false); }} />
+      {eligible && !usedHint && <View style={styles.stack}>
+        {compact && <TeachingText>Keep the prediction and watch the run, then compare the two totals.</TeachingText>}
+        <ToolButton label={compact ? 'Keep the worked areas' : 'Skip the worked areas'} selected={compact} onPress={() => setCompact(value => !value)} />
+      </View>}
+    </View>
+      : !shot.playing && (showTotals ? <View style={styles.stack}>
         <View><TeachingText>Displacement</TeachingText><Formula>{`${run.outward} − ${Math.abs(run.backward)} = +${run.displacement} m`}</Formula></View>
         <View><TeachingText>Distance</TeachingText><Formula>{`${run.outward} + ${Math.abs(run.backward)} = ${run.distance} m`}</Formula></View>
+        {compact && <ToolButton label="Show the worked areas" onPress={() => { setCompact(false); setCompared(false); }} />}
       </View> : <View style={styles.stack}>
         <TeachingText>Each triangle is half its base times its height.</TeachingText>
         <Formula>{`Right: ½ × 4 s × 4 m/s = ${run.outward} m`}</Formula>

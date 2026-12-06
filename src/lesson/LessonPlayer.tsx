@@ -172,6 +172,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
       else if (lesson.id === 'position-graph') body = s.id === 'match-tangent'
         ? <PositionTangentPractice screen={s} onNext={go} /> : <PositionLesson screen={s} onNext={go} />;
       else body = <LabView screen={s} onNext={go} onFastCheck={s.experiment === 'velocityGlide' ? onVelocityPilot : undefined}
+        compactAreasOnArrival={lesson.id === 'velocity-graph' && s.id === 'turn' && arrivedFromVelocitySketch(items, state.index, left?.index)}
         {...(lesson.id === 'measuring-g' && s.id === 'experiment' ? {
           saved: state.picks[s.id], onDraft: (draft: string) => change(st => recordPick(st, s.id, draft)),
         } : {})} />;
@@ -328,6 +329,13 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
       {leave !== 'closed' && <LeaveSheet closing={leave === 'closing'} onStay={stay} onLeave={onClose} />}
     </View>
   );
+}
+
+/** A reopened turn is always the full scene. A local prediction hint cannot be undone by reloading. */
+function arrivedFromVelocitySketch(items: ReturnType<typeof itemsOf>, index: number, leftIndex?: number) {
+  if (leftIndex !== index - 1) return false;
+  const previous = items[leftIndex];
+  return previous?.kind === 'screen' && previous.screen.id === 'sketch-velocity';
 }
 
 /** The progress fill glides to its new length. */
