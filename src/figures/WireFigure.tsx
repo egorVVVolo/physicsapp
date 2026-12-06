@@ -116,7 +116,7 @@ function Panel({ fig, F }: { fig: WireFig; F: number }) {
           <Group key={i}>
             <Circle cx={cxs[i]} cy={96} r={(w.d / 2) * SECTION} fill={soft[i === 0 ? 'A' : 'B'].fill} stroke={soft[i === 0 ? 'A' : 'B'].edge} strokeWidth={2} />
             <MonoLabel x={cxs[i]} y={146} text={w.name} color={p.ink} size={9.5} />
-            <MonoLabel x={cxs[i]} y={162} text={`d ${fixed(w.d * 1e3, 2)}`} color={p.label} size={8} />
+            <MonoLabel x={cxs[i]} y={162} text={`d ${fixed(w.d * 1e3, 2)} mm`} color={p.label} size={8} />
             <MonoLabel x={cxs[i]} y={176} text={`A ${sig(nums[i].A * 1e6)}`} color={p.ink} size={8} />
           </Group>
         ))}
@@ -215,13 +215,14 @@ function Rig({ fig, clock }: { fig: WireFig; clock: DrawClock }) {
   const w = fig.wires[0];
   const arm = 12;
   const marker = 148;
+  const keyX = 196; // keep the practical's labels inside the compact drawing
   const ticks: string[] = [];
   for (let i = 0; i <= 20; i++) ticks.push(`M118,${marker - 20 + i * 2} h${i % 5 === 0 ? 8 : 4}`);
   const rows: [string, string][] = [
     ['L', 'metre rule'],
     ['d', 'micrometer'],
     ['Δx', 'mm scale'],
-    ['F', 'slotted weights'],
+    ['F', 'weights'],
   ];
   return (
     <Group>
@@ -250,7 +251,7 @@ function Rig({ fig, clock }: { fig: WireFig; clock: DrawClock }) {
         <Path d={`M${WIRE_X - 16},44 h32 v26 h-32 Z`} fill="none" stroke={p.draw} strokeWidth={stroke.thin} />
         <Rect x={WIRE_X + 16} y={50} width={22} height={14} rx={3} fill={soft.metal.fill} stroke={p.draw} strokeWidth={stroke.thin} />
         <Path d={`M${WIRE_X + 20},50 v14 M${WIRE_X + 25},50 v14 M${WIRE_X + 30},50 v14 M${WIRE_X + 35},50 v14`} stroke={p.label} strokeWidth={stroke.hair} />
-        <MonoLabel x={WIRE_X + 16} y={41} text={`d ${fixed(w.d * 1e3, 2)}`} color={p.label} size={8} anchor="start" />
+        <MonoLabel x={WIRE_X + 16} y={41} text={`d ${fixed(w.d * 1e3, 2)} mm`} color={p.label} size={8} anchor="start" />
         {/* the marker: a flag on the wire, against a mm scale */}
         <Rect x={118} y={marker - 24} width={14} height={48} fill={p.paper} stroke={p.draw} strokeWidth={stroke.thin} />
         <Path d={ticks.join(' ')} stroke={p.label} strokeWidth={stroke.hair} />
@@ -265,12 +266,12 @@ function Rig({ fig, clock }: { fig: WireFig; clock: DrawClock }) {
       </DrawnFade>
 
       <DrawnFade clock={clock} from={0.65} to={0.98}>
-        <MonoLabel x={PX} y={34} text="What is measured" color={p.label} size={8} anchor="start" />
+        <MonoLabel x={keyX} y={34} text="Measure with" color={p.label} size={8} anchor="start" />
         {rows.map(([k, v], r) => (
           <Group key={k}>
-            <MonoLabel x={PX} y={62 + r * 30} text={k} color={p.ink} size={10} anchor="start" />
-            <MonoLabel x={PX + 26} y={62 + r * 30} text={v} color={p.label} size={7.5} anchor="start" />
-            <Line x1={PX} y1={70 + r * 30} x2={PR} y2={70 + r * 30} stroke={p.paperLine} strokeWidth={stroke.hair} />
+            <MonoLabel x={keyX} y={62 + r * 30} text={k} color={p.ink} size={10} anchor="start" />
+            <MonoLabel x={keyX + 26} y={62 + r * 30} text={v} color={p.label} size={7.5} anchor="start" />
+            <Line x1={keyX} y1={70 + r * 30} x2={PR} y2={70 + r * 30} stroke={p.paperLine} strokeWidth={stroke.hair} />
           </Group>
         ))}
       </DrawnFade>
