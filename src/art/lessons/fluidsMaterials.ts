@@ -13,13 +13,14 @@ function upthrust(){
   S.box(-4, -4, 0, W + 4, 4, Hg, 'fp'); S.box(-4, 0, 0, 4, D, Hg, 'fp');   // back glass
   S.box(0, 0, 0, W, D, Hw, 'w');                                   // the water
   
-  S.ribbon([[80, 48, 6], [80, 48, Hw - 2]], { wide: 10, head: 17, lip: [3, 3] });   // straight under the hull, seen through the glass
   // the hull above the waterline: a deck with a pointed bow, its two visible sides
   const hz = Hw + 13, deck = (z: number) => [[36, 26, z], [100, 26, z], [124, 48, z], [100, 70, z], [36, 70, z]];
   S.poly([[36, 70, Hw], [100, 70, Hw], [100, 70, hz], [36, 70, hz]], '--a-left');
   S.poly([[100, 70, Hw], [124, 48, Hw], [124, 48, hz], [100, 70, hz]], '--a-right');
   S.poly(deck(hz), '--a-top');
   S.box(56, 36, hz, 28, 24, 16, 'm', true);                        // the steel block on board
+  // An explanatory overlay, drawn after the boat: its head stays visible below the waterline.
+  S.ribbon([[80, 48, 8], [80, 48, Hw - 34], [80, 48, Hw - 17]], { wide: 11, head: 17, lip: [3, 3] });
   const rim = [[0, D, Hg], [W, D, Hg], [W, 0, Hg]].map(iso);
   S.raw(`<path d="M${rim.map(([x, y]) => `${f2(x)} ${f2(y)}`).join('L')}" fill="none" stroke="var(--fp-right)" stroke-width="2.4" stroke-linejoin="round"/>`, rim);
   const edge = [[0, D, 0], [0, D, Hg]].map(iso), edge2 = [[W, D, 0], [W, D, Hg]].map(iso), edge3 = [[W, 0, 0], [W, 0, Hg]].map(iso);
