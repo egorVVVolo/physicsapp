@@ -333,6 +333,12 @@ export const forceAndAcceleration: Lesson = {
       ],
     },
   ],
+  challenge: {
+    id: 'force-direction', kind: 'challenge',
+    prompt: 'A cart already moves right. Two cables hold steady pulls in opposite directions on a smooth horizontal rail.',
+    hint: 'Use only the forces acting on the cart. Read right as positive.',
+    solution: 'For the second cart, ΣF = 12 − 6 = +6 N, so a = +6 ÷ 4 = +1.5 m/s². At 2 s, v = −3.75 + 1.5 × 2 = −0.75 m/s. Setting v = 0 gives t = 2.5 s.',
+  },
   youCanNow: [
     'Find the resultant force and use ΣF = ma',
     'Tell mass from weight, and use W = mg',

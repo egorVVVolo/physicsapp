@@ -19,6 +19,7 @@ import { PuzzleContext, type PuzzleMoment } from './puzzle';
 import { CONTENT_MAX, OrderedLesson } from './Frame';
 import { LEAVE_SHEET_OUT, LeaveSheet } from './LeaveSheet';
 import { LabView } from './motion/LabView';
+import { ForceDirectionChallenge } from './forces/ForceDirectionChallenge';
 import { AverageSpeedLab } from './motion/AverageSpeedLab';
 import { AverageSpeedPaper } from './motion/AverageSpeedPractice';
 import { DisplacementLab } from './motion/DisplacementLab';
@@ -173,7 +174,9 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
         } : {})} />;
     }
     if (s.kind === 'challenge') {
-      if (lesson.id === 'average-speed') {
+      if (lesson.id === 'f-ma' && s.id === 'force-direction') {
+        body = <ForceDirectionChallenge screen={s} saved={state.picks[s.id]} onDraft={draft => change(st => recordPick(st, s.id, draft))} onNext={go} />;
+      } else if (lesson.id === 'average-speed') {
         body = <MeasurementChallenge screen={s} onNext={go} value={averageSpeedChallenge.requiredSpeed} unit="m/s" inputLabel="Speed for the second leg" placeholder="Enter speed" />;
       } else if (lesson.id === 'distance-direction') {
         body = <MeasurementChallenge screen={s} onNext={go} value={challengeTurn} unit="m" inputLabel="Distance from the dock at the turn" placeholder="Enter distance" />;
