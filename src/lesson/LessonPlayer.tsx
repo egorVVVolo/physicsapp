@@ -15,7 +15,7 @@ import { ScreenEnter, useReducedMotionPref } from '@/ui/motion';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { ChapterBanner } from './ChapterBanner';
 import { PuzzleContext, type PuzzleMoment } from './puzzle';
-import { CONTENT_MAX } from './Frame';
+import { CONTENT_MAX, OrderedLesson } from './Frame';
 import { LEAVE_SHEET_OUT, LeaveSheet } from './LeaveSheet';
 import { LabView } from './motion/LabView';
 import { AverageSpeedLab } from './motion/AverageSpeedLab';
@@ -51,7 +51,8 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
   const insets = useSafeAreaInsets();
   const items = itemsOf(lesson);
   const item = items[state.index];
-  const opensOnTheRail = (lesson.id === 'position-graph' || lesson.id === 'velocity-graph') && state.index === 0;
+  const ordered = lesson.id === 'average-speed';
+  const opensOnTheRail = (ordered || lesson.id === 'position-graph' || lesson.id === 'velocity-graph') && state.index === 0;
   const figs = figNumbers(lesson).of;
   const prog = progressOf(state, lesson);
   // what the lesson remembers about its figures (only the first of each kind draws itself; see FigMemory)
@@ -237,7 +238,10 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
         <LessonFigs.Provider value={memory}>
           <SharedSheet.Provider value={shared}>
             <PuzzleContext.Provider value={puzzle}>
-              <ScreenEnter still={shared !== null} axis={opensOnTheRail ? 'y' : 'x'} from={opensOnTheRail ? 12 : undefined}>{body}</ScreenEnter>
+              <OrderedLesson.Provider value={ordered}>
+                <ScreenEnter still={shared !== null} axis={opensOnTheRail || ordered ? 'y' : 'x'}
+                  from={opensOnTheRail || ordered ? 12 : undefined}>{body}</ScreenEnter>
+              </OrderedLesson.Provider>
             </PuzzleContext.Provider>
           </SharedSheet.Provider>
         </LessonFigs.Provider>

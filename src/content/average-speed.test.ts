@@ -30,6 +30,17 @@ test('the revised Average speed restarts an unfinished old-version lesson', () =
   assert.equal(parseProgress(JSON.stringify(current), lesson)?.state.index, 1);
 });
 
+test('a fresh recall problem comes after the worked method and old exam checkpoints move with the exam', () => {
+  const lesson = lessons['average-speed'];
+  const recall = lesson.story.at(-1);
+  assert.ok(recall?.kind === 'choice' && recall.id === 'recall-scale-trip');
+  assert.match(recall.options.find(option => option.correct === true)?.label ?? '', /2\s*m\/s/);
+  const old = { v: 2, lessonId: lesson.id, revision: 2, state: { ...startState, index: 8, outcomes: { 'photo-speed-si': 'independent' } }, updatedAt: 1 };
+  const migrated = parseProgress(JSON.stringify(old), lesson);
+  assert.equal(migrated?.state.index, 9);
+  assert.deepEqual(migrated?.state.outcomes, old.state.outcomes);
+});
+
 test('both carts follow the same clock through their speed changes and stop at the finish', () => {
   assert.equal(pacePosition(equalTimeRun, 4), 12);
   assert.equal(pacePosition(equalDistanceRun, 6), 18);

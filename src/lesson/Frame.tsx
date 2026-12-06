@@ -4,10 +4,12 @@
 // so the answer cards (and the one you picked) stay visible above the sheet.
 // The figure always comes first, so when the next screen shows the same kind of figure its sheet is exactly
 // where it was: it stays (gliding back if the screen was scrolled) and only the text and the button move in.
-import { Children, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Children, createContext, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { LessonFigs, SharedSheet, SheetVisible } from '@/figures/anim';
 import { Glide, Rise, ScreenEnter, useReducedMotionPref } from '@/ui/motion';
+
+export const OrderedLesson = createContext(false);
 
 export const CONTENT_MAX = 560;
 const PAD_TOP = 12; // the content's top padding: the figure starts this far down
@@ -33,6 +35,15 @@ type Props = {
 
 export function Frame({ children, footer, sheet, center, fig, figFirst, figStill, follow, endInView }: Props) {
   const reduced = useReducedMotionPref();
+  const ordered = useContext(OrderedLesson);
+  const [footerDelay] = useState(() => Math.min(350, 110 + Children.toArray(children).length * 75));
+  const [footerReady, setFooterReady] = useState(false);
+  useEffect(() => {
+    if (!ordered || reduced) return;
+    const timeout = setTimeout(() => setFooterReady(true), footerDelay);
+    return () => clearTimeout(timeout);
+  }, [footerDelay, ordered, reduced]);
+  const footerBlocked = ordered && !reduced && !footerReady;
   const memory = useContext(LessonFigs);
   const shared = useContext(SharedSheet);
   const kept = !!fig && shared !== null; // the sheet stays from the screen before
@@ -100,14 +111,20 @@ export function Frame({ children, footer, sheet, center, fig, figFirst, figStill
           ) : null}
           {/* the blocks of a screen rise in one after another (a block added later rises when it appears) */}
           <ScreenEnter still={!kept} style={styles.blocks}>
-            {Children.map(children, (child, i) => (child ? <Rise delay={90 + (i + first) * 80}>{child}</Rise> : null))}
+            {Children.map(children, (child, i) => (child ? <Rise delay={(ordered ? 25 : 90) + (i + first) * 80}>{child}</Rise> : null))}
           </ScreenEnter>
         </View>
       </ScrollView>
       <View style={styles.footer} onLayout={(e) => setFooterH(e.nativeEvent.layout.height)}>
-        <ScreenEnter still={!kept} style={styles.column}>
-          {footer}
-        </ScreenEnter>
+        {ordered ? (
+          <View pointerEvents={footerBlocked ? 'none' : 'auto'} accessibilityElementsHidden={footerBlocked}
+            importantForAccessibility={footerBlocked ? 'no-hide-descendants' : 'auto'}
+            aria-hidden={footerBlocked} style={styles.column}>
+            <Rise delay={footerDelay}>{footer}</Rise>
+          </View>
+        ) : (
+          <ScreenEnter still={!kept} style={styles.column}>{footer}</ScreenEnter>
+        )}
       </View>
       {sheet ? (
         <View style={styles.sheetLayer} pointerEvents="box-none">

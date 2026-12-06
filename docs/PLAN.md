@@ -6,6 +6,8 @@
 
 Сверили текущие уроки с программой и собрали подборку источников, идей и задач для **всего** Motion. Подборка задаёт зависимости и покрытие. Дальше ведём **один урок за раз** от сценария до рабочего прохождения. Собраны четыре урока Motion. В четвёртом ученик связывает движение шайбы с высотой, наклоном и площадью графика скорости. [Аудит WPH11](WPH11_AUDIT.md) · [Редакторская подборка Motion](lessons/MOTION_EDITORIAL.md) · [Average speed](lessons/average-speed-motion.md) · [Distance and displacement](lessons/distance-displacement-motion.md) · [Position–time graphs](lessons/position-time-motion.md) · [Velocity–time graphs](lessons/velocity-time-motion.md)
 
+Дорабатываем четыре готовых урока по очереди: Average speed → Distance and displacement → Position–time graphs → Velocity–time graphs. Проверяем порядок появления материала, самостоятельное припоминание и задания с действием на сцене. В четвёртом уроке увеличиваем шайбу.
+
 Прежние предпросмотры подводного аппарата и ключа дали обратную связь о размере схем, управлении и типографике. Сцены выбираем после учебных сценариев. Пилот про момент силы относится к будущему разделу. [Прежние пилоты](lessons/WPH11_PILOTS.md)
 
 ## Этапы Motion

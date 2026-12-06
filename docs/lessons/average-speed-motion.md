@@ -6,12 +6,13 @@ First Motion lesson. It uses the equal-time and equal-distance contrast from the
 
 | Moment | What the learner does | What it teaches |
 |---|---|---|
-| First race | Predict which cart arrives first. Both cover 36 m, moving first at 3 m/s and then at 6 m/s. Cart A speeds up at 12 m and B at 18 m. Pick a cart to start the race. | The tracks share one clock. A arrives after 8 s and B after 9 s. The prediction is ungraded and the finish remains visible. |
-| Distance | Read the two 36 m bars. Their splits are 12 m + 24 m and 18 m + 18 m. | The two carts cover the same distance. The bars use the same metre scale. |
-| Time | Read two rows of time blocks. A takes 4 s at each speed. B takes 6 s at the slower speed and 3 s at the faster one. | B spends more time at the slower speed and takes 9 s in total. |
-| Formula | Match the distance and elapsed time for each cart to the large fraction. | Over the same 36 m, the average is 4.5 m/s for A and 4 m/s for B. |
+| First race | Predict which cart arrives first. Both cover 36 m, moving first at 3 m/s and then at 6 m/s. Cart A speeds up at 12 m and B at 18 m. Tap a cart on the track to start the race. | The tracks share one clock. A arrives after 8 s and B after 9 s. The prediction is ungraded and the finish remains visible. |
+| Distance | Compare the two 36 m bars, then reveal where the carts speed up. | The bars share a metre scale. The splits are 12 m + 24 m and 18 m + 18 m. |
+| Time | Compare time at 3 m/s, then add the faster legs and read the complete times. | B spends more time at the slower speed and takes 9 s in total. |
+| Formula | Read the large fraction, then reveal the two substitutions using the race data. | Over the same 36 m, the average is 4.5 m/s for A and 4 m/s for B. |
 | Order the steps | Put the method in order for a trip that may include a pause. | Find the moving-leg durations, add them and the pause, then divide distance by elapsed time. |
 | Find the bad line | A robot travels 24 m at 3 m/s and 24 m at 6 m/s. It records both totals correctly, then takes the mean of the speeds. Identify the wrong line. | The correct calculation is 48 m ÷ 12 s = 4 m/s. After the answer, read the reason and correction on the same screen. |
+| Recall | A drone averages 3 m/s. Predict the average on a trip that covers twice the distance and takes three times as long. | The factor is 2 ÷ 3. The second average is 2 m/s. The explanation links the two quantities in the fraction. |
 | Exam practice | Read the first and last of three consecutive glider frames against a metre scale. The time between frames is 0.25 s. Calculate average speed from P to R. | 0.8 − 0.2 = 0.6 m. Two intervals take 0.5 s. A numerical answer of 1.2 m/s earns one mark. |
 | Explanation | Explain why a tracker that omits waiting time reports a higher speed. | The explanation earns a separate self-assessed mark for the same distance divided by less time. |
 | Challenge | The first 18 m takes 9 s at 2 m/s. Enter the speed for the next 18 m if the whole trip must average 3 m/s. | The whole trip allows 12 s. Covering the last 18 m in the remaining 3 s requires 6 m/s. Try with a hint or skip. The result is ungraded. |
@@ -21,4 +22,4 @@ The exam task adapts the photograph-and-scale method used in Pearson Edexcel Int
 
 The exam screen includes a calculator for the learner's own expressions. The learner can move its result into the answer field and check it separately. The calculator starts empty.
 
-For a later recall task use a fresh trip with timestamped stops and ask the learner to account for every interval before dividing. Save revision 2 starts unfinished older versions at the new opening. Previously completed runs stay in history.
+Save revision 3 preserves the current step for an unfinished revision 2 run. Unfinished revision 1 runs start at the new opening. Completed runs stay in history.

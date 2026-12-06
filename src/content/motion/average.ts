@@ -1,10 +1,13 @@
 import { averageSpeedChallenge, equalTimeRun, photoTrial } from '../../physics/average-speed.ts';
 import { rate, rounded, travelTime } from '../../physics/motion-lab.ts';
-import { challenge, explain, graph, lab, lesson, number } from './author.ts';
+import { challenge, choice, explain, graph, lab, lesson, number } from './author.ts';
 
 const elapsed = (photoTrial.positionsMetres.length - 1) * photoTrial.intervalSeconds;
 const distance = photoTrial.positionsMetres[2] - photoTrial.positionsMetres[0];
 const challengeLength = averageSpeedChallenge.legDistance * 2;
+const droneTrip = { distance: 24, time: 8 };
+const firstAverage = rate(droneTrip.distance, droneTrip.time);
+const secondAverage = rate(2 * droneTrip.distance, 3 * droneTrip.time);
 const timeAllowance = travelTime(challengeLength, averageSpeedChallenge.target);
 
 export const average = {
@@ -36,6 +39,14 @@ export const average = {
       ],
       why: 'The robot spends 8 s at 3 m/s and only 4 s at 6 m/s. Averaging the two speeds gives them equal weight.',
     },
+    choice('recall-scale-trip',
+      `A drone averages ${firstAverage} m/s on its first trip. On its second trip it travels twice as far and takes three times as long. What is its new average speed?`,
+      `${secondAverage} m/s. It takes three times as long to cover twice the distance.`,
+      [
+        [`${firstAverage} m/s. The increases in distance and time cancel.`, 'Equal factors would cancel. Here the factors are different.'],
+        [`${firstAverage * 2} m/s. Doubling distance doubles average speed.`, 'What happens to the denominator when the time triples?'],
+      ],
+      `Compare the whole trips. If the first is ${droneTrip.distance} m in ${droneTrip.time} s, the second is ${2 * droneTrip.distance} m in ${3 * droneTrip.time} s. Its average is ${secondAverage} m/s.`),
   ], [
     number('photo-speed-si', 'Calculate the average speed between P and R. Give your answer in m/s.',
       rounded(rate(distance, elapsed)), 'm/s', 'From P to R the glider travels 0.8 − 0.2 = 0.6 m. Two intervals of 0.25 s make 0.5 s. Average speed = 0.6 m ÷ 0.5 s = 1.2 m/s.',
@@ -45,7 +56,8 @@ export const average = {
       'The cart covers the same distance either way. Dividing by the shorter time gives a higher speed.'),
   ], graph('s', 'Cart A at its average speed', equalTimeRun.mean, 0, equalTimeRun.total, equalTimeRun.length, 6)),
   chapters: [],
-  progressRevision: 2,
+  progressRevision: 3,
+  resumeFrom: { revision: 2, indices: [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11] },
   minutes: 7,
   challenge: challenge(
     'A cart covers the first 18 m at 2 m/s. It has another 18 m to go. What speed does it need on the second leg to average 3 m/s over the whole trip?',
