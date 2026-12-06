@@ -1,10 +1,10 @@
 // Build the solution: (optionally) pick the equation, then put the values into its boxes; the app does the arithmetic.
 // Check marks each wrong box (it shakes, the first wrong chip's hint shows); Try again empties only the wrong boxes.
-// Right: the result counts up under the equation, then the green sheet with Why?.
+// Right: confirm the chosen equation without revealing substitutions; the final result has its authored reason.
 // Tries: two in the story, one in the Skill check, for the equation and for the boxes each; after the last miss of a stage
 // its answer is put in (honest "revealed"). Right after any miss counts as "assisted".
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { BuildScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
 import { fixed, sig } from '@/physics/format';
@@ -36,6 +36,7 @@ type Props = {
 };
 
 type Status = 'answering' | 'retry' | 'right' | 'revealed';
+const EQUATION_CONFIRMED = 'Equation is correct. Put the values in.';
 
 /** The result as written: "600 J" (sig figs, a non-breaking space before the unit). */
 export function resultText(r: BuildScreen['result']): string {
@@ -80,6 +81,7 @@ export function BuildView({ screen, figN, phase, onOutcome, onWrong, onNext, exp
     if (pick === rightEq.id) {
       feedback.right();
       setStage('fill');
+      if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(EQUATION_CONFIRMED);
       return;
     }
     feedback.wrong();
@@ -178,7 +180,12 @@ export function BuildView({ screen, figN, phase, onOutcome, onWrong, onNext, exp
     stage === 'choose' ? (
       <MainButton label="Check" onPress={checkEquation} disabled={!pick || eqStatus !== 'answering'} />
     ) : (
-      <MainButton label="Check" onPress={checkBoxes} disabled={!allFilled(filled) || status !== 'answering'} />
+      <View style={styles.fillFooter}>
+        {rightEq && pick === rightEq.id && status === 'answering' && (
+          <Text accessibilityLiveRegion="polite" style={[styles.equationConfirmed, { color: p.okText }]}>{EQUATION_CONFIRMED}</Text>
+        )}
+        <MainButton label="Check" onPress={checkBoxes} disabled={!allFilled(filled) || status !== 'answering'} />
+      </View>
     );
 
   return (
@@ -388,6 +395,8 @@ function ChipCard({ label, used, dim, disabled, onPress, compact }: { label: str
 }
 
 const styles = StyleSheet.create({
+  fillFooter: { gap: 7 },
+  equationConfirmed: { fontFamily: font.bodyMedium, fontSize: 15, lineHeight: 20, textAlign: 'center' },
   inlineFeedback: { fontSize: 17, lineHeight: 24 },
   block: { gap: 12 },
   sub: { fontFamily: font.displaySemi, fontSize: 17, lineHeight: 23 },

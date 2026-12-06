@@ -1,15 +1,13 @@
 // Shared pieces: icons, the main button (dark pill with a bottom lip), answer cards, the verdict sheet.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { useTheme } from '@/theme/ThemeContext';
-import { font, LIP, palette as lightPalette, radius, reward, touch } from '@/theme/tokens';
-import { feedback } from './feedback';
-import { Pop, Shake, Sparks, useReducedMotionPref } from './motion';
+import { font, LIP, palette as lightPalette, radius, touch } from '@/theme/tokens';
+import { Pop, Shake, useReducedMotionPref } from './motion';
+import { answerExplanation } from './answer-explanation';
 
 const lightInk = lightPalette.ink; // ink on the white button, the same in both themes
-
-const nativeDriver = Platform.OS !== 'web';
 
 export { useReducedMotionPref };
 
@@ -36,7 +34,6 @@ export function CloseIcon({ color, size = 18 }: { color: string; size?: number }
 function CornerBadge({ kind, color }: { kind: 'ok' | 'bad'; color: string }) {
   return (
     <View style={styles.badge} pointerEvents="none">
-      {kind === 'ok' && <Sparks color={reward.face} size={70} />}
       <Svg width={24} height={24} viewBox="0 0 24 24">
         <Rect x={0} y={0} width={24} height={24} rx={6} fill={color} />
         <Path d={kind === 'ok' ? 'M6.5 12.5l3.5 3.5 7.5-8' : 'M7.5 7.5l9 9M16.5 7.5l-9 9'} stroke="#FFFFFF" strokeWidth={2.6} fill="none" strokeLinecap="round" strokeLinejoin="round" />
@@ -127,62 +124,64 @@ export function OptionList({ children, grid }: { children: ReactNode; grid?: boo
 
 // ── Verdict sheet ────────────────────────────────────────────────────────────────────────
 
-export type Verdict = { tone: 'ok' | 'bad'; title: string; text?: string; why?: string };
+export type Verdict = { tone: 'ok' | 'bad' | 'neutral'; title: string; text?: string; why?: string; lead?: string };
 
-/**
- * Slides up from the bottom after Check. Green: "Correct!" with Why? and Continue.
- * Red: "Not quite" with a hint and Try again, or the shown answer with Why? and Continue.
- */
-export function VerdictSheet({ verdict, button }: { verdict: Verdict; button: { label: string; onPress: () => void } }) {
+/** A quiet verdict in front of the next action. No delay or automatic advance. */
+export function VerdictSheet({ verdict, button, previewWhy = true, compact = false }: {
+  verdict: Verdict; button?: { label: string; onPress: () => void }; previewWhy?: boolean; compact?: boolean;
+}) {
   const { palette: p } = useTheme();
-  const reduced = useReducedMotionPref();
-  const [whyOpen, setWhyOpen] = useState(false);
-  const y = useRef(new Animated.Value(90)).current;
-  // a new verdict (not a re-render of the same one) slides in again and closes "Why?"
-  const said = `${verdict.tone}|${verdict.title}|${verdict.text ?? ''}`;
+  const { height } = useWindowDimensions();
+  const title = verdict.title.replace(/!+$/, '');
+  const { reason, detail } = previewWhy
+    ? answerExplanation(verdict.why, verdict.lead)
+    : { reason: undefined, detail: verdict.why };
+  const spoken = [title, verdict.text, reason].filter((part): part is string => Boolean(part))
+    .map(part => part.replace(/\*\*([^*]+)\*\*/g, '$1'))
+    .map(part => /[.!?]$/.test(part) ? part : part + '.').join(' ');
+  const [openFor, setOpenFor] = useState<string>();
+  const open = openFor === spoken && Boolean(detail);
   useEffect(() => {
-    setWhyOpen(false);
-    AccessibilityInfo.announceForAccessibility(`${verdict.title}. ${verdict.text ?? ''}`);
-    if (reduced) return y.setValue(0);
-    y.setValue(90);
-    Animated.spring(y, { toValue: 0, damping: 16, stiffness: 210, mass: 0.9, useNativeDriver: nativeDriver }).start();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [said, reduced, y]);
+    if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(spoken);
+  }, [spoken]);
 
   const ok = verdict.tone === 'ok';
-  const bg = ok ? p.okBg : p.badBg;
-  const text = ok ? p.okText : p.badText;
+  const neutral = verdict.tone === 'neutral';
+  const bg = ok ? p.okBg : neutral ? p.paper : p.badBg;
+  const text = ok ? p.okText : neutral ? p.ink : p.badText;
   return (
-    <Animated.View style={[styles.sheet, { backgroundColor: bg, transform: [{ translateY: y }] }]}>
-      <View style={styles.sheetHead}>
+    <View style={[styles.sheet, compact && styles.compactSheet, { backgroundColor: bg }]}>
+      <View accessibilityLiveRegion="polite" style={styles.sheetReport}>
         <View style={styles.sheetTitleRow}>
-          <View>
-            {ok && <Sparks key={said} color={reward.face} size={56} />}
-            <Mark kind={ok ? 'ok' : 'bad'} color={ok ? p.ok : p.bad} size={20} />
-          </View>
-          <Text style={[styles.sheetTitle, { color: p.ink }]} accessibilityRole="header">
-            {verdict.title}
-          </Text>
+          {!neutral && <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <Mark kind={ok ? 'ok' : 'bad'} color={ok ? p.ok : p.bad} size={18} />
+          </View>}
+          <Text style={[styles.sheetTitle, { color: p.ink }]} accessibilityRole="header">{title}</Text>
         </View>
-        {verdict.why && !whyOpen && (
-          <PillButton
-            label="Why?"
-            onPress={() => {
-              feedback.reveal();
-              setWhyOpen(true);
-            }}
-            color={p.ink}
-            bg={p.pillBg}
-          />
-        )}
+        {verdict.text ? <Text style={[styles.sheetText, { color: text }]}>{reasonCopy(verdict.text)}</Text> : null}
+        {reason && reason !== verdict.text ? <Text style={[styles.sheetText, { color: text }]}>{reasonCopy(reason)}</Text> : null}
       </View>
-      {verdict.text ? <Text style={[styles.sheetText, { color: text }]}>{verdict.text}</Text> : null}
-      {whyOpen && verdict.why ? <Text style={[styles.sheetText, { color: text }]}>{verdict.why}</Text> : null}
-      <View style={{ marginTop: 12 }}>
-        <MainButton label={button.label} onPress={button.onPress} tone={ok ? 'ok' : 'primary'} />
-      </View>
-    </Animated.View>
+      {detail && <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        aria-expanded={open}
+        onPress={() => setOpenFor(open ? undefined : spoken)}
+        style={styles.reasonAction}>
+        <Text style={[styles.reasonActionText, { color: text }]}>{open ? 'Hide working' : previewWhy ? 'Show working' : 'Show reasoning'}</Text>
+      </Pressable>}
+      {open && <ScrollView
+        nestedScrollEnabled keyboardShouldPersistTaps="handled"
+        style={{ maxHeight: Math.min(140, Math.max(70,height * 0.22)) }}
+      ><Text style={[styles.sheetText,{color:text}]}>{detail ? reasonCopy(detail) : null}</Text></ScrollView>}
+      {button && <MainButton label={button.label} onPress={button.onPress} />}
+    </View>
   );
+}
+
+/** Lesson explanations can include short, authored emphasis. */
+function reasonCopy(text: string) {
+  return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
+    i % 2 ? <Text key={i} style={{ fontFamily: font.bodyBold }}>{part.slice(2, -2)}</Text> : part);
 }
 
 const styles = StyleSheet.create({
@@ -198,9 +197,12 @@ const styles = StyleSheet.create({
   cardCompact: { paddingHorizontal: 10, alignItems: 'center' },
   cardText: { fontSize: 17, lineHeight: 23, fontFamily: font.bodyMedium },
   badge: { position: 'absolute', top: -8, right: -8 },
-  sheet: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 20, borderTopLeftRadius: 24, borderTopRightRadius: 24 },
-  sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: touch },
-  sheetTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
-  sheetTitle: { fontSize: 22, fontFamily: font.display },
-  sheetText: { fontSize: 16, lineHeight: 23, fontFamily: font.bodyMedium, marginTop: 8 },
+  sheet: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 14, gap: 7, borderTopLeftRadius: 22, borderTopRightRadius: 22 },
+  compactSheet: { borderRadius: radius.m, paddingHorizontal: 14, paddingVertical: 9, gap: 2 },
+  sheetReport: { gap: 5 },
+  sheetTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  sheetTitle: { flexShrink: 1, fontSize: 20, lineHeight: 25, fontFamily: font.displaySemi },
+  sheetText: { fontSize: 16, lineHeight: 22, fontFamily: font.body },
+  reasonAction: { alignSelf: 'flex-start', minHeight: touch, justifyContent: 'center' },
+  reasonActionText: { fontSize: 15, lineHeight: 20, fontFamily: font.bodyMedium, textDecorationLine: 'underline' },
 });

@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { Keyboard, TextInput, View } from 'react-native';
 import type { ChallengeScreen, ResponseScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
 import { outcomeOf, type Outcome, type Phase } from '@/session/logic';
-import { checkMeasurement } from '@/session/measurement';
+import { checkMeasurement, hasMissingOrDifferentUnit } from '@/session/measurement';
 import { restoreResponseDraft, writeResponseDraft } from '@/session/response-draft';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
-import { MainButton } from '@/ui/parts';
+import { MainButton, VerdictSheet, type Verdict } from '@/ui/parts';
+import { answerExplanation, shownMeasurement } from '@/ui/answer-explanation';
 import { Frame } from '../Frame';
 import { Body, Instruction, Prompt, Title } from '../text';
 import { ToolButton } from './Controls';
@@ -26,12 +27,14 @@ type Props = {screen:ResponseScreen;figN:number;phase:Phase;onOutcome:(o:Outcome
   question?: ReactNode; diagram?: ReactNode; restored?:Outcome;draft?:string;onDraft?:(text:string)=>void;attempts?:number};
 export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restored,draft,onDraft,attempts=0,question,diagram}:Props){
   const written = 'criterion' in screen.answer;
+  const answerUnit = 'unit' in screen.answer ? screen.answer.unit : null;
   const [initial] = useState(() => restoreResponseDraft({ saved: draft, written, restored, attempts, phase }));
   const [entry, setEntry] = useState(initial.text);
   const [result, setResult] = useState<Outcome | undefined>(restored ?? initial.recovered);
   const [tries, setTries] = useState(attempts);
   const [compare, setCompare] = useState(initial.compared);
   const [hint, setHint] = useState(initial.hint);
+  const [needsUnit, setNeedsUnit] = useState(() => answerUnit ? hasMissingOrDifferentUnit(initial.text, answerUnit) : false);
   // A crash between saving the final miss and saving its outcome must not grant an extra try.
   const recoverySaved = useRef(false);
   useEffect(() => {
@@ -40,7 +43,6 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
     onOutcome(initial.recovered);
   }, [initial.recovered, onOutcome, restored]);
   const { palette: p } = useTheme();
-  const answerUnit = 'unit' in screen.answer ? screen.answer.unit : null;
 
   function edit(text: string) {
     if (result || (written && compare)) return;
@@ -52,6 +54,7 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
   function submit() {
     if (result) return onNext();
     if (!entry.trim() || (written && compare)) return;
+    Keyboard.dismiss();
     if ('criterion' in screen.answer) {
       onDraft?.(writeResponseDraft(entry, true));
       setCompare(true);
@@ -64,11 +67,33 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
     }
     onWrong(entry.trim());
     setTries(tries + 1);
-    if (outcomeOf(tries + 1, phase) === 'assisted') { setHint(true); return; }
+    if (outcomeOf(tries + 1, phase) === 'assisted') {
+      setNeedsUnit(hasMissingOrDifferentUnit(entry, screen.answer.unit));
+      setHint(true);
+      return;
+    }
     finish('revealed');
   }
-  return <Frame fig={screen.fig?<Sheet fig={screen.fig} n={figN}/>:undefined}
-    footer={<MainButton label={result?'Continue':written?'Compare with mark point':'Check answer'} disabled={!result&&(!entry.trim()||(written&&compare))} onPress={submit}/>}>
+  const marks = phase === 'check' ? ` · ${result === 'independent' ? '1/1' : '0/1'}` : '';
+  const reference = result === 'revealed' && 'unit' in screen.answer
+    ? shownMeasurement(screen.answer, screen.prompt, answerExplanation(screen.why, screen.feedback).reason) : undefined;
+  const verdict: Verdict | undefined = result ? {
+    tone: written ? 'neutral' : result === 'revealed' ? 'bad' : 'ok',
+    title: (written ? 'Self-assessed' : result === 'revealed' ? 'Not correct' : result === 'assisted' ? 'Correct on retry' : 'Correct') + marks,
+    text: reference,
+    why: screen.why,
+    lead: screen.feedback,
+  } : hint ? {
+    tone: 'bad', title: 'Not quite',
+    text: answerUnit && needsUnit
+      ? `Use the requested unit: ${answerUnit}.` : screen.hint,
+  } : undefined;
+  const label = result ? 'Continue' : written ? 'Compare with mark point' : hint ? 'Check again' : 'Check answer';
+  return <Frame fig={screen.fig?<Sheet fig={screen.fig} n={figN}/>:undefined} follow={written && compare ? 1 : 0}
+    footer={<View style={{gap:7}}>
+      {verdict && <VerdictSheet verdict={verdict} compact />}
+      <MainButton label={label} disabled={!result&&(!entry.trim()||(written&&compare))} onPress={submit}/>
+    </View>}>
     {question ?? <Prompt>{screen.prompt}</Prompt>}
     {diagram}
     <View style={{gap:8}}>
@@ -79,14 +104,10 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
         <LessonCalculator onUseResult={value => edit(value + ' ' + answerUnit)} />
       )}
     </View>
-    {hint&&!result&&<Instruction>{screen.hint+' Include the requested unit.'}</Instruction>}
     {written&&compare&&'criterion' in screen.answer&&<View style={{gap:10}}>
       <Instruction>Self-assessment · 1 mark</Instruction><Body>{screen.answer.criterion}</Body>
       {!result&&<><ToolButton label="My explanation covers this" onPress={()=>finish('independent')}/>
         <ToolButton label="I missed this point" onPress={()=>finish('revealed')}/></>}
     </View>}
-    {result&&<View accessibilityLiveRegion="polite" style={{backgroundColor:p.paper,padding:16,borderRadius:14,gap:8}}>
-      <Text style={{fontFamily:font.display,color:p.ink,fontSize:18}}>{written?'Self-assessed':result==='revealed'?'Worked answer':'Correct'}{phase==='check'?' · '+(result==='independent'?'1/1':'0/1'):''}</Text>
-      <Body>{screen.why}</Body></View>}
   </Frame>;
 }
