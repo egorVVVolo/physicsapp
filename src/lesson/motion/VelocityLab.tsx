@@ -4,7 +4,7 @@ import { cancelAnimation, Easing, useSharedValue, withTiming } from 'react-nativ
 import { scheduleOnRN } from 'react-native-worklets';
 import { keepUnitsIn } from '@/content/units';
 import type { LabScreen, VelocityExperiment } from '@/content/types';
-import { tripDisplacement, tripVelocity } from '@/physics/kinematics';
+import { tripVelocity } from '@/physics/kinematics';
 import { brakeRun, glideTrial, puckFinish, puckRun, shuttleTrace, signedPuckRun } from '@/physics/velocity-puck';
 import { mayOfferCompactVelocityAreas } from '@/practice/adaptive-velocity-scene';
 import { loadAdaptiveVelocityPilotRaw } from '@/session/storage';
@@ -16,6 +16,7 @@ import { MainButton } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Body, Title } from '../text';
 import { ToolButton } from './Controls';
+import { glideCheck, readGlideChoice } from './glide-feedback';
 import { PuckStage } from './PuckStage';
 import { VelocityPlot } from './VelocityPlot';
 
@@ -33,53 +34,58 @@ function Glide({ screen, onNext, onFastCheck }: Props) {
   const shot = usePuckPlayback(0);
   const [stage, setStage] = useState<'ready' | 'observe' | 'guess' | 'verify'>('ready');
   const [selection, setSelection] = useState<string>();
-  const [missed, setMissed] = useState(false);
-  const firstStep = tripDisplacement(0, 1, glideTrial.trip);
-  const extra = tripDisplacement(1, 3, glideTrial.trip);
-  const goal = stage === 'observe' ? 1 : 3;
+  const [rejected, setRejected] = useState<string>();
+  const [from, to] = glideCheck.interval;
+  const clue = readGlideChoice(rejected);
+  const goal = stage === 'observe' ? from : to;
 
   function advance() {
     if (shot.playing) return shot.jump(goal);
     if (stage === 'ready') {
       setStage('observe');
-      shot.play(0, 1);
+      shot.play(0, from);
     } else if (stage === 'observe') {
       setStage('guess');
     } else if (stage === 'guess') {
-      if (selection !== String(extra)) {
+      if (!selection || selection === rejected) return;
+      const checked = readGlideChoice(selection);
+      if (checked?.kind === 'retry') {
         feedback.wrong();
-        setSelection(undefined);
-        setMissed(true);
+        setRejected(selection);
         return;
       }
+      if (checked?.kind !== 'verified') return;
       feedback.right();
-      setMissed(false);
       setStage('verify');
-      shot.play(1, 3);
+      shot.play(from, to);
     } else onNext();
   }
 
   const prompt = stage === 'ready' ? screen.body
     : stage === 'observe' ? shot.playing ? 'Watch the puck reach the first mark.' : null
-    : stage === 'guess' ? missed ? 'Keep the speed unchanged. Count only the next two seconds.' : 'At the same speed, how far does it go in two more seconds?'
-    : shot.playing ? 'Watch the extra area build.' : null;
+    : stage === 'guess' ? clue?.kind === 'retry' ? clue.clue : 'At the same speed, how far does the puck go?'
+    : 'Correct. The shaded interval gives the extra distance.';
   const label = shot.playing ? 'Show the snapshot' : stage === 'ready' ? 'Glide for one second'
-    : stage === 'observe' ? 'Try two more seconds' : stage === 'guess' ? 'Check distance' : screen.action;
+    : stage === 'observe' ? 'Try two more seconds' : stage === 'guess' ? rejected ? 'Check again' : 'Check distance' : screen.action;
 
-  return <Frame footer={<MainButton label={label} disabled={stage === 'guess' && !selection} onPress={advance} />}>
+  return <Frame footer={<MainButton label={label} disabled={stage === 'guess' && (!selection || selection === rejected)} onPress={advance} />}>
     <View style={styles.stack}>
-      <Title>{screen.title}</Title>
-      {(stage === 'ready' || stage === 'observe' || shot.playing) && <PuckStage trip={glideTrial.trip} clock={shot.clock} time={shot.at} running={shot.playing} />}
-      {(stage === 'guess' || stage === 'verify') && <Rise>
-        <VelocityPlot trace={glideTrial} clock={shot.clock} area compact />
-      </Rise>}
-      {prompt && <TeachingText>{prompt}</TeachingText>}
+      <Title>{stage === 'guess' || stage === 'verify' ? 'Two more seconds' : screen.title}</Title>
+      {(stage === 'ready' || stage === 'observe') && <PuckStage trip={glideTrial.trip} clock={shot.clock} time={shot.at} running={shot.playing} />}
+      {(stage === 'guess' || stage === 'verify') &&
+        <VelocityPlot trace={glideTrial} clock={shot.clock} area={stage === 'guess'} compact
+          interval={stage === 'verify' ? { from, to, mode: 'verified' } : rejected ? { from, to, mode: 'retry' } : undefined} />}
+      {prompt && <TeachingText announce>{prompt}</TeachingText>}
+      {stage === 'verify' && <>
+        {!shot.playing && <Formula>{glideCheck.formula}</Formula>}
+        <PuckStage trip={glideTrial.trip} clock={shot.clock} time={shot.at} running={shot.playing}
+          measuredFrom={shot.playing ? undefined : from} />
+      </>}
     </View>
     {stage === 'ready' && onFastCheck && <ToolButton label="Try a fast check" onPress={onFastCheck} />}
-    {stage === 'observe' && !shot.playing && <Formula>{`1 s × 2 m/s = ${firstStep} m`}</Formula>}
-    {stage === 'guess' && <Options selection={selection} setSelection={value => { setSelection(value); setMissed(false); }}
-      options={[2, 4, 6].map(value => ({ value: String(value), label: value + ' m' }))} />}
-    {stage === 'verify' && !shot.playing && <Formula>{`2 s × 2 m/s = ${extra} m`}</Formula>}
+    {stage === 'observe' && !shot.playing && <Formula>{`${from} s × ${glideTrial.trip.u} m/s = ${glideCheck.first} m`}</Formula>}
+    {stage === 'guess' && <Options selection={selection} setSelection={setSelection}
+      options={glideCheck.choices.map(value => ({ value: String(value), label: value + ' m' }))} />}
   </Frame>;
 }
 
@@ -292,9 +298,9 @@ function Options({ selection, setSelection, options }: { selection?: string; set
   </View>;
 }
 
-function TeachingText({ children }: { children: string }) {
+function TeachingText({ children, announce = false }: { children: string; announce?: boolean }) {
   const { palette: p } = useTheme();
-  return <Body accessibilityLiveRegion="polite" style={[styles.copy, { color: p.ink }]}>{keepUnitsIn(children)}</Body>;
+  return <Body accessibilityLiveRegion="polite" aria-live={announce ? 'polite' : undefined} style={[styles.copy, { color: p.ink }]}>{keepUnitsIn(children)}</Body>;
 }
 
 function Formula({ children }: { children: string }) {
