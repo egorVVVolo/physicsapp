@@ -32,7 +32,7 @@ test('the velocity lesson opens with the track and ends with a marked exam and a
   const end = items.at(-1);
   const exam = lesson.skillCheck.at(-1);
   assert.equal(lesson.story[0].kind, 'lab');
-  assert.deepEqual(lesson.story.filter(s => s.kind === 'lab').map(s => s.experiment), ['velocityGlide', 'velocitySlope', 'velocityJourney']);
+  assert.deepEqual(lesson.story.filter(s => s.kind === 'lab').map(s => s.experiment), ['velocityGlide', 'velocitySlope', 'velocitySketch', 'velocityJourney']);
   assert.equal(exam?.kind, 'examCard');
   assert.ok(exam?.kind === 'examCard' && exam.parts.reduce((marks, part) => marks + part.marks, 0) >= 4);
   const [gradient, net, distance] = exam.parts;

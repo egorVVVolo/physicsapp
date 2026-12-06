@@ -1213,7 +1213,7 @@ export type ExamPart =
  */
 export type ExamCardScreen = Base & { kind: 'examCard'; context: string; fig?: Fig; parts: ExamPart[] };
 
-export type VelocityExperiment = 'velocityJourney' | 'velocitySlope' | 'velocityGlide';
+export type VelocityExperiment = 'velocityJourney' | 'velocitySlope' | 'velocityGlide' | 'velocitySketch';
 export type Experiment = VelocityExperiment | 'cycle' | 'cyclePractice' | 'cycleSwitch' | 'route' | 'position' | 'slope' | 'crossing' | 'frame' | 'equations' | 'brakes' | 'throw' | 'drop' | 'map' | 'components' | 'bench' | 'flight';
 export type LabScreen = Base & { kind: 'lab'; experiment: Experiment; title: string; body: string; action: string };
 export type ChallengeScreen = Base & { kind: 'challenge'; prompt: string; hint: string; solution: string };
@@ -1230,6 +1230,8 @@ export type Lesson = {
   edition?: 'motion';
   /** Bump when replacing the sequence so an old index cannot open an unrelated screen. */
   progressRevision?: number;
+  /** Checkpoint indices for an earlier revision whose questions still exist. */
+  resumeFrom?: { revision: number; indices: readonly number[] };
   id: string;
   title: string;
   spec: number[]; // WPH11 specification points covered

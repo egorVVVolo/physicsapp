@@ -194,7 +194,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
           restored={part ? state.outcomes[s.id] : undefined} />;
       }
       if (s.kind === 'order') body = <OrderView screen={s} {...graded} />;
-      if (s.kind === 'spotError') body = <SpotErrorView screen={s} {...graded} inline={lesson.id === 'average-speed'} />;
+      if (s.kind === 'spotError') body = <SpotErrorView screen={s} {...graded} inline={lesson.id === 'average-speed' || lesson.id === 'velocity-graph'} />;
       if (s.kind === 'sort') body = <SortView screen={s} {...graded} />;
       if (s.kind === 'estimate') body = <EstimateView screen={s} {...graded} />;
       if (s.kind === 'graphPick') body = <GraphPickView screen={s} {...graded} />;

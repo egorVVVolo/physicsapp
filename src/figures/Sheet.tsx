@@ -176,14 +176,15 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
   const targets = !tap ? [] : fig.kind === 'lift' ? liftTargets(fig) : fig.kind === 'pairs' ? pairsTargets() : fig.kind === 'vt' ? vtTargets(fig) : fig.kind === 'throw' ? throwTargets(fig) : fig.kind === 'equations' ? equationsTargets(fig) : fig.kind === 'graph' ? graphTargets(fig) : fig.kind === 'sledge' ? sledgeTargets(fig, live) : fig.kind === 'ladder' ? ladderTargets(fig) : fig.kind === 'pole' ? poleTargets(fig) : fig.kind === 'beam' ? beamTargets(fig) : fig.kind === 'flow' ? flowTargets() : fig.kind === 'spring' ? springTargets(fig) : fig.kind === 'material' ? materialTargets(fig) : [];
   const params = caption ?? paramsOf(fig, aNow, live);
   const story = STORY.includes(fig.kind);
+  const motionGraph = fig.kind === 'graph' && fig.colors === 'motion-lab';
 
   return (
     <SheetVisible.Provider value={inView}>
     <View style={[styles.sheet, { backgroundColor: p.paper, borderColor: soft.border }, styles.cleanSheet, story && { backgroundColor: p.page, borderColor: p.page }, !compact && styles.wideSheet]}>
       {puzzle?.solved && !compact && <PuzzleSolved color={puzzle.color} reduced={reduced} />}
-      <View style={styles.head}>
-        {story ? null : <Text style={[styles.fig, { color: p.label }]}>FIG. {n}</Text>}
-        <Text style={[styles.params, story && styles.storyParams, { color: p.label }]} numberOfLines={1}>
+      {(!motionGraph || Boolean(params)) && <View style={styles.head}>
+        {story || motionGraph ? null : <Text style={[styles.fig, { color: p.label }]}>FIG. {n}</Text>}
+        <Text style={[styles.params, (story || motionGraph) && styles.storyParams, { color: p.label }]} numberOfLines={1}>
           {params}
         </Text>
         {replayable && (
@@ -222,7 +223,7 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
             </Svg>
           </Pressable>
         )}
-      </View>
+      </View>}
       <View
         style={styles.body}
         onLayout={(e) => {

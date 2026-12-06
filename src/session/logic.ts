@@ -238,15 +238,17 @@ export function parseProgress(json: string | null, lesson: Lesson): SavedProgres
     const recordedInputs = new Set(all.filter((x) => x.kind === 'predict' || x.kind === 'response').map((x) => x.id));
     // A numeric question may keep its id when its input changes to a formula build. Keep its outcome and discard the old text draft.
     const builds = new Set(all.filter((x) => x.kind === 'build').map((x) => x.id));
-    if (p.v !== 2 || p.lessonId !== lesson.id || p.revision !== lesson.progressRevision || !st || typeof st.outcomes !== 'object' || typeof st.picks !== 'object') return null;
+    if (p.v !== 2 || p.lessonId !== lesson.id || !st || typeof st.outcomes !== 'object' || typeof st.picks !== 'object') return null;
     const outcomesOk = Object.entries(st.outcomes).every(([id, o]) => questions.has(id) && ['independent', 'assisted', 'revealed'].includes(o));
     const picksOk = Object.keys(st.picks).every((id) => recordedInputs.has(id) || builds.has(id));
     const total = itemsOf(lesson).length;
-    if (!outcomesOk || !picksOk || !Number.isInteger(st.index) || st.index < 0 || st.index > total) return null;
+    const index = p.revision === lesson.progressRevision ? st.index
+      : lesson.resumeFrom && p.revision === lesson.resumeFrom.revision ? lesson.resumeFrom.indices[st.index] : undefined;
+    if (!outcomesOk || !picksOk || !Number.isInteger(st.index) || index === undefined || !Number.isInteger(index) || index < 0 || index > total) return null;
     // saves from before the run record have no wrong / activeMs / lastAt: start those afresh
     const wrongOk = st.wrong && typeof st.wrong === 'object' && Object.values(st.wrong).every((v) => Array.isArray(v) && v.every((x) => typeof x === 'string'));
     const state: LessonState = {
-      index: st.index,
+      index,
       outcomes: st.outcomes,
       picks: Object.fromEntries(Object.entries(st.picks).filter(([id]) => recordedInputs.has(id))),
       finished: st.finished === true,
@@ -255,7 +257,7 @@ export function parseProgress(json: string | null, lesson: Lesson): SavedProgres
       lastAt: Number.isFinite(st.lastAt) ? st.lastAt : null,
       ...(st.marks && typeof st.marks === 'object' ? { marks: st.marks } : {}),
     };
-    return { ...p, state };
+    return { ...p, revision: lesson.progressRevision, state };
   } catch {
     return null;
   }

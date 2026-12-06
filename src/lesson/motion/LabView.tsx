@@ -26,13 +26,13 @@ const configs: Partial<Record<Experiment,{label:string;unit:string;min:number;ma
 };
 export function LabView({screen,onNext}:{screen:LabScreen;onNext:()=>void}){
   const { experiment } = screen;
-  if (experiment === 'velocityJourney' || experiment === 'velocitySlope' || experiment === 'velocityGlide') {
+  if (experiment === 'velocityJourney' || experiment === 'velocitySlope' || experiment === 'velocityGlide' || experiment === 'velocitySketch') {
     return <VelocityLab experiment={experiment} screen={screen} onNext={onNext} />;
   }
   return <GeneralLab screen={screen} experiment={experiment} onNext={onNext} />;
 }
 
-function GeneralLab({screen,experiment:e,onNext}:{screen:LabScreen;experiment:Exclude<Experiment, 'velocityJourney' | 'velocitySlope' | 'velocityGlide'>;onNext:()=>void}){
+function GeneralLab({screen,experiment:e,onNext}:{screen:LabScreen;experiment:Exclude<Experiment, 'velocityJourney' | 'velocitySlope' | 'velocityGlide' | 'velocitySketch'>;onNext:()=>void}){
   const cycle=e==='cycle'||e==='cyclePractice'||e==='cycleSwitch';
   const cfg=(e==='flight'&&screen.id==='level')?undefined:configs[e];
   const [value,setValue]=useState(cfg?.start??(e==='cycleSwitch'?4:0));

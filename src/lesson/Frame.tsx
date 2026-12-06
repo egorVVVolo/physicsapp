@@ -123,10 +123,10 @@ export function Frame({ children, footer, sheet, center, fig, figFirst, figStill
 const styles = StyleSheet.create({
   root: { flex: 1 },
   scroll: { flex: 1 },
-  content: { paddingHorizontal: 20, paddingTop: PAD_TOP, flexGrow: 1 },
+  content: { paddingHorizontal: 16, paddingTop: PAD_TOP, flexGrow: 1 },
   center: { justifyContent: 'center' },
   column: { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', gap: 20 },
   blocks: { gap: 20 },
-  footer: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16 },
+  footer: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16 },
   sheetLayer: { position: 'absolute', left: 0, right: 0, bottom: 0, top: 0, justifyContent: 'flex-end' },
 });

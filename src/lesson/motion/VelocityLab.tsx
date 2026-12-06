@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { cancelAnimation, Easing, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
+import { keepUnitsIn } from '@/content/units';
 import type { LabScreen, VelocityExperiment } from '@/content/types';
-import { tripDisplacement } from '@/physics/kinematics';
-import { brakeRun, glideTrial, puckFinish, puckRun, signedPuckRun } from '@/physics/velocity-puck';
+import { tripDisplacement, tripVelocity } from '@/physics/kinematics';
+import { brakeRun, glideTrial, puckFinish, puckRun, shuttleTrace, signedPuckRun } from '@/physics/velocity-puck';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
@@ -21,7 +22,8 @@ type Option = { label: string; value: string };
 
 export function VelocityLab({ experiment, ...props }: Props & { experiment: VelocityExperiment }) {
   if (experiment === 'velocityGlide') return <Glide {...props} />;
-  if (experiment === 'velocitySlope') return <Braking {...props} />;
+  if (experiment === 'velocitySlope') return <ReadTheGraph {...props} />;
+  if (experiment === 'velocitySketch') return <Sketch {...props} />;
   return <CompareAreas {...props} />;
 }
 
@@ -78,42 +80,89 @@ function Glide({ screen, onNext }: Props) {
   </Frame>;
 }
 
-function Braking({ screen, onNext }: Props) {
-  const shot = usePuckPlayback(2);
-  const [selection, setSelection] = useState<string>();
-  const [answered, setAnswered] = useState(false);
-  const [missed, setMissed] = useState(false);
+function ReadTheGraph({ screen, onNext }: Props) {
+  const shot = usePuckPlayback(3);
+  const [step, setStep] = useState<'height' | 'slope' | 'area'>('height');
+  const label = step === 'height' ? 'Read the slope' : step === 'slope' ? 'See the area build'
+    : shot.playing ? 'Show the finish' : screen.action;
   function advance() {
-    if (shot.playing) return shot.jump(4);
-    if (answered) return onNext();
-    if (selection !== 'brake') {
-      feedback.wrong();
-      setSelection(undefined);
-      setMissed(true);
-      return;
-    }
-    feedback.right();
-    setAnswered(true);
-    shot.play(2, 4);
+    if (step === 'height') setStep('slope');
+    else if (step === 'slope') {
+      setStep('area');
+      shot.play(0, 4);
+    } else if (shot.playing) shot.jump(4);
+    else onNext();
   }
 
-  const prompt = answered ? shot.playing ? 'The puck is still moving right.' : 'It moved right as its velocity fell to zero.'
-    : missed ? 'Both sections are above zero. Find the part where the line slopes down.' : screen.body;
-
-  return <Frame footer={<MainButton label={shot.playing ? 'Show the snapshot' : answered ? screen.action : 'Check interval'}
-    disabled={!selection} onPress={advance} />}>
+  return <Frame footer={<MainButton label={label} onPress={advance} />}>
     <View style={styles.stack}>
       <Title>{screen.title}</Title>
       <PuckStage trip={brakeRun.trip} clock={shot.clock} time={shot.at} running={shot.playing} />
-      <TeachingText>{prompt}</TeachingText>
-      <VelocityPlot trace={brakeRun} clock={shot.clock} slope={answered} compact />
+      <VelocityPlot trace={brakeRun} clock={shot.clock} heightGuide={step === 'height'} slope={step === 'slope'} area={step === 'area'} />
+      <Rise key={step}>
+        <View style={styles.stack}>
+          <Formula>{step === 'height' ? 'Height gives velocity' : step === 'slope' ? 'Slope gives acceleration' : 'Area gives displacement'}</Formula>
+          <TeachingText>{step === 'height' ? 'At 3 s the trace is at +2 m/s. The puck is moving right.'
+            : step === 'slope' ? 'From 2 to 4 s the velocity falls by 4 m/s. The slope is −2 m/s². The puck still moves right.'
+            : shot.playing ? 'The area grows as the puck covers more ground.' : 'The triangle gives 8 m to the right. Area below zero would count in the opposite direction.'}</TeachingText>
+        </View>
+      </Rise>
     </View>
-    {!answered ? <Options options={[{ value: 'push', label: '0–2 s' }, { value: 'brake', label: '2–4 s' }]}
-      selection={selection} setSelection={value => { setSelection(value); setMissed(false); }} />
-      : !shot.playing && <View style={styles.stack}>
-        <Formula>−4 m/s ÷ 2 s = −2 m/s²</Formula>
-        <TeachingText>The slope gives the acceleration. On a curve, use the slope of a tangent.</TeachingText>
-      </View>}
+  </Frame>;
+}
+
+const sketchTimes = [4, 6];
+const initialPoint = { time: 0, speed: shuttleTrace.trip.u };
+
+function Sketch({ screen, onNext }: Props) {
+  const [points, setPoints] = useState([initialPoint]);
+  const [selected, setSelected] = useState<number>();
+  const [wrong, setWrong] = useState(false);
+  const [turn, setTurn] = useState<string>();
+  const [turnWrong, setTurnWrong] = useState(false);
+  const [solved, setSolved] = useState(false);
+  const time = sketchTimes[points.length - 1];
+  const drawing = time !== undefined;
+
+  function check() {
+    if (solved) return onNext();
+    if (drawing) {
+      if (selected === undefined) return;
+      if (selected !== tripVelocity(time, shuttleTrace.trip)) {
+        feedback.wrong();
+        setWrong(true);
+        return;
+      }
+      setPoints([...points, { time, speed: selected }]);
+      setSelected(undefined);
+      setWrong(false);
+      feedback.right();
+    } else if (turn === '2') {
+      setSolved(true);
+      feedback.right();
+    } else {
+      setTurnWrong(true);
+      feedback.wrong();
+    }
+  }
+
+  return <Frame footer={<MainButton label={solved ? screen.action : drawing ? 'Check point' : 'Check reversal'}
+    disabled={drawing ? selected === undefined || wrong : !turn || turnWrong} onPress={check} />}>
+    <View style={styles.stack}>
+      <Title>{screen.title}</Title>
+      <TeachingText>{screen.body}</TeachingText>
+      <VelocityPlot trace={shuttleTrace} sketch={drawing ? { points, time, selected, wrong, onPick: speed => {
+        feedback.pick();
+        setSelected(speed);
+        setWrong(false);
+      } } : undefined} />
+      <TeachingText>{solved ? 'At 2 s the trace crosses zero and velocity changes from negative to positive.'
+        : drawing ? wrong ? time === 4 ? 'Add 1 m/s each second, starting from −2 m/s.' : 'Acceleration is zero here. Keep the same height.'
+          : `Plot the velocity at ${time} s.`
+        : turnWrong ? 'Find where the trace crosses zero and changes sign.' : 'At what time does the shuttle reverse?'}</TeachingText>
+    </View>
+    {!drawing && !solved && <Options selection={turn} setSelection={value => { setTurn(value); setTurnWrong(false); }}
+      options={[1, 2, 4].map(value => ({ value: String(value), label: value + ' s' }))} />}
   </Frame>;
 }
 
@@ -208,16 +257,16 @@ function Options({ selection, setSelection, options }: { selection?: string; set
 
 function TeachingText({ children }: { children: string }) {
   const { palette: p } = useTheme();
-  return <Body accessibilityLiveRegion="polite" style={[styles.copy, { color: p.ink }]}>{children}</Body>;
+  return <Body accessibilityLiveRegion="polite" style={[styles.copy, { color: p.ink }]}>{keepUnitsIn(children)}</Body>;
 }
 
 function Formula({ children }: { children: string }) {
-  return <Body accessibilityLiveRegion="polite" style={styles.formula}>{children}</Body>;
+  return <Body accessibilityLiveRegion="polite" style={styles.formula}>{keepUnitsIn(children)}</Body>;
 }
 
 const styles = StyleSheet.create({
   stack: { gap: 12 },
-  copy: { fontSize: 17, lineHeight: 24 },
-  formula: { fontFamily: font.displaySemi, fontSize: 23, lineHeight: 30, textAlign: 'center' },
+  copy: { fontSize: 18, lineHeight: 26 },
+  formula: { fontFamily: font.displaySemi, fontSize: 24, lineHeight: 31 },
   options: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
 });

@@ -1,19 +1,23 @@
 import { useId } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedProps, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, ClipPath, Defs, G, Line, Path, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 import type { GraphFig } from '@/content/types';
 import { tripVelocity } from '@/physics/kinematics';
 import type { PuckTrace } from '@/physics/velocity-puck';
 import { useTheme } from '@/theme/ThemeContext';
-import { font, radius } from '@/theme/tokens';
+import { font, radius, touch } from '@/theme/tokens';
 
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const left = 48;
 const right = 326;
 const top = 33;
-const bottom = 183;
+const bottom = 205;
+const chartHeight = 250;
+
+type Point = { time: number; speed: number };
+type PlotInput = { points: readonly Point[]; time: number; selected?: number; wrong: boolean; onPick: (speed: number) => void };
 
 type Props = {
   trace: PuckTrace;
@@ -21,10 +25,12 @@ type Props = {
   paper?: boolean;
   area?: boolean;
   slope?: boolean;
+  heightGuide?: boolean;
+  sketch?: PlotInput;
   compact?: boolean;
 };
 
-export function VelocityPlot({ trace, clock, area, slope, compact, paper }: Props) {
+export function VelocityPlot({ trace, clock, area, slope, heightGuide, sketch, compact, paper }: Props) {
   const { palette: p, dark } = useTheme();
   const id = 'velocity-' + useId().replace(/[^a-zA-Z0-9]/g, '');
   const maxTime = trace.times[trace.times.length - 1];
@@ -33,7 +39,7 @@ export function VelocityPlot({ trace, clock, area, slope, compact, paper }: Prop
   const { trip } = trace;
   const x = (t: number) => left + t / maxTime * (right - left);
   const y = (v: number) => bottom - (v - minV) / (maxV - minV) * (bottom - top);
-  const points = trace.times.map(time => ({ time, speed: tripVelocity(time, trip) }));
+  const points = sketch?.points ?? trace.times.map(time => ({ time, speed: tripVelocity(time, trip) }));
   const description = 'Velocity in metres per second against time in seconds. ' +
     points.map(pt => pt.speed + ' at ' + pt.time + (pt.time === 1 ? ' second' : ' seconds')).join(', ') + '.';
   const blue = paper ? p.ink : dark ? '#A8C6FF' : '#2B51A1';
@@ -53,31 +59,45 @@ export function VelocityPlot({ trace, clock, area, slope, compact, paper }: Prop
     return 'M' + x(from) + ' ' + y(0) + edge.map(t => 'L' + x(t) + ' ' + y(tripVelocity(t, trip))).join('') + 'L' + x(to) + ' ' + y(0) + 'Z';
   };
 
-  return <View style={[styles.plot, compact && styles.compact, paper && { borderWidth: 1, borderColor: p.lineStrong, borderRadius: 4 }, { backgroundColor: graphBg }]} accessible accessibilityRole="image" accessibilityLabel={description}>
-    <Svg width="100%" height="100%" viewBox="0 0 360 224" aria-hidden>
+  return <View style={[styles.plot, compact && styles.compact, paper && { borderWidth: 1, borderColor: p.lineStrong, borderRadius: 4 }, { backgroundColor: graphBg }]}>
+    <View style={StyleSheet.absoluteFill} accessible accessibilityRole="image" accessibilityLabel={description}>
+    <Svg width="100%" height="100%" viewBox={`0 0 360 ${chartHeight}`} aria-hidden>
       <Defs><ClipPath id={id}><AnimatedRect x={left} y={top - 2} height={bottom - top + 8} animatedProps={crop} /></ClipPath></Defs>
       {area && <G clipPath={'url(#' + id + ')'}>
-        {minV < 0
-          ? <><Path d={piece(0, 4)} fill={positive} /><Path d={piece(4, maxTime)} fill={negative} /></>
-          : <><Path d={piece(0, 1)} fill={positive} /><Path d={piece(1, maxTime)} fill={secondStrip} /></>}
+        <Path d={piece(0, trace.areaBreak ?? maxTime)} fill={positive} />
+        {trace.areaBreak !== undefined && <Path d={piece(trace.areaBreak, maxTime)} fill={minV < 0 ? negative : secondStrip} />}
       </G>}
       {trace.velocityTicks.map(v => <G key={v}>
         <Line x1={left} x2={right} y1={y(v)} y2={y(v)} stroke={v === 0 ? axis : p.paperLine} strokeWidth={v === 0 ? 1.4 : 0.8} />
-        <SvgText x={left - 10} y={y(v) + 5} textAnchor="end" fill={p.ink} fontFamily={font.body} fontSize={16}>{v < 0 ? '−' + Math.abs(v) : v}</SvgText>
+        <SvgText x={left - 10} y={y(v) + 5} textAnchor="end" fill={p.ink} fontFamily={font.body} fontSize={18}>{v < 0 ? '−' + Math.abs(v) : v}</SvgText>
       </G>)}
       {trace.times.map(t => <G key={t}>
         <Line x1={x(t)} x2={x(t)} y1={top} y2={bottom} stroke={p.paperLine} strokeWidth={0.8} />
-        <SvgText x={x(t)} y={bottom + 20} textAnchor="middle" fill={p.ink} fontFamily={font.body} fontSize={16}>{t}</SvgText>
+        <SvgText x={x(t)} y={bottom + 20} textAnchor="middle" fill={p.ink} fontFamily={font.body} fontSize={18}>{t}</SvgText>
       </G>)}
       <Line x1={left} x2={left} y1={top} y2={bottom} stroke={axis} strokeWidth={1.4} />
-      <SvgText x={left} y={21} fill={p.ink} fontFamily={font.bodySemi} fontSize={16}>Velocity (m/s)</SvgText>
-      <SvgText x={right} y={219} textAnchor="end" fill={p.ink} fontFamily={font.bodySemi} fontSize={16}>Time (s)</SvgText>
+      <SvgText x={left} y={21} fill={p.ink} fontFamily={font.bodySemi} fontSize={18}>Velocity (m/s)</SvgText>
+      <SvgText x={right} y={244} textAnchor="end" fill={p.ink} fontFamily={font.bodySemi} fontSize={18}>Time (s)</SvgText>
       <Polyline points={points.map(pt => x(pt.time) + ',' + y(pt.speed)).join(' ')}
         fill="none" stroke={blue} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+      {sketch && points.map(point => <Circle key={point.time} cx={x(point.time)} cy={y(point.speed)} r={5} fill={blue} />)}
+      {heightGuide && <Path d={'M' + left + ' ' + y(2) + 'H' + x(3) + 'V' + y(0)}
+        fill="none" stroke={blue} strokeWidth={2} strokeDasharray="5 5" />}
       {slope && <Path d={'M' + x(2) + ' ' + y(4) + 'H' + x(4) + 'V' + y(0)}
         fill="none" stroke={blue} strokeWidth={1.8} strokeDasharray="5 6" />}
       {clock && <AnimatedCircle animatedProps={cursor} r={5.5} fill={graphBg} stroke={blue} strokeWidth={2.2} />}
     </Svg>
+    </View>
+    {sketch && trace.velocityTicks.map(speed => {
+      const picked = sketch.selected === speed;
+      const wrong = picked && sketch.wrong;
+      return <Pressable key={speed} accessibilityRole="button"
+        accessibilityLabel={`Plot ${speed} metres per second at ${sketch.time} seconds`} accessibilityState={{ selected: picked }}
+        style={[styles.target, { left: `${x(sketch.time) / 360 * 100}%`, top: `${y(speed) / chartHeight * 100}%` }]}
+        onPress={() => sketch.onPick(speed)}>
+        <View style={[styles.dot, { borderColor: wrong ? p.bad : blue, backgroundColor: wrong ? p.badBg : picked ? blue : graphBg }]} />
+      </Pressable>;
+    })}
   </View>;
 }
 
@@ -89,6 +109,8 @@ export function VelocityPaper({ fig }: { fig: GraphFig }) {
 }
 
 const styles = StyleSheet.create({
-  plot: { width: '100%', aspectRatio: 360 / 224, borderRadius: radius.m, overflow: 'hidden' },
+  plot: { width: '100%', aspectRatio: 360 / chartHeight, borderRadius: radius.m, overflow: 'hidden' },
+  target: { position: 'absolute', width: touch, height: touch, marginLeft: -touch / 2, marginTop: -touch / 2, justifyContent: 'center', alignItems: 'center' },
+  dot: { width: 18, height: 18, borderWidth: 2, borderRadius: 9 },
   compact: { maxWidth: 450, alignSelf: 'center' },
 });
