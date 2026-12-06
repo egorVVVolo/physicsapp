@@ -19,6 +19,7 @@ import { Launch } from '@/map/Launch';
 import { ThemeProvider, useTheme } from '@/theme/ThemeContext';
 import { loadPrefs } from '@/session/storage';
 import { feedback } from '@/ui/feedback';
+import { MotionProvider, useReducedMotionPref } from '@/ui/motion';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -46,7 +47,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <ThemeProvider>
-          <Screens />
+          <MotionProvider><Screens /></MotionProvider>
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
@@ -56,6 +57,8 @@ export default function RootLayout() {
 /** The status bar and the screens' background follow the theme. */
 function Screens() {
   const { palette: p, dark } = useTheme();
+  const reduced = useReducedMotionPref();
+  const lessonTransition = reduced ? 'none' : 'slide_from_bottom';
   // sound and vibration as the learner left them in Settings
   useEffect(() => {
     loadPrefs().then((prefs) => {
@@ -66,14 +69,14 @@ function Screens() {
   return (
     <View style={{ flex: 1 }}>
       <StatusBar style={dark ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: p.page } }}>
+      <Stack screenOptions={{ headerShown: false, animation: reduced ? 'none' : 'default', contentStyle: { backgroundColor: p.page } }}>
         <Stack.Screen name="(tabs)" />
         {/* a lesson rises over the map like a card and drops back down; no swipe-to-leave, only × (it asks first) */}
-        <Stack.Screen name="lesson/[id]" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
-        <Stack.Screen name="pilot/acceleration-graph" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
-        <Stack.Screen name="practice/[mode]" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
-        <Stack.Screen name="welcome" options={{ animation: 'fade', gestureEnabled: false }} />
-        <Stack.Screen name="pilot/velocity-adaptive" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
+        <Stack.Screen name="lesson/[id]" options={{ animation: lessonTransition, gestureEnabled: false }} />
+        <Stack.Screen name="pilot/acceleration-graph" options={{ animation: lessonTransition, gestureEnabled: false }} />
+        <Stack.Screen name="practice/[mode]" options={{ animation: lessonTransition, gestureEnabled: false }} />
+        <Stack.Screen name="welcome" options={{ animation: reduced ? 'none' : 'fade', gestureEnabled: false }} />
+        <Stack.Screen name="pilot/velocity-adaptive" options={{ animation: lessonTransition, gestureEnabled: false }} />
       </Stack>
       <Launch />
     </View>

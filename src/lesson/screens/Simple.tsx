@@ -36,7 +36,7 @@ export function TextView({ screen, figN, carried, onNext, sequential = false }: 
     setShown(shown + 1);
   };
   return (
-    <Frame fig={sheet} figStill={!screen.fig && !!carried} follow={shown} footer={<MainButton label="Continue" onPress={more} />}>
+    <Frame fig={sheet} follow={shown} footer={<MainButton label="Continue" onPress={more} />}>
       {screen.body.slice(0, shown).map((para, i) => (
         <Body key={i}>{para}</Body>
       ))}

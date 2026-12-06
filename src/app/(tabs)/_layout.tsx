@@ -2,11 +2,17 @@
 import { Tabs } from 'expo-router/js-tabs';
 import { useTheme } from '@/theme/ThemeContext';
 import { TabBar } from '@/ui/TabBar';
+import { useReducedMotionPref } from '@/ui/motion';
 
 export default function TabsLayout() {
   const { palette: p } = useTheme();
+  const reduced = useReducedMotionPref();
   return (
-    <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: p.page }, animation: 'fade', transitionSpec: { animation: 'timing', config: { duration: 180 } } }}>
+    <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{
+      headerShown: false, sceneStyle: { backgroundColor: p.page },
+      animation: reduced ? 'none' : 'fade',
+      transitionSpec: reduced ? undefined : { animation: 'timing', config: { duration: 180 } },
+    }}>
       <Tabs.Screen name="index" options={{ title: 'Home' }} />
       <Tabs.Screen name="learn" options={{ title: 'Learn' }} />
       <Tabs.Screen name="revise" options={{ title: 'Revise' }} />
