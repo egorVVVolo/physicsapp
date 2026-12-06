@@ -4,6 +4,9 @@ import { nearest } from './layout.ts';
 export const SNAP_QUIET_MS = 64;
 const MAX_SNAP_MS = 164;
 const RELEVANT_SPEED_MS = 125;
+const WHEEL_QUIET_MS = 54;
+const WHEEL_NEW_BURST_MS = 105;
+const WHEEL_PEAK_PX = 14;
 
 export function settleDuration(distance: number, speed: number): number {
   const aligned = distance * speed > 0 ? Math.min(20, Math.abs(speed) * 22) : 0;
@@ -20,7 +23,34 @@ type Runtime = {
   cancelFrame: (id: number) => void;
 };
 
-/** A single bounded finish after browser-native scrolling. It never consumes wheel, touch or keyboard input. */
+type WheelRun = {
+  direction: 1 | -1;
+  start: number;
+  position: number;
+  travel: number;
+  strokes: number;
+  peak: number;
+  last: number;
+  lastAt: number;
+  drops: number;
+  tail: boolean;
+  committed: boolean;
+};
+
+const deliberate = (run: WheelRun) => run.peak >= WHEEL_PEAK_PX || run.strokes >= 5;
+
+/** Below half a row, require travel plus a distinct pulse or sustained deliberate movement. */
+function wheelStop(anchors: number[], now: number, run: WheelRun) {
+  const origin = nearest(anchors, run.start);
+  const current = nearest(anchors, now);
+  const adjacent = origin + run.direction;
+  if (current !== origin || anchors[adjacent] === undefined) return anchors[current];
+  const pitch = Math.abs(anchors[adjacent] - anchors[origin]);
+  return run.travel >= Math.max(38, pitch * 0.145) && deliberate(run)
+    ? anchors[adjacent] : anchors[current];
+}
+
+/** One bounded finish for browser-native touch/key movement and local wheel intent. */
 export function createDrumSnap(anchors: number[], reduced: boolean, runtime: Runtime) {
   let idle: number | undefined;
   let animation: number | undefined;
@@ -28,6 +58,7 @@ export function createDrumSnap(anchors: number[], reduced: boolean, runtime: Run
   let held = false;
   let movement = { top: runtime.read(), time: -Infinity, speed: 0 };
   let activity = -Infinity;
+  let wheelRun: WheelRun | undefined;
 
   function stopMotion() {
     if (animation !== undefined) runtime.cancelFrame(animation);
@@ -48,10 +79,11 @@ export function createDrumSnap(anchors: number[], reduced: boolean, runtime: Run
 
   function place(top: number) {
     stop();
+    wheelRun = undefined;
     write(top);
   }
 
-  function move(top: number) {
+  function move(top: number, firm = false) {
     // A just-finished lesson can schedule its own focus while a finger is already down.
     // The user's active gesture still owns the surface, even if it started before that schedule.
     if (held) return;
@@ -64,14 +96,73 @@ export function createDrumSnap(anchors: number[], reduced: boolean, runtime: Run
     if (reduced || Math.abs(delta) <= 1 || farJump) return write(top);
 
     const start = runtime.now();
-    const duration = settleDuration(delta, speed);
+    const duration = firm ? Math.min(108, 72 + Math.abs(delta) / 8) : settleDuration(delta, speed);
     const step = (now: number) => {
       const progress = Math.min(1, Math.max(0, (now - start) / duration));
       const rest = 1 - progress;
-      write(progress === 1 ? top : top - delta * rest * rest * rest);
-      animation = progress < 1 ? runtime.frame(step) : undefined;
+      const next = Math.round(progress === 1 ? top : top - delta * rest * rest * rest);
+      write(next);
+      animation = next !== top ? runtime.frame(step) : undefined;
     };
     animation = runtime.frame(step);
+  }
+
+  function finishWheel() {
+    if (!wheelRun || wheelRun.tail) return;
+    wheelRun.tail = true;
+    const top = runtime.read();
+    const target = wheelStop(anchors, top, wheelRun);
+    wheelRun.committed = target !== anchors[nearest(anchors, wheelRun.start)];
+    move(target, true);
+  }
+
+  function wheel(delta: number) {
+    if (held || !Number.isFinite(delta) || delta === 0) return;
+    const at = runtime.now();
+    const amount = Math.abs(delta);
+    const direction = delta > 0 ? 1 : -1;
+    const previous = wheelRun;
+    const gap = previous ? at - previous.lastAt : Infinity;
+    const reverse = previous?.direction !== direction;
+    // A render delay between moderate packets must not turn a single short stroke into several
+    // dead gestures. Continue the partial travel if it had not actually elected another disk.
+    const continued = previous?.tail && !previous.committed && !reverse &&
+      amount >= 5 && gap < WHEEL_NEW_BURST_MS;
+    const restart = previous?.tail &&
+      ((amount >= 4 && amount > previous.last + Math.max(3, previous.last * 0.35)) ||
+       (gap >= WHEEL_QUIET_MS && (!deliberate(previous) || amount >= 24 && amount >= previous.last * 0.9)));
+
+    // Wheel events have no portable momentum flag. A clear reversal or acceleration starts a new
+    // gesture; a continuing decay cannot pull the chosen disk back out of its finish.
+    if (previous?.tail && gap < WHEEL_NEW_BURST_MS && !(reverse && amount >= 2.5) && !continued && !restart) {
+      if (!reverse) previous.last = amount;
+      previous.lastAt = at;
+      return;
+    }
+
+    let run = previous;
+    if (continued && run) {
+      run.tail = false;
+    } else if (!run || run.tail || gap >= WHEEL_NEW_BURST_MS || reverse) {
+      const start = runtime.read();
+      wheelRun = run = { direction, start, position: start, travel: 0, strokes: 0, peak: 0, last: 0, lastAt: at, drops: 0, tail: false, committed: false };
+    }
+    if (amount >= 5) run.strokes += 1;
+    if (run.last > 0 && amount <= run.last * 0.9) run.drops += 1;
+    else if (amount > run.last * 1.06) run.drops = 0;
+    run.peak = Math.max(run.peak, amount);
+    run.last = amount;
+    run.lastAt = at;
+    stop();
+    // Keep fractional input even when the browser rounds each individual position write.
+    run.position = Math.max(anchors[0], Math.min(anchors[anchors.length - 1], run.position + delta));
+    run.travel += amount;
+    write(run.position);
+    if (deliberate(run) && run.drops >= 2 && amount <= run.peak * 0.61) {
+      finishWheel();
+      return;
+    }
+    idle = runtime.delay(WHEEL_QUIET_MS, finishWheel);
   }
 
   function queue() {
@@ -88,7 +179,9 @@ export function createDrumSnap(anchors: number[], reduced: boolean, runtime: Run
 
   function input() {
     // Called before the browser applies a new input. The next movement belongs to that input, not to us.
-    stopMotion();
+    if (wheelRun) stop();
+    else stopMotion();
+    wheelRun = undefined;
     activity = runtime.now();
     queue();
   }
@@ -98,7 +191,9 @@ export function createDrumSnap(anchors: number[], reduced: boolean, runtime: Run
     // A scroll event caused by our own position never starts another settle.
     if (ownedTop !== undefined && Math.abs(ownedTop - top) < 0.75) return;
     ownedTop = undefined;
-    stopMotion();
+    if (wheelRun) stop();
+    else stopMotion();
+    wheelRun = undefined;
     const time = runtime.now();
     const elapsed = time - movement.time;
     movement = { top, time, speed: elapsed > 0 && elapsed < 90 ? (top - movement.top) / elapsed : 0 };
@@ -109,6 +204,7 @@ export function createDrumSnap(anchors: number[], reduced: boolean, runtime: Run
   function hold() {
     held = true;
     stop();
+    wheelRun = undefined;
   }
 
   function release() {
@@ -120,13 +216,22 @@ export function createDrumSnap(anchors: number[], reduced: boolean, runtime: Run
 
   function pause() {
     stop();
+    wheelRun = undefined;
     held = false;
   }
 
-  return { place, move, input, onScroll, hold, release, pause };
+  function select(top: number) {
+    if (wheelRun) {
+      wheelRun.tail = true;
+      wheelRun.committed = true;
+    }
+    move(top);
+  }
+
+  return { place, move: select, input, onScroll, hold, release, pause, wheel };
 }
 
-/** Browser-only attachment; no gesture recognizer and no second smooth-scroll animation. */
+/** Browser-only attachment. Native touch/key scrolling and modified wheel gestures are not replaced. */
 export function attachDrumSnap(node: HTMLElement, anchors: number[], reduced: boolean, onGesture: () => void) {
   const snap = createDrumSnap(anchors, reduced, {
     read: () => node.scrollTop,
@@ -141,7 +246,17 @@ export function attachDrumSnap(node: HTMLElement, anchors: number[], reduced: bo
   const doc = node.ownerDocument;
   let pointer: number | undefined;
   const wheel = (event: WheelEvent) => {
-    if (!event.ctrlKey && event.deltaY !== 0) { onGesture(); snap.input(); }
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey ||
+        !Number.isFinite(event.deltaY) || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+    // Leave nested scrolling surfaces alone (for example an in-map control added later).
+    for (let el = event.target as Element | null; el && el !== node; el = el.parentElement) {
+      if (el.scrollHeight > el.clientHeight + 1 && /^(auto|scroll|overlay)$/.test(getComputedStyle(el).overflowY)) return;
+    }
+    onGesture();
+    if (!event.cancelable) { snap.input(); return; }
+    event.preventDefault();
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? node.clientHeight : 1;
+    snap.wheel(event.deltaY * unit);
   };
   const pointerDown = (event: PointerEvent) => {
     if (event.pointerType === 'touch') return;
@@ -161,7 +276,7 @@ export function attachDrumSnap(node: HTMLElement, anchors: number[], reduced: bo
     if (!event.altKey && !event.ctrlKey && !event.metaKey && keys.includes(event.key)) { onGesture(); snap.input(); }
   };
 
-  node.addEventListener('wheel', wheel, passive);
+  node.addEventListener('wheel', wheel, { passive: false });
   node.addEventListener('scroll', snap.onScroll, passive);
   node.addEventListener('pointerdown', pointerDown, passive);
   node.addEventListener('touchstart', touchStart, passive);
