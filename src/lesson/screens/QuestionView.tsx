@@ -1,10 +1,11 @@
 // A graded question: answer cards (choice) or tap targets on the figure (tapFig).
 // Check → green sheet with Why? and Continue, or red: a hint and Try again (story),
 // and after the last allowed miss the right answer is shown with Why? (honest "revealed").
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { Fig, Option, OptionQuestion } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
+import { resumeQuestion } from '@/session/question-resume';
 import { revealed } from '@/session/reveal';
 import { shuffled } from '@/session/shuffle';
 import { outcomeOf, STORY_TRIES, type Outcome, type Phase } from '@/session/logic';
@@ -22,6 +23,9 @@ type Props = {
   phase: Phase;
   /** For a revisit: what the learner predicted earlier. */
   earlierPick?: Option;
+  diagram?: ReactNode;
+  restoredMisses?: readonly string[];
+  restoredOutcome?: Outcome;
   onOutcome: (o: Outcome) => void;
   /** Every wrong Check, with the option picked. */
   onWrong: (optionId: string) => void;
@@ -30,11 +34,12 @@ type Props = {
 
 type Status = 'answering' | 'retry' | 'right' | 'revealed';
 
-export function QuestionView({ screen, figN, phase, earlierPick, onOutcome, onWrong, onNext }: Props) {
+export function QuestionView({ screen, figN, phase, earlierPick, diagram, restoredMisses, restoredOutcome, onOutcome, onWrong, onNext }: Props) {
   const { palette: p } = useTheme();
-  const [sel, setSel] = useState<string | null>(null);
-  const [wrong, setWrong] = useState<string[]>([]); // ids missed so far
-  const [status, setStatus] = useState<Status>('answering');
+  const [initial] = useState(() => resumeQuestion(screen.options, restoredMisses, restoredOutcome, phase));
+  const [sel, setSel] = useState(initial.selected);
+  const [wrong, setWrong] = useState(initial.wrong); // ids missed so far
+  const [status, setStatus] = useState<Status>(initial.status);
   const right = useMemo(() => screen.options.find((o) => o.correct)!, [screen]);
   // Choice cards in a fixed per-screen order; tapFig options are places on the figure, so they keep theirs.
   const shown = useMemo(() => (screen.kind === 'choice' ? shuffled(screen.options, screen.id) : screen.options), [screen]);
@@ -43,7 +48,7 @@ export function QuestionView({ screen, figN, phase, earlierPick, onOutcome, onWr
   const locked = status === 'right' || status === 'revealed';
 
   const check = () => {
-    if (!sel) return;
+    if (!sel || status !== 'answering' || wrong.includes(sel)) return;
     if (sel === right.id) {
       playRight();
       onOutcome(outcomeOf(wrong.length, phase));
@@ -81,7 +86,14 @@ export function QuestionView({ screen, figN, phase, earlierPick, onOutcome, onWr
             setStatus('answering');
           },
         }
-      : { label: 'Continue', onPress: onNext };
+      : {
+          label: 'Continue',
+          onPress: () => {
+            // Recover an interrupted final miss once, without regrading already saved verdicts.
+            if (initial.status === 'revealed' && !restoredOutcome) onOutcome('revealed');
+            onNext();
+          },
+        };
 
   const tapMarks: Record<string, 'right' | 'wrong'> = {};
   if (screen.kind === 'tapFig') {
@@ -100,7 +112,7 @@ export function QuestionView({ screen, figN, phase, earlierPick, onOutcome, onWr
               marks: tapMarks,
               disabled: status !== 'answering',
               onTap: (id) => {
-                if (wrong.includes(id)) return;
+                if (status !== 'answering' || wrong.includes(id)) return;
                 feedback.pick();
                 setSel(id);
               },
@@ -118,6 +130,7 @@ export function QuestionView({ screen, figN, phase, earlierPick, onOutcome, onWr
       sheet={verdict ? <VerdictSheet verdict={verdict} button={sheetButton} /> : null}
     >
       <Prompt>{screen.prompt}</Prompt>
+      {diagram}
       {earlierPick && (
         <View style={[styles.earlier, { backgroundColor: p.paper }]}>
           <Text style={[styles.earlierText, { color: p.muted }]}>You said earlier: {midSentence(earlierPick.label)}</Text>

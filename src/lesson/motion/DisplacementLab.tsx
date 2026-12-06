@@ -89,9 +89,9 @@ function HarbourRoutes({ screen, onNext }: { screen: LabScreen; onNext: () => vo
   return (
     <Frame footer={footer}>
       <Title>{screen.title}</Title>
-      <Harbour clocks={clocks} measured={measured} onLaunch={sailing ? undefined : sail} />
+      <Harbour clocks={clocks} measured={measured} sailing={sailing} onLaunch={sailing ? undefined : sail} />
       <Body style={[styles.setup, { color: p.muted }]} accessibilityLiveRegion="polite">
-        {sailing ? `Following the ${sailing === 'direct' ? 'direct boat' : 'detour boat'}.` : lead}
+        {sailing ? `Measuring the ${sailing === 'direct' ? 'direct boat' : 'detour boat'} from the dock marker to the jetty marker.` : lead}
       </Body>
     </Frame>
   );
@@ -114,9 +114,10 @@ function EndpointExample({ screen, onNext }: { screen: LabScreen; onNext: () => 
   );
 }
 
-function Harbour({ clocks, measured, onLaunch, showArrow = false }: {
+function Harbour({ clocks, measured, sailing, onLaunch, showArrow = false }: {
   clocks?: Record<Boat, SharedValue<number>>;
   measured?: Partial<Record<Boat, boolean>>;
+  sailing?: Boat | null;
   onLaunch?: (boat: Boat) => void;
   showArrow?: boolean;
 }) {
@@ -171,14 +172,23 @@ function Harbour({ clocks, measured, onLaunch, showArrow = false }: {
           <Circle cx={eastJetty} cy={dockY} r={4} fill={ink} />
           <SvgText x={westDock + 22} y={dockY + 36} textAnchor="middle" fill={ink} fontFamily={font.bodySemi} fontSize={16}>Dock</SvgText>
           <SvgText x={eastJetty - 22} y={dockY + 36} textAnchor="middle" fill={ink} fontFamily={font.bodySemi} fontSize={16}>Jetty</SvgText>
-          {clocks ? <>
-            <RouteBoat route={directRoute} length={directDistance} clock={clocks.direct} hull={boats.direct.colour} edge="#195370" cabin="#E4F6F5" berth={boats.direct.berth} />
-            <RouteBoat route={detourRoute} length={detourDistance} clock={clocks.detour} hull={boats.detour.colour} edge="#8B5727" cabin="#FFF1C9" berth={boats.detour.berth} />
-          </> : null}
+          {clocks && routes.map(boat => {
+            const hull = boats[boat].colour;
+            const edge = boat === 'direct' ? '#195370' : '#8B5727';
+            const cabin = boat === 'direct' ? '#E4F6F5' : '#FFF1C9';
+            if (measured?.[boat]) return null;
+            if (sailing === boat) return <RouteBoat key={boat} route={boat === 'direct' ? directRoute : detourRoute}
+              length={boats[boat].length} clock={clocks[boat]} hull={hull} edge={edge} cabin={cabin} />;
+            return <G key={boat} transform={`translate(${berthX} ${dockY + boats[boat].berth * berthGap})`}>
+              <BoatHull hull={hull} edge={edge} cabin={cabin} />
+            </G>;
+          })}
+          {measured?.detour && <Circle cx={eastJetty} cy={dockY} r={10} stroke={orange} strokeWidth={2} strokeDasharray="3 2" fill="none" />}
+          {measured?.direct && <Circle cx={eastJetty} cy={dockY} r={7} stroke={blue} strokeWidth={2} fill="none" />}
         </Svg>
       </View>
       {onLaunch && routes.filter(boat => !measured?.[boat]).map(boat => (
-        <Pressable key={boat} accessibilityRole="button" accessibilityLabel={boats[boat].name} onPress={() => onLaunch(boat)}
+        <Pressable key={boat} accessibilityRole="button" accessibilityLabel={boats[boat].name} accessibilityHint="Measure from the dock marker to the jetty marker" onPress={() => onLaunch(boat)}
           style={({ pressed }) => [styles.boatTarget, {
             left: `${100 * berthX / harbourWidth}%`,
             top: `${100 * (dockY + boats[boat].berth * berthGap) / harbourHeight}%`,
@@ -207,36 +217,34 @@ function EndpointArrow({ ink }: { ink: string }) {
   );
 }
 
-function boatPoint(route: Route, length: number, time: number, berth: number) {
+function boatPoint(route: Route, length: number, time: number) {
   'worklet';
-  const t = Math.max(0, Math.min(1, time));
-  if (t < 0.13) {
-    const fromBerth = 1 - t / 0.13;
-    return { x: westDock - (westDock - berthX) * fromBerth, y: dockY + berth * berthGap * fromBerth };
-  }
-  if (t > 0.89) {
-    const intoBerth = (t - 0.89) / 0.11;
-    return { x: eastJetty + 28 * intoBerth, y: dockY + berth * berthGap * intoBerth };
-  }
-  const point = routePosition(route, length * (t - 0.13) / 0.76);
+  const point = routePosition(route, length * Math.max(0, Math.min(1, time)));
   return { x: westDock + point.east * metresToPixels, y: dockY - point.north * metresToPixels };
 }
 
-function RouteBoat({ route, length, clock, hull, edge, cabin, berth }: {
-  route: Route; length: number; clock: SharedValue<number>; hull: string; edge: string; cabin: string; berth: number;
+function RouteBoat({ route, length, clock, hull, edge, cabin }: {
+  route: Route; length: number; clock: SharedValue<number>; hull: string; edge: string; cabin: string;
 }) {
   const props = useAnimatedProps<{ transform?: string; matrix?: number[] }>(() => {
     const time = clock.get();
-    const { x, y } = boatPoint(route, length, time, berth);
-    const before = boatPoint(route, length, time - 0.012, berth);
-    const after = boatPoint(route, length, time + 0.012, berth);
+    const { x, y } = boatPoint(route, length, time);
+    const before = boatPoint(route, length, time - 0.012);
+    const after = boatPoint(route, length, time + 0.012);
     const angle = Math.atan2(after.y - before.y, after.x - before.x);
     return web
       ? { transform: 'translate(' + x + ' ' + y + ') rotate(' + angle * 180 / Math.PI + ')' }
       : { matrix: [Math.cos(angle), Math.sin(angle), -Math.sin(angle), Math.cos(angle), x, y] };
   });
   return (
-    <AnimatedGroup animatedProps={props} transform={'translate(' + berthX + ' ' + (dockY + berth * berthGap) + ')'}>
+    <AnimatedGroup animatedProps={props} transform={`translate(${westDock} ${dockY})`}>
+      <BoatHull hull={hull} edge={edge} cabin={cabin} />
+    </AnimatedGroup>
+  );
+}
+
+function BoatHull({ hull, edge, cabin }: { hull: string; edge: string; cabin: string }) {
+  return (
       <G scale={1.18}>
         <Ellipse cx={-1} cy={2} rx={17} ry={9} fill="#204854" opacity={0.2} />
         <Path d="M-15 -4l-10 -3M-15 4l-10 3" stroke="#FFFFFF" strokeWidth={1.1} strokeLinecap="round" opacity={0.73} />
@@ -245,7 +253,6 @@ function RouteBoat({ route, length, clock, hull, edge, cabin, berth }: {
         <Path d="M3 -3.2v6.4" stroke={edge} strokeWidth={1.3} />
         <Circle cx={-9.2} cy={0} r={2} fill={cabin} opacity={0.9} />
       </G>
-    </AnimatedGroup>
   );
 }
 

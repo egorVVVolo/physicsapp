@@ -44,12 +44,14 @@ export function LessonComplete({ lesson, state, finish, onContinue }: Props) {
   const c = colorOfLesson(lesson.id);
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotionPref();
-  const shortRecap = lesson.id === 'average-speed' || lesson.id === 'distance-direction' || lesson.id === 'position-graph' || lesson.id === 'velocity-graph';
+  const workout = lesson.id === 'motion-workout';
+  const shortRecap = workout || lesson.id === 'average-speed' || lesson.id === 'distance-direction' || lesson.id === 'position-graph' || lesson.id === 'velocity-graph';
   const figCount = figNumbers(lesson).count; // the recap is the next FIG
   // gold: every Skill check answer on the first try · the level's colour: with some help · grey: most answers were shown
   const kind = stampKind(lesson, state);
+  const score = skillCheckScore(lesson, state);
   const stampLabel = kind === 'independent' ? 'On your own' : kind === 'revealed' ? 'Answers shown'
-    : skillCheckScore(lesson, state).partial > 0 ? 'Partial credit' : 'With some help';
+    : score.partial > 0 ? 'Partial credit' : 'With some help';
   // the whole screen jolts down a little when the stamp hits
   const jolt = useSharedValue(0);
   const joltStyle = useAnimatedStyle(() => ({ transform: [{ translateY: jolt.get() }] }));
@@ -78,7 +80,9 @@ export function LessonComplete({ lesson, state, finish, onContinue }: Props) {
         <Rise delay={600} reduced={reduced}>
           <View style={{ gap: 12 }}>
             {!shortRecap && <Sheet fig={lesson.recap.fig} n={figCount + 1} caption="the puzzle, solved" />}
-            <Text style={[styles.recap, { color: p.ink }, shortRecap && styles.shortRecap]}>{lesson.recap.text}</Text>
+            <Text style={[styles.recap, { color: p.ink }, shortRecap && styles.shortRecap]}>{workout
+              ? score.earned + ' / ' + score.available + ' marks'
+              : lesson.recap.text}</Text>
           </View>
         </Rise>
 

@@ -1,5 +1,5 @@
 // The end of a practice: how many were right first time, a square per question (as in the lesson breakdown),
-// the marks of an exam card, when the next review is, and Done.
+// the recorded marks, when the next review is, and Done.
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CONTENT_MAX } from '@/lesson/Frame';
@@ -8,9 +8,9 @@ import { useTheme } from '@/theme/ThemeContext';
 import { courseBlue, font, reward } from '@/theme/tokens';
 import { MainButton } from '@/ui/parts';
 
-type Props = { title: string; outcomes: Outcome[]; marks: [number, number] | null; next: string | null; onDone: () => void };
+type Props = { title: string; outcomes: Outcome[]; marks: [number, number] | null; examCardOnly: boolean; next: string | null; onDone: () => void };
 
-export function PracticeSummary({ title, outcomes, marks, next, onDone }: Props) {
+export function PracticeSummary({ title, outcomes, marks, examCardOnly, next, onDone }: Props) {
   const { palette: p } = useTheme();
   const insets = useSafeAreaInsets();
   const right = outcomes.filter((o) => o === 'independent').length;
@@ -28,7 +28,7 @@ export function PracticeSummary({ title, outcomes, marks, next, onDone }: Props)
         </View>
         {marks && (
           <Text style={[styles.line, { color: p.ink }]}>
-            Exam card: {marks[0]} of {marks[1]} marks
+            {examCardOnly ? 'Exam card' : 'Marks on scored items'}: {marks[0]} of {marks[1]} marks
           </Text>
         )}
         <Text style={[styles.line, { color: p.muted }]}>{next ? `Next review: ${next}` : 'Nothing else due.'}</Text>

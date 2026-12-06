@@ -1,8 +1,7 @@
 import { forceExample, routeExample, routeTransfer } from '../../physics/vector-lesson.ts';
-import { components, sizeAtRightAngles } from '../../physics/vectors.ts';
-import { gFromGradient, position } from '../../physics/kinematics.ts';
-import { gradient, rate, triangle } from '../../physics/motion-lab.ts';
-import { challenge, choice, explain, graph, lab, lesson, note, number } from './author.ts';
+import { sizeAtRightAngles } from '../../physics/vectors.ts';
+import { triangle } from '../../physics/motion-lab.ts';
+import { challenge, choice, explain, lab, lesson, note, number } from './author.ts';
 
 const routeHeading = Math.round(routeExample.headingDegrees!);
 const routeDistance = routeExample.magnitude.toFixed(1);
@@ -66,13 +65,4 @@ export const vectors = {
 
 export { projectiles } from './projectile-lesson.ts';
 
-export const workout = lesson('motion-workout','Δx = ∫v dt','Use the units, axes and physical conditions to decide which method a new situation needs.',[
-  note('brief','Work through six unfamiliar measurements. Choose your own method and include the requested units. Keep paper handy for a sketch. Written answers have a mark point for you to check after writing.'),
-],[
-  number('inspection','A cable inspector travels 480 m in 80 s, waits 40 s, then travels 120 m in 30 s. Find the mean speed over the full inspection in m/s.',rate(600,150),'m/s','Use the whole 600 m and all 150 s, including the stop.','Include time spent at rest.'),
-  {...number('encoder','An encoder records the velocity below. Determine the displacement in the first 4 s in metres.',position(4,{s0:0,u:2,a:1}),'m','The trapezium has parallel sides 2 and 6 m/s, separated by 4 s. Its area is 16 m.','Read the axes.'),fig:graph('v','Encoder recording',2,1,4,8,2)},
-  number('sled','A test sled reaches 14 m/s from rest over 49 m. Its acceleration is constant. Determine the acceleration in m/s².',14**2/(2*49),'m/s²','Time is absent. v² − u² = 2aΔx gives 2 m/s².','Choose a constant-acceleration equation.'),
-  number('beacon','A beacon is 20 m from the origin at 30° west of north. East is positive. Give its eastward component in metres.',-components(20,30).across,'m','The east component is negative. Its magnitude is 20 sin 30° = 10 m.','Draw the marked angle.'),
-  number('drop-data','A drop rig gives (t², h) readings (0.05 s², 0.246 m) and (0.25 s², 1.226 m). Estimate g in m/s² from the gradient.',gFromGradient(gradient(.05,.246,.25,1.226)),'m/s²','Δh/Δ(t²) = 0.980/0.20 = 4.9 m/s². For release from rest this is half of g.','Inspect the horizontal quantity.'),
-  explain('film','A ball rolls from a moving trolley. Its path looks vertical in one camera and curved in another. Explain how both films can be correct if the trolley moves steadily.', 'I identified the two observer velocities and explained that both cameras still see the same vertical acceleration.','A camera moving with the ball’s horizontal velocity sees no horizontal displacement. A stationary camera sees horizontal motion during free fall, producing a curved path.'),
-],graph('v','Encoder recording',2,1,4,8,2));
+export { workout } from './workout-lesson.ts';

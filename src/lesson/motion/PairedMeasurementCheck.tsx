@@ -3,6 +3,8 @@ import { Keyboard, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { ResponseScreen } from '@/content/types';
 import { gradeVectorReadings, readVectorDraft, vectorReading } from '@/session/vector-measurement';
 import { gradeProjectileReadings, projectileReading, readProjectileDraft } from '@/session/projectile-measurement';
+import { gradeWorkoutReadings, readWorkoutDraft, workoutReading } from '@/session/workout-measurement';
+import { WorkoutVelocityGraph } from './WorkoutFigures';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
@@ -21,6 +23,7 @@ type Setup = {
   encode: (draft: Draft) => string;
   ready: (draft: Draft) => boolean;
   grade: (draft: Draft) => Grade;
+  Diagram?: typeof WorkoutVelocityGraph;
 };
 type Props = {
   screen: ResponseScreen;
@@ -50,6 +53,21 @@ const trayFlight: Setup = {
   ready: ([time, range]) => projectileReading(time, 's') !== undefined && projectileReading(range, 'm') !== undefined,
   grade: ([time, range]) => { const result = gradeProjectileReadings({ time, range }); return [result.time, result.range]; },
 };
+
+const cartCatch: Setup = {
+  title: 'Compare two carts',
+  entryNote: 'Submit both times together.',
+  fields: [{ label: 'Time at the same speed', unit: 's' }, { label: 'Time at the same place again', unit: 's' }],
+  decode: saved => { const { speedTime, positionTime } = readWorkoutDraft(saved); return [speedTime, positionTime]; },
+  encode: ([speedTime, positionTime]) => JSON.stringify({ speedTime, positionTime }),
+  ready: ([speedTime, positionTime]) => workoutReading(speedTime) !== undefined && workoutReading(positionTime) !== undefined,
+  grade: ([speedTime, positionTime]) => { const result = gradeWorkoutReadings({ speedTime, positionTime }); return [result.speedTime, result.positionTime]; },
+  Diagram: WorkoutVelocityGraph,
+};
+
+export function WorkoutCatchCheck(props: Props) {
+  return <PairedMeasurementCheck {...props} setup={cartCatch} />;
+}
 
 export function ScaledVectorCheck(props: Props) {
   return <PairedMeasurementCheck {...props} setup={scaledRoute} />;
@@ -98,6 +116,7 @@ function PairedMeasurementCheck({ screen, saved, restored, onDraft, onGrade, onN
         <Text style={[styles.markLabel, { color: p.muted }]} accessibilityLabel="2 marks">(2)</Text>
       </View>
       <Body style={styles.copy}>{screen.prompt}</Body>
+      {setup.Diagram && <setup.Diagram />}
     </View>
     <View style={styles.stack}>
       {([0, 1] as const).map(index => <Quantity key={index} {...setup.fields[index]}

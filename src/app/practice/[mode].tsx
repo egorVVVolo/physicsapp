@@ -43,7 +43,7 @@ export default function PracticeRoute() {
   const { palette: p } = useTheme();
   const today = dayKey(new Date());
   const [items, setItems] = useState<PracticeItem[] | null>(null);
-  const [summary, setSummary] = useState<{ outcomes: Outcome[]; marks: [number, number] | null; next: string | null } | null>(null);
+  const [summary, setSummary] = useState<{ outcomes: Outcome[]; marks: [number, number] | null; examCardOnly: boolean; next: string | null } | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -82,7 +82,12 @@ export default function PracticeRoute() {
     const marks = Object.values(r.marks);
     const outcomes = (items ?? []).flatMap((it) => (it.screen.kind === 'examCard' ? it.screen.parts.map((part) => r.outcomes[`${it.key}.${part.id}`] ?? 'revealed') : [r.outcomes[it.key] ?? 'revealed']));
     const nd = nextReviewDay(mem, bankOf(new Set(Object.keys(mem.cards).map((k) => k.split('/')[0]))), today);
-    setSummary({ outcomes, marks: marks.length ? [marks.reduce((a, m) => a + m[0], 0), marks.reduce((a, m) => a + m[1], 0)] : null, next: nd ? whenText(nd.day, today) : null });
+    setSummary({
+      outcomes,
+      marks: marks.length ? [marks.reduce((a, m) => a + m[0], 0), marks.reduce((a, m) => a + m[1], 0)] : null,
+      examCardOnly: items?.length === 1 && items[0].screen.kind === 'examCard',
+      next: nd ? whenText(nd.day, today) : null,
+    });
   };
 
   if (!items) return <View style={{ flex: 1, backgroundColor: p.page }} />;

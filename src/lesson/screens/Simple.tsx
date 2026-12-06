@@ -121,13 +121,15 @@ export function CheckIntroView({ count, color, onNext, onClose }: { count: numbe
         <Rise delay={after + 70}>
           <Text style={styles.splashLead}>{`${count} questions. One try each.`}</Text>
         </Rise>
-        <View style={styles.rings} accessible accessibilityLabel={`${count} questions`}>
-          {Array.from({ length: count }, (_, i) => (
-            <Ring key={i} delay={ringsAt + i * RING_FALL} />
-          ))}
-        </View>
+        {count <= 7 && (
+          <View style={styles.rings} accessible accessibilityLabel={`${count} questions`}>
+            {Array.from({ length: count }, (_, i) => (
+              <Ring key={i} delay={ringsAt + i * RING_FALL} />
+            ))}
+          </View>
+        )}
       </View>
-      <Rise delay={ringsAt + count * RING_FALL + 80} style={[styles.splashFooter, { paddingBottom: insets.bottom + 16 }]}>
+      <Rise delay={ringsAt + (count <= 7 ? count * RING_FALL : 0) + 80} style={[styles.splashFooter, { paddingBottom: insets.bottom + 16 }]}>
         <View style={styles.splashColumn}>
           <MainButton label="Start" tone="white" onPress={onNext} />
         </View>

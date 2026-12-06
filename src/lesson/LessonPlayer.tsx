@@ -2,7 +2,7 @@
 // Each new screen slides in; the progress fill glides, a Skill check dot pops when answered.
 // When the next screen shows the same kind of figure, its sheet stays in place and only the text moves in.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
+import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Fig, Lesson } from '@/content/types';
 import { puzzleQuestionId } from '@/session/puzzle';
@@ -10,6 +10,7 @@ import { carriedFig, chapterOf, examScores, figNumbers, figOf, itemsOf, next, pr
 import { LessonFigs, SharedSheet, type FigMemory, type SharedFig } from '@/figures/anim';
 import { useTheme } from '@/theme/ThemeContext';
 import { colorOfLesson } from '@/theme/levelColor';
+import { font } from '@/theme/tokens';
 import { CloseIcon } from '@/ui/parts';
 import { ScreenEnter, useReducedMotionPref } from '@/ui/motion';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
@@ -32,9 +33,10 @@ import { BrakingComparison } from './motion/BrakingComparison';
 import { FreeFallApex } from './motion/FreeFallApex';
 import { VectorRouteLab } from './motion/VectorRouteLab';
 import { VectorResolveLab } from './motion/VectorResolveLab';
-import { ProjectileTrayCheck, ScaledVectorCheck } from './motion/PairedMeasurementCheck';
+import { ProjectileTrayCheck, ScaledVectorCheck, WorkoutCatchCheck } from './motion/PairedMeasurementCheck';
 import { SharedClockLaunch } from './motion/SharedClockLaunch';
 import { LaunchAngleLab } from './motion/LaunchAngleLab';
+import { WorkoutDropTable } from './motion/WorkoutFigures';
 import { PositionLesson } from './motion/PositionLesson';
 import { PositionMeeting } from './motion/PositionMeeting';
 import { PositionTangentExam, PositionTangentPractice } from './motion/PositionTangent';
@@ -83,7 +85,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
   const grade = (id: string, outcome: Outcome) => change(st => {
     const scored = recordOutcome(st, id, outcome);
     return lesson.edition === 'motion' && item?.kind === 'screen' && item.phase === 'check'
-      ? recordMarks(scored, id, [outcome === 'independent' ? 1 : 0, 1]) : scored;
+      ? recordMarks(scored, id, [scored.outcomes[id] === 'independent' ? 1 : 0, 1]) : scored;
   });
   // the puzzle's answer moment: plays once per lesson, on the screen of the question that solves the puzzle
   const puzzleId = puzzleQuestionId(lesson);
@@ -191,6 +193,10 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
         body = <PositionTangentExam screen={s} saved={state.picks[s.id]} restored={state.marks?.[s.id]} onNext={go}
           onDraft={draft => change(st => recordPick(st, s.id, draft))}
           onGrade={got => change(st => recordMarks(recordOutcome(st, s.id, got === 2 ? 'independent' : got === 1 ? 'assisted' : 'revealed'), s.id, [got, 2]))} />;
+      } else if (lesson.id === 'motion-workout' && s.id === 'same-speed-or-place') {
+        body = <WorkoutCatchCheck screen={s} saved={state.picks[s.id]} restored={state.marks?.[s.id]} onNext={go}
+          onDraft={draft => change(st => recordPick(st, s.id, draft))}
+          onGrade={got => change(st => recordMarks(recordOutcome(st, s.id, got === 2 ? 'independent' : got === 1 ? 'assisted' : 'revealed'), s.id, [got, 2]))} />;
       } else if (lesson.id === 'one-clock' && s.id === 'tray-transfer') {
         body = <ProjectileTrayCheck screen={s} saved={state.picks[s.id]} restored={state.marks?.[s.id]} onNext={go}
           onDraft={draft => change(st => recordPick(st, s.id, draft))}
@@ -201,7 +207,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
           onGrade={got => change(st => recordMarks(recordOutcome(st, s.id, got === 2 ? 'independent' : got === 1 ? 'assisted' : 'revealed'), s.id, [got, 2]))} />;
       } else {
         const question = lesson.id === 'average-speed' && s.id === 'photo-speed-si' ? <AverageSpeedPaper prompt={s.prompt} /> : undefined;
-        body = <ResponseView screen={s} figN={n} phase={item.phase} question={question} restored={state.outcomes[s.id]} draft={state.picks[s.id]} attempts={state.wrong[s.id]?.length}
+        body = <ResponseView screen={s} figN={n} phase={item.phase} question={question} diagram={s.id === "cp1-raw-g" ? <WorkoutDropTable /> : undefined} restored={state.outcomes[s.id]} draft={state.picks[s.id]} attempts={state.wrong[s.id]?.length}
           onDraft={v => change(st => recordPick(st, s.id, v))} onWrong={v => change(st => recordWrong(st, s.id, v))}
           onOutcome={o => grade(s.id, o)} onNext={go} />;
       }
@@ -250,7 +256,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
     if (s.kind === 'choice' || s.kind === 'tapFig') {
       const earlier = s.kind === 'choice' && s.revisitOf ? lesson.story.find((x) => x.id === s.revisitOf) : undefined;
       const earlierPick = earlier?.kind === 'predict' ? earlier.options.find((o) => o.id === state.picks[earlier.id]) : undefined;
-      body = <QuestionView screen={s} figN={n} phase={item.phase} earlierPick={earlierPick} onOutcome={o => grade(s.id,o)} onWrong={(o) => change((st) => recordWrong(st, s.id, o))} onNext={go} />;
+      body = <QuestionView screen={s} figN={n} phase={item.phase} earlierPick={earlierPick} diagram={s.id === "cp1-raw-axes" ? <WorkoutDropTable /> : undefined} restoredMisses={state.wrong[s.id]} restoredOutcome={state.outcomes[s.id]} onOutcome={o => grade(s.id,o)} onWrong={(o) => change((st) => recordWrong(st, s.id, o))} onNext={go} />;
     }
   }
 
@@ -275,9 +281,9 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
           </View>
         )}
         <View style={styles.dots} accessible accessibilityLabel={`Skill check: ${prog.checkDone} of ${prog.checkTotal} answered`}>
-          {Array.from({ length: prog.checkTotal }, (_, i) => (
-            <CheckDot key={i} done={i < prog.checkDone} color={c.main} />
-          ))}
+          {prog.checkTotal > 7 ? (
+            <Text aria-hidden style={[styles.count, { color: p.ink }]}>{prog.checkDone + ' / ' + prog.checkTotal}</Text>
+          ) : Array.from({ length: prog.checkTotal }, (_, i) => <CheckDot key={i} done={i < prog.checkDone} color={c.main} />)}
         </View>
       </View>
       {/* key: every screen starts with fresh local state */}
@@ -336,5 +342,6 @@ const styles = StyleSheet.create({
   segments: { flex: 1, flexDirection: 'row', gap: 4 },
   fill: { height: '100%', borderRadius: 6 },
   dots: { flexDirection: 'row', gap: 6, paddingRight: 8 },
+  count: { fontFamily: font.bodySemi, fontSize: 16, fontVariant: ['tabular-nums'] },
   dot: { width: 12, height: 12, borderRadius: 6 },
 });

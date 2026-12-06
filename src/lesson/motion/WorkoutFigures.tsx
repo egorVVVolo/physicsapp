@@ -1,0 +1,83 @@
+import { StyleSheet, Text, View } from 'react-native';
+import Svg, { G, Line, Path, Polyline, Text as SvgText } from 'react-native-svg';
+import { workoutCarts, workoutCartSamples, workoutDrop } from '@/physics/motion-workout';
+import { useTheme } from '@/theme/ThemeContext';
+import { font, motionTrace, radius } from '@/theme/tokens';
+
+const width = 340;
+const height = 216;
+const left = 44;
+const right = 304;
+const top = 33;
+const bottom = 168;
+const ceiling = 8;
+const x = (t: number) => left + t / workoutCarts.duration * (right - left);
+const y = (v: number) => bottom - v / ceiling * (bottom - top);
+const velocityTicks = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+
+export function WorkoutVelocityGraph() {
+  const { dark, palette: p } = useTheme();
+  const { blue, teal } = dark ? motionTrace.dark : motionTrace.light;
+  const first = workoutCartSamples[0];
+  const last = workoutCartSamples[workoutCartSamples.length - 1];
+  const describeLine = (id: 'A' | 'B', pattern: string, startVelocity: number, endVelocity: number) =>
+    `The ${pattern} line for cart ${id} is straight from ${startVelocity} metres per second at ${first.time} seconds to ${endVelocity} metres per second at ${last.time} seconds.`;
+  const alt = 'Velocity in metres per second against time in seconds. ' +
+    describeLine('A', 'solid', first.a.velocity, last.a.velocity) + ' ' +
+    describeLine('B', 'dashed', first.b.velocity, last.b.velocity);
+
+  return <View style={[styles.graph, { backgroundColor: p.paper }]} accessible accessibilityRole="image" accessibilityLabel={alt}>
+    <Svg width="100%" height="100%" viewBox={`0 0 ${width} ${height}`} aria-hidden>
+      {velocityTicks.map(velocity => {
+        const labelled = velocity % 2 === 0;
+        return <G key={velocity}>
+          <Line x1={left} x2={right} y1={y(velocity)} y2={y(velocity)} stroke={p.paperLine}
+            strokeWidth={labelled ? 1 : 0.6} opacity={labelled ? 1 : 0.75} />
+          {labelled && <SvgText x={left - 10} y={y(velocity) + 5} fill={p.ink} textAnchor="end"
+            fontFamily={font.bodySemi} fontSize={17}>{velocity}</SvgText>}
+        </G>;
+      })}
+      {workoutCartSamples.map(({ time }) => <G key={time}>
+        <Line x1={x(time)} x2={x(time)} y1={top} y2={bottom} stroke={p.paperLine} strokeWidth={0.75} />
+        <SvgText x={x(time)} y={bottom + 23} fill={p.ink} textAnchor="middle" fontFamily={font.bodySemi} fontSize={17}>{time}</SvgText>
+      </G>)}
+      <Path d={`M${left} ${top}V${bottom}H${right}`} fill="none" stroke={p.ink} strokeWidth={1.5} />
+      <SvgText x={left} y={21} fill={p.ink} fontFamily={font.bodySemi} fontSize={18}>Velocity (m/s)</SvgText>
+      <SvgText x={right} y={210} fill={p.ink} textAnchor="end" fontFamily={font.bodySemi} fontSize={18}>Time (s)</SvgText>
+      <Polyline points={workoutCartSamples.map(row => `${x(row.time)},${y(row.a.velocity)}`).join(' ')}
+        fill="none" stroke={blue.edge} strokeWidth={3.5} strokeLinecap="round" />
+      <Polyline points={workoutCartSamples.map(row => `${x(row.time)},${y(row.b.velocity)}`).join(' ')}
+        fill="none" stroke={teal.edge} strokeWidth={3.5} strokeLinecap="round" strokeDasharray="7 5" />
+      <SvgText x={right + 10} y={y(last.a.velocity) + 6} fill={blue.edge} fontFamily={font.bodyBold} fontSize={19}>A</SvgText>
+      <SvgText x={right + 10} y={y(last.b.velocity) + 6} fill={teal.edge} fontFamily={font.bodyBold} fontSize={19}>B</SvgText>
+    </Svg>
+  </View>;
+}
+
+export function WorkoutDropTable() {
+  const { palette: p } = useTheme();
+  return <View role="table" accessibilityLabel="Measured drop readings" style={[styles.table, { borderColor: p.lineStrong }]}>
+    <View role="row" style={[styles.row, { backgroundColor: p.paper }]}>
+      <Text role="columnheader" style={[styles.cell, styles.header, { color: p.ink }]}>Time (s)</Text>
+      <Text role="columnheader" style={[styles.cell, styles.header, { color: p.ink }]}>Drop height (m)</Text>
+    </View>
+    {workoutDrop.readings.map(reading => <View role="row" key={reading.time}
+      style={[styles.row, styles.divider, { borderColor: p.paperLine }]}>
+      <Text role="cell" accessibilityLabel={reading.time.toFixed(2) + ' seconds'} style={[styles.cell, { color: p.ink }]}>
+        {reading.time.toFixed(2)}
+      </Text>
+      <Text role="cell" accessibilityLabel={reading.height.toFixed(2) + ' metres'} style={[styles.cell, { color: p.ink }]}>
+        {reading.height.toFixed(2)}
+      </Text>
+    </View>)}
+  </View>;
+}
+
+const styles = StyleSheet.create({
+  graph: { width: '100%', aspectRatio: width / height, overflow: 'hidden', borderRadius: radius.m },
+  table: { width: '100%', overflow: 'hidden', borderWidth: 1, borderRadius: radius.m },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 10, paddingVertical: 8 },
+  divider: { borderTopWidth: 1 },
+  cell: { flex: 1, fontFamily: font.body, fontVariant: ['tabular-nums'], fontSize: 17, lineHeight: 23, textAlign: 'center' },
+  header: { fontFamily: font.bodySemi },
+});

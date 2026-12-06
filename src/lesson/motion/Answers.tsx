@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import type { ChallengeScreen, ResponseScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
-import type { Outcome, Phase } from '@/session/logic';
+import { outcomeOf, type Outcome, type Phase } from '@/session/logic';
 import { checkMeasurement } from '@/session/measurement';
+import { restoreResponseDraft, writeResponseDraft } from '@/session/response-draft';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 import { MainButton } from '@/ui/parts';
@@ -22,31 +23,60 @@ export function ChallengeView({screen,onNext}:{screen:ChallengeScreen;onNext:()=
   </Frame>;
 }
 type Props = {screen:ResponseScreen;figN:number;phase:Phase;onOutcome:(o:Outcome)=>void;onWrong:(v:string)=>void;onNext:()=>void;
-  question?: ReactNode; restored?:Outcome;draft?:string;onDraft?:(text:string)=>void;attempts?:number};
-export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restored,draft,onDraft,attempts=0,question}:Props){
-  const [entry,setEntry]=useState(draft??''),[result,setResult]=useState<Outcome|undefined>(restored);
-  const [tries,setTries]=useState(attempts),[compare,setCompare]=useState(!!draft||!!restored);
-  const [hint,setHint]=useState(false);const {palette:p}=useTheme();
-  const written='criterion' in screen.answer;
+  question?: ReactNode; diagram?: ReactNode; restored?:Outcome;draft?:string;onDraft?:(text:string)=>void;attempts?:number};
+export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restored,draft,onDraft,attempts=0,question,diagram}:Props){
+  const written = 'criterion' in screen.answer;
+  const [initial] = useState(() => restoreResponseDraft({ saved: draft, written, restored, attempts, phase }));
+  const [entry, setEntry] = useState(initial.text);
+  const [result, setResult] = useState<Outcome | undefined>(restored ?? initial.recovered);
+  const [tries, setTries] = useState(attempts);
+  const [compare, setCompare] = useState(initial.compared);
+  const [hint, setHint] = useState(initial.hint);
+  // A crash between saving the final miss and saving its outcome must not grant an extra try.
+  const recoverySaved = useRef(false);
+  useEffect(() => {
+    if (!initial.recovered || restored !== undefined || recoverySaved.current) return;
+    recoverySaved.current = true;
+    onOutcome(initial.recovered);
+  }, [initial.recovered, onOutcome, restored]);
+  const { palette: p } = useTheme();
   const answerUnit = 'unit' in screen.answer ? screen.answer.unit : null;
-  const finish=(o:Outcome)=>{setResult(o);onOutcome(o);};
-  function submit(){
-    if(result)return onNext();
-    if('criterion' in screen.answer){onDraft?.(entry);setCompare(true);return;}
-    if(checkMeasurement(entry,screen.answer)){onDraft?.(entry);finish(tries?'assisted':'independent');return;}
-    onWrong(entry.trim());setTries(tries+1);
-    if(phase==='story'&&tries===0){setHint(true);return;}
-    onDraft?.(entry);finish('revealed');
+
+  function edit(text: string) {
+    if (result || (written && compare)) return;
+    setEntry(text);
+    onDraft?.(writeResponseDraft(text, false));
+  }
+
+  const finish = (o: Outcome) => { setResult(o); onOutcome(o); };
+  function submit() {
+    if (result) return onNext();
+    if (!entry.trim() || (written && compare)) return;
+    if ('criterion' in screen.answer) {
+      onDraft?.(writeResponseDraft(entry, true));
+      setCompare(true);
+      return;
+    }
+    onDraft?.(writeResponseDraft(entry, false));
+    if (checkMeasurement(entry, screen.answer)) {
+      finish(tries ? 'assisted' : 'independent');
+      return;
+    }
+    onWrong(entry.trim());
+    setTries(tries + 1);
+    if (outcomeOf(tries + 1, phase) === 'assisted') { setHint(true); return; }
+    finish('revealed');
   }
   return <Frame fig={screen.fig?<Sheet fig={screen.fig} n={figN}/>:undefined}
     footer={<MainButton label={result?'Continue':written?'Compare with mark point':'Check answer'} disabled={!result&&(!entry.trim()||(written&&compare))} onPress={submit}/>}>
     {question ?? <Prompt>{screen.prompt}</Prompt>}
+    {diagram}
     <View style={{gap:8}}>
-      <TextInput accessibilityLabel={written?'Your explanation':'Value and unit'} value={entry} onChangeText={setEntry}
+      <TextInput accessibilityLabel={written?'Your explanation':'Value and unit'} value={entry} onChangeText={edit}
         editable={!result&&(!written||!compare)} placeholder={written?'Write your explanation…':'Value and unit'} placeholderTextColor={p.muted}
         autoCapitalize="none" autoCorrect={written} multiline={written} style={{color:p.ink,backgroundColor:p.paper,borderColor:p.lineStrong,borderWidth:1.5,borderRadius:12,padding:14,minHeight:written?110:52,fontFamily:font.body,fontSize:18,textAlignVertical:'top'}}/>
       {question && !result && answerUnit && (
-        <LessonCalculator onUseResult={value => setEntry(value + ' ' + answerUnit)} />
+        <LessonCalculator onUseResult={value => edit(value + ' ' + answerUnit)} />
       )}
     </View>
     {hint&&!result&&<Instruction>{screen.hint+' Include the requested unit.'}</Instruction>}

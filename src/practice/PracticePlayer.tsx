@@ -7,6 +7,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ExamCardScreen, Question } from '@/content/types';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { ResponseView } from '@/lesson/motion/Answers';
+import { AverageSpeedPaper } from '@/lesson/motion/AverageSpeedPractice';
+import { DisplacementPaper } from '@/lesson/motion/DisplacementPaper';
+import { ProjectileTrayCheck, ScaledVectorCheck, WorkoutCatchCheck } from '@/lesson/motion/PairedMeasurementCheck';
+import { PositionPlot } from '@/lesson/motion/PositionPlot';
+import { PositionTangentExam } from '@/lesson/motion/PositionTangent';
+import { WorkoutDropTable } from '@/lesson/motion/WorkoutFigures';
 import { BuildView } from '@/lesson/screens/BuildView';
 import { EstimateView } from '@/lesson/screens/EstimateView';
 import { ExamCardView } from '@/lesson/screens/ExamCardView';
@@ -15,6 +21,7 @@ import { OrderView } from '@/lesson/screens/OrderView';
 import { QuestionView } from '@/lesson/screens/QuestionView';
 import { SortView } from '@/lesson/screens/SortView';
 import { SpotErrorView } from '@/lesson/screens/SpotErrorView';
+import { inspectionTrace } from '@/physics/position-time';
 import type { Outcome } from '@/session/logic';
 import { colorOfLesson } from '@/theme/levelColor';
 import { useTheme } from '@/theme/ThemeContext';
@@ -45,12 +52,36 @@ export function PracticePlayer({ items, salt, onClose, onFinish }: Props) {
   // the same screen as in the lesson, its options shuffled with the day as salt
   const s = { ...item.screen, id: `${item.screen.id}|${salt}` };
   const graded = { figN: index + 1, phase: 'check' as const, onOutcome: (o: Outcome) => record(item.key, o), onWrong: wrong, onNext: next };
+  const is = (lesson: string, screen: string) => item.lessonId === lesson && item.screen.id === screen;
   let body = null;
-  if (s.kind === 'choice' || s.kind === 'tapFig') body = <QuestionView screen={s} {...graded} />;
-  if (s.kind === 'response') body = <ResponseView screen={s} {...graded} onOutcome={o => { record(item.key,o); result.marks[item.key]=[o==='independent'?1:0,1]; }}/>;
-  if (s.kind === 'build') body = <BuildView screen={s} {...graded} />;
+  if (s.kind === 'choice' || s.kind === 'tapFig') body = <QuestionView screen={s} {...graded}
+    diagram={is('motion-workout', 'cp1-raw-axes') ? <WorkoutDropTable /> : undefined} />;
+  if (s.kind === 'response') {
+    const TwoMarkCheck = is('position-graph', 'sled-tangent') ? PositionTangentExam
+      : is('motion-workout', 'same-speed-or-place') ? WorkoutCatchCheck
+      : is('one-clock', 'tray-transfer') ? ProjectileTrayCheck
+      : is('adding-vectors', 'scaled-route') ? ScaledVectorCheck
+      : undefined;
+    body = TwoMarkCheck
+      ? <TwoMarkCheck screen={s} onDraft={() => {}} onNext={next} onGrade={got => {
+          record(item.key, got === 2 ? 'independent' : got === 1 ? 'assisted' : 'revealed');
+          result.marks[item.key] = [got, 2];
+        }} />
+      : <ResponseView screen={s} {...graded}
+          question={is('average-speed', 'photo-speed-si') ? <AverageSpeedPaper prompt={s.prompt} /> : undefined}
+          diagram={is('motion-workout', 'cp1-raw-g') ? <WorkoutDropTable /> : undefined}
+          onOutcome={o => { record(item.key, o); result.marks[item.key] = [o === 'independent' ? 1 : 0, 1]; }} />;
+  }
+  if (s.kind === 'build') {
+    const part = is('distance-direction', 'yard-distance') ? 'a'
+      : is('distance-direction', 'yard-velocity') ? 'b'
+      : undefined;
+    body = <BuildView screen={s} {...graded}
+      question={part ? <DisplacementPaper prompt={s.prompt} part={part} /> : undefined} />;
+  }
   if (s.kind === 'order') body = <OrderView screen={s} {...graded} />;
-  if (s.kind === 'spotError') body = <SpotErrorView screen={s} {...graded} />;
+  if (s.kind === 'spotError') body = <SpotErrorView screen={s} {...graded}
+    diagram={is('position-graph', 'same-height-log') ? <PositionPlot trace={inspectionTrace} /> : undefined} />;
   if (s.kind === 'sort') body = <SortView screen={s} {...graded} />;
   if (s.kind === 'graphPick') body = <GraphPickView screen={s} {...graded} />;
   if (s.kind === 'estimate') body = <EstimateView screen={s} {...graded} />;
