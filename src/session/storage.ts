@@ -5,6 +5,7 @@ import { parseProgress, type LessonState, type Run, type SavedProgress } from '.
 import { addDay, dayKey, emptyStreak, parseStreak, type Streak } from './streak';
 import type { Entry, Queue } from '@/practice/review';
 import { parseMemory, type Memory } from '@/practice/memory';
+import { createAdaptiveVelocityPilotStore } from '@/practice/adaptive-velocity-resume';
 
 const key = (lessonId: string) => `progress/v2/${lessonId}`;
 
@@ -30,6 +31,9 @@ export async function clearProgress(lessonId: string): Promise<void> {
     await AsyncStorage.removeItem(key(lessonId));
   } catch {}
 }
+
+const { loadRaw: loadAdaptiveVelocityPilotRaw, saveRaw: saveAdaptiveVelocityPilotRaw } = createAdaptiveVelocityPilotStore(AsyncStorage);
+export { loadAdaptiveVelocityPilotRaw, saveAdaptiveVelocityPilotRaw };
 
 const STREAK_KEY = 'streak/v1';
 

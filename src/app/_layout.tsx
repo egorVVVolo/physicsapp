@@ -73,6 +73,7 @@ function Screens() {
         <Stack.Screen name="pilot/acceleration-graph" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
         <Stack.Screen name="practice/[mode]" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
         <Stack.Screen name="welcome" options={{ animation: 'fade', gestureEnabled: false }} />
+        <Stack.Screen name="pilot/velocity-adaptive" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
       </Stack>
       <Launch />
     </View>

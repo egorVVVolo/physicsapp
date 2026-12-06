@@ -17,7 +17,7 @@ import { ToolButton } from './Controls';
 import { PuckStage } from './PuckStage';
 import { VelocityPlot } from './VelocityPlot';
 
-type Props = { screen: LabScreen; onNext: () => void };
+type Props = { screen: LabScreen; onNext: () => void; onFastCheck?: () => void };
 type Option = { label: string; value: string };
 
 export function VelocityLab({ experiment, ...props }: Props & { experiment: VelocityExperiment }) {
@@ -27,7 +27,7 @@ export function VelocityLab({ experiment, ...props }: Props & { experiment: Velo
   return <CompareAreas {...props} />;
 }
 
-function Glide({ screen, onNext }: Props) {
+function Glide({ screen, onNext, onFastCheck }: Props) {
   const shot = usePuckPlayback(0);
   const [stage, setStage] = useState<'ready' | 'observe' | 'guess' | 'verify'>('ready');
   const [selection, setSelection] = useState<string>();
@@ -73,6 +73,7 @@ function Glide({ screen, onNext }: Props) {
         <VelocityPlot trace={glideTrial} clock={shot.clock} area compact />
       </Rise>}
     </View>
+    {stage === 'ready' && onFastCheck && <ToolButton label="Try a fast check" onPress={onFastCheck} />}
     {stage === 'observe' && !shot.playing && <Formula>{`1 s × 2 m/s = ${firstStep} m`}</Formula>}
     {stage === 'guess' && <Options selection={selection} setSelection={value => { setSelection(value); setMissed(false); }}
       options={[2, 4, 6].map(value => ({ value: String(value), label: value + ' m' }))} />}

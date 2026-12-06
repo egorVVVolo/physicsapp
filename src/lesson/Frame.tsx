@@ -27,6 +27,8 @@ type Props = {
   figFirst?: boolean;
   /** The figure was already on screen (a text screen carrying it): it is simply there, it does not rise in. */
   figStill?: boolean;
+  /** Show a compact practice screen's instructional text immediately. */
+  stillContent?: boolean;
   /** Each time this changes (a paragraph is added), the content scrolls to its end so the new part is in view. */
   follow?: number;
   /** Set, and each time it changes: if the end of the content is hidden below the footer, scroll it into view. */
@@ -35,7 +37,7 @@ type Props = {
   scrollToTop?: number;
 };
 
-export function Frame({ children, footer, sheet, center, fig, figFirst, figStill, follow, endInView, scrollToTop }: Props) {
+export function Frame({ children, footer, sheet, center, fig, figFirst, figStill, stillContent, follow, endInView, scrollToTop }: Props) {
   const reduced = useReducedMotionPref();
   const ordered = useContext(OrderedLesson);
   const [footerDelay] = useState(() => Math.min(350, 110 + Children.toArray(children).length * 75));
@@ -118,9 +120,11 @@ export function Frame({ children, footer, sheet, center, fig, figFirst, figStill
             </SheetVisible.Provider>
           ) : null}
           {/* the blocks of a screen rise in one after another (a block added later rises when it appears) */}
-          <ScreenEnter still={!kept} style={styles.blocks}>
-            {Children.map(children, (child, i) => (child ? <Rise delay={(ordered ? 25 : 90) + (i + first) * 80}>{child}</Rise> : null))}
-          </ScreenEnter>
+          {stillContent ? <View style={styles.blocks}>{children}</View> : (
+            <ScreenEnter still={!kept} style={styles.blocks}>
+              {Children.map(children, (child, i) => (child ? <Rise delay={(ordered ? 25 : 90) + (i + first) * 80}>{child}</Rise> : null))}
+            </ScreenEnter>
+          )}
         </View>
       </ScrollView>
       <View style={styles.footer} onLayout={(e) => setFooterH(e.nativeEvent.layout.height)}>

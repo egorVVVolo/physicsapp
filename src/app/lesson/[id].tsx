@@ -1,10 +1,10 @@
 // /lesson/<id>: loads saved progress, plays the lesson, then shows Lesson complete.
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { course } from '@/content/course';
 import { lessons } from '@/content/lessons';
-import { runOf, startState, type LessonState, type Run } from '@/session/logic';
+import { runOf, startState, tick, type LessonState, type Run } from '@/session/logic';
 import { levelFinishOf, type LevelFinish } from '@/session/levels';
 import { addFinishedLesson, clearProgress, loadFinishedLessons, loadLevelsDone, loadMemory, loadProgress, loadRuns, markLevelDone, recordFinishedDay, saveMemory, saveProgress, saveRun } from '@/session/storage';
 import { bankOf } from '@/practice/bank';
@@ -33,6 +33,14 @@ function LessonRoute() {
   const [started, setStarted] = useState(false); // the cover comes first on every visit, until Start
   const [stage, setStage] = useState<'celebrate' | 'breakdown' | 'level'>('celebrate'); // celebration, then the breakdown (no way back), then Level complete if this finished a level
   const [levelFinish, setLevelFinish] = useState<LevelFinish | null>(null); // set once the finish is recorded, if it completes a level for the first time
+  const leftForVelocityPilot = useRef(false);
+
+  useFocusEffect(useCallback(() => {
+    if (!leftForVelocityPilot.current) return;
+    leftForVelocityPilot.current = false;
+    // The pilot used neither the lesson clock nor its persisted progress.
+    setState(current => current && { ...current, lastAt: Date.now() });
+  }, []));
 
   useEffect(() => {
     if (!lesson) return;
@@ -139,5 +147,11 @@ function LessonRoute() {
       />
     );
   }
-  return <LessonPlayer lesson={lesson} state={state} onChange={update} onClose={back} />;
+  return <LessonPlayer lesson={lesson} state={state} onChange={update} onClose={back}
+    onVelocityPilot={lesson.id === 'velocity-graph' ? () => {
+      if (leftForVelocityPilot.current) return;
+      leftForVelocityPilot.current = true;
+      setState(current => current && tick(current, Date.now()));
+      router.push({ pathname: '/pilot/velocity-adaptive', params: { from: 'velocity' } });
+    } : undefined} />;
 }

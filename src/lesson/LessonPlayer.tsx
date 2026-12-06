@@ -63,9 +63,9 @@ import { WorkedView } from './screens/WorkedView';
 import { QuestionView } from './screens/QuestionView';
 import { CheckIntroView, IntroView, PredictView, TextView } from './screens/Simple';
 
-type Props = { lesson: Lesson; state: LessonState; onChange: (s: LessonState) => void; onClose: () => void };
+type Props = { lesson: Lesson; state: LessonState; onChange: (s: LessonState) => void; onClose: () => void; onVelocityPilot?: () => void };
 
-export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
+export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot }: Props) {
   const { palette: p } = useTheme();
   const c = colorOfLesson(lesson.id);
   const insets = useSafeAreaInsets();
@@ -171,7 +171,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
       else if (lesson.id === 'another-seat' && s.experiment === 'frame') body = <RelativeMotionLab screen={s} onNext={go} />;
       else if (lesson.id === 'position-graph') body = s.id === 'match-tangent'
         ? <PositionTangentPractice screen={s} onNext={go} /> : <PositionLesson screen={s} onNext={go} />;
-      else body = <LabView screen={s} onNext={go}
+      else body = <LabView screen={s} onNext={go} onFastCheck={s.experiment === 'velocityGlide' ? onVelocityPilot : undefined}
         {...(lesson.id === 'measuring-g' && s.id === 'experiment' ? {
           saved: state.picks[s.id], onDraft: (draft: string) => change(st => recordPick(st, s.id, draft)),
         } : {})} />;
