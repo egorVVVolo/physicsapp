@@ -46,7 +46,7 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
       ? { label: 'Step to the next landing', onPress: () => show(2) }
       : { label: 'Step to the first landing', onPress: () => show(1), disabled: picked === undefined };
 
-  return <Frame scrollToTop={explained ? 3 : phase} endInView={calculation ? 2 : undefined} footer={<MainButton {...footer} />}>
+  return <Frame scrollToTop={explained ? calculation ? undefined : 3 : phase} endInView={calculation ? 2 : undefined} footer={<MainButton {...footer} />}>
     <View style={styles.scene}>
       <Title>{explained ? depth === 0 ? 'Why the ranges match' : 'Find the landing time' : screen.title}</Title>
       {phase === 0 && <Body style={{ color: p.muted }}>{screen.body}</Body>}
@@ -85,7 +85,7 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
       {explained && <View style={styles.block}>
         <Body>{result}</Body>
         <Body style={styles.formula}>{keepUnits(depth === 0 ? 'Range = 2uₓuᵧ/g' : '−4 m = uᵧt − ½gt²')}</Body>
-        {depth !== 0 && <Body>Use the time after release in x = uₓt.</Body>}
+        {depth !== 0 && <Body>Use the time after release in x = uₓt.</Body>}
         <View style={styles.controls}>
           <ToolButton label={calculation ? 'Hide calculation' : 'Show calculation'} onPress={() => setCalculation(value => !value)} />
         </View>
