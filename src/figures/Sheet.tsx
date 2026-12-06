@@ -23,6 +23,7 @@ import { ROAD_VB, RoadFigure, roadParams, roadPlays } from './RoadFigure';
 import { BRAKE_VT_VB, BrakeVtFigure } from './BrakeGraph';
 import { EQUATIONS_VB, EquationsFigure, equationsTargets } from './EquationsFigure';
 import { GRAPH_VB, GraphFigure, graphTargets } from './GraphFigure';
+import { describeMotionGraph } from './motion-graph-description';
 import { CHASE_VB, ChaseFigure, chaseParams, chasePlays } from './ChaseFigure';
 import { TRACK_VB, TrackFigure, trackParams, trackPlays } from './TrackFigure';
 import { VECTORS_VB, VectorsFigure } from './VectorsFigure';
@@ -177,6 +178,7 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
   const params = caption ?? paramsOf(fig, aNow, live);
   const story = STORY.includes(fig.kind);
   const motionGraph = fig.kind === 'graph' && fig.colors === 'motion-lab';
+  const graphDescription = motionGraph && !tap && live === undefined ? describeMotionGraph(fig) : undefined;
 
   return (
     <SheetVisible.Provider value={inView}>
@@ -233,8 +235,9 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
         }}
       >
         {width > 0 && (
-          <View style={{ width: w, height: h, alignSelf: 'center' }}>
-            <Svg width={w} height={h} viewBox={`0 0 ${vb.w} ${vb.h}`}>
+          <View style={{ width: w, height: h, alignSelf: 'center' }} accessible={graphDescription ? true : undefined}
+            accessibilityRole={graphDescription ? 'image' : undefined} accessibilityLabel={graphDescription}>
+            <Svg width={w} height={h} viewBox={`0 0 ${vb.w} ${vb.h}`} aria-hidden={graphDescription ? true : undefined}>
               {/* labels grow to stay readable on a full sheet; a compact sheet is only a reminder and keeps the drawing's proportions */}
               {!ownGrid(fig) && !story && <Grid w={vb.w} h={vb.h} />}
               <SheetReplay.Provider value={replays}>

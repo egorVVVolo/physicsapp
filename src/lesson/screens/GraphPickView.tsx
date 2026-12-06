@@ -2,13 +2,14 @@
 // Segments "A · B · C" above the sheet choose which graph is shown, and that is the answer; a swipe left or right
 // across the sheet moves to the next or previous graph. Check as in a choice question; once answered the sheet shows
 // the right graph. An optional scene of the motion sits above, as a small still sheet.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import type { GraphPickScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
 import { outcomeOf, STORY_TRIES, type Outcome, type Phase } from '@/session/logic';
+import { resumeQuestion } from '@/session/question-resume';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, LIP, radius, touch } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
@@ -18,32 +19,49 @@ import { MainButton, Mark, VerdictSheet, type Verdict } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Instruction, Prompt } from '../text';
 
-type Props = { screen: GraphPickScreen; figN: number; phase: Phase; onOutcome: (o: Outcome) => void; onWrong: (id: string) => void; onNext: () => void };
+type Props = {
+  screen: GraphPickScreen; figN: number; phase: Phase;
+  restoredMisses?: readonly string[]; restoredOutcome?: Outcome;
+  onOutcome: (o: Outcome) => void; onWrong: (id: string) => void; onNext: () => void;
+};
 type Status = 'answering' | 'retry' | 'right' | 'revealed';
 
 /** A swipe this far (pt) across the sheet moves to the next graph. */
 const SWIPE = 40;
 
-export function GraphPickView({ screen, figN, phase, onOutcome, onWrong, onNext }: Props) {
+export function GraphPickView({ screen, figN, phase, restoredMisses, restoredOutcome, onOutcome, onWrong, onNext }: Props) {
   const playRight = useRightSound(screen.id);
   const tries = phase === 'check' ? 1 : STORY_TRIES;
   const ids: string[] = screen.graphs.map((g) => g.id);
   const right = screen.graphs.find((g) => g.correct)!;
-  const [sel, setSel] = useState<string | null>(null);
-  const [wrong, setWrong] = useState<string[]>([]);
-  const [status, setStatus] = useState<Status>('answering');
+  const [initial] = useState(() => resumeQuestion(screen.graphs, restoredMisses, restoredOutcome, phase));
+  const [sel, setSel] = useState(initial.selected);
+  const [wrong, setWrong] = useState(initial.wrong);
+  const [status, setStatus] = useState<Status>(initial.status);
+  const live = useRef({ status: initial.status, selected: initial.selected, wrong: initial.wrong });
+  const recover = useRef(initial.status === 'revealed' && restoredOutcome === undefined);
+  const advance = (next: Status) => {
+    live.current.status = next;
+    setStatus(next);
+  };
   const locked = status === 'right' || status === 'revealed';
-  const shownId = locked ? right.id : (sel ?? ids[0]);
+  const shownId = locked ? right.id : (sel ?? ids.find(id => !wrong.includes(id)) ?? ids[0]);
   const shown = screen.graphs.find((g) => g.id === shownId)!;
 
   const choose = (id: string) => {
-    if (status !== 'answering' || id === sel) return;
+    const state = live.current;
+    if (state.status !== 'answering' || id === state.selected || state.wrong.includes(id)) return;
+    state.selected = id;
     feedback.pick();
     setSel(id);
   };
   const step = (dir: 1 | -1) => {
-    const at = ids.indexOf(shownId);
-    choose(ids[Math.min(ids.length - 1, Math.max(0, at + dir))]); // at either end a swipe picks the graph in view
+    const state = live.current;
+    if (state.status !== 'answering') return;
+    const available = ids.filter(id => !state.wrong.includes(id));
+    const at = available.indexOf(state.selected ?? available[0]);
+    const next = available[Math.min(available.length - 1, Math.max(0, at + dir))];
+    if (next !== undefined) choose(next);
   };
   const swipe = Gesture.Pan()
     .enabled(status === 'answering')
@@ -56,33 +74,45 @@ export function GraphPickView({ screen, figN, phase, onOutcome, onWrong, onNext 
     });
 
   const check = () => {
-    if (!sel) return;
-    if (sel === right.id) {
+    const { selected, wrong, status } = live.current;
+    if (!selected || status !== 'answering' || wrong.includes(selected)) return;
+    if (selected === right.id) {
+      advance('right');
       playRight();
       onOutcome(outcomeOf(wrong.length, phase));
-      setStatus('right');
       return;
     }
-    feedback.wrong();
-    onWrong(sel);
-    const missed = [...wrong, sel];
+    const missed = [...wrong, selected];
+    live.current.wrong = missed;
     setWrong(missed);
-    if (missed.length >= tries) {
-      onOutcome(outcomeOf(missed.length, phase));
-      setStatus('revealed');
-    } else setStatus('retry');
+    const exhausted = missed.length >= tries;
+    advance(exhausted ? 'revealed' : 'retry');
+    feedback.wrong();
+    onWrong(selected);
+    if (exhausted) onOutcome(outcomeOf(missed.length, phase));
   };
 
   let verdict: Verdict | null = null;
-  let button = { label: 'Continue', onPress: onNext };
+  let button = {
+    label: 'Continue',
+    onPress: () => {
+      if (recover.current) {
+        recover.current = false;
+        onOutcome('revealed');
+      }
+      onNext();
+    },
+  };
   if (status === 'right') verdict = { tone: 'ok', title: 'Correct!', why: screen.why };
   if (status === 'retry') {
     verdict = { tone: 'bad', title: 'Not quite', text: screen.graphs.find((g) => g.id === sel)?.hint ?? 'Look again and try once more.' };
     button = {
       label: 'Try again',
       onPress: () => {
+        if (live.current.status !== 'retry') return;
+        live.current.selected = null;
         setSel(null);
-        setStatus('answering');
+        advance('answering');
       },
     };
   }
@@ -113,7 +143,7 @@ export function GraphPickView({ screen, figN, phase, onOutcome, onWrong, onNext 
         </View>
       }
       figFirst
-      footer={<MainButton label="Check" onPress={check} disabled={!sel || status !== 'answering'} />}
+      footer={<MainButton label="Check" onPress={check} disabled={!sel || status !== 'answering' || wrong.includes(sel)} />}
       sheet={verdict ? <VerdictSheet verdict={verdict} button={button} /> : null}
     >
       <Prompt>{screen.prompt}</Prompt>

@@ -257,7 +257,8 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
       }
       if (s.kind === 'sort') body = <SortView screen={s} {...graded} />;
       if (s.kind === 'estimate') body = <EstimateView screen={s} {...graded} />;
-      if (s.kind === 'graphPick') body = <GraphPickView screen={s} {...graded} />;
+      if (s.kind === 'graphPick') body = <GraphPickView screen={s} {...graded}
+        restoredMisses={state.wrong[s.id]} restoredOutcome={state.outcomes[s.id]} />;
     }
     if (s.kind === 'choice' || s.kind === 'tapFig') {
       const earlier = s.kind === 'choice' && s.revisitOf ? lesson.story.find((x) => x.id === s.revisitOf) : undefined;

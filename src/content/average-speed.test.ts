@@ -49,3 +49,11 @@ test('both carts follow the same clock through their speed changes and stop at t
   assert.equal(pacePosition(equalDistanceRun, 9), 36);
   assert.equal(pacePosition(equalTimeRun, 9), 36);
 });
+
+test('the tracker specifies which parts of the trip are included, not a rolling average', () => {
+  const item = lessons['average-speed'].skillCheck.find(check => check.id === 'inspection-window');
+  assert.ok(item?.kind === 'response' && 'criterion' in item.answer);
+  assert.match(item.prompt, /when the inspection cart is moving/);
+  assert.doesNotMatch(item.prompt, /moving average/);
+  assert.match(item.answer.criterion, /same distance.*less time/);
+});

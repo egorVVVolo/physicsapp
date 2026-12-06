@@ -51,7 +51,7 @@ export const average = {
     number('photo-speed-si', 'Calculate the average speed between P and R. Give your answer in m/s.',
       rounded(rate(distance, elapsed)), 'm/s', 'From P to R the glider travels 0.8 − 0.2 = 0.6 m. Two intervals of 0.25 s make 0.5 s. Average speed = 0.6 m ÷ 0.5 s = 1.2 m/s.',
       'Read the distance travelled and count the intervals between P and R.'),
-    explain('inspection-window', 'A tracker reports the moving average speed of an inspection cart. Between departure and arrival it stood still once. Explain why the tracker reports a higher speed than the average for the whole trip.',
+    explain('inspection-window', 'A tracker reports the average speed for the parts of a trip when the inspection cart is moving. The cart makes one stop. Explain why the tracker’s value is higher than the average speed for the whole trip.',
       'My explanation says that both calculations use the same distance. The tracker divides by less time because it leaves out the stop.',
       'The cart covers the same distance either way. Dividing by the shorter time gives a higher speed.'),
   ], graph('s', 'Cart A at its average speed', equalTimeRun.mean, 0, equalTimeRun.total, equalTimeRun.length, 6)),

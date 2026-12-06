@@ -9,9 +9,9 @@ const lines = [
   { id: 'return' },
 ];
 
-test('resuming a spot-error hint retains the miss without forcing the hint again', () => {
+test('resuming a spot-error hint restores the contextual hint for the last wrong pick', () => {
   const state = resumeSpotError(lines, ['return'], undefined, 'story');
-  assert.deepEqual(state, { missed: ['return'], selected: null, status: 'answering' });
+  assert.deepEqual(state, { missed: ['return'], selected: 'return', status: 'retry' });
   assert.equal(outcomeOf(state.missed.length, 'story'), 'assisted');
 });
 
