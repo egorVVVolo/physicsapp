@@ -39,6 +39,7 @@ type Props = {
 
 export function LevelColumns({ finished, examDays, chosen, open, onChoose }: Props) {
   const { palette: p, dark, level } = useTheme();
+  const reducedPref = useReducedMotionPref();
   // the picture takes the screen's width, almost edge to edge
   const room = Math.min(useWindowDimensions().width - 12, CONTENT_MAX + 28);
   const t = dark ? darkSolidTones : solidTones;
@@ -140,7 +141,7 @@ export function LevelColumns({ finished, examDays, chosen, open, onChoose }: Pro
             <Pressable
               key={id}
               accessibilityRole="tab"
-              accessibilityState={{ selected: chosen === id }}
+              accessibilityState={{ selected: chosen === id }} aria-selected={chosen === id}
               accessibilityLabel={`${counts[i].title}, ${counts[i].done} of ${counts[i].total} lessons done`}
               {...press(id)}
               style={[{ position: 'absolute' }, box]}
@@ -155,8 +156,26 @@ export function LevelColumns({ finished, examDays, chosen, open, onChoose }: Pro
         <Text style={[styles.main, { color: p.ink }]}>{caption.main}</Text>
         <Text style={[styles.sub, { color: p.muted }]}>{caption.parts.join(' · ')}</Text>
       </Animated.View>
+      {isRow && <SelectionLink x={row.xs[counts.findIndex(c => c.levelId === chosen)]} width={room}
+        color={level(levelColors[chosen!]).text} reduced={reducedPref} />}
+
     </View>
   );
+}
+
+// Join the chosen column to its workbench without fading or remounting the panel.
+// The branch slides from the old tap target to the new one; its end stays on the sheet.
+function SelectionLink({ x, width, color, reduced }: { x: number; width: number; color: string; reduced: boolean }) {
+  const pos = useSharedValue(x);
+  useEffect(() => { pos.set(reduced ? x : withTiming(x, {duration:230, easing:Easing.out(Easing.cubic)})); }, [x,pos,reduced]);
+  const anchor = (width - Math.min(width - 28, CONTENT_MAX)) / 2 + 19;
+  const stem = useAnimatedStyle(() => ({left:pos.get()}));
+  const cross = useAnimatedStyle(() => ({left:Math.min(anchor,pos.get()),width:Math.abs(anchor-pos.get())+2}));
+  return <View style={[styles.link,{width}]} pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <Animated.View style={[styles.stem,stem,{backgroundColor:color}]} />
+    <Animated.View style={[styles.cross,cross,{backgroundColor:color}]} />
+    <View style={[styles.tail,{left:anchor,backgroundColor:color}]} />
+  </View>;
 }
 
 type Spot = { x: number; y: number };
@@ -208,14 +227,14 @@ function Raised({ order, visit, up, down, still, children }: { order: number; vi
     lift.set(reduced ? (up ? -LIFT : 0) : withTiming(up ? -LIFT : 0, { duration: 380, easing: Easing.out(Easing.cubic) }));
   }, [up, reduced, lift]);
   useEffect(() => {
-    give.set(withTiming(down ? GIVE : 0, { duration: 90 }));
-  }, [down, give]);
+    give.set(reduced ? 0 : withTiming(down ? GIVE : 0, { duration: 80 }));
+  }, [down, give, reduced]);
   useEffect(() => {
-    if (reduced || still || visit === 0) return;
+    if (reduced || still || visit === 0) { hop.set(0); return; }
     hop.set(
       withDelay(450 + order * 90, withSequence(withTiming(-12, { duration: 220, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: 280, easing: Easing.inOut(Easing.quad) }))),
     );
-  }, [visit, reduced]);
+  }, [visit, reduced, still, hop, order]);
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: lift.get() + give.get() + hop.get() }] }));
   return (
     <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, style]}>
@@ -225,6 +244,10 @@ function Raised({ order, visit, up, down, still, children }: { order: number; vi
 }
 
 const styles = StyleSheet.create({
+  link: {position:'absolute', bottom:-22, height:23, alignSelf:'center'},
+  stem: {position:'absolute',top:0,height:8,width:2,borderRadius:2},
+  cross: {position:'absolute',top:6,height:2,borderRadius:2},
+  tail: {position:'absolute',top:6,bottom:0,width:2,borderRadius:2},
   keyBox: { position: 'absolute', width: KEY.width, height: KEY.height },
   keyLip: { height: KEY.height, borderRadius: 14 },
   key: { height: KEY.height - 4, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },

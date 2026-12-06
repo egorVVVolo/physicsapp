@@ -1,6 +1,6 @@
 // Me, one calm screen: the streak as a widget, the course as six level columns, one or a few lessons worth a look (from
 // the memory model, with the reason). Tapping a column slides the columns up (the streak folds away above them) and
-// opens that level's answer record under them, in place of the topics. No percentages. Settings are behind the gear.
+// opens that level's skill trail under them, in place of the topics. No percentages. Settings are behind the gear.
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -23,7 +23,7 @@ import { Art } from '@/ui/Art';
 import { useReducedMotionPref } from '@/ui/motion';
 
 /** How long the columns take to slide up, and back. */
-const SLIDE_MS = 480;
+const SLIDE_MS = 360;
 /** The space between the blocks of the page. */
 const GAP = 22;
 
@@ -38,7 +38,6 @@ export default function Me() {
   const [chosen, setChosen] = useState<string | null>(null);
   /** The level whose section is drawn: the chosen one, and while closing still the one just left. */
   const [section, setSection] = useState<string | null>(null);
-  if (chosen && chosen !== section) setSection(chosen);
   const page = useRef<ComponentRef<typeof ScrollView>>(null);
 
   // one value drives the whole slide: 0 closed, 1 open
@@ -53,6 +52,7 @@ export default function Me() {
   }, [isOpen, reduced, open]);
   const choose = (levelId: string | null) => {
     if (levelId && !chosen) page.current?.scrollTo({ y: 0, animated: !reduced });
+    if (levelId) setSection(levelId);
     setChosen(levelId);
   };
   // the streak folds away upwards and takes one gap with it, so everything under it glides up
@@ -61,7 +61,7 @@ export default function Me() {
     return streakH.get() === 0 ? {} : { height: streakH.get() * (1 - k), marginBottom: -GAP * k, opacity: Math.max(0, 1 - k * 1.5) };
   });
   const lifted = useAnimatedStyle(() => ({ transform: [{ translateY: -streakH.get() * open.get() * 0.35 }] }));
-  const rising = useAnimatedStyle(() => ({ opacity: open.get(), transform: [{ translateY: (1 - open.get()) * 56 }] }));
+  const rising = useAnimatedStyle(() => ({ opacity: Math.min(1, open.get() * 2), transform: [{ translateY: (1 - open.get()) * 14 }] }));
 
   return (
     <ScrollView ref={page} style={{ backgroundColor: p.page }} contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}>
@@ -88,8 +88,8 @@ export default function Me() {
             </Animated.View>
             <LevelColumns finished={s.finished} examDays={s.profile.exam ? daysToExam(s.profile.exam, now) : null} chosen={chosen} open={open} onChoose={choose} />
             {section && (
-              <Animated.View style={rising} pointerEvents={isOpen ? 'auto' : 'none'}>
-                <LevelSection key={section} levelId={section} state={s} today={today} />
+              <Animated.View style={rising} aria-hidden={!isOpen} importantForAccessibility={isOpen ? 'auto' : 'no-hide-descendants'} pointerEvents={isOpen ? 'auto' : 'none'}>
+                <LevelSection levelId={section} state={s} today={today} />
               </Animated.View>
             )}
             {/* one thing at a time: while a level is open, the topics step aside */}

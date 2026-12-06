@@ -10,7 +10,7 @@ const results = (values: [string, Outcome][], day = '2026-12-05') =>
 
 test('empty record means no observed attempts, not an unsuccessful or unstarted level', () => {
   const outside = results([['old/question', 'revealed'], ['another-level/c', 'assisted']]);
-  assert.deepEqual(answerRecord(items, outside), { counts: { independent: 0, assisted: 0, revealed: 0 }, seen: 0, revisit: undefined });
+  assert.deepEqual(answerRecord(items, outside), { counts: { independent: 0, assisted: 0, revealed: 0 }, seen: 0 });
 });
 
 test('one question counts once, and later independent recall removes the earlier supported response', () => {
@@ -19,13 +19,10 @@ test('one question counts once, and later independent recall removes the earlier
   const r = answerRecord([...items, items[0]], later);
   assert.deepEqual(r.counts, { independent: 2, assisted: 1, revealed: 1 });
   assert.equal(r.seen, 4);
-  assert.equal(r.revisit?.lessonId, 'cart'); // one shown answer wins the tied signal
-  assert.equal(r.revisit?.support, 1);
 });
 
-test('the reason for revisiting one lesson counts only its own questions', () => {
-  const r = answerRecord(items, results([['graph/a', 'assisted'], ['graph/b', 'revealed'], ['cart/a', 'revealed']]));
-  assert.equal(r.revisit?.lessonId, 'graph');
-  assert.equal(r.revisit?.support, 2);
-  assert.equal(answerRecord(items, results([['graph/a', 'independent']])).revisit, undefined);
+test('one independent question is still one question, not a whole level score', () => {
+  const r = answerRecord(items, results([['graph/a', 'independent']]));
+  assert.equal(r.seen, 1);
+  assert.deepEqual(r.counts, { independent: 1, assisted: 0, revealed: 0 });
 });
