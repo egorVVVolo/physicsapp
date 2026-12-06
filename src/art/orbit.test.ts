@@ -15,6 +15,35 @@ test("Kepler's equation is solved for every orbit the launch flies", () => {
     }
 });
 
+test('launch draws only finite coordinates before viewport measurement', () => {
+  // The web server initially renders with a zero-width viewport. Every orbit
+  // should collapse to the focus, not produce an invalid SVG coordinate.
+  for (const height of [0, 680]) {
+    const unmeasured = launchGeom(0, height);
+    for (let i = 0; i < BODIES; i++) {
+      for (const time of [0, 0.4, LAUNCH_END]) {
+        const { cx, cy, r } = discAt(i, time, unmeasured);
+        assert.equal(cx, unmeasured.fx);
+        assert.equal(cy, unmeasured.fy);
+        assert.equal(r, 0);
+        assert.doesNotMatch(trailPath(i, time, unmeasured), /NaN|Infinity/);
+      }
+    }
+  }
+});
+
+test('the measured first frame starts every body at a finite position and fully transparent', () => {
+  for (const width of [320, 390, 844]) {
+    const measured = launchGeom(width, 680);
+    for (let i = 0; i < BODIES; i++) {
+      const { cx, cy, r, opacity } = discAt(i, 0, measured);
+      assert.ok(Number.isFinite(cx) && Number.isFinite(cy));
+      assert.ok(r > 0);
+      assert.equal(opacity, 0, 'no opaque disc flashes before animation');
+    }
+  }
+});
+
 test('the last frame is the logo: the leader on the planet, the others fused into it, the ring whole, the star full', () => {
   const [x, y] = orbitXY(G.a, LOGO.e, LOGO.squash, LOGO.rot, LOGO.E, G.fx, G.fy);
   for (let i = 0; i < BODIES; i++) {

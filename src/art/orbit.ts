@@ -189,14 +189,16 @@ export function bodyAt(i: number, t: number, G: LaunchGeom): { x: number; y: num
   const enter = easeOut(progress(t, startOf(i), startOf(i) + TIMES.enter));
   const merge = easeInOut(progress(t, TIMES.merge[0], TIMES.merge[1]));
   const fuse = easeInOut(progress(t, TIMES.fuse[0], TIMES.fuse[1]));
-  const own = G.a * (0.5 + i * 0.09);
+  const ownScale = 0.5 + i * 0.09;
+  const own = G.a * ownScale;
   const a = mix(own * mix(1.25, 1, enter), G.a, merge);
   const e = mix(0.16 + 0.07 * i, LOGO.e, merge);
   // the orbit turns the short way round to the logo's tilt
   const rot = LOGO.rot + within(((i * 61 - 20) * Math.PI) / 180 - LOGO.rot, Math.PI) * (1 - merge);
   const squash = mix(0.6, LOGO.squash, merge);
   // the body's own mean anomaly, taken the whole turns apart that leave the merge the least to make up
-  const rate = OMEGA * Math.pow(G.a / own, 1.5);
+  // G.a / own is 1 / ownScale, even before a window is measured (when G.a is zero).
+  const rate = OMEGA * Math.pow(1 / ownScale, 1.5);
   const mid = (TIMES.merge[0] + TIMES.merge[1]) / 2;
   const apart = rate * mid + i * 1.05 - leaderM(mid);
   const ownM = rate * t + i * 1.05 - (apart - within(apart, AHEAD));
