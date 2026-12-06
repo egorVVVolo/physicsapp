@@ -1,7 +1,7 @@
 // The map of one course (/learn?level=<id> opens it at that level): every puck in one line down the middle, each under
 // its lesson's drawing, on an imagined drum. The level in view is named on a plate that stays on top; the lesson nearest
-// the focus line is in focus, and the card at the bottom starts it. The scroll is the system's own, so it stays smooth,
-// and it always comes to rest on a lesson (the system's snapping, one movement), so a drawing is always whole on
+// the focus line is in focus, and the card at the bottom starts it. The scroll is the system's own during a gesture,
+// and it comes to rest on a lesson in one finish, so a drawing is always whole on
 // screen. It opens at the next lesson; back from a lesson just finished, it glides on to the next one.
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -14,9 +14,10 @@ import { uiIcon } from '@/art/uiIcons';
 import { course } from '@/content/course';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { Dock, DOCK_H, WASH_H, Wash } from '@/map/Dock';
+import { attachDrumSnap } from '@/map/drumSnap';
 import { HEADER_H, LevelHeader, useLevelPosition } from '@/map/LevelHeader';
 import { MomentumChip, MomentumSheet } from '@/map/Momentum';
-import { mapLayout, mapMetrics, nearest, pullTarget, scrollFor, stops } from '@/map/layout';
+import { mapLayout, mapMetrics, nearest, scrollFor, stops } from '@/map/layout';
 import { LessonRow } from '@/map/rows';
 import { dockButton, mapLessons } from '@/map/states';
 import { lessons } from '@/content/lessons';
@@ -31,8 +32,6 @@ import { useReducedMotionPref } from '@/ui/motion';
 const COUNTS = course.levels.map((l) => l.lessons.length);
 /** Only the drawings this many rows round the focus are built: they are ready long before they come on screen. */
 const DRAWN = 3;
-/** The browser only: a mouse wheel says nothing about stopping, so the map counts as still after this long (ms). */
-const STILL_WHEEL = 160;
 const FADE = 24;
 
 /** `onBack` returns to the list of courses. */
@@ -104,27 +103,42 @@ function Roll({ width, height, list, next, unlockBy, finished, saved }: RollProp
 
   const scroll = useSharedValue(start);
   const view = useRef<ComponentRef<typeof Animated.ScrollView>>(null);
-  const idle = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const web = Platform.OS === 'web';
+  const anchors = useMemo(() => stops(ys, line), [ys, line]);
+  const webMotion = useRef<ReturnType<typeof attachDrumSnap>>(null);
+  const queuedGlide = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const cancelQueuedGlide = useCallback(() => {
+    clearTimeout(queuedGlide.current);
+    queuedGlide.current = undefined;
+  }, []);
 
-  const place = (y: number) => view.current?.scrollTo({ y, animated: false });
-  /** The system's own animated scroll: smooth even while the app is busy, and a finger takes it over. */
-  const glide = (to: number) => view.current?.scrollTo({ y: to, animated: !reduced });
+  useEffect(() => {
+    if (!web) return;
+    const node = view.current?.getScrollableNode?.() as HTMLElement | undefined;
+    if (!node?.addEventListener) return;
+    const motion = attachDrumSnap(node, anchors, reduced, cancelQueuedGlide);
+    webMotion.current = motion;
+    return () => { motion.dispose(); webMotion.current = null; };
+  }, [web, anchors, reduced, cancelQueuedGlide]);
 
-  const cancelPull = () => clearTimeout(idle.current);
-  const wheeled = () => {
-    cancelPull();
-    idle.current = setTimeout(() => {
-      const to = pullTarget(scroll.get(), ys, line);
-      if (to !== null) glide(to);
-    }, STILL_WHEEL);
+  const place = (y: number) => {
+    if (webMotion.current) webMotion.current.place(y);
+    else view.current?.scrollTo({ y, animated: false });
+  };
+  const glide = (to: number) => {
+    cancelQueuedGlide();
+    if (webMotion.current) webMotion.current.move(to);
+    else view.current?.scrollTo({ y: to, animated: !reduced });
+  };
+  const glideLater = (to: number, after: number, onStart?: () => void) => {
+    cancelQueuedGlide();
+    queuedGlide.current = setTimeout(() => { onStart?.(); glide(to); }, after);
   };
 
-  // worked out beside the scroll itself; the screen hears of it only when something changes
-  const web = Platform.OS === 'web';
+  // React only learns about a different focused disk, not every frame of the scroll.
   const handler = useAnimatedScrollHandler({
     onScroll: (e) => {
       scroll.set(e.contentOffset.y);
-      if (web) scheduleOnRN(wheeled);
     },
   });
   const nextAt = list.findIndex((l) => l.id === next);
@@ -155,19 +169,22 @@ function Roll({ width, height, list, next, unlockBy, finished, saved }: RollProp
     }, 0);
     return () => {
       clearTimeout(t);
-      cancelPull();
+      cancelQueuedGlide();
     };
   }, []);
 
-  // back to the map: the web had hidden it and reset its scroll, so put it back where it was when it was left
+  // The web hides and resets this ScrollView behind the lesson. Restore the chosen disk, not a half-turned offset.
   const left = useRef(start);
+  const exitAnchor = useRef<number | null>(null);
   useFocusEffect(
     useCallback(() => {
       const t = setTimeout(() => place(left.current), 0);
       return () => {
-        left.current = scroll.get();
+        left.current = exitAnchor.current ?? anchors[nearest(anchors, scroll.get())];
+        exitAnchor.current = null;
         clearTimeout(t);
-        cancelPull();
+        cancelQueuedGlide();
+        webMotion.current?.pause();
       };
     }, []),
   );
@@ -179,11 +196,7 @@ function Roll({ width, height, list, next, unlockBy, finished, saved }: RollProp
     before.current = finished;
     const i = list.findIndex((l) => l.id === next);
     if (!just || i < 0) return;
-    const t = setTimeout(() => {
-      feedback.unlock();
-      glide(scrollFor(ys[i], line));
-    }, 700);
-    return () => clearTimeout(t);
+    glideLater(anchors[i], 700, feedback.unlock);
   }, [finished]);
 
   // opened from a level elsewhere: /learn?level=forces goes to that level's first lesson
@@ -192,14 +205,13 @@ function Roll({ width, height, list, next, unlockBy, finished, saved }: RollProp
     if (!askLevel || !shown) return;
     const i = list.findIndex((l) => l.levelId === askLevel);
     router.setParams({ level: undefined });
-    if (i >= 0) setTimeout(() => glide(scrollFor(ys[i], line)), 40);
+    if (i >= 0) glideLater(anchors[i], 40);
   }, [askLevel, shown]);
 
   // rows are memoised: the one thing they call back with must stay the same
   const pick = useRef((_: number) => {});
   useEffect(() => {
     pick.current = (i: number) => {
-      cancelPull();
       glide(scrollFor(ys[i], line));
     };
   });
@@ -219,13 +231,14 @@ function Roll({ width, height, list, next, unlockBy, finished, saved }: RollProp
         </View>
         <Animated.ScrollView
           ref={view}
+          testID="learn-drum-scroll"
           onScroll={handler}
           scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
           contentOffset={{ x: 0, y: start }}
           contentContainerStyle={{ height: contentHeight }}
-          snapToOffsets={web ? undefined : stops(ys, line)}
-          onTouchStart={cancelPull}
+          snapToOffsets={web ? undefined : anchors}
+          onScrollBeginDrag={web ? undefined : cancelQueuedGlide}
         >
           {items.map((it, i) => {
             const l = list[i];
@@ -258,7 +271,7 @@ function Roll({ width, height, list, next, unlockBy, finished, saved }: RollProp
         locked={button.locked}
         color={levelColors[lesson.levelId]}
         position={position}
-        onPress={() => router.push(`/lesson/${lesson.id}`)}
+        onPress={() => { exitAnchor.current = anchors[focus]; router.push(`/lesson/${lesson.id}`); }}
       />
       <BackButton side={away} bottom={DOCK_H + 10} onPress={() => glide(scrollFor(ys[home], line))} />
     </View>
