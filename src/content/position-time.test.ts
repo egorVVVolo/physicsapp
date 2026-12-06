@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { lessons } from './lessons.ts';
-import { positionAt, positionInterval, risingTrace, stoppingTrace } from '../physics/position-time.ts';
+import { checkPlotPoint, positionAt, positionInterval, risingTrace, stoppingTrace } from '../physics/position-time.ts';
 import { parseProgress, recordMarks, recordOutcome, recordPick, startState } from '../session/logic.ts';
 
 const lesson = lessons['position-graph'];
@@ -22,6 +22,13 @@ test('the rail and its trace share the same positions, including a stop and a re
   assert.deepEqual([0, 1, 2, 3, 4].map(time => positionAt(risingTrace, time)), [2, 4, 6, 8, 10]);
   assert.deepEqual([2, 3, 4, 5, 6].map(time => positionAt(stoppingTrace, time)), [6, 6, 6, 4, 2]);
   assert.deepEqual(positionInterval(stoppingTrace[2], stoppingTrace[3]), { displacement: -4, elapsed: 2, velocity: -2 });
+});
+
+test('a point can have the right position at the wrong time, or the right time at the wrong position', () => {
+  const observation = risingTrace[1];
+  assert.deepEqual(checkPlotPoint(observation, { time: 4, position: 6 }), { time: false, position: true });
+  assert.deepEqual(checkPlotPoint(observation, { time: 2, position: 10 }), { time: true, position: false });
+  assert.deepEqual(checkPlotPoint(observation, observation), { time: true, position: true });
 });
 
 test('the tangent draft and a partial mark survive resuming the exam', () => {

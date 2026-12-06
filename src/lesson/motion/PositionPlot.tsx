@@ -6,6 +6,7 @@ import { useTheme } from '@/theme/ThemeContext';
 import { font, radius, touch } from '@/theme/tokens';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+const AnimatedLine = Animated.createAnimatedComponent(Line);
 const width = 360;
 const height = 270;
 const left = 51;
@@ -15,25 +16,27 @@ const baseline = 216;
 const verticalRange = 12;
 const yTicks = [0, 2, 4, 6, 8, 10, 12];
 
-export type PlotTargets = {
-  time: number;
-  positions: readonly number[];
-  missed: number | null;
-  onPick: (position: number) => void;
+type PlotTargets = {
+  points: readonly PositionSample[];
+  selected: PositionSample | null;
+  missed: boolean;
+  onPick: (point: PositionSample) => void;
 };
 
 type Props = {
   trace: readonly PositionSample[];
   visibleCount?: number;
   targets?: PlotTargets;
-  activeTime?: number;
+  example?: PositionSample;
+  linkSamples?: boolean;
   intervalIndex?: number;
   onInterval?: (index: number) => void;
   triangle?: boolean;
   clock?: SharedValue<number>;
+  liveFrom?: PositionSample;
 };
 
-export function PositionPlot({ trace, visibleCount = trace.length, targets, activeTime, intervalIndex, onInterval, triangle, clock }: Props) {
+export function PositionPlot({ trace, visibleCount = trace.length, targets, example, linkSamples, intervalIndex, onInterval, triangle, clock, liveFrom }: Props) {
   const { palette: p, dark } = useTheme();
   const timeMax = trace[trace.length - 1].time;
   const visible = trace.slice(0, visibleCount);
@@ -48,41 +51,47 @@ export function PositionPlot({ trace, visibleCount = trace.length, targets, acti
     : 'Empty position–time graph. Time runs along the bottom and position up the left.';
   const start = intervalIndex === undefined ? undefined : trace[intervalIndex];
   const end = intervalIndex === undefined ? undefined : trace[intervalIndex + 1];
-  const timeColumn = targets?.time ?? activeTime;
+  const guide = targets?.selected ?? example;
+  const candidates = targets?.points.filter(point => !visible.some(recorded => samePoint(recorded, point)));
 
   return (
     <View style={[styles.plot, { backgroundColor: detail }]}>
       <View style={StyleSheet.absoluteFill} accessible accessibilityRole="image" accessibilityLabel={description}>
         <Svg width="100%" height="100%" viewBox={`0 0 ${width} ${height}`} aria-hidden>
-          {timeColumn !== undefined && <Rect x={x(timeColumn) - 13} y={top - 5} width={26} height={baseline - top + 13} rx={10} fill={selected} />}
           {start && end && <Rect x={x(start.time)} y={top} width={x(end.time) - x(start.time)} height={baseline - top} fill={selected} />}
           {yTicks.map(tick => <G key={tick}>
             <Line x1={left} x2={right} y1={y(tick)} y2={y(tick)} stroke={grid} />
-            <SvgText x={left - 12} y={y(tick) + 5} fill={p.muted} textAnchor="end" fontFamily={font.body} fontSize={16}>{tick}</SvgText>
+            <SvgText x={left - 12} y={y(tick) + 5} fill={tick === guide?.position ? color : p.muted} textAnchor="end"
+              fontFamily={tick === guide?.position ? font.bodyBold : font.body} fontSize={16}>{tick}</SvgText>
           </G>)}
           {trace.map(({ time: tick }) => <G key={tick}>
-            <Line x1={x(tick)} x2={x(tick)} y1={top} y2={baseline + 5} stroke={tick === timeColumn ? color : grid} strokeWidth={tick === timeColumn ? 1.4 : 1} />
-            <SvgText x={x(tick)} y={baseline + 24} fill={tick === timeColumn ? color : p.muted} textAnchor="middle" fontFamily={tick === timeColumn ? font.bodyBold : font.body} fontSize={16}>{tick}</SvgText>
+            <Line x1={x(tick)} x2={x(tick)} y1={top} y2={baseline + 5} stroke={grid} />
+            <SvgText x={x(tick)} y={baseline + 24} fill={tick === guide?.time ? color : p.muted} textAnchor="middle"
+              fontFamily={tick === guide?.time ? font.bodyBold : font.body} fontSize={16}>{tick}</SvgText>
           </G>)}
           <Path d={`M${left} ${top}V${baseline}H${right + 10}`} fill="none" stroke={line} strokeWidth={1.4} />
           <SvgText x={left} y={22} fill={p.ink} fontFamily={font.bodySemi} fontSize={16}>Position (m)</SvgText>
           <SvgText x={right} y={258} fill={p.ink} textAnchor="end" fontFamily={font.bodySemi} fontSize={16}>Time (s)</SvgText>
-          {visibleCount === trace.length && <Polyline points={trace.map(point => `${x(point.time)},${y(point.position)}`).join(' ')}
+          {guide && <Path d={`M${left - 5} ${y(guide.position)}H${x(guide.time)}V${baseline + 6}`}
+            fill="none" stroke={color} strokeWidth={1.7} strokeDasharray="4 5" />}
+          {(visibleCount === trace.length || (linkSamples && visible.length > 1)) && <Polyline points={visible.map(point => `${x(point.time)},${y(point.position)}`).join(' ')}
             fill="none" stroke={color} strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />}
           {start && end && onInterval && <Line x1={x(start.time)} y1={y(start.position)} x2={x(end.time)} y2={y(end.position)}
             stroke={color} strokeWidth={5} strokeLinecap="round" />}
           {visible.map(point => <Circle key={point.time} cx={x(point.time)} cy={y(point.position)} r={5.5} fill={color} stroke={detail} strokeWidth={1.6} />)}
           {triangle && start && end && <SlopeTriangle start={start} end={end} from={x(start.time)} to={x(end.time)} color={color} />}
-          {clock && <PlotCursor trace={trace} clock={clock} color={color} background={detail} />}
+          {clock && <PlotCursor trace={trace} clock={clock} color={color} background={detail} from={liveFrom} />}
         </Svg>
       </View>
-      {targets?.positions.map(position => {
-        const missed = targets.missed === position;
-        return <Pressable key={position} accessibilityRole="button" accessibilityLabel={`Plot ${position} m at ${targets.time} s`}
-          onPress={() => targets.onPick(position)} style={[
-            styles.target, { left: `${x(targets.time) / width * 100}%`, top: `${y(position) / height * 100}%` },
+      {targets && candidates?.map(point => {
+        const picked = samePoint(targets.selected, point);
+        const missed = picked && targets.missed;
+        return <Pressable key={`${point.time}-${point.position}`} accessibilityRole="button"
+          accessibilityLabel={`Plot ${point.position} m at ${point.time} s`} accessibilityState={{ selected: picked }}
+          onPress={() => targets.onPick(point)} style={[
+            styles.target, { left: `${x(point.time) / width * 100}%`, top: `${y(point.position) / height * 100}%` },
           ]}>
-          <View style={[styles.targetDot, { borderColor: missed ? p.bad : color, backgroundColor: missed ? p.badBg : detail }]}>
+          <View style={[styles.targetDot, { borderColor: missed ? p.bad : color, backgroundColor: missed ? p.badBg : picked ? color : detail }]}>
             {missed && <Svg width={13} height={13} viewBox="0 0 13 13"><Path d="M3 3l7 7M10 3l-7 7" stroke={p.bad} strokeWidth={1.7} strokeLinecap="round" /></Svg>}
           </View>
         </Pressable>;
@@ -98,6 +107,10 @@ export function PositionPlot({ trace, visibleCount = trace.length, targets, acti
   );
 }
 
+function samePoint(a: PositionSample | null, b: PositionSample): boolean {
+  return a?.time === b.time && a.position === b.position;
+}
+
 function SlopeTriangle({ start, end, from, to, color }: { start: PositionSample; end: PositionSample; from: number; to: number; color: string }) {
   const delta = positionInterval(start, end);
   return <G>
@@ -107,14 +120,28 @@ function SlopeTriangle({ start, end, from, to, color }: { start: PositionSample;
   </G>;
 }
 
-function PlotCursor({ trace, clock, color, background }: { trace: readonly PositionSample[]; clock: SharedValue<number>; color: string; background: string }) {
+function PlotCursor({ trace, clock, color, background, from }: {
+  trace: readonly PositionSample[]; clock: SharedValue<number>; color: string; background: string; from?: PositionSample;
+}) {
   const timeMax = trace[trace.length - 1].time;
-  const props = useAnimatedProps<{ cx: number; cy: number }>(() => {
+  const point = () => {
+    'worklet';
     const time = clock.get();
-    const position = positionAt(trace, time);
-    return { cx: left + time * (right - left) / timeMax, cy: baseline - position * (baseline - top) / verticalRange };
+    return { x: left + time * (right - left) / timeMax, y: baseline - positionAt(trace, time) * (baseline - top) / verticalRange };
+  };
+  const cursor = useAnimatedProps<{ cx: number; cy: number }>(() => {
+    const current = point();
+    return { cx: current.x, cy: current.y };
   });
-  return <AnimatedCircle animatedProps={props} r={8} fill={background} stroke={color} strokeWidth={2.8} />;
+  const segment = useAnimatedProps<{ x2: number; y2: number }>(() => {
+    const current = point();
+    return { x2: current.x, y2: current.y };
+  });
+  return <G>
+    {from && <AnimatedLine x1={left + from.time * (right - left) / timeMax} y1={y(from.position)}
+      animatedProps={segment} stroke={color} strokeWidth={3} strokeLinecap="round" />}
+    <AnimatedCircle animatedProps={cursor} r={8} fill={background} stroke={color} strokeWidth={2.8} />
+  </G>;
 }
 
 function y(position: number) {

@@ -3,11 +3,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import { cancelAnimation, Easing, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import type { LabScreen } from '@/content/types';
-import { positionAt, positionInterval, risingTrace, stoppingTrace, type PositionSample } from '@/physics/position-time';
+import { checkPlotPoint, positionAt, positionInterval, risingTrace, stoppingTrace, type PositionSample } from '@/physics/position-time';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
-import { useReducedMotionPref } from '@/ui/motion';
+import { Rise, useReducedMotionPref } from '@/ui/motion';
 import { MainButton } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Body, Title } from '../text';
@@ -23,47 +23,77 @@ export function PositionLesson(props: Props) {
   return <ReadStop {...props} />;
 }
 
-function PlotPositions({ screen, onNext }: Props) {
-  const [index, setIndex] = useState(0);
-  const [placed, setPlaced] = useState(0);
-  const [missed, setMissed] = useState<number | null>(null);
-  const current = risingTrace[index];
-  const { position, playing, play } = useRailPlayback(risingTrace);
-  const finished = placed === risingTrace.length;
-  const canPlot = placed === index && !playing;
+const [startReading, middleReading, finishReading] = risingTrace;
+const plotPoints = risingTrace.flatMap(({ time }) => risingTrace.map(({ position }) => ({ time, position })));
+type PlotStage = 'intro' | 'example' | 'snapshot' | 'forecast' | 'complete';
 
-  function choose(value: number) {
-    if (!canPlot) return;
-    if (value !== current.position) {
-      feedback.wrong();
-      setMissed(value);
-      return;
-    }
-    setMissed(null);
-    setPlaced(index + 1);
+function PlotPositions({ screen, onNext }: Props) {
+  const { palette: p } = useTheme();
+  const [stage, setStage] = useState<PlotStage>('intro');
+  const [point, setPoint] = useState<PositionSample | null>(null);
+  const [hint, setHint] = useState('');
+  const { time, position, playing, play } = useRailPlayback(risingTrace);
+  const selecting = stage === 'snapshot' || stage === 'forecast';
+  const tracing = stage === 'complete' && playing;
+  const reading = stage === 'complete' ? finishReading : selecting ? middleReading : startReading;
+  const plotted = stage === 'complete' && !playing ? 3 : stage === 'forecast' || stage === 'complete' ? 2 : 1;
+
+  function choose(candidate: PositionSample) {
+    setPoint(candidate);
+    setHint('');
     feedback.pick();
   }
 
   function advance() {
-    if (finished) return onNext();
-    if (canPlot || playing) return;
-    const next = risingTrace[index + 1];
-    setIndex(index + 1);
-    play(current.time, next.time);
+    if (playing) return;
+    if (stage === 'intro') return setStage('example');
+    if (stage === 'example') {
+      setStage('snapshot');
+      play(startReading.time, middleReading.time);
+      return;
+    }
+    if (stage === 'complete') return onNext();
+    if (!point) return;
+
+    const forecast = stage === 'forecast';
+    const match = checkPlotPoint(forecast ? finishReading : middleReading, point);
+    if (!match.time || !match.position) {
+      feedback.wrong();
+      if (forecast) setHint(!match.time ? `Choose the ${finishReading.time} s column.` : 'Another 2 s, same distance. Compare your two dots.');
+      else if (match.position) setHint('The height is right. Use the snapshot clock to choose the column.');
+      else if (match.time) setHint('The time is right. Use the marker on the rail to choose the height.');
+      else setHint('Read the time on the clock and the position on the ruler.');
+      return;
+    }
+
+    feedback.right();
+    setPoint(null);
+    setHint('');
+    if (forecast) {
+      setStage('complete');
+      play(middleReading.time, finishReading.time);
+    } else setStage('forecast');
   }
 
-  const instruction = playing ? `Follow the carrier to ${current.time} s.`
-    : finished ? 'The points form a straight line.'
-    : missed !== null ? `Match the marker on the rail to ${current.position} m.`
-    : index === 0 ? screen.body : `Plot the carrier’s position at ${current.time} s.`;
-  const button = finished ? screen.action : playing ? 'Moving…' : 'Next instant';
+  const message = hint || (playing ? 'Watch the carrier reach the next snapshot.'
+    : stage === 'intro' ? screen.body
+    : stage === 'example' ? `It starts at ${startReading.position} m. This dot records its position at ${startReading.time} s.`
+    : stage === 'snapshot' ? 'Plot the snapshot using the clock and the ruler.'
+    : stage === 'forecast' ? `Same pace, same direction. Plot its position at ${finishReading.time} s.`
+    : 'The three points lie on a straight line.');
+  const button = playing ? 'Moving…' : stage === 'intro' ? 'Record the start' : stage === 'example' ? 'Watch the next snapshot'
+    : stage === 'complete' ? screen.action : 'Check point';
 
-  return <Frame footer={<MainButton label={button} disabled={canPlot || playing} onPress={advance} />}>
-    <Heading title={screen.title} body={instruction} />
+  return <Frame footer={<MainButton label={button} disabled={playing || (selecting && (!point || Boolean(hint)))} onPress={advance} />}>
     <View style={styles.workspace}>
-      <PositionRail position={position} restingAt={playing ? null : current.position} />
-      <PositionPlot trace={risingTrace} visibleCount={placed} activeTime={finished ? undefined : current.time}
-        targets={canPlot ? { time: current.time, positions: risingTrace.map(point => point.position), missed, onPick: choose } : undefined} />
+      <Title>{screen.title}</Title>
+      <PositionRail position={position} restingAt={playing ? null : reading.position} snapshotTime={playing ? null : reading.time} />
+      <Body style={[styles.copy, styles.plotInstruction, { color: p.ink }]} accessibilityLiveRegion="polite">{message}</Body>
+      {stage !== 'intro' && <Rise>
+        <PositionPlot trace={risingTrace} visibleCount={plotted} linkSamples example={stage === 'example' ? startReading : undefined}
+          clock={tracing ? time : undefined} liveFrom={tracing ? middleReading : undefined}
+          targets={selecting && !playing ? { points: plotPoints, selected: point, missed: Boolean(hint), onPick: choose } : undefined} />
+      </Rise>}
     </View>
   </Frame>;
 }
@@ -241,6 +271,7 @@ const styles = StyleSheet.create({
   heading: { gap: 5 },
   workspace: { gap: 12 },
   copy: { fontSize: 17, lineHeight: 24 },
+  plotInstruction: { minHeight: 48 },
   values: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },
   slopeResult: { gap: 13 },
   formula: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 12 },

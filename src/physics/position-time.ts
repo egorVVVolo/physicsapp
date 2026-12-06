@@ -1,5 +1,9 @@
 export type PositionSample = { time: number; position: number };
 
+export function checkPlotPoint(expected: PositionSample, point: PositionSample) {
+  return { time: point.time === expected.time, position: point.position === expected.position };
+}
+
 export const risingTrace: readonly PositionSample[] = [
   { time: 0, position: 2 },
   { time: 2, position: 6 },

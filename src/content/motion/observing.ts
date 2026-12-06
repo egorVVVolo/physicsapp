@@ -5,7 +5,7 @@ const sled = graph('s', 'Test sled', 0, 1, 6, 18, 2);
 
 export const positionGraph = {
   ...lesson('position-graph', 'v = Δx / Δt', 'The slope of a position graph gives velocity. A tangent measures it at one instant.', [
-    lab('plot-positions', 'position', 'Make the graph', 'Tap 2 m in the 0 s column.', 'Read the slope'),
+    lab('plot-positions', 'position', 'Track the carrier', 'Record where the carrier is as it moves.', 'Read the slope'),
     lab('read-slope', 'position', 'Read the slope', 'How far does the carrier move from 2 s to 4 s?', 'Look for a stop'),
     lab('turn', 'position', 'Find the stop', 'Tap the stretch where the carrier is at rest.', 'Try a tangent'),
     lab('match-tangent', 'slope', 'Read an instant', 'Match the curve’s direction at 2 s.', 'Continue'),

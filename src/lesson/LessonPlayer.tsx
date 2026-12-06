@@ -49,6 +49,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
   const insets = useSafeAreaInsets();
   const items = itemsOf(lesson);
   const item = items[state.index];
+  const opensOnTheRail = lesson.id === 'position-graph' && state.index === 0;
   const figs = figNumbers(lesson).of;
   const prog = progressOf(state, lesson);
   // what the lesson remembers about its figures (only the first of each kind draws itself; see FigMemory)
@@ -231,7 +232,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose }: Props) {
         <LessonFigs.Provider value={memory}>
           <SharedSheet.Provider value={shared}>
             <PuzzleContext.Provider value={puzzle}>
-              <ScreenEnter still={shared !== null}>{body}</ScreenEnter>
+              <ScreenEnter still={shared !== null} axis={opensOnTheRail ? 'y' : 'x'} from={opensOnTheRail ? 12 : undefined}>{body}</ScreenEnter>
             </PuzzleContext.Provider>
           </SharedSheet.Provider>
         </LessonFigs.Provider>

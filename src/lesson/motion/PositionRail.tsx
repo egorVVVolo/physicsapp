@@ -11,7 +11,9 @@ const railStart = 39;
 const railScale = 23.5;
 const ruler = [0, 2, 4, 6, 8, 10, 12];
 
-export function PositionRail({ position, restingAt }: { position: SharedValue<number>; restingAt: number | null }) {
+export function PositionRail({ position, restingAt, snapshotTime }: {
+  position: SharedValue<number>; restingAt: number | null; snapshotTime?: number | null;
+}) {
   const { dark } = useTheme();
   const name = 'position-' + useId().replace(/[^a-zA-Z0-9]/g, '');
   const props = useAnimatedProps<{ transform?: string; matrix?: number[] }>(() => {
@@ -22,11 +24,12 @@ export function PositionRail({ position, restingAt }: { position: SharedValue<nu
   const ink = dark ? '#DDEBF4' : '#18354A';
   const structure = dark ? '#6A8DA5' : '#7CA2B7';
   const ground = dark ? '#263A4D' : '#BBD3DF';
-  const label = restingAt === null ? 'The carrier is moving along the horizontal rail.'
+  const railLabel = restingAt === null ? 'The carrier is moving along the horizontal rail.'
     : 'The carrier’s position marker is at ' + restingAt + ' metres on the rail.';
+  const snapshot = typeof snapshotTime === 'number' ? 'Snapshot at ' + snapshotTime + ' seconds. ' : '';
 
   return (
-    <View style={styles.rail} accessible accessibilityRole="image" accessibilityLabel={label}>
+    <View style={styles.rail} accessible accessibilityRole="image" accessibilityLabel={snapshot + railLabel}>
       <Svg width="100%" height="100%" viewBox="0 0 360 128" aria-hidden>
         <Defs>
           <LinearGradient id={name + 'wall'} x1="0%" y1="0%" x2="70%" y2="100%">
@@ -43,6 +46,12 @@ export function PositionRail({ position, restingAt }: { position: SharedValue<nu
         <Path d="M17 0V80M343 0V80M108 0V80M251 0V80M0 20H360M0 68H360" fill="none"
           stroke={structure} strokeWidth={0.75} opacity={0.5} />
         <Path d="M109 24H250M109 27H250M269 25h55M269 30h55" stroke={dark ? '#8DB0CA' : '#FFFFFF'} strokeWidth={1.2} opacity={0.65} />
+        {snapshotTime !== undefined && <G>
+          <Rect x={271} y={10} width={66} height={28} rx={8} fill={dark ? '#182C41' : '#EDF6FC'} opacity={0.95} />
+          <SvgText x={304} y={29} textAnchor="middle" fill={ink} fontFamily={font.bodyBold} fontSize={17}>
+            {snapshotTime === null ? '…' : `${snapshotTime} s`}
+          </SvgText>
+        </G>}
         <Path d="M22 76H338L327 85H33Z" fill={dark ? '#7292A7' : '#DDECF4'} stroke={structure} strokeWidth={1} />
         <Rect x={33} y={84} width={294} height={5} rx={2} fill={dark ? '#355169' : '#5C7D92'} />
         <Path d="M39 98H337m-6 -4 6 4-6 4" fill="none" stroke={ink} strokeWidth={1.25} />

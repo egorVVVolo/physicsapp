@@ -20,13 +20,19 @@ const out = Easing.out(Easing.cubic);
  * Slides in from the right and fades in: a whole screen, or only its text when the figure stays in place.
  * `still`: shown as it is, without moving (decided when it mounts).
  */
-export function ScreenEnter({ children, still = false, from = 36, style }: { children: ReactNode; still?: boolean; /** Where it starts, in pt to the right of its place (negative: from the left). */ from?: number; style?: StyleProp<ViewStyle> }) {
+export function ScreenEnter({ children, still = false, from = 36, axis = 'x', style }: {
+  children: ReactNode; still?: boolean; from?: number; axis?: 'x' | 'y'; style?: StyleProp<ViewStyle>;
+}) {
   const reduced = useReducedMotionPref();
   const k = useSharedValue(still ? 1 : 0);
   useEffect(() => {
     if (!still) k.set(reduced ? 1 : withTiming(1, { duration: motion.screen, easing: out }));
   }, [k, reduced, still]);
-  const anim = useAnimatedStyle(() => ({ opacity: k.get(), transform: [{ translateX: (1 - k.get()) * from }] }));
+  const anim = useAnimatedStyle(() => {
+    const progress = k.get();
+    const offset = (1 - progress) * from;
+    return { opacity: progress, transform: axis === 'y' ? [{ translateY: offset }] : [{ translateX: offset }] };
+  });
   return <Animated.View style={[style ?? styles.fill, anim]}>{children}</Animated.View>;
 }
 
