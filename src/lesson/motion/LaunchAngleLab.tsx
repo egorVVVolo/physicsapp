@@ -30,7 +30,7 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
   const sample = sampleComplementary(time, depth);
   const result = depth === 0
     ? 'The launches swap horizontal and vertical speeds. Their product stays the same, so the ranges match.'
-    : '60° stays in the air longer. 30° is faster sideways and now reaches farther.';
+    : '60° lands later. 30° goes farther because it is faster sideways.';
 
   function show(next: Phase) {
     setPhase(next);
@@ -48,7 +48,7 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
 
   return <Frame scrollToTop={explained ? calculation ? undefined : 3 : phase} endInView={calculation ? 2 : undefined} footer={<MainButton {...footer} />}>
     <View style={styles.scene}>
-      <Title>{explained ? depth === 0 ? 'Why the ranges match' : 'Find the landing time' : screen.title}</Title>
+      <Title>{explained ? depth === 0 ? 'Why ranges match' : 'Time to land' : screen.title}</Title>
       {phase === 0 && <Body style={{ color: p.muted }}>{screen.body}</Body>}
       <FlightDiagram depth={depth} phase={phase} time={time} />
       <View style={styles.legend}>
