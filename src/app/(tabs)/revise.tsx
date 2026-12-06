@@ -9,8 +9,8 @@ import { ReviewCard } from '@/home/ReviewCard';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { bankOf } from '@/practice/bank';
 import { LevelSheet } from '@/practice/LevelSheet';
-import { mistakeItems, nextReviewDay, pickReview } from '@/practice/memory';
-import { whenText } from '@/practice/review';
+import { mistakeItems } from '@/practice/memory';
+import { reviewBrief } from '@/practice/reviewBrief';
 import { MOCK_AFTER, MOCK_SET } from '@/practice/reviseRows';
 import { readyRefs } from '@/session/progress';
 import { dayKey } from '@/session/streak';
@@ -26,10 +26,9 @@ export default function Revise() {
   const s = useCourseState();
   const [levels, setLevels] = useState(false);
   const today = dayKey(new Date());
-  const bank = bankOf(s.finished);
-  const due = pickReview(s.memory, bank, today).length;
-  const nr = nextReviewDay(s.memory, bank, today);
-  const nextText = nr ? `${whenText(nr.day, today)}, ${nr.count} ${nr.count === 1 ? 'question' : 'questions'}` : null;
+  // Use the canonical lesson order of /practice/review, not the order they were completed.
+  const bank = bankOf(readyRefs.filter(({ r }) => s.finished.has(r.id)).map(({ r }) => r.id));
+  const brief = reviewBrief(s.memory, bank, today);
   const wrong = mistakeItems(s.memory, bank, 99).length;
   const mockOpen = s.finished.size >= MOCK_AFTER;
   const anyDone = s.finished.size > 0;
@@ -44,7 +43,7 @@ export default function Revise() {
           {s.loaded && (
             <>
               <Rise>
-                <ReviewCard due={due} minutes={Math.max(1, Math.ceil(Math.min(due, 5) * 0.6))} next={nextText} empty={!anyDone} onStart={() => router.push('/practice/review')} />
+                <ReviewCard brief={brief} onStart={() => router.push('/practice/review')} />
               </Rise>
               <Rise delay={80}>
                 <View style={[styles.rows, { borderColor: p.line }]}>
