@@ -9,7 +9,7 @@ This local integration starts from `81926f2`, the previous review build. `main` 
 | Web map drum | `07b94f9` | Cancels and settles web input without changing the existing native snap path, course gates or marks |
 | Map illustrations | `d106a5b` | Five illustrations revised, 23 retained; see [individual decisions](lessons/map-art-audit.md) |
 | Fluid physics | `1bc5ca9` | Weight and upthrust at release in glycerol; assumptions for the skydiver's initial acceleration; terminal speed is the steady speed approached in that position |
-| Young modulus | `b85b161` | Pearson CP3 title/rig, distinct displayed diameter/radius substitutions, a corrected quarter-stress distractor, and compact SVG labels with explicit millimetres |
+| Young modulus | `9d11a8c` | Pearson CP3 title/rig, distinct displayed diameter/radius substitutions, a corrected quarter-stress distractor, and compact SVG labels with explicit millimetres |
 
 ## What the audits do and do not cover
 
