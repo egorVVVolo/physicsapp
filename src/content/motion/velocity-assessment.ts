@@ -25,13 +25,18 @@ const hoist: GraphPickScreen = {
 };
 
 const carriage: Trip = { u: -6, phases: [{ dt: 2, a: 2 }] };
-const carriageEndVelocity = tripVelocity(2, carriage);
-const carriageAcceleration = tripAcceleration(1, carriage);
+const carriageDuration = tripDuration(carriage);
+const carriageStartVelocity = tripVelocity(0, carriage);
+const carriageEndVelocity = tripVelocity(carriageDuration, carriage);
+const carriageAcceleration = tripAcceleration(carriageDuration / 2, carriage);
+const speedLabel = (acceleration: number, change: 'slows down' | 'speeds up') => `${accelerationLabel(acceleration)}; ${change}`;
 const findGradient = {
-  ...choice('carriage-acceleration', 'What is the carriage’s acceleration during these 2 s?', accelerationLabel(carriageAcceleration), [
-    [accelerationLabel(-carriageAcceleration), 'The velocity increases from −6 m/s to −2 m/s, so its change is positive.', 'K-ACC-DIR'],
-    [accelerationLabel(carriageEndVelocity * 2), 'Use the change in velocity divided by time. The vertical reading gives velocity.', 'K-SLOPE-HEIGHT'],
-  ], `The velocity changes by +4 m/s in 2 s. The gradient is ${accelerationLabel(carriageAcceleration)}.`),
+  ...choice('carriage-acceleration', 'What is the acceleration, and how does the carriage’s speed change?',
+    speedLabel(carriageAcceleration, 'slows down'), [
+      [speedLabel(-carriageAcceleration, 'slows down'), 'The graph rises, even though it stays below zero. What sign does that give the gradient?', 'K-ACC-DIR'],
+      [speedLabel(carriageStartVelocity, 'slows down'), 'The starting height is a velocity. Read the gradient to get the acceleration.', 'K-SLOPE-HEIGHT'],
+      [speedLabel(carriageAcceleration, 'speeds up'), 'Compare the magnitudes of the first and last velocities, rather than their signed values.', 'K-SPEED-VEL'],
+    ], `The graph rises by ${signed(carriageEndVelocity - carriageStartVelocity, 0)} m/s in ${carriageDuration} s, so the gradient is ${accelerationLabel(carriageAcceleration)}. The speed falls from ${Math.abs(carriageStartVelocity)} to ${Math.abs(carriageEndVelocity)} m/s.`),
   fig: trace(carriage, 'Carriage test'),
 };
 

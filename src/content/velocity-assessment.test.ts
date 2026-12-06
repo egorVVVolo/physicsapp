@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { tripBreaks, tripDisplacement, tripDistance } from '../physics/kinematics.ts';
+import { tripBreaks, tripDisplacement, tripDistance, tripDuration, tripVelocity } from '../physics/kinematics.ts';
 import { checkBuild, solvedFilled } from '../session/build.ts';
 import { velocityAssessment } from './motion/velocity-assessment.ts';
 
@@ -30,4 +30,22 @@ test('the displacement build gives independent credit for each area read from th
   assert.equal(part.marks, Object.keys(correct).length);
   assert.deepEqual(checkBuild(screen, { ...correct, west: 'negative-sign' }), { ok: false, wrongBoxes: ['west'] });
   assert.deepEqual(checkBuild(screen, { ...correct, east: 'rectangle-only' }), { ok: false, wrongBoxes: ['east'] });
+});
+
+test('the carriage assessment distinguishes acceleration sign from change in speed', () => {
+  const part = velocityAssessment.find(item => item.id === 'carriage-acceleration');
+  assert.ok(part?.kind === 'choice' && part.fig?.kind === 'graph');
+  const trip = part.fig.lines[0].trip;
+  const duration = tripDuration(trip);
+  const initial = tripVelocity(0, trip);
+  const final = tripVelocity(duration, trip);
+  assert.ok(initial < final && final < 0);
+  assert.ok(Math.abs(final) < Math.abs(initial));
+  const options = part.options;
+  assert.equal(options.find(option => option.correct)?.label, '+2\u00a0m/s²; slows down');
+  const sameGradient = options.find(option => option.label === '+2\u00a0m/s²; speeds up');
+  assert.equal(sameGradient?.correct, undefined);
+  assert.equal(sameGradient?.mistake, 'K-SPEED-VEL');
+  const height = options.find(option => option.mistake === 'K-SLOPE-HEIGHT');
+  assert.equal(height?.label, '−6\u00a0m/s²; slows down');
 });
