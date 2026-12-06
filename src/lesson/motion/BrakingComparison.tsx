@@ -8,6 +8,8 @@ import { font, radius } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
 import { MainButton } from '@/ui/parts';
 import { Frame } from '../Frame';
+import { fraction, variable } from '../math';
+import { MathDisplay } from '../MathDisplay';
 import { Body, Title } from '../text';
 import { ToolButton } from './Controls';
 
@@ -63,7 +65,10 @@ export function BrakingComparison({ screen, onNext }: { screen: LabScreen; onNex
         </Body>}
         {result && <View style={styles.flow} accessibilityLiveRegion="polite">
           <Text style={[styles.key, { color: p.ink }]}>{fast.distance + ' m is ' + answer + ' × ' + slow.distance + ' m'}</Text>
-          <Body>{'Both end at 0 m/s, so v² = u² + 2aΔx gives Δx = u² ÷ ' + (-2 * acceleration) + '. Doubling u multiplies u², and the stopping distance, by four.'}</Body>
+          <Body>Both finish at zero velocity.</Body>
+          <MathDisplay compact expression={[[variable('Δx'), '=', fraction([variable('u', undefined, '2')], ['−2', variable('a')])]]}
+            spoken="Stopping distance equals initial speed squared divided by negative two times the signed acceleration."/>
+          <Body>{`Here −2a = ${-2 * acceleration} m/s². Doubling u quadruples the stopping distance.`}</Body>
         </View>}
       </View>
     </Frame>

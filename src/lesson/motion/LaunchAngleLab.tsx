@@ -9,6 +9,8 @@ import { font, radius } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
 import { MainButton } from '@/ui/parts';
 import { Frame } from '../Frame';
+import { fraction, root, variable } from '../math';
+import { MathDisplay } from '../MathDisplay';
 import { Body, Title } from '../text';
 import { ToolButton } from './Controls';
 
@@ -16,6 +18,12 @@ type Pick = '30' | 'same' | '60';
 type Phase = 0 | 1 | 2;
 const choices: [Pick, string][] = [['30', '30°'], ['same', 'Same range'], ['60', '60°']];
 const fmt = (n: number) => n.toFixed(2);
+
+const ux = variable('u', 'x');
+const uy = variable('u', 'y');
+const t = variable('t');
+const g = variable('g');
+const h = variable('h');
 
 export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
   const { palette: p } = useTheme();
@@ -84,22 +92,35 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
       </View>}
       {explained && <View style={styles.block}>
         <Body>{result}</Body>
-        <Body style={styles.formula}>{keepUnits(depth === 0 ? 'Range = 2uₓuᵧ/g' : '−4 m = uᵧt − ½gt²')}</Body>
-        {depth !== 0 && <Body>Use the time after release in x = uₓt.</Body>}
+        {depth === 0 ? <MathDisplay
+          expression={[[ 'Range =', fraction(['2', ux, uy], [g]) ]]}
+          spoken="Range equals twice the horizontal launch velocity times the vertical launch velocity, divided by g."/>
+          : <MathDisplay
+            expression={[[`−${depth} m =`, uy, t], ['−', fraction('1', '2'), variable('gt', undefined, '2')]]}
+            spoken={`Negative ${depth} metres equals vertical launch velocity times time, minus one half times g times time squared.`}/>}
+        {depth !== 0 && <Body>Use the time after release.</Body>}
         <View style={styles.controls}>
           <ToolButton label={calculation ? 'Hide calculation' : 'Show calculation'} onPress={() => setCalculation(value => !value)} />
         </View>
         {calculation && <View style={[styles.readout, { backgroundColor: p.paper, borderColor: p.line }]} accessibilityLiveRegion="polite">
           {depth === 0 ? <>
-            <Body>At launch height, 0 = t(uᵧ − gt/2).</Body>
-            <Body>t = 0 at release; t = 2uᵧ/g at landing.</Body>
-            <Body>Range = horizontal speed × landing time.</Body>
+            <Body>At launch height, vertical displacement is zero.</Body>
+            <MathDisplay compact
+              expression={[[ '0 =', t, '(', uy, '−', fraction([g, t], '2'), ')' ]]}
+              spoken="Zero equals time multiplied by the bracket: vertical launch velocity minus g times time divided by two."/>
+            <MathDisplay compact
+              expression={[[ t, '= 0' ], [ 'or', t, '=', fraction(['2', uy], [g]) ]]}
+              spoken="Time is zero at release, or twice the vertical launch velocity divided by g at landing."/>
+            <Body>Multiply the landing time by the horizontal speed.</Body>
           </> : <>
-            <Body>If the ground is h below launch, solve Δy = −h for time.</Body>
-            <Body>t = (uᵧ ± √(uᵧ² + 2gh))/g</Body>
+            <Body>If the ground is h below launch, set the vertical displacement to −h.</Body>
+            <MathDisplay compact
+              expression={[[ t, '=', fraction([uy, ' ± ', root([variable('u', 'y', '2'), ' + 2', g, h])], [g]) ]]}
+              spoken="Time equals vertical launch velocity plus or minus the square root of vertical launch velocity squared plus two g h, all divided by g."/>
             <Body>For the 30° launch, that gives two times:</Body>
             <Body>{keepUnits(`t = −${fmt(Math.abs(shallow.otherRoot))} s: before release.`)}</Body>
             <Body style={styles.strong}>{keepUnits(`t = ${fmt(shallow.landingTime)} s: use this for landing.`)}</Body>
+            <Body>Multiply that time by the horizontal speed to get the range.</Body>
           </>}
         </View>}
       </View>}
@@ -166,5 +187,4 @@ const styles = StyleSheet.create({
   readout: { borderWidth: 1, borderRadius: radius.m, padding: 12, gap: 5 },
   sheet: { width: '100%', aspectRatio: width / height, borderWidth: 1, borderRadius: radius.m, overflow: 'hidden' },
   strong: { fontFamily: font.bodySemi },
-  formula: { fontFamily: font.bodyBold, fontSize: 24, lineHeight: 31 },
 });

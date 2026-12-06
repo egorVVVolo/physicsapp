@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 import type { TextScreen } from '@/content/types';
-import { keepUnits } from '@/content/units';
 import { gFromGradient } from '@/physics/kinematics';
 import { gradient } from '@/physics/motion-lab';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, motionTrace, radius } from '@/theme/tokens';
 import { MainButton } from '@/ui/parts';
 import { Frame } from '../Frame';
+import { fraction, variable } from '../math';
+import { MathDisplay } from '../MathDisplay';
 import { Body, Title } from '../text';
 
 const practiceLine = {
@@ -36,8 +37,12 @@ export function FreeFallSlopeBridge({ screen, onNext }: { screen: TextScreen; on
       {stage !== 0 && <PracticeGraph />}
       <View style={styles.step} accessibilityLiveRegion="polite">
         <Body>{screen.body[stage]}</Body>
-        {stage === 1 && <Body style={styles.formula}>{keepUnits(`${rise} m ÷ ${run} s² = ${slope.toFixed(1)} m/s²`)}</Body>}
-        {stage === 2 && <Body style={styles.formula}>{keepUnits(`g = 2 × ${slope.toFixed(1)} m/s² = ${gravity.toFixed(0)} m/s²`)}</Body>}
+        {stage === 1 && <MathDisplay
+          expression={[[fraction(`${rise} m`, `${run} s²`), `= ${slope.toFixed(1)} m/s²`]]}
+          spoken={`Gradient equals ${rise} metres divided by ${run} seconds squared, equals ${slope.toFixed(1)} metres per second squared.`}/>}
+        {stage === 2 && <MathDisplay
+          expression={[[variable('g'), `= 2 × ${slope.toFixed(1)} m/s²`], [`= ${gravity.toFixed(0)} m/s²`]]}
+          spoken={`g equals two times ${slope.toFixed(1)} metres per second squared, equals ${gravity.toFixed(0)} metres per second squared.`}/>}
       </View>
     </Frame>
   );
@@ -78,6 +83,5 @@ function PracticeGraph() {
 
 const styles = StyleSheet.create({
   step: { gap: 8 },
-  formula: { fontFamily: font.displaySemi, fontSize: 22, lineHeight: 29 },
   graph: { width: '100%', aspectRatio: 340 / 215, borderRadius: radius.m, overflow: 'hidden' },
 });
