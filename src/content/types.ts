@@ -1021,7 +1021,14 @@ export type LauncherFig = {
 /** A car and trailer joined by a tow bar on a level road: masses (kg), road's driving force (N). */
 export type TowFig = { kind: 'tow'; car: number; trailer: number; drive: number };
 
-export type Fig = TowFig | LiftFig | PairsFig | VtFig | ScalesFig | LiftPairFig | ThrowFig | ThrowVtFig | FallGraphFig | RoadFig | BrakeVtFig | EquationsFig | GraphFig | ChaseFig | TrackFig | VectorsFig | SledgeFig | HillFig | ResolveFig | BenchFig | KickFig | CrateFig | LadderFig | ParticleFig | PulleyFig | FallFig | FallVtFig | PlotFig | WallFig | BodiesFig | CollideFig | SpannerFig | PoleFig | BarFig | BeamFig | BroomFig | PlatformFig | RampFig | KineticFig | HeightFig | CliffFig | SlideFig | RideFig | WinchFig | TankFig | DunkFig | TubeFig | FlowFig | SpringFig | WireFig | MaterialFig | LauncherFig;
+/** Static exam evidence: the supplied measurements only, never the derived result. */
+export type EnergyTaskFig =
+  | { kind: 'energyTask'; scene: 'stairs'; mass: number; rise: number; run: number }
+  | { kind: 'energyTask'; scene: 'braking' }
+  | { kind: 'energyTask'; scene: 'coaster'; start: number; crest: number }
+  | { kind: 'energyTask'; scene: 'crane'; inputW: number; mass: number; rise: number; time: number };
+
+export type Fig = EnergyTaskFig | TowFig | LiftFig | PairsFig | VtFig | ScalesFig | LiftPairFig | ThrowFig | ThrowVtFig | FallGraphFig | RoadFig | BrakeVtFig | EquationsFig | GraphFig | ChaseFig | TrackFig | VectorsFig | SledgeFig | HillFig | ResolveFig | BenchFig | KickFig | CrateFig | LadderFig | ParticleFig | PulleyFig | FallFig | FallVtFig | PlotFig | WallFig | BodiesFig | CollideFig | SpannerFig | PoleFig | BarFig | BeamFig | BroomFig | PlatformFig | RampFig | KineticFig | HeightFig | CliffFig | SlideFig | RideFig | WinchFig | TankFig | DunkFig | TubeFig | FlowFig | SpringFig | WireFig | MaterialFig | LauncherFig;
 
 /** Tap targets drawn by a lift figure with `candidates`. */
 export const CANDIDATE_IDS = ['shorter', 'equal', 'longer'] as const;

@@ -266,7 +266,8 @@ export const whereTheEnergyGoes: Lesson = {
     {
       id: 'coaster',
       kind: 'build',
-      prompt: `A coaster car starts from rest at the top of a ${COASTER.drop}${NB}m drop, then climbs over a ${COASTER.hill}${NB}m hill. With no friction, build its speed at the top of the hill.`,
+      fig: { kind: 'energyTask', scene: 'coaster', start: COASTER.drop, crest: COASTER.hill },
+      prompt: 'The car starts from rest at A. Ignore friction. Build its speed at B.',
       equation: 'v = √(2 × {g} × {h})',
       boxes: { g: 'field', h: 'below' },
       chips: [

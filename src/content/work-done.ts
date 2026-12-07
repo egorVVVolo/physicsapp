@@ -268,7 +268,8 @@ export const workDoneLesson: Lesson = {
     {
       id: 'stairs',
       kind: 'examCard',
-      context: `A ${STAIRS.m}${NB}kg student climbs a flight of stairs that rises ${fixed(STAIRS.up, 1)}${NB}m over ${fixed(STAIRS.across, 1)}${NB}m across. Take g = 9.81 N kg⁻¹.`,
+      fig: { kind: 'energyTask', scene: 'stairs', mass: STAIRS.m, rise: STAIRS.up, run: STAIRS.across },
+      context: `A student climbs the staircase shown. Take g = 9.81 N kg⁻¹.`,
       parts: [
         {
           id: 'a',

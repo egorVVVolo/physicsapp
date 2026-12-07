@@ -280,15 +280,16 @@ export const kineticAndPotentialEnergy: Lesson = {
     {
       id: 'braking',
       kind: 'order',
-      prompt: 'Why does a car going twice as fast need four times the braking distance? Put the steps in order.',
+      fig: { kind: 'energyTask', scene: 'braking' },
+      prompt: 'How does doubling the speed change the braking distance? Build the argument.',
       steps: [
-        { id: 'work', text: 'The brakes push back with a steady force F, doing work F × d on the car.' },
-        { id: 'ek', text: 'That work must remove all the car’s kinetic energy, ½mv².' },
+        { id: 'work', text: 'A steady force F acts against the motion, so its work on the car is −Fd.' },
+        { id: 'ek', text: 'That work reduces the car’s kinetic energy from ½mv² to zero.' },
         { id: 'four', text: 'At twice the speed the car has four times the kinetic energy.' },
-        { id: 'dist', text: 'The same force F needs four times the distance d to do four times the work.' },
+        { id: 'dist', text: 'With the same braking force, removing four times the energy takes four times the distance.' },
       ],
       hint: 'What the brakes do, what they must remove, what doubling v does to it.',
-      why: 'F × d = ½mv². Double v and the right side is four times as big, so for the same F the distance d is four times as big.',
+      why: 'Work done by the brakes is −Fd = 0 − ½mv², so Fd = ½mv². With the same F, doubling v means four times the braking distance.',
     },
     {
       id: 'half-speed',

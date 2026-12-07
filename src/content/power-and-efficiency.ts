@@ -317,7 +317,8 @@ export const powerAndEfficiency: Lesson = {
     {
       id: 'crane',
       kind: 'examCard',
-      context: `A crane’s motor takes ${CRANE.input / 1000} kW from the mains. It lifts a ${CRANE.m} kg load ${fixed(CRANE.h, 1)} m in ${fixed(CRANE.t, 1)} s at a steady speed. Take g = 9.81 N kg⁻¹.`,
+      fig: { kind: 'energyTask', scene: 'crane', inputW: CRANE.input, mass: CRANE.m, rise: CRANE.h, time: CRANE.t },
+      context: `The crane raises the load at a steady speed. Use the readings shown. Take g = 9.81 N kg⁻¹.`,
       parts: [
         {
           id: 'a',

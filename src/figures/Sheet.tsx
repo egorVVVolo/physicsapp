@@ -23,6 +23,7 @@ import { ROAD_VB, RoadFigure, roadParams, roadPlays } from './RoadFigure';
 import { BRAKE_VT_VB, BrakeVtFigure } from './BrakeGraph';
 import { EQUATIONS_VB, EquationsFigure, equationsTargets } from './EquationsFigure';
 import { GRAPH_VB, GraphFigure, graphTargets } from './GraphFigure';
+import { EnergyTaskFigure } from './EnergyTaskFigure';
 import { describeMotionGraph } from './motion-graph-description';
 import { CHASE_VB, ChaseFigure, chaseParams, chasePlays } from './ChaseFigure';
 import { TRACK_VB, TrackFigure, trackParams, trackPlays } from './TrackFigure';
@@ -70,6 +71,8 @@ export type TapProps = {
   disabled?: boolean;
   onTap: (id: string) => void;
 };
+
+type DrawingFig = Exclude<Fig, { kind: 'energyTask' }>;
 
 type Props = {
   fig: Fig;
@@ -125,16 +128,17 @@ function useAppActive(): boolean {
   return active;
 }
 
-export function Sheet(props: Props) {
+export function Sheet({ fig, ...props }: Props) {
+  if (fig.kind === 'energyTask') return <EnergyTaskFigure fig={fig} compact={props.compact} />;
   // the sheet is white: everything on it that paints "paper" must paint that white
   return (
     <CleanTheme>
-      <Drawing {...props} />
+      <Drawing {...props} fig={fig} />
     </CleanTheme>
   );
 }
 
-function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: stillProp = false }: Props) {
+function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: stillProp = false }: Omit<Props, 'fig'> & { fig: DrawingFig }) {
   const still = compact || stillProp;
   const tap = still ? undefined : tapIn;
   const { palette: p, soft } = useTheme();
@@ -326,7 +330,7 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
 }
 
 /** The given values in the sheet header. On an explore screen the slider's value is on the slider, so it is left out. */
-function paramsOf(fig: Fig, a: number, live: number | undefined): string {
+function paramsOf(fig: DrawingFig, a: number, live: number | undefined): string {
   switch (fig.kind) {
     case 'lift':
       return liftParams(fig, a, live !== undefined);
