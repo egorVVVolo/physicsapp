@@ -343,6 +343,6 @@ export const normalReaction: Lesson = {
   },
   card: {
     formula: 'N = m(g + a)',
-    idea: 'Scales read their own push on you, not your weight. Speed up upwards and the push grows.',
+    idea: 'Take up as positive: a is the signed vertical acceleration, not the direction of travel. The scales measure the support force N.',
   },
 };

@@ -360,6 +360,6 @@ export const fallingThroughAir: Lesson = {
   },
   card: {
     formula: 'D = W at terminal v',
-    idea: 'Drag grows with speed until it equals the weight. Then ΣF = 0 and the speed stays steady.',
+    idea: 'For a body falling through air, neglect upthrust. At terminal speed the upward drag balances its weight, so ΣF = 0.',
   },
 };
