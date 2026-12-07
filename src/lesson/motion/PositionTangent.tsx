@@ -81,6 +81,7 @@ export function PositionTangentExam({ screen, saved, restored, onDraft, onGrade,
   const { palette: p } = useTheme();
   const [draft, setDraft] = useState(() => readDraft(saved));
   const [result, setResult] = useState<[number, number] | undefined>(restored);
+  const [working, setWorking] = useState(false);
   const latestDraft = useRef(draft);
   const submitted = useRef(restored !== undefined);
   const outcome = gradeTangentExam(draft.slope, draft.entry);
@@ -105,38 +106,61 @@ export function PositionTangentExam({ screen, saved, restored, onDraft, onGrade,
     setResult([marks, 2]);
     onGrade(marks);
   }
+  const endTime = 6;
+  const solidEnd = tangentPosition(examTangent, endTime);
+  const drawnEnd = Number(tangentPosition(examTangent, endTime, draft.slope).toFixed(2));
+  const estimateCredit = outcome.velocity ? 'Your estimate earns a mark. ' : '';
+  const observation = !outcome.line
+    ? `${estimateCredit}At ${endTime} s: your dashed line reaches ${drawnEnd} m, the solid tangent reaches ${solidEnd} m.`
+    : !outcome.velocity ? 'Your line earns a mark. Use the change in position between two points on it.'
+    : 'Two points on your tangent give the gradient.';
+  const spokenObservation = outcome.line
+    ? `${observation} The solid tangent passes through ${tangentPosition(examTangent, 2)} metres at 2 seconds and ${solidEnd} metres at ${endTime} seconds.`
+    : `${estimateCredit}At ${endTime} seconds, your dashed line reaches ${drawnEnd} metres and the solid tangent reaches ${solidEnd} metres.`;
   return (
     <Frame footer={<MainButton label={checked ? 'Continue' : 'Check answer'} disabled={!checked && !canCheck}
-      onPress={checked ? onNext : check} />} follow={checked ? 1 : 0}>
-      <View style={styles.stack}>
-        <View style={styles.examHeading}>
-          <Text accessibilityRole="header" style={[styles.examTitle, { color: p.ink }]}>Exam practice</Text>
-          <Text accessibilityLabel="2 marks" style={[styles.label, { color: p.muted }]}>(2)</Text>
+      onPress={checked ? onNext : check} />} scrollToTop={checked ? 1 : undefined} follow={working ? 1 : 0}>
+      {result ? (
+        <View style={styles.stack} accessibilityLiveRegion="polite">
+          <View style={styles.resultRow}>
+            <Text accessibilityRole="header" style={[styles.result, { color: p.ink }]}>{`${result[0]} / ${result[1]} marks`}</Text>
+            {draft.entry.trim().length > 0 && <Text style={[styles.label, { color: p.muted }]}>{`Your answer: ${draft.entry.trim()} m/s`}</Text>}
+          </View>
+          <Body style={styles.detail} accessibilityLabel={spokenObservation}>{observation}</Body>
         </View>
-        <Body style={[styles.detail, { color: p.muted }]}>The graph shows a sled’s position during a test run.</Body>
-        <Prompt>{screen.prompt}</Prompt>
-      </View>
+      ) : (
+        <View style={styles.stack}>
+          <View style={styles.examHeading}>
+            <Text accessibilityRole="header" style={[styles.examTitle, { color: p.ink }]}>Exam practice</Text>
+            <Text accessibilityLabel="2 marks" style={[styles.label, { color: p.muted }]}>(2)</Text>
+          </View>
+          <Body style={[styles.detail, { color: p.muted }]}>The graph shows a sled’s position during a test run.</Body>
+          <Prompt>{screen.prompt}</Prompt>
+        </View>
+      )}
       <View style={styles.stack}>
         <PositionTangentPlot mode="exam" slope={draft.slope} onSlope={slope => keepDraft({ slope })}
           worked={checked} compare={checked && !outcome.line} />
-        <Text style={[styles.label, { color: p.ink }]}>Velocity at 4 s</Text>
-        <View style={[styles.answer, { borderColor: p.lineStrong, backgroundColor: p.page }]}>
-          <TextInput value={draft.entry} onChangeText={entry => keepDraft({ entry })}
-            editable={!checked} accessibilityLabel="Velocity at 4 seconds in metres per second"
-            autoCorrect={false} autoCapitalize="none" maxLength={14}
-            keyboardType={Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'numeric'}
-            style={[styles.input, { color: p.ink }]} />
-          <Text style={[styles.label, { color: p.muted }]}>m/s</Text>
-        </View>
+        {!checked && <>
+          <Text style={[styles.label, { color: p.ink }]}>Velocity at 4 s</Text>
+          <View style={[styles.answer, { borderColor: p.lineStrong, backgroundColor: p.page }]}>
+            <TextInput value={draft.entry} onChangeText={entry => keepDraft({ entry })}
+              accessibilityLabel="Velocity at 4 seconds in metres per second"
+              autoCorrect={false} autoCapitalize="none" maxLength={14}
+              keyboardType={Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'numeric'}
+              style={[styles.input, { color: p.ink }]} />
+            <Text style={[styles.label, { color: p.ink }]}>m/s</Text>
+          </View>
+        </>}
       </View>
       {checked && (
-        <View style={styles.stack} accessibilityLiveRegion="polite">
-          <Text style={[styles.result, { color: p.ink }]}>{`${result[0]} / ${result[1]} marks`}</Text>
-          {!outcome.line && <Body style={styles.detail}>{
-            `${outcome.velocity ? 'Your estimate earns a mark. ' : ''}The dashed line is yours. The solid line follows the curve’s direction at 4 s.`
-          }</Body>}
-          {outcome.line && !outcome.velocity && <Body style={styles.detail}>Your line earns a mark. Use the change in position between two points on it.</Body>}
-          <TangentWorking practice={false} />
+        <View style={styles.stack}>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: working }} aria-expanded={working}
+            onPress={() => setWorking(open => !open)}
+            style={({ pressed }) => [styles.hint, { backgroundColor: pressed ? p.selectBg : p.page }]}>
+            <Text style={[styles.label, { color: p.forceText }]}>{working ? 'Hide working' : 'Show working'}</Text>
+          </Pressable>
+          {working && <TangentWorking practice={false} />}
         </View>
       )}
     </Frame>
@@ -177,6 +201,7 @@ const styles = StyleSheet.create({
   examHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 },
   examTitle: { flexShrink: 1, fontFamily: font.bodyBold, fontSize: 20 },
   label: { fontFamily: font.bodySemi, fontSize: 16 },
+  resultRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 12, rowGap: 4 },
   result: { fontFamily: font.displaySemi, fontSize: 21 },
   hint: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 10, paddingVertical: 8, justifyContent: 'center', borderRadius: 8 },
   answer: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 9, paddingRight: 13, minHeight: 49, gap: 8 },
