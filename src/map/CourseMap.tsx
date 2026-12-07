@@ -3,7 +3,7 @@
 // the focus line is in focus, and the card at the bottom starts it. The scroll is the system's own during a gesture,
 // and it comes to rest on a lesson in one finish, so a drawing is always whole on
 // screen. It opens at the next lesson; back from a lesson just finished, it glides on to the next one.
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -28,6 +28,7 @@ import { useTheme } from '@/theme/ThemeContext';
 import { font, levelColors } from '@/theme/tokens';
 import { Art } from '@/ui/Art';
 import { feedback } from '@/ui/feedback';
+import { mapEntryTarget } from './entryTarget';
 import { useReducedMotionPref } from '@/ui/motion';
 
 const COUNTS = course.levels.map((l) => l.lessons.length);
@@ -94,10 +95,11 @@ function Roll({ width, height, list, next, unlockBy, finished, saved }: RollProp
     return { items: m.items, ys: m.items.map((it) => it.y), contentHeight: m.height };
   }, [metrics, visible]);
 
-  /** The lesson the map opens at: the next one, or the last when everything is done. */
-  const home = next ? list.findIndex((l) => l.id === next) : list.length - 1;
-  const [start] = useState(() => scrollFor(ys[home], line));
-  const [focus, setFocus] = useState(home);
+  const { level: askLevel } = useLocalSearchParams<{ level?: string }>();
+  const { home, entry, requested } = mapEntryTarget(list, next, askLevel);
+  // Seed the card and the physical drum from the same route before making either actionable.
+  const [start] = useState(() => scrollFor(ys[entry], line));
+  const [focus, setFocus] = useState(entry);
   const [away, setAway] = useState<0 | 1 | -1>(0); // the next lesson is off screen: above (-1) or below (1)
   /** Nothing shows until the map stands at its lesson, so it never draws at the top and then jumps. */
   const [shown, setShown] = useState(false);
@@ -167,10 +169,10 @@ function Roll({ width, height, list, next, unlockBy, finished, saved }: RollProp
     },
   );
 
-  // open at the next lesson
+  // Place the requested (or ordinary) anchor before exposing its button.
   useEffect(() => {
     const t = setTimeout(() => {
-      place(start);
+      place(left.current);
       setShown(true);
     }, 0);
     return () => {
@@ -205,14 +207,19 @@ function Roll({ width, height, list, next, unlockBy, finished, saved }: RollProp
     glideLater(anchors[i], 700, feedback.unlock);
   }, [finished]);
 
-  // opened from a level elsewhere: /learn?level=forces goes to that level's first lesson
-  const { level: askLevel } = useLocalSearchParams<{ level?: string }>();
-  useEffect(() => {
+  // A second section link can also arrive on a mounted tab. Position it before paint,
+  // and update the return anchor before the focus effect can restore its former value.
+  useLayoutEffect(() => {
     if (!askLevel || !shown) return;
-    const i = list.findIndex((l) => l.levelId === askLevel);
+    if (requested >= 0) {
+      cancelQueuedGlide();
+      left.current = anchors[requested];
+      exitAnchor.current = null;
+      place(left.current);
+      setFocus(requested);
+    }
     router.setParams({ level: undefined });
-    if (i >= 0) glideLater(anchors[i], 40);
-  }, [askLevel, shown]);
+  }, [askLevel, requested, shown]);
 
   // rows are memoised: the one thing they call back with must stay the same
   const pick = useRef((_: number) => {});
@@ -271,14 +278,14 @@ function Roll({ width, height, list, next, unlockBy, finished, saved }: RollProp
         {/* what scrolls up leaves under the plate softly, not at a hard edge */}
         <TopFade />
       </View>
-      <Dock
+      {shown && <Dock
         title={lesson.title}
         label={button.label}
         locked={button.locked}
         color={levelColors[lesson.levelId]}
         position={position}
         onPress={() => { exitAnchor.current = anchors[focus]; router.push(`/lesson/${lesson.id}`); }}
-      />
+      />}
       <BackButton side={away} placement={nextChipPlacement(width <= CONTENT_MAX, HEADER_H + line, DOCK_H + 10)}
         onPress={() => glide(scrollFor(ys[home], line))} />
     </View>
