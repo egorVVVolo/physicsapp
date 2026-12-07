@@ -24,8 +24,8 @@ export function ChallengeView({screen,onNext}:{screen:ChallengeScreen;onNext:()=
   </Frame>;
 }
 type Props = {screen:ResponseScreen;figN:number;phase:Phase;onOutcome:(o:Outcome)=>void;onWrong:(v:string)=>void;onNext:()=>void;
-  question?: ReactNode; diagram?: ReactNode; restored?:Outcome;draft?:string;onDraft?:(text:string)=>void;attempts?:number};
-export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restored,draft,onDraft,attempts=0,question,diagram}:Props){
+  question?: ReactNode; diagram?: ReactNode; restored?:Outcome;draft?:string;onDraft?:(text:string)=>void;onCompare?:()=>void;attempts?:number};
+export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restored,draft,onDraft,onCompare,attempts=0,question,diagram}:Props){
   const written = 'criterion' in screen.answer;
   const answerUnit = 'unit' in screen.answer ? screen.answer.unit : null;
   const [initial] = useState(() => restoreResponseDraft({ saved: draft, written, restored, attempts, phase }));
@@ -57,6 +57,7 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
     Keyboard.dismiss();
     if ('criterion' in screen.answer) {
       onDraft?.(writeResponseDraft(entry, true));
+      onCompare?.();
       setCompare(true);
       return;
     }

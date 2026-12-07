@@ -6,6 +6,7 @@ import { BackHandler, Platform, Pressable, StyleSheet, Text, View, type GestureR
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LEAVE_SHEET_OUT, LeaveSheet, type LeaveCopy } from '@/lesson/LeaveSheet';
 import type { PracticeItem, PracticeResult } from './checked-set';
+import type { RestoredPractice } from './tab-checkpoint';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { ResponseView } from '@/lesson/motion/Answers';
 import { AverageSpeedPaper } from '@/lesson/motion/AverageSpeedPractice';
@@ -35,13 +36,17 @@ const endCopy: LeaveCopy = {
   title: 'End this set?', description: 'Only answers you’ve checked will count.',
   leaveLabel: 'End set', stayLabel: 'Keep going with practice',
 };
-type Props = { items: PracticeItem[]; salt: string; protectChecked: boolean; onClose: () => void; onFinish: (r: PracticeResult) => void };
+type Props = {
+  items: PracticeItem[]; salt: string; protectChecked: boolean; restored?: RestoredPractice | null;
+  onCheckpoint?: (r: PracticeResult, exposed: string | null) => void;
+  onClose: () => void; onFinish: (r: PracticeResult) => void;
+};
 
-export function PracticePlayer({ items, salt, protectChecked, onClose, onFinish }: Props) {
+export function PracticePlayer({ items, salt, protectChecked, restored, onCheckpoint, onClose, onFinish }: Props) {
   const { palette: p } = useTheme();
   const insets = useSafeAreaInsets();
-  const [index, setIndex] = useState(0);
-  const [result] = useState<PracticeResult>({ outcomes: {}, marks: {}, wrong: {} });
+  const [index, setIndex] = useState(restored?.index ?? 0);
+  const [result] = useState<PracticeResult>(() => restored?.result ?? { outcomes: {}, marks: {}, wrong: {} });
   const reduced = useReducedMotionPref();
   const [leave, setLeave] = useState<'closed' | 'open' | 'closing'>('closed');
   const stayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -81,8 +86,11 @@ export function PracticePlayer({ items, salt, protectChecked, onClose, onFinish 
   const item = items[index];
   const c = colorOfLesson(item.lessonId);
   const next = () => (index + 1 >= items.length ? finish() : setIndex(index + 1));
-  const record = (key: string, o: Outcome) => {
-    if (result.outcomes[key] === undefined) result.outcomes[key] = o;
+  const record = (key: string, o: Outcome, mark?: [number, number]) => {
+    if (result.outcomes[key] !== undefined) return;
+    result.outcomes[key] = o;
+    if (mark) result.marks[key] = mark;
+    onCheckpoint?.(result, null);
   };
   const wrong = (id: string) => {
     result.wrong[item.key] = [...(result.wrong[item.key] ?? []), id];
@@ -101,13 +109,13 @@ export function PracticePlayer({ items, salt, protectChecked, onClose, onFinish 
       : undefined;
     body = TwoMarkCheck
       ? <TwoMarkCheck screen={s} onDraft={() => {}} onNext={next} onGrade={got => {
-          record(item.key, got === 2 ? 'independent' : got === 1 ? 'assisted' : 'revealed');
-          result.marks[item.key] = [got, 2];
+          record(item.key, got === 2 ? 'independent' : got === 1 ? 'assisted' : 'revealed', [got, 2]);
         }} />
       : <ResponseView screen={s} {...graded}
           question={is('average-speed', 'photo-speed-si') ? <AverageSpeedPaper prompt={s.prompt} /> : undefined}
           diagram={is('motion-workout', 'cp1-raw-g') ? <WorkoutDropTable /> : is('another-seat', 'overtake') ? <OvertakeDiagram /> : undefined}
-          onOutcome={o => { record(item.key, o); result.marks[item.key] = [o === 'independent' ? 1 : 0, 1]; }} />;
+          onCompare={() => onCheckpoint?.(result, item.key)}
+          onOutcome={o => record(item.key, o, [o === 'independent' ? 1 : 0, 1])} />;
   }
   if (s.kind === 'build') {
     const part = is('distance-direction', 'yard-distance') ? 'a'
@@ -127,10 +135,8 @@ export function PracticePlayer({ items, salt, protectChecked, onClose, onFinish 
       <ExamCardView
         screen={s}
         figN={index + 1}
-        onPart={(part, o, marks) => {
-          record(`${item.key}.${part}`, o);
-          result.marks[`${item.key}.${part}`] = marks;
-        }}
+        restoredScores={restored?.index === index ? restored.partScores : undefined}
+        onPart={(part, o, marks) => record(`${item.key}.${part}`, o, marks)}
         onWrong={(_part, id) => wrong(id)}
         onNext={next}
       />

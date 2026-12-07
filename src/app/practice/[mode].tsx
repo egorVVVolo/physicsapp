@@ -3,7 +3,7 @@
 // right first time), mock (10 from finished lessons, weakest first, and an exam card at the end), topic-<lessonId> (the
 // questions of that "Worth a look" card on Me). Every set is mixed across lessons. The answers update the memory model (src/practice/memory.ts), and the day counts for the streak.
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { course } from '@/content/course';
 import { bankOf, examCardsOf } from '@/practice/bank';
@@ -12,7 +12,10 @@ import { motionTransfer, transferModes } from '@/practice/motion-transfer';
 import { PracticePlayer } from '@/practice/PracticePlayer';
 import { checkedSet, practiceReviewLine, type PracticeItem, type PracticeResult } from '@/practice/checked-set';
 import { PracticeSummary } from '@/practice/PracticeSummary';
-import { mistakeItems, nextStep, pickReview, pickWeighted, recordAnswers, slipsOfPractice } from '@/practice/memory';
+import { RestorePractice } from '@/practice/RestorePractice';
+import { packPractice, unpackPractice, type RestoredPractice } from '@/practice/tab-checkpoint';
+import { practiceTab } from '@/session/practice-tab';
+import { mistakeItems, nextStep, pickReview, pickWeighted, recordAnswers, slipsOfPractice, type Memory } from '@/practice/memory';
 import type { Outcome } from '@/session/logic';
 import { nextInputOf } from '@/practice/next';
 import { readyRefs } from '@/session/progress';
@@ -42,46 +45,68 @@ export function generateStaticParams() {
 }
 export default function PracticeRoute() {
   const { mode = 'review' } = useLocalSearchParams<{ mode: string }>();
-  const { palette: p } = useTheme();
   const today = dayKey(new Date());
+  return <PracticeSession key={mode+'|'+today} mode={mode} today={today} />;
+}
+
+function PracticeSession({ mode, today }: { mode: string; today: string }) {
+  const { palette: p } = useTheme();
   const oneOff = mode.startsWith('transfer-');
-  const [items, setItems] = useState<PracticeItem[] | null>(null);
+  const owner = useRef({});
+  const [start, setStart] = useState<{ items: PracticeItem[]; memory?: Memory; restored?: RestoredPractice } | null>(null);
+  const items = start?.items;
+  const [continued, setContinued] = useState(false);
   const [summary, setSummary] = useState<{ outcomes: Outcome[]; marks: [number, number] | null; examCardOnly: boolean; reviewLine: string; unchecked: number } | null>(null);
 
   const submitting = useRef(false);
 
   useEffect(() => {
+    let current = true;
+    const raw = practiceTab.open(owner.current, mode);
     if (oneOff) {
+      practiceTab.write(owner.current, null);
       const item = motionTransfer(mode);
-      setItems(item ? [item] : []);
+      setStart({ items: item ? [item] : [] });
       return;
     }
     (async () => {
       const [finished, mem] = await Promise.all([loadFinishedLessons(), loadMemory()]);
+      if (!current) return;
       const done = readyRefs.filter((x) => finished.has(x.r.id)).map((x) => x.r.id);
       const bank = bankOf(done);
-      if (mode === 'review') return setItems(pickReview(mem, bank, today, 5));
-      if (mode === 'mistakes') return setItems(mistakeItems(mem, bank, 8));
+      const examCards = mode === 'mock' ? examCardsOf(done) : [];
+      if (raw) {
+        const restored = unpackPractice(raw, [...bank, ...examCards], { mode, today, now: Date.now(), memory: mem });
+        if (restored) return setStart({ items: restored.items, restored, memory: mem });
+        practiceTab.write(owner.current, null);
+      }
+      const choose = (items: PracticeItem[]) => { if (current) setStart({ items, memory: mem }); };
+      if (mode === 'review') return choose(pickReview(mem, bank, today, 5));
+      if (mode === 'mistakes') return choose(mistakeItems(mem, bank, 8));
       if (mode.startsWith('topic-')) {
         const topic = focusTopics(mem, bank, today).find((f) => `topic-${f.lessonId}` === mode);
-        return setItems(topic ? topic.items : pickReview(mem, bank, today, 5));
+        return choose(topic ? topic.items : pickReview(mem, bank, today, 5));
       }
       if (mode === 'next') {
         const lastRuns = Object.fromEntries(await Promise.all(done.map(async (id) => [id, (await loadRuns(id)).slice(-1)[0]] as const)));
         const step = nextStep(nextInputOf({ mem, finished, started: new Set(), lastRuns }, today), today);
-        return setItems(step.kind === 'review' || step.kind === 'practise' ? step.items : pickReview(mem, bank, today, 5));
+        return choose(step.kind === 'review' || step.kind === 'practise' ? step.items : pickReview(mem, bank, today, 5));
       }
-      if (mode === 'mock') {
-        const cards = shuffle(examCardsOf(done));
-        return setItems([...pickWeighted(mem, bank, today, MOCK_SET), ...cards.slice(0, 1)]);
-      }
+      if (mode === 'mock') return choose([...pickWeighted(mem, bank, today, MOCK_SET), ...shuffle(examCards).slice(0, 1)]);
       const level = course.levels.find((l) => `level-${l.id}` === mode);
       const ids = new Set(level?.lessons.map((r) => r.id) ?? []);
-      setItems(pickWeighted(mem, bank.filter((it) => ids.has(it.lessonId)), today, LEVEL_SET));
+      choose(pickWeighted(mem, bank.filter((it) => ids.has(it.lessonId)), today, LEVEL_SET));
     })();
+    return () => { current = false; };
   }, [mode, today, oneOff]);
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/revise'));
+  const back = () => {
+    practiceTab.write(owner.current, null);
+    if (router.canGoBack()) router.back(); else router.replace('/revise');
+  };
+  const checkpoint = start?.memory && !oneOff && Platform.OS === 'web' ? (result: PracticeResult, exposed: string | null) => {
+    if (!submitting.current) practiceTab.write(owner.current, packPractice(start.items, result, exposed, { mode, today, now: Date.now(), memory: start.memory! }));
+  } : undefined;
 
   const finish = async (result: PracticeResult) => {
     // Ref, not state: two clicks can arrive before storage or a rerender finishes.
@@ -98,6 +123,7 @@ export default function PracticeRoute() {
     const mem = recordAnswers(before, set.graded.map(it => ({ key: it.key, outcome: result.outcomes[it.key] })), slipsOfPractice(set.graded, result.wrong, today), today);
     // Stopping early keeps checked work but does not award set-completion credit.
     await Promise.all([set.graded.length ? saveMemory(mem) : undefined, set.complete ? recordFinishedDay() : undefined]);
+    practiceTab.write(owner.current, null);
     const bank = bankOf(new Set(Object.keys(mem.cards).map(k => k.split('/')[0])));
     setSummary({
       outcomes: set.outcomes, marks: set.marks, unchecked: set.unchecked,
@@ -108,6 +134,10 @@ export default function PracticeRoute() {
 
   if (!items) return <View style={{ flex: 1, backgroundColor: p.page }} />;
   if (summary) return <PracticeSummary title={titleOf(mode)} {...summary} onDone={back} />;
+  if (start?.restored && !continued) {
+    const saved = start.restored;
+    return <RestorePractice saved={saved} onContinue={() => setContinued(true)} onFinish={() => finish(saved.result)} onLeave={back} />;
+  }
   if (items.length === 0) {
     return (
       <View style={[styles.empty, { backgroundColor: p.page }]}>
@@ -117,7 +147,7 @@ export default function PracticeRoute() {
       </View>
     );
   }
-  return <PracticePlayer items={items} salt={today} protectChecked={!oneOff} onClose={back} onFinish={finish} />;
+  return <PracticePlayer items={items} salt={today} protectChecked={!oneOff} restored={start?.restored} onCheckpoint={checkpoint} onClose={back} onFinish={finish} />;
 }
 
 const styles = StyleSheet.create({
