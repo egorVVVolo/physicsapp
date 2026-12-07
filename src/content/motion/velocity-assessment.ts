@@ -1,3 +1,4 @@
+import { strobeTrip } from '../../physics/motion-evidence.ts';
 import { fixed, signed } from '../../physics/format.ts';
 import { tripAcceleration, tripDisplacement, tripDistance, tripDuration, tripVelocity, type Trip } from '../../physics/kinematics.ts';
 import type { ExamCardScreen, GraphFig, GraphPickScreen, Lesson } from '../types.ts';
@@ -24,7 +25,7 @@ const hoist: GraphPickScreen = {
   why: 'The positive velocity falls to zero. Then the velocity becomes negative and its magnitude grows.',
 };
 
-const carriage: Trip = { u: -6, phases: [{ dt: 2, a: 2 }] };
+const carriage = strobeTrip;
 const carriageDuration = tripDuration(carriage);
 const carriageStartVelocity = tripVelocity(0, carriage);
 const carriageEndVelocity = tripVelocity(carriageDuration, carriage);
@@ -38,6 +39,7 @@ const findGradient = {
       [speedLabel(carriageAcceleration, 'speeds up'), 'Compare the magnitudes of the first and last velocities, rather than their signed values.', 'K-SPEED-VEL'],
     ], `The graph rises by ${signed(carriageEndVelocity - carriageStartVelocity, 0)} m/s in ${carriageDuration} s, so the gradient is ${accelerationLabel(carriageAcceleration)}. The speed falls from ${Math.abs(carriageStartVelocity)} to ${Math.abs(carriageEndVelocity)} m/s.`),
   fig: trace(carriage, 'Carriage test'),
+  checkedEvidence: 'carriage-strobe' as const,
 };
 
 const greenhouse: Trip = { u: 2, phases: [{ dt: 2, a: 0 }, { dt: 6, a: -1 }, { dt: 2, a: 0 }] };

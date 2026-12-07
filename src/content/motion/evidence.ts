@@ -1,5 +1,5 @@
 /** Authored observations, never a grading or progression key. */
-export type MotionEvidenceId = 'inspection-clock' | 'survey-turn';
+export type MotionEvidenceId = 'carriage-strobe' | 'station-frames' | 'inspection-clock' | 'survey-turn';
 
 /** Event times from the inspection log. The label and drawn duration share these boundaries. */
 export const inspectionClock = [

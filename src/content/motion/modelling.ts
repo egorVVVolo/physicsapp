@@ -1,3 +1,4 @@
+import { stationTrains } from '../../physics/motion-evidence.ts';
 import { accelerationAreas, tugExample } from '../../physics/acceleration-lesson.ts';
 import { G, brakingDistance, gFromGradient, position, speedAfter, timeAtRest, velocity } from '../../physics/kinematics.ts';
 import { dropHeight, gradient, relativeSpeed, travelTime } from '../../physics/motion-lab.ts';
@@ -9,8 +10,7 @@ const platformReading = frameSample(cameraSecond, 'platform');
 const carriageReading = frameSample(cameraSecond, 'carriage');
 const ferrySpeed = 5;
 const deckVelocity = -2;
-const fasterTrain = 18;
-const slowerTrain = 12;
+const { ahead: fasterTrain, camera: slowerTrain } = stationTrains;
 const trainLength = 60;
 const passingTrain = 15;
 const cyclist = 5;
@@ -45,11 +45,11 @@ export const anotherSeat = {
       'You have the relative velocity. What signed observer velocity must you add to get back to the platform?',
       `Add the camera’s ground velocity to its reading: +${observerTransfer.bodyRelativeVelocity} + (−${Math.abs(observerTransfer.observerVelocity)}) = −${Math.abs(observerTransfer.bodyPlatformVelocity)} m/s. The courier is moving west relative to the platform.`),
   ], [
-    number('camera-speed',
-      `Two trains move east at ${fasterTrain} m/s and ${slowerTrain} m/s relative to a station. A camera is fixed inside the slower train. Take east as positive. Determine the faster train’s velocity from the camera.`,
+    { ...number('camera-speed',
+      'A camera rides on the slower train. What velocity does it measure for the faster train? Take east as positive.',
       relativeSpeed(fasterTrain, slowerTrain), 'm/s',
       `The slower train carries the camera east. Subtract its +${slowerTrain} m/s from the faster train’s +${fasterTrain} m/s to get +${relativeSpeed(fasterTrain, slowerTrain)} m/s.`,
-      'The slower train is the observer. Which of the two velocities belongs to it?'),
+      'The slower train is the observer. Which of the two velocities belongs to it?'), evidence: 'station-frames' },
     number('overtake',
       `An eastbound ${trainLength} m train overtakes an eastbound cyclist. Their speeds relative to the ground are ${passingTrain} m/s and ${cyclist} m/s respectively. How much time passes between the two events shown?`,
       travelTime(trainLength, relativeSpeed(passingTrain, cyclist)), 's',

@@ -1086,6 +1086,8 @@ export type ChoiceScreen = Base & {
   kind: 'choice';
   /** Optional raw observation, also available in Revise. */
   evidence?: MotionEvidenceId;
+  /** Once graded, contrast the original figure with this second representation. */
+  checkedEvidence?: MotionEvidenceId;
   prompt: string;
   fig?: Fig;
   options: Option[];
