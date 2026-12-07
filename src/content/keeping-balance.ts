@@ -323,7 +323,8 @@ export const keepingBalance: Lesson = {
     {
       id: 'moment-about',
       kind: 'sort',
-      prompt: "A painter's plank rests on two trestles. Taking moments about the left trestle, which forces have a moment?",
+      prompt: `A uniform ${m(PAINTER.L, 1)} plank rests on a trestle at each end. A painter stands ${m(PAINTER.at, 1)} from the left trestle. Which forces have a moment about that trestle?`,
+      fig: { ...painterFig({ known: [] }), header: 'Moments about the left trestle' },
       bins: [
         { id: 'has', label: 'Has a moment' },
         { id: 'none', label: 'No moment' },

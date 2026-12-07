@@ -88,7 +88,7 @@ test('the ladder: the smooth wall pushes 27.4 N; friction 27.4 N towards the wal
 test('Skill check: a pole pushing down at 30° makes the floor push 452 N (built); the box on ice cannot be told', () => {
   const b = build('pole');
   near(b.result.value, X.weight + X.up);
-  assert.deepEqual(b.boxes, { W: 'weight', T: 'push', θ: 'angle' });
+  assert.deepEqual(b.boxes, { W: 'weight', P: 'push', θ: 'angle' });
   assert.equal(chip(b, 'forward'), `104${NB}N`);
   assert.equal(X.ice.resultant, ICE.b - ICE.a);
   near(X.ice.weight, ICE.m * g);
@@ -125,4 +125,19 @@ test('only one line is false in the released crate; the balance premise requires
   const balance = L.story.find(s => s.id === 'balance')!;
   assert.ok(balance.kind === 'text' && balance.body.join(' ').includes('straight line'));
   assert.ok(!L.card.idea.includes('one force wherever'));
+});
+
+test('the standalone pole check gives the weight and shows a downward push, not the normal reaction', () => {
+  const b = build('pole');
+  assert.match(b.prompt, /392\s*N/);
+  const fig = b.fig;
+  assert.ok(fig?.kind === 'crate');
+  assert.equal(fig.by, 'pole');
+  assert.equal(fig.m, M);
+  assert.equal(fig.force, PULL);
+  assert.equal(fig.angle, ANGLE);
+  assert.deepEqual(new Set(fig.forces), new Set(['W', 'N', 'T', 'F']));
+  assert.deepEqual(fig.ask, [{force:'N', answer:'afterCheck'}]);
+  assert.ok(!fig.values && !fig.split);
+  assert.doesNotMatch(b.prompt, /452\s*N/);
 });

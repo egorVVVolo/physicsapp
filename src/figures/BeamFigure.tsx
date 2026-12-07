@@ -16,7 +16,8 @@ import type { TapProps, TapTarget } from './Sheet';
 import { TurnArc } from './turning';
 import { Dim, stage, TapBoxes } from './kit';
 
-export const BEAM_VB = { w: 340, h: 252 };
+// Leave room for the second dimension row's web font box below a pair of trestles.
+export const BEAM_VB = { w: 340, h: 260 };
 
 const PEN = { ground: [0, 0.25], beam: [0.2, 0.45], loads: [0.4, 0.75], forces: [0.72, 0.88], marks: [0.85, 0.98] } as const;
 const X0 = 26; // the plank's left end

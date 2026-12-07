@@ -121,3 +121,18 @@ test('the lesson is on the map and playable', () => {
   assert.ok(ref?.ready);
   assert.deepEqual(ref?.spec, L.spec);
 });
+
+test('the moments sort shows the real two-trestle load lines, without turning totals or numerical reactions', () => {
+  const s = all.find(x => x.id === 'moment-about') as SortScreen;
+  const fig = s.fig;
+  assert.ok(fig?.kind === 'beam');
+  assert.deepEqual(fig.supports, [0, PAINTER.L]);
+  assert.equal(fig.weight, PAINTER.plank);
+  assert.equal(fig.loads.length, 1);
+  assert.equal(fig.loads[0].at, PAINTER.at);
+  assert.equal(fig.loads[0].W, PAINTER.W);
+  assert.deepEqual(fig.pushes, {known:[]});
+  assert.ok(!fig.moments);
+  assert.match(fig.header, /left trestle/i);
+  assert.match(s.prompt, /uniform/);
+});

@@ -164,12 +164,12 @@ export function CrateFigure({ fig, live, playing, clock = STILL, prev }: Props) 
     T: [dot.x + d[0] * len.T, dot.y + d[1] * len.T] as const,
   };
   const fwdTip: [number, number] = [dot.x + d[0] * len.T, dot.y];
-  const letters = { W: 'W', N: 'N', F: 'F', T: 'T' };
+  const letters = { W: 'W', N: 'N', F: 'F', T: fig.by === 'pole' ? 'P' : 'T' };
   const legend: string[] = [];
   if (fbd && fig.values) {
     for (const k of ['W', 'N', 'F', 'T'] as const) {
       if (!fig.forces.includes(k)) continue;
-      legend.push(`${k} ${asked(k) ? '?' : `${fixed(f[k], 0)} N`}`);
+      legend.push(`${letters[k]} ${asked(k) ? '?' : `${fixed(f[k], 0)} N`}`);
     }
     if (fig.split) legend.push(`T forward ${fixed(f.forward, 1)} N`, `T up ${fixed(f.up, 1)} N`);
     if (fig.friction !== undefined) legend.push(`ΣF ${fixed(f.sum, 0)} N`);
@@ -212,7 +212,7 @@ export function CrateFigure({ fig, live, playing, clock = STILL, prev }: Props) 
             <Group>
               <Line x1={hand[0]} y1={hand[1]} x2={poleEnd[0]} y2={poleEnd[1]} stroke={p.draw} strokeWidth={stroke.force} strokeLinecap="round" />
               <Mitten x={hand[0]} y={hand[1]} dx={-d[0]} dy={-d[1]} who="B" />
-              <MonoLabel x={hand[0] + 4} y={hand[1] - 16} text="Rose" color={p.label} size={9} />
+              <MonoLabel x={hand[0] + 4} y={hand[1] - 16} text="Rose" color={p.label} size={9} anchor="start" />
             </Group>
           )}
           {fig.by === 'none' && (

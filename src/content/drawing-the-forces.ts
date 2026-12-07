@@ -275,9 +275,10 @@ export const drawingTheForces: Lesson = {
     {
       id: 'pole',
       kind: 'build',
-      prompt: `Rose pushes the crate with a pole instead: ${PULL} N at ${ANGLE}° below the horizontal, at a steady speed. Build how hard the floor pushes up.`,
-      equation: 'N = {W} + {T} × sin {θ}',
-      boxes: { W: 'weight', T: 'push', θ: 'angle' },
+      prompt: `A crate weighing ${n0(W)} slides steadily along a level floor. A pole pushes with ${n0(PULL)} at ${ANGLE}° below the horizontal. Find the normal reaction.`,
+      fig: crate({ by: 'pole', forces: ALL, ask: [{ force: 'N', answer: 'afterCheck' }] }),
+      equation: 'N = {W} + {P} × sin {θ}',
+      boxes: { W: 'weight', P: 'push', θ: 'angle' },
       chips: [
         { id: 'weight', label: n0(W) },
         { id: 'push', label: n0(PULL) },
