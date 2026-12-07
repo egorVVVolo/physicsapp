@@ -9,3 +9,11 @@ export const stationTrains = { ahead: 18, camera: 12 } as const;
 export function stationFrame(at: 0 | 1) {
   return { ahead: stationTrains.ahead * at, camera: stationTrains.camera * at };
 }
+
+export const beaconReading = { distance: 20, westOfNorth: 30 } as const;
+export const triggerLeadMs = 30;
+export const dropFrames = [
+  { label: 'Start', clock: '0 ms', ball: 'Ball held', description: 'First camera frame. The timer starts at zero while the ball is still held above the light gate.' },
+  { label: 'Release', clock: triggerLeadMs + ' ms', ball: 'Ball released', description: `Release frame. The timer reads ${triggerLeadMs} milliseconds as the ball just leaves the support. The beam is still clear.` },
+  { label: 'Beam', clock: 'Stopped', ball: 'Beam broken', description: 'Last frame. The leading edge of the falling ball first reaches the light beam and the timer stops.' },
+] as const;

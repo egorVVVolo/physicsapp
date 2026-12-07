@@ -39,3 +39,21 @@ test('both train nose readings use the station origin, not an already-subtracted
   assert.equal(q.answer.value, stationTrains.ahead - stationTrains.camera);
   assert.doesNotMatch(q.prompt, /6 m\/s/);
 });
+
+test('Workout has a concise heading, a bearing measured from north, and three ungraded observation frames', async () => {
+  const { beaconReading, dropFrames, triggerLeadMs } = await import('../../physics/motion-evidence.ts');
+  const workout = lessons['motion-workout'];
+  const brief = workout.story[0];
+  assert.ok(brief.kind === 'text' && brief.title === workout.title && brief.body.length === 1);
+  assert.ok(brief.body[0].split(/\s+/).length < 20);
+  assert.match(brief.body[0], /10 mixed questions/);
+  const beacon = workout.skillCheck.find(q => q.id === 'beacon');
+  assert.ok(beacon?.kind === 'response' && 'value' in beacon.answer && beacon.evidence === 'beacon-bearing');
+  assert.deepEqual(beaconReading, {distance: 20, westOfNorth: 30});
+  assert.ok(Math.abs(beacon.answer.value + 10) < 1e-8);
+  const trigger = workout.skillCheck.find(q => q.id === 'cp1-trigger');
+  assert.ok(trigger?.kind === 'choice' && trigger.evidence === 'drop-frames');
+  assert.deepEqual(dropFrames.map(f => f.label), ['Start', 'Release', 'Beam']);
+  assert.equal(dropFrames[1].clock, triggerLeadMs + ' ms');
+  assert.doesNotMatch(JSON.stringify(dropFrames), /synchronise|estimate.*too low|correct answer/i);
+});

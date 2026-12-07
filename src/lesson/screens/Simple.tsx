@@ -37,6 +37,7 @@ export function TextView({ screen, figN, carried, onNext, sequential = false }: 
   };
   return (
     <Frame fig={sheet} follow={shown} footer={<MainButton label="Continue" onPress={more} />}>
+      {screen.title && <Title>{screen.title}</Title>}
       {screen.body.slice(0, shown).map((para, i) => (
         <Body key={i}>{para}</Body>
       ))}

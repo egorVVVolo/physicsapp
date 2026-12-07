@@ -1066,6 +1066,8 @@ export type IntroScreen = Base & { kind: 'intro'; title: string; body: string; f
 /** Text only (≤ 2 short paragraphs, optional definition card), or a figure with one sentence. */
 export type TextScreen = Base & {
   kind: 'text';
+  /** Optional semantic heading for a standalone reading screen. */
+  title?: string;
   body: string[]; // **word** marks the key words of the screen (bold)
   card?: { term: string; text: string };
   fig?: Fig;
