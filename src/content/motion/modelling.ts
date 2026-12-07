@@ -3,6 +3,7 @@ import { accelerationAreas, tugExample } from '../../physics/acceleration-lesson
 import { G, brakingDistance, gFromGradient, position, speedAfter, timeAtRest, velocity } from '../../physics/kinematics.ts';
 import { dropHeight, gradient, relativeSpeed, travelTime } from '../../physics/motion-lab.ts';
 import { frameSample, observerTransfer } from '../../physics/relative-motion.ts';
+import { dropFitPoints, westboundRun } from './modelling-evidence.ts';
 import { choice, challenge, explain, graph, lab, lesson, note, number } from './author.ts';
 
 const cameraSecond = 1;
@@ -72,9 +73,7 @@ const comparisonMark = brakingDistance(comparisonSlower, comparisonAcceleration)
 const comparisonExit = speedAfter(comparisonFaster, comparisonAcceleration, comparisonMark)!;
 const slowStopTime = timeAtRest({ s0: 0, u: comparisonSlower, a: comparisonAcceleration })!;
 const fastAtSlowStop = velocity(slowStopTime, { s0: 0, u: comparisonFaster, a: comparisonAcceleration });
-const tunnelInitialVelocity = -10;
-const tunnelAcceleration = 2;
-const tunnelDisplacement = -11;
+const { entryVelocity: tunnelInitialVelocity, acceleration: tunnelAcceleration, displacement: tunnelDisplacement } = westboundRun;
 const tunnelExitVelocity = -speedAfter(tunnelInitialVelocity, tunnelAcceleration, tunnelDisplacement)!;
 const tunnelExitSquared = tunnelInitialVelocity ** 2 + 2 * tunnelAcceleration * tunnelDisplacement;
 const scanStartVelocity = 3;
@@ -125,11 +124,14 @@ export const acceleration = {
       'A motion sensor records a curved velocity–time trace. Explain why using a single constant acceleration may give the wrong displacement.',
       'My explanation says that the changing gradient means acceleration is not constant, and that displacement is the signed area under the actual curve.',
       'A single constant acceleration predicts a straight line. The curved trace has a changing gradient, and its signed area can differ from the area under the straight line joining its endpoints.'),
-    number('westbound-gate',
-      `A maintenance rover moves west at ${Math.abs(tunnelInitialVelocity)} m/s into a tunnel. Over the next ${Math.abs(tunnelDisplacement)} m it accelerates uniformly at ${tunnelAcceleration} m/s² east, without turning. Take east as positive. Calculate the rover’s signed exit velocity in m/s to one decimal place.`,
-      tunnelExitVelocity, 'm/s',
-      `u = −${Math.abs(tunnelInitialVelocity)} m/s, a = +${tunnelAcceleration} m/s² and Δx = −${Math.abs(tunnelDisplacement)} m. Then v² = (−${Math.abs(tunnelInitialVelocity)})² + 2(+${tunnelAcceleration})(−${Math.abs(tunnelDisplacement)}) = ${tunnelExitSquared} m²/s². It has not turned, so take the negative root: v = −${Math.abs(tunnelExitVelocity).toFixed(1)} m/s.`,
-      'Put east and west on one signed axis. Which sign belongs to the displacement during braking?', 0.051),
+    {
+      ...number('westbound-gate',
+        'The rover accelerates uniformly and does not turn between these gates. East is positive. Find its signed exit velocity in m/s to one decimal place.',
+        tunnelExitVelocity, 'm/s',
+        `u = −${Math.abs(tunnelInitialVelocity)} m/s, a = +${tunnelAcceleration} m/s² and Δx = −${Math.abs(tunnelDisplacement)} m. Then v² = (−${Math.abs(tunnelInitialVelocity)})² + 2(+${tunnelAcceleration})(−${Math.abs(tunnelDisplacement)}) = ${tunnelExitSquared} m²/s². It has not turned, so take the negative root: v = −${Math.abs(tunnelExitVelocity).toFixed(1)} m/s.`,
+        'Put east and west on one signed axis. Which sign belongs to the displacement during braking?', 0.051),
+      evidence: 'westbound-gates',
+    },
     number('scan-displacement',
       `An inspection carriage initially runs east along a conveyor at ${scanStartVelocity} m/s. Its acceleration is constant. After ${scanTime} s it is moving west at ${Math.abs(scanEndVelocity)} m/s. Take east as positive. Calculate its signed displacement over those ${scanTime} s in metres.`,
       scanDisplacement, 'm',
@@ -138,6 +140,9 @@ export const acceleration = {
   ], graph('v', 'A uniform stop', 8, -2, 4, 8, 2)),
   minutes: 8,
 };
+
+const [fitA, fitB] = dropFitPoints;
+const fitGradient = gradient(fitA.timeSquared, fitA.height, fitB.timeSquared, fitB.height);
 
 export const freeFall = {
   ...lesson('measuring-g', 'g = 2 × slope of h–t²', 'For release from rest, h = ½gt². The gradient of h against t² is half the free-fall acceleration.', [
@@ -169,11 +174,14 @@ export const freeFall = {
       'Was the ball at rest when the late timer read zero?',
       'No. The ball already has a downward velocity when this clock starts. With down positive, the height fallen after this start is u₀t + ½gt². The u₀t term is zero only for an interval starting from rest. If you instead keep the same release-to-gate height, a late start records a shorter time and makes 2h/t² too high.'),
   ], [
-    number('fit',
-      'A best-fit line on an h against t² graph passes through (0.04 s², 0.196 m) and (0.16 s², 0.784 m). Find g in m/s².',
-      gFromGradient(gradient(.04, .196, .16, .784)), 'm/s²',
-      'The line rises by 0.784 − 0.196 = 0.588 m over 0.16 − 0.04 = 0.12 s². The gradient is 4.9 m/s². Double it to obtain 9.8 m/s².',
-      'Find rise over run with two widely spaced points on the line, not two scattered readings.'),
+    {
+      ...number('fit',
+        'A ball is dropped from rest. Use the two marked points on the fitted line to find g in m/s².',
+        gFromGradient(fitGradient), 'm/s²',
+        `The line rises by ${fitB.height.toFixed(3)} − ${fitA.height.toFixed(3)} = ${(fitB.height-fitA.height).toFixed(3)} m over ${fitB.timeSquared.toFixed(2)} − ${fitA.timeSquared.toFixed(2)} = ${(fitB.timeSquared-fitA.timeSquared).toFixed(2)} s². The gradient is ${fitGradient.toFixed(1)} m/s². Double it to obtain ${gFromGradient(fitGradient).toFixed(1)} m/s².`,
+        'Find rise over run with two widely spaced points on the line, not two scattered readings.'),
+      evidence: 'drop-fit-points',
+    },
     number('downward',
       'A ball is released from rest. Up is positive. Take g = 9.81 m/s². Give its velocity after 0.50 s in m/s to two significant figures.',
       velocity(.5, { s0: 0, u: 0, a: -G }), 'm/s',

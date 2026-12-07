@@ -2,6 +2,7 @@ import { Circle, G, Line, Path, Rect } from 'react-native-svg';
 import { EvidenceLabel, EvidencePanel } from './EvidencePaper';
 import { BeaconBearing, DropTriggerFrames } from './WorkoutEvidenceFigures';
 import { CarriageStrobe, TrainSnapshots } from './CameraEvidenceFigures';
+import { DropFitPoints, WestboundGates } from './ModellingEvidenceFigures';
 import { inspectionClock, type MotionEvidenceId } from '@/content/motion/evidence';
 import { recallTrip } from '@/physics/displacement';
 import { useTheme } from '@/theme/ThemeContext';
@@ -62,5 +63,7 @@ export function MotionEvidenceFigure({ id }: { id: MotionEvidenceId }) {
     case 'station-frames': return <TrainSnapshots />;
     case 'inspection-clock': return <InspectionClock />;
     case 'survey-turn': return <SurveyTurn />;
+    case 'westbound-gates': return <WestboundGates />;
+    case 'drop-fit-points': return <DropFitPoints />;
   }
 }

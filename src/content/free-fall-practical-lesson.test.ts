@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { dropFitPoints } from './motion/modelling-evidence.ts';
 import { freeFall } from './motion/modelling.ts';
 import { itemsOf, parseProgress, startState } from '../session/logic.ts';
 
@@ -41,6 +42,9 @@ test('the practical critique gives the direction of the bias without resetting o
   assert.deepEqual(freeFall.skillCheck.map(screen => screen.id), ['fit', 'downward', 'systematic']);
   const fit = freeFall.skillCheck[0];
   assert.ok(fit.kind === 'response' && 'value' in fit.answer);
+  assert.equal(fit.evidence, 'drop-fit-points');
+  const [a,b]=dropFitPoints;
+  assert.ok(Math.abs(2*(b.height-a.height)/(b.timeSquared-a.timeSquared)-fit.answer.value)<1e-12);
   assert.ok(Math.abs(fit.answer.value - 9.8) < 1e-12);
   const saved = { v: 2, lessonId: 'measuring-g', state: { ...startState, index: 7, picks: { fit: '9.8' } } };
   const restored = parseProgress(JSON.stringify(saved), freeFall);

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { westboundRun } from './motion/modelling-evidence.ts';
 import { acceleration } from './motion/modelling.ts';
 import { brakingDistance, position, speedAfter, timeAtRest, velocity } from '../physics/kinematics.ts';
 import { itemsOf, parseProgress, startState } from '../session/logic.ts';
@@ -61,8 +62,9 @@ test('a fresh transfer has its own identity without borrowing a saved answer or 
   assert.equal(clean(gate.prompt), 'A cart enters a 4 m braking zone at 8 m/s and decelerates at 2 m/s². Calculate its exit speed in m/s to one decimal place.');
   assert.equal(gate.answer.value, speedAfter(8, -2, 4));
   assert.ok(westbound.kind === 'response' && 'value' in westbound.answer);
-  assert.match(westbound.prompt, /10 m\/s west|west at 10 m\/s/);
-  assert.match(westbound.prompt, /11 m/);
+  assert.equal(westbound.evidence, 'westbound-gates');
+  assert.deepEqual(westboundRun, { entryVelocity:-10, acceleration:2, displacement:-11 });
+  assert.match(westbound.prompt, /uniformly.*does not turn.*East is positive/);
   assert.match(westbound.prompt, /signed exit velocity/);
   assert.equal(westbound.answer.value, -(speedAfter(10, -2, 11)!));
   assert.equal(westbound.answer.value.toFixed(1), '-7.5');
