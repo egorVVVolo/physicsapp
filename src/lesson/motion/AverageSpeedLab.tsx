@@ -74,7 +74,9 @@ function CartRace({ screen, onNext }: { screen: LabScreen; onNext: () => void })
           <View style={styles.result}>
             <View style={styles.resultCopy} accessibilityLiveRegion="polite">
               <Text style={[styles.resultTitle, { color: p.ink }]}>Cart A arrives first</Text>
-              <Body style={[styles.setup, { color: p.muted }]}>It spends less time at 3 m/s.</Body>
+              <Body style={[styles.setup, { color: p.muted }]}>{picked === 'A'
+                ? 'Your prediction matched. A spends less time at 3 m/s.'
+                : 'You picked B. A wins because it spends less time at 3 m/s.'}</Body>
             </View>
             {!reduced && <ToolButton label="Replay" onPress={play} />}
           </View>

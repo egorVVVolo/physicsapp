@@ -31,7 +31,7 @@ async function trial(id,width){
    localStorage.setItem('progress/v2/balance',JSON.stringify({v:2,lessonId:'balance',updatedAt:1,state:{index,outcomes:{},marks:{},wrong:reported.length?{[question]:reported}:{},picks:{},finished:false,activeMs:100,lastAt:null,...(packet?{sortChecks:{[question]:packet}}:{})}}));
   },{index,question,packet,reported});
   const p=await c.newPage();p.setDefaultTimeout(7500);
-  const text=(f)=>p.getByText(f,{exact:typeof f==='string'});
+  const text=(f)=>p.getByText(f==='Correct'?/^Correct!?$/:f,{exact:typeof f==='string'&&f!=='Correct'});
   const b=name=>p.getByRole('button',{name,exact:typeof name==='string'});
   const progress=()=>p.evaluate(key=>{const s=JSON.parse(localStorage.getItem('progress/v2/balance')).state;
     return {outcome:s.outcomes[key]??null,wrong:s.wrong[key]??[],check:s.sortChecks?.[key]??null};},question);
