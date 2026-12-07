@@ -2,14 +2,14 @@
 // Check when every item is placed. Wrong: the wrong items turn red and shake, with the hint of the first one;
 // Try again sends only those back. Right: the bins get their ticks one after another, then the sheet.
 // Tries: two in the story, one in the Skill check; after the last miss the items move to their right bins.
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { SortScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
 import { outcomeOf, STORY_TRIES, type Outcome, type Phase } from '@/session/logic';
 import { revealed } from '@/session/reveal';
 import { shuffled } from '@/session/shuffle';
-import { solvedPlaced, wrongItems, type Placed } from '@/session/sort';
+import { readSortCheck, restoreSort, solvedPlaced, wrongItems, type Placed, type SortCheck } from '@/session/sort';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, LIP, motion, radius, touch } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
@@ -19,36 +19,44 @@ import { MainButton, Mark, VerdictFooter, type Verdict } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Instruction, Prompt } from '../text';
 
-type Props = { screen: SortScreen; figN: number; phase: Phase; diagram?: ReactNode; onOutcome: (o: Outcome) => void; onWrong: (id: string) => void; onNext: () => void };
+type Props = {
+  screen: SortScreen; figN: number; phase: Phase; diagram?: ReactNode;
+  restored?: Outcome; historicalMisses?: readonly string[]; savedCheck?: SortCheck;
+  onChecked?: (checkpoint: SortCheck | null, wrongIds: readonly string[], outcome?: Outcome) => void;
+  onOutcome: (o: Outcome) => void; onWrong: (id: string) => void; onNext: () => void;
+};
 type Status = 'answering' | 'retry' | 'right' | 'revealed';
 type ItemState = 'placed' | 'wrong' | 'right' | 'shown';
 
 /** How long the red, shaking items stay before the answer is shown (ms). */
 const SHOW_WRONG = 700;
 
-export function SortView({ screen, figN, phase, diagram, onOutcome, onWrong, onNext }: Props) {
+export function SortView({ screen, figN, phase, diagram, restored, historicalMisses, savedCheck, onChecked, onOutcome, onWrong, onNext }: Props) {
   const playRight = useRightSound(screen.id);
   const { palette: p } = useTheme();
   const reduced = useReducedMotionPref();
   const tries = phase === 'check' ? 1 : STORY_TRIES;
   const pool = useMemo(() => shuffled(screen.items, screen.id), [screen]);
-  const [placed, setPlaced] = useState<Placed>(() => Object.fromEntries(screen.items.map((it) => [it.id, null])));
+  const [initial] = useState(() => restoreSort(screen, tries, savedCheck, historicalMisses, restored));
+  const acceptingCheck = useRef(initial.status === 'answering');
+  const pendingReveal = useRef(initial.recoverReveal === true);
+  const [placed, setPlaced] = useState<Placed>(initial.placed);
   const [sel, setSel] = useState<string | null>(null);
-  const [order, setOrder] = useState<string[]>([]); // items in the order they were put in: a new one goes to the bottom of its bin
-  const [status, setStatus] = useState<Status>('answering');
-  const [misses, setMisses] = useState(0);
-  const [wrong, setWrong] = useState<string[]>([]);
+  const [order, setOrder] = useState<string[]>(() => screen.items.filter(it => initial.placed[it.id] !== null).map(it => it.id));
+  const [status, setStatus] = useState<Status>(initial.status);
+  const [misses, setMisses] = useState(initial.misses);
+  const [wrong, setWrong] = useState<string[]>(initial.wrong);
   const locked = status === 'right' || status === 'revealed';
   const nBins = screen.bins.length;
 
   // right: the bins tick one after another, then the sheet; revealed: the red items move to their bins, then the sheet
-  const [settled, setSettled] = useState(false);
+  const [settled, setSettled] = useState(locked);
   useEffect(() => {
-    if (!locked) return;
+    if (!locked || settled) return;
     const wait = reduced ? 0 : status === 'right' ? nBins * motion.base + motion.base : SHOW_WRONG;
     const id = setTimeout(() => setSettled(true), wait);
     return () => clearTimeout(id);
-  }, [locked, reduced, status, nBins]);
+  }, [locked, reduced, settled, status, nBins]);
 
   const allPlaced = screen.items.every((it) => placed[it.id] !== null);
 
@@ -70,28 +78,46 @@ export function SortView({ screen, figN, phase, diagram, onOutcome, onWrong, onN
     setPlaced({ ...placed, [id]: null });
   };
 
+  function persist(checkpoint: SortCheck | null, wrongIds: readonly string[], outcome?: Outcome) {
+    if (onChecked) onChecked(checkpoint, wrongIds, outcome);
+    else {
+      wrongIds.forEach(onWrong);
+      if (outcome) onOutcome(outcome);
+    }
+  }
+
   const check = () => {
+    if (!acceptingCheck.current || !allPlaced) return;
+    acceptingCheck.current = false;
     const w = wrongItems(screen, placed);
     if (w.length === 0) {
       playRight();
-      onOutcome(outcomeOf(misses, phase));
+      persist(null, [], outcomeOf(misses, phase));
       setStatus('right');
       return;
     }
     feedback.wrong();
-    w.forEach(onWrong);
     const m = misses + 1;
     setMisses(m);
     setWrong(w);
     if (m >= tries) {
-      onOutcome(outcomeOf(m, phase));
+      persist(null, w, outcomeOf(m, phase));
       setStatus('revealed');
-    } else setStatus('retry');
+    } else {
+      persist(readSortCheck(screen, { v: 1, placed }), w);
+      setStatus('retry');
+    }
   };
 
   const firstWrong = screen.items.find((it) => it.id === wrong[0]);
   let verdict: Verdict | null = null;
-  let button = { label: 'Continue', onPress: onNext };
+  let button = { label: 'Continue', onPress: () => {
+    if (pendingReveal.current) {
+      pendingReveal.current = false;
+      persist(null, [], 'revealed');
+    }
+    onNext();
+  } };
   if (status === 'retry') {
     verdict = { tone: 'bad', title: 'Not quite', text: firstWrong?.hint ?? `${wrong.length === 1 ? 'One item is' : `${wrong.length} items are`} in the wrong place.` };
     button = {
@@ -99,6 +125,7 @@ export function SortView({ screen, figN, phase, diagram, onOutcome, onWrong, onN
       onPress: () => {
         setPlaced(Object.fromEntries(screen.items.map((it) => [it.id, wrong.includes(it.id) ? null : placed[it.id]])));
         setWrong([]);
+        acceptingCheck.current = true;
         setStatus('answering');
       },
     };

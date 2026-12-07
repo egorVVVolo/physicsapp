@@ -1,6 +1,7 @@
 // Pure lesson logic: which screen is on, the honest outcome of each question, what is saved. No React.
 import { isCheckedEstimate } from './estimate-resume.ts';
 import { isCheckedOrder } from './order.ts';
+import { readSortCheck, type SortCheck } from './sort.ts';
 import { questionIds, type ExamCardScreen, type Fig, type Lesson, type Screen } from '../content/types.ts';
 import { revealed } from './reveal.ts';
 import { isBuildDraft } from './build.ts';
@@ -116,6 +117,8 @@ export type LessonState = {
   lastAt: number | null; // when the last screen was opened
   /** Exam-style parts: part question id → [marks got, marks it is worth]. Missing in saves from before exam cards. */
   marks?: Record<string, [number, number]>;
+  /** Only the last checked Sort miss while a story retry is still open. Not part of finished runs. */
+  sortChecks?: Record<string, SortCheck>;
 };
 
 export const startState: LessonState = { index: 0, outcomes: {}, picks: {}, finished: false, wrong: {}, activeMs: 0, lastAt: null };
@@ -160,6 +163,16 @@ export function screenOutcome(s: LessonState, screen: Screen): Outcome | undefin
   if (parts.some((o) => o === undefined)) return undefined;
   if (parts.every((o) => o === 'independent')) return 'independent';
   return parts.every((o) => o === 'revealed') ? 'revealed' : 'assisted';
+}
+
+/** Store the checked placement until the next scored result, not until the next tap. */
+export function recordSortCheck(s: LessonState, questionId: string, check: SortCheck | null): LessonState {
+  if (s.finished || s.outcomes[questionId] !== undefined) return s;
+  if (check) return { ...s, sortChecks: { ...s.sortChecks, [questionId]: check } };
+  if (!s.sortChecks || !Object.hasOwn(s.sortChecks, questionId)) return s;
+  const { sortChecks, ...rest } = s;
+  const remaining = Object.fromEntries(Object.entries(sortChecks).filter(([id]) => id !== questionId));
+  return Object.keys(remaining).length ? { ...rest, sortChecks: remaining } : rest;
 }
 
 export function recordWrong(s: LessonState, questionId: string, optionId: string): LessonState {
@@ -294,6 +307,15 @@ export function parseProgress(json: string | null, lesson: Lesson): SavedProgres
       : -1;
     const orderChecks = checkedPayloads(st.orderChecks, all.filter(x => x.kind === 'order'), isCheckedOrder);
     const estimateChecks = checkedPayloads(st.estimateChecks, all.filter(x => x.kind === 'estimate'), isCheckedEstimate);
+    // Bad or stale Sort checkpoints must never invalidate otherwise readable lesson progress.
+    const sortChecks: Record<string, SortCheck> = {};
+    if (!st.finished && st.sortChecks && typeof st.sortChecks === 'object' && !Array.isArray(st.sortChecks)) {
+      for (const screen of lesson.story) {
+        if (screen.kind !== 'sort' || st.outcomes[screen.id] !== undefined || !Object.hasOwn(st.sortChecks, screen.id)) continue;
+        const check = readSortCheck(screen, st.sortChecks[screen.id]);
+        if (check) sortChecks[screen.id] = check;
+      }
+    }
     const state: LessonState = {
       index: replacementIndex >= 0 ? Math.min(index, replacementIndex) : index,
       outcomes: withoutRetired(st.outcomes),
@@ -305,6 +327,7 @@ export function parseProgress(json: string | null, lesson: Lesson): SavedProgres
       activeMs: Number.isFinite(st.activeMs) && st.activeMs >= 0 ? st.activeMs : 0,
       lastAt: Number.isFinite(st.lastAt) ? st.lastAt : null,
       ...(marks ? { marks: withoutRetired(marks) } : {}),
+      ...(Object.keys(sortChecks).length ? { sortChecks } : {}),
     };
     return { ...p, revision: lesson.progressRevision, state };
   } catch {

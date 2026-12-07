@@ -1,0 +1,92 @@
+// Browser regression for checked Sort resume on a local Expo export.
+// node scripts/qa/sort-reload.mjs http://127.0.0.1:8470 (QA_BASELINE=1 reproduces the old failure).
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const require=createRequire(import.meta.url);
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const origin=new URL(process.argv[2]||'http://127.0.0.1:8470');
+assert.ok(['127.0.0.1','localhost','[::1]'].includes(origin.hostname),'local export only');
+const [{lessons},{itemsOf}]=await Promise.all([import('../../src/content/lessons.ts'),import('../../src/session/logic.ts')]);
+const baseline=process.env.QA_BASELINE==='1';
+const course=lessons['balance'];
+const browser=await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM?{executablePath:process.env.PLAYWRIGHT_CHROMIUM}:{});
+async function trial(id,width){
+ const story=id==='story-retry', finalRight=id==='locked-right';
+ const question=story?'sense':'moment-about';
+ const index=itemsOf(course).findIndex(i=>i.screen?.id===question);
+ const screen=itemsOf(course)[index].screen;
+ const c=await browser.newContext({viewport:{width,height:width===320?568:844},colorScheme:width===320?'dark':'light',reducedMotion:width===320?'reduce':'no-preference'});
+ try{
+  await c.addInitScript(({index})=>{
+   if(sessionStorage.seeded)return;
+   sessionStorage.seeded='1';
+   localStorage.setItem('prefs/v1',JSON.stringify({mode:'system',sound:false,haptics:false}));
+   localStorage.setItem('progress/v2/balance',JSON.stringify({v:2,lessonId:'balance',updatedAt:1,state:{index,outcomes:{},marks:{},wrong:{},picks:{},finished:false,activeMs:100,lastAt:null}}));
+  },{index});
+  const p=await c.newPage();p.setDefaultTimeout(7500);
+  const text=(f)=>p.getByText(f,{exact:typeof f==='string'});
+  const b=name=>p.getByRole('button',{name,exact:typeof name==='string'});
+  const progress=()=>p.evaluate(key=>{const s=JSON.parse(localStorage.getItem('progress/v2/balance')).state;
+    return {outcome:s.outcomes[key]??null,wrong:s.wrong[key]??[],check:s.sortChecks?.[key]??null};},question);
+  const place=async(item,correct)=>{const bin=screen.bins.find(b=>(b.id===item.bin)===correct);await b(item.label).click();await b('Put it in: '+bin.label).click();};
+  const fill=async(mistakes)=>{for(const [i,it] of screen.items.entries())await place(it,i>=mistakes);};
+  const open=async ready=>{
+   await b('Close the lesson').waitFor();
+   await b('Skip the opening animation').waitFor({state:'hidden',timeout:12000});
+   await b(/^Continue ·/).click();
+   await ready.waitFor();
+  };
+  await p.goto(new URL('/lesson/balance',origin).href);
+  await open(b('Check'));
+  await fill(finalRight?0:2);assert.deepEqual(await progress(),{outcome:null,wrong:[],check:null});await b('Check').click();
+  if(story)await b('Try again').waitFor();
+  else await text(finalRight?'Correct':'Not quite').waitFor();
+  const checked=await progress();
+  assert.equal(checked.outcome,story?null:finalRight?'independent':'revealed');
+  assert.equal(checked.wrong.length,finalRight?0:2);
+  await p.reload();
+  const readyAfter=baseline?b('Check'):(story?b('Try again'):b('Continue'));
+  await open(readyAfter);
+  if(baseline){
+   assert.equal(await b('Try again').count(),0);
+   assert.equal(await b('Continue').count(),0);
+   assert.ok(await b(screen.items[0].label).isEnabled());
+   if(story){
+    await fill(0);await b('Check').click();await text('Correct').waitFor();assert.equal((await progress()).outcome,'independent');
+   }else if(!finalRight){
+    await fill(0);await b('Check').click();await text('Correct').waitFor();assert.equal((await progress()).outcome,'revealed');
+   }else{
+    await fill(2);await b('Check').click();await text('Not quite').waitFor();assert.equal((await progress()).outcome,'independent');
+    assert.equal((await progress()).wrong.length,2);
+   }
+   console.log(JSON.stringify({id,width,baseline:true,after:(await progress()).outcome,wrong:(await progress()).wrong.length}));
+   return;
+  }
+  if(story){
+   // Reloaded Check must keep exactly this one checked attempt, not count its two wrong cards as two attempts.
+   await text(/Not quite/).first().waitFor();
+   assert.equal(checked.check.v,1);
+   const first=screen.items[0];
+   assert.notEqual(checked.check.placed[first.id],first.bin);
+   await b('Try again').click();
+   assert.equal(await b('Check').isEnabled(),false);
+   await place(first,true);
+   assert.deepEqual(await progress(),checked,'unchecked retry edits must not be saved');
+   await p.reload();await open(b('Try again'));
+   assert.deepEqual(await progress(),checked);
+   await b('Try again').click();
+   for(const it of screen.items.slice(0,2))await place(it,true);
+   await b('Check').click();await text('Correct').waitFor();assert.equal((await progress()).outcome,'assisted');
+   await p.reload();await open(b('Continue'));await text('Correct').waitFor();
+  }else{
+   await text(finalRight?'Correct':'Not quite').waitFor();
+   for(const it of screen.items)assert.equal(await b(it.label).count(),0);
+  }
+  assert.equal((await progress()).outcome,story?'assisted':finalRight?'independent':'revealed');
+  assert.equal((await progress()).wrong.length,finalRight?0:2);
+  assert.equal((await progress()).check,null);
+  console.log(JSON.stringify({id,width,baseline:false,after:(await progress()).outcome,wrong:(await progress()).wrong.length}));
+ }finally{await c.close();}
+}
+try{for(const id of ['story-retry','locked-wrong','locked-right'])await Promise.all([320,390].map(w=>trial(id,w)));}
+finally{await browser.close();}
