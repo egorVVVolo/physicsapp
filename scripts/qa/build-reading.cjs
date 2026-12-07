@@ -123,6 +123,13 @@ async function run(b, entry, width, height, motion, kind, route) {
   try {for(const [width,height] of [[320,568],[390,844]])for(const motion of ['reduce','no-preference'])for(const route of ['lesson','practice']) {
     await run(b,pick('FIGURE_CARD',true),width,height,motion,'figure',route);
     await run(b,pick('NO_FIGURE_CARD',false),width,height,motion,'plain',route);
-  }} finally {await b.close();}
+  }
+  // The shared Frame still uses the original scroll affordance on large screens.
+  // Check a genuinely off-screen row AND a fully visible row with no scroll event.
+  for(const [width,height] of [[800,700],[950,900]]) {
+    await run(b,pick('FIGURE_CARD',true),width,height,'reduce','figure','lesson');
+    await run(b,pick('NO_FIGURE_CARD',false),width,height,'reduce','plain','lesson');
+  }
+  } finally {await b.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});
 

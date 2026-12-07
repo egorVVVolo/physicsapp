@@ -66,7 +66,7 @@ export function Frame({ children, footer, answerFooter, center, fig, figFirst, s
   const [space, setSpace] = useState(0);
   const [sizes, setSizes] = useState<Record<string, number>>({});
   const [position, setPosition] = useState<Position>(first);
-  const [tailReached, setTailReached] = useState(false);
+  const [desktopScrollY, setDesktopScrollY] = useState(0);
   const [keyboardInset, setKeyboardInset] = useState(0);
   const focusValues = useRef(false);
   const column = useRef<ComponentRef<typeof View>>(null);
@@ -91,7 +91,14 @@ export function Frame({ children, footer, answerFooter, center, fig, figFirst, s
   const fits = measured && current.height <= available - (paged ? RAIL : 0) + 1;
   const canScroll = !phone || !fits;
   const readTail = endInView === 1 && Boolean(fig && hiddenTailFooter);
-  const legacyTail = !phone && readTail && !tailReached;
+  const positiveHeights = !phone && readTail ? heights.map(b => b.height).filter(h => h > 0) : [];
+  const tailHeight = positiveHeights.at(-1) ?? 0;
+  // Once half a touch target is visible, the values already have an affordance.
+  // Use measured sizes, not ResizeObserver callback order (a large desktop can
+  // finish layout with every component visible and zero scroll events).
+  const tailTop = PAD_TOP + positiveHeights.slice(0, -1).reduce((sum,h) => sum + h + GAP, 0);
+  const legacyTail = !phone && readTail && measured && tailHeight > 0 &&
+    tailTop + Math.min(22, tailHeight / 2) > space + desktopScrollY;
 
   // Direct authored changes take precedence. Remeasuring after focus/rotation
   // keeps the block the pupil explicitly navigated to, rather than a page number.
@@ -203,11 +210,10 @@ export function Frame({ children, footer, answerFooter, center, fig, figFirst, s
           contentContainerStyle={[styles.content, center && styles.center]} scrollEnabled={canScroll}
           keyboardShouldPersistTaps="handled" scrollEventThrottle={32}
           showsVerticalScrollIndicator={canScroll}
-          onContentSizeChange={(_w,h) => { if (!phone && space && h <= space + 1) setTailReached(true); }}
           onScroll={e => {
-            const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+            const { contentOffset } = e.nativeEvent;
             if (memory) memory.scrollY = contentOffset.y;
-            if (!phone && readTail) setTailReached(contentOffset.y + layoutMeasurement.height >= contentSize.height - 44);
+            if (!phone && readTail) setDesktopScrollY(contentOffset.y);
             const visible = !fig || contentOffset.y < PAD_TOP + (sizes[FIG] ?? 0) * 0.7;
             if (visible !== figureVisible) setFigureVisible(visible);
           }}>

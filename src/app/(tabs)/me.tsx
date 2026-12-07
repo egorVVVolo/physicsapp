@@ -40,7 +40,7 @@ export default function Me() {
             Me
           </Text>
           <View style={styles.actions}>
-            {short && (
+            {s.loaded && short && (
               <Pressable
                 accessibilityRole="button"
                 onPress={() => router.push({ pathname: '/me-detail', params: { section: 'activity' } })}

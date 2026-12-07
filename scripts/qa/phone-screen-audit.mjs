@@ -6,6 +6,7 @@
 // QA_CAPTURE=lesson:screen (comma-separated) keeps passing screenshots too when QA_SCREENSHOTS is set.
 // QA_EXPLORE=1 selects all slider experiments, then checks the model, wrong prediction, correction and return.
 // QA_LARGE_TYPE=1 simulates enlarged browser text, allowing only a proven keyboard/wheel-accessible overflow escape.
+// QA_REDUCE=1 requests reduced motion on every width for a fast geometry pass.
 // QA_VIEWPORTS=320x568,390x844 overrides widths. QA_WORKERS=2. Default exits nonzero on any failed page.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -224,7 +225,8 @@ async function deeperReading(p,t,errors,w,h){
  }
 }
 async function runWorker(width,height,queue){
- const context=await browser.newContext({viewport:{width,height},colorScheme:width===320?'dark':'light',reducedMotion:width===320?'reduce':'no-preference',hasTouch:true});
+ const reduce=width===320 || Boolean(process.env.QA_REDUCE);
+ const context=await browser.newContext({viewport:{width,height},colorScheme:width===320?'dark':'light',reducedMotion:reduce?'reduce':'no-preference',hasTouch:true});
  let page, loaded = 0, crashed = false, errors=[];
  const freshPage=async()=>{
    if(page) await page.close().catch(()=>{});
@@ -256,7 +258,7 @@ async function runWorker(width,height,queue){
       await settle(page,100);
      }
      if(t.edition!=='motion'){
-      if(t.index===0){await settle(page,width===320?90:550);await inspectPages(page,t,'cover',errors,width,height);
+      if(t.index===0){await settle(page,reduce?90:550);await inspectPages(page,t,'cover',errors,width,height);
        const details=page.getByRole('button',{name:/^Lesson outline/});
        if(await details.isVisible()){
          await details.click();await settle(page,100);await inspectPages(page,t,'cover-outline',errors,width,height);
@@ -271,7 +273,7 @@ async function runWorker(width,height,queue){
      }
      await close.waitFor();
      await page.getByRole('button',{name:'Skip the opening animation'}).waitFor({state:'hidden',timeout:12000});
-     await settle(page,width===320?95:540);
+     await settle(page,reduce?95:540);
      const step=page.locator('[data-testid^="lesson-step-"]').first();
      if(await step.count())assert.equal(await step.getAttribute('data-testid'),'lesson-step-'+t.id+'-'+t.step);
      await inspectPages(page,t,t.step,errors,width,height);
