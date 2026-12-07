@@ -279,15 +279,15 @@ export const stressStrainYoung: Lesson = {
     {
       id: 'elastic-why',
       kind: 'order',
-      prompt: 'Why must the wire in the lab stay below its elastic limit? Put the steps in order.',
+      prompt: 'The loading plot starts to bend. Put the steps for measuring Young modulus in order.',
       steps: [
-        { id: 'past', text: 'Past the elastic limit, part of the extension is permanent.' },
-        { id: 'curve', text: 'Then the force–extension graph stops being a straight line.' },
-        { id: 'gradient', text: 'So its gradient is no longer the stiffness k.' },
-        { id: 'young', text: 'And E = kL ÷ A would give the wrong value.' },
+        { id: 'past', text: 'Locate the end of the initial straight section of the force–extension plot.' },
+        { id: 'curve', text: 'Fit a straight line using only the readings in that section.' },
+        { id: 'gradient', text: 'Find k from the fitted gradient, change in force divided by change in extension.' },
+        { id: 'young', text: 'Use that k with the original wire length and area to calculate E = kL ÷ A.' },
       ],
-      hint: 'Start with what happens past the limit, and end with what goes wrong for E.',
-      why: 'E = kL ÷ A holds only on the straight part of the graph, where the wire is elastic and force is proportional to extension.',
+      hint: 'Choose the readings before finding a slope.',
+      why: 'The initial straight region gives a constant k and hence E = kL ÷ A. A wire can still recover fully after its loading graph starts to curve: the proportional and elastic limits need not coincide.',
     },
     {
       id: 'halved',

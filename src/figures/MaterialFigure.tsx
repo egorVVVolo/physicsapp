@@ -4,6 +4,7 @@
 // part that springs back and the permanent strain left, and their values written in.
 // view 'sketch': the whole curve of a ductile metal, not to scale, with the points P E Y U B: a legend names them,
 // or, as tap targets, they stay unnamed. view 'compare': three sketched curves A B C, tap targets.
+import { DUCTILE, materialPointIds, materialPointTargets, pointBadge, sketchFrame as SB, sketchGeometry, type MaterialPoint } from './material-points';
 import { Circle, G as Group, Path } from 'react-native-svg';
 import { fixed, sci } from '@/physics/format';
 import { COPPER, loadingStress, permanentStrain } from '@/physics/materials';
@@ -146,13 +147,7 @@ function Loop({ fig, live, playing, clock }: { fig: MaterialFig; live?: number; 
 
 // ── views: 'sketch' and 'compare' ──
 
-const SB = { x1: 36, y1: 24, y2: 190 };
 type Pt = { x: number; y: number }; // 0…1 across and up the box
-
-/** The ductile curve and where the lettered points sit on it. */
-const DUCTILE = { P: { x: 0.2, y: 0.46 }, E: { x: 0.26, y: 0.52 }, Y: { x: 0.31, y: 0.56 }, D: { x: 0.36, y: 0.52 }, F: { x: 0.46, y: 0.53 }, U: { x: 0.78, y: 0.84 }, B: { x: 0.93, y: 0.68 } };
-/** Where each letter's badge sits, in viewBox units from its point. */
-const BADGE: Record<string, [number, number]> = { P: [10, 14], E: [-12, -11], Y: [2, -15], U: [0, -15], B: [13, 3] };
 
 const COMPARE = {
   A: { path: [[0, 0], [0.18, 0.55], [0.3, 0.62], [0.62, 0.88], [0.72, 0.78]], badge: [12, -6] },
@@ -161,10 +156,7 @@ const COMPARE = {
 } as const;
 
 function geometry(fig: MaterialFig) {
-  const x2 = fig.view === 'sketch' && !fig.targets ? 186 : 318; // the sketch leaves room on the right for its legend
-  const X = (u: number) => SB.x1 + u * (x2 - SB.x1);
-  const Y = (v: number) => SB.y2 - v * (SB.y2 - SB.y1);
-  return { x2, X, Y };
+  return sketchGeometry(fig.view === 'sketch' && !fig.targets);
 }
 
 /** The letter badges' centres, by id. */
@@ -172,10 +164,7 @@ function badges(fig: MaterialFig): Record<string, Pt> {
   const { X, Y } = geometry(fig);
   const out: Record<string, Pt> = {};
   if (fig.view === 'sketch') {
-    for (const id of ['P', 'E', 'Y', 'U', 'B'] as const) {
-      const pt = DUCTILE[id];
-      out[id] = { x: X(pt.x) + BADGE[id][0], y: Y(pt.y) + BADGE[id][1] };
-    }
+    for (const id of materialPointIds) out[id] = pointBadge(id, X, Y, Boolean(fig.targets));
   } else if (fig.view === 'compare') {
     for (const id of ['A', 'B', 'C'] as const) {
       const c = COMPARE[id];
@@ -188,8 +177,11 @@ function badges(fig: MaterialFig): Record<string, Pt> {
 
 export function materialTargets(fig: MaterialFig): TapTarget[] {
   if (fig.view === 'loop' || (fig.view === 'sketch' && !fig.targets)) return [];
-  const names: Record<string, string> = { P: 'point P', E: 'point E', Y: 'point Y', U: 'point U', B: 'point B', A: 'curve A', C: 'curve C' };
-  return Object.entries(badges(fig)).map(([id, c]) => ({ id, x: c.x - 20, y: c.y - 20, w: 40, h: 40, label: fig.view === 'compare' ? `curve ${id}` : (names[id] ?? id) }));
+  if (fig.view === 'sketch') {
+    const {X,Y}=geometry(fig);
+    return materialPointTargets(X,Y);
+  }
+  return Object.entries(badges(fig)).map(([id,c])=>({id,x:c.x-20,y:c.y-20,w:40,h:40,label:`curve ${id}`}));
 }
 
 const LEGEND: [string, string, string?][] = [
@@ -223,7 +215,7 @@ function Sketch({ fig, tap, clock }: { fig: MaterialFig; tap?: TapProps; clock: 
           <MonoLabel x={x2} y={SB.y2 + 14} text="strain" color={p.label} size={8} anchor="end" />
         </Group>,
       )}
-      {tap && <TapBoxes targets={materialTargets(fig)} tap={tap} />}
+      {tap && fig.view !== 'sketch' && <TapBoxes targets={materialTargets(fig)} tap={tap} />}
       {stage(
         clock,
         PEN.curves,
@@ -254,12 +246,20 @@ function Sketch({ fig, tap, clock }: { fig: MaterialFig; tap?: TapProps; clock: 
         clock,
         PEN.labels,
         <Group>
-          {Object.entries(c).map(([id, q]) => (
-            <Group key={id}>
-              <Circle cx={q.x} cy={q.y} r={8} fill={p.paper} stroke={p.ink} strokeWidth={stroke.thin} />
-              <MonoLabel x={q.x} y={q.y + 3.3} text={id} color={p.ink} size={9.5} />
-            </Group>
-          ))}
+          {Object.entries(c).map(([id, q]) => {
+            const picking = fig.view === 'sketch' && fig.targets;
+            const source = picking ? d[id as MaterialPoint] : undefined;
+            const marked = tap?.marks?.[id];
+            const selected = tap?.selected === id;
+            const fill = !picking ? p.paper : marked === 'right' ? p.okBg : marked === 'wrong' ? p.badBg : selected ? p.selectBg : p.paper;
+            const edge = !picking ? p.ink : marked === 'right' ? p.ok : marked === 'wrong' ? p.bad : selected ? p.select : p.ink;
+            return <Group key={id}>
+              {source && <Path d={`M${q.x},${q.y} L${X(source.x)},${Y(source.y)}`} stroke={p.label} strokeWidth={stroke.thin} fill="none" />}
+              {picking && (selected || marked) && <Circle cx={q.x} cy={q.y} r={16} stroke={edge} strokeWidth={2} fill="none" />}
+              <Circle cx={q.x} cy={q.y} r={picking ? 12 : 8} fill={fill} stroke={edge} strokeWidth={picking ? 1.8 : stroke.thin} />
+              <MonoLabel x={q.x} y={q.y + (picking ? 4 : 3.3)} text={id} color={p.ink} size={picking ? 12 : 9.5} />
+            </Group>;
+          })}
           {fig.view === 'sketch' && !fig.targets && (
             <Group>
               {LEGEND.map(([id, a, b], i) => (

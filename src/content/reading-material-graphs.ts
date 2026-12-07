@@ -159,8 +159,8 @@ export const readingMaterialGraphs: Lesson = {
     {
       id: 'elastic-limit',
       kind: 'tapFig',
-      prompt: 'Which point is the elastic limit, the last one the wire still springs back from?',
-      instruction: 'Tap the letter of the elastic limit.',
+      prompt: 'Unloading tests find that full recovery ends after the straight section but before the first peak. Which letter marks the elastic limit?',
+      instruction: 'Tap its letter on the graph.',
       fig: sketch({ targets: true }),
       options: [
         { id: 'P', label: 'Point P', hint: 'P is where the line stops being straight: the limit of proportionality.' },
@@ -169,7 +169,7 @@ export const readingMaterialGraphs: Lesson = {
         { id: 'U', label: 'Point U', hint: 'U is the greatest stress. The wire is well into plastic stretching.' },
         { id: 'B', label: 'Point B', hint: 'B is where the wire breaks.' },
       ],
-      why: 'The line stops being straight at P, but the wire still springs back until E. After E some strain is permanent.',
+      why: 'P ends proportional behaviour. The unloading tests place the elastic limit at E: beyond it the wire no longer returns to its original length. The loading curve alone cannot establish that.',
     },
     {
       id: 'uts',

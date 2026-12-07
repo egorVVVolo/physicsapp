@@ -318,6 +318,7 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
                 accessibilityRole="radio"
                 accessibilityLabel={t.label + (tap?.marks?.[t.id] === 'right' ? ', correct' : tap?.marks?.[t.id] === 'wrong' ? ', incorrect' : '')}
                 accessibilityState={{ checked: tap?.selected === t.id, disabled: tap?.disabled }}
+                aria-checked={tap?.selected === t.id}
                 disabled={tap?.disabled}
                 onPress={() => tap?.onTap(t.id)}
                 style={{ position: 'absolute', left: t.x * scale, top: t.y * scale, width: Math.max(44, t.w * scale), height: Math.max(44, t.h * scale) }}
