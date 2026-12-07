@@ -3,7 +3,7 @@
 // level colours go through `level()` so their text and tints stay readable on the dark page.
 // Figures also take their material fills (`material`) and line weights (`stroke`) from here.
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useColorScheme } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 import { loadPrefs, savePrefs, type Prefs } from '@/session/storage';
 import { themed } from './levelColor';
 import { darkMaterial, darkPalette, darkSoft, darkSoftMaterial, material, palette, soft, softMaterial, stroke, type LevelColor, type Material, type Palette, type Soft } from './tokens';
@@ -43,11 +43,15 @@ function build(dark: boolean, mode: ThemeMode, setMode: (m: ThemeMode) => void):
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const scheme = useColorScheme();
-  const [mode, setModeState] = useState<ThemeMode>('system');
+  // Static web HTML is rendered with a light palette. Hydrating it with dark props can
+  // leave the original inline colours on persistent nodes, even after tab navigation.
+  const [storedMode, setModeState] = useState<ThemeMode | null>(null);
+  const mode = storedMode ?? 'system';
   useEffect(() => {
-    loadPrefs().then((p) => setModeState(p.mode));
+    loadPrefs().then(prefs => setModeState(current => current ?? prefs.mode));
   }, []);
-  const dark = mode === 'dark' || (mode === 'system' && scheme === 'dark');
+  const canFollowSystem = Platform.OS !== 'web' || storedMode !== null;
+  const dark = mode === 'dark' || (mode === 'system' && canFollowSystem && scheme === 'dark');
   const value = useMemo<Theme>(
     () =>
       build(dark, mode, (m) => {

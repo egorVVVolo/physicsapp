@@ -42,7 +42,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const dot = level(levelColors[levelId]).main;
 
   return (
-    <View accessibilityRole="tablist" style={[styles.bar, { backgroundColor: p.page, borderTopColor: p.line, height: TAB_BAR_HEIGHT + insets.bottom, paddingBottom: insets.bottom }]}>
+    <View accessibilityRole="tablist" accessibilityLabel="Main navigation" style={[styles.bar, { backgroundColor: p.page, borderTopColor: p.line, height: TAB_BAR_HEIGHT + insets.bottom, paddingBottom: insets.bottom }]}>
       {state.routes.map((route, i) => {
         const tab = TABS.find((t) => t.name === route.name);
         if (!tab) return null;
@@ -52,7 +52,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
           if (!selected && !event.defaultPrevented) navigateToTab(route.key);
         };
         return (
-          <Pressable key={route.key} accessibilityRole="tab" accessibilityLabel={tab.label} accessibilityState={{ selected }} onPress={press} style={styles.tab}>
+          <Pressable key={route.key} accessibilityRole="tab" accessibilityLabel={tab.label} accessibilityState={{ selected }} aria-selected={selected} onPress={press} style={styles.tab}>
             <Art xml={uiIcon(tab.icon)} width={24} color={selected ? p.ink : p.muted} />
             <Text style={[styles.label, { color: selected ? p.ink : p.muted }]} maxFontSizeMultiplier={1.2}>
               {tab.label}
