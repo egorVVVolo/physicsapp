@@ -132,6 +132,16 @@ test('Skill check: castor oil 0.987 Pa s (built), Stokes sort, the bubble, the f
   assert.equal(a.marks + bb.marks, 4);
 });
 
+test('late viscosity calculations supply both required fluid and solid densities', () => {
+  const card = all.find((x) => x.id === 'fall-method') as ExamCardScreen;
+  assert.match(card.context, /steel: 7800\s+kg\s+m⁻³/i);
+  assert.match(card.context, /glycerol: 1260\s+kg\s+m⁻³/i);
+  assert.match(card.context, /9\.81 N kg⁻¹/);
+  const castor = build('castor');
+  assert.match(castor.prompt, /steel density is 7800\s+kg\s+m⁻³/i);
+  assert.match(castor.prompt, /oil of density 960\s+kg\s+m⁻³/);
+});
+
 test('every option label is different within a question', () => {
   for (const s of all) {
     if (s.kind === 'choice' || s.kind === 'tapFig') {

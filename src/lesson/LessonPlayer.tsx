@@ -8,6 +8,7 @@ import type { Fig, Lesson } from '@/content/types';
 import { GLIDERS_WITH_SKETCH } from '@/content/collisions';
 import { REBOUND_WITH_SKETCH } from '@/content/momentum';
 import { PEDAL_WITH_SKETCH, WHEEL_WITH_SKETCH } from '@/content/turning-forces';
+import { FALL_WITH_SKETCH } from '@/content/viscous-drag';
 import { puzzleQuestionId } from '@/session/puzzle';
 import { carriedFig, chapterOf, examScores, figNumbers, figOf, itemsOf, next, progressOf, recordMarks, recordOutcome, recordPick, recordWrong, type LessonState, type Outcome } from '@/session/logic';
 import { LessonFigs, SharedSheet, type FigMemory, type SharedFig } from '@/figures/anim';
@@ -55,6 +56,7 @@ import { challengeTurn } from '@/physics/displacement';
 import { ChallengeView, ResponseView } from './motion/Answers';
 import { PanelChallenge } from './forces/PanelChallenge';
 import { GliderSketch, ReboundSketch } from './mechanics/KnownMotionSketch';
+import { FallingBallSketch, FloatingIceSketch } from './mechanics/FluidExamSketch';
 import { PedalPaper, SteeringWheelSketch } from './mechanics/TurningForceSketch';
 import { BuildView } from './screens/BuildView';
 import { EstimateView } from './screens/EstimateView';
@@ -256,13 +258,15 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
     if (s.kind === 'worked') body = <WorkedView screen={s} figN={n} onNext={go} />;
     if (s.kind === 'examCard') {
       const rebound = lesson.id === 'momentum' && s.id === 'rebound';
+      const timedBall = lesson.id === 'viscosity' && s.id === 'fall-method';
+      const floatingIce = lesson.id === 'density-upthrust' && s.id === 'ice';
       const q = (partId: string) => `${s.id}.${partId}`;
       body = (
         <ExamCardView
-          screen={rebound ? { ...s, context: REBOUND_WITH_SKETCH } : s}
+          screen={rebound ? { ...s, context: REBOUND_WITH_SKETCH } : timedBall ? { ...s, context: FALL_WITH_SKETCH } : s}
           figN={n}
           paperFigure={lesson.id === 'velocity-graph' && s.fig?.kind === 'graph' ? <VelocityPaper fig={s.fig} />
-            : rebound ? <ReboundSketch /> : undefined}
+            : rebound ? <ReboundSketch /> : timedBall ? <FallingBallSketch /> : floatingIce ? <FloatingIceSketch /> : undefined}
           restoredScores={examScores(s, state.marks)}
           onPart={(partId, o, marks) => change((st) => recordMarks(recordOutcome(st, q(partId), o), q(partId), marks))}
           onWrong={(partId, id) => change((st) => recordWrong(st, q(partId), id))}

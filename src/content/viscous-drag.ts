@@ -19,6 +19,7 @@ const MM = (x: number): string => `${fixed(x, 4)}${NB}m`;
 const MSI = (x: number, dp = 4): string => `${fixed(x, dp)}${NB}m${NB}s⁻¹`;
 const G9 = `9.81${NB}N${NB}kg⁻¹`;
 const KGM3 = (x: number): string => `${x}${NB}kg${NB}m⁻³`;
+const densityGiven = (x: number): string => KGM3(x).replaceAll(' ', '\u00A0');
 
 export const BALLS = { small: 1.0e-3, big: 2.0e-3 }; // radii, m
 export const TEMP = 20; // °C, the lab
@@ -28,6 +29,9 @@ export const START = { tMax: 6 }; // ms, the v–t graphs of the ball just relea
 // Skill check.
 export const CASTOR = { r: 1.5e-3, rho: 960, v: 0.034 }; // m, kg m⁻³, m s⁻¹
 export const EXAM = { r: 1.5e-3, gap: 0.1, time: 4.4 }; // the exam card's ball: m, m, s
+
+/** The apparatus sketch carries the radius, timing and distance in the lesson. */
+export const FALL_WITH_SKETCH = `Steel: ${densityGiven(RHO_STEEL)}; glycerol: ${densityGiven(RHO_GLYCEROL)}. Take g = ${G9}.`;
 
 const eta = glycerolViscosity(TEMP);
 const W = sphereWeight(BALLS.small, RHO_STEEL);
@@ -272,7 +276,7 @@ export const viscousDrag: Lesson = {
     {
       id: 'castor',
       kind: 'build',
-      prompt: `A steel ball of diameter 3.0 mm falls at a steady ${fixed(CASTOR.v * 100, 1)} cm s⁻¹ through castor oil of density ${CASTOR.rho} kg m⁻³. Build the oil’s viscosity.`,
+      prompt: `A steel ball of diameter 3.0 mm falls at a steady ${fixed(CASTOR.v * 100, 1)} cm s⁻¹ through castor oil of density ${densityGiven(CASTOR.rho)}. The steel density is ${densityGiven(RHO_STEEL)}. Build the oil’s viscosity.`,
       equation: 'η = 2 × {r}² × ({ρ₁} − {ρ₂}) × 9.81 ÷ (9 × {v})',
       boxes: { r: 'radius', 'ρ₁': 'steel', 'ρ₂': 'oil', v: 'speed' },
       chips: [
@@ -320,7 +324,7 @@ export const viscousDrag: Lesson = {
     {
       id: 'fall-method',
       kind: 'examCard',
-      context: `Mei finds the viscosity of glycerol. A steel ball, radius ${fixed(EXAM.r * 1000, 1)} mm, is released at the surface. It takes ${fixed(EXAM.time, 2)} s to pass two marks ${fixed(EXAM.gap * 100, 1)} cm apart, set well below the surface. Take g = 9.81 N kg⁻¹.`,
+      context: `Mei finds the viscosity of glycerol. A steel ball, radius ${fixed(EXAM.r * 1000, 1)} mm, is released at the surface. It takes ${fixed(EXAM.time, 2)} s to pass two marks ${fixed(EXAM.gap * 100, 1)} cm apart, set well below the surface. ${FALL_WITH_SKETCH}`,
       parts: [
         {
           id: 'a',
@@ -355,7 +359,7 @@ export const viscousDrag: Lesson = {
             ],
             result: { symbol: 'η', value: X.exam.right, unit: 'Pa s' },
           },
-          why: `v = ${fixed(EXAM.gap, 2)} ÷ ${fixed(EXAM.time, 2)} = ${sci(X.exam.v)} m s⁻¹ and F = W − U = ${N(X.exam.F)}. So η = F ÷ 6πrv = ${PAS(X.exam.right)}.`,
+          why: `v = ${fixed(EXAM.gap, 2)} ÷ ${fixed(EXAM.time, 2)} = ${sci(X.exam.v)} m s⁻¹ and F = W − U = (ρ(steel) − ρ(glycerol)) × (4πr³ ÷ 3) × g = ${N(X.exam.F)}. So η = F ÷ 6πrv = ${PAS(X.exam.right)}.`,
         },
       ],
     },

@@ -313,7 +313,7 @@ export const densityAndUpthrust: Lesson = {
             ],
             result: { symbol: 'V', value: X.ice.below * 1e6, unit: 'cm³' },
           },
-          why: `Floating, the ice displaces its own weight of sea water: ${ICE.m} kg of it. V = ${ICE.m} ÷ ${ICE.sea} = ${CM3(X.ice.below)}. One mark for the idea, one for the answer.`,
+          why: `Floating, the ice displaces its own weight of sea water: ${ICE.m} kg of it. V = ${ICE.m} ÷ ${ICE.sea} ≈ ${sig(X.ice.below * 1e4)} × 10⁻⁴ m³ = ${CM3(X.ice.below)}. One mark for the idea, one for the answer.`,
         },
         {
           id: 'b',
@@ -331,7 +331,7 @@ export const densityAndUpthrust: Lesson = {
             ],
             result: { symbol: 'fraction', value: X.ice.fraction * 100, unit: '%' },
           },
-          why: `The whole block is ${CM3(X.ice.whole)}, and ${CM3(X.ice.below)} of it is under the surface: ${ICE.rho} ÷ ${ICE.sea} = ${sig(X.ice.fraction * 100)}%.`,
+          why: `The whole block is ${CM3(X.ice.whole)}, and ${CM3(X.ice.below)} of it is under the surface: (${ICE.rho} ÷ ${ICE.sea}) × 100% = ${sig(X.ice.fraction * 100)}%.`,
         },
       ],
     },
