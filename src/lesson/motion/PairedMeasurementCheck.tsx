@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Keyboard, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { ResponseScreen } from '@/content/types';
-import { gradeVectorReadings, readVectorDraft, vectorReading } from '@/session/vector-measurement';
+import { gradeVectorReadings, readVectorDraft, usedWestReference, vectorReading } from '@/session/vector-measurement';
 import { gradeProjectileReadings, projectileReading, readProjectileDraft } from '@/session/projectile-measurement';
 import { gradeWorkoutReadings, readWorkoutDraft, workoutReading } from '@/session/workout-measurement';
 import { trayTransfer } from '@/physics/projectile-lesson';
@@ -26,6 +26,7 @@ type Setup = {
   encode: (draft: Draft) => string;
   ready: (draft: Draft) => boolean;
   grade: (draft: Draft) => Grade;
+  misconception?: (draft: Draft, grade: Grade) => string | undefined;
   Diagram?: typeof WorkoutVelocityGraph;
 };
 type Props = {
@@ -45,6 +46,8 @@ const scaledRoute: Setup = {
   encode: ([magnitude, heading]) => JSON.stringify({ magnitude, heading }),
   ready: ([magnitude, heading]) => vectorReading(magnitude, 'm') !== undefined && vectorReading(heading, '°') !== undefined,
   grade: ([magnitude, heading]) => { const result = gradeVectorReadings({ magnitude, heading }); return [result.magnitude, result.heading]; },
+  misconception: ([, heading], [, right]) => !right && usedWestReference(heading)
+    ? 'That angle fits if you measure from west. Measure anticlockwise from east, the whole way round to the arrow.' : undefined,
 };
 
 const trayFlight: Setup = {
@@ -90,6 +93,7 @@ function PairedMeasurementCheck({ screen, saved, restored, onDraft, onGrade, onN
   const submitted = useRef(restored !== undefined);
   const ready = setup.ready(draft);
   const checked = result !== null;
+  const misconception = result ? setup.misconception?.(draft, result) : undefined;
 
   function update(key: 0 | 1, value: string) {
     if (submitted.current) return;
@@ -130,8 +134,9 @@ function PairedMeasurementCheck({ screen, saved, restored, onDraft, onGrade, onN
     </View>
     {result && <View style={[styles.review, { backgroundColor: p.paper }]} accessibilityLiveRegion="polite">
       <Text style={[styles.result, { color: p.ink }]}>{(restored?.[0] ?? (Number(result[0]) + Number(result[1]))) + ' / 2 marks'}</Text>
+      {misconception && <Body style={styles.copy}>{misconception}</Body>}
       <Body style={styles.copy}>{screen.why}</Body>
-      {'criterion' in screen.answer && <Body style={[styles.copy, { color: p.muted }]}>{screen.answer.criterion}</Body>}
+      {!misconception && 'criterion' in screen.answer && <Body style={[styles.copy, { color: p.muted }]}>{screen.answer.criterion}</Body>}
     </View>}
   </Frame>;
 }

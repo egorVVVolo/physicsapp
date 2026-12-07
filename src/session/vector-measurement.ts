@@ -21,6 +21,14 @@ export function gradeVectorReadings({ magnitude, heading }: VectorDraft) {
   return { magnitude: lengthMark, heading: angleMark, marks: Number(lengthMark) + Number(angleMark) };
 }
 
+/** The common acute answer is valid from west, but the question asks for the east reference. */
+export function usedWestReference(entry: string): boolean {
+  const reading = vectorReading(entry, '°');
+  const target = routeTransfer.headingDegrees;
+  return reading !== undefined && target !== null && target > 90 && target < 180
+    && Math.abs(reading - (180 - target)) <= 4 && Math.abs(reading - target) > 4;
+}
+
 export function readVectorDraft(saved: string | undefined): VectorDraft {
   if (saved !== undefined) {
     try {
