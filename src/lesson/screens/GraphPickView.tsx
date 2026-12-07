@@ -3,7 +3,8 @@
 // across the sheet moves to the next or previous graph. Check as in a choice question; once answered the sheet shows
 // the right graph. An optional scene of the motion sits above, as a small still sheet.
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { LessonRadio } from '@/ui/LessonRadio';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import type { GraphPickScreen } from '@/content/types';
@@ -164,8 +165,7 @@ function Segment({ id, state, disabled, onPress }: { id: string; state: SegState
   return (
     <Shake trigger={state === 'wrong'} style={styles.segWrap}>
       <Pop trigger={state === 'right'} style={styles.segWrap}>
-        <Pressable
-          accessibilityRole="radio"
+        <LessonRadio
           accessibilityState={{ checked: state === 'selected', disabled }}
           accessibilityLabel={`Graph ${id}${said}`}
           disabled={disabled}
@@ -173,7 +173,7 @@ function Segment({ id, state, disabled, onPress }: { id: string; state: SegState
           style={[styles.seg, { borderColor: border, backgroundColor: bg, borderBottomWidth: state === 'selected' ? 2 + LIP : 2 }]}
         >
           <Text style={[styles.segText, { color }]}>Graph {id}</Text>
-        </Pressable>
+        </LessonRadio>
         {(state === 'right' || state === 'wrong') && (
           <View style={styles.mark} pointerEvents="none">
             <Mark kind={state === 'right' ? 'ok' : 'bad'} color={state === 'right' ? p.ok : p.bad} size={14} />

@@ -2,7 +2,8 @@
 // Right: the line is struck through in red and the fix slides in below it in green, marked "Fixed".
 // Wrong: the hint of the line picked. Tries: two in the story, one in the Skill check; then the mistake is shown.
 import { useRef, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { LessonRadio } from '@/ui/LessonRadio';
 import type { SpotErrorScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
 import { outcomeOf, STORY_TRIES, type Outcome, type Phase } from '@/session/logic';
@@ -108,8 +109,7 @@ export function SpotErrorView({
           return (
             <View key={line.id}>
               <Shake trigger={missedNow}>
-                <Pressable
-                  accessibilityRole="radio"
+                <LessonRadio
                   accessibilityState={{ checked: picked, disabled: status !== 'answering' || tried }}
                   accessibilityLabel={`Line ${i + 1}: ${line.text}${struck ? ', wrong' : missedNow ? ', this line is right' : ''}`}
                   disabled={status !== 'answering' || tried}
@@ -126,7 +126,7 @@ export function SpotErrorView({
                   >
                     {line.text}
                   </Text>
-                </Pressable>
+                </LessonRadio>
               </Shake>
               {!inline && struck && line.fix && (
                 <Rise>

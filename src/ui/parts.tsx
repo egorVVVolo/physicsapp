@@ -1,6 +1,7 @@
 // Shared pieces: icons, the main button (dark pill with a bottom lip), answer cards, the verdict sheet.
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { LessonRadio } from '@/ui/LessonRadio';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, LIP, palette as lightPalette, radius, touch } from '@/theme/tokens';
@@ -93,8 +94,7 @@ export function OptionCard({ label, state, onPress, disabled, compact }: { label
   return (
     <Shake trigger={state === 'wrong'} style={compact && { flex: 1 }}>
       <Pop trigger={state === 'right'} style={compact && { flex: 1 }}>
-      <Pressable
-        accessibilityRole="radio"
+      <LessonRadio
         accessibilityState={{ checked: state === 'selected', disabled }}
         accessibilityLabel={label + said}
         disabled={disabled}
@@ -108,7 +108,7 @@ export function OptionCard({ label, state, onPress, disabled, compact }: { label
         <Text style={[styles.cardText, compact && { textAlign: 'center' }, { color }]} maxFontSizeMultiplier={1.3}>
           {label}
         </Text>
-      </Pressable>
+      </LessonRadio>
       {(state === 'right' || state === 'wrong') && <CornerBadge kind={state === 'right' ? 'ok' : 'bad'} color={state === 'right' ? p.ok : p.bad} />}
       </Pop>
     </Shake>

@@ -2,6 +2,7 @@
 // It sizes the SVG to the available width and lays tap targets (if any) over the drawing.
 import { useContext, useEffect, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { LessonRadio } from '@/ui/LessonRadio';
 import Svg, { Path, Rect } from 'react-native-svg';
 import type { Fig } from '@/content/types';
 import { CleanTheme, useTheme } from '@/theme/ThemeContext';
@@ -313,9 +314,8 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
             </Svg>
             {fig.kind === 'lift' && !compact && <ShaftMarks fig={fig} a={aNow} scale={scale} playing={run} clock={clock} shift={shift} />}
             {targets.map((t) => (
-              <Pressable
+              <LessonRadio
                 key={t.id}
-                accessibilityRole="radio"
                 accessibilityLabel={t.label + (tap?.marks?.[t.id] === 'right' ? ', correct' : tap?.marks?.[t.id] === 'wrong' ? ', incorrect' : '')}
                 accessibilityState={{ checked: tap?.selected === t.id, disabled: tap?.disabled }}
                 aria-checked={tap?.selected === t.id}
