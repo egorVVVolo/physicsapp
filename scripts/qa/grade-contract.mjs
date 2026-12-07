@@ -26,7 +26,12 @@ function reference(screen){
  if(screen.kind==='order')r.steps=screen.steps.map(o=>o.id);
  if(screen.kind==='sort')r.items=Object.fromEntries(screen.items.map(o=>[o.id,o.bin]));
  if(screen.kind==='spotError')r.wrong=screen.lines.filter(o=>o.wrong).map(o=>o.id);
- if(screen.kind==='estimate')r.answer=keep(screen.answer??screen.target??screen.range);
+ if(screen.kind==='estimate'){
+   r.answer=keep(screen.answer??screen.target??screen.range);
+   r.tolerance=screen.tolerance;
+   const {min,max,step,unit}=screen.scale;
+   r.scale={min,max,step,unit};
+ }
  if(screen.kind==='examCard')r.parts=Object.fromEntries(screen.parts.map(o=>[o.id,reference(o)]));
  return r;
 }
