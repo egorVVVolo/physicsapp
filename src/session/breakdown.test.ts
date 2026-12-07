@@ -30,6 +30,24 @@ test('one entry per graded question, exam parts separately, in lesson order', ()
   assert.deepEqual(entries.filter((e) => e.phase === 'check').length, L.skillCheck.length + 1); // the card has two parts
 });
 
+test('mixing charts, practice and Skill check still counts all graded attempts without explicit chapters', () => {
+  const lesson = lessons['average-speed'];
+  const state: LessonState = {
+    ...startState, outcomes: {
+      'build-the-method': 'assisted', turn: 'independent', 'recall-scale-trip': 'independent',
+      'photo-speed-si': 'independent', 'inspection-window': 'independent',
+    }, marks: { 'photo-speed-si': [1, 1], 'inspection-window': [1, 1] },
+  };
+  const ribbon = ribbonOf(lesson, state);
+  assert.deepEqual(ribbon.groups.map(g => [g.label, g.cells.map(cell => cell.id)]), [
+    ['DURING THE LESSON', ['build-the-method', 'turn', 'recall-scale-trip']],
+    ['SKILL CHECK', ['photo-speed-si', 'inspection-window']],
+  ]);
+  assert.equal(onYourOwn(ribbon.counts), '4/5');
+  assert.equal(ribbon.counts.assisted, 1);
+  assert.deepEqual(skillCheckScore(lesson, state), { earned: 2, available: 2, partial: 0 });
+});
+
 test('the ribbon: groups by chapter, then the Skill check, with the honest counts', () => {
   const r = ribbonOf(L, solved({ [ids[0]]: 'assisted', [ids[ids.length - 1]]: 'revealed' }));
   assert.equal(r.groups[r.groups.length - 1].label, 'SKILL CHECK');

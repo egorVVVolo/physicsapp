@@ -101,10 +101,14 @@ export function ribbonOf(lesson: Lesson, state: LessonState): Ribbon {
   const entries = entriesOf(lesson);
   const counts: Record<Outcome, number> = { independent: 0, assisted: 0, revealed: 0 };
   const groups: Ribbon['groups'] = [];
-  const keys = [...lesson.chapters.map((c, i) => ({ chapter: i, label: c.title.toUpperCase() })), { chapter: null, label: 'SKILL CHECK' }];
+  const keys: { phase: Entry['phase']; chapter: number | null; label: string }[] = [
+    { phase: 'story', chapter: null, label: 'DURING THE LESSON' },
+    ...lesson.chapters.map((c, i) => ({ phase: 'story' as const, chapter: i, label: c.title.toUpperCase() })),
+    { phase: 'check', chapter: null, label: 'SKILL CHECK' },
+  ];
   for (const key of keys) {
     const cells = entries
-      .filter((e) => (key.chapter === null ? e.phase === 'check' : e.phase === 'story' && e.chapter === key.chapter))
+      .filter(e => e.phase === key.phase && e.chapter === key.chapter)
       .map((e) => ({ id: e.id, outcome: outcomeFor(state, e.id) }));
     for (const cell of cells) counts[cell.outcome] += 1;
     if (cells.length > 0) groups.push({ label: key.label, cells });
