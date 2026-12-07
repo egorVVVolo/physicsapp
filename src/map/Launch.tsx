@@ -4,7 +4,7 @@
 // appears at the focus, then the name. Every place is a formula of the time (src/art/orbit.ts).
 // One linear clock on the UI thread. A tap anywhere skips it. With reduced motion it is not shown at all.
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -23,20 +23,29 @@ const FADE = 0.25; // s, it clears to the app
 const COLOURS = course.levels.slice(0, BODIES).map((l) => levelPalette[l.id].main);
 const BACK_TO_FRONT = [5, 4, 3, 2, 1, 0]; // the leader is drawn last, on top
 
+// The exported web page has no user's motion preference. The same overlay tree hydrates;
+// CSS hides it from rendering, hit testing and the accessibility tree BEFORE JavaScript runs.
+const WEB = Platform.OS === 'web';
+const WEB_MOTION_RULE = '@media (prefers-reduced-motion: reduce) { #orbit-launch { display: none !important; } }';
+
 let played = false; // module state: survives navigation, resets when the app starts again
 
 export function Launch() {
   const reduced = useReducedMotion();
-  const [show, setShow] = useState(() => !played && !reduced);
+  const [show, setShow] = useState(() => !played && (WEB || !reduced));
   useEffect(() => {
     played = true;
-  }, []);
+    if (WEB && reduced) setShow(false);
+  }, [reduced]);
   const finish = useCallback(() => setShow(false), []);
   if (!show) return null;
-  return <Orbits onDone={finish} />;
+  return <>
+    {WEB && <style href="orbit-launch-media" precedence="default">{WEB_MOTION_RULE}</style>}
+    <Orbits onDone={finish} animate={!reduced} />
+  </>;
 }
 
-function Orbits({ onDone }: { onDone: () => void }) {
+function Orbits({ onDone, animate }: { onDone: () => void; animate: boolean }) {
   const { palette: p } = useTheme();
   const { width, height } = useWindowDimensions();
   const G = launchGeom(width, height);
@@ -44,6 +53,7 @@ function Orbits({ onDone }: { onDone: () => void }) {
   const cover = useSharedValue(1);
 
   useEffect(() => {
+    if (!animate) return;
     t.set(withTiming(LAUNCH_END, { duration: LAUNCH_END * 1000, easing: Easing.linear }));
     cover.set(
       withDelay(
@@ -56,7 +66,7 @@ function Orbits({ onDone }: { onDone: () => void }) {
     // if the animation is never drawn (a hidden tab), the app must not stay covered
     const id = setTimeout(onDone, (LAUNCH_END + HOLD + FADE) * 1000 + 600);
     return () => clearTimeout(id);
-  }, [t, cover, onDone]);
+  }, [animate, t, cover, onDone]);
 
   const coverStyle = useAnimatedStyle(() => ({ opacity: cover.get() }));
 
@@ -73,7 +83,7 @@ function Orbits({ onDone }: { onDone: () => void }) {
   });
 
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, coverStyle]}>
+    <Animated.View nativeID={WEB ? 'orbit-launch' : undefined} style={[StyleSheet.absoluteFill, coverStyle]}>
       <Pressable accessibilityRole="button" accessibilityLabel="Skip the opening animation" onPress={onDone} style={[StyleSheet.absoluteFill, { backgroundColor: p.page }]}>
         <Svg width={width} height={height} pointerEvents="none">
           {BACK_TO_FRONT.map((i) => (
