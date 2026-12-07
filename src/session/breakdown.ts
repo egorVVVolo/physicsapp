@@ -161,7 +161,7 @@ export function predictionMarks(lesson: Lesson, state: LessonState): boolean[] |
   if (!prediction) return null;
   if (prediction.right) return [true];
   const opening = lesson.story.find(s => s.kind === 'predict');
-  const linked = opening && lesson.story.find(s => (s.kind === 'choice' || s.kind === 'estimate') && s.revisitOf === opening.id);
+  const linked = opening && lesson.story.find(s => 'revisitOf' in s && s.revisitOf === opening.id);
   // Older lessons usually began the last chapter with the graded return to the puzzle.
   const revisit = linked ?? lesson.story.find(s => s.id === lesson.chapters[2]?.from && isQuestion(s));
   const outcome = revisit ? screenOutcome(state, revisit) : undefined;

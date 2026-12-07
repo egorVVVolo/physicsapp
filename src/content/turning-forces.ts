@@ -203,6 +203,7 @@ export const turningForces: Lesson = {
     {
       id: 'hook-again',
       kind: 'build',
+      revisitOf: 'hook',
       prompt: `Back to the nut. Priya pulls with ${F}${NB}N at the end of the ${Math.round(SPANNER * 100)}${NB}cm spanner, at ${PRIYA.angle}° to the handle. Build her moment.`,
       fig: nut({ perp: 'afterCheck', moment: 'afterCheck', play: 'afterCheck' }),
       choose: {

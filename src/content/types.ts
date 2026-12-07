@@ -1151,6 +1151,8 @@ export type Chip = { id: string; label: string; hint?: string; mistake?: string 
  */
 export type BuildScreen = Base & {
   kind: 'build';
+  /** Earlier prediction that this graded calculation revisits. */
+  revisitOf?: string;
   prompt: string;
   fig?: Fig;
   /** Equations as text; one correct; the wrong ones have a hint. */

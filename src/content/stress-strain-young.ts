@@ -242,6 +242,7 @@ export const stressStrainYoung: Lesson = {
     {
       id: 'hook-again',
       kind: 'build',
+      revisitOf: 'hook',
       prompt: 'Back to the two wires. Wire B is twice as long and twice as wide. Build how far it stretches under 60 N.',
       fig: wireFig({ rows: ['L', 'A', 'ext'], ask: { row: 'ext', col: 1, hide: 'afterCheck' }, stretch: 'afterCheck' }),
       equation: 'Δx = {F} × {L} ÷ ({A} × 2.10 × 10¹¹)',

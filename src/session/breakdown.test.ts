@@ -102,6 +102,19 @@ test('Momentum prediction reads the authored rebound estimate, not the chapter n
   assert.equal(save({ 'hook-again': 'independent' }, {}), null);
 });
 
+test('authored calculation revisits beat unrelated graded last-chapter openers in Moments and Young modulus', () => {
+  for (const [lessonId, opener, wrong] of [['moments', 'bar', 'priya'], ['young', 'cp2', 'same']]) {
+    const lesson = lessons[lessonId];
+    const revisit = lesson.story.find(s => s.id === 'hook-again');
+    assert.ok(revisit?.kind === 'build' && revisit.revisitOf === 'hook');
+    assert.equal(lesson.chapters[2].from, opener);
+    const state = { ...startState, picks: { hook: wrong } };
+    assert.deepEqual(predictionMarks(lesson, { ...state, outcomes: { [opener]: 'revealed', 'hook-again': 'independent' } }), [false, true], lessonId);
+    assert.deepEqual(predictionMarks(lesson, { ...state, outcomes: { [opener]: 'independent', 'hook-again': 'revealed' } }), [false, false], lessonId);
+    assert.deepEqual(predictionMarks(lesson, { ...state, outcomes: { [opener]: 'independent' } }), [false], lessonId);
+  }
+});
+
 test('ungraded openers cannot produce an incorrect revisit mark merely because evidence is absent', () => {
   const lesson = lessons.work;
   assert.equal(lesson.story.find(s => s.id === lesson.chapters[2].from)?.kind, 'explore');
