@@ -508,8 +508,6 @@ export type PlotFig = {
   /** Compact measurement axes; grid lines align with the labelled readings. */
   measured?: true;
   header: string;
-  /** A non-visual reading of the supplied data; never the requested extrapolation. */
-  description?: string;
   /** The horizontal axis: its title with unit ("v / m s⁻¹"), the largest value and the gap between numbers. */
   x: { label: string; max: number; tick: number };
   y: { label: string; max: number; tick: number };
