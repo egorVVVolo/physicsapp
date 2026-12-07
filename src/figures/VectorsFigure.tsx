@@ -92,7 +92,9 @@ export function VectorsFigure({ fig, clock = STILL }: { fig: VectorsFig; clock?:
     const gap = 8 + Math.abs(nx) * ((text.length * mono * 0.66 + 8) / 2) + Math.abs(ny) * (mono / 2 + 2);
     // and never off the sheet
     const half = (text.length * mono * 0.66 + 8) / 2;
-    return [Math.min(Math.max(mx + nx * gap, half + 2), VECTORS_VB.w - half - 2), my + ny * gap + 3];
+    // Tag's paper patch extends one font height above its baseline and four units below it.
+    const y = Math.min(Math.max(my + ny * gap + 3, mono + 2), VECTORS_VB.h - 6);
+    return [Math.min(Math.max(mx + nx * gap, half + 2), VECTORS_VB.w - half - 2), y];
   };
 
   const legs = fig.legs.map((leg, i) => ({ leg, a: screen[i], b: screen[i + 1] }));

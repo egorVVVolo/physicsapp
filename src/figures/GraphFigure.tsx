@@ -194,7 +194,7 @@ export function GraphFigure({ fig, live, tap, clock = STILL }: Props) {
         xTicks={tTicks.map((t) => ({ x: X(t), label: String(t) }))}
         xLabelY={tLabelY}
         yTicks={yTicks.map((y) => ({ y: Y(y), label: fixed(y, 0) }))}
-        xTitle={{ x: PLOT.x + PLOT.w + 14, y: PLOT.bottom + 34, text: 't / s', anchor: 'end' }}
+        xTitle={{ x: PLOT.x + PLOT.w + 14, y: GRAPH_VB.h - 6, text: 't / s', anchor: 'end' }}
         yTitle={{ x: PLOT.x + 7, y: PLOT.top - 9, text: TITLE[fig.y], anchor: 'start' }}
         clock={clock}
         pen={AXES}
