@@ -48,7 +48,7 @@ export default function Notebook() {
     <View style={{ flex: 1, backgroundColor: p.page, paddingTop: insets.top }}>
       <View style={styles.column}>
         <View style={styles.header}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Back to the map" onPress={back} hitSlop={4} style={styles.backButton}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={back} hitSlop={4} style={styles.backButton}>
             <Art xml={uiIcon('back')} width={24} color={p.ink} />
           </Pressable>
           <Text accessibilityRole="header" style={[styles.heading, { color: p.ink }]}>
@@ -68,7 +68,7 @@ export default function Notebook() {
             <Art xml={illustration('notebookEmpty', { ...courseBlue, soft: dark ? p.selectBg : courseBlue.soft }, reward, dark ? darkNeutral : lightNeutral)} width={260} />
             <Text style={[styles.emptyText, { color: p.ink }]}>Finish a lesson to get its card.</Text>
           </View>
-          <MainButton label="Go to the map" onPress={back} />
+          <MainButton label="Go to the map" onPress={() => router.replace({ pathname: '/learn', params: { level: nextRef?.levelId ?? 'motion' } })} />
         </View>
       )}
 
