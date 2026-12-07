@@ -5,7 +5,7 @@ import { lessons } from '../content/lessons.ts';
 import { questionIds } from '../content/types.ts';
 import { entriesOf, minutesOf, onYourOwn, predictionMarks, predictionOf, reviewLine, ribbonLabel, ribbonOf, shorten, skillCheckScore, stampKind, trippedUp } from './breakdown.ts';
 import { puzzleQuestionId } from './puzzle.ts';
-import { startState, type LessonState, type Outcome } from './logic.ts';
+import { itemsOf, parseProgress, startState, type LessonState, type Outcome } from './logic.ts';
 
 const L = lessons['f-ma'];
 const ids = [...L.story, ...L.skillCheck].flatMap(questionIds);
@@ -84,6 +84,30 @@ test('the prediction: what was said, what the puzzle showed, the marks in the ta
   assert.deepEqual(predictionMarks(L, { ...solved({ [revisit]: 'revealed' }), picks: { [predict.id]: bad.id } }), [false, false]);
   assert.equal(predictionOf(L, solved()), null);
   assert.equal(predictionMarks(L, solved()), null);
+});
+
+test('Momentum prediction reads the authored rebound estimate, not the chapter note or a different calculation', () => {
+  const lesson = lessons.momentum;
+  const state: LessonState = { ...startState, index: itemsOf(lesson).length - 1, finished: true, picks: { hook: 'B' } };
+  const save = (outcomes: Record<string, Outcome>, picks = state.picks) => {
+    const saved = parseProgress(JSON.stringify({ v: 2, lessonId: lesson.id, updatedAt: 1, state: { ...state, outcomes, picks } }), lesson);
+    assert.ok(saved && saved.state.finished);
+    return predictionMarks(lesson, saved.state);
+  };
+  assert.deepEqual(save({ 'hook-again': 'independent', 'stop-build': 'revealed' }), [false, true]);
+  assert.deepEqual(save({ 'hook-again': 'assisted' }), [false, true]);
+  assert.deepEqual(save({ 'hook-again': 'revealed', 'stop-build': 'independent' }), [false, false]);
+  assert.deepEqual(save({ 'stop-build': 'independent' }), [false]);
+  assert.deepEqual(save({ 'hook-again': 'revealed' }, { hook: 'A' }), [true]);
+  assert.equal(save({ 'hook-again': 'independent' }, {}), null);
+});
+
+test('ungraded openers cannot produce an incorrect revisit mark merely because evidence is absent', () => {
+  const lesson = lessons.work;
+  assert.equal(lesson.story.find(s => s.id === lesson.chapters[2].from)?.kind, 'explore');
+  const predict = lesson.story.find(s => s.kind === 'predict')!;
+  const wrong = predict.options.find(o => !o.correct)!;
+  assert.deepEqual(predictionMarks(lesson, { ...startState, picks: { [predict.id]: wrong.id } }), [false]);
 });
 
 test('time in whole minutes, at least one; a long question is cut at a word', () => {

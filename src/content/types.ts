@@ -1201,6 +1201,8 @@ export type SortScreen = Base & {
 /** Estimate on a scale; once checked, the figure plays the truth and its mark drops onto the ruler. */
 export type EstimateScreen = Base & {
   kind: 'estimate';
+  /** Earlier prediction that this graded estimate revisits. */
+  revisitOf?: string;
   prompt: string;
   /** Shows the set-up only: it must not give the answer away. */
   fig: Fig;

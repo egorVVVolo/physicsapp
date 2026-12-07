@@ -155,17 +155,17 @@ export function predictionOf(lesson: Lesson, state: LessonState): { you: string;
   return { you: pick.label, was: correct.label, right: pick.correct === true };
 }
 
-/**
- * The table's prediction cell: ✓ when the guess was right; ✗ then ✓ when it was wrong but the puzzle
- * (the first question of the last chapter) was solved in the end; ✗ ✗ when it was not.
- */
+/** Add a second mark only if the lesson revisited the guess and actually recorded a grade. */
 export function predictionMarks(lesson: Lesson, state: LessonState): boolean[] | null {
   const prediction = predictionOf(lesson, state);
   if (!prediction) return null;
   if (prediction.right) return [true];
-  const revisit = lesson.story.find((s) => s.id === lesson.chapters[2]?.from);
+  const opening = lesson.story.find(s => s.kind === 'predict');
+  const linked = opening && lesson.story.find(s => (s.kind === 'choice' || s.kind === 'estimate') && s.revisitOf === opening.id);
+  // Older lessons usually began the last chapter with the graded return to the puzzle.
+  const revisit = linked ?? lesson.story.find(s => s.id === lesson.chapters[2]?.from && isQuestion(s));
   const outcome = revisit ? screenOutcome(state, revisit) : undefined;
-  return [false, outcome !== undefined && outcome !== 'revealed'];
+  return outcome === undefined ? [false] : [false, outcome !== 'revealed'];
 }
 
 /** "These 3 questions come back tomorrow." (the queue itself comes with the Revise tab). */

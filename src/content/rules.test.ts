@@ -170,7 +170,7 @@ for (const lesson of Object.values(lessons)) {
       assert.ok(start >= 0 && (index === 0 || start > chapterIndexes[index - 1]), 'chapter starts point to distinct story screens in order');
     }
     for (const [index, screen] of screens.entries()) {
-      if (screen.kind !== 'choice' || !screen.revisitOf) continue;
+      if ((screen.kind !== 'choice' && screen.kind !== 'estimate') || !screen.revisitOf) continue;
       assert.ok(screens.slice(0, index).some(earlier => earlier.id === screen.revisitOf && earlier.kind === 'predict'), screen.id + ': revisits an earlier prediction');
     }
   });

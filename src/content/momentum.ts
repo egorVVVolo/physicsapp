@@ -239,6 +239,7 @@ export const momentumLesson: Lesson = {
     {
       id: 'hook-again',
       kind: 'estimate',
+      revisitOf: 'hook',
       prompt: `Back to the puzzle. A hits at ${ms(U)} and bounces back at ${ms(BACK)}. Drag to A's change in momentum.`,
       fig: wall({ at: 'after' }),
       after: wall({ at: 'after', ledger: 'shown' }),
