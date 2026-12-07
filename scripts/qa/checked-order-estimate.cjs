@@ -82,6 +82,7 @@ async function run(b, layout, input, lessons, itemsOf) {
       const lock=async guess=>{
         assert.equal(await slider.getAttribute('aria-valuenow'),String(guess));
         assert.equal(await slider.getAttribute('tabindex'),'-1','checked ruler must be outside tab order');
+        assert.match(await slider.ariaSnapshot(), /\[disabled\]/, 'checked ruler must announce that it is disabled');
         await noCheck();
       };
       if(which==='estimate-legacy-correct'){

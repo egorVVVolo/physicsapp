@@ -53,6 +53,7 @@ export function Slider({ value, min, max, step, tick = step, label, format, form
   const pageStep = Math.max(step, Math.round(1 / step) * step);
   const keyboard: ViewProps | undefined = Platform.OS === 'web' ? {
     tabIndex: disabled ? -1 as const : 0 as const,
+    'aria-disabled': disabled,
     'aria-valuemin': min,
     'aria-valuemax': max,
     'aria-valuenow': value,
