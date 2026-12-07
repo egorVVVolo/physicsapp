@@ -115,7 +115,7 @@ function readBuildDraft(screen: BuildScreen, tries: number, saved: string | unde
   }
 }
 
-/** Restore checked steps, not unsubmitted picks. Old saves only logged individual wrong IDs. */
+/** Restore checked steps and the current box placements. Old saves only logged individual wrong IDs. */
 export function restoreBuild(screen: BuildScreen, tries: number, saved?: string, historicalMisses: readonly string[] = [], outcome?: Outcome): BuildDraft {
   const wrongEquations = new Set(screen.choose?.options.filter(o => !o.correct).map(o => o.id));
   const draft = readBuildDraft(screen, tries, saved, wrongEquations);

@@ -112,14 +112,15 @@ export function BuildView({ screen, figN, phase, onProgress, onOutcome, onWrong,
   const tapChip = (chipId: string) => {
     if (status !== 'answering') return;
     feedback.pick();
-    setDraft({ ...draft, filled: fillBox(filled, chipId, active) });
+    const nextFilled = fillBox(filled, chipId, active);
+    if (nextFilled !== filled) persist({ ...draft, filled: nextFilled });
     setActive(null);
   };
   const tapBox = (box: string) => {
     if (status !== 'answering') return;
     feedback.pick();
     if (filled[box] !== null) {
-      setDraft({ ...draft, filled: emptyBox(filled, box) });
+      persist({ ...draft, filled: emptyBox(filled, box) });
       setActive(box);
     } else setActive(active === box ? null : box);
   };
