@@ -247,7 +247,7 @@ export const normalReaction: Lesson = {
       id: 'down-slow',
       kind: 'build',
       prompt: `Bo’s lift is descending. Its speed falls by ${fixed(DOWN_SLOW.a, 1)} m/s each second. Find the normal reaction on Bo (${DOWN_SLOW.m} kg).`,
-      fig: lift({ m: DOWN_SLOW.m, a: DOWN_SLOW.a, motion: { u: -4, text: 'descending' }, forces: ['W', 'N'], unknownN: true }),
+      fig: lift({ m: DOWN_SLOW.m, a: DOWN_SLOW.a, motion: { u: -4, text: 'descending' }, forces: ['W', 'N'], unknownN: true, schematicForces: true }),
       equation: 'N = {m} × ({g} + {a})',
       boxes: { m: 'mass', g: 'field', a: 'acc' },
       chips: [

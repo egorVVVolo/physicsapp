@@ -70,6 +70,7 @@ export function liftShiftX(fig: LiftFig): number {
 
 /** The values written in the sheet header. On an explore screen `a` is on the slider, so it is left out. */
 export function liftParams(fig: LiftFig, a: number, live: boolean): string {
+  if (fig.schematicForces && fig.unknownN) return 'Force arrows not to scale';
   return `m = ${fig.m} kg` + (fig.showG ? `, g = ${G} N kg⁻¹` : '') + (fig.showAcc && !live ? `, a = ${signed(a, 1)} m s⁻²` : '');
 }
 

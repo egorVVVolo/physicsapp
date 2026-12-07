@@ -110,5 +110,6 @@ test('the down-slow check models a downward-moving lift that is braking, without
   assert.ok(fig.motion && fig.motion.u < 0);
   assert.ok(fig.a > 0);
   assert.ok(!fig.showAcc && !fig.reading && !fig.values);
-  assert.equal(fig.unknownN,true);
+  assert.equal(fig.unknownN, true);
+  assert.equal(fig.schematicForces, true);
 });

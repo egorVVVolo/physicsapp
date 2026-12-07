@@ -25,6 +25,8 @@ export type LiftFig = {
   forces: ('W' | 'N')[];
   /** Draw N as a dashed stub with "?" instead of its real length (the question asks about it). */
   unknownN?: true;
+  /** The question uses the arrows as direction cues, not as a scale drawing of their magnitudes. */
+  schematicForces?: true;
   /** Draw the acceleration of the lift (a double chevron). */
   showAcc?: true;
   /**
