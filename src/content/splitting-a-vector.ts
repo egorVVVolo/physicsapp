@@ -169,7 +169,7 @@ export const splittingAVector: Lesson = {
         options: [
           { id: 'right', label: 'F = pull × cos θ', correct: true },
           { id: 'sin', label: 'F = pull × sin θ', hint: 'Sin goes with the side opposite the angle: that is the upward part.' },
-          { id: 'divide', label: 'F = pull ÷ cos θ', hint: 'Dividing makes F bigger than the pull. A component is always smaller.' },
+          { id: 'divide', label: 'F = pull ÷ cos θ', hint: 'Dividing by cos 60° gives more than the whole pull. A component cannot exceed the pull’s magnitude.' },
         ],
       },
       equation: 'F = {pull} × cos {θ}',
@@ -321,14 +321,14 @@ export const splittingAVector: Lesson = {
     {
       id: 'components-true',
       kind: 'choice',
-      prompt: 'Which statement about the components of a force is true?',
+      prompt: `A rope pulls with ${N(PULL, 0)} at angle θ to the vertical. Its component sizes are H (horizontal) and V (vertical). Which check works at every tilt?`,
       options: [
-        { id: 'right', label: 'Each is smaller than the force, and they add tip to tail to give it', correct: true },
-        { id: 'numbers', label: 'They add up to the force as plain numbers' },
-        { id: 'sin', label: 'The sin component is always the vertical one' },
-        { id: 'larger', label: 'One of them can be larger than the force' },
+        { id: 'right', label: `H² + V² = (${N(PULL, 0)})²`, correct: true },
+        { id: 'numbers', label: `H + V = ${N(PULL, 0)}` },
+        { id: 'sin', label: `V = (${N(PULL, 0)}) sin θ` },
+        { id: 'larger', label: `H = (${N(PULL, 0)}) ÷ cos θ` },
       ],
-      why: 'The components are the two sides of a right-angled triangle with the force as hypotenuse: shorter than it, added tip to tail. Sin or cos depends on the angle.',
+      why: 'The component arrows meet at right angles, so their squares add to the square of the pull. With the rope vertical, the y component equals the whole pull and the x component is zero.',
     },
     {
       id: 'ramp',

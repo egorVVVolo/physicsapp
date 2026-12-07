@@ -10,7 +10,7 @@ import { WorkoutVelocityGraph } from './WorkoutFigures';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
-import { MainButton } from '@/ui/parts';
+import { MainButton, VerdictFooter } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Body, Title } from '../text';
 
@@ -27,6 +27,7 @@ type Setup = {
   ready: (draft: Draft) => boolean;
   grade: (draft: Draft) => Grade;
   misconception?: (draft: Draft, grade: Grade) => string | undefined;
+  feedback: readonly [method: string, firstOnly: string, secondOnly: string];
   Diagram?: typeof WorkoutVelocityGraph;
 };
 type Props = {
@@ -40,6 +41,7 @@ type Props = {
 
 const scaledRoute: Setup = {
   title: 'Draw and measure',
+  feedback: ["Measure from the start to the finish, then read the angle anticlockwise from east.", "The length is right. Start the angle at east and turn anticlockwise to the resultant.", "The direction is right. Measure the straight line between the start and finish, not the two legs."],
   entryNote: 'Enter the two measurements from your drawing.',
   fields: [{ label: 'Resultant length', unit: 'm' }, { label: 'Angle anticlockwise from east', unit: '°' }],
   decode: saved => { const { magnitude, heading } = readVectorDraft(saved); return [magnitude, heading]; },
@@ -52,6 +54,7 @@ const scaledRoute: Setup = {
 
 const trayFlight: Setup = {
   title: 'Will it reach the tray?',
+  feedback: ["The drop sets the flight time. The horizontal speed sets how far the ball goes in that time.", "The time is right. Multiply horizontal speed by the unrounded flight time to find the distance.", "The distance is right. For time, use the drop from the bench to the tray, not to the floor."],
   figurePrompt: `Find the flight time and horizontal distance to tray height. Use g = ${trayTransfer.g.toFixed(2)} m/s² and ignore air resistance.`,
   entryNote: 'Use the unrounded time for distance. Give both answers to 3 significant figures.',
   Diagram: TraySideView,
@@ -64,6 +67,7 @@ const trayFlight: Setup = {
 
 const cartCatch: Setup = {
   title: 'Compare two carts',
+  feedback: ["The lines cross at equal speed. The carts meet again when the areas under the lines are equal.", "You found equal speed. Compare the areas under the velocity traces to find the next meeting.", "You found the next meeting. Equal speeds occur where the velocity lines cross."],
   entryNote: 'Submit both times together.',
   fields: [{ label: 'Time at the same speed', unit: 's' }, { label: 'Time at the same place again', unit: 's' }],
   decode: saved => { const { speedTime, positionTime } = readWorkoutDraft(saved); return [speedTime, positionTime]; },
@@ -88,12 +92,20 @@ export function ProjectileTrayCheck(props: Props) {
 function PairedMeasurementCheck({ screen, saved, restored, onDraft, onGrade, onNext, setup }: Props & { setup: Setup }) {
   const { palette: p } = useTheme();
   const [draft, setDraft] = useState(() => setup.decode(saved));
-  const [result, setResult] = useState<Grade | null>(() => restored ? setup.grade(draft) : null);
+  const [result, setResult] = useState<Grade | null>(() => {
+    if (!restored || !setup.ready(draft)) return null;
+    const split = setup.grade(draft);
+    return Number(split[0]) + Number(split[1]) === restored[0] ? split : null;
+  });
   const latest = useRef(draft);
   const submitted = useRef(restored !== undefined);
   const ready = setup.ready(draft);
-  const checked = result !== null;
+  const marks = restored?.[0] ?? (result ? Number(result[0]) + Number(result[1]) : undefined);
+  const checked = marks !== undefined;
   const misconception = result ? setup.misconception?.(draft, result) : undefined;
+  const reason = misconception ?? setup.feedback[marks === 1 && result ? (result[0] ? 1 : 2) : 0];
+  const why = !misconception && 'criterion' in screen.answer
+    ? [screen.why, screen.answer.criterion].filter(Boolean).join('\n\n') : screen.why;
 
   function update(key: 0 | 1, value: string) {
     if (submitted.current) return;
@@ -117,8 +129,12 @@ function PairedMeasurementCheck({ screen, saved, restored, onDraft, onGrade, onN
     onGrade(marks);
   }
 
-  return <Frame footer={<MainButton label={checked ? 'Continue' : 'Check both readings'} onPress={checked ? onNext : check}
-    disabled={!checked && !ready} />} follow={checked ? 1 : 0}>
+  return <Frame footer={<MainButton label="Check both readings" onPress={check} disabled={!ready} />}
+    answerFooter={checked ? <VerdictFooter stage="settled" verdict={{
+      tone: marks === 2 ? 'ok' : marks === 1 ? 'neutral' : 'bad',
+      title: marks === 2 ? 'Correct' : marks === 1 ? 'Partly correct' : 'Not quite',
+      text: `${marks} / 2 marks. ${reason}`, why,
+    }} button={{ label: 'Continue', onPress: onNext }} /> : null}>
     <View style={styles.stack}>
       <View style={styles.heading}>
         <Title>{setup.title}</Title>
@@ -129,27 +145,21 @@ function PairedMeasurementCheck({ screen, saved, restored, onDraft, onGrade, onN
     </View>
     <View style={styles.stack}>
       {([0, 1] as const).map(index => <Quantity key={index} {...setup.fields[index]}
-        value={draft[index]} onChange={value => update(index, value)} checked={result?.[index]} />)}
+        value={draft[index]} onChange={value => update(index, value)} checked={result?.[index]} locked={checked} />)}
       {!checked && <Body style={[styles.copy, { color: p.muted }]}>{setup.entryNote}</Body>}
     </View>
-    {result && <View style={[styles.review, { backgroundColor: p.paper }]} accessibilityLiveRegion="polite">
-      <Text style={[styles.result, { color: p.ink }]}>{(restored?.[0] ?? (Number(result[0]) + Number(result[1]))) + ' / 2 marks'}</Text>
-      {misconception && <Body style={styles.copy}>{misconception}</Body>}
-      <Body style={styles.copy}>{screen.why}</Body>
-      {!misconception && 'criterion' in screen.answer && <Body style={[styles.copy, { color: p.muted }]}>{screen.answer.criterion}</Body>}
-    </View>}
   </Frame>;
 }
 
-function Quantity({ label, unit, value, onChange, checked }: {
-  label: string; unit: string; value: string; onChange: (value: string) => void; checked: boolean | undefined;
+function Quantity({ label, unit, value, onChange, checked, locked }: {
+  label: string; unit: string; value: string; onChange: (value: string) => void; checked: boolean | undefined; locked: boolean;
 }) {
   const { palette: p } = useTheme();
   const tone = checked === undefined ? p.lineStrong : checked ? p.ok : p.bad;
   return <View style={styles.stack}>
     <Text style={[styles.fieldLabel, { color: p.ink }]}>{label}</Text>
     <View style={[styles.inputRow, { backgroundColor: p.page, borderColor: tone }]}>
-      <TextInput value={value} onChangeText={onChange} editable={checked === undefined} inputMode="decimal" maxLength={14}
+      <TextInput value={value} onChangeText={onChange} editable={!locked} placeholder={locked && !value ? 'Not saved' : undefined} inputMode="decimal" maxLength={14}
         accessibilityLabel={label} autoCorrect={false} autoCapitalize="none" style={[styles.input, { color: p.ink }]} />
       <Text style={[styles.fieldLabel, { color: p.muted }]}>{unit}</Text>
     </View>
@@ -167,6 +177,4 @@ const styles = StyleSheet.create({
   markLabel: { fontFamily: font.bodyMedium, fontSize: 16 },
   inputRow: { minHeight: 52, borderWidth: 1.5, borderRadius: radius.m, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 10 },
   input: { flex: 1, minHeight: 50, fontFamily: font.body, fontSize: 19, paddingVertical: 6 },
-  review: { gap: 9, padding: 14, borderRadius: radius.m },
-  result: { fontFamily: font.bodyBold, fontSize: 22 },
 });

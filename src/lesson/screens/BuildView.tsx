@@ -19,7 +19,7 @@ import { useRightSound } from '../puzzle';
 import { Shake, useReducedMotionPref } from '@/ui/motion';
 import { MainButton, Mark, OptionCard, OptionList, VerdictFooter, type CardState, type Verdict } from '@/ui/parts';
 import { Frame } from '../Frame';
-import { Body, Instruction, Prompt } from '../text';
+import { Instruction, Prompt } from '../text';
 
 type Props = {
   screen: BuildScreen;
@@ -129,6 +129,8 @@ export function BuildView({ screen, figN, phase, onProgress, onOutcome, onWrong,
   let verdict: Verdict | null = null;
   let button = { label: 'Continue', onPress: onNext };
   const result = `${screen.result.symbol} = ${resultText(screen.result)}`;
+  const scored = onPaper && phase === 'check';
+  const fullCredit = restored === 'independent' || (!restored && !equationMisses.length && !boxMisses && !historicalMisses?.length);
   if (equation === 'retry') {
     verdict = { tone: 'bad', title: 'Not quite', text: screen.choose?.options.find((o) => o.id === pick)?.hint ?? 'Look again and try once more.' };
     button = {
@@ -151,8 +153,8 @@ export function BuildView({ screen, figN, phase, onProgress, onOutcome, onWrong,
         persist({ ...draft, filled: f, status: 'answering' });
       },
     };
-  } else if (count >= 1 && status === 'right') verdict = { tone: 'ok', title: 'Correct!', why: screen.why };
-  else if (count >= 1 && status === 'revealed') verdict = { tone: 'bad', title: 'Not quite', text: `The answer is ${result}.`, why: screen.why };
+  } else if (count >= 1 && status === 'right') verdict = { tone: 'ok', title: scored ? `Correct · ${fullCredit ? '1/1' : '0/1'}` : 'Correct!', why: screen.why };
+  else if (count >= 1 && status === 'revealed') verdict = { tone: 'bad', title: scored ? 'Not correct · 0/1' : 'Not quite', text: onPaper ? undefined : `The answer is ${result}.`, why: screen.why };
 
   const eqState = (id: string): CardState => {
     if (equation === 'reveal' && id === rightEq?.id) return 'right';
@@ -185,8 +187,8 @@ export function BuildView({ screen, figN, phase, onProgress, onOutcome, onWrong,
   return (
     <Frame
       fig={diagram ?? (screen.fig && <Sheet fig={locked ? revealed(screen.fig) : screen.fig} n={figN} />)}
-      footer={question && verdict ? <MainButton {...button} /> : footer}
-      answerFooter={!question && verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
+      footer={footer}
+      answerFooter={verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
       // A learner needs time to read the diagram. Follow only once they place a value;
       // screens without a diagram keep their ordinary first-arrival behavior.
       endInView={standaloneFill ? (used.size > 0 ? 2 : 1) : undefined}
@@ -198,7 +200,6 @@ export function BuildView({ screen, figN, phase, onProgress, onOutcome, onWrong,
           values.current.querySelector<HTMLElement>('[role="button"]:not([aria-disabled="true"])')?.focus({ preventScroll: true });
         }
       }} /> : undefined}
-      follow={question && verdict ? 1 : undefined}
     >
       {question ?? <Prompt>{screen.prompt}</Prompt>}
       {stage === 'choose' && screen.choose ? (
@@ -227,7 +228,6 @@ export function BuildView({ screen, figN, phase, onProgress, onOutcome, onWrong,
         <EquationBoard build={screen} filled={filled} boxState={boxState} disabled={status !== 'answering'} onTapBox={tapBox} count={locked ? count : null} compact={compact} />
       ) : null}
       {stage === 'fill' && (!onPaper || !locked) ? <ChipRow rowRef={values} chips={screen.chips} boxes={screen.boxes} order={screen.id} used={used} dim={locked} disabled={status !== 'answering'} onTap={tapChip} compact={compact} /> : null}
-      {question && verdict ? <Body style={[styles.inlineFeedback, { color: p.ink }]} accessibilityLiveRegion="polite">{verdict.title + ' ' + (verdict.why ?? verdict.text ?? '')}</Body> : null}
     </Frame>
   );
 }
@@ -400,7 +400,6 @@ function ChipCard({ label, used, dim, disabled, onPress, compact }: { label: str
 const styles = StyleSheet.create({
   fillFooter: { gap: 7 },
   equationConfirmed: { fontFamily: font.bodyMedium, fontSize: 15, lineHeight: 20, textAlign: 'center' },
-  inlineFeedback: { fontSize: 17, lineHeight: 24 },
   block: { gap: 12 },
   sub: { fontFamily: font.displaySemi, fontSize: 17, lineHeight: 23 },
   sheet: { borderWidth: 1, borderRadius: radius.m, paddingHorizontal: 14, paddingVertical: 18, gap: 14 },

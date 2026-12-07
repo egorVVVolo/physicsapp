@@ -209,13 +209,13 @@ export const workDoneLesson: Lesson = {
     {
       id: 'transfer',
       kind: 'choice',
-      prompt: 'A satellite moves in a circle round the Earth. Gravity pulls it towards the centre the whole time. How much work does gravity do on it?',
+      prompt: 'Track a satellite for just a quarter of a circular orbit. Gravity bends its path. What work does gravity do over that arc?',
       options: [
-        { id: 'right', label: 'None: the pull is at right angles to its motion', correct: true },
-        { id: 'lots', label: 'A lot: gravity pulls it all the way round', hint: 'A pull does work only along the motion. This one is always at 90° to it.' },
-        { id: 'speed', label: 'It depends on how fast the satellite goes', hint: 'Speed does not matter: at 90° the work is zero, cos 90° = 0.' },
+        { id: 'right', label: 'Zero: gravity is perpendicular to each small step', correct: true },
+        { id: 'lots', label: 'Positive: gravity accelerates the satellite', hint: 'An acceleration can change direction without changing speed. Which part of gravity points along the path?' },
+        { id: 'speed', label: 'Negative: gravity turns it away from its original direction', hint: 'Negative work needs a force component against the motion, not just a change of heading.' },
       ],
-      why: 'The pull points to the centre and the satellite moves along the circle: always at 90°, so ΔW = FΔs cos 90° = 0.',
+      why: 'At each instant gravity points in and motion is tangent to the circle. Gravity turns the velocity without changing its size: no kinetic energy is transferred, even over part of an orbit.',
     },
   ],
   skillCheck: [

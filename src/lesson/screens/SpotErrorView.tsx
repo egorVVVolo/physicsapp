@@ -82,15 +82,12 @@ export function SpotErrorView({
   }
   if (status === 'right') verdict = { tone: 'ok', title: 'Correct!', why: screen.why };
   if (status === 'revealed') verdict = { tone: 'bad', title: 'Not quite', text: `The mistake is in line ${lineNo}.`, why: screen.why };
-  const inlineResult = inline && verdict !== null;
-  const retryHint = inline && status === 'retry' ? verdict?.text : undefined;
 
   return (
     <Frame
       fig={!diagram && screen.fig && <Sheet fig={locked ? revealed(screen.fig) : screen.fig} n={figN} />}
-      footer={inlineResult ? <MainButton {...button} /> : <MainButton label="Check" onPress={check} disabled={!sel || status !== 'answering'} />}
-      answerFooter={!inline && verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
-      follow={inline ? Number(locked) : undefined}
+      footer={<MainButton label="Check" onPress={check} disabled={!sel || status !== 'answering'} />}
+      answerFooter={verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
     >
       {inline ? <View style={styles.heading}>
         <Title>Tap the wrong line</Title>
@@ -128,7 +125,7 @@ export function SpotErrorView({
                   </Text>
                 </LessonRadio>
               </Shake>
-              {!inline && struck && line.fix && (
+              {struck && line.fix && (
                 <Rise>
                   <View style={[styles.fix, { backgroundColor: p.okBg, borderColor: p.ok }]} accessible accessibilityLabel={`Fixed: ${line.fix}`}>
                     <Mark kind="ok" color={p.ok} size={16} />
@@ -143,16 +140,6 @@ export function SpotErrorView({
           );
         })}
       </View>
-      {retryHint && (
-        <Body style={{ color: p.badText }} accessibilityLiveRegion="polite">{retryHint}</Body>
-      )}
-      {inline && locked && (
-        <View style={[styles.explanation, { backgroundColor: p.paper }]} accessibilityLiveRegion="polite">
-          <Text style={[styles.explanationTitle, { color: p.ink }]}>Why this line is wrong</Text>
-          <Body style={styles.context}>{screen.why}</Body>
-          <Text style={[styles.correction, { color: p.okText }]}>{wrongLine.fix}</Text>
-        </View>
-      )}
     </Frame>
   );
 }
@@ -164,9 +151,6 @@ const styles = StyleSheet.create({
   step: { minHeight: 58, borderRadius: radius.m, borderWidth: 1, paddingHorizontal: 13, paddingVertical: 11 },
   stepNumber: { fontFamily: font.bodySemi, fontSize: 16, width: 15 },
   stepText: { fontFamily: font.bodyMedium, fontSize: 18, lineHeight: 25 },
-  explanation: { padding: 14, gap: 7, borderRadius: radius.m },
-  explanationTitle: { fontFamily: font.bodyBold, fontSize: 19, lineHeight: 25 },
-  correction: { fontFamily: font.bodyBold, fontSize: 25, lineHeight: 33 },
   page: { borderWidth: 1, borderRadius: radius.m, padding: 8, gap: 4 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: touch, borderWidth: 2, borderRadius: radius.s, paddingHorizontal: 10, paddingVertical: 8 },
   no: { fontFamily: font.mono, fontSize: 13, width: 14, textAlign: 'right' },

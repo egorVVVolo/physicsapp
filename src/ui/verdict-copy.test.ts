@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { verdictCopy, verdictStage } from './verdict-copy.ts';
+
+test('settled: lead is visible, equation punctuation and decimals stay intact', () => {
+  assert.deepEqual(verdictCopy({tone:'ok', title:'Correct!', why:'The displacement is 2.5 m. The area below zero subtracts from the total.'}, 'settled'),
+    {summary:'The displacement is 2.5 m.', detail:'The area below zero subtracts from the total.'});
+});
+test('a retry exposes only the authored hint, even if a full solution was supplied', () => {
+  assert.deepEqual(verdictCopy({tone:'bad', title:'Not quite', text:'Check the sign of the slope.', why:'The answer is −3 m/s.'}, 'retry'),
+    {summary:'Check the sign of the slope.', detail:''});
+  assert.equal(verdictStage('Try again'), 'retry');
+  assert.equal(verdictStage('Next part'), 'settled');
+});
+test('a mark can coexist with an explanation without changing the grade', () => {
+  assert.deepEqual(verdictCopy({tone:'bad', title:'Partly correct', text:'1/2 marks.', why:'Gravity acts down. Upward speed decreases.'}, 'settled'),
+    {summary:'1/2 marks. Gravity acts down.', detail:'Upward speed decreases.'});
+});
+test('a short reason needs no empty Why button; a distinct explanation stays optional', () => {
+  assert.deepEqual(verdictCopy({tone:'ok', title:'Correct!', why:'The slope is negative.'}, 'settled'),
+    {summary:'The slope is negative.', detail:''});
+  assert.deepEqual(verdictCopy({tone:'bad',title:'Not quite',text:'You used distance, not displacement.',why:'A return journey has zero net displacement.'},'settled'),
+    {summary:'You used distance, not displacement.',detail:'A return journey has zero net displacement.'});
+});
+test('a pedagogical abbreviation is not a sentence boundary', () => {
+  const why='Compare Fig. A with B. Both graphs cross zero.';
+  assert.deepEqual(verdictCopy({tone:'ok',title:'Correct!',why},'settled'), {summary:'Compare Fig. A with B.',detail:'Both graphs cross zero.'});
+});
+
+test('sort, spot-error and estimate receipts show the reason immediately, not just the revealed value', () => {
+  for (const text of ['Here is where each one goes.', 'The mistake is in line 2.', 'You said 2 N, it is 3 N.', 'Close: you said 3.2 N, it is 3 N.']) {
+    assert.deepEqual(verdictCopy({tone:'bad', title:'Not quite', text, why:'The resultant acts upward. Check the two force arrows.'}, 'settled'),
+      {summary:text + ' The resultant acts upward.', detail:'Check the two force arrows.'});
+  }
+});

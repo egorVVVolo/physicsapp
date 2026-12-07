@@ -1,0 +1,85 @@
+// The first course's VerdictSheet (5c4b9cd) used three distinct rows: result + Why?,
+// a teaching sentence, then the full-width next action. Frame owns bottom positioning.
+import { useEffect, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useTheme } from '@/theme/ThemeContext';
+import { font, radius, touch } from '@/theme/tokens';
+import { feedback } from './feedback';
+import { type Verdict, type VerdictStage, verdictCopy } from './verdict-copy';
+
+type Props = { verdict: Verdict; stage: VerdictStage; previewWhy?: boolean; explanation?: ReactNode; mark: ReactNode; children: ReactNode };
+
+/** Callers keep their grading, hint selection, persistence and navigation. This view cannot grade. */
+export function AnswerFeedbackPanel(props: Props) {
+  const { verdict, stage } = props;
+  // Changing the verdict resets disclosure *before* the first new frame, not in an effect.
+  return <Panel key={JSON.stringify([stage, verdict.tone, verdict.title, verdict.text, verdict.why, verdict.lead, props.previewWhy])} {...props} />;
+}
+
+function Panel({ verdict, stage, previewWhy, explanation, mark, children }: Props) {
+  const { palette: p } = useTheme();
+  const { height } = useWindowDimensions();
+  const { summary, detail } = verdictCopy(verdict, stage, previewWhy);
+  const extra = stage !== 'retry' && explanation;
+  const [open, setOpen] = useState(false);
+  const announcement = [verdict.title, summary].filter(Boolean).join(' ');
+  const [live, setLive] = useState('');
+  useEffect(() => {
+    // RN Web's announceForAccessibility is a no-op. An already mounted status region
+    // receives one update; don't announce the navigation/disclosure buttons too.
+    if (Platform.OS === 'web') {
+      const frame = requestAnimationFrame(() => setLive(announcement));
+      return () => cancelAnimationFrame(frame);
+    }
+    AccessibilityInfo.announceForAccessibility(announcement);
+  }, [announcement]);
+  return (
+    <View testID="answer-feedback-panel" style={[s.sheet, { backgroundColor: p.paper, borderColor: p.lineStrong }]}>
+      {Platform.OS === 'web' && <Text aria-live="polite" aria-atomic={true} style={s.srOnly}>{live}</Text>}
+      <View style={s.head}>
+        <View style={s.result}>
+          {mark && <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+            style={[s.mark, { backgroundColor: verdict.tone === 'ok' ? p.okBg : p.badBg }]}>{mark}</View>}
+          <Text accessibilityRole="header" style={[s.title, { color: p.ink }]}>{verdict.title}</Text>
+        </View>
+        {!!(detail || extra) && (
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
+            accessibilityLabel={open ? 'Hide explanation' : 'Why?'}
+            onPress={() => { if (!open) feedback.reveal(); setOpen(!open); }}
+            style={({ pressed }) => [s.toggle, { backgroundColor: p.pillBg, opacity: pressed ? 0.75 : 1 }]}>
+            <Text style={[s.toggleText, { color: p.ink }]}>{open ? 'Hide' : 'Why?'}</Text>
+          </Pressable>
+        )}
+      </View>
+      {!!(summary || (open && (detail || extra))) && (
+        <ScrollView key={String(open)} style={{ maxHeight: Math.max(66, Math.min(256, height * 0.28)) }}
+          nestedScrollEnabled keyboardShouldPersistTaps="handled">
+          {!!summary && <Text style={[s.body, { color: p.ink }]}>{emphasis(summary)}</Text>}
+          {open && !!detail && <Text style={[s.body, s.detail, { color: p.muted }]}>{emphasis(detail)}</Text>}
+          {open && extra}
+        </ScrollView>
+      )}
+      <View style={s.action}>{children}</View>
+    </View>
+  );
+}
+
+function emphasis(text: string) {
+  return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
+    i % 2 ? <Text key={i} style={{ fontFamily: font.bodyBold }}>{part.slice(2, -2)}</Text> : part);
+}
+
+const s = StyleSheet.create({
+  sheet: { alignSelf: 'stretch', borderWidth: 1, borderTopLeftRadius: 24, borderTopRightRadius: 24,
+    paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, gap: 7 },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: touch },
+  result: { flexDirection: 'row', alignItems: 'center', gap: 9, flexShrink: 1, minWidth: 0 },
+  mark: { width: 30, height: 30, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
+  title: { flexShrink: 1, fontSize: 24, fontFamily: font.display },
+  body: { fontSize: 16, lineHeight: 23, fontFamily: font.bodyMedium },
+  detail: { marginTop: 8 },
+  toggle: { minHeight: touch, minWidth: 57, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
+  toggleText: { fontFamily: font.displaySemi, fontSize: 16 },
+  action: { alignSelf: 'stretch', marginTop: 3 },
+  srOnly: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 },
+});

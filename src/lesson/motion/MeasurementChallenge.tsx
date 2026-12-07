@@ -4,7 +4,7 @@ import type { ChallengeScreen } from '@/content/types';
 import { checkMeasurement } from '@/session/measurement';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
-import { MainButton } from '@/ui/parts';
+import { MainButton, VerdictFooter } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Body, Title } from '../text';
 import { ToolButton } from './Controls';
@@ -31,7 +31,10 @@ export function MeasurementChallenge({ screen, onNext, value, unit, inputLabel, 
   };
 
   return (
-    <Frame footer={<MainButton label={checked ? 'Continue' : 'Check answer'} disabled={!checked && !entry.trim()} onPress={checked ? onNext : check} />}>
+    <Frame footer={<MainButton label="Check answer" disabled={!entry.trim()} onPress={check} />}
+      answerFooter={checked ? <VerdictFooter verdict={{ tone: correct ? 'ok' : 'bad', title: correct ? 'Correct' : 'Not quite',
+        text: correct ? undefined : 'The answer is: ' + value + ' ' + unit + '.', why: screen.solution }}
+        button={{ label: 'Continue', onPress: onNext }} stage="settled" /> : null}>
       <View style={styles.challengeHeading}>
         <Title>Challenge</Title>
         <Body style={styles.examText}>{screen.prompt}</Body>
@@ -41,10 +44,7 @@ export function MeasurementChallenge({ screen, onNext, value, unit, inputLabel, 
           inputMode={allowSignedEntry ? "text" : "decimal"} placeholder={placeholder} placeholderTextColor={p.muted} style={[styles.inputText, { color: p.ink }]} />
         <Text style={[styles.unit, { color: p.ink }]}>{unit}</Text>
       </View>
-      {checked ? <View style={[styles.result, { backgroundColor: correct ? p.okBg : p.paper }]} accessibilityLiveRegion="polite">
-        <Text style={[styles.resultTitle, { color: correct ? p.okText : p.ink }]}>{correct ? 'Correct' : 'Answer: ' + value + ' ' + unit}</Text>
-        <Body style={styles.examText}>{screen.solution}</Body>
-      </View> : (
+      {!checked && (
         <>
           {hint && <Body style={[styles.examText, { color: p.muted }]}>{screen.hint}</Body>}
           <View style={styles.actions}>
@@ -64,6 +64,4 @@ const styles = StyleSheet.create({
   inputText: { flex: 1, minHeight: 55, padding: 12, fontFamily: font.body, fontSize: 18 },
   unit: { fontFamily: font.bodySemi, fontSize: 18 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
-  result: { padding: 14, borderRadius: 12, gap: 6, alignItems: 'flex-start' },
-  resultTitle: { fontFamily: font.bodyBold, fontSize: 20, lineHeight: 26 },
 });

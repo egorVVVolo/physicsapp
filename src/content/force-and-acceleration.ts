@@ -282,14 +282,14 @@ export const forceAndAcceleration: Lesson = {
     {
       id: 'puck',
       kind: 'choice',
-      prompt: 'A hockey puck slides across smooth ice at a steady speed. Which statement about the forces on it is true?',
+      prompt: 'After the stick loses contact, a puck slides straight across level ice at steady speed. Ignore drag and friction. Which forces act on the puck?',
       options: [
-        { id: 'right', label: 'The forces on it balance: there is no resultant force', correct: true },
-        { id: 'forward', label: 'A forward force from the stick keeps it moving' },
+        { id: 'right', label: 'Only its weight and the ice’s equal upward push', correct: true },
+        { id: 'forward', label: 'Weight, the ice’s push and a forward force left by the stick' },
         { id: 'weight', label: 'Its weight is the only force on it' },
-        { id: 'friction', label: 'Friction balances a forward force of the same size' },
+        { id: 'friction', label: 'Two balanced vertical forces and two balanced horizontal forces' },
       ],
-      why: "Steady velocity means no resultant force. Weight and the push of the ice balance up and down; sideways nothing acts. No force is needed to keep it moving.",
+      why: "The ice supports the puck, so its upward push balances the weight. Once the stick loses contact there is no horizontal force. The puck keeps its velocity; it does not keep the stick’s push.",
     },
     {
       id: 'tow',

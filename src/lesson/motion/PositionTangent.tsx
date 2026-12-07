@@ -5,7 +5,7 @@ import { examTangent, gradeTangentExam, practiceTangent, readVelocity, tangentPo
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
-import { MainButton } from '@/ui/parts';
+import { MainButton, VerdictFooter } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Body, Prompt, Title } from '../text';
 import { clampExamSlope, initialExamSlope, initialPracticeSlope, PositionTangentPlot } from './PositionTangentPlot';
@@ -81,7 +81,6 @@ export function PositionTangentExam({ screen, saved, restored, onDraft, onGrade,
   const { palette: p } = useTheme();
   const [draft, setDraft] = useState(() => readDraft(saved));
   const [result, setResult] = useState<[number, number] | undefined>(restored);
-  const [working, setWorking] = useState(false);
   const latestDraft = useRef(draft);
   const submitted = useRef(restored !== undefined);
   const outcome = gradeTangentExam(draft.slope, draft.entry);
@@ -114,21 +113,15 @@ export function PositionTangentExam({ screen, saved, restored, onDraft, onGrade,
     ? `${estimateCredit}At ${endTime} s: your dashed line reaches ${drawnEnd} m, the solid tangent reaches ${solidEnd} m.`
     : !outcome.velocity ? 'Your line earns a mark. Use the change in position between two points on it.'
     : 'Two points on your tangent give the gradient.';
-  const spokenObservation = outcome.line
-    ? `${observation} The solid tangent passes through ${tangentPosition(examTangent, 2)} metres at 2 seconds and ${solidEnd} metres at ${endTime} seconds.`
-    : `${estimateCredit}At ${endTime} seconds, your dashed line reaches ${drawnEnd} metres and the solid tangent reaches ${solidEnd} metres.`;
   return (
-    <Frame footer={<MainButton label={checked ? 'Continue' : 'Check answer'} disabled={!checked && !canCheck}
-      onPress={checked ? onNext : check} />} scrollToTop={checked ? 1 : undefined} follow={working ? 1 : 0}>
-      {result ? (
-        <View style={styles.stack} accessibilityLiveRegion="polite">
-          <View style={styles.resultRow}>
-            <Text accessibilityRole="header" style={[styles.result, { color: p.ink }]}>{`${result[0]} / ${result[1]} marks`}</Text>
-            {draft.entry.trim().length > 0 && <Text style={[styles.label, { color: p.muted }]}>{`Your answer: ${draft.entry.trim()} m/s`}</Text>}
-          </View>
-          <Body style={styles.detail} accessibilityLabel={spokenObservation}>{observation}</Body>
-        </View>
-      ) : (
+    <Frame footer={<MainButton label="Check answer" disabled={!canCheck} onPress={check} />}
+      figFirst scrollToTop={checked ? 1 : undefined}
+      answerFooter={result ? <VerdictFooter verdict={{
+        tone: result[0] === 2 ? 'ok' : result[0] === 1 ? 'neutral' : 'bad',
+        title: result[0] === 2 ? 'Correct' : result[0] === 1 ? 'Partly correct' : 'Not quite',
+        text: `${result[0]} / ${result[1]} marks. ${observation}`,
+      }} explanation={<TangentWorking practice={false} />} button={{ label: 'Continue', onPress: onNext }} /> : null}>
+      {!checked && (
         <View style={styles.stack}>
           <View style={styles.examHeading}>
             <Text accessibilityRole="header" style={[styles.examTitle, { color: p.ink }]}>Exam practice</Text>
@@ -153,16 +146,6 @@ export function PositionTangentExam({ screen, saved, restored, onDraft, onGrade,
           </View>
         </>}
       </View>
-      {checked && (
-        <View style={styles.stack}>
-          <Pressable accessibilityRole="button" accessibilityState={{ expanded: working }} aria-expanded={working}
-            onPress={() => setWorking(open => !open)}
-            style={({ pressed }) => [styles.hint, { backgroundColor: pressed ? p.selectBg : p.page }]}>
-            <Text style={[styles.label, { color: p.forceText }]}>{working ? 'Hide working' : 'Show working'}</Text>
-          </Pressable>
-          {working && <TangentWorking practice={false} />}
-        </View>
-      )}
     </Frame>
   );
 }

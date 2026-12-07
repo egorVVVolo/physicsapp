@@ -293,14 +293,14 @@ export const whereTheEnergyGoes: Lesson = {
     {
       id: 'ramps',
       kind: 'choice',
-      prompt: 'Identical trolleys start from rest at the top of a steep and a gentle frictionless ramp of equal height. How do they compare at the bottom?',
+      prompt: 'Two identical blocks slide from rest down straight, frictionless ramps of equal height. One ramp is steeper. Compare arrival times and speeds at the bottom.',
       options: [
-        { id: 'steep', label: 'The steep one is faster: it falls more quickly' },
-        { id: 'gentle', label: 'The gentle one is faster: the slope is longer' },
-        { id: 'right', label: 'Both have the same speed', correct: true },
-        { id: 'force', label: 'The steep one is faster: gravity pulls harder along it' },
+        { id: 'steep', label: 'Steep arrives first; steep finishes faster' },
+        { id: 'gentle', label: 'Steep arrives first; gentle finishes faster' },
+        { id: 'right', label: 'Steep arrives first; final speeds are equal', correct: true },
+        { id: 'force', label: 'They arrive together; final speeds are equal' },
       ],
-      why: 'Both lose the same GPE, mgΔh, so both gain the same Ek: ½mv² = mgΔh. The steep trolley gets there sooner, but not faster. With friction the longer ramp would lose more.',
+      why: 'Both lose the same mgΔh, so both finish with the same kinetic energy and speed. On the steeper ramp the force along the slope is larger and the path is shorter: that block arrives first.',
     },
     {
       id: 'freewheel',

@@ -194,15 +194,15 @@ export const fallingThroughAir: Lesson = {
     {
       id: 'chute-dir',
       kind: 'choice',
-      prompt: `Her speed falls from ${ms(SKY.vt, 0)} to ${ms(CHUTE.vt, 1)} while she keeps falling. Which way does the resultant force on her point?`,
+      prompt: `She slows from ${ms(SKY.vt, 0)} to ${ms(CHUTE.vt, 1)}, then falls at that steady speed. What is the resultant force during each stage?`,
       fig: chute({ at: 'end', forces: undefined }),
       options: [
-        { id: 'down', label: 'Down, because she is moving down', hint: 'ΣF gives the acceleration. She is slowing, so a points up.' },
-        { id: 'right', label: 'Up, while she is moving down', correct: true },
-        { id: 'zero', label: 'There is no resultant force', hint: 'Her speed changes, so a ≠ 0 and ΣF ≠ 0.' },
-        { id: 'up-moving', label: 'Up, because the parachute lifts her up', hint: 'She never goes up. She slows down while still falling.' },
+        { id: 'down', label: 'Down while slowing; zero once steady', hint: 'Sketch two downward velocity arrows. Which arrow do you add to the first to get the shorter one?' },
+        { id: 'right', label: 'Up while slowing; zero once steady', correct: true },
+        { id: 'zero', label: 'Zero throughout', hint: 'Compare two instants during the slowdown. Is her velocity the same at both?' },
+        { id: 'up-moving', label: 'Up throughout', hint: 'Drag still acts upwards once she falls steadily. Does it still exceed her weight?' },
       ],
-      why: `Slowing down while falling means the acceleration points up, so the resultant does too: drag is bigger than her weight. At a steady ${ms(CHUTE.vt, 1)} it is ${n(W)} again.`,
+      why: `While she slows, her downward velocity shrinks: drag exceeds her weight and the resultant points up. At a steady ${ms(CHUTE.vt, 1)}, drag balances weight. The resultant is zero, not the weight.`,
     },
     {
       id: 'peak',

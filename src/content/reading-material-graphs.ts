@@ -303,14 +303,14 @@ export const readingMaterialGraphs: Lesson = {
     {
       id: 'describe',
       kind: 'choice',
-      prompt: 'Which is the best description of a ductile material?',
+      prompt: 'Four wires start at 100 mm. Which tensile-test result, on its own, shows that a wire is ductile?',
       options: [
-        { id: 'weak', label: 'A material with a low breaking stress' },
-        { id: 'right', label: 'It has a large plastic region before it breaks', correct: true },
-        { id: 'elastic', label: 'A material that always springs back' },
-        { id: 'small', label: 'It breaks soon after the elastic limit' },
+        { id: 'weak', label: 'It breaks at the lowest stress of the four wires' },
+        { id: 'right', label: 'It is still 120 mm long after the load is removed', correct: true },
+        { id: 'elastic', label: 'It stretches to 120 mm, then returns to 100 mm' },
+        { id: 'small', label: 'It breaks at 101 mm, just beyond its elastic limit' },
       ],
-      why: 'Ductile materials stretch a long way plastically, so they can be drawn into wires. Breaking soon after the elastic limit is brittle.',
+      why: 'The unloaded wire kept 20 mm of extension out of its original 100 mm: a large plastic strain. Reaching 120 mm but springing back shows elastic stretch, not ductility.',
     },
     {
       id: 'copper-wire',

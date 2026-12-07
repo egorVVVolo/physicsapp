@@ -228,13 +228,13 @@ export const hookesLaw: Lesson = {
     {
       id: 'transfer',
       kind: 'choice',
-      prompt: 'A climbing rope is cut into a short piece and a long piece. Each holds the same climber. Which stretches less?',
+      prompt: 'Two pieces of the same uniform cord are pulled with equal tension. One is twice as long. If the short piece extends by 4 mm, how much does the long piece extend?',
       options: [
-        { id: 'right', label: 'The short piece: it is stiffer', correct: true },
-        { id: 'long', label: 'The long piece: it is thicker overall', hint: 'Same rope. Every metre carries the whole climber and stretches the same.' },
-        { id: 'same', label: 'Both the same: it is the same rope', hint: 'Same material, but k belongs to the object: fewer metres, less stretch.' },
+        { id: 'right', label: '8 mm', correct: true },
+        { id: 'long', label: '2 mm', hint: 'The tension is not split between the two halves of the long piece. Each half feels the full pull.' },
+        { id: 'same', label: '4 mm', hint: 'Equal tension gives equal strain in these cords. Does equal strain mean equal extension for different lengths?' },
       ],
-      why: 'Every part of the rope carries the whole load, so each metre stretches the same. The short piece has fewer metres to stretch: it is stiffer.',
+      why: 'Picture the long piece as two short pieces in series. Each carries the same tension and extends by 4 mm. Their extensions add: 8 mm.',
     },
   ],
   skillCheck: [
