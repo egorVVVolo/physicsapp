@@ -45,10 +45,13 @@ export function Slider({ value, min, max, step, tick = step, label, format, form
     const v = Number(snap(x).toFixed(6));
     if (v !== value) onChange(v);
   };
+  const clamp = (v: number) => Number(Math.min(max, Math.max(min, v)).toFixed(6));
   const adjust = (v: number) => {
-    if (!disabled) onChange(Number(Math.min(max, Math.max(min, v)).toFixed(6)));
+    if (!disabled) onChange(clamp(v));
   };
-  const keyboard: ViewProps | undefined = compact && Platform.OS === 'web' ? {
+  // Both visual variants use the same keyboard and announced range values on web.
+  const pageStep = Math.max(step, Math.round(1 / step) * step);
+  const keyboard: ViewProps | undefined = Platform.OS === 'web' ? {
     tabIndex: disabled ? -1 as const : 0 as const,
     'aria-valuemin': min,
     'aria-valuemax': max,
@@ -59,11 +62,12 @@ export function Slider({ value, min, max, step, tick = step, label, format, form
       const byKey: Record<string, number> = {
         ArrowLeft: value - step, ArrowDown: value - step,
         ArrowRight: value + step, ArrowUp: value + step,
-        PageDown: value - 1, PageUp: value + 1, Home: min, End: max,
+        PageDown: value - pageStep, PageUp: value + pageStep, Home: min, End: max,
       };
       if (Object.hasOwn(byKey, key)) {
         event.preventDefault();
-        adjust(byKey[key]);
+        const next = clamp(byKey[key]);
+        if (next !== value) adjust(next);
       }
     },
   } : undefined;
