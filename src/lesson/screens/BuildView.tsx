@@ -254,7 +254,7 @@ type BuildParts = Pick<BuildScreen, 'equation' | 'chips' | 'result'>;
  * The equation on drawing paper with its boxes, and once `count` is given, the result counting up under it.
  * The fill stage of a build step, and the body of a build part of an exam-style card.
  */
-export function EquationBoard({ build, filled, boxState, disabled, onTapBox, count, compact = false }: { build: BuildParts; filled: Filled; boxState: (box: string) => BoxState; disabled: boolean; onTapBox: (box: string) => void; count: number | null; compact?: boolean }) {
+export function EquationBoard({ build, boxLabels, filled, boxState, disabled, onTapBox, count, compact = false }: { build: BuildParts; boxLabels?: Readonly<Record<string, string>>; filled: Filled; boxState: (box: string) => BoxState; disabled: boolean; onTapBox: (box: string) => void; count: number | null; compact?: boolean }) {
   const { palette: p } = useTheme();
   const pieces = useMemo(() => parseEquation(build.equation), [build.equation]);
   const label = (chipId: string | null) => build.chips.find((c) => c.id === chipId)?.label ?? null;
@@ -270,7 +270,7 @@ export function EquationBoard({ build, filled, boxState, disabled, onTapBox, cou
             <View key={i} style={[styles.glue, compact && styles.compactGap]}>
               {item.lead !== undefined && <Text style={[styles.eqText, { color: p.ink }]}>{item.lead}</Text>}
               {item.text !== undefined && <Text style={[styles.eqText, { color: p.ink }]}>{item.text}</Text>}
-              {box !== undefined && <Box name={box} label={label(filled[box])} state={boxState(box)} disabled={disabled} onPress={() => onTapBox(box)} compact={compact} />}
+              {box !== undefined && <Box name={boxLabels?.[box] ?? box} label={label(filled[box])} state={boxState(box)} disabled={disabled} onPress={() => onTapBox(box)} compact={compact} />}
               {item.after !== undefined && <Text style={[styles.eqText, { color: p.ink }]}>{item.after}</Text>}
             </View>
           );

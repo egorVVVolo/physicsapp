@@ -4,9 +4,10 @@
 // 0 (a build part keeps a mark for each right box), then the next part opens. Each part is its own question.
 import { useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import type { BuildScreen, ExamCardScreen, ExamPart } from '@/content/types';
+import type { ExamCardScreen, ExamPart } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
 import { allFilled, checkBuild, emptyBox, fillBox, solvedFilled, type Filled } from '@/session/build';
+import { examBoxRule, matchingExamBuild } from '@/session/exam-build';
 import type { Outcome } from '@/session/logic';
 import { firstWrongRow } from '@/session/order';
 import { revealed } from '@/session/reveal';
@@ -24,6 +25,8 @@ import { Row, StatementCard, type RowState } from './OrderView';
 
 type Props = {
   screen: ExamCardScreen;
+  /** Stable authored lesson/card key; Practice adds a shuffle salt to screen.id. */
+  cardKey?: string;
   figN: number;
   paperFigure?: ReactNode;
   restoredScores?: number[];
@@ -38,13 +41,10 @@ type Checked = { got: number; ok: boolean; wrongBoxes: string[]; wrongFrom: numb
 
 const LETTERS = 'abcdef';
 
-/** A build part as a build step, for the pure build functions. */
-const asBuild = (part: Extract<ExamPart, { kind: 'build' }>): BuildScreen => ({ ...part.build, id: part.id, kind: 'build', prompt: part.text, why: part.why });
-
 /** Marks for a build part: one lost for each wrong box, never below zero. */
 export const buildMarks = (marks: number, wrongBoxes: number) => Math.max(0, marks - wrongBoxes);
 
-export function ExamCardView({ screen, figN, paperFigure, restoredScores = [], onPart, onWrong, onNext }: Props) {
+export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScores = [], onPart, onWrong, onNext }: Props) {
   const { palette: p } = useTheme();
   const reduced = useReducedMotionPref();
   const [at, setAt] = useState(restoredScores.length);
@@ -74,7 +74,7 @@ export function ExamCardView({ screen, figN, paperFigure, restoredScores = [], o
       if (!ok && pick) onWrong(key, pick);
       c = { got: ok ? part.marks : 0, ok, wrongBoxes: [], wrongFrom: -1 };
     } else if (part.kind === 'build') {
-      const b = asBuild(part);
+      const b = matchingExamBuild(cardKey, part, filled);
       const res = checkBuild(b, filled);
       res.wrongBoxes.forEach((box) => onWrong(key, filled[box]!));
       if (!res.ok) setFilled(solvedFilled(b));
@@ -144,6 +144,7 @@ export function ExamCardView({ screen, figN, paperFigure, restoredScores = [], o
       <View style={styles.body}>
         <EquationBoard
           build={part.build}
+          boxLabels={examBoxRule(cardKey, part.id)?.names}
           filled={filled}
           boxState={boxState}
           disabled={checked !== null}

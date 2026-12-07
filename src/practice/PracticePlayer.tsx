@@ -133,6 +133,7 @@ export function PracticePlayer({ items, salt, protectChecked, restored, onCheckp
   if (s.kind === 'examCard')
     body = (
       <ExamCardView
+        cardKey={item.key}
         screen={s}
         figN={index + 1}
         restoredScores={restored?.index === index ? restored.partScores : undefined}

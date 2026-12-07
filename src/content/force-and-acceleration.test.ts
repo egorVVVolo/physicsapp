@@ -2,6 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { forceAndAcceleration as L, ANSWERS as X, FRICTION, LAB, M, PULL, PULL2, ROCKET, TOW } from './force-and-acceleration.ts';
+import { matchingExamBuild, examBoxRule } from '../session/exam-build.ts';
+import { boxesOf, checkBuild } from '../session/build.ts';
 import { lessons } from './lessons.ts';
 import { course } from './course.ts';
 import type { BuildScreen, EstimateScreen, ExamCardScreen, GraphPickScreen, OptionQuestion, OrderScreen } from './types.ts';
@@ -114,4 +116,27 @@ test('the lesson is playable from the map', () => {
 test('tow card separates the two actual masses and the driving force without assuming the acceleration or tension', () => {
   const fig = (all.find(s => s.id === 'tow') as ExamCardScreen).fig;
   assert.deepEqual(fig, {kind:'tow', car:TOW.car, trailer:TOW.trailer, drive:TOW.drive});
+});
+
+
+test('tow part a accepts either mass order but not a total, duplicate or displaced driving force', () => {
+  const card = all.find(s => s.id === 'tow') as ExamCardScreen;
+  const a = card.parts[0];
+  assert.ok(a.kind === 'build');
+  const step: BuildScreen = { ...a.build, id: a.id, kind: 'build', prompt: a.text, why: a.why };
+  const [force, first, second] = boxesOf(step.equation);
+  const check = (f: string, m: string, n: string, key = 'f-ma/tow') => {
+    const filled = { [force]: f, [first]: m, [second]: n };
+    return checkBuild(matchingExamBuild(key, a, filled), filled);
+  };
+  assert.deepEqual(examBoxRule('f-ma/tow', a.id)?.names, { car: 'm₁', trailer: 'm₂' });
+  assert.equal(check('drive', 'trailer', 'car', 'some-other/tow').ok, false);
+  assert.equal(examBoxRule('f-ma/tow', 'b'), undefined);
+  assert.deepEqual(check('drive', 'car', 'trailer'), { ok: true, wrongBoxes: [] });
+  assert.deepEqual(check('drive', 'trailer', 'car'), { ok: true, wrongBoxes: [] });
+  assert.deepEqual(check('drive', 'total', 'car').wrongBoxes, [first]);
+  assert.equal(check('drive', 'car', 'car').ok, false);
+  assert.deepEqual(check('tension', 'trailer', 'car').wrongBoxes, [force]);
+  assert.deepEqual(check('car', 'drive', 'trailer').wrongBoxes, [force, first]);
+  assert.equal(a.marks, 2);
 });

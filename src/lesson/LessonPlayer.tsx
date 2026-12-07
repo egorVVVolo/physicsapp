@@ -266,6 +266,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
       const q = (partId: string) => `${s.id}.${partId}`;
       body = (
         <ExamCardView
+          cardKey={`${lesson.id}/${s.id}`}
           screen={rebound ? { ...s, context: REBOUND_WITH_SKETCH } : timedBall ? { ...s, context: FALL_WITH_SKETCH } : s}
           figN={n}
           paperFigure={lesson.id === 'velocity-graph' && s.fig?.kind === 'graph' ? <VelocityPaper fig={s.fig} />
