@@ -268,7 +268,7 @@ export const turningForces: Lesson = {
         { id: 'one', text: `Each hand's moment = ${WHEEL.F} × ${fixed(WHEEL.across / 2, 2)} = ${Nm(X.wheel.one)}.`, hint: 'That is right for one hand on its own.' },
         { id: 'cancel', text: 'The forces are opposite, so the moments cancel: the total is 0.', wrong: true, fix: `Both moments turn the wheel clockwise, so they add: ${Nm(X.wheel.right)}.` },
       ],
-      why: `The forces cancel, but the moments add: 2 × ${WHEEL.F} × ${fixed(WHEEL.across / 2, 2)} = ${Nm(X.wheel.right)}. A pair of equal opposite forces turns a body.`,
+      why: `The forces cancel, but their lines of action are separated. Both moments are clockwise, so they add: 2 × ${WHEEL.F} × ${fixed(WHEEL.across / 2, 2)} = ${Nm(X.wheel.right)}.`,
     },
     {
       id: 'slide',

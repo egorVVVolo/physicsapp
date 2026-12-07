@@ -74,6 +74,7 @@ test('Skill check: pedal 25.5 (built), wheel 7.2 (spot the error), exam card bol
   near(X.wheel.right, 2 * WHEEL.F * (WHEEL.across / 2));
   near(X.wheel.right, 7.2);
   const w = all.find((x) => x.id === 'wheel') as SpotErrorScreen;
+  assert.match(w.why, /forces cancel.*lines of action are separated.*clockwise/i);
   assert.equal(w.lines.find((l) => l.wrong)!.id, 'cancel');
   assert.ok(w.why.includes(`7.2${NM}`));
   const card = all.find((x) => x.id === 'bolt') as ExamCardScreen;
