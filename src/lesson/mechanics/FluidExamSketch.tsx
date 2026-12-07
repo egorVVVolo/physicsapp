@@ -39,15 +39,19 @@ export function FallingBallSketch() {
 
 export function FloatingIceSketch() {
   const { palette: p, soft } = useTheme();
-  return <View accessible accessibilityRole="image" accessibilityLabel="Floating ice block. Only part of the ice lies beneath the sea-water surface. The sketch is not to scale." style={[styles.paper, { backgroundColor: p.paper, borderColor: p.paperLine }]}>
+  return <View accessible accessibilityRole="image" accessibilityLabel="Floating ice block. The shaded part of the block represents the volume of seawater displaced. The sketch is not to scale." style={[styles.paper, { backgroundColor: p.paper, borderColor: p.paperLine }]}>
     <Svg width="100%" height={139} viewBox="0 0 300 140" accessibilityElementsHidden aria-hidden>
-      <Path d="M16 61 H284 V119 H16 Z" fill={soft.B.fill} fillOpacity={0.62} />
+      <Path d="M16 55 H284 V119 H16 Z" fill={soft.B.fill} fillOpacity={0.62} />
       <Path d="M101 35 L117 23 H197 V97 L181 109 H101 Z" fill={soft.A.fill} stroke={soft.A.edge} strokeWidth={1.9} strokeLinejoin="round" />
-      <Path d="M101 61 H181 L197 49 V97 L181 109 H101 Z" fill={soft.B.fill} fillOpacity={0.48} />
+      <Path d="M101 55 H181 L197 43 V97 L181 109 H101 Z" fill={soft.B.fill} fillOpacity={0.48} />
       <Path d="M101 35 H181 L197 23 M181 35 V109" fill="none" stroke={soft.A.edge} strokeWidth={1.35} />
-      <Path d="M16 61 H181 L197 49 M197 61 H284" fill="none" stroke={soft.B.edge} strokeWidth={2} />
-      <Path d="M23 77 H61 M44 104 H72 M218 80 H247 M240 110 H267" fill="none" stroke={soft.B.edge} strokeWidth={1.1} strokeLinecap="round" opacity={0.7} />
-      <Label x={132} y={53} anchor="middle">Ice</Label>
+      <Path d="M16 55 H181 L197 43 M197 55 H284" fill="none" stroke={soft.B.edge} strokeWidth={2} />
+      <Path d="M23 65 H48 M35 111 H59 M218 80 H247 M240 110 H267" fill="none" stroke={soft.B.edge} strokeWidth={1.1} strokeLinecap="round" opacity={0.7} />
+      <Path d="M90 85 H110 L123 93 H133" fill="none" stroke={p.muted} strokeWidth={1.3} />
+      <Circle cx={133} cy={93} r={2} fill={p.ink} />
+      <Label x={84} y={83} note anchor="end">Displaced</Label>
+      <Label x={84} y={101} note anchor="end">volume</Label>
+      <Label x={132} y={50} anchor="middle">Ice</Label>
       <Label x={241} y={101} anchor="middle">Sea water</Label>
       <Label x={150} y={134} note anchor="middle">Not to scale</Label>
     </Svg>
