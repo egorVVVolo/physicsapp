@@ -143,8 +143,8 @@ export const whereTheEnergyGoes: Lesson = {
       id: 'losses',
       kind: 'text',
       body: [
-        'In real life, friction and air resistance do work against the motion. That energy is not destroyed: it **heats** the body and its surroundings.',
-        'So the GPE lost = the Ek gained + the work done against friction, F × Δs, where Δs is the distance moved against it.',
+        'A rough slide warms up as Ella descends. Some of the lost GPE **heats** her and the slide instead of increasing her speed.',
+        'GPE lost = kinetic energy gained + work against friction. For constant friction F, use the distance along the slide, not its height.',
       ],
       card: { term: 'Work against friction', text: 'Work done = FΔs. It is the energy that heats things: the energy "missing" from the kinetic store.' },
     },

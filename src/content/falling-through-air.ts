@@ -128,10 +128,10 @@ export const fallingThroughAir: Lesson = {
       id: 'drag',
       kind: 'text',
       body: [
-        'Anything moving through air has to push the air aside, and the air pushes back. This force is called **drag**.',
-        'Drag always acts **against the motion**, and the faster the body moves, the bigger the drag.',
+        'As Ines falls through still air, she pushes air aside. The air pushes upwards on her: this is **drag**.',
+        'Drag opposes motion **relative to the air**. Keep the same posture and fall faster: the drag grows.',
       ],
-      card: { term: 'Drag', text: 'The force of the air (or any fluid) on a moving body, opposite to its velocity. It grows with speed.' },
+      card: { term: 'Drag', text: 'A force that opposes motion relative to a fluid. Drag grows with relative speed.' },
     },
     {
       id: 'speeding',

@@ -141,8 +141,8 @@ export const momentumLesson: Lesson = {
       id: 'p',
       kind: 'text',
       body: [
-        "A moving body's **momentum** is its mass times its velocity: **p = mv**. Its unit is kg m s⁻¹.",
-        'A heavy, fast body has a lot of it. Momentum is a **vector**: it points the same way as the velocity.',
+        "**Momentum** is mass × velocity: p = mv, in kg m s⁻¹.",
+        'Momentum is a **vector**. Reverse the trolley at the same speed: its momentum has the same size but the opposite sign.',
       ],
       card: { term: 'Momentum', text: 'p = mv, mass × velocity, in kg m s⁻¹. A vector, in the direction of the velocity.' },
     },

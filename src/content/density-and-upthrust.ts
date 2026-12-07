@@ -110,8 +110,8 @@ export const densityAndUpthrust: Lesson = {
       id: 'upthrust',
       kind: 'text',
       body: [
-        'Water pushes on every face of the block, harder the deeper the face. The bottom is pushed up more than the top is pushed down: the difference is the **upthrust**.',
-        'Archimedes: **upthrust = the weight of the fluid displaced**. U = ρVg, with the fluid’s density and the volume under the surface.',
+        'Water pressure is greater at the bottom of the block. The upward push there exceeds the downward push on top. The difference is **upthrust**.',
+        '**Upthrust equals the weight of fluid displaced.** In U = ρVg, use the fluid’s density and only the submerged volume.',
       ],
       card: { term: 'Upthrust', text: 'The upward push of a fluid: the weight of the fluid displaced. U = ρVg, with ρ the fluid’s density.' },
     },
@@ -161,8 +161,8 @@ export const densityAndUpthrust: Lesson = {
       id: 'floating',
       kind: 'text',
       body: [
-        'A floating body sinks until the fluid it displaces weighs as much as it does. Then upthrust = weight, and it floats.',
-        'So a floating body displaces **its own weight** of fluid, whatever its own volume. The heavier the load, the lower a boat sits.',
+        'A boat floats at rest when upthrust balances its weight. The displaced water weighs as much as the loaded boat.',
+        'Add a load: the boat settles lower. More of its hull is under water, so it displaces more water and the upthrust increases.',
       ],
     },
     {

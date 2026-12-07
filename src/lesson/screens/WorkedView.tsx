@@ -1,4 +1,4 @@
-// Worked example: the steps of a solution appear one at a time with "Next step"; opened steps stay.
+// Worked example: the steps of a solution appear one at a time; a phone can revisit each line without scrolling.
 // A step's maths sits on its own line. Optionally the learner picks the final line themselves
 // (not counted, like a predict: once picked the right line is shown). Then Continue.
 import { useMemo, useState } from 'react';
@@ -12,15 +12,22 @@ import { feedback } from '@/ui/feedback';
 import { Rise } from '@/ui/motion';
 import { MainButton, Mark, OptionCard, OptionList, type CardState } from '@/ui/parts';
 import { Frame } from '../Frame';
-import { Instruction, Prompt, Title } from '../text';
+import { Prompt, Title } from '../text';
+import { ReadingNav, useReadingPages } from './ReadingNav';
 
 export function WorkedView({ screen, figN, onNext }: { screen: WorkedScreen; figN: number; onNext: () => void }) {
   const { palette: p } = useTheme();
-  const [open, setOpen] = useState(1); // steps shown so far
+  const paged = useReadingPages();
+  const [part, setPart] = useState(0);
   const [pick, setPick] = useState<string | null>(null);
   const options = useMemo(() => (screen.last ? shuffled(screen.last.options, screen.id) : []), [screen]);
-  const allOpen = open >= screen.steps.length;
-  const asking = allOpen && !!screen.last;
+  const lastStep = Math.max(0, screen.steps.length - 1);
+  // On a phone the independent final line is its own page, not a stack of old workings above choices.
+  const finalPart = lastStep + (paged && screen.last ? 1 : 0);
+  const current = Math.min(part, finalPart);
+  const asking = !!screen.last && current === finalPart;
+  const from = paged ? current : 0;
+  const shownSteps = screen.steps.slice(from, current + 1);
   const right = screen.last?.options.find((o) => o.correct);
 
   const stateOf = (id: string): CardState => {
@@ -29,24 +36,27 @@ export function WorkedView({ screen, figN, onNext }: { screen: WorkedScreen; fig
     return id === pick ? 'wrong' : 'dim';
   };
 
-  const button = !allOpen
-    ? { label: 'Next step', onPress: () => setOpen(open + 1), disabled: false }
+  const button = current < finalPart
+    ? { label: 'Next step', onPress: () => setPart(current + 1), disabled: false }
     : { label: 'Continue', onPress: onNext, disabled: asking && !pick };
 
   return (
-    <Frame fig={screen.fig && <Sheet fig={screen.fig} n={figN} />} footer={<MainButton label={button.label} onPress={button.onPress} disabled={button.disabled} />} follow={open + (pick ? 1 : 0)}>
-      <Title>{screen.title}</Title>
-      <View style={[styles.page, { borderColor: p.paperLine, backgroundColor: p.paper }]}>
-        {screen.steps.slice(0, open).map((s, i) => (
-          <Rise key={i}>
-            <View style={styles.step} accessible accessibilityLabel={`Step ${i + 1}: ${s.text}${s.math ? ` ${s.math}` : ''}`}>
-              <Text style={[styles.no, { color: p.faint }]}>{i + 1}</Text>
+    <Frame fig={screen.fig && <Sheet fig={screen.fig} n={figN} />} footer={
+      <ReadingNav back={paged && current > 0 ? () => setPart(current - 1) : undefined}>
+        <MainButton label={button.label} onPress={button.onPress} disabled={button.disabled} />
+      </ReadingNav>} follow={paged ? undefined : current + (pick ? 1 : 0)} scrollToTop={paged ? current : undefined}>
+      {!asking && <Title>{screen.title}</Title>}
+      {shownSteps.length > 0 && <View style={[styles.page, { borderColor: p.paperLine, backgroundColor: p.paper }]}>
+        {shownSteps.map((s, i) => (
+          <Rise key={from + i}>
+            <View style={styles.step} accessible accessibilityLabel={`Step ${from + i + 1}: ${s.text}${s.math ? ` ${s.math}` : ''}`}>
+              <Text style={[styles.no, { color: p.faint }]}>{from + i + 1}</Text>
               <View style={styles.stepBody}>
-                <Text style={[styles.text, { color: p.ink }]} maxFontSizeMultiplier={1.3}>
+                <Text style={[styles.text, { color: p.ink }]}>
                   {s.text}
                 </Text>
                 {s.math && (
-                  <Text style={[styles.math, { color: p.ink }]} maxFontSizeMultiplier={1.3}>
+                  <Text style={[styles.math, { color: p.ink }]}>
                     {s.math}
                   </Text>
                 )}
@@ -54,11 +64,11 @@ export function WorkedView({ screen, figN, onNext }: { screen: WorkedScreen; fig
             </View>
           </Rise>
         ))}
-      </View>
+      </View>}
       {asking && screen.last && (
-        <Rise style={styles.ask}>
+        <>
           <Prompt>{screen.last.prompt}</Prompt>
-          <Instruction>Tap the line you would write. It is not marked.</Instruction>
+
           <OptionList>
             {options.map((o) => (
               <OptionCard
@@ -81,7 +91,7 @@ export function WorkedView({ screen, figN, onNext }: { screen: WorkedScreen; fig
               </Text>
             </View>
           )}
-        </Rise>
+        </>
       )}
     </Frame>
   );
@@ -90,11 +100,10 @@ export function WorkedView({ screen, figN, onNext }: { screen: WorkedScreen; fig
 const styles = StyleSheet.create({
   page: { borderWidth: 1, borderRadius: radius.m, paddingHorizontal: 12, paddingVertical: 14, gap: 16 },
   step: { flexDirection: 'row', gap: 12 },
-  no: { fontFamily: font.mono, fontSize: 13, width: 14, textAlign: 'right', paddingTop: 3 },
+  no: { fontFamily: font.mono, fontSize: 16, width: 20, textAlign: 'right', paddingTop: 3 },
   stepBody: { flex: 1, gap: 6 },
-  text: { fontFamily: font.body, fontSize: 16, lineHeight: 23 },
-  math: { fontFamily: font.displaySemi, fontSize: 20, lineHeight: 27 },
-  ask: { gap: 14 },
+  text: { fontFamily: font.body, fontSize: 18, lineHeight: 26 },
+  math: { fontFamily: font.displaySemi, fontSize: 23, lineHeight: 30 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   inlineText: { fontFamily: font.bodyMedium, fontSize: 17, lineHeight: 24, flex: 1 },
 });

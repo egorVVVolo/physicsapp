@@ -25,6 +25,6 @@ export function EvidenceLabel({ x, y, children, align = 'middle', size = 15 }: {
 }
 
 const styles = StyleSheet.create({
-  paper: { borderWidth: 1, borderRadius: radius.m, paddingHorizontal: 10, paddingVertical: 8, gap: 5, maxWidth: 490, width: '100%', alignSelf: 'center' },
-  caption: { fontFamily: font.bodySemi, fontSize: 15, lineHeight: 20 },
+  paper: { borderWidth: 1, borderRadius: radius.m, paddingHorizontal: 6, paddingVertical: 8, gap: 5, maxWidth: 490, width: '100%', alignSelf: 'center' },
+  caption: { paddingHorizontal: 4, fontFamily: font.bodySemi, fontSize: 16, lineHeight: 22 },
 });

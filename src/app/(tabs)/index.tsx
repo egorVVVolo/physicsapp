@@ -5,6 +5,8 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LeafLink, useLeafSize } from '@/ui/Folio';
+import { lessons } from '@/content/lessons';
 import { homePlan } from '@/home/plan';
 import { NextLesson } from '@/home/NextLesson';
 import { Greeting } from '@/home/parts';
@@ -26,6 +28,7 @@ export default function Home() {
   const { palette: p } = useTheme();
   const insets = useSafeAreaInsets();
   const s = useCourseState();
+  const { short } = useLeafSize();
   const [momentum, setMomentum] = useState(false);
   const [rise] = useState(() => !risen);
   if (s.loaded) risen = true;
@@ -53,14 +56,20 @@ export default function Home() {
     />
   );
   const hero = <NextLesson key="next" lessonId={next} saved={next ? s.saved[next] : undefined} onStart={() => next && router.push(`/lesson/${next}`)} />;
-  const blocks = [<Greeting key="greet" now={now} streak={s.streak} onMomentum={() => setMomentum(true)} />, ...(first ? [review, hero] : [hero, review])];
+  const greet = <Greeting key="greet" now={now} streak={s.streak} onMomentum={() => setMomentum(true)}
+    review={short && !first && due > 0 ? { count: due, onPress: () => router.push('/practice/review') } : undefined} />;
+  // With limited height the daily plan gets one main action. A due review still
+  // has an entry point; a closed review needn't take space away from the drawing.
+  const lessonLink = next ? <LeafLink key="lesson-link" label="Next lesson" detail={lessons[next].title} onPress={()=>router.push(`/lesson/${next}`)}/> : null;
+  const narrowBlocks = first ? [greet, review, ...(lessonLink ? [lessonLink] : [])] : [greet, hero];
+  const blocks = short ? narrowBlocks : [greet, ...(first ? [review, hero] : [hero, review])];
   // the open lesson stretches over the height the other blocks leave
   const grows = (b: (typeof blocks)[number]) => (b === hero && next ? styles.grow : undefined);
 
   return (
     <View style={{ flex: 1, backgroundColor: p.page }}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}>
-        <View style={styles.column}>
+      <ScrollView bounces={false} alwaysBounceVertical={false} contentContainerStyle={[styles.content, { paddingTop: insets.top + (short ? 12 : 16) }]}>
+        <View style={[styles.column,short && {gap:10}]}>
           {s.loaded &&
             blocks.map((b, i) =>
               rise ? (

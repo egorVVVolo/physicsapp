@@ -98,8 +98,8 @@ export const workDoneLesson: Lesson = {
       id: 'work',
       kind: 'text',
       body: [
-        'A force does **work** when the thing it acts on moves in the direction of the force. Work done is the force times the distance moved that way.',
-        'Work is measured in **joules**. One joule is the work done when a force of 1 N moves its point 1 m along its own direction.',
+        'A push transfers energy if the object moves along the push. That transfer is **work**. Just holding a stationary suitcase does no work on it.',
+        'Push with 1 N for 1 m in the same direction: you transfer **one joule**. 1 J = 1 N m.',
       ],
       card: { term: 'Work done', text: 'ΔW = FΔs: force × distance moved in the direction of the force. 1 J = 1 N m.' },
     },

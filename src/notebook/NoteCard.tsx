@@ -59,12 +59,12 @@ export function NoteCard({ lessonId, levelId, title, card, color, onReplay, onFl
         <Animated.View style={[styles.side, { backgroundColor: p.page, borderColor: p.line, minHeight: backH }, front]}>
           <View style={[styles.strip, { backgroundColor: color.main }]} />
           <View style={styles.faceRow}>
-            <LessonTile lessonId={lessonId} levelId={levelId} color={color} size={56} />
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.formula, { color: p.ink }]} maxFontSizeMultiplier={1.3}>
+            <LessonTile lessonId={lessonId} levelId={levelId} color={color} size={84} />
+            <View>
+              <Text style={[styles.formula, { color: p.ink }]} >
                 {card.formula}
               </Text>
-              <Text style={[styles.title, { color: p.muted }]} maxFontSizeMultiplier={1.3}>
+              <Text style={[styles.title, { color: p.muted }]} >
                 {title}
               </Text>
             </View>
@@ -72,7 +72,7 @@ export function NoteCard({ lessonId, levelId, title, card, color, onReplay, onFl
         </Animated.View>
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.side, { backgroundColor: lc.soft, borderColor: color.main }, back]}>
           <View onLayout={(e) => setBackH(e.nativeEvent.layout.height + BORDER + LIP)}>
-            <Text style={[styles.idea, { color: p.ink }]} maxFontSizeMultiplier={1.3}>
+            <Text style={[styles.idea, { color: p.ink }]} >
               {card.idea}
             </Text>
             <View style={{ height: REPLAY_H }} />
@@ -83,7 +83,7 @@ export function NoteCard({ lessonId, levelId, title, card, color, onReplay, onFl
         <Animated.View style={[styles.replayWrap, replay]}>
           <Pressable accessibilityRole="button" accessibilityLabel={`Replay ${title}`} onPress={onReplay} hitSlop={6} style={styles.replay}>
             <Art xml={uiIcon('replay')} width={20} color={lc.text} />
-            <Text style={[styles.replayText, { color: lc.text }]} maxFontSizeMultiplier={1.3}>
+            <Text style={[styles.replayText, { color: lc.text }]} >
               Replay lesson
             </Text>
           </Pressable>
@@ -96,10 +96,10 @@ export function NoteCard({ lessonId, levelId, title, card, color, onReplay, onFl
 const styles = StyleSheet.create({
   side: { borderRadius: 16, borderWidth: BORDER, borderBottomWidth: LIP, overflow: 'hidden', backfaceVisibility: 'hidden' },
   strip: { height: 8 },
-  faceRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16 },
-  formula: { fontFamily: font.display, fontSize: 21, lineHeight: 26 },
-  title: { fontFamily: font.bodyMedium, fontSize: 14, lineHeight: 19, marginTop: 4 },
-  idea: { fontFamily: font.body, fontSize: 16, lineHeight: 22, paddingHorizontal: 16, paddingTop: 16 },
+  faceRow: { flex: 1, alignItems: 'flex-start', gap: 12, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 22 },
+  formula: { fontFamily: font.display, fontSize: 26, lineHeight: 32 },
+  title: { fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 22, marginTop: 4 },
+  idea: { fontFamily: font.body, fontSize: 18, lineHeight: 26, paddingHorizontal: 16, paddingTop: 16 },
   replayWrap: { position: 'absolute', left: 8, bottom: LIP + 8 },
   replay: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: REPLAY_H, paddingHorizontal: 8 },
   replayText: { fontFamily: font.bodySemi, fontSize: 16 },

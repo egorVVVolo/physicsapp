@@ -1,42 +1,34 @@
-// Revise: one main thing, today's review, and a list under it: practise a level (opens a sheet with the levels),
-// your mistakes, the mock set and the notebook. A row that is not open yet is grey, has no arrow and says why.
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router, type Href } from 'expo-router';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { LeafLink } from '@/ui/Folio';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { uiIcon, type UiIconName } from '@/art/uiIcons';
 import { ReviewCard } from '@/home/ReviewCard';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { bankOf } from '@/practice/bank';
-import { LevelSheet } from '@/practice/LevelSheet';
-import { mistakeItems } from '@/practice/memory';
 import { reviewBrief } from '@/practice/reviewBrief';
-import { mockSetPlan, mockSetRow, practiceLessonIds } from '@/practice/mock-set';
-import { readyRefs } from '@/session/progress';
+import { practiceLessonIds } from '@/practice/mock-set';
 import { dayKey } from '@/session/streak';
 import { useCourseState } from '@/session/useCourseState';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
-import { Art } from '@/ui/Art';
 import { Rise } from '@/ui/motion';
 
 export default function Revise() {
   const { palette: p } = useTheme();
   const insets = useSafeAreaInsets();
   const s = useCourseState();
-  const [levels, setLevels] = useState(false);
   const today = dayKey(new Date());
   // Use the canonical lesson order of /practice/review, not the order they were completed.
   const bank = bankOf(practiceLessonIds(s.finished));
   const brief = reviewBrief(s.memory, bank, today);
-  const wrong = mistakeItems(s.memory, bank, 99).length;
-  const mockDone = practiceLessonIds(s.registeredFinished);
-  const mock = mockSetRow(s.finished.size, mockSetPlan(mockDone, bankOf(mockDone).length));
-  const anyDone = s.finished.size > 0;
 
   return (
     <View style={{ flex: 1, backgroundColor: p.page }}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}>
+      <ScrollView
+        bounces={false}
+        alwaysBounceVertical={false}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}
+      >
         <View style={styles.column}>
           <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]}>
             Revise
@@ -47,55 +39,27 @@ export default function Revise() {
                 <ReviewCard brief={brief} onStart={() => router.push('/practice/review')} />
               </Rise>
               <Rise delay={80}>
-                <View style={[styles.rows, { borderColor: p.line }]}>
-                  <Row icon="practice" label="Practise a level" sub={anyDone ? 'Pick a topic' : 'After your first lesson'} onPress={anyDone ? () => setLevels(true) : undefined} />
-                  <Row icon="why" label="Your mistakes" sub={wrong > 0 ? `${wrong} to fix` : 'Nothing to fix'} to={wrong > 0 ? '/practice/mistakes' : undefined} />
-                  <Row
-                    icon="progress"
-                    label="Mock set"
-                    sub={mock.text}
-                    to={mock.open ? '/practice/mock' : undefined}
-                  />
-                  <Row icon="notebook" label="Notebook" sub={`${s.finished.size} of ${readyRefs.length} cards`} to="/notebook" last />
-                </View>
+                <LeafLink
+                  label="Practice library"
+                  detail="Levels, mistakes and mock sets"
+                  onPress={() => router.push('/revision-library')}
+                />
               </Rise>
+              <LeafLink
+                label="Notebook"
+                detail={s.finished.size ? `${s.finished.size} formula cards` : 'Your lesson cards'}
+                onPress={() => router.push('/notebook')}
+              />
             </>
           )}
         </View>
       </ScrollView>
-      {levels && <LevelSheet finished={s.finished} onClose={() => setLevels(false)} />}
     </View>
   );
 }
 
-/** One way in. A row that is not open yet is grey, has no arrow and says why. */
-function Row({ icon, label, sub, to, onPress, last = false }: { icon: UiIconName; label: string; sub: string; to?: Href; onPress?: () => void; last?: boolean }) {
-  const { palette: p } = useTheme();
-  const open = !!to || !!onPress;
-  return (
-    <Pressable
-      accessibilityRole={open ? 'button' : 'text'}
-      accessibilityLabel={`${label}. ${sub}`}
-      disabled={!open}
-      onPress={() => (onPress ? onPress() : to && router.push(to))}
-      style={({ pressed }) => [styles.row, !last && { borderBottomWidth: 1, borderBottomColor: p.line }, { opacity: pressed ? 0.6 : 1 }]}
-    >
-      <Art xml={uiIcon(icon)} width={24} color={open ? p.ink : p.muted} />
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={[styles.rowLabel, { color: open ? p.ink : p.muted }]}>{label}</Text>
-        <Text style={[styles.rowSub, { color: p.muted }]}>{sub}</Text>
-      </View>
-      {open ? <Art xml={uiIcon('forward')} width={20} color={p.muted} /> : null}
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingBottom: 32 },
+  content: { paddingHorizontal: 20, paddingBottom: 16 },
   column: { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', gap: 20 },
   title: { fontFamily: font.display, fontSize: 30, lineHeight: 36 },
-  rows: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 16 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 12 },
-  rowLabel: { fontFamily: font.bodyMedium, fontSize: 17, lineHeight: 22 },
-  rowSub: { fontFamily: font.body, fontSize: 14, lineHeight: 18 },
 });

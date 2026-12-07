@@ -1,162 +1,274 @@
-// Shared lesson layout: scrollable figure and content, then one sticky action section.
-// A checked answer replaces the regular footer in flow; no invisible duplicate Check,
-// no overlay on the figure. The selected answer remains reachable above the action.
-import { Children, isValidElement, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+// One phone viewport, one reading surface. Pagination is local presentation:
+// moving between parts never touches the lesson index, an attempt or a mark.
+import { Children, Fragment, isValidElement, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type ViewStyle } from 'react-native';
 import { LessonFigs, SharedSheet, SheetVisible } from '@/figures/anim';
 import { useTheme } from '@/theme/ThemeContext';
+import { font } from '@/theme/tokens';
+import { MainButton } from '@/ui/parts';
 import { Glide, Rise, ScreenEnter, useReducedMotionPref } from '@/ui/motion';
-
-// Children.toArray normalizes keys (including nested arrays) across in-place reveals.
-const blockKey = (block: ReactNode, i: number) => isValidElement(block) ? block.key ?? i : i;
+import { fitPhonePages, pageOfBlock } from './page-fit';
+import { Instruction, Prompt, Title } from './text';
 
 export const CONTENT_MAX = 560;
-const PAD_END = 40;
-const PAD_TOP = 12; // the content's top padding: the figure starts this far down
+const GAP = 16;
+const PAD_TOP = 10;
+const PAD_END = 12;
+const RAIL = 44;
+const FIG = 'lesson-figure';
 
-/**
- * `figFirst`: when answer feedback appears, keep the figure in view instead of scrolling to the answer cards
- * (the figure shows what the question hid: a flight that plays, a number on the scales).
- */
 type Props = {
   children: ReactNode;
   footer: ReactNode;
   answerFooter?: ReactNode;
   center?: boolean;
   fig?: ReactNode;
+  /** A checked state changes the physical evidence in the figure. */
   figFirst?: boolean;
-  /** Show a compact practice screen's instructional text immediately. */
   stillContent?: boolean;
-  /** Each time this changes (a paragraph is added), the content scrolls to its end so the new part is in view. */
+  /** Newly revealed blocks should be brought into view (without advancing the lesson). */
   follow?: number;
-  /** Set, and each time it changes: if the end of the content is hidden below the footer, scroll it into view. */
   endInView?: number;
-  /** Optional replacement for a disabled footer when the final control row is off screen. */
   hiddenTailFooter?: (jump: () => void) => ReactNode;
-  /** A change returns the viewport to the top when an in-place activity swaps its main figure. */
   scrollToTop?: number;
 };
+type Item = { key: string; node: ReactNode; keepWithNext?: boolean };
+type Position = { at: 'first' } | { at: 'last' } | { at: 'block'; key: string };
+const first: Position = { at: 'first' };
+const last: Position = { at: 'last' };
+const naturalKey = (node: ReactNode, i: number) => isValidElement(node) ? String(node.key ?? i) : String(i);
+function childrenAsBlocks(children: ReactNode, prefix = ''): Item[] {
+  return Children.toArray(children).flatMap((node, i) => {
+    const key = prefix + naturalKey(node, i);
+    if (isValidElement<{children: ReactNode}>(node) && node.type === Fragment) return childrenAsBlocks(node.props.children, key + '/');
+    return [{ key, node, keepWithNext: isValidElement(node) && (node.type === Prompt || node.type === Title || node.type === Instruction) }];
+  });
+}
+
+// CSS visibility keeps an inactive branch out of keyboard navigation as well as
+// the visual tree; height:0 keeps it out of geometry. The child stays mounted,
+// measured at the same width, including its text fields, timers and draft.
+const webHidden: ViewStyle | undefined = Platform.OS === 'web' ? { visibility: 'hidden' } as ViewStyle : undefined;
+const invisible = (hidden: boolean) => hidden ? {
+  pointerEvents: 'none' as const, 'aria-hidden': true, accessibilityElementsHidden: true,
+  importantForAccessibility: 'no-hide-descendants' as const,
+} : {};
 
 export function Frame({ children, footer, answerFooter, center, fig, figFirst, stillContent, follow, endInView, hiddenTailFooter, scrollToTop }: Props) {
+  const { width, height: screenHeight } = useWindowDimensions();
+  const phone = Math.min(width, screenHeight) <= 600;
   const reduced = useReducedMotionPref();
   const { palette: p } = useTheme();
-  const hasAnswerFooter = answerFooter != null;
-  const blocks = Children.toArray(children);
-  // A new page already has one entrance, owned by its player. Only blocks added AFTER an action rise separately.
-  const [openingKeys] = useState(() => new Set(blocks.map(blockKey)));
-  const memory = useContext(LessonFigs);
   const shared = useContext(SharedSheet);
-  const kept = !!fig && shared !== null; // the sheet stays from the screen before
+  const memory = useContext(LessonFigs);
+  const [figureVisible, setFigureVisible] = useState(true);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  // the figure's height and whether it is still in view: scrolled more than 70 % of it above the top, its loops pause
-  const [figH, setFigH] = useState(0);
-  const [figInView, setFigInView] = useState(true);
-  const hasFigureTail = Boolean(fig && hiddenTailFooter);
-  const readingFigure = hasFigureTail && endInView === 1;
-  const effectiveEndInView = readingFigure ? undefined : endInView;
-  const tail = useRef({ viewport: 0, content: 0, block: 0, offset: 0 });
-  const [tailHidden, setTailHidden] = useState(false);
-  const measureTail = (update: Partial<typeof tail.current>) => {
-    const m = Object.assign(tail.current, update);
-    if (!readingFigure || !m.viewport || !m.content || !m.block) return;
-    // Last block ends at the scroll content's bottom padding. Keep the hint until
-    // at least half the first touch target is visible above the fixed footer.
-    const hidden = m.content - PAD_END - m.block + Math.min(22, m.block / 2) > m.offset + m.viewport;
-    if (hidden !== tailHidden) setTailHidden(hidden);
+  const [space, setSpace] = useState(0);
+  const [sizes, setSizes] = useState<Record<string, number>>({});
+  const [position, setPosition] = useState<Position>(first);
+  const [tailReached, setTailReached] = useState(false);
+  const [keyboardInset, setKeyboardInset] = useState(0);
+  const focusValues = useRef(false);
+  const column = useRef<ComponentRef<typeof View>>(null);
+  const focusAfterTurn = useRef(false);
+  const hasVerdict = answerFooter != null && answerFooter !== false;
+  const items = childrenAsBlocks(children);
+  if (fig) items.unshift({ key: FIG, node: fig });
+
+  // Use real line wrapping, actual available height *after* the sticky footer
+  // (including Why?), and OS-scaled type. No estimated words-per-screen rules.
+  const available = Math.max(0, space - PAD_TOP - PAD_END);
+  const measured = space > 0 && items.every(i => sizes[i.key] !== undefined);
+  const [opening] = useState(() => new Set(items.map(x => x.key)));
+  const heights = items.map(i => ({ height: sizes[i.key] ?? 0, keepWithNext: i.keepWithNext }));
+  const pages = phone && measured ? fitPhonePages(heights, available, GAP, RAIL)
+    : [{ from: 0, to: items.length, height: 0 }];
+  const paged = pages.length > 1;
+  const index = position.at === 'last' ? pages.length - 1
+    : position.at === 'first' ? 0 : pageOfBlock(pages, Math.max(0, items.findIndex(i => i.key === position.key)));
+  const current = pages[index];
+  const finalPage = index === pages.length - 1;
+  const fits = measured && current.height <= available - (paged ? RAIL : 0) + 1;
+  const canScroll = !phone || !fits;
+  const readTail = endInView === 1 && Boolean(fig && hiddenTailFooter);
+  const legacyTail = !phone && readTail && !tailReached;
+
+  // Direct authored changes take precedence. Remeasuring after focus/rotation
+  // keeps the block the pupil explicitly navigated to, rather than a page number.
+  const previous = useRef({ follow, endInView, scrollToTop, hasVerdict, keys: items.map(x => x.key) });
+  useEffect(() => {
+    const prev = previous.current;
+    const keys = items.map(x => x.key);
+    let target: Position | undefined;
+    if (scrollToTop !== undefined && prev.scrollToTop !== scrollToTop) target = first;
+    else if (hasVerdict && !prev.hasVerdict && figFirst && fig) target = first;
+    else if ((follow !== undefined && follow !== prev.follow) || (endInView !== undefined && endInView > 1 && endInView !== prev.endInView)) {
+      const firstAdded = keys.find(k => !prev.keys.includes(k));
+      target = firstAdded ? { at: 'block', key: firstAdded } : last;
+    }
+    previous.current = { follow, endInView, scrollToTop, hasVerdict, keys };
+    if (target) {
+      setPosition(target);
+      if (!phone) {
+        const toTop = target.at === 'first';
+        const id = requestAnimationFrame(() => toTop ? scroll.current?.scrollTo({ y: 0, animated: !reduced }) : scroll.current?.scrollToEnd({ animated: !reduced }));
+        return () => cancelAnimationFrame(id);
+      }
+    }
+  });
+
+  useEffect(() => {
+    if (phone || (!hasVerdict && (endInView === undefined || readTail))) return;
+    const id = setTimeout(() => hasVerdict && figFirst
+      ? scroll.current?.scrollTo({ y: 0, animated: !reduced })
+      : scroll.current?.scrollToEnd({ animated: !reduced }), hasVerdict ? 0 : (endInView ?? 0) > 1 ? 60 : 700);
+    return () => clearTimeout(id);
+  }, [phone, hasVerdict, endInView, readTail, figFirst, reduced]);
+  // iOS Safari can shrink only its visual viewport while the layout viewport
+  // remains full height. Keep the primary action above an actual editing keyboard;
+  // never turn ordinary zoom/browser chrome into a phantom bottom inset.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined' || !window.visualViewport) return;
+    const visual = window.visualViewport;
+    const update = () => {
+      const editing = document.activeElement?.matches('input, textarea, [contenteditable="true"]');
+      const inset = window.innerHeight - visual.height - visual.offsetTop;
+      setKeyboardInset(editing && Math.abs(visual.scale - 1) < .02 && inset > 90 ? Math.round(inset) : 0);
+    };
+    visual.addEventListener('resize', update); visual.addEventListener('scroll', update);
+    document.addEventListener('focusin', update); document.addEventListener('focusout', update);
+    return () => {
+      visual.removeEventListener('resize', update); visual.removeEventListener('scroll', update);
+      document.removeEventListener('focusin', update); document.removeEventListener('focusout', update);
+    };
+  }, []);
+  useEffect(() => { if (memory) memory.scrollY = 0; }, [memory]);
+  useEffect(() => {
+    if (!phone) return;
+    const id = requestAnimationFrame(() => {
+      // Do not move an editing control away when OS keyboard/zoom changes
+      // physical pagination; the ScrollView may need to reveal its caret.
+      const editing = Platform.OS === 'web' && document.activeElement?.matches('input, textarea');
+      if (!editing) scroll.current?.scrollTo({ y: 0, animated: false });
+      if (focusAfterTurn.current && Platform.OS === 'web' && column.current instanceof HTMLElement) {
+        // The previous footer/controls may now be inert. Send keyboard focus
+        // to the first visible block instead of stranding it on the document.
+        const destination = focusValues.current && column.current.querySelector<HTMLElement>('[aria-label="Values"] [role="button"]:not([aria-disabled="true"])');
+        const firstBlock = destination || Array.from(column.current.querySelectorAll<HTMLElement>('[data-testid="phone-page-block"],[data-testid="phone-page-fallback"]'))
+          .find(x => x.getBoundingClientRect().height > 0);
+        if (firstBlock) { firstBlock.tabIndex = -1; firstBlock.focus({ preventScroll: true }); }
+      }
+      focusAfterTurn.current = false; focusValues.current = false;
+    });
+    return () => cancelAnimationFrame(id);
+  }, [phone, index, current.from]);
+  function turn(page: number) {
+    if (page < 0 || page >= pages.length) return;
+    const key = items[pages[page].from]?.key;
+    if (key !== undefined) {
+      focusAfterTurn.current = true;
+      setPosition({ at: 'block', key });
+    }
+  }
+  function record(key: string, value: number) {
+    // Drop subpixel ResizeObserver noise without rounding down real content.
+    const n = Math.ceil(value * 2) / 2;
+    setSizes(old => old[key] === n ? old : { ...old, [key]: n });
+  }
+  const jumpTail = () => {
+    if (phone) { focusValues.current = true; turn(pages.length - 1); }
+    else scroll.current?.scrollToEnd({ animated: !reduced });
   };
-
-  // a new screen starts at the top
-  useEffect(() => {
-    if (memory) memory.scrollY = 0;
-  }, [memory]);
-
-  const [followed] = useState(() => ({ last: follow }));
-  useEffect(() => {
-    if (follow === followed.last) return;
-    followed.last = follow;
-    // wait for the new block to be laid out, then bring it into view
-    const id = setTimeout(() => scroll.current?.scrollToEnd({ animated: !reduced }), 120);
-    return () => clearTimeout(id);
-  }, [follow, followed, reduced]);
-
-  useEffect(() => {
-    if (effectiveEndInView === undefined) return;
-    // after the blocks have risen into place, so the learner sees the top of the screen first
-    const id = setTimeout(() => scroll.current?.scrollToEnd({ animated: !reduced }), effectiveEndInView > 1 ? 60 : 700);
-    return () => clearTimeout(id);
-  }, [effectiveEndInView, reduced]);
-
-  useEffect(() => {
-    if (scrollToTop === undefined) return;
-    const id = requestAnimationFrame(() => scroll.current?.scrollTo({ y: 0, animated: false }));
-    return () => cancelAnimationFrame(id);
-  }, [scrollToTop]);
-
-  useEffect(() => {
-    if (!hasAnswerFooter) return;
-    const id = requestAnimationFrame(() =>
-      figFirst ? scroll.current?.scrollTo({ y: 0, animated: !reduced }) : scroll.current?.scrollToEnd({ animated: !reduced }),
-    );
-    return () => cancelAnimationFrame(id);
-  }, [hasAnswerFooter, reduced, figFirst]);
+  const nextPart = paged && !finalPage && !hasVerdict;
+  let previousPositive = false;
 
   return (
-    <View style={styles.root}>
-      <ScrollView
-        ref={scroll}
-        style={styles.scroll}
-        contentContainerStyle={[styles.content, center && styles.center]}
-        keyboardShouldPersistTaps="handled"
-        scrollEventThrottle={32}
-        onLayout={(e) => measureTail({ viewport: e.nativeEvent.layout.height })}
-        onContentSizeChange={(_w, h) => measureTail({ content: h })}
-        onScroll={(e) => {
-          const y = e.nativeEvent.contentOffset.y;
-          if (readingFigure) measureTail({ offset: y }); else tail.current.offset = y;
-          if (memory) memory.scrollY = y;
-          const inView = figH === 0 || y < PAD_TOP + figH * 0.7;
-          if (inView !== figInView) setFigInView(inView);
-        }}
-      >
-        <View style={styles.column}>
-          {fig ? (
-            <SheetVisible.Provider value={figInView}>
-              <View onLayout={(e) => setFigH(e.nativeEvent.layout.height)}>
-                {kept ? <Glide fromY={shared.fromY}>{fig}</Glide> : fig}
-              </View>
-            </SheetVisible.Provider>
-          ) : null}
-          {stillContent ? <View style={styles.blocks}>{children}</View> : (
-            <ScreenEnter still={!kept} from={10} style={styles.blocks}>
-              {blocks.map((block, i) => {
-                const key = blockKey(block, i);
-                if (hasFigureTail && i === blocks.length - 1) {
-                  return <View key={key} onLayout={(e) => measureTail({ block: e.nativeEvent.layout.height })}>{block}</View>;
-                }
-                return openingKeys.has(key) ? <View key={key}>{block}</View> : <Rise key={key}>{block}</Rise>;
-              })}
-            </ScreenEnter>
-          )}
-        </View>
-      </ScrollView>
-      <View style={[styles.footer, hasAnswerFooter && styles.answerFooter, hasAnswerFooter && { backgroundColor: p.page, borderTopColor: p.line }]}>
-        <View style={styles.column}>
-          {answerFooter ?? (readingFigure && hiddenTailFooter && tailHidden
-            ? hiddenTailFooter(() => scroll.current?.scrollToEnd({ animated: !reduced }))
-            : footer)}
+    <KeyboardAvoidingView style={[styles.root, keyboardInset ? { paddingBottom: keyboardInset } : undefined]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined} enabled={Platform.OS === 'ios'}
+      testID={phone ? 'phone-lesson-frame' : undefined}>
+      <View style={styles.body} onLayout={e => setSpace(e.nativeEvent.layout.height)}>
+        {paged && <View style={styles.rail}>
+          <Pressable testID="phone-page-back" accessibilityRole="button" accessibilityLabel="Previous part"
+            accessibilityState={{ disabled: index === 0 }} disabled={!index} style={styles.back}
+            onPress={() => turn(index - 1)}>
+            <Text style={{ color: index ? p.ink : p.muted, fontFamily: font.bodySemi, fontSize: 16 }}>{index ? '‹  Back' : ''}</Text>
+          </Pressable>
+          <Text testID="phone-page-indicator" accessibilityLiveRegion="polite" style={[styles.count, { color: p.muted }]}>
+            {'Part ' + (index + 1) + ' of ' + pages.length}
+          </Text>
+          {hasVerdict && !finalPage && <Pressable accessibilityRole="button" accessibilityLabel="View next part"
+            style={styles.right} onPress={() => turn(index+1)}><Text style={[styles.count,{color:p.ink}]}>Next  ›</Text></Pressable>}
+        </View>}
+        <ScrollView ref={scroll} testID={phone ? 'phone-page-body' : undefined} style={styles.scroll}
+          contentContainerStyle={[styles.content, center && styles.center]} scrollEnabled={canScroll}
+          keyboardShouldPersistTaps="handled" scrollEventThrottle={32}
+          showsVerticalScrollIndicator={canScroll}
+          onContentSizeChange={(_w,h) => { if (!phone && space && h <= space + 1) setTailReached(true); }}
+          onScroll={e => {
+            const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+            if (memory) memory.scrollY = contentOffset.y;
+            if (!phone && readTail) setTailReached(contentOffset.y + layoutMeasurement.height >= contentSize.height - 44);
+            const visible = !fig || contentOffset.y < PAD_TOP + (sizes[FIG] ?? 0) * 0.7;
+            if (visible !== figureVisible) setFigureVisible(visible);
+          }}>
+          <View ref={column} style={styles.column}>
+            {items.map((item, i) => {
+              const active = i >= current.from && i < current.to;
+              const positive = (sizes[item.key] ?? 1) > 0;
+              const separated = active && positive && previousPositive;
+              if (active && positive) previousPositive = true;
+              return <View key={item.key}
+                testID={phone && active ? !fits && measured && positive && heights[i].height > available - (paged ? RAIL : 0) + 1 ? 'phone-page-fallback' : 'phone-page-block' : undefined}
+                onFocus={e => {
+                  // Remember the *specific* editing block, not just the first
+                  // block of this page, before a soft keyboard takes its space.
+                  const target = e.target;
+                  if (active && (Platform.OS !== 'web' || (target instanceof HTMLElement && target.matches('input,textarea,[contenteditable="true"]'))))
+                    setPosition(old => old.at === 'block' && old.key === item.key ? old : { at:'block', key:item.key });
+                }}
+                {...invisible(!active)}
+                style={!active ? [styles.offPage, webHidden] : separated ? { marginTop: GAP } : undefined}>
+                <View collapsable={false} onLayout={e => record(item.key,e.nativeEvent.layout.height)} style={styles.measure}>
+                  {item.key === FIG ? <SheetVisible.Provider value={active && figureVisible}>
+                    {shared ? <Glide fromY={shared.fromY}>{item.node}</Glide> : item.node}
+                  </SheetVisible.Provider> : !stillContent && !opening.has(item.key) ? <Rise>{item.node}</Rise>
+                    : shared && !stillContent ? <ScreenEnter style={styles.measure} from={10}>{item.node}</ScreenEnter> : item.node}
+                </View>
+              </View>;
+            })}
+          </View>
+        </ScrollView>
+      </View>
+      <View style={[styles.footer, hasVerdict && { backgroundColor: p.page, borderTopColor: p.line, borderTopWidth: 1 }]}>
+        <View style={styles.footerColumn}>
+          <View {...invisible(nextPart)} style={nextPart && [styles.covered, webHidden]}>
+            {hasVerdict ? answerFooter : legacyTail && hiddenTailFooter ? hiddenTailFooter(jumpTail) : footer}
+          </View>
+          {nextPart && <View testID="phone-page-next" style={styles.next}>
+            {readTail && hiddenTailFooter && index === pages.length-2 ? hiddenTailFooter(jumpTail) :
+              <MainButton label="Next part" onPress={() => turn(index + 1)} />}
+          </View>}
         </View>
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  scroll: { flex: 1 },
+  root: { flex: 1, minHeight: 0 },
+  body: { flex: 1, minHeight: 0 },
+  scroll: { flex: 1, minHeight: 0 },
   content: { paddingHorizontal: 16, paddingTop: PAD_TOP, paddingBottom: PAD_END, flexGrow: 1 },
   center: { justifyContent: 'center' },
-  column: { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', gap: 20 },
-  blocks: { gap: 20 },
-  footer: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16 },
-  answerFooter: { borderTopWidth: 1, paddingTop: 10 },
+  column: { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center' },
+  measure: { flexShrink: 0, width: '100%' },
+  offPage: { height: 0, overflow: 'hidden', opacity: 0, flexShrink: 0 },
+  covered: { opacity: 0, minHeight: 58 },
+  footer: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 12 },
+  footerColumn: { minHeight: 58, width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center' },
+  next: { position: 'absolute', bottom: 0, left: 0, right: 0 },
+  rail: { height: RAIL, flexShrink: 0, width: '100%', maxWidth: CONTENT_MAX + 32, alignSelf: 'center', justifyContent: 'center', alignItems: 'center' },
+  back: { position: 'absolute', left: 12, top: 0, minHeight: 44, minWidth: 60, justifyContent: 'center', paddingHorizontal: 4 },
+  right: { position: 'absolute', right: 12, top: 0, minHeight: 44, minWidth: 54, justifyContent: 'center' },
+  count: { fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 22 },
 });

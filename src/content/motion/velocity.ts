@@ -29,12 +29,12 @@ export const velocityGraph: Lesson = {
     lab('turn', 'velocityJourney', 'Where will it stop?', 'It spends four seconds going each way. Where will it finish relative to the start?', 'Check the reasoning'),
     {
       id: 'area-reasoning', kind: 'spotError',
-      prompt: 'East is positive. A learner uses this trace to work out where the vehicle finishes.',
+      prompt: 'East is positive. Find the error in this reading of the trace.',
       fig: auditFigure,
       lines: [
         { id: 'turns', text: 'It reverses at 4 s.', hint: 'At 4 s the trace crosses zero and changes sign.' },
         { id: 'back', text: `The return contributes −${Math.abs(backward)} m.`, hint: 'The negative triangle is 4 s wide and 3 m/s high.' },
-        { id: 'mix', text: 'It finishes west of the start because it reaches a higher speed on the return.', wrong: true,
+        { id: 'mix', text: 'Its higher return speed puts its finish west of the start.', wrong: true,
           fix: 'It finishes where it started.', mistake: 'K-AREA-SIGN' },
       ],
       why: `The first rectangle and triangle together give +${forward} m. The return gives −${Math.abs(backward)} m. The two areas cancel.`,

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { cancelAnimation, Easing, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { keepUnitsIn } from '@/content/units';
@@ -76,12 +76,12 @@ function Glide({ screen, onNext, onFastCheck }: Props) {
         <VelocityPlot trace={glideTrial} clock={shot.clock} area={stage === 'guess'} compact
           interval={stage === 'verify' ? { from, to, mode: 'verified' } : rejected ? { from, to, mode: 'retry' } : undefined} />}
       {prompt && <TeachingText announce>{prompt}</TeachingText>}
-      {stage === 'verify' && <>
-        {!shot.playing && <Formula>{glideCheck.formula}</Formula>}
-        <PuckStage trip={glideTrial.trip} clock={shot.clock} time={shot.at} running={shot.playing}
-          measuredFrom={shot.playing ? undefined : from} />
-      </>}
     </View>
+    {stage === 'verify' && <View style={styles.stack}>
+      {!shot.playing && <Formula>{glideCheck.formula}</Formula>}
+      <PuckStage trip={glideTrial.trip} clock={shot.clock} time={shot.at} running={shot.playing}
+        measuredFrom={shot.playing ? undefined : from} />
+    </View>}
     {stage === 'ready' && onFastCheck && <ToolButton label="Try a fast check" onPress={onFastCheck} />}
     {stage === 'observe' && !shot.playing && <Formula>{`${from} s × ${glideTrial.trip.u} m/s = ${glideCheck.first} m`}</Formula>}
     {stage === 'guess' && <Options selection={selection} setSelection={setSelection}
@@ -91,6 +91,7 @@ function Glide({ screen, onNext, onFastCheck }: Props) {
 
 function ReadTheGraph({ screen, onNext }: Props) {
   const shot = usePuckPlayback(3);
+  const { height } = useWindowDimensions();
   const [step, setStep] = useState<'height' | 'slope' | 'area'>('height');
   const label = step === 'height' ? 'Read the slope' : step === 'slope' ? 'See the area build'
     : shot.playing ? 'Show the finish' : screen.action;
@@ -106,7 +107,7 @@ function ReadTheGraph({ screen, onNext }: Props) {
   return <Frame footer={<MainButton label={label} onPress={advance} />}>
     <View style={styles.stack}>
       <Title>{step === 'height' ? 'Height gives velocity' : step === 'slope' ? 'Slope gives acceleration' : 'Area gives displacement'}</Title>
-      {shot.playing && <PuckStage trip={brakeRun.trip} clock={shot.clock} time={shot.at} running />}
+      {shot.playing && height >= 720 && <PuckStage trip={brakeRun.trip} clock={shot.clock} time={shot.at} running />}
       <VelocityPlot trace={brakeRun} clock={shot.clock} heightGuide={step === 'height'} slope={step === 'slope'} area={step === 'area'} />
       <Rise key={step}>
         <TeachingText>{step === 'height' ? 'At 3 s, +2 m/s means the puck is moving right.'

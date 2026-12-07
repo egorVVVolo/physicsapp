@@ -41,7 +41,7 @@ export const projectiles = {
       `Keep the launch speeds and angles. The landing surface is now ${lowerLaunch.shallow.depth} m below the launch point.`,
       'Try a moving observer.'),
     challenge(
-      'Inside a train moving steadily in a straight line, hold a ball at rest relative to the carriage, then release it. Ignore air resistance. Relative to the point on the carriage floor directly below its release point, how far does it travel horizontally before landing? Enter the distance in metres.',
+      'A train travels in a straight line at constant speed. Release a ball at rest relative to the carriage. Ignore drag. How far horizontally from the floor spot directly below release does it land? Enter the distance in metres.',
       'What is the ball’s horizontal velocity relative to the carriage at the instant you release it?',
       '0 m. In the carriage frame the ball has zero horizontal velocity at release, and there is no horizontal acceleration. In the ground frame the ball and the point on the floor keep the same horizontal velocity, so there is no horizontal separation.'),
   ], [

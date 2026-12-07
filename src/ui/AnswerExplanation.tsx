@@ -1,0 +1,65 @@
+import { useId, useState, type ReactNode } from 'react';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LeaveDialogBoundary } from '@/lesson/LeaveDialogBoundary';
+import { useTheme } from '@/theme/ThemeContext';
+import { font, radius, touch } from '@/theme/tokens';
+
+export function AnswerExplanation({ pages, onClose }: { pages: ReactNode[]; onClose: () => void }) {
+  const { palette: p } = useTheme();
+  const insets = useSafeAreaInsets();
+  const titleId = useId();
+  const descriptionId = useId();
+  const [page, setPage] = useState(0);
+  const position = Math.min(page, pages.length - 1);
+  const more = position < pages.length - 1;
+
+  const screen = (
+    <View accessibilityViewIsModal testID="answer-explanation"
+      style={[styles.screen, { backgroundColor: p.page, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }]}>
+      <View style={[styles.column, styles.header]}>
+        <Text nativeID={titleId} accessibilityRole="header" style={[styles.title, { color: p.ink }]}>Why?</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Hide explanation" onPress={onClose}
+          style={[styles.control, { backgroundColor: p.pillBg }]}>
+          <Text style={[styles.label, { color: p.ink }]}>Close</Text>
+        </Pressable>
+      </View>
+      <Text nativeID={descriptionId} aria-live="polite" style={[styles.column, styles.position, { color: p.muted }]}>
+        {pages.length > 1 ? `Explanation · ${position + 1} of ${pages.length}` : 'Answer explanation'}
+      </Text>
+      {/* Only an exceptionally tall figure, or accessibility text enlargement, needs overflow. */}
+      <ScrollView key={position} style={styles.viewport} contentContainerStyle={[styles.column, styles.content]}
+        keyboardShouldPersistTaps="handled">
+        {pages[position]}
+      </ScrollView>
+      <View style={[styles.column, styles.footer]}>
+        {position > 0 && <Pressable accessibilityRole="button" onPress={() => setPage(position - 1)}
+          style={[styles.control, { backgroundColor: p.pillBg }]}>
+          <Text style={[styles.label, { color: p.ink }]}>Back</Text>
+        </Pressable>}
+        <Pressable accessibilityRole="button" onPress={more ? () => setPage(position + 1) : onClose}
+          style={[styles.control, styles.primary, { borderColor: p.ink }]}>
+          <Text style={[styles.label, { color: p.ink }]}>{more ? 'Next part' : 'Back to lesson'}</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+  if (Platform.OS === 'web') {
+    return <LeaveDialogBoundary titleId={titleId} descriptionId={descriptionId} onStay={onClose}>{screen}</LeaveDialogBoundary>;
+  }
+  return <Modal visible animationType="none" presentationStyle="fullScreen" onRequestClose={onClose}>{screen}</Modal>;
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, height: '100%', paddingHorizontal: 16, gap: 12 },
+  column: { width: '100%', maxWidth: 520, alignSelf: 'center' },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  title: { fontFamily: font.display, fontSize: 32, lineHeight: 40 },
+  position: { fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 22 },
+  viewport: { flex: 1 },
+  content: { paddingTop: 16, paddingBottom: 16, gap: 16 },
+  footer: { flexDirection: 'row', gap: 10 },
+  control: { minHeight: touch, paddingHorizontal: 16, justifyContent: 'center', alignItems: 'center', borderRadius: radius.pill },
+  primary: { borderWidth: 1, flex: 1 },
+  label: { fontFamily: font.displaySemi, fontSize: 17, lineHeight: 23, textAlign: 'center' },
+});

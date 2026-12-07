@@ -12,6 +12,7 @@ import { useReducedMotionPref } from '@/ui/motion';
 import { feedback } from '@/ui/feedback';
 import { CONTENT_MAX, Frame } from '../Frame';
 import { Body, Prompt, TermCard, Title } from '../text';
+import { ReadingNav, useReadingPages } from './ReadingNav';
 
 export function IntroView({ screen, figN, onNext }: { screen: IntroScreen; figN: number; onNext: () => void }) {
   return (
@@ -23,24 +24,32 @@ export function IntroView({ screen, figN, onNext }: { screen: IntroScreen; figN:
 }
 
 /**
- * Reading text. Two paragraphs come one at a time: Continue first shows the second, then moves on.
- * Without a figure of its own, the screen shows the last figure (`carried`) small and still at the top.
+ * A phone keeps one new idea in focus. An authored figure stays with its explanation;
+ * an inherited still only sets up the first part. Moving Back does not change run state.
  */
 export function TextView({ screen, figN, carried, onNext, sequential = false }: { screen: TextScreen; figN: number; carried?: Fig; onNext: () => void; sequential?: boolean }) {
+  const paged = useReadingPages();
   const total = screen.body.length;
-  const [shown, setShown] = useState(sequential || total === 2 ? 1 : total);
-  const sheet = screen.fig ? <Sheet fig={screen.fig} n={figN} /> : carried ? <Sheet fig={carried} n={figN} compact /> : undefined;
+  const [part, setPart] = useState(0);
+  const staged = sequential || total === 2 || (paged && total > 1);
+  const shown = staged ? Math.min(part + 1, total) : total;
+  const from = paged && staged ? shown - 1 : 0;
+  const sheet = screen.fig
+    ? <Sheet fig={screen.fig} n={figN} />
+    : carried && (!paged || part === 0) ? <Sheet fig={carried} n={figN} compact /> : undefined;
   const more = () => {
     if (shown >= total) return onNext();
     feedback.step(shown / total);
-    setShown(shown + 1);
+    setPart(part + 1);
   };
   return (
-    <Frame fig={sheet} follow={shown} footer={<MainButton label="Continue" onPress={more} />}>
+    <Frame fig={sheet} follow={paged ? undefined : shown} scrollToTop={paged ? part : undefined} footer={
+      <ReadingNav back={paged && part > 0 ? () => setPart(part - 1) : undefined}>
+        <MainButton label="Continue" onPress={more} />
+      </ReadingNav>
+    }>
       {screen.title && <Title>{screen.title}</Title>}
-      {screen.body.slice(0, shown).map((para, i) => (
-        <Body key={i}>{para}</Body>
-      ))}
+      {screen.body.slice(from, shown).map((para, i) => <Body key={from + i}>{para}</Body>)}
       {screen.card && shown >= total && <TermCard key="card" term={screen.card.term} text={screen.card.text} />}
     </Frame>
   );

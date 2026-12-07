@@ -169,8 +169,8 @@ export const keepingBalance: Lesson = {
       id: 'equilibrium',
       kind: 'text',
       body: [
-        'A body is in **equilibrium** when nothing makes it start to move or to turn: the resultant force on it is zero, and so is the resultant moment.',
-        'No resultant moment means the turning effects cancel exactly: the clockwise moments and the anticlockwise moments are equal.',
+        'A beam in **equilibrium** has zero resultant force and zero resultant moment. Balancing the forces alone is not enough.',
+        'Choose one pivot. Add the clockwise moments about it; the anticlockwise moments must add to the same value.',
       ],
       card: { term: 'Principle of moments', text: 'For a body in equilibrium, the sum of the clockwise moments about any point equals the sum of the anticlockwise moments.' },
     },
@@ -216,8 +216,8 @@ export const keepingBalance: Lesson = {
       id: 'cg',
       kind: 'text',
       body: [
-        'Every bit of a body is pulled down by gravity. Together those pulls act like one force, the weight, at one point: the **centre of gravity**.',
-        'For a **uniform** beam it is at the middle. Support a body right under its centre of gravity and it balances: its weight has no moment there.',
+        'Gravity pulls on every part of the beam. Treat those pulls as one weight acting at its **centre of gravity**.',
+        'For a **uniform** beam this point is midway along it. Rest its middle on the pivot: the weight then has no moment.',
       ],
       card: { term: 'Centre of gravity', text: 'The point where the whole weight of a body can be taken to act.' },
     },

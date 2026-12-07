@@ -57,7 +57,7 @@ export const vectors = {
         description: 'Map view. North is up and east is right. The glider’s 18 km arrow makes a 30 degree angle with north. Its horizontal projection is marked with a question mark.',
       },
     },
-    number('result','A mapping robot ends 5 m west and 12 m south of its origin. Calculate the magnitude of its displacement in metres.',sizeAtRightAngles(5,12),'m','The signs give direction. The magnitude is √(5² + 12²) = 13 m.','Use perpendicular components.'),
+    number('result','A robot finishes 5 m west and 12 m south of its start. Find the magnitude of its displacement in metres.',sizeAtRightAngles(5,12),'m','The signs give direction. The magnitude is √(5² + 12²) = 13 m.','Use perpendicular components.'),
     explain('oblique','Describe how to find the resultant of two displacements at 70° using a scale drawing.', 'I used a consistent scale and direction, placed the arrows tip to tail, and measured the start-to-finish arrow.','Choose a scale, draw the first vector and translate the second to its tip without rotating it. Measure the resultant length and direction from the original tail to the final tip.'),
     explain('scaled-route',
       'An inspection rover travels 5 m north, then 4 m at 30° south of west. On paper use 1 cm to represent 1 m. Draw the route to scale and measure its resultant. Enter the magnitude in metres and the direction in degrees anticlockwise from east.',

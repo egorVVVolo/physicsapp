@@ -116,20 +116,23 @@ export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay, 
           </View>
         </View>
 
-        <View style={{ gap: 12 }}>
-          <Text style={[styles.h, { color: p.ink }]}>What tripped you up</Text>
-          {tripped.length === 0 ? (
-            <Text style={[styles.body, { color: p.ink }]}>Nothing — every answer right first time.</Text>
-          ) : (
-            tripped.map((t) => (
-              <View key={t.id} style={[styles.trip, { borderColor: p.line }]}>
-                <Text style={[styles.tripQ, { color: p.ink }]}>{t.prompt}</Text>
-                {t.picked && <Text style={[styles.body, { color: p.muted }]}>You picked: {t.picked}</Text>}
-                <Text style={[styles.body, { color: p.ink }]}>{t.note}</Text>
-              </View>
-            ))
-          )}
-        </View>
+        {tripped.length === 0 ? (
+          <View style={{ gap: 8 }}>
+            <Text accessibilityRole="header" style={[styles.h, { color: p.ink }]}>What tripped you up</Text>
+            <Text style={[styles.body, { color: p.ink }]}>Nothing: every answer was right first time.</Text>
+          </View>
+        ) : tripped.map((t, i) => (
+          <View key={t.id} style={{ gap: 8 }}>
+            <Text accessibilityRole="header" style={[styles.h, { color: p.ink }]}>
+              {tripped.length === 1 ? 'What tripped you up' : `What tripped you up · ${i + 1} of ${tripped.length}`}
+            </Text>
+            <View style={[styles.trip, { borderColor: p.line }]}>
+              <Text style={[styles.tripQ, { color: p.ink }]}>{t.prompt}</Text>
+              {t.picked && <Text style={[styles.body, { color: p.muted }]}>You picked: {t.picked}</Text>}
+              <Text style={[styles.body, { color: p.ink }]}>{t.note}</Text>
+            </View>
+          </View>
+        ))}
 
         {prediction && (
           <View style={{ gap: 6 }}>

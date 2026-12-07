@@ -92,23 +92,21 @@ export function VectorRouteLab({ screen, onNext }: { screen: LabScreen; onNext: 
   }
 
   const title = stage === 'predict' ? screen.title : stage === 'move' ? 'Slide arrow 2'
-    : stage === 'join' ? 'Now follow both arrows' : stage === 'length' ? 'Measure the shortcut' : 'Give a length and a direction';
+    : stage === 'join' ? 'Now follow both arrows' : stage === 'length' ? 'Measure the shortcut' : 'Read the heading';
   const action = stage === 'predict' ? 'Check point' : stage === 'move' ? 'Move arrow 2 to the tip'
-    : stage === 'join' ? 'Draw the resultant' : stage === 'length' ? 'Read the angle' : screen.action;
+    : stage === 'join' ? 'Draw the resultant' : stage === 'length' ? 'Read the angle' : 'Draw it on paper';
   const explanation = stage === 'predict'
     ? missed === 'A' ? 'That would work if you skipped arrow 1. Start the second leg where the first leg ends.'
       : missed === 'C' ? 'Both legs have an eastward part, but arrow 2 also takes you north. Keep its direction.'
       : 'Tap where the second leg should end.'
-    : stage === 'move' ? 'Put the tail of arrow 2 at the tip of arrow 1. Its length stays 3 m, and it still points at 60° to east.'
-    : stage === 'join' ? moving ? 'Arrow 2 slides without turning.' : 'The dashed arrow shows where arrow 2 began. The solid one now starts exactly where arrow 1 ends.'
-    : stage === 'length' ? 'The resultant joins the original start to the final tip. The grid gives its east and north components.'
+    : stage === 'move' ? 'Slide arrow 2 to the tip of arrow 1. Do not rotate or stretch it.'
+    : stage === 'join' ? moving ? 'Arrow 2 slides without turning.' : 'Arrow 2 starts at the end of arrow 1. The dashed copy shows where it began.'
+    : stage === 'length' ? 'The resultant joins the original start to the final tip. Its components form a right triangle.'
     : 'At the original tail, measure anticlockwise from east to the resultant.';
 
   return <Frame footer={<MainButton label={action} disabled={moving || (stage === 'predict' && (!picked || picked === missed))} onPress={advance} />}>
-    <View style={styles.stack}>
-      <Title>{title}</Title>
-      {stage === 'predict' && <Body style={styles.reading}>{keepUnitsIn(screen.body)}</Body>}
-      {stage === 'predict' && <Body style={[styles.reading, styles.prompt]}>Arrow 2 shows the next move but is parked at the start. Tap where that move ends.</Body>}
+    <Title>{title}</Title>
+      {stage === 'predict' && !missed && <Body>{keepUnitsIn(`Go ${firstLength} m east, then ${secondLength} m at ${Math.round(secondHeading)}° north of east. Arrow 2 is parked at the start. Tap the finish.`)}</Body>}
       <RoutePlot stage={stage} fraction={fraction} moving={moving} picked={picked} missed={missed} onPick={pick} />
       {!(stage === 'predict' && !missed) && <Body style={[styles.reading, { color: missed && stage === 'predict' ? p.badText : p.ink }]}
         accessibilityLiveRegion="polite">{keepUnitsIn(explanation)}</Body>}
@@ -120,7 +118,6 @@ export function VectorRouteLab({ screen, onNext }: { screen: LabScreen; onNext: 
         <Text style={[styles.formula, { color: p.ink }]}>{keepUnitsIn(`${magnitude.toFixed(2)} m at ${headingDegrees.toFixed(1)}° north of east`)}</Text>
         <Body style={[styles.note, { color: p.muted }]}>{`A protractor reads the marked angle. The component check is tan θ ≈ ${formatComponent(resultant.north)} ÷ ${formatComponent(resultant.east)}.`}</Body>
       </View>}
-    </View>
   </Frame>;
 }
 
@@ -231,9 +228,7 @@ function AngleMark({ from, angle, radiusPx, color, label }: {
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 12 },
-  reading: { fontSize: 17, lineHeight: 24 },
-  prompt: { fontFamily: font.bodySemi },
+  reading: { fontSize: 20, lineHeight: 27 },
   plot: { width: '100%', aspectRatio: width / height, borderRadius: radius.m, overflow: 'hidden' },
   target: { position: 'absolute', width: touch, height: touch, marginLeft: -touch / 2, marginTop: -touch / 2,
     justifyContent: 'center', alignItems: 'center' },
@@ -241,5 +236,5 @@ const styles = StyleSheet.create({
   targetLabel: { fontFamily: font.bodyBold, fontSize: 15 },
   maths: { gap: 8 },
   formula: { fontFamily: font.displaySemi, fontSize: 26, lineHeight: 33 },
-  note: { fontSize: 16, lineHeight: 23 },
+  note: { fontSize: 18, lineHeight: 25 },
 });

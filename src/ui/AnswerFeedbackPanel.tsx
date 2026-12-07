@@ -5,6 +5,7 @@ import { AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, Text, u
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius, touch } from '@/theme/tokens';
 import { feedback } from './feedback';
+import { AnswerExplanation } from './AnswerExplanation';
 import { type Verdict, type VerdictStage, verdictCopy } from './verdict-copy';
 
 type Props = { verdict: Verdict; stage: VerdictStage; previewWhy?: boolean; explanation?: ReactNode; mark: ReactNode; children: ReactNode };
@@ -18,7 +19,8 @@ export function AnswerFeedbackPanel(props: Props) {
 
 function Panel({ verdict, stage, previewWhy, explanation, mark, children }: Props) {
   const { palette: p } = useTheme();
-  const { height } = useWindowDimensions();
+  const { height, width } = useWindowDimensions();
+  const phone = width <= 520;
   const { summary, detail } = verdictCopy(verdict, stage, previewWhy);
   const extra = stage !== 'retry' && explanation;
   const [open, setOpen] = useState(false);
@@ -33,6 +35,10 @@ function Panel({ verdict, stage, previewWhy, explanation, mark, children }: Prop
     }
     AccessibilityInfo.announceForAccessibility(announcement);
   }, [announcement]);
+  const pages = [
+    ...(detail ? [<Text key="reason" style={[s.reading, { color: p.ink }]}>{emphasis(detail)}</Text>] : []),
+    ...(extra ? [extra] : []),
+  ];
   return (
     <View testID="answer-feedback-panel" style={[s.sheet, { backgroundColor: p.paper, borderColor: p.lineStrong }]}>
       {Platform.OS === 'web' && <Text aria-live="polite" aria-atomic={true} style={s.srOnly}>{live}</Text>}
@@ -51,15 +57,16 @@ function Panel({ verdict, stage, previewWhy, explanation, mark, children }: Prop
           </Pressable>
         )}
       </View>
-      {!!(summary || (open && (detail || extra))) && (
+      {!!(summary || (!phone && open && (detail || extra))) && (
         <ScrollView key={String(open)} style={{ maxHeight: Math.max(66, Math.min(256, height * 0.28)) }}
           nestedScrollEnabled keyboardShouldPersistTaps="handled">
           {!!summary && <Text style={[s.body, { color: p.ink }]}>{emphasis(summary)}</Text>}
-          {open && !!detail && <Text style={[s.body, s.detail, { color: p.muted }]}>{emphasis(detail)}</Text>}
-          {open && extra}
+          {!phone && open && !!detail && <Text style={[s.body, s.detail, { color: p.muted }]}>{emphasis(detail)}</Text>}
+          {!phone && open && extra}
         </ScrollView>
       )}
       <View style={s.action}>{children}</View>
+      {phone && open && pages.length > 0 && <AnswerExplanation pages={pages} onClose={() => setOpen(false)} />}
     </View>
   );
 }
@@ -78,6 +85,7 @@ const s = StyleSheet.create({
   title: { flexShrink: 1, fontSize: 24, fontFamily: font.display },
   body: { fontSize: 16, lineHeight: 23, fontFamily: font.bodyMedium },
   detail: { marginTop: 8 },
+  reading: { fontFamily: font.body, fontSize: 21, lineHeight: 31 },
   toggle: { minHeight: touch, minWidth: 57, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
   toggleText: { fontFamily: font.displaySemi, fontSize: 16 },
   action: { alignSelf: 'stretch', marginTop: 3 },

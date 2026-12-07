@@ -1,5 +1,5 @@
 // The daily summary in Revise: start with today and one action. Open details for the first set and schedule.
-import { useState } from 'react';
+import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { uiIcon } from '@/art/uiIcons';
 import { questions, type ReviewBrief } from '@/practice/reviewBrief';
@@ -10,7 +10,6 @@ import { MainButton } from '@/ui/parts';
 
 export function ReviewCard({ brief, onStart }: { brief: ReviewBrief; onStart: () => void }) {
   const { palette: p, level } = useTheme();
-  const [expanded, setExpanded] = useState(false);
   const c = level(courseBlue);
   const scheduled = brief.kind === 'scheduled';
   const open = scheduled || brief.kind === 'optional';
@@ -30,18 +29,11 @@ export function ReviewCard({ brief, onStart }: { brief: ReviewBrief; onStart: ()
         {open ? <MainButton label={start} onPress={onStart} tone="level" color={courseBlue} />
           : <Text style={[styles.line, { color: p.muted }]}>{next ?? 'Finish a lesson to add its review questions.'}</Text>}
         {hasDetails && <View style={[styles.disclosure, { borderTopColor: p.line }]}>
-          <Pressable onPress={() => setExpanded(!expanded)} accessibilityRole="button" aria-expanded={expanded}
-            accessibilityState={{ expanded }} style={({ pressed }) => [styles.toggle, { opacity: pressed ? 0.7 : 1 }]}>
+          <Pressable onPress={() => router.push('/review-details')} accessibilityRole="button"
+            style={({ pressed }) => [styles.toggle, { opacity: pressed ? 0.7 : 1 }]}>
             <Text style={[styles.toggleLabel, { color: c.text }]}>Review details</Text>
-            <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ transform: [{ rotate: expanded ? '-90deg' : '90deg' }] }}>
-              <Art xml={uiIcon('forward')} width={16} color={c.text} />
-            </View>
+            <Art xml={uiIcon('forward')} width={16} color={c.text} />
           </Pressable>
-          {expanded && <View style={styles.details}>
-            {mixed && <Text style={[styles.line, { color: p.ink }]}>First set: {brief.dueInSet} due, {extrasInSet} extra.</Text>}
-            {!!brief.topics.length && <Text style={[styles.line, { color: p.ink }]}>In this set: {brief.topics.join(' · ')}.</Text>}
-            {next && <Text style={[styles.line, { color: p.muted }]}>{next}</Text>}
-          </View>}
         </View>}
       </View>
     </View>
@@ -56,5 +48,4 @@ const styles = StyleSheet.create({
   disclosure: { borderTopWidth: StyleSheet.hairlineWidth },
   toggle: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 6 },
   toggleLabel: { fontFamily: font.bodySemi, fontSize: 15, lineHeight: 21, flexShrink: 1 },
-  details: { gap: 6, paddingBottom: 4 },
 });

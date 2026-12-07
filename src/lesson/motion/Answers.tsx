@@ -1,6 +1,6 @@
 import { MotionEvidenceFigure } from '@/lesson/motion/MotionEvidenceFigure';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Keyboard, TextInput, View } from 'react-native';
+import { Keyboard, TextInput, View, useWindowDimensions } from 'react-native';
 import type { ChallengeScreen, ResponseScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
 import { outcomeOf, type Outcome, type Phase } from '@/session/logic';
@@ -44,6 +44,7 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
     onOutcome(initial.recovered);
   }, [initial.recovered, onOutcome, restored]);
   const { palette: p } = useTheme();
+  const phone = useWindowDimensions().width <= 520;
 
   function edit(text: string) {
     if (result || (written && compare)) return;
@@ -95,9 +96,10 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
     answerFooter={verdict && <VerdictFooter verdict={verdict} button={{label,onPress:submit,disabled:!result&&!entry.trim()}} />}
     footer={<MainButton label={label} disabled={!entry.trim()||(written&&compare)} onPress={submit}/>}
   >
-    {question ?? <Prompt>{screen.prompt}</Prompt>}
+    {question ?? (!phone && <Prompt>{screen.prompt}</Prompt>)}
     {diagram ?? (screen.evidence ? <MotionEvidenceFigure id={screen.evidence} /> : null)}
     <View style={{gap:8}}>
+      {phone && <Prompt>{screen.prompt}</Prompt>}
       <TextInput accessibilityLabel={written?'Your explanation':'Value and unit'} value={entry} onChangeText={edit}
         editable={!result&&(!written||!compare)} placeholder={written?'Write your explanation…':'Value and unit'} placeholderTextColor={p.muted}
         autoCapitalize="none" autoCorrect={written} multiline={written} style={{color:p.ink,backgroundColor:p.paper,borderColor:p.lineStrong,borderWidth:1.5,borderRadius:12,padding:14,minHeight:written?110:52,fontFamily:font.body,fontSize:18,textAlignVertical:'top'}}/>

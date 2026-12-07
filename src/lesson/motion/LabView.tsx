@@ -3,7 +3,6 @@ import { AppState, Text, View } from 'react-native';
 import type { Experiment, LabScreen } from '@/content/types';
 import { cycleRide, rounded } from '@/physics/motion-lab';
 import { flightTime } from '@/physics/projectile';
-import { readDropLabDraft } from '@/session/drop-lab-draft';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 import { MainButton } from '@/ui/parts';
@@ -32,21 +31,8 @@ export function LabView({ screen, onNext, saved, onDraft, onFastCheck, compactAr
   if (experiment === 'velocityJourney' || experiment === 'velocitySlope' || experiment === 'velocityGlide' || experiment === 'velocitySketch') {
     return <VelocityLab experiment={experiment} screen={screen} onNext={onNext} onFastCheck={onFastCheck} compactAreasOnArrival={compactAreasOnArrival} />;
   }
-  if (experiment === 'drop') return <DropLabScreen screen={screen} onNext={onNext} saved={saved} onDraft={onDraft} />;
+  if (experiment === 'drop') return <DropLab title={screen.title} intro={screen.body} onNext={onNext} saved={saved} onDraft={onDraft} />;
   return <GeneralLab screen={screen} experiment={experiment} onNext={onNext} />;
-}
-
-function DropLabScreen({ screen, onNext, saved, onDraft }: LabProps) {
-  const [plotStarted, setPlotStarted] = useState(() => readDropLabDraft(saved).plotHeight !== undefined);
-  const [measured, setMeasured] = useState(() => readDropLabDraft(saved).result !== undefined);
-  const [plotChanges, setPlotChanges] = useState(0);
-  return (
-    <Frame scrollToTop={plotChanges || undefined} footer={<MainButton label="Continue" disabled={!measured} onPress={onNext} />}>
-      <Title>{screen.title}</Title>
-      {!plotStarted && <Body>{screen.body}</Body>}
-      <DropLab saved={saved} onDraft={onDraft} onMeasured={() => setMeasured(true)} onPlot={() => { setPlotStarted(true); setPlotChanges(n => n + 1); }} />
-    </Frame>
-  );
 }
 
 function GeneralLab({screen,experiment:e,onNext}:{screen:LabScreen;experiment:Exclude<Experiment, 'drop' | 'velocityJourney' | 'velocitySlope' | 'velocityGlide' | 'velocitySketch'>;onNext:()=>void}){

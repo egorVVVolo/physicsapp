@@ -69,6 +69,8 @@ export function FreeFallApex({ screen, onNext }: { screen: LabScreen; onNext: ()
     <View style={styles.stack}>
       <Title>{screen.title}</Title>
       <Body style={[styles.copy, { color: p.muted }]}>{revealed ? 'Up is positive. Select an instant just before and just after the top.' : screen.body}</Body>
+    </View>
+    <View style={styles.stack}>
       <ApexFigure time={time} revealed={revealed} />
       {revealed ? <View style={styles.buttons} accessibilityLabel="Choose a time">
         {times.map(t => <ToolButton key={t} label={t + ' s'} selected={time === t} onPress={() => show(t)} />)}
@@ -76,6 +78,7 @@ export function FreeFallApex({ screen, onNext }: { screen: LabScreen; onNext: ()
         {(['Up', 'Zero', 'Down'] as const).map(direction => <ToolButton key={direction} label={direction}
           selected={picked === direction} onPress={() => choose(direction)} />)}
       </View>}
+    </View>
       {missed && <Body style={[styles.copy, { color: p.badText }]} accessibilityLiveRegion="polite">
         Which force is still acting on the ball at the top?
       </Body>}
@@ -84,7 +87,6 @@ export function FreeFallApex({ screen, onNext }: { screen: LabScreen; onNext: ()
         <Readout value={signed(-G) + ' m/s²'} label="Acceleration" />
         <Body style={[styles.copy, styles.observation]}>{observation}</Body>
       </View>}
-    </View>
   </Frame>;
 }
 

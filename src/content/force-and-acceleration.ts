@@ -152,8 +152,8 @@ export const forceAndAcceleration: Lesson = {
       id: 'law',
       kind: 'text',
       body: [
-        "Newton's second law: **ΣF = ma**. The acceleration of a body is set by the resultant force on it and by its mass.",
-        `To find ΣF, add every force with its sign, forward positive: ${PULL} − ${FRICTION} = ${n(sum1)}. No resultant force means no change in velocity.`,
+        "**ΣF = ma** uses the resultant force, not the pull alone. A larger mass needs a larger force for the same acceleration.",
+        `Take forward as positive. Pull minus friction gives ${PULL} − ${FRICTION} = ${n(sum1)}. With no resultant force, velocity stays constant.`,
       ],
       card: { term: 'Resultant force', text: 'The one force that would have the same effect as all the forces on the body together.' },
     },

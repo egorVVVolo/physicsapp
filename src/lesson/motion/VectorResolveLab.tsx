@@ -28,10 +28,10 @@ export function VectorResolveLab({ screen, onNext }: { screen: LabScreen; onNext
   const [reference, setReference] = useState<Axis>('east');
   const revealed = relabel ? compared : predicted;
   const angle = references.find(item => item.from === reference)!.degrees;
-  const choices: [Prediction, string][] = relabel ? [['same', 'Stay the same'], ['change', 'Change']] : [['east', 'East component'], ['north', 'North component']];
+  const choices: [Prediction, string][] = relabel ? [['same', 'Stay the same'], ['change', 'Change']] : [['east', 'East'], ['north', 'North']];
   const result = relabel
-    ? 'Only the marked angle moved. The arrow and both of its perpendicular parts stayed put.'
-    : 'The east leg touches the 30° angle. It is adjacent, so use cosine for east and sine for the opposite north leg.';
+    ? 'Changing the reference swaps sine and cosine, not the physical components.'
+    : 'The east leg touches the angle: use cosine. The north leg lies opposite: use sine.';
 
   function choose(choice: Prediction) {
     setPicked(choice);
@@ -62,39 +62,35 @@ export function VectorResolveLab({ screen, onNext }: { screen: LabScreen; onNext
       ? { label: 'Mark angle from north', onPress: () => markFrom('north') }
       : { label: 'Check prediction', onPress: check, disabled: picked === undefined || wrong === picked };
 
-  return <Frame footer={<MainButton {...footer} />}>
-    <View style={styles.scene}>
-      <Title>{screen.title}</Title>
-      <Body style={{ color: p.muted }}>{screen.body}</Body>
-      <ForceDiagram reference={reference} reveal={revealed} />
-      {!predicted && <View style={styles.block}>
-        <Body>{relabel
-          ? 'If we measure the angle from north instead, what happens to the components?'
-          : 'Which component is adjacent to the marked angle?'}</Body>
-        <View style={styles.controls}>
-          {choices.map(([choice, label]) => <ToolButton key={choice} label={label} selected={picked === choice} onPress={() => choose(choice)} />)}
-        </View>
-        {wrong && <View accessibilityLiveRegion="polite">
-          <Body style={{ color: p.badText }}>{relabel
-            ? 'Picture holding the arrow still. If just the starting axis of the angle moves, do the tip and its dashed guides move?'
-            : 'Follow the little angle arc from the force arrow to an axis. The adjacent leg is on the axis the arc touches.'}</Body>
-        </View>}
-      </View>}
-      {relabel && predicted && !compared && <View accessibilityLiveRegion="polite">
-        <Body>Good prediction. Now mark the angle from north and compare the dashed guides.</Body>
-      </View>}
-      {revealed && <View style={styles.block}>
-        {relabel && <View style={styles.controls}>
-          <ToolButton label="Angle from east" selected={reference === 'east'} onPress={() => markFrom('east')} />
-          <ToolButton label="Angle from north" selected={reference === 'north'} onPress={() => markFrom('north')} />
-        </View>}
-        <View style={[styles.readout, { backgroundColor: p.paper, borderColor: p.line }]} accessibilityLiveRegion="polite">
-          <Body style={styles.strong}>{`East: ${magnitude} ${reference === 'east' ? 'cos' : 'sin'} ${angle}° ≈ ${east} N`}</Body>
-          <Body style={styles.strong}>{`North: ${magnitude} ${reference === 'north' ? 'cos' : 'sin'} ${angle}° = ${north} N`}</Body>
-          <Body>{`${result} These are parts of one force, not two extra forces.`}</Body>
-        </View>
-      </View>}
-    </View>
+  // Keep the vector and its prediction together. The labels already give 12 N,
+  // both axes and the reference angle; a second paragraph repeating them wastes
+  // the space needed by the two choices on a small phone.
+  const title = revealed ? (relabel ? 'Same arrow, new angle' : 'Read the components')
+    : relabel ? (predicted ? 'Change the reference axis' : 'Change the reference axis?') : 'Which leg is adjacent?';
+  const ask = relabel && !predicted ? 'If you measure from north, do the components change?' : undefined;
+  const cue = wrong ? (relabel
+    ? 'Only the reference axis moves. Do the dashed guides move?'
+    : 'Look at which axis touches the marked angle.') : ask;
+  return <Frame scrollToTop={revealed ? 2 : predicted ? 1 : 0} footer={<MainButton {...footer} />}>
+    <Title>{title}</Title>
+    <ForceDiagram reference={reference} reveal={revealed} />
+    {!predicted && <View style={styles.block}>
+      {cue && <Body accessibilityLiveRegion="polite" style={{color:wrong ? p.badText : p.ink}}>{cue}</Body>}
+      <View style={styles.controls}>
+        {choices.map(([choice,label]) => <ToolButton key={choice} label={label} selected={picked === choice} onPress={() => choose(choice)}/>)}
+      </View>
+    </View>}
+    {relabel && predicted && !compared &&
+      <Body accessibilityLiveRegion="polite">Keep the force still. Now measure its angle from north.</Body>}
+    {relabel && revealed && <View style={styles.controls}>
+      <ToolButton label="From east" selected={reference === 'east'} onPress={() => markFrom('east')}/>
+      <ToolButton label="From north" selected={reference === 'north'} onPress={() => markFrom('north')}/>
+    </View>}
+    {revealed && <View style={styles.block} accessibilityLiveRegion="polite">
+      <Body style={styles.strong}>{`East: ${magnitude} ${reference === 'east' ? 'cos' : 'sin'} ${angle}° ≈ ${east} N`}</Body>
+      <Body style={styles.strong}>{`North: ${magnitude} ${reference === 'north' ? 'cos' : 'sin'} ${angle}° = ${north} N`}</Body>
+    </View>}
+    {revealed && <Body>{result + ' Both describe one force.'}</Body>}
   </Frame>;
 }
 
@@ -152,10 +148,8 @@ function ForceDiagram({ reference, reveal }: { reference: Axis; reveal: boolean 
 }
 
 const styles = StyleSheet.create({
-  scene: { gap: 14 },
   block: { gap: 8 },
   controls: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   sheet: { width: '100%', maxWidth: 620, aspectRatio: width / height, alignSelf: 'center', borderWidth: 1, borderRadius: radius.m, overflow: 'hidden' },
-  readout: { borderWidth: 1, borderRadius: radius.m, padding: 12, gap: 5 },
   strong: { fontFamily: font.bodySemi },
 });

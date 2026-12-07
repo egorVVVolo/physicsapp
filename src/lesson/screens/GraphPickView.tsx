@@ -18,7 +18,7 @@ import { useRightSound } from '../puzzle';
 import { Pop, Shake } from '@/ui/motion';
 import { MainButton, Mark, VerdictFooter, type Verdict } from '@/ui/parts';
 import { Frame } from '../Frame';
-import { Instruction, Prompt } from '../text';
+import { Prompt } from '../text';
 
 type Props = {
   screen: GraphPickScreen; figN: number; phase: Phase;
@@ -128,27 +128,26 @@ export function GraphPickView({ screen, figN, phase, restoredMisses, restoredOut
 
   return (
     <Frame
-      fig={
-        <View style={styles.figs}>
-          {screen.scene && <Sheet fig={screen.scene} n={figN} compact />}
-          <View style={styles.segments} accessibilityRole="radiogroup" accessibilityLabel="Graphs">
-            {ids.map((id) => (
-              <Segment key={id} id={id} state={segState(id)} disabled={status !== 'answering' || wrong.includes(id)} onPress={() => choose(id)} />
-            ))}
-          </View>
-          <GestureDetector gesture={swipe}>
-            <View collapsable={false}>
-              <Sheet fig={shown.fig} n={screen.scene ? figN + 1 : figN} />
-            </View>
-          </GestureDetector>
-        </View>
-      }
-      figFirst
+      scrollToTop={locked ? 1 : 0}
       footer={<MainButton label="Check" onPress={check} disabled={!sel || status !== 'answering' || wrong.includes(sel)} />}
       answerFooter={verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
     >
-      <Prompt>{screen.prompt}</Prompt>
-      <Instruction>Tap A, B or C, or swipe across the graph. Then Check.</Instruction>
+      {!locked && <View key="graph-question" style={styles.figs}>
+        <Prompt>{screen.prompt}</Prompt>
+        {screen.scene && <Sheet fig={screen.scene} n={figN} compact />}
+      </View>}
+      <View key="graph-picker" style={styles.figs}>
+        <View style={styles.segments} accessibilityRole="radiogroup" accessibilityLabel="Pick a graph">
+          {ids.map((id) => (
+            <Segment key={id} id={id} state={segState(id)} disabled={status !== 'answering' || wrong.includes(id)} onPress={() => choose(id)} />
+          ))}
+        </View>
+        <GestureDetector gesture={swipe}>
+          <View collapsable={false}>
+            <Sheet fig={shown.fig} n={screen.scene ? figN + 1 : figN} />
+          </View>
+        </GestureDetector>
+      </View>
     </Frame>
   );
 }

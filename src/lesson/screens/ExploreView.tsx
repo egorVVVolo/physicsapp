@@ -1,7 +1,7 @@
 // Explore: drag the slider, the figure follows the model at once; then a light question with inline
 // feedback ("That's right."). Not counted in the honest tally: it is part of learning, not a test.
 import { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { ExploreScreen } from '@/content/types';
 import { fixed, signed } from '@/physics/format';
 import { Sheet } from '@/figures/Sheet';
@@ -12,10 +12,16 @@ import { Mark, MainButton, OptionCard, OptionList } from '@/ui/parts';
 import { Slider } from '@/ui/Slider';
 import { feedback } from '@/ui/feedback';
 import { Frame } from '../Frame';
+import { ToolButton } from '../motion/Controls';
 import { Instruction, Prompt } from '../text';
 
 export function ExploreView({ screen, figN, onNext }: { screen: ExploreScreen; figN: number; onNext: () => void }) {
   const { palette: p } = useTheme();
+  const { width, height } = useWindowDimensions();
+  const phone = width <= 520;
+  const shortPhone = phone && height <= 680;
+  const [answering, setAnswering] = useState(false);
+  const showModel = !phone || !answering;
   const sl = screen.slider;
   const [value, setValue] = useState(sl.start ?? (screen.fig.kind === 'lift' ? screen.fig.a : sl.min));
   const [moved, setMoved] = useState(false);
@@ -25,18 +31,25 @@ export function ExploreView({ screen, figN, onNext }: { screen: ExploreScreen; f
   const options = useMemo(() => shuffled(screen.question.options, screen.id), [screen]);
   const solved = sel !== null && q.options.find((o) => o.id === sel)?.correct === true;
   const hint = sel && !solved ? q.options.find((o) => o.id === sel)?.hint : null;
+  const formatValue = (v: number) => `${sl.symbol} = ${sl.signed ? signed(v, sl.dp) : fixed(v, sl.dp)}${sl.unit === '°' ? '' : ' '}${sl.unit}`;
 
   return (
-    <Frame fig={<Sheet fig={screen.fig} n={figN} live={value} />} footer={<MainButton label="Continue" onPress={onNext} disabled={!solved} />}>
-      <Prompt>{screen.instruction}</Prompt>
-      <Slider
+    <Frame scrollToTop={answering ? 1 : 0} footer={<MainButton label={phone && showModel ? 'Go to question' : 'Continue'}
+      onPress={phone && showModel ? () => setAnswering(true) : onNext}
+      disabled={phone && showModel ? !moved : !solved} />}>
+      {showModel && <Prompt>{screen.instruction}</Prompt>}
+      {showModel && <View style={styles.model}>
+        <Sheet fig={screen.fig} n={figN} live={value} />
+        <View style={shortPhone && styles.shortSlider}>
+          <View style={shortPhone && styles.track}>
+            <Slider compact={shortPhone}
         value={value}
         min={sl.min}
         max={sl.max}
         step={sl.step}
         tick={sl.tick}
         label={sl.label}
-        format={(v) => `${sl.symbol} = ${sl.signed ? signed(v, sl.dp) : fixed(v, sl.dp)}${sl.unit === '°' ? '' : ' '}${sl.unit}`}
+        format={formatValue}
         formatEnd={(v) => (sl.signed ? signed(v, 0) : sl.unit === '°' ? `${fixed(v, 0)}°` : fixed(v, sl.dp === 0 ? 0 : 1))}
         onChange={(v) => {
           feedback.step((v - sl.min) / (sl.max - sl.min));
@@ -44,10 +57,15 @@ export function ExploreView({ screen, figN, onNext }: { screen: ExploreScreen; f
           setMoved(true);
         }}
       />
-      {moved && (
-        <View style={{ gap: 14 }}>
+          </View>
+          {shortPhone && <Text style={[styles.inlineText, { color: p.ink }]} accessibilityLiveRegion="polite">
+          {formatValue(value)}
+        </Text>}
+        </View>
+      </View>}
+      {moved && (!phone || answering) && (
+        <>
           <Prompt>{q.prompt}</Prompt>
-          <Instruction>Tap an answer. You can keep moving the slider.</Instruction>
           <OptionList>
             {options.map((o) => (
               <OptionCard
@@ -73,13 +91,19 @@ export function ExploreView({ screen, figN, onNext }: { screen: ExploreScreen; f
             </View>
           )}
           {hint && <Text style={[styles.inlineText, { color: p.badText }]}>{hint}</Text>}
-        </View>
+          {phone
+            ? <ToolButton label="Back to the model" onPress={() => setAnswering(false)} />
+            : <Instruction>Tap an answer. You can keep moving the slider.</Instruction>}
+        </>
       )}
     </Frame>
   );
 }
 
 const styles = StyleSheet.create({
+  model: { gap: 6 },
+  shortSlider: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  track: { flex: 1, minWidth: 0 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   inlineText: { fontFamily: font.bodyMedium, fontSize: 17, lineHeight: 24 },
 });

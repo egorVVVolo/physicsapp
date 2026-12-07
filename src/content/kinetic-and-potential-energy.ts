@@ -121,8 +121,8 @@ export const kineticAndPotentialEnergy: Lesson = {
       id: 'kinetic',
       kind: 'text',
       body: [
-        'A moving body has **kinetic energy**. It equals the work done to bring the body from rest up to its speed.',
-        'For a mass m at speed v, Ek = ½mv², in joules. The mass counts once; the speed counts twice, because it is squared.',
+        'A moving body has **kinetic energy**. The net work needed to speed it up from rest equals its gain in kinetic energy.',
+        'Ek = ½mv², in joules. Double the mass at the same speed: twice the energy. Double the speed instead: four times the energy.',
       ],
       card: { term: 'Kinetic energy', text: 'Ek = ½mv²: the work needed to bring a mass m from rest to speed v.' },
     },

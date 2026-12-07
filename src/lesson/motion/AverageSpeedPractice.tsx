@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { G, Line, Path, Text as SvgText } from 'react-native-svg';
 import { photoTrial } from '@/physics/average-speed';
 import { useTheme } from '@/theme/ThemeContext';
@@ -7,6 +7,7 @@ import { Body, Prompt } from '../text';
 
 export function AverageSpeedPaper({ prompt }: { prompt: string }) {
   const { palette: p } = useTheme();
+  const phone = useWindowDimensions().width <= 520;
   const origin = 26;
   const scale = 282.5;
   const x = (metres: number) => origin + scale * metres;
@@ -40,7 +41,7 @@ export function AverageSpeedPaper({ prompt }: { prompt: string }) {
         </Svg>
       </View>
       <View style={styles.question}>
-        <Prompt>{prompt}</Prompt>
+        {!phone && <Prompt>{prompt}</Prompt>}
         <Text style={[styles.mark, { color: p.ink }]} accessibilityLabel="1 mark">(1)</Text>
       </View>
     </View>
@@ -48,7 +49,7 @@ export function AverageSpeedPaper({ prompt }: { prompt: string }) {
 }
 
 const styles = StyleSheet.create({
-  paper: { borderWidth: 1, borderRadius: 4, padding: 14, gap: 11 },
+  paper: { borderWidth: 1, borderRadius: 4, padding: 9, gap: 11 },
   paperHeading: { fontFamily: font.bodyBold, fontSize: 20, lineHeight: 26 },
   examText: { fontSize: 17, lineHeight: 24 },
   diagram: { width: '100%', aspectRatio: 360 / 142 },

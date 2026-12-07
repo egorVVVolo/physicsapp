@@ -35,12 +35,31 @@ async function trial(id,width){
   const b=name=>p.getByRole('button',{name,exact:typeof name==='string'});
   const progress=()=>p.evaluate(key=>{const s=JSON.parse(localStorage.getItem('progress/v2/balance')).state;
     return {outcome:s.outcomes[key]??null,wrong:s.wrong[key]??[],check:s.sortChecks?.[key]??null};},question);
-  const place=async(item,correct)=>{const bin=screen.bins.find(b=>(b.id===item.bin)===correct);await b(item.label).click();await b('Put it in: '+bin.label).click();};
+  const phone=width===320 && !baseline && !packetBaseline;
+  const viewer=p.getByTestId('phone-sort-item');
+  const advance=async (target)=>{
+   for(let i=0;i<8&&!await target.isVisible();i++){
+    const next=p.getByTestId('phone-page-next').getByRole('button');
+    if(!await next.isVisible())break;
+    await next.click();
+   }
+   await target.waitFor();
+  };
+  const place=async(item,correct)=>{
+   const bin=screen.bins.find(b=>(b.id===item.bin)===correct);
+   if(!phone){await b(item.label).click();await b('Put it in: '+bin.label).click();return;}
+   await advance(viewer);
+   while(await b('Previous item').isEnabled())await b('Previous item').click();
+   for(let i=0;i<screen.items.length && await viewer.textContent()!==item.label;i++)await b('Next item').click();
+   assert.equal(await viewer.textContent(),item.label);
+   await p.getByRole('radio',{name:bin.label,exact:true}).click();
+  };
   const fill=async(mistakes)=>{for(const [i,it] of screen.items.entries())await place(it,i>=mistakes);};
   const open=async ready=>{
    await b('Close the lesson').waitFor();
    await b('Skip the opening animation').waitFor({state:'hidden',timeout:12000});
    await b(/^Continue ·/).click();
+   if(phone && !await ready.isVisible()) await advance(viewer);
    await ready.waitFor();
   };
   await p.goto(new URL('/lesson/balance',origin).href);
@@ -53,7 +72,8 @@ async function trial(id,width){
    }
    if(mismatch)await b('Try again').click();
    assert.equal(await b('Check').isEnabled(),false);
-   for(const it of screen.items)assert.ok(await b(it.label).isEnabled(),'unverified packet must not reveal placements');
+   if(phone)assert.match(await p.getByText(/of \d+ · 0 sorted/).textContent(),/0 sorted/);
+   else for(const it of screen.items)assert.ok(await b(it.label).isEnabled(),'unverified packet must not reveal placements');
    await fill(0);
    assert.equal((await progress()).outcome,null);
    await b('Check').click();await text('Correct').waitFor();

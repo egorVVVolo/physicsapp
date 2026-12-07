@@ -145,7 +145,8 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
   const still = compact || stillProp;
   const tap = still ? undefined : tapIn;
   const { palette: p, soft } = useTheme();
-  const screenH = useWindowDimensions().height;
+  const { height: screenH, width: screenW } = useWindowDimensions();
+  const phone = screenW <= 480;
   const memory = useContext(LessonFigs);
   const puzzle = useContext(PuzzleContext);
   // the screen before showed this kind of figure: the sheet is already drawn at its width and changes from `prev`
@@ -171,7 +172,7 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
   }, [memory, fig, aNow, compact]);
   let w = width;
   let h = (width * vb.h) / vb.w;
-  const maxH = (fig.kind === 'pairs' ? PAIRS_MAX_H : Math.min(MAX_H, Math.max(MIN_H, screenH * SHARE))) * (compact ? COMPACT : 1);
+  const maxH = (fig.kind === 'pairs' ? PAIRS_MAX_H : Math.min(MAX_H, Math.max(MIN_H, screenH * (phone ? 0.47 : SHARE)))) * (compact ? COMPACT : 1);
   if (h > maxH) {
     h = maxH;
     w = (h * vb.w) / vb.h;
@@ -194,11 +195,11 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
 
   return (
     <SheetVisible.Provider value={inView}>
-    <View style={[styles.sheet, { backgroundColor: p.paper, borderColor: soft.border }, styles.cleanSheet, story && { backgroundColor: p.page, borderColor: p.page }, !compact && styles.wideSheet]}>
+    <View style={[styles.sheet, { backgroundColor: p.paper, borderColor: soft.border }, styles.cleanSheet, story && { backgroundColor: p.page, borderColor: p.page }, !compact && styles.wideSheet, phone && !compact && styles.phoneSheet, phone && fig.kind === 'pairs' && styles.pairsSheet]}>
       {puzzle?.solved && !compact && <PuzzleSolved color={puzzle.color} reduced={reduced} />}
       {(!motionGraph || Boolean(params)) && <View style={styles.head}>
         {story || motionGraph ? null : <Text style={[styles.fig, { color: p.label }]}>FIG. {n}</Text>}
-        <Text style={[styles.params, (story || motionGraph) && styles.storyParams, { color: p.label }]} numberOfLines={1}>
+        <Text style={[styles.params, (story || motionGraph) && styles.storyParams, { color: p.label }]}>
           {params}
         </Text>
         {replayable && (
@@ -466,14 +467,16 @@ const styles = StyleSheet.create({
   cleanSheet: { borderRadius: 20 },
   // a full style-3 sheet reaches nearly to the edges of the phone
   wideSheet: { marginHorizontal: -12 },
+  phoneSheet: { paddingHorizontal: 6 },
+  pairsSheet: { paddingTop: 6, paddingBottom: 4 },
   chip: { position: 'absolute', top: -11, left: 14, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4, zIndex: 2 },
   chipText: { fontFamily: font.monoBold, fontSize: 11, letterSpacing: 1, color: '#FFFFFF' },
   sheet: { borderWidth: 1, borderRadius: radius.m, paddingTop: 10, paddingBottom: 8, paddingHorizontal: 10, alignSelf: 'stretch' },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, paddingHorizontal: 4 },
   fig: { fontFamily: font.monoBold, fontSize: 11, letterSpacing: 1 },
-  params: { fontFamily: font.mono, fontSize: 11, flex: 1, textAlign: 'right' },
+  params: { fontFamily: font.bodyMedium, fontSize: 14, lineHeight: 19, minWidth: 0, flex: 1, textAlign: 'right' },
   // in a story figure the given values read like a textbook's caption, not a drawing's title block
-  storyParams: { fontFamily: font.bodyMedium, fontSize: 13 },
+  storyParams: { textAlign: 'left' },
   body: { alignSelf: 'stretch', marginTop: 4 },
   play: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginVertical: -6 },
 });

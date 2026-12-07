@@ -16,7 +16,7 @@ function trace(trip: Trip, header = ''): GraphFig {
 
 const hoist: GraphPickScreen = {
   id: 'hoist-velocity-trace', kind: 'graphPick',
-  prompt: 'A hoist lifts a load. It slows steadily to rest, then immediately moves down and speeds up. Which trace matches? Upwards is positive.',
+  prompt: 'A rising load slows steadily to rest, then speeds up downwards. Which velocity trace fits? Up is positive.',
   graphs: [
     { id: 'A', fig: trace({ u: 4, phases: [{ dt: 2, a: 0 }, { dt: 2, a: -4 }] }), hint: 'The first segment is flat. The load should slow as soon as the trace starts.' },
     { id: 'B', fig: trace({ u: 4, phases: [{ dt: 2, a: -2 }, { dt: 2, a: 2 }] }), hint: 'The velocity stays positive either side of the stop. This would take the load back up.' },

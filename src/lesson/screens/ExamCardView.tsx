@@ -21,7 +21,8 @@ import { MainButton, Mark, OptionCard, OptionList, VerdictFooter, type CardState
 import { Frame } from '../Frame';
 import { Instruction } from '../text';
 import { ChipRow, EquationBoard, useCountUp, type BoxState } from './BuildView';
-import { Row, StatementCard, type RowState } from './OrderView';
+import { Row, StatementCard, orderInstruction, type RowState } from './OrderView';
+import { useReadingPages } from './ReadingNav';
 
 type Props = {
   screen: ExamCardScreen;
@@ -46,6 +47,7 @@ export const buildMarks = (marks: number, wrongBoxes: number) => Math.max(0, mar
 
 export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScores = [], onPart, onWrong, onNext }: Props) {
   const { palette: p } = useTheme();
+  const phone = useReadingPages();
   const reduced = useReducedMotionPref();
   const [at, setAt] = useState(restoredScores.length);
   const [scores, setScores] = useState(restoredScores); // marks got in each answered part
@@ -141,7 +143,7 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
     };
     const used = new Set(Object.values(filled).filter((x): x is string => x !== null));
     body = (
-      <View style={styles.body}>
+      <>
         <EquationBoard
           build={part.build}
           boxLabels={examBoxRule(cardKey, part.id)?.names}
@@ -172,7 +174,7 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
             setActive(null);
           }}
         />
-      </View>
+      </>
     );
   } else {
     const shownRows = checked && !checked.ok ? part.steps.map((s) => s.id) : rows;
@@ -180,10 +182,10 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
     const placed = new Set(rows.filter((r): r is string => r !== null));
     const text = (id: string | null) => part.steps.find((s) => s.id === id)?.text ?? '';
     body = (
-      <View style={styles.body}>
-        {shownRows.map((id, i) => (
+      <>
+        {shownRows.map((id, i) => phone && !checked && !id ? null : (
           <Row
-            key={i}
+            key={'slot-' + i}
             n={i + 1}
             text={id ? text(id) : null}
             itemKey={id ?? ''}
@@ -201,7 +203,7 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
             .filter((s) => !placed.has(s.id))
             .map((s) => (
               <StatementCard
-                key={s.id}
+                key={'choice-' + s.id}
                 text={s.text}
                 disabled={false}
                 onPress={() => {
@@ -212,11 +214,11 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
                 }}
               />
             ))}
-      </View>
+      </>
     );
   }
 
-  const instruction = part.kind === 'choice' ? 'Tap an answer, then Check. One try.' : part.kind === 'build' ? 'One try.' : 'Tap the statements in order. One try.';
+  const instruction = part.kind === 'choice' ? 'Tap an answer, then Check. One try.' : part.kind === 'build' ? 'One try.' : phone && !checked ? orderInstruction(rows) : 'Tap the statements in order. One try.';
   const total = screen.parts.reduce((n, x) => n + x.marks, 0);
 
   return (
@@ -224,7 +226,7 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
       fig={paperFigure ?? (screen.fig && <Sheet fig={complete || (checked && last) ? revealed(screen.fig) : screen.fig} n={figN} />)}
       footer={complete ? <MainButton label="Continue" onPress={onNext} /> : <MainButton label="Check" onPress={check} disabled={!ready || checked !== null} />}
       answerFooter={verdict ? <VerdictFooter verdict={verdict} previewWhy={false} button={last ? { label: 'Continue', onPress: onNext } : { label: 'Next part', onPress: nextPart }} /> : null}
-      follow={at}
+      follow={at} scrollToTop={phone ? at : undefined}
     >
       <View style={styles.head}>
         {paperFigure
@@ -238,11 +240,11 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
       {screen.parts.slice(0, at).map((x, i) => (
         <FoldedPart key={x.id} letter={LETTERS[i]} part={x} got={scores[i]} />
       ))}
-      {!complete && <View style={styles.open}>
+      {!complete && <>
         <PartHead letter={LETTERS[at]} part={part} />
         {paperFigure ? part.kind === 'build' && <Instruction>Tap values to fill the boxes.</Instruction> : <Instruction>{instruction}</Instruction>}
         {body}
-      </View>}
+      </>}
     </Frame>
   );
 }
@@ -289,8 +291,6 @@ const styles = StyleSheet.create({
   tag: { fontFamily: font.mono, fontSize: 12, letterSpacing: 1.4, borderWidth: 1, borderRadius: radius.s, paddingHorizontal: 8, paddingVertical: 3 },
   total: { fontFamily: font.mono, fontSize: 12 },
   context: { fontFamily: font.body, fontSize: 16, lineHeight: 24 },
-  open: { gap: 12 },
-  body: { gap: 10 },
   partHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   partText: { flex: 1, fontFamily: font.body, fontSize: 17, lineHeight: 25 },
   bold: { fontFamily: font.bodyBold },

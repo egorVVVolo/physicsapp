@@ -57,13 +57,13 @@ export function TermCard({ term, text }: { term: string; text: string }) {
 
 const t = StyleSheet.create({
   title: { fontFamily: font.display, fontSize: 32, lineHeight: 38, letterSpacing: -0.4 },
-  body: { fontFamily: font.body, fontSize: 19, lineHeight: 29 },
-  prompt: { fontFamily: font.displaySemi, fontSize: 21, lineHeight: 28, letterSpacing: -0.1 },
+  body: { fontFamily: font.body, fontSize: 19, lineHeight: 28 },
+  prompt: { fontFamily: font.displaySemi, fontSize: 22, lineHeight: 29, letterSpacing: -0.1 },
   key: { fontFamily: font.bodyBold },
-  instruction: { fontFamily: font.bodyMedium, fontSize: 15, lineHeight: 21, marginTop: -8 },
+  instruction: { fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 23, marginTop: -4 },
   card: { borderLeftWidth: 3, borderTopRightRadius: radius.m, borderBottomRightRadius: radius.m, paddingHorizontal: 18, paddingVertical: 14, gap: 6 },
   cardLabel: { fontFamily: font.mono, fontSize: 11, letterSpacing: 1.2 },
-  term: { fontFamily: font.display, fontSize: 20, lineHeight: 26 },
-  formula: { fontFamily: font.display, fontSize: 22, lineHeight: 30 },
-  cardText: { fontFamily: font.body, fontSize: 15, lineHeight: 22 },
+  term: { fontFamily: font.display, fontSize: 22, lineHeight: 28 },
+  formula: { fontFamily: font.display, fontSize: 24, lineHeight: 32 },
+  cardText: { fontFamily: font.body, fontSize: 17, lineHeight: 24 },
 });

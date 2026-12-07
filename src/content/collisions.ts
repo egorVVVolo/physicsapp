@@ -188,10 +188,10 @@ export const collisions: Lesson = {
       id: 'conserved',
       kind: 'text',
       body: [
-        'In a collision the two bodies push on each other. By **Newton’s third law** the pushes are equal and opposite, and they last the same time.',
-        'The two changes in momentum are equal and opposite. On a level, smooth track the upward pushes balance the weights, so the **total momentum** stays the same.',
+        'During contact, each trolley pushes on the other. The forces are **equal and opposite**, and act for the same time.',
+        'One trolley gains the momentum the other loses. On the smooth, level track no external force changes their **total momentum**.',
       ],
-      card: { term: 'Conservation of momentum', text: 'If the external forces balance, total momentum before a collision equals total momentum after.' },
+      card: { term: 'Conservation of momentum', text: 'If external forces balance, total momentum before = total momentum after.' },
     },
     {
       id: 'stick-graph',

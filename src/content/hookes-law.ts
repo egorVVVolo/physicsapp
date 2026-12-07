@@ -182,8 +182,8 @@ export const hookesLaw: Lesson = {
       id: 'object',
       kind: 'text',
       body: [
-        'So k belongs to the **object**, not just the material: a shorter spring, or a thicker wire, is stiffer. To compare materials we need stress and strain, next lesson.',
-        'Squash a spring and the same law holds: ΔF = kΔx, with Δx the **compression**, how much shorter it gets.',
+        'Halving the spring changed k without changing its material. Stiffness belongs to the **object**; stress and strain let us compare materials.',
+        'For a spring that still obeys Hooke’s law when compressed, Δx is the **compression**: how much shorter the spring gets.',
       ],
     },
     {

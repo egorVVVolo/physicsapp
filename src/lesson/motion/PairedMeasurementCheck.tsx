@@ -66,8 +66,9 @@ const trayFlight: Setup = {
 };
 
 const cartCatch: Setup = {
-  title: 'Compare two carts',
+  title: 'Two carts',
   feedback: ["The lines cross at equal speed. The carts meet again when the areas under the lines are equal.", "You found equal speed. Compare the areas under the velocity traces to find the next meeting.", "You found the next meeting. Equal speeds occur where the velocity lines cross."],
+  figurePrompt: 'Both carts head east from the same point. When do their speeds match? When do they first meet again?',
   entryNote: 'Submit both times together.',
   fields: [{ label: 'Time at the same speed', unit: 's' }, { label: 'Time at the same place again', unit: 's' }],
   decode: saved => { const { speedTime, positionTime } = readWorkoutDraft(saved); return [speedTime, positionTime]; },
@@ -141,13 +142,11 @@ function PairedMeasurementCheck({ screen, saved, restored, onDraft, onGrade, onN
         <Text style={[styles.markLabel, { color: p.muted }]} accessibilityLabel="2 marks">(2)</Text>
       </View>
       <Body style={styles.copy}>{setup.figurePrompt ?? screen.prompt}</Body>
-      {setup.Diagram && <setup.Diagram />}
     </View>
-    <View style={styles.stack}>
-      {([0, 1] as const).map(index => <Quantity key={index} {...setup.fields[index]}
-        value={draft[index]} onChange={value => update(index, value)} checked={result?.[index]} locked={checked} />)}
-      {!checked && <Body style={[styles.copy, { color: p.muted }]}>{setup.entryNote}</Body>}
-    </View>
+    {setup.Diagram && <setup.Diagram />}
+    {([0, 1] as const).map(index => <Quantity key={index} {...setup.fields[index]}
+      value={draft[index]} onChange={value => update(index, value)} checked={result?.[index]} locked={checked} />)}
+    {!checked && <Body style={[styles.copy, { color: p.muted }]}>{setup.entryNote}</Body>}
   </Frame>;
 }
 
@@ -172,7 +171,7 @@ function Quantity({ label, unit, value, onChange, checked, locked }: {
 const styles = StyleSheet.create({
   stack: { gap: 8 },
   heading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
-  copy: { fontSize: 17, lineHeight: 24 },
+  copy: { fontSize: 19, lineHeight: 26 },
   fieldLabel: { fontFamily: font.bodySemi, fontSize: 17, lineHeight: 23 },
   markLabel: { fontFamily: font.bodyMedium, fontSize: 16 },
   inputRow: { minHeight: 52, borderWidth: 1.5, borderRadius: radius.m, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 10 },

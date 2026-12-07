@@ -121,8 +121,8 @@ export const elasticStrainEnergy: Lesson = {
       id: 'work',
       kind: 'text',
       body: [
-        'Squashing the spring takes work, and the spring stores it as **elastic strain energy**. Let go, and it gives the energy back.',
-        'The push grows from 0 to F as the spring is squashed, so the work is the **area under the force–compression graph**: ½FΔx for a straight line.',
+        'Compress the spring and your hand does work on it. Release it and that **elastic strain energy** can set an object moving.',
+        'The push grows from zero to F. Under a straight force–compression line the area is a triangle, so the stored energy is ½FΔx.',
       ],
       card: { term: 'Elastic strain energy', text: 'E = ½FΔx: the area under the force–extension graph, while Hooke’s law holds.' },
     },

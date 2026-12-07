@@ -123,8 +123,8 @@ export const powerAndEfficiency: Lesson = {
       id: 'power',
       kind: 'text',
       body: [
-        '**Power** is the rate of doing work: the work done, or the energy transferred, each second. P = ΔW ÷ Δt.',
-        'It is measured in **watts**: 1 W = 1 J s⁻¹. A 600 W blender transfers 600 J of energy every second.',
+        '**Power** measures how fast energy is transferred. Two motors can do the same work; the one that finishes sooner has the higher average power.',
+        'Power is measured in **watts**. A 600 W blender transfers 600 J each second.',
       ],
       card: { term: 'Power', text: 'P = ΔW ÷ Δt: the work done, or energy transferred, per second. 1 W = 1 J s⁻¹.' },
     },
@@ -156,8 +156,8 @@ export const powerAndEfficiency: Lesson = {
       id: 'efficiency',
       kind: 'text',
       body: [
-        'No machine turns all the energy it takes in into useful work. Some is wasted, mostly **heating** the machine and its surroundings.',
-        '**Efficiency** = useful energy output ÷ total energy input. Divide both by the time: useful power output ÷ total power input.',
+        'A motor lifts a load and **heats** its windings. Only the energy delivered to the load is useful for lifting.',
+        'For the same time interval, compare useful energy out with total energy in. The ratio is unchanged if you use powers instead.',
       ],
       card: { term: 'Efficiency', text: 'Useful output ÷ total input, for energies or for powers. Often a percentage; never more than 100%.' },
     },

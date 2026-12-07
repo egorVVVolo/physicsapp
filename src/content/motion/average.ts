@@ -40,11 +40,11 @@ export const average = {
       why: 'The robot spends 8 s at 3 m/s and only 4 s at 6 m/s. Averaging the two speeds gives them equal weight.',
     },
     choice('recall-scale-trip',
-      `A drone averages ${firstAverage} m/s on its first trip. On its second trip it travels twice as far and takes three times as long. What is its new average speed?`,
-      `${secondAverage} m/s. It takes three times as long to cover twice the distance.`,
+      `A drone averages ${firstAverage} m/s. Its next trip covers twice the distance in three times the time. What is its new average speed?`,
+      `${secondAverage} m/s: distance doubles, but time triples.`,
       [
-        [`${firstAverage} m/s. The increases in distance and time cancel.`, 'Equal factors would cancel. Here the factors are different.'],
-        [`${firstAverage * 2} m/s. Doubling distance doubles average speed.`, 'What happens to the denominator when the time triples?'],
+        [`${firstAverage} m/s: the two increases cancel.`, 'Equal factors would cancel. Here the factors are different.'],
+        [`${firstAverage * 2} m/s: doubling distance doubles speed.`, 'What happens to the denominator when the time triples?'],
       ],
       `Compare the whole trips. If the first is ${droneTrip.distance} m in ${droneTrip.time} s, the second is ${2 * droneTrip.distance} m in ${3 * droneTrip.time} s. Its average is ${secondAverage} m/s.`),
   ], [

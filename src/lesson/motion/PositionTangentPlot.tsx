@@ -161,22 +161,22 @@ export function PositionTangentPlot({ mode, slope, onSlope, worked, compare = fa
         <View style={StyleSheet.absoluteFill} pointerEvents="none" accessible accessibilityRole="image" accessibilityLabel={traceDescription}>
           <Svg width="100%" height="100%" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} aria-hidden>
             <Defs><ClipPath id={clip}><Rect x={LEFT} y={TOP} width={RIGHT - LEFT} height={BOTTOM - TOP} /></ClipPath></Defs>
-            <SvgText x={LEFT} y={20} fill={p.ink} fontFamily={font.bodySemi} fontSize={16}>Position / m</SvgText>
+            <SvgText x={LEFT} y={20} fill={p.ink} fontFamily={font.bodySemi} fontSize={18}>Position / m</SvgText>
             {Array.from({ length: ceiling / tick + 1 }, (_, idx) => {
               const value = idx * tick;
               return <G key={value}>
                 <Line x1={LEFT} x2={RIGHT} y1={y(value)} y2={y(value)} stroke={grid} strokeWidth={0.75} />
-                <SvgText x={LEFT - 8} y={y(value) + 5} textAnchor="end" fill={p.ink} fontFamily={font.body} fontSize={14}>{value}</SvgText>
+                <SvgText x={LEFT - 8} y={y(value) + 5} textAnchor="end" fill={p.ink} fontFamily={font.body} fontSize={16}>{value}</SvgText>
               </G>;
             })}
             {Array.from({ length: duration + 1 }, (_, value) => (
               <G key={value}>
                 <Line x1={x(value)} x2={x(value)} y1={TOP} y2={BOTTOM} stroke={grid} strokeWidth={0.75} />
-                <SvgText x={x(value)} y={BOTTOM + 18} textAnchor="middle" fill={p.ink} fontFamily={font.body} fontSize={14}>{value}</SvgText>
+                <SvgText x={x(value)} y={BOTTOM + 18} textAnchor="middle" fill={p.ink} fontFamily={font.body} fontSize={16}>{value}</SvgText>
               </G>
             ))}
             <Path d={`M${LEFT} ${TOP}V${BOTTOM}H${RIGHT}`} fill="none" stroke={p.ink} strokeWidth={1.4} />
-            <SvgText x={RIGHT} y={HEIGHT - 8} textAnchor="end" fill={p.ink} fontFamily={font.bodySemi} fontSize={16}>Time / s</SvgText>
+            <SvgText x={RIGHT} y={HEIGHT - 8} textAnchor="end" fill={p.ink} fontFamily={font.bodySemi} fontSize={18}>Time / s</SvgText>
             <Line x1={anchorX} x2={anchorX} y1={y(height)} y2={BOTTOM} stroke={p.muted} strokeWidth={1} strokeDasharray="3 4" />
             <G clipPath={`url(#${clip})`}>
               <Path d={curvePath} fill="none" stroke={curve} strokeWidth={isExam ? 3.2 : 3.7} strokeLinecap="round" strokeLinejoin="round" />

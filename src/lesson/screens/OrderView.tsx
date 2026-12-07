@@ -17,6 +17,7 @@ import { Rise, Shake, useReducedMotionPref } from '@/ui/motion';
 import { MainButton, Mark, VerdictFooter, type Verdict } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Instruction, Prompt } from '../text';
+import { useReadingPages } from './ReadingNav';
 
 type Props = {
   screen: OrderScreen; figN: number; phase: Phase;
@@ -27,6 +28,7 @@ type Props = {
 };
 
 export function OrderView({ screen, figN, phase, onOutcome, onWrong, onNext, onChecked, restoredRows, restoredMisses, restoredOutcome }: Props) {
+  const phone = useReadingPages();
   const playRight = useRightSound(screen.id);
   const reduced = useReducedMotionPref();
   const tries = phase === 'check' ? 1 : STORY_TRIES;
@@ -126,23 +128,26 @@ export function OrderView({ screen, figN, phase, onOutcome, onWrong, onNext, onC
       answerFooter={verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
     >
       <Prompt>{screen.prompt}</Prompt>
-      <Instruction>Tap the statements in order. Tap a row to send it back.</Instruction>
-      <View style={styles.rows}>
-        {shownRows.map((id, i) => (
-          <Row key={i} n={i + 1} text={id ? text(id) : null} itemKey={id ?? ''} state={rowState(i)} greenDelay={reduced ? 0 : i * motion.stagger} disabled={status !== 'answering'} onPress={() => tapRow(i)} />
-        ))}
-      </View>
-      {!locked && (
-        <View style={styles.pool}>
-          {pool
-            .filter((s) => !placed.has(s.id))
-            .map((s) => (
-              <StatementCard key={s.id} text={s.text} disabled={status !== 'answering'} onPress={() => tapCard(s.id)} />
-            ))}
-        </View>
-      )}
+      <Instruction>{phone && status === 'answering'
+        ? orderInstruction(rows)
+        : 'Tap the statements in order. Tap a row to send it back.'}</Instruction>
+      {shownRows.map((id, i) => phone && status === 'answering' && !id ? null : (
+        <Row key={'slot-' + i} n={i + 1} text={id ? text(id) : null} itemKey={id ?? ''} state={rowState(i)}
+          greenDelay={reduced ? 0 : i * motion.stagger} disabled={status !== 'answering'} onPress={() => tapRow(i)} />
+      ))}
+      {!locked && pool.filter((s) => !placed.has(s.id)).map((s) => (
+        <StatementCard key={'choice-' + s.id} text={s.text} disabled={status !== 'answering'} onPress={() => tapCard(s.id)} />
+      ))}
     </Frame>
   );
+}
+
+// On a phone the four empty slots used to repeat the size of the four statements.
+// Show the next slot in words. Chosen lines stay editable; checks and restores use the same rows.
+export function orderInstruction(rows: readonly (string | null)[]) {
+  const i = rows.indexOf(null);
+  if (i < 0) return 'Review your order. Tap a line to move it back to the choices.';
+  return `Choose line ${i + 1} of ${rows.length}.` + (rows.some(Boolean) ? ' Tap a placed line to change it.' : '');
 }
 
 export type RowState = 'empty' | 'filled' | 'wrong' | 'right' | 'shown';
@@ -211,13 +216,11 @@ export function StatementCard({ text, disabled, onPress }: { text: string; disab
 }
 
 const styles = StyleSheet.create({
-  rows: { gap: 10 },
   rowWrap: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   num: { fontFamily: font.mono, fontSize: 14, width: 16, textAlign: 'right' },
   row: { minHeight: touch + 8, borderWidth: 2, borderRadius: radius.m, paddingHorizontal: 14, paddingVertical: 10, justifyContent: 'center' },
   rowText: { fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 22 },
   mark: { position: 'absolute', top: -7, right: -7 },
-  pool: { gap: 10, marginTop: 6 },
   card: { minHeight: touch + 8, borderWidth: 2, borderRadius: radius.m, paddingHorizontal: 14, paddingVertical: 10, justifyContent: 'center' },
   cardText: { fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 22 },
 });

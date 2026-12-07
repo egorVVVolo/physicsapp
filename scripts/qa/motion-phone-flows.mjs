@@ -1,0 +1,116 @@
+// Real routes and disposable progress. Tests authored substeps as well as Frame's page turns.
+// PLAYWRIGHT_MODULE=/path/to/playwright PLAYWRIGHT_CHROMIUM=/path/to/chrome node scripts/qa/motion-phone-flows.mjs http://127.0.0.1:8493
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { motionLessons } from '../../src/content/motion/index.ts';
+import { motionReading } from '../../src/content/motion/phone-reading.ts';
+import { itemsOf } from '../../src/session/logic.ts';
+
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const origin = new URL(process.argv[2] || 'http://127.0.0.1:8493');
+assert.ok(['127.0.0.1','localhost','[::1]'].includes(origin.hostname));
+const browser = await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM, args:['--disable-dev-shm-usage']});
+let inspected = 0;
+try {
+  for (const [width,height] of [[320,568],[390,844]]) {
+    const ctx = await browser.newContext({viewport:{width,height}, hasTouch:true,
+      colorScheme:width === 320 ? 'dark' : 'light', reducedMotion:width === 320 ? 'reduce' : 'no-preference'});
+    const page = await ctx.newPage(), errors=[];
+    page.on('pageerror', e => errors.push(e.message));
+    page.setDefaultTimeout(7500);
+    // Keep storage across reloads: re-opening an answered card must not restore its marks as a new attempt.
+    await page.addInitScript(() => {
+      const q = new URLSearchParams(location.search), id = location.pathname.split('/').pop();
+      if (!q.has('qa-step')) return;
+      const marker = 'seed/' + id + '/' + q.get('qa-step');
+      if (sessionStorage.getItem(marker)) return;
+      sessionStorage.setItem(marker,'1');
+      localStorage.setItem('prefs/v1',JSON.stringify({mode:'system', sound:false, haptics:false}));
+      localStorage.setItem('progress/v2/' + id,JSON.stringify({v:2, lessonId:id,
+        revision:q.has('qa-rev') ? Number(q.get('qa-rev')) : undefined,updatedAt:Date.now(),
+        state:{index:Number(q.get('qa-index')),outcomes:{}, wrong:{}, picks:{},finished:false,activeMs:100,lastAt:null}}));
+    });
+    const button = name => page.getByRole('button', {name,exact:typeof name === 'string'});
+    async function settle() {
+      await page.evaluate(() => document.fonts.ready.then(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))));
+      await page.waitForTimeout(100);
+    }
+    async function open(id, step) {
+      const lesson=motionLessons.find(l=>l.id===id);
+      assert.ok(lesson);
+      const index=itemsOf(lesson).findIndex(i=>i.kind==='screen' && i.screen.id === step);
+      assert.ok(index>=0);
+      const u=new URL('/lesson/'+id,origin);
+      u.searchParams.set('qa-step',step);u.searchParams.set('qa-index',index);
+      if(lesson.progressRevision!==undefined)u.searchParams.set('qa-rev',lesson.progressRevision);
+      await page.goto(u.href,{waitUntil:'domcontentloaded'});
+      await button('Close the lesson').waitFor();
+      await button('Skip the opening animation').waitFor({state:'hidden',timeout:12000});
+      await settle();
+    }
+    async function inspect(label) {
+      await settle();
+      const state=await page.evaluate(()=>{
+        const scrollable = [...document.querySelectorAll('body *')].filter(e => e instanceof HTMLElement &&
+          e.checkVisibility({opacityProperty:true,visibilityProperty:true}) && e.clientHeight>20 &&
+          ['auto','scroll'].includes(getComputedStyle(e).overflowY) && !/^(TEXTAREA|INPUT)$/.test(e.tagName) &&
+          e.scrollHeight-e.clientHeight>3);
+        return {overflow:scrollable.map(e=>[(e.dataset.testid||e.tagName),e.scrollHeight-e.clientHeight]),
+          width:document.documentElement.scrollWidth};
+      });
+      assert.equal(state.width,width,label);assert.deepEqual(state.overflow,[],label);assert.deepEqual(errors,[],label); inspected++;
+    }
+    async function reach(loc,label) {
+      for (let i=0;i<8;i++) {
+        await inspect(label);
+        if(await loc.isVisible())return;
+        const next=page.getByTestId('phone-page-next');
+        if(!await next.isVisible())break;
+        await next.click();
+      }
+      assert.ok(await loc.isVisible(),'Unreachable: '+label);
+    }
+    async function tap(name) {const loc=button(name);await reach(loc,String(name));await loc.click();}
+    for(const [id,step,label] of [['another-seat','rule','Switch camera'],['adding-vectors','geometry','Draw the resultant'],['one-clock','components','Find the range']]) {
+      await open(id,step);
+      const pages=motionReading(id,step);
+      for(let i=0;i<2;i++) {
+        await page.getByRole('heading',{name:pages[i].title,exact:true}).waitFor();await inspect(id+'/'+i);
+        // No nested "Part" navigation: the whole explanation belongs beside the active illustration.
+        assert.equal(await page.getByTestId('phone-page-next').isVisible(),false,id);
+        const fig=await page.getByTestId('motion-reading-figure').boundingBox();
+        assert.ok(fig && fig.width>=width-40 && fig.y>=0 && fig.y+fig.height<=height);
+        if(i===0)await tap(label);
+      }
+      await tap('Back');await page.getByRole('heading',{name:pages[0].title,exact:true}).waitFor();
+      await tap(label);await tap('Continue');await page.getByRole('heading',{name:pages[1].title,exact:true}).waitFor({state:'hidden'});
+    }
+    await open('adding-vectors','path');
+    await tap(/^Point A,/);await tap('Check point');await tap(/^Point B,/);await tap('Check point');
+    await tap('Move arrow 2 to the tip');await tap('Draw the resultant');await tap('Read the angle');await tap('Draw it on paper');
+    await open('adding-vectors','project');
+    await tap('North');await tap('Check prediction');await tap('East');await tap('Check prediction');await tap('Continue');
+    await open('adding-vectors','relabel');
+    await tap('Change');await tap('Check prediction');await tap('Stay the same');await tap('Check prediction');await tap('Mark angle from north');
+    await tap('From east');await tap('From north');await tap('Continue');
+    for(const [id,step,first,second,expected] of [
+      ['motion-workout','same-speed-or-place',['Time at the same speed','3'],['Time at the same place again','6'],'Correct'],
+      ['one-clock','tray-transfer',['Time to reach tray height','0.335'],['Horizontal distance at tray height','0.804'],'Correct'],
+      ['adding-vectors','scaled-route',['Resultant length','4.58'],['Angle anticlockwise from east','41'],'Partly correct'],
+    ]) {
+      await open(id,step);
+      for (const [label,value] of [first,second]) {
+        const input = page.getByRole('textbox',{name:label,exact:true});await reach(input,label);
+        await input.fill(value);
+      }
+      await tap('Check both readings');await page.getByText(expected,{exact:true}).first().waitFor();
+      await inspect('graded '+step);
+      await page.reload();await button('Close the lesson').waitFor();await button('Skip the opening animation').waitFor({state:'hidden',timeout:12000});
+      await page.getByText(expected,{exact:true}).first().waitFor();await inspect('restored '+step);
+      assert.equal(await button('Check both readings').isVisible(),false);
+      await tap('Continue');
+    }
+    await ctx.close();
+  }
+} finally { await browser.close(); }
+console.log('PASS Motion worked pairs, vector predictions, three signed/paired grade flows at 320 and 390 px:',inspected,'interactions/layouts');

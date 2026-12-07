@@ -18,7 +18,7 @@ function plot(trip: Trip, y: GraphFig['y'], header: string, yMin: number, yMax: 
 }
 
 export const westboundReader: WorkedScreen = {
-  id: 'westbound-reader', kind: 'worked', title: 'The line rises. Which way is the cart moving?',
+  id: 'westbound-reader', kind: 'worked', title: 'A rising velocity trace',
   fig: plot(sensor, 'v', 'Cart velocity • east is positive', -4, 4, 2),
   steps: [
     { text: 'At 1 s the velocity line is rising, but it is still below zero.', math: 'v = −' + Math.abs(tripVelocity(1, sensor)) + ' m/s' },

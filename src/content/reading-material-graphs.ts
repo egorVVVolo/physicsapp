@@ -145,8 +145,8 @@ export const readingMaterialGraphs: Lesson = {
       id: 'elastic',
       kind: 'text',
       body: [
-        'A material is **elastic** if it returns to its original length when the load is removed, and **plastic** if some extension stays.',
-        'The line is straight up to the **limit of proportionality**. The **elastic limit** comes just after: beyond it, part of the strain is permanent.',
+        'Unload the specimen. If it returns to its original length, the deformation was **elastic**. A permanent extension is **plastic**.',
+        'From P, the **limit of proportionality**, to E the curve bends but still recovers on unloading. Permanent strain begins beyond E, the **elastic limit**.',
       ],
       card: { term: 'Elastic and plastic', text: 'Elastic: springs back completely. Plastic: some strain is permanent. The elastic limit is the boundary.' },
     },
@@ -191,7 +191,7 @@ export const readingMaterialGraphs: Lesson = {
       kind: 'text',
       body: [
         '**Ductile** materials, like copper, stretch a long way past the elastic limit before they break: they can be drawn into wire.',
-        '**Brittle** materials, like glass, break soon after the straight part with almost no plastic region. Brittle does not mean weak.',
+        'Glass is **brittle**: it breaks with little plastic strain. That tells you how it fails, not how much stress it can take.',
       ],
       card: { term: 'Ductile and brittle', text: 'Ductile: a long plastic region. Brittle: breaks with almost none.' },
     },

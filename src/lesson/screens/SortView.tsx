@@ -3,7 +3,7 @@
 // Try again sends only those back. Right: the bins get their ticks one after another, then the sheet.
 // Tries: two in the story, one in the Skill check; after the last miss the items move to their right bins.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { SortScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
 import { outcomeOf, STORY_TRIES, type Outcome, type Phase } from '@/session/logic';
@@ -17,7 +17,7 @@ import { useRightSound } from '../puzzle';
 import { Pop, Rise, Shake, useReducedMotionPref } from '@/ui/motion';
 import { MainButton, Mark, VerdictFooter, type Verdict } from '@/ui/parts';
 import { Frame } from '../Frame';
-import { Instruction, Prompt } from '../text';
+import { Body, Instruction, Prompt } from '../text';
 
 type Props = {
   screen: SortScreen; figN: number; phase: Phase; diagram?: ReactNode;
@@ -34,6 +34,8 @@ const SHOW_WRONG = 700;
 export function SortView({ screen, figN, phase, diagram, restored, historicalMisses, savedCheck, onChecked, onOutcome, onWrong, onNext }: Props) {
   const playRight = useRightSound(screen.id);
   const { palette: p } = useTheme();
+  const { width, height } = useWindowDimensions();
+  const short = width <= 520 && height < 700;
   const reduced = useReducedMotionPref();
   const tries = phase === 'check' ? 1 : STORY_TRIES;
   const pool = useMemo(() => shuffled(screen.items, screen.id), [screen]);
@@ -41,6 +43,7 @@ export function SortView({ screen, figN, phase, diagram, restored, historicalMis
   const acceptingCheck = useRef(initial.status === 'answering');
   const pendingReveal = useRef(initial.recoverReveal === true);
   const [placed, setPlaced] = useState<Placed>(initial.placed);
+  const [focus, setFocus] = useState(0);
   const [sel, setSel] = useState<string | null>(null);
   const [order, setOrder] = useState<string[]>(() => screen.items.filter(it => initial.placed[it.id] !== null).map(it => it.id));
   const [status, setStatus] = useState<Status>(initial.status);
@@ -100,6 +103,8 @@ export function SortView({ screen, figN, phase, diagram, restored, historicalMis
     const m = misses + 1;
     setMisses(m);
     setWrong(w);
+    const firstItem = pool.findIndex(item => w.includes(item.id));
+    if (firstItem >= 0) setFocus(firstItem);
     if (m >= tries) {
       persist(null, w, outcomeOf(m, phase));
       setStatus('revealed');
@@ -141,6 +146,20 @@ export function SortView({ screen, figN, phase, diagram, restored, historicalMis
     return 'placed';
   };
 
+  const item = pool[focus];
+  function assign(bin: string) {
+    if (!item || status !== 'answering') return;
+    feedback.pick();
+    const next = { ...placed, [item.id]: bin };
+    setPlaced(next);
+    setOrder([...order.filter(x => x !== item.id), item.id]);
+    // Do not grade or persist an unchecked choice. Back is available to edit it.
+    for (let offset = 1; offset < pool.length; offset++) {
+      const i = (focus + offset) % pool.length;
+      if (next[pool[i].id] === null) { setFocus(i); break; }
+    }
+  }
+
   return (
     <Frame
       fig={diagram ?? (screen.fig && <Sheet fig={locked ? revealed(screen.fig) : screen.fig} n={figN} />)}
@@ -148,6 +167,39 @@ export function SortView({ screen, figN, phase, diagram, restored, historicalMis
       answerFooter={verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
     >
       <Prompt>{screen.prompt}</Prompt>
+      {short && item ? <View key="sort-card" style={styles.shortCard}>
+        <View style={styles.shortNav}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Previous item"
+            accessibilityState={{ disabled: focus === 0 }} disabled={focus === 0}
+            onPress={() => setFocus(focus - 1)} style={[styles.shortArrow, { borderColor: p.line }]}>
+            <Text style={[styles.shortArrowText, { color: focus ? p.ink : p.faint }]}>‹</Text>
+          </Pressable>
+          <Text style={[styles.shortCount, { color: p.muted }]} accessibilityLiveRegion="polite">
+            {focus + 1} of {pool.length} · {Object.values(placed).filter(x => x !== null).length} sorted
+          </Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Next item"
+            accessibilityState={{ disabled: focus === pool.length - 1 }} disabled={focus === pool.length - 1}
+            onPress={() => setFocus(focus + 1)} style={[styles.shortArrow, { borderColor: p.line }]}>
+            <Text style={[styles.shortArrowText, { color: focus < pool.length - 1 ? p.ink : p.faint }]}>›</Text>
+          </Pressable>
+        </View>
+        <Body testID="phone-sort-item">{item.label}</Body>
+        <View accessibilityRole="radiogroup" accessibilityLabel="Choose a category" style={{ gap: 8 }}>
+          {screen.bins.map(bin => {
+            const chosen = shown[item.id] === bin.id;
+            const say = chosen && status !== 'answering'
+              ? stateOf(item.id) === 'wrong' ? ', incorrect' : locked ? ', correct' : '' : '';
+            return <Pressable accessibilityRole="radio" key={bin.id}
+              accessibilityLabel={bin.label + say} accessibilityState={{ checked: chosen, disabled: status !== 'answering' }}
+              disabled={status !== 'answering'} onPress={() => assign(bin.id)}
+              style={[styles.shortCategory, { borderColor: chosen ? p.select : p.line, backgroundColor: chosen ? p.selectBg : p.page }]}>
+              <Text style={[styles.shortLabel, { color: p.ink }]}>{bin.label}</Text>
+              {chosen && status !== 'answering' && say && <Mark kind={stateOf(item.id) === 'wrong' ? 'bad' : 'ok'} size={18}
+                color={stateOf(item.id) === 'wrong' ? p.badText : p.okText} />}
+            </Pressable>;
+          })}
+        </View>
+      </View> : <>
       <Instruction>Tap an item, then a box title. Tap a placed item to take it back.</Instruction>
       <View style={styles.bins}>
         {screen.bins.map((bin, b) => (
@@ -197,6 +249,7 @@ export function SortView({ screen, figN, phase, diagram, restored, historicalMis
             })}
         </View>
       )}
+      </>}
     </Frame>
   );
 }
@@ -271,6 +324,13 @@ function PlacedItem({ label, state, disabled, onPress }: { label: string; state:
 }
 
 const styles = StyleSheet.create({
+  shortCard: { gap: 10 },
+  shortNav: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  shortArrow: { minHeight: touch, minWidth: touch, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: radius.pill },
+  shortArrowText: { fontFamily: font.displaySemi, fontSize: 24 },
+  shortCount: { flex: 1, textAlign: 'center', fontFamily: font.bodyMedium, fontSize: 16 },
+  shortCategory: { minHeight: touch + 4, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, borderRadius: radius.m, borderWidth: 1.5 },
+  shortLabel: { fontFamily: font.bodySemi, fontSize: 17, lineHeight: 23, flexShrink: 1 },
   bins: { flexDirection: 'row', gap: 10, alignItems: 'stretch' },
   bin: { flex: 1, minWidth: 0, minHeight: 120, borderWidth: 2, borderRadius: radius.m, padding: 8, gap: 8 },
   binHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: touch, paddingHorizontal: 3, paddingVertical: 5, borderWidth: 1.5, borderColor: 'transparent', borderRadius: radius.s },

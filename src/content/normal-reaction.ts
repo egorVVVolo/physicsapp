@@ -164,8 +164,8 @@ export const normalReaction: Lesson = {
       id: 'second-law',
       kind: 'text',
       body: [
-        "Take **up as positive**. The resultant force on Bo is N − W, and Newton's second law says it equals ma, where a is the acceleration of the lift.",
-        'If the lift accelerates downward, a is negative.',
+        "Take **up as positive**. The scales push Bo up; gravity pulls down. The sum is N − W = ma.",
+        'When the lift accelerates downwards, a is negative. Then N − W is negative too: the scales push less than Bo’s weight.',
       ],
     },
     {

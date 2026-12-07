@@ -160,8 +160,8 @@ export const stressStrainYoung: Lesson = {
       id: 'material',
       kind: 'text',
       body: [
-        'The ratio **E = σ ÷ ε** is the **Young modulus**, in pascals. It belongs to the **material**: any steel wire gives the same E, whatever its length or width.',
-        'The stiffness k belongs to the wire as an object. E tells you how stiff the material itself is.',
+        'On the straight part of a tensile stress–strain graph, **Young modulus** E = σ ÷ ε, in pascals.',
+        'Cut a wire shorter and its stiffness k increases. Its Young modulus stays the same: E describes the material, not the wire’s dimensions.',
       ],
       card: { term: 'Young modulus', text: 'E = stress ÷ strain, in Pa. A property of the material, not of one wire.' },
     },

@@ -24,6 +24,8 @@ import { ChapterBanner } from './ChapterBanner';
 import { PuzzleContext, type PuzzleMoment } from './puzzle';
 import { CONTENT_MAX } from './Frame';
 import { LEAVE_SHEET_OUT, LeaveSheet } from './LeaveSheet';
+import { MotionReadingPages } from './motion/MotionReadingPages';
+import { motionReading } from '@/content/motion/phone-reading';
 import { LabView } from './motion/LabView';
 import { ForceDirectionChallenge } from './forces/ForceDirectionChallenge';
 import { AverageSpeedLab } from './motion/AverageSpeedLab';
@@ -251,11 +253,14 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
       }
     }
     if (s.kind === 'intro') body = <IntroView screen={s} figN={n} onNext={go} />;
-    if (s.kind === 'text') body = lesson.id === 'measuring-g' && s.id === 'axis'
+    if (s.kind === 'text') {
+      const phoneReading = motionReading(lesson.id, s.id);
+      body = phoneReading ? <MotionReadingPages pages={phoneReading} onNext={go} /> : lesson.id === 'measuring-g' && s.id === 'axis'
       ? <FreeFallSlopeBridge screen={s} onNext={go} />
       : lesson.id === 'constant-acceleration' && s.id === 'area-rule'
         ? <AccelerationEquationSteps screen={s} onNext={go} />
         : <TextView screen={s} figN={n} carried={carriedFig(lesson, state.index)} onNext={go} />;
+    }
     if (s.kind === 'predict') body = <PredictView screen={s} figN={n} picked={state.picks[s.id]} onPick={(id) => change((st) => recordPick(st, s.id, id))} onNext={go} />;
     if (s.kind === 'explore') body = <ExploreView screen={s} figN={n} onNext={go} />;
     if (s.kind === 'worked') body = <WorkedView screen={s} figN={n} onNext={go} />;
@@ -369,7 +374,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
         </View>
       </View>}
       {/* key: every screen starts with fresh local state */}
-      <View style={{ flex: 1 }} key={state.index}>
+      <View style={{ flex: 1, minHeight: 0 }} key={state.index} testID={item ? `lesson-step-${lesson.id}-${item.kind === 'screen' ? item.screen.id : 'check-intro'}` : undefined}>
         <LessonFigs.Provider value={memory}>
           <SharedSheet.Provider value={shared}>
             <PuzzleContext.Provider value={puzzle}>

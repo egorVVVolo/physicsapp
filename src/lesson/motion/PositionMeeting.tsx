@@ -92,8 +92,6 @@ export function PositionMeeting({ screen, onNext }: Props) {
       <View style={styles.heading}>
         <Title>Challenge</Title>
         <Body>{screen.prompt}</Body>
-      </View>
-      <View style={styles.graphSection}>
         <View style={styles.rates}>
           {carrierNames.map(carrier => (
             <Text key={carrier} style={[styles.rate, { color: p.ink }]}>
@@ -104,8 +102,10 @@ export function PositionMeeting({ screen, onNext }: Props) {
         <Text style={[styles.instruction, { color: p.ink }]} accessibilityLiveRegion="polite">
           {feedback || (placing ? 'Tap where ' + step + ' will be at 6 s.' : 'Tap where the two lines cross.')}
         </Text>
-        <MeetingGraph step={step} endpoints={endpoints} point={point} onChoose={choose} />
-        <View style={styles.controls}>
+      </View>
+      <MeetingGraph step={step} endpoints={endpoints} point={point} onChoose={choose} />
+      <View style={styles.controls}>
+        <Body>{placing ? 'Set the position at 6 s' : 'Set the time and position of the crossing'}</Body>
           {step === 'meeting' && (
             <View style={styles.adjust}>
               <ToolButton label="Earlier" disabled={point?.time === 0}
@@ -126,7 +126,6 @@ export function PositionMeeting({ screen, onNext }: Props) {
             <ToolButton label="Higher" disabled={selection === positions.at(-1)}
               onPress={() => choose({ time: placing ? endTime : point?.time ?? 0, position: stepValue(selection, 2, -6, 6) })} />
           </View>
-        </View>
       </View>
       {hint && <Body>{placing ? screen.hint : 'Read the one point both lines share. Its horizontal coordinate is the time.'}</Body>}
       <View style={styles.actions}>

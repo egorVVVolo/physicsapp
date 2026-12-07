@@ -13,7 +13,9 @@ import { useTheme } from '@/theme/ThemeContext';
 import { font, motionTrace, radius } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
 import { useReducedMotionPref } from '@/ui/motion';
-import { Body, Prompt } from '../text';
+import { MainButton } from '@/ui/parts';
+import { Frame } from '../Frame';
+import { Body, Prompt, Title } from '../text';
 import { ToolButton } from './Controls';
 
 type Reading = (typeof dropReadings)[number];
@@ -38,8 +40,8 @@ function retryHint(value: number, unit: Unit | undefined, line: DropLine, estima
   return 'The coefficient of t² is half of g. Use the checked gradient to find g.';
 }
 
-export function DropLab({ onMeasured, onPlot, saved, onDraft }: {
-  onMeasured: () => void; onPlot?: () => void; saved?: string; onDraft?: (value: string) => void;
+export function DropLab({ title, intro, onNext, saved, onDraft }: {
+  title: string; intro: string; onNext: () => void; saved?: string; onDraft?: (value: string) => void;
 }) {
   const { palette: p } = useTheme();
   const reduced = useReducedMotionPref();
@@ -133,7 +135,7 @@ export function DropLab({ onMeasured, onPlot, saved, onDraft }: {
     setHint('');
     setResult(mode);
     if (mode === 'checked') feedback.right();
-    onMeasured();
+
   }
 
   function acceptGradient(mode: Result) {
@@ -164,7 +166,7 @@ export function DropLab({ onMeasured, onPlot, saved, onDraft }: {
     if (active.current || readings.length < 3) return;
     feedback.pick();
     setPlotReading(currentReading ?? readings.at(-1));
-    onPlot?.();
+
   }
 
   function checkSquaredTime(option: 'squared' | SquareMistake) {
@@ -177,14 +179,37 @@ export function DropLab({ onMeasured, onPlot, saved, onDraft }: {
     feedback.right();
     setSquareMistake(undefined);
     setLine(dropLineFor(readings));
-    onPlot?.();
+
   }
 
   const squareOptions = ['raw', 'squared', 'double'] as const;
   const optionOffset = plotReading ? dropHeights.findIndex(value => value === plotReading.height) : 0;
 
-  return <View style={styles.stack}>
-    {!line && plotReading ? <>
+  const model = !line && !plotReading;
+  const phase = result ? 4 : gradientResult ? 3 : line ? 2 : plotReading ? 1 : 0;
+  let content;
+  if (model) content = [
+    <View key="apparatus" style={styles.stack}>
+      <Apparatus height={height} clock={clock} reading={currentReading} running={running} />
+      <View style={styles.options}>
+        {dropHeights.map(value => <ToolButton key={value} label={keepUnitsIn(value.toFixed(2) + ' m')}
+          selected={height === value} disabled={running} onPress={() => selectHeight(value)} />)}
+      </View>
+      <Body style={[styles.copy, { color: p.muted }]} accessibilityLiveRegion="polite">
+        {running ? 'Timing stops when the beam breaks.'
+          : currentReading ? `${currentReading.time.toFixed(3)} s recorded · ${Math.min(readings.length, 3)}/3 heights`
+            : `${readings.length} of 3 heights recorded.`}
+      </Body>
+      <View style={styles.options}>
+        <ToolButton label={running ? 'Timing…' : currentReading ? 'Reading recorded' : 'Release the ball'}
+          disabled={running || !!currentReading} selected={!currentReading && !running} onPress={release} />
+        {readings.length >= 3 && <ToolButton label="Plot readings" selected={!!currentReading} disabled={running} onPress={preparePlot} />}
+      </View>
+    </View>,
+    readings.length > 0 && <ReadingsTable key="readings" readings={readings} />,
+    <Body key="timing" style={[styles.detail, { color: p.muted }]}>Playback is slowed down. The simulated timer rounds each reading to the nearest 0.001 s.</Body>,
+  ];
+  else if (!line && plotReading) content = <View key="square-time" style={styles.stack}>
       <Prompt>Prepare a point for the graph</Prompt>
       <Body style={styles.copy}>{keepUnitsIn(`For the ${plotReading.height.toFixed(2)} m drop, you recorded ${plotReading.time.toFixed(3)} s. What is t² for this drop, to four decimal places?`)}</Body>
       <View style={styles.options}>
@@ -199,25 +224,9 @@ export function DropLab({ onMeasured, onPlot, saved, onDraft }: {
           ? `${plotReading.time.toFixed(3)} s is the timer reading. Multiply it by itself to get seconds squared.`
           : 'Squaring means multiplying the time by itself.'}
       </Body>}
-    </> : !line ? <>
-      <Apparatus height={height} clock={clock} reading={currentReading} running={running} />
-      <View style={styles.options}>
-        {dropHeights.map(value => <ToolButton key={value} label={keepUnitsIn(value.toFixed(2) + ' m')}
-          selected={height === value} disabled={running} onPress={() => selectHeight(value)} />)}
-      </View>
-      <Body style={[styles.copy, { color: p.muted }]} accessibilityLiveRegion="polite">
-        {running ? 'The timer is running. It stops when the light beam breaks.'
-          : currentReading ? `${currentReading.time.toFixed(3)} s recorded. ${readings.length >= 3 ? 'Plot the readings or choose another height.' : 'Choose an unused height.'}`
-            : `${readings.length} of 3 different heights recorded. Choose heights spread across the range.`}
-      </Body>
-      <View style={styles.options}>
-        <ToolButton label={running ? 'Timing…' : currentReading ? 'Reading recorded' : 'Release the ball'}
-          disabled={running || !!currentReading} selected={!currentReading && !running} onPress={release} />
-        {readings.length >= 3 && <ToolButton label="Plot readings" selected={!!currentReading} disabled={running} onPress={preparePlot} />}
-      </View>
-      {readings.length > 0 && <ReadingsTable readings={readings} />}
-      <Body style={[styles.detail, { color: p.muted }]}>Playback is slowed down. The simulated timer rounds each reading to the nearest 0.001 s.</Body>
-    </> : <>
+    </View>;
+  else if (line) content = [
+    <View key="graph" style={styles.stack}>
       <DropPlot readings={readings} line={line} />
       <View style={[styles.points, { borderColor: p.paperLine }]}>
         {line.readings.map((row, i) => <View key={row.timeSquared} style={styles.point}>
@@ -225,15 +234,18 @@ export function DropLab({ onMeasured, onPlot, saved, onDraft }: {
           <Text style={[styles.pointValue, { color: p.ink }]}>{keepUnitsIn(`${row.timeSquared.toFixed(2)} s², ${row.height.toFixed(2)} m`)}</Text>
         </View>)}
       </View>
-      {result ? <View accessibilityLiveRegion="polite" style={styles.stack}>
+    </View>,
+    result ? <View key="result" accessibilityLiveRegion="polite" style={styles.stack}>
         <Prompt>{result === 'checked' ? 'Estimate checked' : 'Worked estimate'}</Prompt>
         <Body style={styles.copy}>{keepUnitsIn(`Gradient ≈ ${line.gradient.toFixed(3)} m/s². The gradient is g ÷ 2. Double the unrounded gradient for g.`)}</Body>
         <Text style={[styles.result, { color: p.ink }]}>{keepUnitsIn(`g ≈ ${line.estimate.toFixed(2)} m/s²`)}</Text>
-      </View> : <>
+      </View> : <View key="calculation" style={styles.stack}>
         {gradientResult && <Body style={[styles.copy, { color: p.muted }]} accessibilityLiveRegion="polite">
           {keepUnitsIn(`Gradient ≈ ${line.gradient.toFixed(3)} m/s². Keep your unrounded result. In h = ½gt², how does g relate to this gradient?`)}
         </Body>}
         <Prompt>{gradientResult ? 'Estimate g from the gradient' : 'Find the gradient between A and B'}</Prompt>
+        {!gradientResult && <Body style={[styles.detail, { color: p.muted }]}>{keepUnitsIn(line.readings.map((row, i) =>
+          `${i === 0 ? 'A' : 'B'}: ${row.timeSquared.toFixed(2)} s², ${row.height.toFixed(2)} m`).join(' · '))}</Body>}
         <TextInput value={entry} onChangeText={value => { setEntry(value); setHint(''); }}
           accessibilityLabel={gradientResult ? 'Numerical estimate of g' : 'Numerical gradient'} placeholder={gradientResult ? 'Enter your estimate' : 'Enter the gradient'} placeholderTextColor={p.faint}
           keyboardType="decimal-pad" autoCorrect={false} autoCapitalize="none" maxLength={14}
@@ -248,18 +260,24 @@ export function DropLab({ onMeasured, onPlot, saved, onDraft }: {
             onPress={() => gradientResult ? finish('revealed') : acceptGradient('revealed')} />}
         </View>
         {!!hint && <Body style={[styles.copy, { color: p.badText }]} accessibilityLiveRegion="polite">{hint}</Body>}
-      </>}
-      <Body style={[styles.detail, { color: p.muted }]}>Use the squares on the fit for the gradient. The circles are your measurements.</Body>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: readingsOpen }}
+      </View>,
+      <Body key="guide" style={[styles.detail, { color: p.muted }]}>Use the squares on the fit for the gradient. The circles are your measurements.</Body>,
+      <Pressable key="toggle-readings" accessibilityRole="button" accessibilityState={{ expanded: readingsOpen }}
         style={({ pressed }) => [styles.readingsToggle, { opacity: pressed ? 0.72 : 1 }]}
         onPress={() => { feedback.pick(); setReadingsOpen(value => !value); }}>
         <Text style={[styles.readingsToggleText, { color: p.forceText }]}>
           {readingsOpen ? 'Hide recorded readings' : 'Show recorded readings'}
         </Text>
-      </Pressable>
-      {readingsOpen && <ReadingsTable readings={readings} showSquared />}
-    </>}
-  </View>;
+      </Pressable>,
+      readingsOpen && <ReadingsTable key="squared-readings" readings={readings} showSquared />,
+  ];
+  return <Frame scrollToTop={phase} footer={<MainButton label="Continue" disabled={!result} onPress={onNext} />}>
+    <View style={styles.stack}>
+      <Title>{title}</Title>
+      {model && <Body>{intro}</Body>}
+    </View>
+    {content}
+  </Frame>;
 }
 
 function Apparatus({ height, clock, reading, running }: {

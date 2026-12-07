@@ -14,6 +14,7 @@ import { ROW_SCALE, courseCaption, rowPlaces } from '@/session/me';
 import { levelCounts } from '@/session/progress';
 import { useTheme } from '@/theme/ThemeContext';
 import { darkSolidTones, font, levelColors, solidTones } from '@/theme/tokens';
+import { columnTargets } from './columnTargets';
 import { Art } from '@/ui/Art';
 import { feedback } from '@/ui/feedback';
 import { useReducedMotionPref } from '@/ui/motion';
@@ -64,6 +65,7 @@ export function LevelColumns({ finished, examDays, chosen, open, onChoose }: Pro
   const color = level(levelColors[counts[at].levelId]);
 
   // the row: every column's foot on one line, low enough for the tallest to be pulled up above it
+  const hits = columnTargets(art.columns.map(c=>c.cx*k),room,art.step*k);
   const row = rowPlaces(counts.length, room, art.column * k);
   const tallest = Math.max(...art.columns.map((c) => c.base - c.top)) * k * ROW_SCALE;
   const footY = Math.ceil(LIFT * ROW_SCALE + tallest + 4);
@@ -93,7 +95,7 @@ export function LevelColumns({ finished, examDays, chosen, open, onChoose }: Pro
 
   return (
     <View>
-      <Animated.View accessibilityRole="tablist" style={[{ alignSelf: 'center', width: room }, frame]}>
+      <Animated.View style={[{ alignSelf: 'center', width: room }, frame]}>
         <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: head }, slope]}>
           <Art xml={art.slab} width={room} />
         </Animated.View>
@@ -131,17 +133,15 @@ export function LevelColumns({ finished, examDays, chosen, open, onChoose }: Pro
         {/* what is touched, where the columns come to stand: in the slope the part of each in front of the others */}
         {art.columns.map((c, i) => {
           const id = counts[i].levelId;
-          const last = i === art.columns.length - 1;
           const wide = art.column * k * ROW_SCALE;
           const tall = (c.base - c.top) * k * ROW_SCALE + LIFT;
           const box = isRow
             ? { left: row.xs[i] - Math.max(wide, 46) / 2, width: Math.max(wide, 46), top: footY - tall, height: tall + PLATE.below + PLATE.edge }
-            : { left: c.left * k, width: (last ? art.column : art.step) * k, top: head + c.top * k - LIFT, height: (c.bottom - c.top) * k + LIFT };
+            : { ...hits[i], top: head + c.top * k - LIFT, height: (c.bottom - c.top) * k + LIFT };
           return (
             <Pressable
               key={id}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: chosen === id }} aria-selected={chosen === id}
+              accessibilityRole="button"
               accessibilityLabel={`${counts[i].title}, ${counts[i].done} of ${counts[i].total} lessons done`}
               {...press(id)}
               style={[{ position: 'absolute' }, box]}

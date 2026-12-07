@@ -16,7 +16,7 @@ export const positionGraph = {
     lab('match-tangent', 'slope', 'Read an instant', 'Match the curve’s direction at 2 s.', 'Continue'),
     {
       id: 'same-height-log', kind: 'spotError',
-      prompt: 'A lift crosses the same floor twice. Check the technician’s notes against the trace.',
+      prompt: 'A lift passes the same floor twice. Which note disagrees with its trace?',
       lines: [
         { id: 'reading', text: `At ${firstPass.time} s and ${secondPass.time} s the lift is at ${firstPass.position} m.`,
           hint: 'Follow the two times up to the trace. Both dots are level.' },

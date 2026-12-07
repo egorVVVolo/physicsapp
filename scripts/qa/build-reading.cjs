@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const origin = process.env.PREVIEW_ORIGIN || 'http://127.0.0.1:8081';
+assert.ok(['localhost','127.0.0.1','[::1]'].includes(new URL(origin).hostname),'local test artifact only');
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const preference = mode => mode === 'reduce' ? 'dark' : 'light';
@@ -34,10 +35,44 @@ async function run(b, entry, width, height, motion, kind, route) {
     await page.goto(new URL(route==='lesson'?'/lesson/'+lesson:'/practice/mistakes',origin).href);
     if(route==='lesson')await page.getByRole('button',{name:/^Continue(?: ·|$)/}).first().click();
     const values=page.locator('[aria-label="Values"]');
-    await values.waitFor({timeout:8000}).catch(async e=>{throw Error('Missing values on '+lesson+'/'+card.id+': '+(await page.locator('body').innerText()).slice(0,600),{cause:e})});
+    await values.waitFor({state:'attached',timeout:8000}).catch(async e=>{throw Error('Missing values on '+lesson+'/'+card.id+': '+(await page.locator('body').innerText()).slice(0,600),{cause:e})});
     await page.getByRole('button',{name:'Skip the opening animation'}).waitFor({state:'hidden',timeout:12000});
     const jump=button(page,'Choose values');
     const check=button(page,'Check');
+    if (await page.getByTestId('phone-lesson-frame').count()) {
+      // A reading page is not a swipe-to-reveal surface on phones. Inspect it
+      // before and AFTER the old auto-follow delay; turning it must not place
+      // or grade anything, and Choose values must still transfer keyboard focus.
+      await page.evaluate(()=>document.fonts.ready); await pause(140);
+      const label=() => page.getByTestId('phone-page-indicator').allTextContents();
+      const initial=await label(); await pause(720);
+      assert.deepEqual(await label(),initial,'untouched diagram/page advanced by itself');
+      const body=page.getByTestId('phone-page-body');
+      assert.equal(await body.evaluate(e=>e.scrollTop),0,'reading page self-scrolled');
+      let jumpUsed=false;
+      for(let part=0;part<10&&!await values.isVisible();part++){
+        const next=page.getByTestId('phone-page-next').getByRole('button');
+        const text=(await next.innerText()).trim();
+        if(text==='Choose values') {
+          assert.equal(kind,'figure','ordinary build got a diagram cue');
+          jumpUsed=true;
+        } else assert.equal(text,'Next part');
+        await next.focus(); await page.keyboard.press('Enter'); await pause(75);
+      }
+      await values.waitFor();
+      assert.equal(await page.locator('[aria-label$=", placed"]').count(),0,'a page turn changed the equation');
+      const first=values.getByRole('button').first();
+      if(jumpUsed) assert.ok(await first.evaluate(e=>e===document.activeElement),'jump must focus a value');
+      await first.focus(); await page.keyboard.press('Enter');
+      await page.waitForFunction(()=>document.querySelector('[aria-label$=", placed"]'));
+      assert.equal(await jump.count(),0,'stale Choose values after intentional placement');
+      assert.ok(await check.isDisabled(),'one placed value did not complete this multi-box equation');
+      const y=await body.evaluate(e=>({h:e.clientHeight,v:e.scrollHeight,y:e.scrollTop}));
+      assert.ok(y.v<=y.h+2 && !y.y, 'value selection should fit the phone: '+JSON.stringify(y));
+      if(process.env.QA_SHOTS)await page.screenshot({path:process.env.QA_SHOTS+'/'+[lesson,card.id,width,motion,route].join('-')+'.png'});
+      console.log('PASS',lesson,card.id,width,motion,kind,route,'paged keyboard build');
+      return;
+    }
     await pause(1500);
     const untouched=await position(values);
     if(width===320)assert.ok(untouched.max>0, 'Fixture must overflow to expose unwanted scroll');
@@ -75,7 +110,7 @@ async function run(b, entry, width, height, motion, kind, route) {
 (async()=>{
   const { lessons }=await import('../../src/content/lessons.ts');
   const { itemsOf }=await import('../../src/session/logic.ts');
-  const all=Object.values(lessons).flatMap(l=>itemsOf(l).flatMap((step,index)=>step.kind==='screen'&&step.screen.kind==='build'&&!step.screen.choose&&Object.keys(step.screen.boxes).length>1?[{lesson:l.id,card:step.screen,index,revision:l.revision}]:[]));
+  const all=Object.values(lessons).flatMap(l=>itemsOf(l).flatMap((step,index)=>step.kind==='screen'&&step.screen.kind==='build'&&!step.screen.choose&&Object.keys(step.screen.boxes).length>1?[{lesson:l.id,card:step.screen,index,revision:l.progressRevision}]:[]));
   const pick=(which,truth)=>{
     const defaultId=which==='FIGURE_CARD'?'terminal-velocity/peak':'f-ma/rocket';
     const id=process.env[which]||defaultId;

@@ -121,11 +121,13 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
         : { label: challenge && played ? 'Run again' : 'Play one second', onPress: run, disabled: challenge && walking === undefined };
 
   return <Frame footer={<MainButton {...footer} />}>
-    <View style={styles.scene}>
+    <View style={styles.intro}>
       <Title>{screen.title}</Title>
-      <Body style={[styles.copy, { color: p.muted }]}>{screen.body}</Body>
+      {!played && !compared && <Body style={[styles.copy, { color: p.muted }]}>{screen.body}</Body>}
+    </View>
+    <View style={styles.scene}>
       <TrainFilm setup={setup} time={time} viewpoint={viewpoint} camera={camera} playing={playing} elapsed={played ? 1 : 0} />
-      {challenge && (
+      {challenge && !solvedReplay && (
         <View style={styles.controls}>
           <Body style={styles.copy}>Walking towards the tail:</Body>
           <View style={styles.buttons}>
@@ -137,15 +139,23 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
         <View style={styles.buttons} accessibilityLabel="Camera position">
           <ToolButton label="Platform" disabled={playing} selected={camera === 0} onPress={() => moveCamera(0)} />
           <ToolButton label="Carriage" disabled={playing} selected={camera === 1} onPress={() => moveCamera(1)} />
-          <ToolButton label="Replay in this view" disabled={playing} onPress={run} />
+          <ToolButton label="Replay" disabled={playing} onPress={run} />
+          {challenge && <ToolButton label="Change speed" disabled={playing} onPress={() => {
+            time.set(0);
+            viewpoint.set(0);
+            setCamera(0);
+            setWalking(undefined);
+            setSolvedReplay(false);
+            setPlayed(false);
+          }} />}
         </View>
       )}
+    </View>
       {showResults && <View style={[styles.readings, { borderColor: p.lineStrong }]} accessibilityLiveRegion="polite">
         <Reading label="Passenger" value={sample.passenger.velocity} displacement={interval.passenger.change} />
         <Reading label="Platform lamp" value={sample.lamp.velocity} displacement={interval.lamp.change} />
         <Body style={[styles.copy, styles.result, { color: p.ink }]}>{status}</Body>
       </View>}
-    </View>
   </Frame>;
 }
 
@@ -228,8 +238,9 @@ function useFilmTranslation(
 }
 
 const styles = StyleSheet.create({
+  intro: { gap: 8 },
   scene: { gap: 12 },
-  copy: { fontSize: 17, lineHeight: 24 },
+  copy: { fontSize: 18, lineHeight: 25 },
   film: { width: '100%', aspectRatio: 360 / 174, borderRadius: radius.m, overflow: 'hidden' },
   controls: { gap: 8 },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -237,6 +248,6 @@ const styles = StyleSheet.create({
   reading: { flexGrow: 1, flexBasis: 105 },
   measurement: { fontFamily: font.bodyBold, fontSize: 24, lineHeight: 29 },
   figureLabel: { fontFamily: font.bodyMedium, fontSize: 16 },
-  delta: { fontFamily: font.body, fontSize: 15, lineHeight: 20 },
+  delta: { fontFamily: font.body, fontSize: 16, lineHeight: 22 },
   result: { width: '100%' },
 });

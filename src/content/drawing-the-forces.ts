@@ -134,8 +134,8 @@ export const drawingTheForces: Lesson = {
       id: 'fbd',
       kind: 'text',
       body: [
-        'To find a force, draw the crate on its own, with one arrow for **every force acting on it**. The longer the arrow, the bigger the force.',
-        'The crate slides without turning, so we can treat it as a **particle**: a dot, with every arrow starting from it.',
+        'Isolate the crate. Draw an arrow for **each force on it**. A longer arrow means a larger force.',
+        'Here the crate slides without turning. Model it as a **particle**: all the arrows can start at one dot.',
       ],
       card: { term: 'Free-body diagram', text: 'One object on its own, with every force acting on it, and nothing else.' },
     },
@@ -161,7 +161,7 @@ export const drawingTheForces: Lesson = {
     {
       id: 'body',
       kind: 'text',
-      body: ['For a **rigid body**, the tail of a force arrow matters. The weight of this uniform ladder acts at its midpoint. Contact forces start at the foot and at the wall, not at the middle.'],
+      body: ['Where a force acts matters for a **rigid body**. The uniform ladder’s weight acts at its centre; the floor and wall push where they touch it.'],
       fig: ladder({}),
     },
     {

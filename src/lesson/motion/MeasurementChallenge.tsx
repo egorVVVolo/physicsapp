@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
   examText: { fontSize: 17, lineHeight: 24 },
   challengeHeading: { gap: 7 },
   input: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderRadius: 12, paddingRight: 14 },
-  inputText: { flex: 1, minHeight: 55, padding: 12, fontFamily: font.body, fontSize: 18 },
-  unit: { fontFamily: font.bodySemi, fontSize: 18 },
+  inputText: { flex: 1, minWidth: 0, minHeight: 55, padding: 12, fontFamily: font.body, fontSize: 18 },
+  unit: { flexShrink: 1, maxWidth: '36%', fontFamily: font.bodySemi, fontSize: 18 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
 });

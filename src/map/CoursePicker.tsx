@@ -1,5 +1,7 @@
 // The first face of Learn looks like the map it opens. The next stop is real; the other units are only a preview.
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { router } from 'expo-router';
+import { LeafLink } from '@/ui/Folio';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { lessonArt } from '@/art/lessons';
@@ -25,7 +27,7 @@ export function CoursePicker({ onOpen }: { onOpen: (id: string) => void }) {
   const chaptersDone = nextId && s.started.has(nextId) ? Math.max(0, continueInfo(lessons[nextId], s.saved[nextId]).chapter - 1) : 0;
 
   return (
-    <ScrollView style={{ backgroundColor: p.page }} contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}>
+    <ScrollView bounces={false} alwaysBounceVertical={false} style={{ backgroundColor: p.page }} contentContainerStyle={[styles.content, { paddingTop: insets.top + 12 }]}>
       <View style={styles.column}>
         <View style={styles.header}>
           <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]}>Courses</Text>
@@ -35,10 +37,8 @@ export function CoursePicker({ onOpen }: { onOpen: (id: string) => void }) {
           {courses.filter(c => c.ready).map(c => (
             <CourseSpread key={c.id} course={c} preview={preview} chaptersDone={chaptersDone} onOpen={() => onOpen(c.id)} />
           ))}
-          <View style={styles.upcoming}>
-            <Text accessibilityRole="header" style={[styles.groupTitle, { color: p.ink }]}>Coming later</Text>
-            {courses.filter(c => !c.ready).map(c => <UpcomingUnit key={c.id} course={c} />)}
-          </View>
+          <LeafLink label="Upcoming units" onPress={()=>router.push('/upcoming-units')}/>
+
         </>}
       </View>
     </ScrollView>
@@ -77,7 +77,6 @@ function CourseSpread({ course, preview, chaptersDone, onOpen }: {
         </View>
       </View>
       {/* On a small or enlarged screen the next title can take several lines; it must not push the action away. */}
-      {compact && open}
       <View style={styles.handoff}>
         {next ? <>
           <View style={styles.context}>
@@ -90,7 +89,7 @@ function CourseSpread({ course, preview, chaptersDone, onOpen }: {
           <Text style={[styles.lesson, { color: p.ink }]}>All {preview.total} lessons finished</Text>
         </>}
       </View>
-      {!compact && open}
+      {open}
     </View>
   );
 }
@@ -106,7 +105,7 @@ function CourseRail({ color }: { color: string }) {
   );
 }
 
-function UpcomingUnit({ course }: { course: CourseEntry }) {
+export function UpcomingUnit({ course }: { course: CourseEntry }) {
   const { palette: p } = useTheme();
   return (
     <View style={[styles.soon, { borderTopColor: p.line }]}>
@@ -143,8 +142,8 @@ function UnitMark({ kind, color }: { kind: CourseArt; color: string }) {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingBottom: 26 },
-  column: { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', gap: 20 },
+  content: { paddingHorizontal: 20, paddingBottom: 14 },
+  column: { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', gap: 14 },
   header: { gap: 2 },
   title: { fontFamily: font.display, fontSize: 30, lineHeight: 36 },
   sub: { fontFamily: font.body, fontSize: 15, lineHeight: 20 },

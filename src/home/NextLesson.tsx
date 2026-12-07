@@ -65,7 +65,7 @@ export function NextLesson({ lessonId, saved, onStart }: { lessonId: string | un
       <Drawing lessonId={lessonId} />
       <View style={styles.words}>
         <Text style={[styles.level, { color: lc.text }]}>{course.levels.find((l) => l.id === levelId)?.title}</Text>
-        <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]} maxFontSizeMultiplier={1.3}>
+        <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]} >
           {lesson.title}
         </Text>
         <View style={styles.where}>

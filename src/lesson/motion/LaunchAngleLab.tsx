@@ -48,28 +48,32 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
 
   const footer = hasSeenBoth
     ? explained
-      ? { label: 'Continue', onPress: onNext }
+      ? calculation ? { label: 'Hide calculation', onPress: () => setCalculation(false) } : { label: 'Continue', onPress: onNext }
       : { label: 'Read the explanation', onPress: () => { setPhase(2); setExplained(true); } }
     : phase === 1
       ? { label: 'Step to the next landing', onPress: () => show(2) }
       : { label: 'Step to the first landing', onPress: () => show(1), disabled: picked === undefined };
 
   return <Frame scrollToTop={explained ? calculation ? undefined : 3 : phase} endInView={calculation ? 2 : undefined} footer={<MainButton {...footer} />}>
-    <View style={styles.scene}>
-      <Title>{explained ? depth === 0 ? 'Why ranges match' : 'Time to land' : screen.title}</Title>
-      {phase === 0 && <Body style={{ color: p.muted }}>{screen.body}</Body>}
+    <View style={styles.block}>
+      <Title>{calculation ? 'Calculate the range' : explained ? depth === 0 ? 'Why ranges match' : 'Time to land' : screen.title}</Title>
+      {phase === 0 && !hasSeenBoth && <Body style={{ color: p.muted }}>{screen.body}</Body>}
+    </View>
+    {!explained && <View style={styles.block}>
       <FlightDiagram depth={depth} phase={phase} time={time} />
-      <View style={styles.legend}>
-        <View style={styles.legendItem}><View style={[styles.lineKey, { borderColor: p.force }]} /><Body style={styles.strong}>30° · solid</Body></View>
-        <View style={styles.legendItem}><View style={[styles.lineKey, styles.dashed, { borderColor: p.ink }]} /><Body style={styles.strong}>60° · dashed</Body></View>
-      </View>
       {phase === 0 && !hasSeenBoth && <View style={styles.block}>
         <Body>Which ball will land farther from the launch point?</Body>
         <View style={styles.controls}>
           {choices.map(([choice, label]) => <ToolButton key={choice} label={label} selected={picked === choice} onPress={() => setPicked(choice)} />)}
         </View>
       </View>}
-      {phase === 1 && <View accessibilityLiveRegion="polite">
+      {hasSeenBoth && !explained && <View style={styles.controls}>
+        <ToolButton label="Launch" selected={phase === 0} onPress={() => show(0)} />
+        <ToolButton label="First landing" selected={phase === 1} onPress={() => show(1)} />
+        <ToolButton label="Both landed" selected={phase === 2} onPress={() => show(2)} />
+      </View>}
+    </View>}
+      {phase === 1 && !hasSeenBoth && <View accessibilityLiveRegion="polite">
         <Body style={styles.strong}>{`Shared clock: ${fmt(time)} s`}</Body>
         <Body>{`30°: landed at ${fmt(shallow.range)} m.`}</Body>
         <Body>{`60°: still in the air at ${fmt(sample.steep.x)} m.`}</Body>
@@ -84,13 +88,8 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
               : `You predicted ${picked}° would land farther, but ${depth === 0 ? 'the balls land at the same spot' : 'the 30° ball lands farther'}.`}</Body>
           <Body>{`30°: ${fmt(shallow.range)} m in ${fmt(shallow.landingTime)} s. 60°: ${fmt(steep.range)} m in ${fmt(steep.landingTime)} s.`}</Body>
         </View>
-        <View style={styles.controls}>
-          <ToolButton label="Launch" selected={phase === 0} onPress={() => show(0)} />
-          <ToolButton label="First landing" selected={phase === 1} onPress={() => show(1)} />
-          <ToolButton label="Both landed" selected={phase === 2} onPress={() => show(2)} />
-        </View>
       </View>}
-      {explained && <View style={styles.block}>
+      {explained && !calculation && <View style={styles.block}>
         <Body>{result}</Body>
         {depth === 0 ? <MathDisplay
           expression={[[ 'Range =', fraction(['2', ux, uy], [g]) ]]}
@@ -99,9 +98,7 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
             expression={[[`−${depth} m =`, uy, t], ['−', fraction('1', '2'), variable('gt', undefined, '2')]]}
             spoken={`Negative ${depth} metres equals vertical launch velocity times time, minus one half times g times time squared.`}/>}
         {depth !== 0 && <Body>Use the time after release.</Body>}
-        <View style={styles.controls}>
-          <ToolButton label={calculation ? 'Hide calculation' : 'Show calculation'} onPress={() => setCalculation(value => !value)} />
-        </View>
+      </View>}
         {calculation && <View style={[styles.readout, { backgroundColor: p.paper, borderColor: p.line }]} accessibilityLiveRegion="polite">
           {depth === 0 ? <>
             <Body>At launch height, vertical displacement is zero.</Body>
@@ -123,8 +120,9 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
             <Body>Multiply that time by the horizontal speed to get the range.</Body>
           </>}
         </View>}
+      {explained && !calculation && <View style={styles.controls}>
+        <ToolButton label="Show calculation" onPress={() => setCalculation(true)} />
       </View>}
-    </View>
   </Frame>;
 }
 
@@ -151,6 +149,10 @@ function FlightDiagram({ depth, phase, time }: { depth: 0 | 4; phase: Phase; tim
     : `${location} At ${fmt(time)} seconds, the 30 degree ball has landed. The 60 degree ball ${now.steep.landed ? 'has also landed' : 'is still in the air'}.`;
   return <View style={[styles.sheet, { backgroundColor: p.paper, borderColor: p.line }]} accessible accessibilityRole="image" accessibilityLabel={accessible}>
     <Svg width="100%" height="100%" viewBox={`0 0 ${width} ${height}`} aria-hidden={true}>
+      <Line x1={14} y1={16} x2={36} y2={16} stroke={p.force} strokeWidth={3} />
+      <SvgText x={42} y={21} fill={p.forceText} fontFamily={font.bodyBold} fontSize={16}>30°</SvgText>
+      <Line x1={110} y1={16} x2={132} y2={16} stroke={p.ink} strokeWidth={2.5} strokeDasharray="5 3" />
+      <SvgText x={138} y={21} fill={p.ink} fontFamily={font.bodyBold} fontSize={16}>60°</SvgText>
       <Rect x={0} y={ground} width={width} height={height - ground} fill={p.drawFill} />
       {depth > 0 && <>
         <Rect x={0} y={start} width={ox} height={ground - start} fill={p.drawFill} />
@@ -177,13 +179,8 @@ function FlightDiagram({ depth, phase, time }: { depth: 0 | 4; phase: Phase; tim
 }
 
 const styles = StyleSheet.create({
-  scene: { gap: 12 },
   block: { gap: 8 },
   controls: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  lineKey: { width: 25, borderTopWidth: 3 },
-  dashed: { borderStyle: 'dashed' },
   readout: { borderWidth: 1, borderRadius: radius.m, padding: 12, gap: 5 },
   sheet: { width: '100%', aspectRatio: width / height, borderWidth: 1, borderRadius: radius.m, overflow: 'hidden' },
   strong: { fontFamily: font.bodySemi },

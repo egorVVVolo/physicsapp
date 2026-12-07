@@ -125,8 +125,8 @@ export const turningForces: Lesson = {
       id: 'moment',
       kind: 'text',
       body: [
-        'A force can make a body turn about a fixed point, the **pivot**. Its turning effect is called the **moment** of the force.',
-        'Push a door at the handle and it swings easily. Push it near the hinge and it hardly moves: distance matters as much as force.',
+        'The **pivot** is the point the object turns about. The turning effect of a force is its **moment** about that pivot.',
+        'Push a door at right angles near the hinge, then at its handle. The same push turns it more easily at the handle.',
       ],
       card: { term: 'Moment', text: 'For a force at right angles to the lever: moment = force × distance from the pivot. Unit: N m.' },
     },
@@ -135,7 +135,7 @@ export const turningForces: Lesson = {
       kind: 'text',
       body: [
         'Priya pulls at an angle. Extend her arrow both ways: that straight line is the force’s **line of action**.',
-        'What counts is the **perpendicular distance** from the pivot to the line of action: the shortest way to it, at right angles.',
+        'Measure from the pivot to that line at 90°. This **perpendicular distance** is the lever arm.',
       ],
       card: { term: 'Moment of a force', text: 'Moment = Fx, where x is the perpendicular distance from the pivot to the line of action of the force.' },
     },

@@ -34,6 +34,15 @@ try {
         const btn=(name)=>p.getByRole('button',{name,exact:true});
         const entry=p.getByRole('textbox',{name:'Value and unit',exact:true});
         const panel=p.getByTestId('answer-feedback-panel');
+        const findEntry = async () => {
+          await p.getByRole('button',{name:'Close the lesson',exact:true}).waitFor();
+          await p.evaluate(() => document.fonts.ready);
+          for (let part=0; part<8 && !await entry.isVisible(); part++) {
+            await p.getByTestId('phone-page-next').getByRole('button').click({timeout:2000});
+          }
+          await entry.waitFor();
+        };
+        await findEntry();
         const read=()=>p.evaluate(lessonId=>JSON.parse(localStorage.getItem('progress/v2/'+lessonId)).state,lesson.id);
         await entry.fill(result==='independent'?'1.2 m/s':result==='retry'?'0.6 m':'0.6 m/s');
         assert.equal((await read()).outcomes[id],undefined);
@@ -49,6 +58,7 @@ try {
           const recheck=panel.getByRole('button',{name:'Check again',exact:true});
           await retry.or(recheck).waitFor();
           if(await retry.isVisible())await retry.click();
+          await findEntry();
           await entry.fill('1.8 m');
           await btn('Check again').click();
           await panel.getByRole('heading',{name:/^Correct(?: on retry)?$/}).waitFor();
@@ -57,14 +67,21 @@ try {
           await panel.getByRole('heading',{name:title,exact:true}).waitFor();
           assert.equal(await panel.locator('[aria-live="polite"]').count(),1);
           await why.click();
-          await panel.getByRole('button',{name:'Hide explanation',exact:true}).waitFor();
+          const explanation = p.getByTestId('answer-explanation');
+          await explanation.waitFor();
+          assert.equal(await explanation.getByRole('heading', { name: 'Why?', exact: true }).count(), 1);
+          const screen = await explanation.boundingBox();
+          assert.ok(screen && screen.height >= height - 2, 'mobile Why gets a dedicated full-size screen');
+          await explanation.getByRole('button',{name:'Hide explanation',exact:true}).click();
+          await explanation.waitFor({state:'hidden'});
+          assert.ok(await why.evaluate(el => document.activeElement === el), 'close restores focus to Why');
           const action=await panel.getByRole('button',{name:'Continue',exact:true}).boundingBox();
           const bounds=await panel.boundingBox();
           assert.ok(action&&bounds&&action.y+action.height<=height+1&&action.height>=44,'Continue stays tappable under long feedback');
           assert.ok(action.width>=bounds.width-36,'Continue stays full-width; Why is not beside it');
           await p.reload({waitUntil:'domcontentloaded'});
           await panel.getByRole('heading',{name:title,exact:true}).waitFor();
-          assert.equal(await entry.isEditable(),false);
+          if (await entry.isVisible()) assert.equal(await entry.isEditable(),false);
         }
         const checked=await read();
         assert.equal(checked.outcomes[id],result==='retry'?'assisted':result);

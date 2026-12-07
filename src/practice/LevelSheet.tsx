@@ -1,6 +1,6 @@
 // "Practise a level": a sheet that slides up over Revise with the six levels, each with its object. A level opens once
 // a lesson of it is finished (grey with a lock before that). It eases in and out, with no bounce.
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,6 +11,7 @@ import { CONTENT_MAX } from '@/lesson/Frame';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, levelColors, reward, soonGrey, soonReward } from '@/theme/tokens';
 import { Art } from '@/ui/Art';
+import { PageTurn, useLeafSize } from '@/ui/Folio';
 import { MainButton, useReducedMotionPref } from '@/ui/parts';
 import { levelLine, levelRows } from './reviseRows';
 
@@ -20,6 +21,10 @@ const OUT = 220;
 export function LevelSheet({ finished, onClose }: { finished: Set<string>; onClose: () => void }) {
   const { palette: p } = useTheme();
   const insets = useSafeAreaInsets();
+  const {rows:size}=useLeafSize();
+  const levels=levelRows(finished);
+  const [offset,setOffset]=useState(0);
+  const pages=Math.ceil(levels.length/size), page=Math.min(pages-1,Math.floor(offset/size));
   const reduced = useReducedMotionPref();
   const k = useSharedValue(reduced ? 1 : 0);
 
@@ -55,7 +60,7 @@ export function LevelSheet({ finished, onClose }: { finished: Set<string>; onClo
             Practise a level
           </Text>
           <Text style={[styles.hint, { color: p.muted }]}>Six questions from the lessons you have finished.</Text>
-          {levelRows(finished).map((r) => (
+          {levels.slice(page*size,(page+1)*size).map((r) => (
             <Pressable
               key={r.levelId}
               accessibilityRole="button"
@@ -73,6 +78,7 @@ export function LevelSheet({ finished, onClose }: { finished: Set<string>; onClo
               <Art xml={uiIcon(r.open ? 'forward' : 'lock')} width={r.open ? 20 : 18} color={p.muted} />
             </Pressable>
           ))}
+          <PageTurn index={page} count={pages} onChange={i=>setOffset(i*size)}/>
           <View style={styles.button}>
             <MainButton label="Close" onPress={() => close()} />
           </View>

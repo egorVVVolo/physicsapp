@@ -137,7 +137,7 @@ export const viscousDrag: Lesson = {
       kind: 'text',
       body: [
         '**Viscosity** measures how strongly a fluid resists its layers sliding past each other.',
-        'As a ball moves through a fluid, it pulls nearby layers along. The layers pull back: **viscous drag** opposes the motion and grows with speed.',
+        'A falling ball draws liquid down with it. The liquid pulls back upwards: **viscous drag** increases with speed.',
       ],
       card: { term: 'Viscosity', text: 'Symbol η, in Pa s. Water: 0.0010 Pa s; honey: about 10 Pa s.' },
     },
@@ -209,8 +209,8 @@ export const viscousDrag: Lesson = {
       id: 'stokes',
       kind: 'text',
       body: [
-        '**Stokes’ law** gives the drag on a small sphere moving slowly through a fluid, with smooth, laminar flow around it.',
-        'In the lab, use a small ball and a viscous liquid to keep the flow slow.',
+        'Use **Stokes’ law** for a small sphere moving slowly enough for creeping flow around it.',
+        'In the experiment, use a small ball in a viscous liquid. The liquid moves in smooth layers, not a swirling wake.',
       ],
       card: { term: 'Stokes’ law', text: 'Drag F = 6πηrv. Here η is viscosity, r is radius and v is speed through the fluid.' },
     },
