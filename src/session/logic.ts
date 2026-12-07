@@ -259,8 +259,9 @@ export function parseProgress(json: string | null, lesson: Lesson): SavedProgres
     const outcomesOk = Object.entries(st.outcomes).every(([id, o]) => (questions.has(id) || id === retired) && ['independent', 'assisted', 'revealed'].includes(o));
     const picksOk = Object.keys(st.picks).every((id) => recordedInputs.has(id) || builds.has(id));
     const total = itemsOf(lesson).length;
-    const index = p.revision === lesson.progressRevision ? st.index
-      : lesson.resumeFrom && p.revision === lesson.resumeFrom.revision ? lesson.resumeFrom.indices[st.index] : undefined;
+    const migration = lesson.resumeFrom?.revision === p.revision ? lesson.resumeFrom
+      : lesson.olderResumes?.find(map => map.revision === p.revision);
+    const index = p.revision === lesson.progressRevision ? st.index : migration?.indices[st.index];
     if (!outcomesOk || !picksOk || !Number.isInteger(st.index) || index === undefined || !Number.isInteger(index) || index < 0 || index > total) return null;
     // saves from before the run record have no wrong / activeMs / lastAt: start those afresh
     const wrongOk = st.wrong && typeof st.wrong === 'object' && Object.values(st.wrong).every((v) => Array.isArray(v) && v.every((x) => typeof x === 'string'));

@@ -15,11 +15,11 @@ test('Skill check counts partial credit out of the available marks for that less
   const lesson = lessons['position-graph'];
   const state: LessonState = {
     ...startState,
-    outcomes: { 'stop-at-seven': 'independent', 'sled-tangent': 'assisted' },
+    outcomes: { 'stop-at-seven': 'independent', 'sled-tangent': 'assisted', 'turn-or-cross': 'revealed' },
     marks: { 'stop-at-seven': [1, 1], 'sled-tangent': [1, 2], retired: [4, 4] },
   };
-  assert.deepEqual(skillCheckScore(lesson, state), { earned: 2, available: 3, partial: 1 });
-  assert.deepEqual(skillCheckScore(lesson, { ...state, marks: undefined }), { earned: 1, available: 2, partial: 0 });
+  assert.deepEqual(skillCheckScore(lesson, state), { earned: 2, available: 4, partial: 1 });
+  assert.deepEqual(skillCheckScore(lesson, { ...state, marks: undefined }), { earned: 1, available: 3, partial: 0 });
 });
 
 test('one entry per graded question, exam parts separately, in lesson order', () => {

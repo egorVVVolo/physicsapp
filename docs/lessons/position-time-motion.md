@@ -1,6 +1,6 @@
 # Position–time graphs
 
-Third Motion lesson. Open **Motion → Reading a position graph**. Target length is 8–10 minutes. Learners start with a signed position on a line and average velocity. They build a position–time graph, locate a stop and a reversal, and estimate instantaneous velocity. A graphical exam task comes before the optional two-carrier Challenge.
+Third Motion lesson. Open **Motion → Reading a position graph**. Estimated length is 11 minutes. Learners start with a signed position on a line and average velocity. They build a position–time graph, locate a stop and a reversal, and estimate instantaneous velocity. A tangent measurement and an unseen graph choice come before the optional two-carrier Challenge.
 
 ## From a moving carrier to a graph
 
@@ -43,3 +43,13 @@ Revision 2 preserves the previously saved stage, marks and draft for revision 1.
 Checked from the Motion map at mobile browser widths of 320 and 390 px, including missed answers, drag, keyboard adjustments, interrupted exam drafts, full and partial marks, and the optional Challenge. A local dark preview also exercised reduced motion. The gesture and motion still need a physical phone check.
 
 Revision 2 was checked in the local web app at 320 and 390 px: opening, missed log entry, retry, correction, full tangent marks and completion. The new pass did not test a physical phone.
+
+## From velocity to the shape of the position trace
+
+Near the end of the story, the westbound cart has a rising velocity line. The learner reads a negative value, connects it to a falling position, then predicts the position slope after the velocity crosses zero. The three observations open separately on the same velocity graph.
+
+The new final check asks the learner to choose a position graph for a different trolley. It starts at the post with velocity +6 m/s and slows at a constant 2 m/s² until it reverses; the same signed acceleration continues after reversal. Its position relative to the post is `s(t) = 6t − t²`: maximum +9 m at 3 s, then zero at 6 s with velocity −6 m/s. One wrong trace copies the downward tilt of the velocity line; another comes smoothly to rest at the post and turns a second time instead of passing through it. The three choices share the axes, style, starting point and duration. No answer is given before checking.
+
+Revision 3 keeps unfinished revision 1 and 2 answers, wrong choices, marks and the saved tangent. An older run at the optional-challenge boundary takes the new final check before returning to the challenge; already completed runs are not reopened or given a grade for the new question.
+
+Checked on the production web route at 390 × 844 (light) and 320 × 568 (dark, reduced motion). The warmup steps open individually. A correct or missed graph restores after reload with its original outcome and one Continue into the optional challenge. At 320 px the complete input caption fits at 160% text size. These checks used isolated Chromium profiles, not a physical phone.

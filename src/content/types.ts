@@ -1228,12 +1228,16 @@ export type Screen = LabScreen | ChallengeScreen | ResponseScreen | IntroScreen 
 export type OptionQuestion = ChoiceScreen | TapFigScreen;
 export type Question = ResponseScreen | OptionQuestion | BuildScreen | OrderScreen | SpotErrorScreen | SortScreen | EstimateScreen | GraphPickScreen;
 
+type RevisionMap = { revision: number; indices: readonly number[] };
+
 export type Lesson = {
   edition?: 'motion';
   /** Bump when replacing the sequence so an old index cannot open an unrelated screen. */
   progressRevision?: number;
   /** Checkpoint indices for an earlier revision whose questions still exist. */
-  resumeFrom?: { revision: number; indices: readonly number[] };
+  resumeFrom?: RevisionMap;
+  /** Earlier compatible releases, mapped directly into the current sequence. */
+  olderResumes?: readonly RevisionMap[];
   id: string;
   title: string;
   spec: number[]; // WPH11 specification points covered

@@ -2,6 +2,7 @@ import { questionIds, type Lesson } from '../content/types.ts';
 import type { Run } from './logic.ts';
 
 const originalWorkoutIds = ['inspection', 'encoder', 'sled', 'beacon', 'drop-data', 'film'];
+const originalPositionIds = ['stop-at-seven', 'sled-tangent'];
 const originalAccelerationIds = ['without-time', 'gate', 'assume'];
 const interimAccelerationIds = [...originalAccelerationIds, 'westbound-gate'];
 export const workoutReplacement = { retired: 'cp1-raw-axes', current: 'runway-clearance' } as const;
@@ -24,6 +25,7 @@ export function runSkillCheckIds(lesson: Lesson, run: Run): string[] {
     }
     if (!hasEvidence(run, retired) && earlierSet(run, current, originalWorkoutIds)) return originalWorkoutIds;
   }
+  if (lesson.id === 'position-graph' && earlierSet(run, current, originalPositionIds)) return originalPositionIds;
   if (lesson.id === 'constant-acceleration') {
     if (earlierSet(run, current, interimAccelerationIds)) return interimAccelerationIds;
     if (earlierSet(run, current, originalAccelerationIds)) return originalAccelerationIds;
