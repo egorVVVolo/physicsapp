@@ -25,14 +25,14 @@ export const direction = {
         ['Average speed and average velocity are both above zero.', 'Compare the final position with the starting position.', 'K-DIST-DISP'],
       ],
       'It covered distance on both legs. It came back to the same position, so its displacement and average velocity are zero.'),
-    choice('recall-crossing',
-      `A cart goes from −${Math.abs(recallTrip.start)} m to +${recallTrip.turn} m, then back to +${recallTrip.finish} m. What is its displacement? Take east as positive.`,
+    { ...choice('recall-crossing',
+      'What is the displacement for the whole survey run?',
       `${recallDisplacement} m east`,
       [
         [`${recallDistance} m east`, 'Adding both legs gives distance. For displacement, use the start and the finish.', 'K-DIST-DISP'],
         [`${recallReturn} m west`, 'That is the last leg. Where was the cart at the start of the whole trip?', 'K-DIST-DISP'],
       ],
-      `Finish − start is +${recallTrip.finish} − (−${Math.abs(recallTrip.start)}) = +${recallDisplacement} m. The positive sign means east.`),
+      `Finish − start is +${recallTrip.finish} − (−${Math.abs(recallTrip.start)}) = +${recallDisplacement} m. The positive sign means east.`), evidence: 'survey-turn' },
   ], [
     {
       id: 'yard-distance', kind: 'build', prompt: 'Calculate the total distance travelled from S to F.',

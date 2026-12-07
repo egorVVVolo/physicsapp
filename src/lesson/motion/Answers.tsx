@@ -1,3 +1,4 @@
+import { MotionEvidenceFigure } from '@/lesson/motion/MotionEvidenceFigure';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Keyboard, TextInput, View } from 'react-native';
 import type { ChallengeScreen, ResponseScreen } from '@/content/types';
@@ -95,7 +96,7 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
     footer={<MainButton label={label} disabled={!entry.trim()||(written&&compare)} onPress={submit}/>}
   >
     {question ?? <Prompt>{screen.prompt}</Prompt>}
-    {diagram}
+    {diagram ?? (screen.evidence ? <MotionEvidenceFigure id={screen.evidence} /> : null)}
     <View style={{gap:8}}>
       <TextInput accessibilityLabel={written?'Your explanation':'Value and unit'} value={entry} onChangeText={edit}
         editable={!result&&(!written||!compare)} placeholder={written?'Write your explanation…':'Value and unit'} placeholderTextColor={p.muted}

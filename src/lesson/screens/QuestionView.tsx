@@ -1,6 +1,7 @@
 // A graded question: answer cards (choice) or tap targets on the figure (tapFig).
 // After Check, the footer reports the reason, then offers the next action.
 // A retry gets a hint; the last miss shows the answer and is recorded as revealed.
+import { MotionEvidenceFigure } from '@/lesson/motion/MotionEvidenceFigure';
 import { useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { Fig, Option, OptionQuestion } from '@/content/types';
@@ -131,7 +132,7 @@ export function QuestionView({ screen, figN, phase, earlierPick, diagram, restor
       answerFooter={verdict ? <VerdictFooter verdict={verdict} button={sheetButton} /> : null}
     >
       <Prompt>{screen.prompt}</Prompt>
-      {diagram}
+      {diagram ?? (screen.kind === 'choice' && screen.evidence ? <MotionEvidenceFigure id={screen.evidence} /> : null)}
       {earlierPick && (
         <View style={[styles.earlier, { backgroundColor: p.paper }]}>
           <Text style={[styles.earlierText, { color: p.muted }]}>You said earlier: {midSentence(earlierPick.label)}</Text>

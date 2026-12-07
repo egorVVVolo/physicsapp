@@ -5,6 +5,7 @@
 // Every screen has ONE focus: either text (at most two short paragraphs) or a figure with one sentence.
 // Text limits are checked by src/content/rules.test.ts.
 
+import type { MotionEvidenceId } from './motion/evidence.ts';
 import type { Quantity, RelationId, Trip } from '../physics/kinematics.ts';
 
 // ── Figures (drawn by src/figures from these numbers; up is positive) ─────────────────────
@@ -1083,6 +1084,8 @@ export type PredictScreen = Base & {
 /** A question with one right option. */
 export type ChoiceScreen = Base & {
   kind: 'choice';
+  /** Optional raw observation, also available in Revise. */
+  evidence?: MotionEvidenceId;
   prompt: string;
   fig?: Fig;
   options: Option[];
@@ -1229,6 +1232,7 @@ export type Experiment = VelocityExperiment | 'accelerationGraph' | 'cycle' | 'c
 export type LabScreen = Base & { kind: 'lab'; experiment: Experiment; title: string; body: string; action: string };
 export type ChallengeScreen = Base & { kind: 'challenge'; prompt: string; hint: string; solution: string };
 export type ResponseScreen = Base & {
+  evidence?: MotionEvidenceId;
   kind: 'response'; prompt: string; why: string; hint: string; fig?: Fig;
   /** Optional concise authored reason beside the checked response; `why` remains the full working. */
   feedback?: string;
