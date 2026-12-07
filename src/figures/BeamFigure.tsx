@@ -228,8 +228,11 @@ export function BeamFigure({ fig, live, tap, clock = STILL }: { fig: BeamFig; li
               return (
                 <Group key={at}>
                   <ForceArrow x1={x} y1={y} x2={x} y2={y - len} color={p.force} dashed={unknown} />
-                  <ForceLetter x={x + inner * 8} y={y - len + 6} text="R" color={p.force} size={14} anchor={inner > 0 ? 'start' : 'end'} />
-                  {(known || unknown) && <MonoLabel x={x + inner * 20} y={y - len + 5} text={unknown ? '= ?' : `${fixed(pushes[i], 0)} N`} color={p.forceText} size={9} anchor={inner > 0 ? 'start' : 'end'} />}
+                  {known || unknown ? (
+                    // Keep the relation left-to-right even when the available label space is to the left of the arrow.
+                    <MonoLabel x={x + inner * 8} y={y - len + 5} text={unknown ? 'R = ?' : `R = ${fixed(pushes[i], 0)} N`}
+                      color={p.forceText} size={9} anchor={inner > 0 ? 'start' : 'end'} />
+                  ) : <ForceLetter x={x + inner * 8} y={y - len + 6} text="R" color={p.force} size={14} anchor={inner > 0 ? 'start' : 'end'} />}
                 </Group>
               );
             })}
