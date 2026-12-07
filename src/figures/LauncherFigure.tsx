@@ -31,7 +31,7 @@ const PR = 334;
 const J = (E: number) => `${sig(E, 2)} J`;
 
 export function launcherParams(fig: LauncherFig): string {
-  if (fig.view === 'curve') return 'each square: 2 cm × 1 N = 0.02 J';
+  if (fig.view === 'curve') return fig.ask ? 'Rubber band · loading' : 'each square: 2 cm × 1 N = 0.02 J';
   if (fig.panel === 'pair') return 'B twice as stiff as A, same push';
   return `k = ${sig(fig.k)} N m⁻¹ · ball ${fixed(fig.m * 1000, 0)} g`;
 }
@@ -61,7 +61,7 @@ export function LauncherFigure({ fig, live, playing = false, clock = STILL }: Pr
   const x = live !== undefined ? live / 100 : fig.x;
   const loop = REST_S + (fig.view === 'curve' ? 0 : mouthTime(fig.k, x, fig.m)) * SLOW + HOLD_S;
   const t = useLoopTime(plays && playing && !reduced, loop, fig, 0);
-  if (fig.view === 'curve') return <Curve clock={clock} />;
+  if (fig.view === 'curve') return <Curve clock={clock} shade={!fig.ask} />;
   // model seconds since release; with reduced motion the ball is shown leaving the tube
   const since = !plays ? undefined : reduced ? Infinity : (t - REST_S) / SLOW;
   return <Launchers fig={fig} x={x} since={since} clock={clock} />;
@@ -244,7 +244,7 @@ const CB = { x1: 56, x2: 318, y1: 24, y2: 184, xMax: 20, fMax: 8 };
 const cx = (cm: number) => CB.x1 + (cm / CB.xMax) * (CB.x2 - CB.x1);
 const cy = (F: number) => CB.y2 - (F / CB.fMax) * (CB.y2 - CB.y1);
 
-function Curve({ clock }: { clock: DrawClock }) {
+function Curve({ clock, shade }: { clock: DrawClock; shade: boolean }) {
   const { palette: p, soft } = useTheme();
   const grid: string[] = [];
   for (let f = 1; f <= CB.fMax; f++) grid.push(`M${CB.x1},${cy(f)} H${CB.x2}`);
@@ -277,7 +277,7 @@ function Curve({ clock }: { clock: DrawClock }) {
         clock,
         [0.4, 0.95],
         <Group>
-          {area > 0 && <Polygon points={`${cx(0)},${cy(0)} ${pts.join(' ')} ${cx(CB.xMax)},${cy(0)}`} fill={soft.A.fill} opacity={0.85} />}
+          {shade && area > 0 && <Polygon points={`${cx(0)},${cy(0)} ${pts.join(' ')} ${cx(CB.xMax)},${cy(0)}`} fill={soft.A.fill} opacity={0.85} />}
           <Path d={`M${pts.join(' L')}`} stroke={soft.A.edge} strokeWidth={stroke.force} fill="none" />
           <MonoLabel x={cx(17.6)} y={cy(7.2)} text="Rubber band" color={p.label} size={8} anchor="end" />
         </Group>,

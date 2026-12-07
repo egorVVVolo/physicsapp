@@ -292,7 +292,8 @@ export const stressStrainYoung: Lesson = {
     {
       id: 'halved',
       kind: 'choice',
-      prompt: 'The wire is cut in half and the same 60 N hangs from one half. Which of these stay the same as before?',
+      prompt: 'Both tests stay below the limit of proportionality. Which quantities stay the same after the wire is cut?',
+      fig: { kind: 'materialSpecimen', view: 'cut-wire', load: LOAD },
       options: [
         { id: 'object', label: 'The extension and the stiffness k' },
         { id: 'onlyE', label: 'Only the Young modulus' },

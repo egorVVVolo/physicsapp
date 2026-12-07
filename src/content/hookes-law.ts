@@ -280,7 +280,8 @@ export const hookesLaw: Lesson = {
     {
       id: 'side-by-side',
       kind: 'examCard',
-      context: 'Lena hangs a 3.0 N weight from both halves of the cut spring side by side, sharing it equally. Each half has a stiffness of 100 N m⁻¹.',
+      context: 'Lena hangs one weight from the centre of a light bar. The two identical spring halves share its load equally.',
+      fig: { kind: 'materialSpecimen', view: 'common-load', totalLoad: SPRING.W, halfStiffness: kHalf },
       parts: [
         {
           id: 'a',

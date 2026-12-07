@@ -1,6 +1,6 @@
 // FIG: one curve on plain axes, alone (for "which graph?"). The points come from the lesson, computed with src/physics;
 // the three graphs of one question share their axes, so only the shape tells them apart.
-import { G as Group } from 'react-native-svg';
+import { G as Group, Path } from 'react-native-svg';
 import type { PlotFig } from '@/content/types';
 import { useTheme } from '@/theme/ThemeContext';
 import { stroke } from '@/theme/tokens';
@@ -10,10 +10,11 @@ import { Axes } from './kit';
 
 export const PLOT_VB = { w: 340, h: 234 };
 
-const BOX = { x: 52, top: 26, w: 258, h: 164 };
+export const MEASURED_PLOT_VB = { w: 340, h: 168 };
 
 export function PlotFigure({ fig, clock = STILL }: { fig: PlotFig; clock?: DrawClock }) {
   const { palette: p, soft } = useTheme();
+  const BOX = fig.measured ? {x: 48, top: 23, w: 260, h: 105} : { x: 52, top: 26, w: 258, h: 164 };
   const X = (v: number) => BOX.x + (v / fig.x.max) * BOX.w;
   const Y = (v: number) => BOX.top + BOX.h - (v / fig.y.max) * BOX.h;
   const d = `M${fig.points.map((r) => `${X(r.x).toFixed(1)},${Y(r.y).toFixed(1)}`).join(' L')}`;
@@ -21,8 +22,13 @@ export function PlotFigure({ fig, clock = STILL }: { fig: PlotFig; clock?: DrawC
   for (let k = fig.x.tick; !fig.sketch && k <= fig.x.max + 1e-9; k += fig.x.tick) xTicks.push({ x: X(k), label: `${+k.toFixed(6)}` });
   const yTicks: { y: number; label: string }[] = [];
   for (let k = fig.y.tick; !fig.sketch && k <= fig.y.max + 1e-9; k += fig.y.tick) yTicks.push({ y: Y(k), label: `${+k.toFixed(6)}` });
+  const grid = fig.measured
+    ? [...xTicks.map(t => `M${t.x},${Y(0)}V${Y(fig.y.max)}`), ...yTicks.map(t => `M${X(0)},${t.y}H${X(fig.x.max)}`)].join(' ')
+    : undefined;
+  if (fig.measured) xTicks.unshift({x:X(0),label:'0'});
   return (
     <Group>
+      {grid && <Path d={grid} stroke={p.paperLine} strokeWidth={stroke.hair} fill="none" />}
       <Axes
         x0={BOX.x}
         y0={BOX.top + BOX.h}

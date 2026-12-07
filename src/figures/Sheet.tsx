@@ -38,7 +38,9 @@ import { PARTICLE_VB, ParticleFigure } from './ParticleFigure';
 import { PULLEY_VB, PulleyFigure, pulleyParams, pulleyPlays } from './PulleyFigure';
 import { AIR_FALL_VB, FallFigure, fallParams, fallPlays } from './FallFigure';
 import { FALL_VT_VB, FallVtFigure } from './FallVtGraph';
-import { PLOT_VB, PlotFigure } from './PlotFigure';
+import { MaterialSpecimenFigure, SPECIMEN_VB } from './MaterialSpecimenFigure';
+import { rubberBandDescription, specimenCaption, specimenDescription } from '@/content/material-specimen';
+import { MEASURED_PLOT_VB, PLOT_VB, PlotFigure } from './PlotFigure';
 import { WALL_VB, WallFigure, wallParams, wallPlays } from './WallFigure';
 import { BODIES_VB, BodiesFigure } from './BodiesFigure';
 import { COLLIDE_VB, CollideFigure, collideParams, collidePlays } from './CollideFigure';
@@ -90,7 +92,7 @@ type Props = {
 
 /** Figures on squared paper of their own, where a square means something: they get no second grid. */
 const ownGrid = (fig: Fig): boolean =>
-  fig.kind === 'vectors' || fig.kind === 'resolve' || fig.kind === 'material' || ((fig.kind === 'launcher' || fig.kind === 'wire' || fig.kind === 'spring') && (fig.view === 'curve' || fig.view === 'plot' || fig.view === 'lines'));
+  (fig.kind === 'plot' && fig.measured === true) || fig.kind === 'materialSpecimen' || fig.kind === 'vectors' || fig.kind === 'resolve' || fig.kind === 'material' || ((fig.kind === 'launcher' || fig.kind === 'wire' || fig.kind === 'spring') && (fig.view === 'curve' || fig.view === 'plot' || fig.view === 'lines'));
 const GRID = 34; // viewBox units between grid lines
 
 /** The faint grid under a figure. */
@@ -158,7 +160,7 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
   // the first figure of each kind in a lesson draws itself; the pen starts once the sheet knows its size
   const first = useFirstShow(fig.kind);
   const clock = useDrawIn(!still && first && width > 0 && DRAWS_ITSELF.includes(fig.kind));
-  const vb = { tow: TOW_VB, lift: LIFT_VB, pairs: PAIRS_VB, vt: VT_VB, scales: SCALES_VB, liftPair: LIFT_PAIR_VB, throw: THROW_VB, throwVt: THROW_VT_VB, fallGraph: FALL_VB, road: ROAD_VB, brakeVt: BRAKE_VT_VB, equations: EQUATIONS_VB, graph: GRAPH_VB, chase: CHASE_VB, track: TRACK_VB, vectors: VECTORS_VB, sledge: SLEDGE_VB, hill: HILL_VB, resolve: RESOLVE_VB, bench: BENCH_VB, kick: KICK_VB, crate: CRATE_VB, ladder: LADDER_VB, particle: PARTICLE_VB, pulley: PULLEY_VB, fall: AIR_FALL_VB, fallVt: FALL_VT_VB, plot: PLOT_VB, wall: WALL_VB, bodies: BODIES_VB, collide: COLLIDE_VB, spanner: SPANNER_VB, pole: POLE_VB, bar: BAR_VB, beam: BEAM_VB, broom: BROOM_VB, platform: PLATFORM_VB, ramp: RAMP_VB, kinetic: KINETIC_VB, height: HEIGHT_VB, cliff: CLIFF_VB, slide: SLIDE_VB, ride: RIDE_VB, winch: WINCH_VB, tank: TANK_VB, dunk: DUNK_VB, tube: TUBE_VB, flow: FLOW_VB, spring: SPRING_VB, wire: WIRE_VB, material: MATERIAL_VB, launcher: LAUNCHER_VB }[fig.kind];
+  const vb = { tow: TOW_VB, materialSpecimen: SPECIMEN_VB, lift: LIFT_VB, pairs: PAIRS_VB, vt: VT_VB, scales: SCALES_VB, liftPair: LIFT_PAIR_VB, throw: THROW_VB, throwVt: THROW_VT_VB, fallGraph: FALL_VB, road: ROAD_VB, brakeVt: BRAKE_VT_VB, equations: EQUATIONS_VB, graph: GRAPH_VB, chase: CHASE_VB, track: TRACK_VB, vectors: VECTORS_VB, sledge: SLEDGE_VB, hill: HILL_VB, resolve: RESOLVE_VB, bench: BENCH_VB, kick: KICK_VB, crate: CRATE_VB, ladder: LADDER_VB, particle: PARTICLE_VB, pulley: PULLEY_VB, fall: AIR_FALL_VB, fallVt: FALL_VT_VB, plot: fig.kind === 'plot' && fig.measured ? MEASURED_PLOT_VB : PLOT_VB, wall: WALL_VB, bodies: BODIES_VB, collide: COLLIDE_VB, spanner: SPANNER_VB, pole: POLE_VB, bar: BAR_VB, beam: BEAM_VB, broom: BROOM_VB, platform: PLATFORM_VB, ramp: RAMP_VB, kinetic: KINETIC_VB, height: HEIGHT_VB, cliff: CLIFF_VB, slide: SLIDE_VB, ride: RIDE_VB, winch: WINCH_VB, tank: TANK_VB, dunk: DUNK_VB, tube: TUBE_VB, flow: FLOW_VB, spring: SPRING_VB, wire: WIRE_VB, material: MATERIAL_VB, launcher: LAUNCHER_VB }[fig.kind];
   const aNow = fig.kind === 'lift' ? (live ?? fig.a) : 0;
   // a lift with nothing drawn beside it stands in the middle; kept from the screen before, it glides aside to make room
   const shift = useTween(fig.kind === 'lift' ? liftShiftX(fig) : 0, prev?.kind === 'lift' ? liftShiftX(prev) : undefined, motion.screen);
@@ -184,10 +186,9 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
   const story = STORY.includes(fig.kind);
   const motionGraph = fig.kind === 'graph' && fig.colors === 'motion-lab';
   const diagramDescription = !tap && live === undefined
-    ? fig.kind === 'tow' ? describeTow(fig)
-      : motionGraph ? describeMotionGraph(fig)
-      : fig.kind === 'plot' || fig.kind === 'resolve' || fig.kind === 'vectors' ? fig.description
-      : undefined
+    ? fig.kind === 'tow' ? describeTow(fig) : motionGraph ? describeMotionGraph(fig) : fig.kind === 'materialSpecimen' ? specimenDescription(fig)
+      : fig.kind === 'launcher' && fig.view === 'curve' ? rubberBandDescription(!fig.ask)
+      : fig.kind === 'resolve' || fig.kind === 'vectors' || fig.kind === 'plot' ? fig.description : undefined
     : undefined;
 
   return (
@@ -280,6 +281,7 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
               {fig.kind === 'pulley' && <PulleyFigure fig={fig} live={live} playing={run} clock={clock} />}
               {fig.kind === 'fall' && <FallFigure fig={fig} live={live} playing={run} clock={clock} />}
               {fig.kind === 'fallVt' && <FallVtFigure fig={fig} clock={clock} />}
+              {fig.kind === 'materialSpecimen' && <MaterialSpecimenFigure fig={fig} />}
               {fig.kind === 'plot' && <PlotFigure fig={fig} clock={clock} />}
               {fig.kind === 'wall' && <WallFigure fig={fig} live={live} playing={run} clock={clock} />}
               {fig.kind === 'bodies' && <BodiesFigure fig={fig} clock={clock} />}
@@ -380,6 +382,8 @@ function paramsOf(fig: DrawingFig, a: number, live: number | undefined): string 
       return fallParams(fig, live);
     case 'fallVt':
       return fig.header;
+    case 'materialSpecimen':
+      return specimenCaption(fig);
     case 'plot':
       return fig.header;
     case 'wall':

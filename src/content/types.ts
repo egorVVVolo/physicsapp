@@ -503,6 +503,10 @@ export type FallVtFig = {
  */
 export type PlotFig = {
   kind: 'plot';
+  /** Description of the given curve, not a worked answer. */
+  description?: string;
+  /** Compact measurement axes; grid lines align with the labelled readings. */
+  measured?: true;
   header: string;
   /** A non-visual reading of the supplied data; never the requested extrapolation. */
   description?: string;
@@ -1030,7 +1034,13 @@ export type EnergyTaskFig =
   | { kind: 'energyTask'; scene: 'coaster'; start: number; crest: number }
   | { kind: 'energyTask'; scene: 'crane'; inputW: number; mass: number; rise: number; time: number };
 
-export type Fig = EnergyTaskFig | TowFig | LiftFig | PairsFig | VtFig | ScalesFig | LiftPairFig | ThrowFig | ThrowVtFig | FallGraphFig | RoadFig | BrakeVtFig | EquationsFig | GraphFig | ChaseFig | TrackFig | VectorsFig | SledgeFig | HillFig | ResolveFig | BenchFig | KickFig | CrateFig | LadderFig | ParticleFig | PulleyFig | FallFig | FallVtFig | PlotFig | WallFig | BodiesFig | CollideFig | SpannerFig | PoleFig | BarFig | BeamFig | BroomFig | PlatformFig | RampFig | KineticFig | HeightFig | CliffFig | SlideFig | RideFig | WinchFig | TankFig | DunkFig | TubeFig | FlowFig | SpringFig | WireFig | MaterialFig | LauncherFig;
+// Static specimens carry measured inputs only, never calculated answers.
+export type MaterialSpecimen =
+  | { kind: 'materialSpecimen'; view: 'common-load'; totalLoad: number; halfStiffness: number }
+  | { kind: 'materialSpecimen'; view: 'cut-wire'; load: number }
+  | { kind: 'materialSpecimen'; view: 'wire-end'; diameter: number };
+
+export type Fig = MaterialSpecimen | EnergyTaskFig | TowFig | LiftFig | PairsFig | VtFig | ScalesFig | LiftPairFig | ThrowFig | ThrowVtFig | FallGraphFig | RoadFig | BrakeVtFig | EquationsFig | GraphFig | ChaseFig | TrackFig | VectorsFig | SledgeFig | HillFig | ResolveFig | BenchFig | KickFig | CrateFig | LadderFig | ParticleFig | PulleyFig | FallFig | FallVtFig | PlotFig | WallFig | BodiesFig | CollideFig | SpannerFig | PoleFig | BarFig | BeamFig | BroomFig | PlatformFig | RampFig | KineticFig | HeightFig | CliffFig | SlideFig | RideFig | WinchFig | TankFig | DunkFig | TubeFig | FlowFig | SpringFig | WireFig | MaterialFig | LauncherFig;
 
 /** Tap targets drawn by a lift figure with `candidates`. */
 export const CANDIDATE_IDS = ['shorter', 'equal', 'longer'] as const;

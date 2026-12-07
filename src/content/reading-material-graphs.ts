@@ -184,7 +184,7 @@ export const readingMaterialGraphs: Lesson = {
         { id: 'U', label: 'Point U', correct: true },
         { id: 'B', label: 'Point B', hint: 'The stress has already fallen at B, where the wire breaks.' },
       ],
-      why: 'The stress peaks at U, the ultimate tensile stress. A ductile wire then thins in one place and breaks at B under less stress.',
+      why: 'U is the maximum tensile stress. This ductile wire then necks and fractures at B. Its breaking stress, based on the original area, is lower than the peak.',
     },
     {
       id: 'ductile',
@@ -275,7 +275,8 @@ export const readingMaterialGraphs: Lesson = {
     {
       id: 'breaking',
       kind: 'build',
-      prompt: 'Another wire of the same copper is 0.60 mm across. Its ultimate tensile stress is 340 MPa. Build the largest force it can carry.',
+      prompt: `The copper has an ultimate tensile stress of ${BREAK.uts / 1e6} MPa. Build the largest force this wire can carry.`,
+      fig: { kind: 'materialSpecimen', view: 'wire-end', diameter: BREAK.d },
       equation: 'F = {σ} × π × {d}² ÷ 4',
       boxes: { 'σ': 'uts', d: 'diameter' },
       chips: [

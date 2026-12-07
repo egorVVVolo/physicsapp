@@ -5,8 +5,9 @@
 // Every number below comes from src/physics; wrong options are named mistakes, recomputed by the test.
 // Format v3 (V2 task D13): build, estimate, spotError, order; the Skill check ends on an exam-style card.
 import { elasticEnergy, energyForForce, launchSpeed, riseHeight, springEnergy } from '../physics/elastic.ts';
+import { hookeForce } from '../physics/springs.ts';
 import { fixed, sig } from '../physics/format.ts';
-import type { LauncherFig, Lesson } from './types.ts';
+import type { LauncherFig, Lesson, PlotFig } from './types.ts';
 
 const NB = ' '; // a no-break space: a number never parts from its unit
 const J = (E: number): string => `${sig(E, 2)}${NB}J`;
@@ -46,6 +47,15 @@ export const ANSWERS = {
   band: { ratio: (springEnergy(BAND.k, BAND.x2) - springEnergy(BAND.k, BAND.x1)) / springEnergy(BAND.k, BAND.x1) },
 };
 const X = ANSWERS;
+const bandReadings = [0, BAND.x1, BAND.x2].map(x => ({ x: x * 100, y: hookeForce(BAND.k, x) }));
+const bandPlot: PlotFig = {
+  kind: 'plot', header: 'Spring loading curve', measured: true,
+  x: { label: 'extension / cm', max: BAND.x2 * 100, tick: BAND.x1 * 100 },
+  y: { label: 'force / N', max: hookeForce(BAND.k, BAND.x2), tick: hookeForce(BAND.k, BAND.x1) },
+  points: bandReadings,
+  description: 'Force against extension. A straight line through ' +
+    bandReadings.map(r => `${r.x} centimetres at ${r.y} newtons`).join(', ') + '.',
+};
 
 const launcher = (over: Partial<LauncherFig> = {}): LauncherFig => ({ kind: 'launcher', k: LAUNCHER.k, x: LAUNCHER.x, m: LAUNCHER.m, panel: 'readings', ...over });
 
@@ -139,20 +149,20 @@ export const elasticStrainEnergy: Lesson = {
         'With Hooke’s law, F = kΔx, so the energy is **½kΔx²**. It grows with the square of the squash.',
         'The same holds for stretching: a spring or a wire stretched by Δx stores ½FΔx, up to the limit of proportionality.',
       ],
-      card: { term: 'Energy in a spring', text: 'E = ½FΔx = ½kΔx². Twice the extension, 4 times the energy.' },
+      card: { term: 'Energy in a spring', text: 'For a Hookean spring, E = ½kΔx². Double the extension to store four times as much energy.' },
     },
     {
       id: 'curve',
       kind: 'choice',
-      prompt: 'A rubber band’s force–extension graph curves. How do you find the energy it stores when stretched 20 cm?',
-      fig: { kind: 'launcher', view: 'curve', k: LAUNCHER.k, x: LAUNCHER.x, m: LAUNCHER.m, panel: 'readings' },
+      prompt: 'This graph shows a rubber band being stretched. How can you find the work done on it from 0 to 20 cm?',
+      fig: { kind: 'launcher', view: 'curve', ask: 'afterCheck', k: LAUNCHER.k, x: LAUNCHER.x, m: LAUNCHER.m, panel: 'readings' },
       options: [
         { id: 'half', label: '½ × the final force × the extension', hint: 'That is the area of a triangle: right only for a straight line.' },
         { id: 'right', label: 'The area under the curve, by counting squares', correct: true },
         { id: 'full', label: 'The final force × the extension', hint: 'That is a whole rectangle: too big, the force grows from 0.' },
-        { id: 'gradient', label: 'The gradient × the extension', hint: 'The gradient is the stiffness. The energy is the area.' },
+        { id: 'gradient', label: 'The gradient × the extension', hint: 'The gradient tells you how fast the force changes with extension, not the work done.' },
       ],
-      why: 'The work done is always the area under the force–extension graph. Only a straight line gives the triangle ½FΔx.',
+      why: 'The loading area gives the work done stretching the band. It need not all be returned on release. The triangle ½FΔx only works for a straight line through the origin.',
     },
     {
       id: 'softer',
@@ -254,7 +264,8 @@ export const elasticStrainEnergy: Lesson = {
     {
       id: 'band',
       kind: 'choice',
-      prompt: 'A spring is stretched 2.0 cm, then on to 4.0 cm. Compared with the first 2.0 cm, how much energy does the second 2.0 cm add?',
+      prompt: 'How much energy is added from 2 to 4 cm, compared with 0 to 2 cm?',
+      fig: bandPlot,
       options: [
         { id: 'same', label: 'The same' },
         { id: 'twice', label: 'Twice as much' },
@@ -322,6 +333,6 @@ export const elasticStrainEnergy: Lesson = {
   },
   card: {
     formula: 'E = ½FΔx',
-    idea: 'The energy stored is the area under the force–extension graph. Twice the stretch, 4 times the energy.',
+    idea: 'For a Hookean spring, the area under the loading line is stored energy. Double the extension to store four times as much.',
   },
 };
