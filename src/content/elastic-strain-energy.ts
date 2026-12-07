@@ -179,6 +179,7 @@ export const elasticStrainEnergy: Lesson = {
     {
       id: 'times',
       kind: 'estimate',
+      revisitOf: 'hook',
       prompt: `Squashed 3.0 cm, the spring stores ${J(E1)}. Drag to how many times as much it stores when squashed 6.0 cm.`,
       fig: launcher({ x: DOUBLE, rows: ['x', 'F'] }),
       after: launcher({ x: DOUBLE, panel: 'graph', inner: LAUNCHER.x }),

@@ -212,6 +212,7 @@ export const densityAndUpthrust: Lesson = {
     {
       id: 'hook-again',
       kind: 'build',
+      revisitOf: 'hook',
       prompt: 'Back to the tank. Build how far the water level falls when the block goes over the side.',
       fig: tank({ drop: 'afterCheck' }),
       equation: 'Δh = ({V₁} − {V₂}) ÷ {A}',

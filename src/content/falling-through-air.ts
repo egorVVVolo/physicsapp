@@ -256,6 +256,7 @@ export const fallingThroughAir: Lesson = {
     {
       id: 'hook-again',
       kind: 'estimate',
+      revisitOf: 'hook',
       prompt: `Back to the cases. One falls at a steady ${ms(CASE_VT)}. Drag to the terminal velocity of the stack of ${STACK}.`,
       fig: both({ speeds: 'unknown' }),
       after: both({ speeds: 'shown' }),

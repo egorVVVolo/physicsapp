@@ -250,6 +250,7 @@ export const powerAndEfficiency: Lesson = {
     {
       id: 'hook-again',
       kind: 'build',
+      revisitOf: 'hook',
       prompt: `Back to Kira. Build the power she must give to ride at a steady ${RIDE.fast} m s⁻¹.`,
       fig: ride({ v: RIDE.fast, power: 'afterCheck' }),
       choose: {

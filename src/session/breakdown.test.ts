@@ -113,7 +113,7 @@ test('Momentum prediction reads the authored rebound estimate, not the chapter n
     return predictionMarks(lesson, saved.state);
   };
   assert.deepEqual(save({ 'hook-again': 'independent', 'stop-build': 'revealed' }), [false, true]);
-  assert.deepEqual(save({ 'hook-again': 'assisted' }), [false, true]);
+  assert.deepEqual(save({ 'hook-again': 'assisted' }), [false, false]); // A single nearly-correct estimate is not a corrected prediction.
   assert.deepEqual(save({ 'hook-again': 'revealed', 'stop-build': 'independent' }), [false, false]);
   assert.deepEqual(save({ 'stop-build': 'independent' }), [false]);
   assert.deepEqual(save({ 'hook-again': 'revealed' }, { hook: 'A' }), [true]);
@@ -130,6 +130,24 @@ test('authored calculation revisits beat unrelated graded last-chapter openers i
     assert.deepEqual(predictionMarks(lesson, { ...state, outcomes: { [opener]: 'revealed', 'hook-again': 'independent' } }), [false, true], lessonId);
     assert.deepEqual(predictionMarks(lesson, { ...state, outcomes: { [opener]: 'independent', 'hook-again': 'revealed' } }), [false, false], lessonId);
     assert.deepEqual(predictionMarks(lesson, { ...state, outcomes: { [opener]: 'independent' } }), [false], lessonId);
+  }
+});
+
+test('power uses the graded power calculation and not the earlier ordering exercise', () => {
+  const lesson = lessons.power;
+  const state = { ...startState, picks: { hook: 'twice' } };
+  assert.deepEqual(predictionMarks(lesson, { ...state, outcomes: { 'why-cube': 'independent' } }), [false]);
+  assert.deepEqual(predictionMarks(lesson, { ...state, outcomes: { 'why-cube': 'independent', 'hook-again': 'revealed' } }), [false, false]);
+  assert.deepEqual(predictionMarks(lesson, { ...state, outcomes: { 'why-cube': 'revealed', 'hook-again': 'assisted' } }), [false, true]);
+});
+
+test('returning to explicit terminal-speed and spring-energy estimates uses the actual tolerance', () => {
+  for (const [id, key, wrong] of [['terminal-velocity', 'hook-again', 'same'], ['strain-energy', 'times', 'same']]) {
+    const lesson = lessons[id];
+    const state = { ...startState, picks: { hook: wrong } };
+    assert.deepEqual(predictionMarks(lesson, state), [false]);
+    assert.deepEqual(predictionMarks(lesson, { ...state, outcomes: { [key]: 'assisted' } }), [false, false]);
+    assert.deepEqual(predictionMarks(lesson, { ...state, outcomes: { [key]: 'independent' } }), [false, true]);
   }
 });
 

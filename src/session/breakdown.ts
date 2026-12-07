@@ -169,7 +169,9 @@ export function predictionMarks(lesson: Lesson, state: LessonState): boolean[] |
   // Older lessons usually began the last chapter with the graded return to the puzzle.
   const revisit = linked ?? lesson.story.find(s => s.id === lesson.chapters[2]?.from && isQuestion(s));
   const outcome = revisit ? screenOutcome(state, revisit) : undefined;
-  return outcome === undefined ? [false] : [false, outcome !== 'revealed'];
+  if (outcome === undefined) return [false];
+  // An estimate has one try; assisted here means outside the tolerance, not solved after a hint.
+  return [false, revisit?.kind === 'estimate' ? outcome === 'independent' : outcome !== 'revealed'];
 }
 
 /** "These 3 questions come back tomorrow." (the queue itself comes with the Revise tab). */
