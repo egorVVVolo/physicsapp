@@ -31,7 +31,11 @@ const LOOP = 2.4; // s
 export const flowParams = (fig: FlowFig): string => `one ${sig(fig.r * 2000, 2)} mm ball, seen from it`;
 
 export function flowTargets(): TapTarget[] {
-  const names = { glycerol: 'the ball in glycerol', water: 'the ball in water' };
+  // Describe the same visual evidence for each target without classifying the flow.
+  const names = {
+    glycerol: 'The ball in glycerol: smooth lines bend around the ball',
+    water: 'The ball in water: curling swirls trail behind the ball',
+  };
   return FLOW_IDS.map((id) => ({ id, x: CX[id] - 80, y: 8, w: 160, h: 214, label: names[id] }));
 }
 
