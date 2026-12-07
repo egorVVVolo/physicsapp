@@ -104,11 +104,11 @@ async function run(browser, wh, seed, fixture) {
     await page.getByText('Skill checks', { exact: true }).waitFor();
     await fit(page, 'Level focus');
     await tap(page, 'button', /^Skill checks/);
-    await page.getByRole('button', {name: /^Find average speed,/}).waitFor();
+    await page.getByRole('button', { name: /^Find average speed,/ }).waitFor();
     await fit(page, 'Skill index');
-    if (await page.getByRole('button',{name:'Next page',exact:true}).isVisible()) {
-      await tap(page,'button','Next page');
-      await fit(page,'Skill index page two');
+    if (await page.getByRole('button', { name: 'Next page', exact: true }).isVisible()) {
+      await tap(page, 'button', 'Next page');
+      await fit(page, 'Skill index page two');
     }
     await open('/me-detail?section=record&level=motion', 'Your answer record');
     await open('/me-detail?section=lessons&level=motion', 'Lessons');
@@ -148,9 +148,54 @@ async function run(browser, wh, seed, fixture) {
     await ctx.close();
   }
 }
+// A seeded, fully completed course covers the longest text, both sides of each
+// notebook card and every progress directory. No learner storage is accessed.
+async function fullCourse(browser, course, lessons) {
+  const ids = course.levels.flatMap((l) => l.lessons.filter((r) => r.ready && lessons[r.id]).map((r) => r.id));
+  const ctx = await browser.newContext({ viewport: { width: 320, height: 568 }, reducedMotion: 'reduce' });
+  try {
+    const page = await ctx.newPage(),
+      errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.addInitScript((ids) => localStorage.setItem('finished/v1', JSON.stringify(ids)), ids);
+    await page.goto(new URL('/notebook', origin).href);
+    await page.getByRole('button', { name: 'Contents', exact: true }).waitFor();
+    for (let i = 0; i < ids.length; i++) {
+      const l = lessons[ids[i]];
+      await tap(page, 'button', l.card.formula + '. ' + l.title);
+      const replay = page.getByRole('button', { name: 'Replay ' + l.title, exact: true });
+      await replay.waitFor();
+      const bounds = await replay.boundingBox();
+      assert.ok(bounds && bounds.y >= 0 && bounds.y + bounds.height <= 568, l.id + ': readable card back');
+      await fit(page, 'Notebook card: ' + l.id);
+      if (i + 1 < ids.length) await tap(page, 'button', 'Next page');
+    }
+    let leaves = 0;
+    for (const level of course.levels)
+      for (const part of ['focus', 'skills', 'record', 'lessons']) {
+        const heading = { focus: 'Your next move', skills: 'Skill checks', record: 'Your answer record', lessons: 'Lessons' }[part];
+        await page.goto(new URL('/me-detail?level=' + level.id + '&section=' + part, origin).href);
+        await page.getByRole('heading', { name: heading, exact: true }).waitFor();
+        await fit(page, level.id + '/' + part);
+        leaves++;
+        const next = page.getByRole('button', { name: 'Next page', exact: true });
+        while ((await next.count()) && (await next.isEnabled())) {
+          await tap(page, 'button', 'Next page');
+          await fit(page, level.id + '/' + part);
+          leaves++;
+        }
+      }
+    assert.deepEqual(errors, []);
+    console.log(`PASS ${ids.length} two-sided cards and ${leaves} progress leaves at 320×568`);
+  } finally {
+    await ctx.close();
+  }
+}
+
 (async () => {
   const { course } = await import('../../src/content/course.ts');
   const { bankOf } = await import('../../src/practice/bank.ts');
+  const { lessons } = await import('../../src/content/lessons.ts');
   const done = course.levels[0].lessons.map((r) => r.id).slice(0, 8);
   const bank = bankOf(done),
     cards = {};
@@ -162,6 +207,7 @@ async function run(browser, wh, seed, fixture) {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   try {
     for (const wh of widths) for (const seed of [false, true]) await run(browser, wh, seed, fixture);
+    await fullCourse(browser, course, lessons);
   } finally {
     await browser.close();
   }
