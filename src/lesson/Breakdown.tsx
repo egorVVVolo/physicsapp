@@ -2,7 +2,7 @@
 // square for every graded question, what tripped you up (what you picked and why it was wrong), the prediction,
 // what comes back in review, and "How was it?". Everything is counted from the finished lesson (src/session/breakdown.ts).
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Lesson } from '@/content/types';
 import { minutesOf, onYourOwn, predictionMarks, predictionOf, reviewLine, ribbonLabel, ribbonOf, skillCheckScore, trippedUp } from '@/session/breakdown';
@@ -14,7 +14,7 @@ import { useTheme } from '@/theme/ThemeContext';
 import { colorOfLesson } from '@/theme/levelColor';
 import { font, reward } from '@/theme/tokens';
 import { MainButton, Mark } from '@/ui/parts';
-import { Frame } from './Frame';
+import { CONTENT_MAX, Frame } from './Frame';
 
 type Props = { lesson: Lesson; state: LessonState; onNext?: () => void; /** The main button's words when there is a next step (default: Next lesson). */ nextLabel?: string; onDone: () => void; onReplay: () => void; onTransfer?: (id: string) => void; onAccelerationPilot?: () => void };
 
@@ -40,6 +40,17 @@ export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay, 
   const reviewCount = bankOf([lesson.id]).filter(it => (state.outcomes[it.screen.id] ?? 'revealed') !== 'independent').length;
   const transfer = onTransfer ? transferForRun(lesson.id, state.outcomes) : undefined;
   const [feel, setFeel] = useState<Run['feel']>(null);
+  const { width, fontScale } = useWindowDimensions();
+  const includesPrediction = lesson.id !== 'average-speed' && lesson.id !== 'position-graph' && lesson.id !== 'velocity-graph';
+  const columns = includesPrediction ? 3 : 2;
+  const statsWidth = Math.min(width - 32, CONTENT_MAX); // Frame's horizontal insets
+  const compact = statsWidth < 328;
+  const weighted = compact && includesPrediction;
+  const labelWidth = (statsWidth - columns - 1) / columns * (weighted ? 1.08 : 1) - (compact ? 16 : 24);
+  // Don't clip the longest label or scale type down to squeeze it onto a narrow screen.
+  const stacked = labelWidth < 80 * fontScale;
+  const rule = [styles.rule, stacked && styles.stackedRule, { backgroundColor: p.paperLine }] as const;
+  const cell = { compact, stacked, weighted };
 
   return (
     <View style={{ flex: 1, paddingTop: insets.top + 8, paddingBottom: insets.bottom, backgroundColor: p.page }}>
@@ -56,19 +67,19 @@ export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay, 
           {hasSelfAssessment && <Text style={{fontFamily:font.body,color:p.muted}}>Written explanations are self-assessed.</Text>}
         </View>}
 
-        {/* three numbers on a drawing-sheet table */}
-        <View style={[styles.table, { backgroundColor: p.paper, borderColor: p.paperLine }]}>
-          <Cell label="ON YOUR OWN" a11y={`On your own: ${onYourOwn(ribbon.counts)}`}>
+        {/* Keep all three results on one row unless the text needs more room. */}
+        <View style={[styles.table, stacked && styles.stackedTable, { backgroundColor: p.paper, borderColor: p.paperLine }]}>
+          <Cell {...cell} label="ON YOUR OWN" a11y={`On your own: ${onYourOwn(ribbon.counts)}`}>
             <Text style={[styles.value, { color: p.ink }]}>{onYourOwn(ribbon.counts)}</Text>
           </Cell>
-          <View style={[styles.rule, { backgroundColor: p.paperLine }]} />
-          <Cell label="TIME" a11y={`Time: ${minutesOf(state.activeMs)} min`}>
-            <Text style={[styles.value, { color: p.ink }]}>{minutesOf(state.activeMs)} MIN</Text>
+          <View style={rule} />
+          <Cell {...cell} short label="TIME" a11y={`Time: ${minutesOf(state.activeMs)} min`}>
+            <Text style={[styles.value, { color: p.ink }]}>{minutesOf(state.activeMs)} <Text style={styles.unit}>min</Text></Text>
           </Cell>
-          {lesson.id !== 'average-speed' && lesson.id !== 'position-graph' && lesson.id !== 'velocity-graph' && (
+          {includesPrediction && (
             <>
-              <View style={[styles.rule, { backgroundColor: p.paperLine }]} />
-              <Cell label="PREDICTION" a11y={marks ? `Prediction: ${marks.map((m) => (m ? 'right' : 'wrong')).join(', then ')}` : 'No prediction'}>
+              <View style={rule} />
+              <Cell {...cell} label="PREDICTION" a11y={marks ? `Prediction: ${marks.map((m) => (m ? 'right' : 'wrong')).join(', then ')}` : 'No prediction'}>
                 {marks ? (
                   <View style={styles.marks}>
                     {marks.map((ok, i) => (
@@ -194,12 +205,16 @@ function cellStyle(o: Outcome, level: string, p: { disabled: string; lineStrong:
   return { backgroundColor: p.disabled, borderWidth: 1.5, borderColor: p.lineStrong };
 }
 
-function Cell({ label, a11y, children }: { label: string; a11y: string; children: React.ReactNode }) {
+function Cell({ label, a11y, children, compact, stacked, weighted, short }: {
+  label: string; a11y: string; children: React.ReactNode; compact: boolean; stacked: boolean; weighted: boolean; short?: boolean;
+}) {
   const { palette: p } = useTheme();
   return (
-    <View style={styles.cellBox} accessible accessibilityLabel={a11y}>
+    <View style={[styles.cellBox, compact && styles.compactCell,
+      stacked ? styles.stackedCell : !weighted ? styles.equalCell : short ? styles.shortCell : styles.labelCell]}
+      accessible accessibilityLabel={a11y}>
       <Text style={[styles.mono, { color: p.muted }]}>{label}</Text>
-      <View style={{ minHeight: 32, justifyContent: 'center' }}>{children}</View>
+      <View style={styles.statValue}>{children}</View>
     </View>
   );
 }
@@ -218,10 +233,20 @@ const styles = StyleSheet.create({
   title: { fontFamily: font.display, fontSize: 32, lineHeight: 38, letterSpacing: -0.4 },
   lessonName: { fontFamily: font.bodyMedium, fontSize: 17 },
   table: { flexDirection: 'row', borderWidth: 1, borderRadius: 4, paddingVertical: 14 },
-  cellBox: { flex: 1, paddingHorizontal: 12, gap: 6 },
+  stackedTable: { flexDirection: 'column', paddingVertical: 4 },
+  cellBox: { paddingHorizontal: 12, gap: 6 },
+  equalCell: { flex: 1 },
+  compactCell: { paddingHorizontal: 8 },
+  // On phone screens the Time value is short; lend space to the long labels and prediction icons.
+  shortCell: { flex: 0.84 },
+  labelCell: { flex: 1.08 },
+  stackedCell: { paddingHorizontal: 12, paddingVertical: 8, gap: 4 },
+  statValue: { minHeight: 32, justifyContent: 'center' },
   rule: { width: 1, marginVertical: 2 },
+  stackedRule: { height: 1, width: 'auto', marginHorizontal: 12, marginVertical: 0 },
   mono: { fontFamily: font.mono, fontSize: 11, letterSpacing: 0.6 },
   value: { fontFamily: font.display, fontSize: 24, lineHeight: 30, fontVariant: ['tabular-nums'] },
+  unit: { fontFamily: font.mono, fontSize: 13 },
   marks: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   arrow: { fontFamily: font.display, fontSize: 18 },
   cells: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
