@@ -26,7 +26,7 @@ async function fit(page, label) {
     if (document.documentElement.scrollWidth > innerWidth + 1) problems.push('horizontal page overflow');
     return problems;
   });
-  if (process.env.PHONE_DIAGNOSTIC) {if (overflow.length)console.warn(label, JSON.stringify(overflow));} else assert.deepEqual(overflow, [], label);
+  assert.deepEqual(overflow, [], label);
 }
 async function tap(page, role, name) {
   const b = page
@@ -104,13 +104,12 @@ async function run(browser, wh, seed, fixture) {
     await page.getByText('Skill checks', { exact: true }).waitFor();
     await fit(page, 'Level focus');
     await tap(page, 'button', /^Skill checks/);
-    await page
-      .getByText(/^Page 1 of/)
-      .first()
-      .waitFor();
+    await page.getByRole('button', {name: /^Find average speed,/}).waitFor();
     await fit(page, 'Skill index');
-    await tap(page, 'button', 'Next page');
-    await fit(page, 'Skill index page two');
+    if (await page.getByRole('button',{name:'Next page',exact:true}).isVisible()) {
+      await tap(page,'button','Next page');
+      await fit(page,'Skill index page two');
+    }
     await open('/me-detail?section=record&level=motion', 'Your answer record');
     await open('/me-detail?section=lessons&level=motion', 'Lessons');
     await tap(page, 'button', 'Next page');

@@ -192,6 +192,6 @@ const styles=StyleSheet.create({
   unit:{fontFamily:font.bodyMedium,fontSize:15,lineHeight:21,paddingRight:12},
   hint:{fontSize:15,lineHeight:21},
   links:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',columnGap:20},
-  link:{alignSelf:'flex-start',minHeight:touch,justifyContent:'center'},
-  linkText:{fontFamily:font.bodyMedium,fontSize:14,lineHeight:20,textDecorationLine:'underline'},
+  link:{alignSelf:'flex-start',maxWidth:'100%',flexShrink:1,minWidth:0,minHeight:touch,justifyContent:'center'},
+  linkText:{flexShrink:1,fontFamily:font.bodyMedium,fontSize:14,lineHeight:20,textDecorationLine:'underline'},
 });

@@ -38,6 +38,12 @@ async function trial(id,width){
   const phone=width===320 && !baseline && !packetBaseline;
   const viewer=p.getByTestId('phone-sort-item');
   const advance=async (target)=>{
+   if(await target.isVisible())return;
+   const back=p.getByTestId('phone-page-back');
+   for(let i=0;i<8&&await back.isVisible()&&await back.isEnabled();i++){
+    await back.click();
+    if(await target.isVisible())return;
+   }
    for(let i=0;i<8&&!await target.isVisible();i++){
     const next=p.getByTestId('phone-page-next').getByRole('button');
     if(!await next.isVisible())break;
@@ -45,9 +51,10 @@ async function trial(id,width){
    }
    await target.waitFor();
   };
+  const action=async(name)=>{await advance(b(name)); await b(name).click();};
   const place=async(item,correct)=>{
    const bin=screen.bins.find(b=>(b.id===item.bin)===correct);
-   if(!phone){await b(item.label).click();await b('Put it in: '+bin.label).click();return;}
+   if(!phone){await action(item.label);await action('Put it in: '+bin.label);return;}
    await advance(viewer);
    while(await b('Previous item').isEnabled())await b('Previous item').click();
    for(let i=0;i<screen.items.length && await viewer.textContent()!==item.label;i++)await b('Next item').click();
@@ -59,8 +66,7 @@ async function trial(id,width){
    await b('Close the lesson').waitFor();
    await b('Skip the opening animation').waitFor({state:'hidden',timeout:12000});
    await b(/^Continue ·/).click();
-   if(phone && !await ready.isVisible()) await advance(viewer);
-   await ready.waitFor();
+   await advance(ready);
   };
   await p.goto(new URL('/lesson/balance',origin).href);
   if(packet){
@@ -70,20 +76,20 @@ async function trial(id,width){
     console.log(JSON.stringify({id,width,packetBaseline:true}));
     return;
    }
-   if(mismatch)await b('Try again').click();
+   if(mismatch)await action('Try again');
    assert.equal(await b('Check').isEnabled(),false);
    if(phone)assert.match(await p.getByText(/of \d+ · 0 sorted/).textContent(),/0 sorted/);
    else for(const it of screen.items)assert.ok(await b(it.label).isEnabled(),'unverified packet must not reveal placements');
    await fill(0);
    assert.equal((await progress()).outcome,null);
-   await b('Check').click();await text('Correct').waitFor();
+   await action('Check');await text('Correct').waitFor();
    const after=mismatch?'assisted':'independent';
    assert.deepEqual(await progress(),{outcome:after,wrong:reported,check:null});
    console.log(JSON.stringify({id,width,after}));
    return;
   }
   await open(b('Check'));
-  await fill(finalRight?0:2);assert.deepEqual(await progress(),{outcome:null,wrong:[],check:null});await b('Check').click();
+  await fill(finalRight?0:2);assert.deepEqual(await progress(),{outcome:null,wrong:[],check:null});await action('Check');
   if(story)await b('Try again').waitFor();
   else await text(finalRight?'Correct':'Not quite').waitFor();
   const checked=await progress();
@@ -97,11 +103,11 @@ async function trial(id,width){
    assert.equal(await b('Continue').count(),0);
    assert.ok(await b(screen.items[0].label).isEnabled());
    if(story){
-    await fill(0);await b('Check').click();await text('Correct').waitFor();assert.equal((await progress()).outcome,'independent');
+    await fill(0);await action('Check');await text('Correct').waitFor();assert.equal((await progress()).outcome,'independent');
    }else if(!finalRight){
-    await fill(0);await b('Check').click();await text('Correct').waitFor();assert.equal((await progress()).outcome,'revealed');
+    await fill(0);await action('Check');await text('Correct').waitFor();assert.equal((await progress()).outcome,'revealed');
    }else{
-    await fill(2);await b('Check').click();await text('Not quite').waitFor();assert.equal((await progress()).outcome,'independent');
+    await fill(2);await action('Check');await text('Not quite').waitFor();assert.equal((await progress()).outcome,'independent');
     assert.equal((await progress()).wrong.length,2);
    }
    console.log(JSON.stringify({id,width,baseline:true,after:(await progress()).outcome,wrong:(await progress()).wrong.length}));
@@ -113,15 +119,15 @@ async function trial(id,width){
    assert.equal(checked.check.v,1);
    const first=screen.items[0];
    assert.notEqual(checked.check.placed[first.id],first.bin);
-   await b('Try again').click();
+   await action('Try again');
    assert.equal(await b('Check').isEnabled(),false);
    await place(first,true);
    assert.deepEqual(await progress(),checked,'unchecked retry edits must not be saved');
    await p.reload();await open(b('Try again'));
    assert.deepEqual(await progress(),checked);
-   await b('Try again').click();
+   await action('Try again');
    for(const it of screen.items.slice(0,2))await place(it,true);
-   await b('Check').click();await text('Correct').waitFor();assert.equal((await progress()).outcome,'assisted');
+   await action('Check');await text('Correct').waitFor();assert.equal((await progress()).outcome,'assisted');
    await p.reload();await open(b('Continue'));await text('Correct').waitFor();
   }else{
    await text(finalRight?'Correct':'Not quite').waitFor();

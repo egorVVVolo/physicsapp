@@ -53,7 +53,7 @@ const scaledRoute: Setup = {
 };
 
 const trayFlight: Setup = {
-  title: 'Will it reach the tray?',
+  title: 'At tray height',
   feedback: ["The drop sets the flight time. The horizontal speed sets how far the ball goes in that time.", "The time is right. Multiply horizontal speed by the unrounded flight time to find the distance.", "The distance is right. For time, use the drop from the bench to the tray, not to the floor."],
   figurePrompt: `Find the flight time and horizontal distance to tray height. Use g = ${trayTransfer.g.toFixed(2)} m/s² and ignore air resistance.`,
   entryNote: 'Use the unrounded time for distance. Give both answers to 3 significant figures.',
@@ -136,13 +136,11 @@ function PairedMeasurementCheck({ screen, saved, restored, onDraft, onGrade, onN
       title: marks === 2 ? 'Correct' : marks === 1 ? 'Partly correct' : 'Not quite',
       text: `${marks} / 2 marks. ${reason}`, why,
     }} button={{ label: 'Continue', onPress: onNext }} /> : null}>
-    <View style={styles.stack}>
-      <View style={styles.heading}>
-        <Title>{setup.title}</Title>
-        <Text style={[styles.markLabel, { color: p.muted }]} accessibilityLabel="2 marks">(2)</Text>
-      </View>
-      <Body style={styles.copy}>{setup.figurePrompt ?? screen.prompt}</Body>
+    <View style={styles.heading}>
+      <Title>{setup.title}</Title>
+      <Text style={[styles.markLabel, { color: p.muted }]} accessibilityLabel="2 marks">(2)</Text>
     </View>
+    <Body style={styles.copy}>{setup.figurePrompt ?? screen.prompt}</Body>
     {setup.Diagram && <setup.Diagram />}
     {([0, 1] as const).map(index => <Quantity key={index} {...setup.fields[index]}
       value={draft[index]} onChange={value => update(index, value)} checked={result?.[index]} locked={checked} />)}
