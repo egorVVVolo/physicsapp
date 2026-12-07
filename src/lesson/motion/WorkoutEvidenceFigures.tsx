@@ -48,7 +48,7 @@ export function DropTriggerFrames() {
       <EvidenceLabel x={184} y={23} align="start" size={14}>Timer</EvidenceLabel>
       <EvidenceLabel x={184} y={45} align="start" size={18}>{f.clock}</EvidenceLabel>
       <EvidenceLabel x={184} y={72} align="start" size={14}>{f.ball}</EvidenceLabel>
-      <EvidenceLabel x={100} y={96} size={13}>Light gate</EvidenceLabel>
+      <EvidenceLabel x={100} y={beamY + 17} size={13}>Light gate</EvidenceLabel>
     </EvidencePanel>
     <View style={{flexDirection:'row',gap:6}}>
       {dropFrames.map((event,i)=><View key={event.label} style={{flex:1}}>
