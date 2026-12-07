@@ -134,6 +134,7 @@ export function PositionTangentExam({ screen, saved, restored, onDraft, onGrade,
       <View style={styles.stack}>
         <PositionTangentPlot mode="exam" slope={draft.slope} onSlope={slope => keepDraft({ slope })}
           worked={checked} compare={checked && !outcome.line} />
+        {checked && draft.entry.trim() && <Text style={[styles.label, { color: p.muted }]}>{`Your answer: ${draft.entry.trim()} m/s`}</Text>}
         {!checked && <>
           <Text style={[styles.label, { color: p.ink }]}>Velocity at 4 s</Text>
           <View style={[styles.answer, { borderColor: p.lineStrong, backgroundColor: p.page }]}>

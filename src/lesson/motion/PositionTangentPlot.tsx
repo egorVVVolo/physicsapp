@@ -148,7 +148,11 @@ export function PositionTangentPlot({ mode, slope, onSlope, worked, compare = fa
   const readingAt = (t: number) => `${rounded(model.position(t))} metres at ${t} seconds`;
   const traceDescription = `Position against time. The marked point is ${readingAt(time)}. `
     + `The curve runs from ${readingAt(0)} to ${readingAt(duration)}. `
-    + `Near the marked point, it passes through ${nearby.map(readingAt).join(' and ')}.`;
+    + `Near the marked point, it passes through ${nearby.map(readingAt).join(' and ')}.`
+    + (worked && isExam ? compare
+      ? ` At ${duration} seconds your dashed line reaches ${rounded(endPosition)} metres and the solid tangent reaches ${rounded(tangentPosition(model, last))} metres.`
+      : ` The solid tangent passes through ${rounded(tangentPosition(model, first))} metres at ${first} seconds and ${rounded(tangentPosition(model, last))} metres at ${last} seconds.`
+      : '');
 
   return (
     <View style={styles.group}>

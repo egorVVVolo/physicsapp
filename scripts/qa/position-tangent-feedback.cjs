@@ -24,7 +24,7 @@ async function check(browser, width, correct) {
     const comparison = graph.locator('[stroke-dasharray="5 5"]');
     assert.equal(await triangle.count(), 0);
     assert.equal(await comparison.count(), 0);
-    assert.equal(await btn('Show working').count(), 0);
+    assert.equal(await btn('Why?').count(), 0);
     assert.equal(await page.locator('[aria-label*="the solid tangent reaches 16 metres" i]').count(), 0);
     assert.equal(await btn('Check answer').isDisabled(), true);
 
@@ -35,7 +35,7 @@ async function check(browser, width, correct) {
     await page.getByRole('textbox', { name: /^Velocity at 4 seconds/ }).fill('4');
     await btn('Check answer').focus();
     await page.keyboard.press('Enter');
-    const mark = page.getByRole('heading', { name: `${correct ? 2 : 1} / 2 marks`, exact: true });
+    const mark = page.getByRole('heading', { name: correct ? 'Correct' : 'Partly correct', exact: true });
     await mark.waitFor();
     const headline = await mark.elementHandle();
     await page.waitForFunction(node => {
@@ -67,10 +67,10 @@ async function check(browser, width, correct) {
     });
     assert.ok(fractionVisible >= .95, `Only ${Math.round(fractionVisible * 100)}% of marked tangent visible at ${width}px`);
     if (process.env.SHOTS) await page.screenshot({ path: `/tmp/physicsapp-kent-tangent-${width}-${correct ? 'full' : 'partial'}.png` });
-    await btn('Show working').focus();
+    await btn('Why?').focus();
     await page.keyboard.press('Enter');
     await page.getByText(/Use the points on the straight line at 2\s+s and 6\s+s/).waitFor();
-    assert.equal(await btn('Hide working').getAttribute('aria-expanded'), 'true');
+    assert.equal(await btn('Hide explanation').getAttribute('aria-expanded'), 'true');
     assert.equal(await btn('Continue').isEnabled(), true);
 
     await page.reload();
