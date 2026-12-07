@@ -133,10 +133,11 @@ function LessonRoute() {
       setState({ ...startState, lastAt: Date.now() });
     };
     const onNext = next ? () => router.replace(`/lesson/${next.id}`) : undefined;
+    const backToNext = () => router.dismissTo({ pathname: '/learn', params: { level: 'next', completed: lesson.id } });
     if (stage === 'celebrate') return <LessonComplete lesson={lesson} state={state} finish={finish} onContinue={() => setStage('breakdown')} />;
     if (stage === 'level' && levelFinish) {
       const first = levelFinish.next?.firstLessonId;
-      return <LevelComplete finish={levelFinish} onNext={first ? () => router.replace(`/lesson/${first}`) : undefined} onDone={back} />;
+      return <LevelComplete finish={levelFinish} onNext={first ? () => router.replace(`/lesson/${first}`) : undefined} onDone={backToNext} />;
     }
     return (
       <Breakdown
@@ -145,7 +146,7 @@ function LessonRoute() {
         // the lesson finished a level: the main button goes to Level complete
         onNext={lesson.id === 'motion-workout' ? openMotionMap : levelFinish ? () => setStage('level') : onNext}
         nextLabel={lesson.id === 'motion-workout' ? 'Back to Motion' : levelFinish ? 'Continue' : undefined}
-        onDone={back}
+        onDone={backToNext}
         onReplay={replay}
         onTransfer={lesson.edition === 'motion' ? id => router.push(`/practice/transfer-${id}`) : undefined}
         onAccelerationPilot={lesson.id === 'velocity-graph' ? () => router.push('/pilot/acceleration-graph') : undefined}

@@ -95,7 +95,9 @@ function Roll({ width, height, list, next, unlockBy, finished, saved }: RollProp
     return { items: m.items, ys: m.items.map((it) => it.y), contentHeight: m.height };
   }, [metrics, visible]);
 
-  const { level: askLevel } = useLocalSearchParams<{ level?: string }>();
+  const { level: askLevel, completed } = useLocalSearchParams<{ level?: string; completed?: string }>();
+  const waitingForCompletion = askLevel === 'next' && !!completed
+    && list.some(item => item.id === completed && item.ready) && !finished.has(completed);
   const { home, entry, requested } = mapEntryTarget(list, next, askLevel);
   // Seed the card and the physical drum from the same route before making either actionable.
   const [start] = useState(() => scrollFor(ys[entry], line));
@@ -210,7 +212,7 @@ function Roll({ width, height, list, next, unlockBy, finished, saved }: RollProp
   // A second section link can also arrive on a mounted tab. Position it before paint,
   // and update the return anchor before the focus effect can restore its former value.
   useLayoutEffect(() => {
-    if (!askLevel || !shown) return;
+    if (!askLevel || !shown || waitingForCompletion) return;
     if (requested >= 0) {
       cancelQueuedGlide();
       left.current = anchors[requested];
@@ -218,8 +220,8 @@ function Roll({ width, height, list, next, unlockBy, finished, saved }: RollProp
       place(left.current);
       setFocus(requested);
     }
-    router.setParams({ level: undefined });
-  }, [askLevel, requested, shown]);
+    router.setParams({ level: undefined, completed: undefined });
+  }, [askLevel, requested, shown, waitingForCompletion]);
 
   // rows are memoised: the one thing they call back with must stay the same
   const pick = useRef((_: number) => {});
@@ -278,7 +280,7 @@ function Roll({ width, height, list, next, unlockBy, finished, saved }: RollProp
         {/* what scrolls up leaves under the plate softly, not at a hard edge */}
         <TopFade />
       </View>
-      {shown && <Dock
+      {shown && !waitingForCompletion && <Dock
         title={lesson.title}
         label={button.label}
         locked={button.locked}

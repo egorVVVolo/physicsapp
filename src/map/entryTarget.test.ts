@@ -12,3 +12,8 @@ test('unspecified or invalid section uses the ordinary home; all-complete map ke
   assert.deepEqual(mapEntryTarget(rows,''),{home:3,entry:3,requested:-1});
   assert.deepEqual(mapEntryTarget(rows,'','motion'),{home:3,entry:0,requested:0});
 });
+
+test('returning from a completed lesson explicitly requests the next open lesson', () => {
+  assert.deepEqual(mapEntryTarget(rows,'position-graph','next'), {home:2,entry:2,requested:2});
+  assert.deepEqual(mapEntryTarget(rows,'','next'), {home:3,entry:3,requested:3});
+});
