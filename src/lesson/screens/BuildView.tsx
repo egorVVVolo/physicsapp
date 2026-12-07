@@ -3,7 +3,7 @@
 // Right: confirm the chosen equation without revealing substitutions; the final result has its authored reason.
 // Tries: two in the story, one in the Skill check, for the equation and for the boxes each; after the last miss of a stage
 // its answer is put in (honest "revealed"). Right after any miss counts as "assisted".
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { BuildScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
@@ -50,6 +50,7 @@ export function BuildView({ screen, figN, phase, onProgress, onOutcome, onWrong,
   const playRight = useRightSound(screen.id);
   const { palette: p } = useTheme();
   const reduced = useReducedMotionPref();
+  const values = useRef<ComponentRef<typeof View>>(null);
   const tries = phase === 'check' ? 1 : STORY_TRIES;
   const options = useMemo(() => (screen.choose ? shuffled(screen.choose.options, screen.id) : []), [screen]);
   const rightEq = screen.choose?.options.find((o) => o.correct);
@@ -167,6 +168,7 @@ export function BuildView({ screen, figN, phase, onProgress, onOutcome, onWrong,
   };
   const used = new Set(Object.values(filled).filter((c): c is string => c !== null));
 
+  const standaloneFill = !question && stage === 'fill' && !verdict && !locked;
   const footer =
     stage === 'choose' ? (
       <MainButton label="Check" onPress={checkEquation} disabled={!pick || equation !== 'choosing'} />
@@ -184,8 +186,17 @@ export function BuildView({ screen, figN, phase, onProgress, onOutcome, onWrong,
       fig={diagram ?? (screen.fig && <Sheet fig={locked ? revealed(screen.fig) : screen.fig} n={figN} />)}
       footer={question && verdict ? <MainButton {...button} /> : footer}
       answerFooter={!question && verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
-      // the values must be above the button: on arrival, and again once the first one is placed
-      endInView={!question && stage === 'fill' && !verdict ? (used.size > 0 ? 2 : 1) : undefined}
+      // A learner needs time to read the diagram. Follow only once they place a value;
+      // screens without a diagram keep their ordinary first-arrival behavior.
+      endInView={standaloneFill ? (used.size > 0 ? 2 : 1) : undefined}
+      hiddenTailFooter={standaloneFill ? jump => <MainButton label="Choose values" onPress={() => {
+        jump();
+        // Keyboard users should land among the newly visible values, not on a footer
+        // being replaced by the disabled Check button. Do not steal focus on arrival.
+        if (typeof HTMLElement !== 'undefined' && values.current instanceof HTMLElement) {
+          values.current.querySelector<HTMLElement>('[role="button"]:not([aria-disabled="true"])')?.focus({ preventScroll: true });
+        }
+      }} /> : undefined}
       follow={question && verdict ? 1 : undefined}
     >
       {question ?? <Prompt>{screen.prompt}</Prompt>}
@@ -214,7 +225,7 @@ export function BuildView({ screen, figN, phase, onProgress, onOutcome, onWrong,
       {stage === 'fill' ? (
         <EquationBoard build={screen} filled={filled} boxState={boxState} disabled={status !== 'answering'} onTapBox={tapBox} count={locked ? count : null} compact={compact} />
       ) : null}
-      {stage === 'fill' && (!onPaper || !locked) ? <ChipRow chips={screen.chips} boxes={screen.boxes} order={screen.id} used={used} dim={locked} disabled={status !== 'answering'} onTap={tapChip} compact={compact} /> : null}
+      {stage === 'fill' && (!onPaper || !locked) ? <ChipRow rowRef={values} chips={screen.chips} boxes={screen.boxes} order={screen.id} used={used} dim={locked} disabled={status !== 'answering'} onTap={tapChip} compact={compact} /> : null}
       {question && verdict ? <Body style={[styles.inlineFeedback, { color: p.ink }]} accessibilityLiveRegion="polite">{verdict.title + ' ' + (verdict.why ?? verdict.text ?? '')}</Body> : null}
     </Frame>
   );
@@ -275,10 +286,10 @@ export function EquationBoard({ build, filled, boxState, disabled, onTapBox, cou
 }
 
 /** The values to place, in a wrapping row. */
-export function ChipRow({ chips, boxes, order, used, dim, disabled, onTap, compact = false }: { chips: BuildScreen['chips']; boxes: BuildScreen['boxes']; /** The key the chips are shuffled by (the step's id). */ order: string; used: Set<string>; dim: boolean; disabled: boolean; onTap: (chipId: string) => void; compact?: boolean }) {
+export function ChipRow({ rowRef, chips, boxes, order, used, dim, disabled, onTap, compact = false }: { rowRef?: Ref<ComponentRef<typeof View>>; chips: BuildScreen['chips']; boxes: BuildScreen['boxes']; /** The key the chips are shuffled by (the step's id). */ order: string; used: Set<string>; dim: boolean; disabled: boolean; onTap: (chipId: string) => void; compact?: boolean }) {
   const shown = useMemo(() => shuffledChips(chips, boxes, order), [chips, boxes, order]);
   return (
-    <View style={[styles.chips, compact && styles.compactGap]} accessibilityLabel="Values">
+    <View ref={rowRef} style={[styles.chips, compact && styles.compactGap]} accessibilityLabel="Values">
       {shown.map((c) => (
         <ChipCard key={c.id} label={c.label} used={used.has(c.id)} dim={dim} disabled={disabled || used.has(c.id)} onPress={() => onTap(c.id)} compact={compact} />
       ))}
