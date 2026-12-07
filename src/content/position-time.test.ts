@@ -17,6 +17,11 @@ test('position graphs start with plotting, then teach intervals before the tange
   assert.equal(lesson.challenge?.kind, 'challenge');
 });
 
+test('the Notebook distinguishes an interval velocity from an instantaneous one', () => {
+  assert.equal(lesson.card.formula, 'Average velocity = Δx / Δt');
+  assert.match(lesson.card.idea, /secant.*average velocity.*tangent.*instantaneous velocity/i);
+});
+
 test('an unfinished run from before the redesign starts on the new first screen', () => {
   const saved = { v: 2, lessonId: lesson.id, state: { ...startState, index: 2 }, updatedAt: 1 };
   assert.equal(parseProgress(JSON.stringify(saved), lesson), null);

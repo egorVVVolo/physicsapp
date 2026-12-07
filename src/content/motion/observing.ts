@@ -9,7 +9,7 @@ const outbound = positionInterval(departure, turn).velocity;
 const inbound = positionInterval(turn, returnToBase).velocity;
 
 export const positionGraph = {
-  ...lesson('position-graph', 'v = Δx / Δt', 'The slope of a position graph gives velocity. A tangent measures it at one instant.', [
+  ...lesson('position-graph', 'Average velocity = Δx / Δt', 'The slope of a secant joining two points gives average velocity. The slope of a tangent at one point gives instantaneous velocity.', [
     lab('plot-positions', 'position', 'Track the carrier', 'Record where the carrier is as it moves.', 'Read the slope'),
     lab('read-slope', 'position', 'Read the slope', 'How far does the carrier move from 2 s to 4 s?', 'Look for a stop'),
     lab('turn', 'position', 'Find the stop', 'Tap the stretch where the carrier is at rest.', 'Try a tangent'),
