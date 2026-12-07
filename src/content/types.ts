@@ -223,14 +223,16 @@ export type TrackFig = {
 export type VectorsFig = {
   kind: 'vectors';
   header: string;
+  /** Optional non-revealing description of a static assessment drawing. */
+  description?: string;
   unit: string; // written after every size: "km", "m s⁻¹"
   /** Side of one square of the paper, in the figure's unit. */
   grid: number;
   /** Draw a north arrow (the legs are directions on a map). */
   compass?: true;
   legs: { east: number; north: number; label: string }[];
-  /** The resultant: dashed with "?", solid with its size, or dashed until the question is answered. */
-  resultant: 'unknown' | 'shown' | 'afterCheck';
+  /** Omit the resultant for an independent construction, or draw it dashed with "?", solid with its size, or dashed until the question is answered. */
+  resultant: 'omit' | 'unknown' | 'shown' | 'afterCheck';
   /** The angle between the first leg and the resultant: "θ = ?", its value, or "?" until answered. */
   angle?: 'unknown' | 'shown' | 'afterCheck';
   /** Played: the legs are drawn one by one, each from the tip of the one before, then the resultant (once). */
@@ -288,6 +290,10 @@ export type HillFig = {
 export type ResolveFig = {
   kind: 'resolve';
   header: string;
+  /** Optional non-revealing description of the visible reference axes. */
+  description?: string;
+  /** Neutral displacement arrows on a map, with north/east axis labels. */
+  compass?: true;
   size: number;
   unit: string; // "N", "m s⁻¹"
   angle: number; // degrees, measured from `from`

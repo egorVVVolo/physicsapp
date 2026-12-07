@@ -96,6 +96,7 @@ export function VectorsFigure({ fig, clock = STILL }: { fig: VectorsFig; clock?:
   };
 
   const legs = fig.legs.map((leg, i) => ({ leg, a: screen[i], b: screen[i + 1] }));
+  const drawResult = fig.resultant !== 'omit';
   const resLabel = fig.resultant === 'shown' ? `${fixed(result.size, 1)} ${fig.unit}` : '?';
   const resAt = beside(start, end, true, resLabel);
 
@@ -137,11 +138,11 @@ export function VectorsFigure({ fig, clock = STILL }: { fig: VectorsFig; clock?:
       })}
 
       <DrawnFade clock={clock} from={0.66} to={0.82}>
-        {g.resultant > 0.04 && (() => {
+        {drawResult && g.resultant > 0.04 && (() => {
           const tip = grown(start, end, g.resultant);
           return <ForceArrow x1={start[0]} y1={start[1]} x2={tip[0]} y2={tip[1]} color={p.ink} width={3.2} dashed={fig.resultant !== 'shown'} />;
         })()}
-        {fig.angle !== undefined && <Group opacity={g.resultant}><Path d={arc} fill="none" stroke={p.label} strokeWidth={stroke.thin} /></Group>}
+        {drawResult && fig.angle !== undefined && <Group opacity={g.resultant}><Path d={arc} fill="none" stroke={p.label} strokeWidth={stroke.thin} /></Group>}
       </DrawnFade>
 
       <DrawnFade clock={clock} from={0.8} to={0.95}>
@@ -154,10 +155,10 @@ export function VectorsFigure({ fig, clock = STILL }: { fig: VectorsFig; clock?:
             </Group>
           );
         })}
-        <Group opacity={g.resultant}>
+        {drawResult && <Group opacity={g.resultant}>
           <Tag x={resAt[0]} y={resAt[1]} text={resLabel} />
           {fig.angle !== undefined && <Tag x={start[0] + bis[0] * (ARC_R + 16)} y={start[1] + bis[1] * (ARC_R + 16) + 3} text={angleText} />}
-        </Group>
+        </Group>}
       </DrawnFade>
     </Group>
   );

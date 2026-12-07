@@ -1,6 +1,10 @@
+import { tripDisplacement, type Trip } from '../../physics/kinematics.ts';
 import { flightTime } from '../../physics/projectile.ts';
 import { complementaryFlights, shelfExperiment, trayTransfer } from '../../physics/projectile-lesson.ts';
 import { challenge, choice, explain, lab, lesson, note, number } from './author.ts';
+
+const cameraDuration = .4;
+const cameraTrace: Trip = { u: 7, phases: [{ dt: cameraDuration, a: 0 }] };
 
 const levelLaunch = complementaryFlights(0);
 const lowerLaunch = complementaryFlights(4);
@@ -42,7 +46,16 @@ export const projectiles = {
       '0 m. In the carriage frame the ball has zero horizontal velocity at release, and there is no horizontal acceleration. In the ground frame the ball and the point on the floor keep the same horizontal velocity, so there is no horizontal separation.'),
   ], [
     number('time','A ball rolls horizontally from a 1.25 m ledge. Use g = 10 m/s². Calculate its flight time in seconds.',flightTime({u:3,angle:0,h:1.25},10),'s','1.25 = ½ × 10 × t². Take the positive root, 0.50 s.','Use the vertical fall.'),
-    number('range','A horizontal launch has speed 7 m/s. A camera measures 0.40 s from release to landing. Find its range in metres.',7*.4,'m','Range = 7 × 0.40 = 2.8 m.','Horizontal speed stays constant.'),
+    {
+      ...number('range', 'Use the camera trace to find the ball’s horizontal range in metres.',
+        tripDisplacement(0, cameraDuration, cameraTrace), 'm',
+        'The horizontal velocity stays at 7 m/s for 0.40 s. The area under the trace is 7 × 0.40 = 2.8 m.',
+        'Read the velocity and the duration. What does their product measure?'),
+      fig: {
+        kind: 'graph', colors: 'motion-lab', header: 'Horizontal velocity · release to landing', y: 'v',
+        lines: [{ id: '', trip: cameraTrace }], tMax: cameraDuration, tTick: .1, yMax: 8, yTick: 1,
+      },
+    },
     explain('shelf','Two balls roll from the same shelf at different horizontal speeds. Explain why they land at the same time if drag is negligible.', 'I identified equal initial vertical velocities, equal heights and equal vertical acceleration.','The balls have the same vertical initial conditions and the same g. Their different horizontal velocities change range but do not enter the vertical fall equation.'),
     explain('tray-transfer',
       `A small ball rolls off a workbench at ${trayTransfer.horizontalSpeed.toFixed(2)} m/s horizontally. Its release point is ${trayTransfer.releaseHeight.toFixed(3)} m above the floor; a receiving tray is ${trayTransfer.trayHeight.toFixed(3)} m above the floor. Its near and far edges are ${trayMinimum} m and ${trayMaximum} m horizontally from release. Use g = ${trayTransfer.g.toFixed(2)} m/s² and ignore air resistance. Calculate the time to reach tray height and the horizontal distance travelled in that time. Keep the unrounded time for the distance calculation. Give both final values to 3 significant figures.`,

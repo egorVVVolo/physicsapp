@@ -4,6 +4,8 @@ import type { ResponseScreen } from '@/content/types';
 import { gradeVectorReadings, readVectorDraft, vectorReading } from '@/session/vector-measurement';
 import { gradeProjectileReadings, projectileReading, readProjectileDraft } from '@/session/projectile-measurement';
 import { gradeWorkoutReadings, readWorkoutDraft, workoutReading } from '@/session/workout-measurement';
+import { trayTransfer } from '@/physics/projectile-lesson';
+import { TraySideView } from './TraySideView';
 import { WorkoutVelocityGraph } from './WorkoutFigures';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius } from '@/theme/tokens';
@@ -18,6 +20,7 @@ type Field = { label: string; unit: string };
 type Setup = {
   title: string;
   entryNote: string;
+  figurePrompt?: string;
   fields: readonly [Field, Field];
   decode: (saved?: string) => Draft;
   encode: (draft: Draft) => string;
@@ -46,7 +49,9 @@ const scaledRoute: Setup = {
 
 const trayFlight: Setup = {
   title: 'Will it reach the tray?',
-  entryNote: 'Submit both readings together. Then check the landing position against the edges.',
+  figurePrompt: `Find the flight time and horizontal distance to tray height. Use g = ${trayTransfer.g.toFixed(2)} m/s² and ignore air resistance.`,
+  entryNote: 'Use the unrounded time for distance. Give both answers to 3 significant figures.',
+  Diagram: TraySideView,
   fields: [{ label: 'Time to reach tray height', unit: 's' }, { label: 'Horizontal distance at tray height', unit: 'm' }],
   decode: saved => { const { time, range } = readProjectileDraft(saved); return [time, range]; },
   encode: ([time, range]) => JSON.stringify({ time, range }),
@@ -115,7 +120,7 @@ function PairedMeasurementCheck({ screen, saved, restored, onDraft, onGrade, onN
         <Title>{setup.title}</Title>
         <Text style={[styles.markLabel, { color: p.muted }]} accessibilityLabel="2 marks">(2)</Text>
       </View>
-      <Body style={styles.copy}>{screen.prompt}</Body>
+      <Body style={styles.copy}>{setup.figurePrompt ?? screen.prompt}</Body>
       {setup.Diagram && <setup.Diagram />}
     </View>
     <View style={styles.stack}>

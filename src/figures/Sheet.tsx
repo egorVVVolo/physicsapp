@@ -178,7 +178,9 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
   const params = caption ?? paramsOf(fig, aNow, live);
   const story = STORY.includes(fig.kind);
   const motionGraph = fig.kind === 'graph' && fig.colors === 'motion-lab';
-  const graphDescription = motionGraph && !tap && live === undefined ? describeMotionGraph(fig) : undefined;
+  const diagramDescription = !tap && live === undefined
+    ? motionGraph ? describeMotionGraph(fig) : fig.kind === 'resolve' || fig.kind === 'vectors' ? fig.description : undefined
+    : undefined;
 
   return (
     <SheetVisible.Provider value={inView}>
@@ -235,9 +237,9 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
         }}
       >
         {width > 0 && (
-          <View style={{ width: w, height: h, alignSelf: 'center' }} accessible={graphDescription ? true : undefined}
-            accessibilityRole={graphDescription ? 'image' : undefined} accessibilityLabel={graphDescription}>
-            <Svg width={w} height={h} viewBox={`0 0 ${vb.w} ${vb.h}`} aria-hidden={graphDescription ? true : undefined}>
+          <View style={{ width: w, height: h, alignSelf: 'center' }} accessible={diagramDescription ? true : undefined}
+            accessibilityRole={diagramDescription ? 'image' : undefined} accessibilityLabel={diagramDescription}>
+            <Svg width={w} height={h} viewBox={`0 0 ${vb.w} ${vb.h}`} aria-hidden={diagramDescription ? true : undefined}>
               {/* labels grow to stay readable on a full sheet; a compact sheet is only a reminder and keeps the drawing's proportions */}
               {!ownGrid(fig) && !story && <Grid w={vb.w} h={vb.h} />}
               <SheetReplay.Provider value={replays}>

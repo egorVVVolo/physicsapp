@@ -53,7 +53,7 @@ export function ResolveFigure({ fig, clock = STILL }: { fig: ResolveFig; clock?:
   const arc = `M${O[0] + ref[0] * r},${O[1] + ref[1] * r} A${r},${r} 0 0 ${sweep} ${O[0] + d[0] * r},${O[1] + d[1] * r}`;
   const bisAngle = fig.from === 'horizontal' ? phi / 2 : (phi + Math.PI / 2) / 2;
   const bis: [number, number] = [Math.cos(bisAngle), -Math.sin(bisAngle)];
-  const color = fig.velocity ? p.draw : p.force;
+  const color = fig.velocity || fig.compass ? p.draw : p.force;
   const plays = fig.play === true;
   const t = useOnceTime(CLIP_S, plays);
   const drop = plays ? phaseOf(t, DROP[0], DROP[1]) : 1;
@@ -78,6 +78,10 @@ export function ResolveFigure({ fig, clock = STILL }: { fig: ResolveFig; clock?:
           {ys.map((y) => (
             <Line key={`y${y}`} x1={4} y1={y} x2={336} y2={y} stroke={p.paperLine} strokeWidth={stroke.hair} />
           ))}
+          {fig.compass && <>
+            <MonoLabel x={O[0]-6} y={16} text="N" anchor="end" color={p.ink} size={11}/>
+            <MonoLabel x={O[0]+L+34} y={O[1]+4} text="E" anchor="start" color={p.ink} size={11}/>
+          </>}
           {/* the reference lines through the tail */}
           <Path d={`M${O[0] - 30},${O[1]} H${O[0] + L + 30} M${O[0]},${O[1] + 24} V${O[1] - L - 20}`} stroke={p.label} strokeWidth={stroke.thin} />
         </Group>,
