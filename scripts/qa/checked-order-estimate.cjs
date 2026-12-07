@@ -59,6 +59,12 @@ async function run(b, layout, input, lessons, itemsOf) {
           await noCheck();assert.equal(await btn('Try again').count(),0);assert.equal((await state()).outcomes[sid],'revealed');
         }else{
           await btn('Try again').click();await first.waitFor();
+          if(which==='order-retry') {
+            await btn(exact(answer[1].text)).click(); // edit the retry without checking it
+            await until('orderChecks',bad.map(s=>s.id));
+            await reload();await verify(/^Not quite/);await first.waitFor();
+            await btn('Try again').click();await first.waitFor();
+          }
           await choose((which==='order-exhaust'?bad:answer).slice(1));
           const result=which==='order-exhaust'?'revealed':'assisted';await until('outcomes',result);
           await reload();await verify(which==='order-exhaust'?/^Not quite/:/^Correct!?$/);await noCheck();
