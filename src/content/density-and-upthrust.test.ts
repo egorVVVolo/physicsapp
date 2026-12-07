@@ -68,6 +68,11 @@ test('estimate: the level falls 1.36 cm; the thumb does not start inside the ban
   near(est.answer / 100, (BLOCK.m / 1000 - BLOCK.m / BLOCK.rho) / TANK.area, 1e-12);
   assert.ok(est.scale.min < est.answer && est.scale.max > est.answer);
   assert.ok(Math.abs((est.scale.min + est.scale.max) / 2 - est.answer) > est.tolerance);
+  assert.equal(est.showEvidenceAfterCheck, true);
+  assert.ok(est.fig.kind === 'tank' && est.after.kind === 'tank');
+  assert.equal(est.fig.drop, undefined, 'the setup does not show the answer');
+  assert.deepEqual(est.after, { ...est.fig, drop: true }, 'the result plays the same tank and block');
+  assert.match(est.why, /780 cm³.*100 cm³.*680 cm³ across 500 cm²/);
 });
 
 test('the puzzle built: the level falls 1.36 cm', () => {

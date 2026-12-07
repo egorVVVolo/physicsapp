@@ -1210,6 +1210,8 @@ export type EstimateScreen = Base & {
   fig: Fig;
   /** The same figure once checked (for example played, or with its numbers shown): the truth. */
   after: Fig;
+  /** Once checked, keep the changed figure and locked scale instead of repeating the question. */
+  showEvidenceAfterCheck?: true;
   scale: { min: number; max: number; step: number; tick: number; unit: string; symbol: string; dp: number; label: string };
   /** From src/physics. */
   answer: number;

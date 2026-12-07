@@ -31,6 +31,7 @@ export function EstimateView({ screen, figN, phase, onOutcome, onWrong, onNext }
   const [moved, setMoved] = useState(false);
   const [result, setResult] = useState<Outcome | null>(null);
   const checked = result !== null;
+  const showEvidence = checked && screen.showEvidenceAfterCheck === true;
 
   const said = withUnit(fixed(guess, sc.dp), sc.unit);
   const truth = withUnit(sig(screen.answer, 3), sc.unit);
@@ -53,12 +54,14 @@ export function EstimateView({ screen, figN, phase, onOutcome, onWrong, onNext }
   return (
     <Frame
       fig={<Sheet fig={checked ? screen.after : screen.fig} n={figN} />}
+      figFirst={showEvidence}
       footer={<MainButton label="Check" onPress={check} disabled={!moved || checked} />}
       answerFooter={verdict ? <VerdictFooter verdict={verdict} button={{ label: 'Continue', onPress: onNext }} /> : null}
     >
-      <Prompt>{screen.prompt}</Prompt>
-      <Instruction>Drag the slider to your estimate, then Check.</Instruction>
+      {!showEvidence && <Prompt key="estimate-question">{screen.prompt}</Prompt>}
+      {!showEvidence && <Instruction key="estimate-instruction">Drag the slider to your estimate, then Check.</Instruction>}
       <Slider
+        key="estimate-slider"
         value={guess}
         min={sc.min}
         max={sc.max}

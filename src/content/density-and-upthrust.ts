@@ -200,13 +200,14 @@ export const densityAndUpthrust: Lesson = {
     {
       id: 'level',
       kind: 'estimate',
-      prompt: `The tank’s base is ${TANK.area * 1e4} cm². Sam drops the block over the side and it sinks. Drag to how far the water level falls.`,
+      prompt: `The tank’s base is ${TANK.area * 1e4} cm². Sam drops the block overboard and it sinks. How far does the water level fall?`,
       fig: tank({}),
       after: tank({ drop: true }),
+      showEvidenceAfterCheck: true,
       scale: { min: 0, max: 4, step: 0.1, tick: 1, unit: 'cm', symbol: 'Δh', dp: 1, label: 'Fall of the water level' },
       answer: X.puzzle.right * 100,
       tolerance: 0.2,
-      why: `The block displaced ${CM3(onBoard)} on board and only ${CM3(V)} on the bottom: ${sig((onBoard - V) * 1e6)} cm³ less, spread over ${TANK.area * 1e4} cm².`,
+      why: `The block displaces less water on the bottom. On board: ${CM3(onBoard)}. On the bottom: ${CM3(V)}. The difference is ${sig((onBoard - V) * 1e6)} cm³ across ${TANK.area * 1e4} cm². Divide volume by area to get ${CM(X.puzzle.right)}.`,
     },
     {
       id: 'hook-again',
