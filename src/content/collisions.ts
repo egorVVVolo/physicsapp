@@ -26,6 +26,8 @@ export const BOUNCE = { vA: -0.3 }; // A after it bounces off C (at rest)
 export const WAGONS = { m1: 25000, u: 3.0, m2: 15000 }; // kg, m s⁻¹, kg at rest
 export const ASTRONAUT = { m: 80, wrench: 2.0, v: 6.0 }; // kg, kg, m s⁻¹
 export const GLIDERS = { m1: 2.0, u1: 3.0, m2: 1.0, u2: -2.0, v2: 2.0 }; // right positive
+/** The two snapshots carry the givens in the lesson; standalone questions retain the full prompt. */
+export const GLIDERS_WITH_SKETCH = 'One line in Dev’s working is wrong.';
 
 const UNIT_P = `${NB}kg${NB}m${NB}s⁻¹`;
 const pA = momentum(A.m, A.u);

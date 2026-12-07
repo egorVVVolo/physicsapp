@@ -5,6 +5,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Platform, Pressable, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Fig, Lesson } from '@/content/types';
+import { GLIDERS_WITH_SKETCH } from '@/content/collisions';
+import { REBOUND_WITH_SKETCH } from '@/content/momentum';
 import { puzzleQuestionId } from '@/session/puzzle';
 import { carriedFig, chapterOf, examScores, figNumbers, figOf, itemsOf, next, progressOf, recordMarks, recordOutcome, recordPick, recordWrong, type LessonState, type Outcome } from '@/session/logic';
 import { LessonFigs, SharedSheet, type FigMemory, type SharedFig } from '@/figures/anim';
@@ -51,6 +53,7 @@ import { averageSpeedChallenge } from '@/physics/average-speed';
 import { challengeTurn } from '@/physics/displacement';
 import { ChallengeView, ResponseView } from './motion/Answers';
 import { PanelChallenge } from './forces/PanelChallenge';
+import { GliderSketch, ReboundSketch } from './mechanics/KnownMotionSketch';
 import { BuildView } from './screens/BuildView';
 import { EstimateView } from './screens/EstimateView';
 import { ExamCardView } from './screens/ExamCardView';
@@ -250,12 +253,14 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
     if (s.kind === 'explore') body = <ExploreView screen={s} figN={n} onNext={go} />;
     if (s.kind === 'worked') body = <WorkedView screen={s} figN={n} onNext={go} />;
     if (s.kind === 'examCard') {
+      const rebound = lesson.id === 'momentum' && s.id === 'rebound';
       const q = (partId: string) => `${s.id}.${partId}`;
       body = (
         <ExamCardView
-          screen={s}
+          screen={rebound ? { ...s, context: REBOUND_WITH_SKETCH } : s}
           figN={n}
-          paperFigure={lesson.id === 'velocity-graph' && s.fig?.kind === 'graph' ? <VelocityPaper fig={s.fig} /> : undefined}
+          paperFigure={lesson.id === 'velocity-graph' && s.fig?.kind === 'graph' ? <VelocityPaper fig={s.fig} />
+            : rebound ? <ReboundSketch /> : undefined}
           restoredScores={examScores(s, state.marks)}
           onPart={(partId, o, marks) => change((st) => recordMarks(recordOutcome(st, q(partId), o), q(partId), marks))}
           onWrong={(partId, id) => change((st) => recordWrong(st, q(partId), id))}
@@ -279,9 +284,11 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
       if (s.kind === 'order') body = <OrderView screen={s} {...graded} />;
       if (s.kind === 'spotError') {
         const liftLog = lesson.id === 'position-graph' && s.id === 'same-height-log';
+        const gliderAudit = lesson.id === 'collisions' && s.id === 'gliders';
         const velocityAudit = lesson.id === 'velocity-graph' && s.id === 'area-reasoning' && s.fig?.kind === 'graph' ? s.fig : undefined;
-        body = <SpotErrorView screen={s} {...graded} inline={liftLog || lesson.id === 'average-speed' || lesson.id === 'velocity-graph'}
-          diagram={liftLog ? <PositionPlot trace={inspectionTrace} /> : velocityAudit ? <VelocityPaper fig={velocityAudit} /> : undefined}
+        body = <SpotErrorView screen={gliderAudit ? { ...s, prompt: GLIDERS_WITH_SKETCH } : s} {...graded} inline={liftLog || lesson.id === 'average-speed' || lesson.id === 'velocity-graph'}
+          diagram={liftLog ? <PositionPlot trace={inspectionTrace} /> : velocityAudit ? <VelocityPaper fig={velocityAudit} />
+            : gliderAudit ? <GliderSketch /> : undefined}
           restoredMisses={state.wrong[s.id]} restoredOutcome={state.outcomes[s.id]} />;
       }
       if (s.kind === 'sort') body = <SortView screen={s} {...graded} />;

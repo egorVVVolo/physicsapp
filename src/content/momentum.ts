@@ -22,6 +22,8 @@ export const CRICKET = { m: 0.16, v: 35 }; // kg, m s⁻¹
 export const BOWLING = { m: 5.0, v: 1.2 }; // kg, m s⁻¹
 export const C = { m: 1.2, v: -1.0 }; // trolley C heading at A
 export const REBOUND = { m: 0.5, u: 1.4, back: 0.6 }; // kg, m s⁻¹ towards the wall, m s⁻¹ after the rebound (exam card)
+/** Full context remains available when this exam card is used without its lesson sketch. */
+export const REBOUND_WITH_SKETCH = 'Take the direction towards the wall as positive.';
 export const TENNIS = { m: 0.058, u: 30, v: 22 }; // kg, m s⁻¹ in, m s⁻¹ out
 export const DROP = { m: 0.5, t: 1.2 }; // kg, s
 export const SKATERS = { a: { m: 70, v: 3.0 }, b: { m: 50, v: -4.0 } }; // east positive
