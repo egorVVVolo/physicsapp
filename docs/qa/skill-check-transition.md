@@ -18,3 +18,9 @@ Disposable browser contexts seed only the learner's position, not answers. Each 
 - 28 active lessons, 403 adjacent screen pairs in the inventory; the browser sampled the matched assessment hand-off in each lesson.
 - In the 390 px light/normal run, the previous intro's Start became readable at median 2,001 ms (range 1,445–2,169). After decoupling the CTA from the decorations: median 3 ms (2–14). In all 56 samples the two accessible Close controls became one and the first question appeared; no marks were awarded on navigation.
 - The same static baseline emitted React hydration #418 in all 28 dark/reduced runs both before and after the patch. A temporary 36 px horizontal spill into the first question affected 26 lessons in both configurations and settled to zero. These are separate regressions, **not fixed by this intro patch**. Full-page checks therefore do not pass 56/56 on this public revision even though the assessment hand-offs work. Re-run the harness on the newer candidate that addresses hydration/containment, rather than assuming it is identical to public main.
+
+## Mac review build 632a0e1
+
+- 56/56 actual transitions into the first scored task; no page errors, one accessible Close per splash, no premature marks.
+- Start readable at median 2 ms on the 390 light/normal view and 41.5 ms on the 320 dark/reduced view in Chromium. This is measured after the splash mounted, not app launch or native frame pacing.
+- The custom Turning forces paper was checked against its real rendered pedal prompt, not the longer source fallback.
