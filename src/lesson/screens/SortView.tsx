@@ -19,14 +19,14 @@ import { MainButton, Mark, VerdictFooter, type Verdict } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Instruction, Prompt } from '../text';
 
-type Props = { screen: SortScreen; figN: number; phase: Phase; onOutcome: (o: Outcome) => void; onWrong: (id: string) => void; onNext: () => void };
+type Props = { screen: SortScreen; figN: number; phase: Phase; diagram?: ReactNode; onOutcome: (o: Outcome) => void; onWrong: (id: string) => void; onNext: () => void };
 type Status = 'answering' | 'retry' | 'right' | 'revealed';
 type ItemState = 'placed' | 'wrong' | 'right' | 'shown';
 
 /** How long the red, shaking items stay before the answer is shown (ms). */
 const SHOW_WRONG = 700;
 
-export function SortView({ screen, figN, phase, onOutcome, onWrong, onNext }: Props) {
+export function SortView({ screen, figN, phase, diagram, onOutcome, onWrong, onNext }: Props) {
   const playRight = useRightSound(screen.id);
   const { palette: p } = useTheme();
   const reduced = useReducedMotionPref();
@@ -116,7 +116,7 @@ export function SortView({ screen, figN, phase, onOutcome, onWrong, onNext }: Pr
 
   return (
     <Frame
-      fig={screen.fig && <Sheet fig={locked ? revealed(screen.fig) : screen.fig} n={figN} />}
+      fig={diagram ?? (screen.fig && <Sheet fig={locked ? revealed(screen.fig) : screen.fig} n={figN} />)}
       footer={<MainButton label="Check" onPress={check} disabled={!allPlaced || status !== 'answering'} />}
       answerFooter={verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
     >

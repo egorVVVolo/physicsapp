@@ -27,6 +27,8 @@ export const RULE = { pivot: 0.4, load: 0.5, at: 0.1 }; // m marks, N
 export const BARROW = { W: 400, d: 0.4, handles: 1.2 }; // N, m from the axle
 export const POLE = { L: 2.0, W: 80, bucket: 120, fromFront: 0.5 }; // m, N, N, m
 
+export const TRESTLE_WITH_SKETCH = 'Which forces have a moment about the left trestle?';
+
 const sanaLoad: Load = { W: SANA.W, at: PLANK.pivot - SANA.d };
 const boxLoad: Load = { W: BOX.W, at: PLANK.pivot - BOX.d };
 const ben = (loads: Load[]) => balancingPosition(loads, BRUNO.W, PLANK.pivot) - PLANK.pivot;

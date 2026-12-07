@@ -29,6 +29,7 @@ type Props = {
   /** The first build of the story or of the Skill check: only it explains how the boxes are filled. */
   explain?: boolean;
   question?: ReactNode;
+  diagram?: ReactNode;
   restored?: Outcome;
   saved?: string;
   historicalMisses?: readonly string[];
@@ -45,7 +46,7 @@ export function resultText(r: BuildScreen['result']): string {
   return `${sig(r.value, r.sf ?? 3)} ${r.unit}`;
 }
 
-export function BuildView({ screen, figN, phase, onProgress, onOutcome, onWrong, onNext, explain = false, question, restored, saved, historicalMisses }: Props) {
+export function BuildView({ screen, figN, phase, onProgress, onOutcome, onWrong, onNext, explain = false, question, diagram, restored, saved, historicalMisses }: Props) {
   const playRight = useRightSound(screen.id);
   const { palette: p } = useTheme();
   const reduced = useReducedMotionPref();
@@ -62,6 +63,7 @@ export function BuildView({ screen, figN, phase, onProgress, onOutcome, onWrong,
   const wrongBoxes = (status === 'retry' || status === 'revealed') ? checkBuild(screen, draft.filled).wrongBoxes : [];
   const locked = status === 'right' || status === 'revealed';
   const onPaper = Boolean(question);
+  const compact = onPaper || Boolean(diagram);
 
   const animatedCount = useCountUp(locked && !onPaper, reduced);
   const count = onPaper && locked ? 1 : animatedCount;
@@ -179,7 +181,7 @@ export function BuildView({ screen, figN, phase, onProgress, onOutcome, onWrong,
 
   return (
     <Frame
-      fig={screen.fig && <Sheet fig={locked ? revealed(screen.fig) : screen.fig} n={figN} />}
+      fig={diagram ?? (screen.fig && <Sheet fig={locked ? revealed(screen.fig) : screen.fig} n={figN} />)}
       footer={question && verdict ? <MainButton {...button} /> : footer}
       answerFooter={!question && verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
       // the values must be above the button: on arrival, and again once the first one is placed
@@ -207,12 +209,12 @@ export function BuildView({ screen, figN, phase, onProgress, onOutcome, onWrong,
         </View>
       ) : null}
       {stage === 'fill' && explain && (!onPaper || !locked) ? (
-        <Instruction>{onPaper ? 'Tap values to fill the boxes.' : 'Tap a value to put it in the next empty box. Tap a box to empty it.'}</Instruction>
+        <Instruction>{compact ? 'Tap values to fill the boxes.' : 'Tap a value to put it in the next empty box. Tap a box to empty it.'}</Instruction>
       ) : null}
       {stage === 'fill' ? (
-        <EquationBoard build={screen} filled={filled} boxState={boxState} disabled={status !== 'answering'} onTapBox={tapBox} count={locked ? count : null} compact={onPaper} />
+        <EquationBoard build={screen} filled={filled} boxState={boxState} disabled={status !== 'answering'} onTapBox={tapBox} count={locked ? count : null} compact={compact} />
       ) : null}
-      {stage === 'fill' && (!onPaper || !locked) ? <ChipRow chips={screen.chips} boxes={screen.boxes} order={screen.id} used={used} dim={locked} disabled={status !== 'answering'} onTap={tapChip} compact={onPaper} /> : null}
+      {stage === 'fill' && (!onPaper || !locked) ? <ChipRow chips={screen.chips} boxes={screen.boxes} order={screen.id} used={used} dim={locked} disabled={status !== 'answering'} onTap={tapChip} compact={compact} /> : null}
       {question && verdict ? <Body style={[styles.inlineFeedback, { color: p.ink }]} accessibilityLiveRegion="polite">{verdict.title + ' ' + (verdict.why ?? verdict.text ?? '')}</Body> : null}
     </Frame>
   );

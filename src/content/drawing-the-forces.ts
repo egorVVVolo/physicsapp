@@ -25,6 +25,9 @@ export const SIGN = { m: 6, angle: 50 }; // a sign on two cables
 export const SLOPE = { m: 5, angle: 25 }; // a box at rest on a rough slope
 export const BOOK = { m: 1.2, press: 30 }; // a book pressed on a wall
 
+/** The figure carries the givens in the lesson; the standalone question retains the original wording. */
+export const POLE_WITH_SKETCH = 'Level floor, steady speed. Find the normal reaction.';
+
 const W = weight(M);
 const parts = components(PULL, ANGLE);
 const ladderW = weight(LADDER.m);

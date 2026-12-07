@@ -9,6 +9,8 @@ import { GLIDERS_WITH_SKETCH } from '@/content/collisions';
 import { REBOUND_WITH_SKETCH } from '@/content/momentum';
 import { PEDAL_WITH_SKETCH, WHEEL_WITH_SKETCH } from '@/content/turning-forces';
 import { FALL_WITH_SKETCH } from '@/content/viscous-drag';
+import { POLE_WITH_SKETCH } from '@/content/drawing-the-forces';
+import { TRESTLE_WITH_SKETCH } from '@/content/keeping-balance';
 import { puzzleQuestionId } from '@/session/puzzle';
 import { carriedFig, chapterOf, examScores, figNumbers, figOf, itemsOf, next, progressOf, recordMarks, recordOutcome, recordPick, recordWrong, type LessonState, type Outcome } from '@/session/logic';
 import { LessonFigs, SharedSheet, type FigMemory, type SharedFig } from '@/figures/anim';
@@ -58,6 +60,7 @@ import { PanelChallenge } from './forces/PanelChallenge';
 import { GliderSketch, ReboundSketch } from './mechanics/KnownMotionSketch';
 import { FallingBallSketch, FloatingIceSketch } from './mechanics/FluidExamSketch';
 import { PedalPaper, SteeringWheelSketch } from './mechanics/TurningForceSketch';
+import { PoleCheckSketch, TrestleCheckSketch } from './mechanics/CompactForceChecks';
 import { BuildView } from './screens/BuildView';
 import { EstimateView } from './screens/EstimateView';
 import { ExamCardView } from './screens/ExamCardView';
@@ -278,8 +281,10 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
       const graded = { figN: n, phase: item.phase, onOutcome: (o: Outcome) => grade(s.id, o), onWrong: (o: string) => change((st) => recordWrong(st, s.id, o)), onNext: go };
       const firstBuild = [lesson.story, lesson.skillCheck].some((part) => part.find((x) => x.kind === 'build')?.id === s.id);
       if (s.kind === 'build') {
+        const poleCheck = lesson.id === 'free-body' && s.id === 'pole';
         const part = s.id === 'yard-distance' ? 'a' : s.id === 'yard-velocity' ? 'b' : null;
-        body = <BuildView screen={s} figN={n} phase={item.phase} onNext={go} explain={firstBuild}
+        body = <BuildView screen={poleCheck ? { ...s, prompt: POLE_WITH_SKETCH } : s} figN={n} phase={item.phase} onNext={go} explain={firstBuild}
+          diagram={poleCheck ? <PoleCheckSketch /> : undefined}
           question={part ? <DisplacementPaper prompt={s.prompt} part={part} />
             : lesson.id === 'moments' && s.id === 'pedal' ? <PedalPaper prompt={PEDAL_WITH_SKETCH} /> : undefined}
           restored={state.outcomes[s.id]} saved={state.picks[s.id]} historicalMisses={state.wrong[s.id]}
@@ -299,7 +304,11 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
             : gliderAudit ? <GliderSketch /> : wheelAudit ? <SteeringWheelSketch /> : undefined}
           restoredMisses={state.wrong[s.id]} restoredOutcome={state.outcomes[s.id]} />;
       }
-      if (s.kind === 'sort') body = <SortView screen={s} {...graded} />;
+      if (s.kind === 'sort') {
+        const trestleCheck = lesson.id === 'balance' && s.id === 'moment-about';
+        body = <SortView screen={trestleCheck ? { ...s, prompt: TRESTLE_WITH_SKETCH } : s} {...graded}
+          diagram={trestleCheck ? <TrestleCheckSketch /> : undefined} />;
+      }
       if (s.kind === 'estimate') body = <EstimateView screen={s} {...graded} />;
       if (s.kind === 'graphPick') body = <GraphPickView screen={s} {...graded}
         restoredMisses={state.wrong[s.id]} restoredOutcome={state.outcomes[s.id]} />;
