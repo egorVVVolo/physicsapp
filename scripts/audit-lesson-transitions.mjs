@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readyRefs } from '../src/session/progress.ts';
 import { lessons } from '../src/content/lessons.ts';
+import { PEDAL_WITH_SKETCH } from '../src/content/turning-forces.ts';
 import { itemsOf, chapterOf, figOf, startState } from '../src/session/logic.ts';
 
 const source = readyRefs.map(({r}) => {
@@ -74,7 +75,7 @@ async function run(lesson, reduced, width, mode) {
     // A committed index alone is not enough: verify the arriving card actually renders and has actions.
     // Motion's timed photo task has a custom prompt; never use the cover or a hidden DOM element as proof.
     const normalize=s=>s.replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').toLowerCase().trim();
-    const prompt=lesson.first.prompt ?? '';
+    const prompt=lesson.id==='moments' && lesson.first.id==='pedal' ? PEDAL_WITH_SKETCH : lesson.first.prompt ?? '';
     const candidate=normalize(prompt).split(' ').filter(Boolean).slice(0,5).join(' ');
     const anchors=[candidate].filter(Boolean);
     assert(anchors.length>0, 'No expected first-question text for '+lesson.id);
