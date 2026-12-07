@@ -1,4 +1,6 @@
 // Pure lesson logic: which screen is on, the honest outcome of each question, what is saved. No React.
+import { isCheckedEstimate } from './estimate-resume.ts';
+import { isCheckedOrder } from './order.ts';
 import { questionIds, type ExamCardScreen, type Fig, type Lesson, type Screen } from '../content/types.ts';
 import { revealed } from './reveal.ts';
 import { isBuildDraft } from './build.ts';
@@ -105,6 +107,9 @@ export type LessonState = {
   index: number; // position in itemsOf(lesson)
   outcomes: Record<string, Outcome>; // question id → first honest outcome
   picks: Record<string, string>; // predict screen id → the option the learner picked
+  /** Last submitted permutation/estimate only. Unchecked interactions are not written here. */
+  orderChecks?: Record<string, string[]>;
+  estimateChecks?: Record<string, number>;
   finished: boolean;
   wrong: Record<string, string[]>; // question id → option ids picked wrongly, in order
   activeMs: number; // time on screens, each gap capped at 3 minutes
@@ -239,6 +244,16 @@ export function runOf(lesson: Lesson, s: LessonState, now: number): Run {
 
 export type SavedProgress = { v: 2; lessonId: string; revision?: number; state: LessonState; updatedAt: number };
 
+/** Discard mismatched checked payloads without discarding the learner's marks. */
+function checkedPayloads<S extends { id: string }, V>(raw: unknown, screens: S[], accepts: (s: S, raw: unknown) => raw is V) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const items = Object.entries(raw).flatMap(([id, value]) => {
+    const screen = screens.find(s => s.id === id);
+    return screen && accepts(screen, value) ? [[id, value] as const] : [];
+  });
+  return items.length ? Object.fromEntries(items) : undefined;
+}
+
 /** Read saved progress; anything unexpected (old version, changed content) means "start from the beginning". */
 export function parseProgress(json: string | null, lesson: Lesson): SavedProgress | null {
   if (!json) return null;
@@ -277,10 +292,14 @@ export function parseProgress(json: string | null, lesson: Lesson): SavedProgres
     const replacementIndex = hadRetired && !replacementRecorded && !st.finished
       ? itemsOf(lesson).findIndex(item => item.kind === 'screen' && item.screen.id === replacement)
       : -1;
+    const orderChecks = checkedPayloads(st.orderChecks, all.filter(x => x.kind === 'order'), isCheckedOrder);
+    const estimateChecks = checkedPayloads(st.estimateChecks, all.filter(x => x.kind === 'estimate'), isCheckedEstimate);
     const state: LessonState = {
       index: replacementIndex >= 0 ? Math.min(index, replacementIndex) : index,
       outcomes: withoutRetired(st.outcomes),
       picks: Object.fromEntries(Object.entries(st.picks).filter(([id, value]) => recordedInputs.has(id) || (builds.has(id) && isBuildDraft(value)))),
+      ...(orderChecks && { orderChecks }),
+      ...(estimateChecks && { estimateChecks }),
       finished: st.finished === true,
       wrong: withoutRetired(wrong),
       activeMs: Number.isFinite(st.activeMs) && st.activeMs >= 0 ? st.activeMs : 0,

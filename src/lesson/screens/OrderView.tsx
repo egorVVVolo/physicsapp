@@ -1,12 +1,12 @@
 // Order: tap the statements into numbered rows, in the right sequence. Tapping a filled row sends its statement back.
 // Check: the first wrong row and every row after it turn red and shake, with the hint; Try again sends only those back.
 // Right: the rows turn green one by one from the top, then the sheet. Tries: two in the story, one in the Skill check.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { OrderScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
 import { outcomeOf, STORY_TRIES, type Outcome, type Phase } from '@/session/logic';
-import { firstWrongRow } from '@/session/order';
+import { firstWrongRow, resumeOrder, type OrderStatus } from '@/session/order';
 import { revealed } from '@/session/reveal';
 import { shuffled } from '@/session/shuffle';
 import { useTheme } from '@/theme/ThemeContext';
@@ -18,22 +18,29 @@ import { MainButton, Mark, VerdictFooter, type Verdict } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Instruction, Prompt } from '../text';
 
-type Props = { screen: OrderScreen; figN: number; phase: Phase; onOutcome: (o: Outcome) => void; onWrong: (id: string) => void; onNext: () => void };
-type Status = 'answering' | 'retry' | 'right' | 'revealed';
+type Props = {
+  screen: OrderScreen; figN: number; phase: Phase;
+  onOutcome: (o: Outcome) => void; onWrong: (id: string) => void; onNext: () => void;
+  restoredRows?: string[]; restoredMisses?: readonly string[]; restoredOutcome?: Outcome;
+  /** A submitted permutation, its first wrong ID if any, and its outcome once determined. */
+  onChecked?: (rows: string[], wrongId?: string, outcome?: Outcome) => void;
+};
 
-export function OrderView({ screen, figN, phase, onOutcome, onWrong, onNext }: Props) {
+export function OrderView({ screen, figN, phase, onOutcome, onWrong, onNext, onChecked, restoredRows, restoredMisses, restoredOutcome }: Props) {
   const playRight = useRightSound(screen.id);
   const reduced = useReducedMotionPref();
   const tries = phase === 'check' ? 1 : STORY_TRIES;
   const pool = useMemo(() => shuffled(screen.steps, screen.id), [screen]);
   const n = screen.steps.length;
-  const [rows, setRows] = useState<(string | null)[]>(() => screen.steps.map(() => null));
-  const [status, setStatus] = useState<Status>('answering');
-  const [misses, setMisses] = useState(0);
-  const [wrongFrom, setWrongFrom] = useState(-1);
+  const [saved] = useState(() => resumeOrder(screen, restoredRows, restoredMisses, restoredOutcome, tries));
+  const [rows, setRows] = useState(saved.rows);
+  const [status, setStatus] = useState<OrderStatus>(saved.status);
+  const [misses, setMisses] = useState(saved.misses);
+  const [wrongFrom, setWrongFrom] = useState(saved.wrongFrom);
+  const recover = useRef(saved.pendingGrade);
   const locked = status === 'right' || status === 'revealed';
   // after the rows have turned green one by one, the sheet comes up
-  const [settled, setSettled] = useState(false);
+  const [settled, setSettled] = useState(saved.status === 'right' || saved.status === 'revealed');
   useEffect(() => {
     if (!locked) return;
     const id = setTimeout(() => setSettled(true), reduced ? 0 : n * motion.stagger + motion.base);
@@ -57,26 +64,39 @@ export function OrderView({ screen, figN, phase, onOutcome, onWrong, onNext }: P
   };
 
   const check = () => {
-    const k = firstWrongRow(screen, rows);
+    if (status !== 'answering' || rows.includes(null)) return;
+    const checked = rows.filter((entry): entry is string => entry !== null);
+    const k = firstWrongRow(screen, checked);
     if (k < 0) {
       playRight();
-      onOutcome(outcomeOf(misses, phase));
+      const outcome = outcomeOf(misses, phase);
+      if (onChecked) onChecked(checked, undefined, outcome);
+      else onOutcome(outcome);
       setStatus('right');
       return;
     }
     feedback.wrong();
-    onWrong(rows[k]!);
     const m = misses + 1;
+    const outcome = m >= tries ? outcomeOf(m, phase) : undefined;
+    if (onChecked) onChecked(checked, checked[k], outcome);
+    else {
+      onWrong(checked[k]);
+      if (outcome) onOutcome(outcome);
+    }
     setMisses(m);
     setWrongFrom(k);
-    if (m >= tries) {
-      onOutcome(outcomeOf(m, phase));
-      setStatus('revealed');
-    } else setStatus('retry');
+    setStatus(outcome ? 'revealed' : 'retry');
   };
 
+  const continueAfterFeedback = () => {
+    if (recover.current) {
+      recover.current = false;
+      if (restoredOutcome === undefined) onOutcome('revealed');
+    }
+    onNext();
+  };
   let verdict: Verdict | null = null;
-  let button = { label: 'Continue', onPress: onNext };
+  let button = { label: 'Continue', onPress: continueAfterFeedback };
   if (status === 'retry') {
     verdict = { tone: 'bad', title: 'Not quite', text: screen.hint };
     button = {

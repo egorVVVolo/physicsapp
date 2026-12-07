@@ -2,19 +2,25 @@
 // After Check the figure turns into its "after" state (the truth plays), the true value drops onto the ruler in green
 // with the tolerance band around it. Within the band: "Correct!"; otherwise the truth is shown
 // (honest outcome from estimateOutcome: a near miss in the story counts as assisted).
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { EstimateScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
 import { fixed, sig } from '@/physics/format';
+import { resumeEstimate } from '@/session/estimate-resume';
 import { estimateOutcome, type Outcome, type Phase } from '@/session/logic';
 import { feedback } from '@/ui/feedback';
 import { useRightSound } from '../puzzle';
 import { MainButton, VerdictFooter, type Verdict } from '@/ui/parts';
 import { Slider } from '@/ui/Slider';
 import { Frame } from '../Frame';
-import { Instruction, Prompt } from '../text';
+import { Body, Instruction, Prompt } from '../text';
 
-type Props = { screen: EstimateScreen; figN: number; phase: Phase; onOutcome: (o: Outcome) => void; onWrong: (id: string) => void; onNext: () => void };
+type Props = {
+  screen: EstimateScreen; figN: number; phase: Phase;
+  onOutcome: (o: Outcome) => void; onWrong: (id: string) => void; onNext: () => void;
+  restoredGuess?: number; restoredMisses?: readonly string[]; restoredOutcome?: Outcome;
+  onChecked?: (guess: number, outcome: Outcome) => void;
+};
 
 const NB = ' ';
 
@@ -23,44 +29,57 @@ function withUnit(text: string, unit: string): string {
   return unit === '°' ? `${text}°` : `${text}${NB}${unit.replaceAll(' ', NB)}`;
 }
 
-export function EstimateView({ screen, figN, phase, onOutcome, onWrong, onNext }: Props) {
+export function EstimateView({ screen, figN, phase, onOutcome, onWrong, onNext, onChecked, restoredGuess, restoredMisses, restoredOutcome }: Props) {
   const playRight = useRightSound(screen.id);
   const sc = screen.scale;
   const mid = Math.round((sc.min + sc.max) / 2 / sc.step) * sc.step;
-  const [guess, setGuess] = useState(Number(mid.toFixed(6)));
+  const judge = (value: number) => estimateOutcome(value, screen.answer, screen.tolerance, phase);
+  const [saved] = useState(() => resumeEstimate(screen, restoredGuess, restoredMisses, restoredOutcome, judge));
+  const [guess, setGuess] = useState(saved.guess ?? Number(mid.toFixed(6)));
   const [moved, setMoved] = useState(false);
-  const [result, setResult] = useState<Outcome | null>(null);
-  const checked = result !== null;
+  const [result, setResult] = useState(saved.result);
+  const recover = useRef(saved.pendingGrade);
+  const checked = result !== undefined;
+  const originalKnown = !saved.result || saved.guess !== undefined;
   const showEvidence = checked && screen.showEvidenceAfterCheck === true;
 
   const said = withUnit(fixed(guess, sc.dp), sc.unit);
   const truth = withUnit(sig(screen.answer, 3), sc.unit);
 
   const check = () => {
-    const o = estimateOutcome(guess, screen.answer, screen.tolerance, phase);
+    if (!moved || checked) return;
+    const o = judge(guess);
     if (o === 'independent') playRight();
+    else feedback.wrong();
+    if (onChecked) onChecked(guess, o);
     else {
-      feedback.wrong();
-      onWrong(String(guess));
+      if (o !== 'independent') onWrong(String(guess));
+      onOutcome(o);
     }
-    onOutcome(o);
     setResult(o);
+  };
+  const continueAfterFeedback = () => {
+    if (recover.current && result) {
+      recover.current = false;
+      if (restoredOutcome === undefined) onOutcome(result);
+    }
+    onNext();
   };
 
   let verdict: Verdict | null = null;
-  if (result === 'independent') verdict = { tone: 'ok', title: 'Correct!', text: `Close: you said ${said}, it is ${truth}.`, why: screen.why };
-  else if (result) verdict = { tone: 'bad', title: result === 'assisted' ? 'Nearly' : 'Not quite', text: `You said ${said}, it is ${truth}.`, why: screen.why };
+  if (result === 'independent') verdict = { tone: 'ok', title: 'Correct!', text: originalKnown ? `Close: you said ${said}, it is ${truth}.` : `The value is ${truth}.`, why: screen.why };
+  else if (result) verdict = { tone: 'bad', title: result === 'assisted' ? 'Nearly' : 'Not quite', text: originalKnown ? `You said ${said}, it is ${truth}.` : `The value is ${truth}.`, why: screen.why };
 
   return (
     <Frame
       fig={<Sheet fig={checked ? screen.after : screen.fig} n={figN} />}
       figFirst={showEvidence}
       footer={<MainButton label="Check" onPress={check} disabled={!moved || checked} />}
-      answerFooter={verdict ? <VerdictFooter verdict={verdict} button={{ label: 'Continue', onPress: onNext }} /> : null}
+      answerFooter={verdict ? <VerdictFooter verdict={verdict} button={{ label: 'Continue', onPress: continueAfterFeedback }} /> : null}
     >
       {!showEvidence && <Prompt key="estimate-question">{screen.prompt}</Prompt>}
-      {!showEvidence && <Instruction key="estimate-instruction">Drag the slider to your estimate, then Check.</Instruction>}
-      <Slider
+      {!showEvidence && originalKnown && <Instruction key="estimate-instruction">Drag the slider to your estimate, then Check.</Instruction>}
+      {originalKnown ? <Slider
         key="estimate-slider"
         value={guess}
         min={sc.min}
@@ -77,7 +96,7 @@ export function EstimateView({ screen, figN, phase, onOutcome, onWrong, onNext }
           setGuess(v);
           setMoved(true);
         }}
-      />
+      /> : <Body key="estimate-truth">{`${sc.symbol} = ${truth}`}</Body>}
     </Frame>
   );
 }
