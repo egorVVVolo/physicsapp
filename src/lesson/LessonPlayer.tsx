@@ -12,7 +12,7 @@ import { FALL_WITH_SKETCH } from '@/content/viscous-drag';
 import { POLE_WITH_SKETCH } from '@/content/drawing-the-forces';
 import { TRESTLE_WITH_SKETCH } from '@/content/keeping-balance';
 import { puzzleQuestionId } from '@/session/puzzle';
-import { carriedFig, chapterOf, examScores, figNumbers, figOf, itemsOf, next, progressOf, recordMarks, recordOutcome, recordPick, recordWrong, type LessonState, type Outcome } from '@/session/logic';
+import { carriedFig, chapterOf, examScores, figNumbers, figOf, itemsOf, next, progressOf, recordMarks, recordOutcome, recordPick, recordSortCheck, recordWrong, type LessonState, type Outcome } from '@/session/logic';
 import { LessonFigs, SharedSheet, type FigMemory, type SharedFig } from '@/figures/anim';
 import { useTheme } from '@/theme/ThemeContext';
 import { colorOfLesson } from '@/theme/levelColor';
@@ -294,7 +294,14 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
             return outcome ? score(recorded, s.id, outcome) : recorded;
           })} />;
       }
-      if (s.kind === 'order') body = <OrderView screen={s} {...graded} />;
+      if (s.kind === 'order') body = <OrderView screen={s} {...graded}
+        restoredRows={state.orderChecks?.[s.id]} restoredMisses={state.wrong[s.id]} restoredOutcome={state.outcomes[s.id]}
+        onChecked={(rows, wrongId, outcome) => change(st => {
+          if (st.outcomes[s.id] !== undefined) return st;
+          const checked = { ...st, orderChecks: { ...st.orderChecks, [s.id]: rows } };
+          const recorded = wrongId ? recordWrong(checked, s.id, wrongId) : checked;
+          return outcome ? score(recorded, s.id, outcome) : recorded;
+        })} />;
       if (s.kind === 'spotError') {
         const liftLog = lesson.id === 'position-graph' && s.id === 'same-height-log';
         const gliderAudit = lesson.id === 'collisions' && s.id === 'gliders';
@@ -308,9 +315,22 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
       if (s.kind === 'sort') {
         const trestleCheck = lesson.id === 'balance' && s.id === 'moment-about';
         body = <SortView screen={trestleCheck ? { ...s, prompt: TRESTLE_WITH_SKETCH } : s} {...graded}
-          diagram={trestleCheck ? <TrestleCheckSketch /> : undefined} />;
+          diagram={trestleCheck ? <TrestleCheckSketch /> : undefined}
+          savedCheck={state.sortChecks?.[s.id]} historicalMisses={state.wrong[s.id]} restored={state.outcomes[s.id]}
+          onChecked={(checkpoint, wrongIds, outcome) => change(st => {
+            if (st.outcomes[s.id] !== undefined) return st;
+            const checked = recordSortCheck(st, s.id, checkpoint);
+            const recorded = wrongIds.reduce((acc, id) => recordWrong(acc, s.id, id), checked);
+            return outcome ? score(recorded, s.id, outcome) : recorded;
+          })} />;
       }
-      if (s.kind === 'estimate') body = <EstimateView screen={s} {...graded} />;
+      if (s.kind === 'estimate') body = <EstimateView screen={s} {...graded}
+        restoredGuess={state.estimateChecks?.[s.id]} restoredMisses={state.wrong[s.id]} restoredOutcome={state.outcomes[s.id]}
+        onChecked={(guess, outcome) => change(st => {
+          if (st.outcomes[s.id] !== undefined) return st;
+          const checked = { ...st, estimateChecks: { ...st.estimateChecks, [s.id]: guess } };
+          return score(outcome === 'independent' ? checked : recordWrong(checked, s.id, String(guess)), s.id, outcome);
+        })} />;
       if (s.kind === 'graphPick') body = <GraphPickView screen={s} {...graded}
         restoredMisses={state.wrong[s.id]} restoredOutcome={state.outcomes[s.id]} />;
     }
