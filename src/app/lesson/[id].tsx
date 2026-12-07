@@ -54,8 +54,13 @@ function LessonRoute() {
   const openMotionMap = () => router.replace({ pathname: '/learn', params: { level: 'motion' } });
   const back = () => {
     if (router.canGoBack()) router.back();
-    else if (lesson?.edition === 'motion') openMotionMap();
-    else router.replace('/learn');
+    else {
+      // A deep link has no map in its navigation history. Return to this lesson's
+      // level without changing which course the learner last chose in Courses.
+      const level = course.levels.find(l => l.lessons.some(r => r.id === lesson?.id && r.ready));
+      if (level) router.replace({ pathname: '/learn', params: { level: level.id } });
+      else router.replace('/learn');
+    }
   };
 
   if (!lesson) {
