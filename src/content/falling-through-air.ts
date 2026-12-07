@@ -4,9 +4,9 @@
 // Every number below comes from src/physics; wrong options are named mistakes, recomputed by the test.
 import { G } from '../physics/kinematics.ts';
 import { acceleration, weight } from '../physics/dynamics.ts';
-import { dragConstantFor, fallFromRest, peakDragRatio, skydiveSamples, terminalVelocity, type Skydive } from '../physics/drag.ts';
+import { dragForce, dragConstantFor, fallFromRest, peakDragRatio, skydiveSamples, terminalVelocity, type Skydive } from '../physics/drag.ts';
 import { fixed, sig } from '../physics/format.ts';
-import type { FallFig, FallVtFig, Lesson } from './types.ts';
+import type { FallFig, FallVtFig, Lesson, PlotFig } from './types.ts';
 
 const NB = '\u00A0';
 /** "2.40 m s⁻¹". */
@@ -65,6 +65,19 @@ const tuckGraph = (curve: FallVtFig['curve']): FallVtFig => ({ kind: 'fallVt', h
 
 const X = ANSWERS;
 const kText = `${fixed(kSky, 3)}${NB}N${NB}s²${NB}m⁻²`;
+
+const cyclistK = CYCLIST.drag / CYCLIST.v ** 2;
+// Only the calibration range is shown. Reaching the new force requires extrapolation.
+const cyclistCalibration: PlotFig = {
+  kind: 'plot', header: 'Air drag ∝ speed²',
+  x: { label: 'Speed / m s⁻¹', max: CYCLIST.v, tick: 2 },
+  y: { label: 'Drag / N', max: CYCLIST.drag, tick: 10 },
+  points: Array.from({ length: 17 }, (_, i) => {
+    const x = CYCLIST.v * i / 16;
+    return { x, y: dragForce(cyclistK, x) };
+  }),
+  description: `Drag increases with the square of speed, from zero at rest to ${CYCLIST.drag} N at ${CYCLIST.v} m/s.`,
+};
 
 export const fallingThroughAir: Lesson = {
   id: 'terminal-velocity',
@@ -256,7 +269,8 @@ export const fallingThroughAir: Lesson = {
     {
       id: 'cyclist',
       kind: 'build',
-      prompt: `Drag on a cyclist grows as the square of her speed: ${n(CYCLIST.drag)} at ${ms(CYCLIST.v, 1)}. At top speed her pedals push with ${n(CYCLIST.push)}, and drag equals that push. Build her top speed.`,
+      prompt: `A cyclist rides on the flat in still air. Only drag opposes her ${n(CYCLIST.push)} driving force. Find her top speed.`,
+      fig: cyclistCalibration,
       equation: 'v = {v₀} × √({F} ÷ {D₀})',
       boxes: { 'v₀': 'v0', F: 'push', 'D₀': 'd0' },
       chips: [

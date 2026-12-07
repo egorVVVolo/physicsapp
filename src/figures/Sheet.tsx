@@ -44,6 +44,7 @@ import { COLLIDE_VB, CollideFigure, collideParams, collidePlays } from './Collid
 import { SPANNER_VB, SpannerFigure, spannerParams, spannerPlays } from './SpannerFigure';
 import { POLE_VB, PoleFigure, poleParams, poleTargets } from './PoleFigure';
 import { BAR_VB, BarFigure, barParams, barPlays } from './BarFigure';
+import { TOW_VB, TowFigure, describeTow } from './TowFigure';
 import { BEAM_VB, BeamFigure, beamTargets } from './BeamFigure';
 import { BROOM_VB, BroomFigure, broomParams } from './BroomFigure';
 import { PLATFORM_VB, PlatformFigure, platformParams, platformPlays } from './PlatformFigure';
@@ -153,7 +154,7 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
   // the first figure of each kind in a lesson draws itself; the pen starts once the sheet knows its size
   const first = useFirstShow(fig.kind);
   const clock = useDrawIn(!still && first && width > 0 && DRAWS_ITSELF.includes(fig.kind));
-  const vb = { lift: LIFT_VB, pairs: PAIRS_VB, vt: VT_VB, scales: SCALES_VB, liftPair: LIFT_PAIR_VB, throw: THROW_VB, throwVt: THROW_VT_VB, fallGraph: FALL_VB, road: ROAD_VB, brakeVt: BRAKE_VT_VB, equations: EQUATIONS_VB, graph: GRAPH_VB, chase: CHASE_VB, track: TRACK_VB, vectors: VECTORS_VB, sledge: SLEDGE_VB, hill: HILL_VB, resolve: RESOLVE_VB, bench: BENCH_VB, kick: KICK_VB, crate: CRATE_VB, ladder: LADDER_VB, particle: PARTICLE_VB, pulley: PULLEY_VB, fall: AIR_FALL_VB, fallVt: FALL_VT_VB, plot: PLOT_VB, wall: WALL_VB, bodies: BODIES_VB, collide: COLLIDE_VB, spanner: SPANNER_VB, pole: POLE_VB, bar: BAR_VB, beam: BEAM_VB, broom: BROOM_VB, platform: PLATFORM_VB, ramp: RAMP_VB, kinetic: KINETIC_VB, height: HEIGHT_VB, cliff: CLIFF_VB, slide: SLIDE_VB, ride: RIDE_VB, winch: WINCH_VB, tank: TANK_VB, dunk: DUNK_VB, tube: TUBE_VB, flow: FLOW_VB, spring: SPRING_VB, wire: WIRE_VB, material: MATERIAL_VB, launcher: LAUNCHER_VB }[fig.kind];
+  const vb = { tow: TOW_VB, lift: LIFT_VB, pairs: PAIRS_VB, vt: VT_VB, scales: SCALES_VB, liftPair: LIFT_PAIR_VB, throw: THROW_VB, throwVt: THROW_VT_VB, fallGraph: FALL_VB, road: ROAD_VB, brakeVt: BRAKE_VT_VB, equations: EQUATIONS_VB, graph: GRAPH_VB, chase: CHASE_VB, track: TRACK_VB, vectors: VECTORS_VB, sledge: SLEDGE_VB, hill: HILL_VB, resolve: RESOLVE_VB, bench: BENCH_VB, kick: KICK_VB, crate: CRATE_VB, ladder: LADDER_VB, particle: PARTICLE_VB, pulley: PULLEY_VB, fall: AIR_FALL_VB, fallVt: FALL_VT_VB, plot: PLOT_VB, wall: WALL_VB, bodies: BODIES_VB, collide: COLLIDE_VB, spanner: SPANNER_VB, pole: POLE_VB, bar: BAR_VB, beam: BEAM_VB, broom: BROOM_VB, platform: PLATFORM_VB, ramp: RAMP_VB, kinetic: KINETIC_VB, height: HEIGHT_VB, cliff: CLIFF_VB, slide: SLIDE_VB, ride: RIDE_VB, winch: WINCH_VB, tank: TANK_VB, dunk: DUNK_VB, tube: TUBE_VB, flow: FLOW_VB, spring: SPRING_VB, wire: WIRE_VB, material: MATERIAL_VB, launcher: LAUNCHER_VB }[fig.kind];
   const aNow = fig.kind === 'lift' ? (live ?? fig.a) : 0;
   // a lift with nothing drawn beside it stands in the middle; kept from the screen before, it glides aside to make room
   const shift = useTween(fig.kind === 'lift' ? liftShiftX(fig) : 0, prev?.kind === 'lift' ? liftShiftX(prev) : undefined, motion.screen);
@@ -179,7 +180,10 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
   const story = STORY.includes(fig.kind);
   const motionGraph = fig.kind === 'graph' && fig.colors === 'motion-lab';
   const diagramDescription = !tap && live === undefined
-    ? motionGraph ? describeMotionGraph(fig) : fig.kind === 'resolve' || fig.kind === 'vectors' ? fig.description : undefined
+    ? fig.kind === 'tow' ? describeTow(fig)
+      : motionGraph ? describeMotionGraph(fig)
+      : fig.kind === 'plot' || fig.kind === 'resolve' || fig.kind === 'vectors' ? fig.description
+      : undefined
     : undefined;
 
   return (
@@ -265,6 +269,7 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
               {fig.kind === 'resolve' && <ResolveFigure fig={fig} clock={clock} />}
               {fig.kind === 'bench' && <BenchFigure fig={fig} live={live} playing={run} clock={clock} />}
               {fig.kind === 'kick' && <KickFigure fig={fig} live={live} playing={run} clock={clock} />}
+              {fig.kind === 'tow' && <TowFigure fig={fig} />}
               {fig.kind === 'crate' && <CrateFigure fig={fig} live={live} playing={run} clock={clock} prev={prev?.kind === 'crate' ? prev : undefined} />}
               {fig.kind === 'ladder' && <LadderFigure fig={fig} tap={tap} clock={clock} />}
               {fig.kind === 'particle' && <ParticleFigure fig={fig} clock={clock} />}
@@ -357,6 +362,8 @@ function paramsOf(fig: Fig, a: number, live: number | undefined): string {
       return benchParams(fig, live);
     case 'kick':
       return kickParams(fig, live);
+    case 'tow':
+      return 'Level road';
     case 'crate':
       return crateParams(fig, live);
     case 'ladder':

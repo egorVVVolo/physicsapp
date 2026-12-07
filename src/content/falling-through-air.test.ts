@@ -156,3 +156,16 @@ test('the lesson is playable from the map', () => {
   assert.equal(lessons[L.id]?.id, L.id);
   assert.ok(course.levels.flatMap((lv) => lv.lessons).some((l) => l.id === L.id && l.ready));
 });
+
+test('the cyclist calibration ends at the observed point, not at the speed being assessed', () => {
+  const b = L.skillCheck.find(s => s.id==='cyclist') as BuildScreen;
+  const fig = b.fig;
+  assert.ok(fig?.kind==='plot');
+  assert.equal(fig.x.max,CYCLIST.v);
+  assert.equal(fig.y.max,CYCLIST.drag);
+  assert.deepEqual(fig.points.at(-1),{x:CYCLIST.v,y:CYCLIST.drag});
+  assert.ok(fig.points.every(p=>Math.abs(p.y-CYCLIST.drag*(p.x/CYCLIST.v)**2)<1e-8));
+  assert.ok(fig.x.max<X.cyclist.right && fig.y.max<CYCLIST.push);
+  assert.match(fig.description ?? '',/30 N at 8 m\/s/);
+  assert.doesNotMatch(b.prompt,/pedals push/);
+});

@@ -101,3 +101,14 @@ test('no Skill check question repeats a story prompt', () => {
   const story = new Set(L.story.map((x) => ('prompt' in x ? x.prompt : '')));
   for (const s of L.skillCheck) if ('prompt' in s) assert.ok(!story.has(s.prompt), s.id);
 });
+
+test('the down-slow check models a downward-moving lift that is braking, without labelling the acceleration or giving the reaction', () => {
+  const b = L.skillCheck.find(s => s.id === 'down-slow') as BuildScreen;
+  const fig = b.fig;
+  assert.ok(fig?.kind === 'lift');
+  assert.equal(fig.m, DOWN_SLOW.m);
+  assert.ok(fig.motion && fig.motion.u < 0);
+  assert.ok(fig.a > 0);
+  assert.ok(!fig.showAcc && !fig.reading && !fig.values);
+  assert.equal(fig.unknownN,true);
+});

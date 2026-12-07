@@ -501,6 +501,8 @@ export type FallVtFig = {
 export type PlotFig = {
   kind: 'plot';
   header: string;
+  /** A non-visual reading of the supplied data; never the requested extrapolation. */
+  description?: string;
   /** The horizontal axis: its title with unit ("v / m s⁻¹"), the largest value and the gap between numbers. */
   x: { label: string; max: number; tick: number };
   y: { label: string; max: number; tick: number };
@@ -1015,7 +1017,10 @@ export type LauncherFig = {
   inner?: number;
 };
 
-export type Fig = LiftFig | PairsFig | VtFig | ScalesFig | LiftPairFig | ThrowFig | ThrowVtFig | FallGraphFig | RoadFig | BrakeVtFig | EquationsFig | GraphFig | ChaseFig | TrackFig | VectorsFig | SledgeFig | HillFig | ResolveFig | BenchFig | KickFig | CrateFig | LadderFig | ParticleFig | PulleyFig | FallFig | FallVtFig | PlotFig | WallFig | BodiesFig | CollideFig | SpannerFig | PoleFig | BarFig | BeamFig | BroomFig | PlatformFig | RampFig | KineticFig | HeightFig | CliffFig | SlideFig | RideFig | WinchFig | TankFig | DunkFig | TubeFig | FlowFig | SpringFig | WireFig | MaterialFig | LauncherFig;
+/** A car and trailer joined by a tow bar on a level road: masses (kg), road's driving force (N). */
+export type TowFig = { kind: 'tow'; car: number; trailer: number; drive: number };
+
+export type Fig = TowFig | LiftFig | PairsFig | VtFig | ScalesFig | LiftPairFig | ThrowFig | ThrowVtFig | FallGraphFig | RoadFig | BrakeVtFig | EquationsFig | GraphFig | ChaseFig | TrackFig | VectorsFig | SledgeFig | HillFig | ResolveFig | BenchFig | KickFig | CrateFig | LadderFig | ParticleFig | PulleyFig | FallFig | FallVtFig | PlotFig | WallFig | BodiesFig | CollideFig | SpannerFig | PoleFig | BarFig | BeamFig | BroomFig | PlatformFig | RampFig | KineticFig | HeightFig | CliffFig | SlideFig | RideFig | WinchFig | TankFig | DunkFig | TubeFig | FlowFig | SpringFig | WireFig | MaterialFig | LauncherFig;
 
 /** Tap targets drawn by a lift figure with `candidates`. */
 export const CANDIDATE_IDS = ['shorter', 'equal', 'longer'] as const;

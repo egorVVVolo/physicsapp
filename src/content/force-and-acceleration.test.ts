@@ -110,3 +110,8 @@ test('the lesson is playable from the map', () => {
   assert.equal(lessons[L.id]?.id, L.id);
   assert.ok(course.levels.flatMap((lv) => lv.lessons).some((l) => l.id === L.id && l.ready));
 });
+
+test('tow card separates the two actual masses and the driving force without assuming the acceleration or tension', () => {
+  const fig = (all.find(s => s.id === 'tow') as ExamCardScreen).fig;
+  assert.deepEqual(fig, {kind:'tow', car:TOW.car, trailer:TOW.trailer, drive:TOW.drive});
+});

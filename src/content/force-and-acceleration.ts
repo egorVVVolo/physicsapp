@@ -294,7 +294,8 @@ export const forceAndAcceleration: Lesson = {
     {
       id: 'tow',
       kind: 'examCard',
-      context: `A ${TOW.car} kg car tows a ${TOW.trailer} kg trailer along a level road. The driving force is ${TOW.drive} N. Resistive forces are negligible.`,
+      context: 'A car tows a trailer on a level road. Treat resistive forces as negligible.',
+      fig: { kind: 'tow', ...TOW },
       parts: [
         {
           id: 'a',
