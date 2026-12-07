@@ -1,0 +1,122 @@
+{
+  "average-speed": {
+    "id": "inspection-window",
+    "expected": "Inspection clock"
+  },
+  "distance-direction": {
+    "id": "recall-crossing",
+    "expected": "Survey cart · east →"
+  },
+  "position-graph": {
+    "id": "turn-or-cross",
+    "expected": "Which position graph fits?"
+  },
+  "velocity-graph": {
+    "id": "carriage-acceleration",
+    "expected": "Strobe photo · one flash per second",
+    "actions": [
+      {
+        "role": "radio",
+        "name": "^\\+2.*slows down$",
+        "regex": true,
+        "exact": false
+      },
+      {
+        "role": "button",
+        "name": "Check"
+      }
+    ]
+  },
+  "another-seat": {
+    "id": "camera-speed",
+    "expected": "Station view · east →"
+  },
+  "constant-acceleration": {
+    "id": "westbound-gate",
+    "expected": "10 m/s west"
+  },
+  "measuring-g": {
+    "id": "fit",
+    "expected": "(0.16, 0.784)"
+  },
+  "adding-vectors": {
+    "id": "base",
+    "expected": "Boat route · north is up"
+  },
+  "one-clock": {
+    "id": "tray-transfer",
+    "expected": "Will it reach the tray?"
+  },
+  "motion-workout": {
+    "id": "cp1-trigger",
+    "expected": "Drop rig · video frames"
+  },
+  "free-body": {
+    "id": "pole",
+    "expected": "Level floor, steady speed."
+  },
+  "f-ma": {
+    "id": "tow",
+    "expected": "A car tows a trailer on a level road"
+  },
+  "normal-reaction": {
+    "id": "down-slow",
+    "expected": "Bo’s lift is descending"
+  },
+  "terminal-velocity": {
+    "id": "cyclist",
+    "expected": "Air drag ∝ speed²"
+  },
+  "momentum": {
+    "id": "rebound",
+    "expected": "500 g trolley"
+  },
+  "collisions": {
+    "id": "gliders",
+    "expected": "P · not given"
+  },
+  "moments": {
+    "id": "pedal",
+    "expected": "Build the moment about the axle."
+  },
+  "balance": {
+    "id": "moment-about",
+    "expected": "Which forces have a moment about the left trestle?"
+  },
+  "viscosity": {
+    "id": "fall-method",
+    "expected": "4.40 s"
+  },
+  "density-upthrust": {
+    "id": "ice",
+    "expected": "Not to scale"
+  },
+  "work": {
+    "id": "stairs"
+  },
+  "ke-gpe": {
+    "id": "braking"
+  },
+  "conservation": {
+    "id": "coaster"
+  },
+  "power": {
+    "id": "crane"
+  },
+  "hooke": {
+    "id": "side-by-side",
+    "expected": "One load, two spring halves"
+  },
+  "young": {
+    "id": "halved",
+    "expected": "Wire lengths before loading"
+  },
+  "material-graphs": {
+    "id": "breaking",
+    "expected": "Copper wire · end view"
+  },
+  "strain-energy": {
+    "id": "band",
+    "expected": "Spring loading curve"
+  }
+}
