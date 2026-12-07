@@ -119,7 +119,6 @@ export function VectorRouteLab({ screen, onNext }: { screen: LabScreen; onNext: 
       {stage === 'heading' && <View style={styles.maths}>
         <Text style={[styles.formula, { color: p.ink }]}>{keepUnitsIn(`${magnitude.toFixed(2)} m at ${headingDegrees.toFixed(1)}° north of east`)}</Text>
         <Body style={[styles.note, { color: p.muted }]}>{`A protractor reads the marked angle. The component check is tan θ ≈ ${formatComponent(resultant.north)} ÷ ${formatComponent(resultant.east)}.`}</Body>
-        <Body style={[styles.note, { color: p.muted }]}>Northwest lies between north (90°) and west (180°).</Body>
       </View>}
     </View>
   </Frame>;

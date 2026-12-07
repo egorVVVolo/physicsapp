@@ -45,7 +45,7 @@ The position-graph lesson adds a worked velocity-sign bridge and one graded tran
 - **84/84** additional compact and short-landscape cases (280×550, 360×640 and 768×440) passed on the first second-pass staging build. Where a diagram is a pair of sketches, both panels count together.
 - Grading: **76/76** actual Chromium checks with 28 correct late targets per viewport and deliberate incorrect/partial cases. The underlying answer contract of 111 existing checks is unchanged. The new Position check is appended; the tow exam also recognizes the commutative order of the same requested masses.
 - Completed representative lesson journeys: Average speed, Distance/displacement and Velocity graphs on the reviewed release (320/390); additional full lesson journeys on the preceding visual release covered Constant acceleration, the Motion workout, F=ma, Measuring g, the four Energy lessons, both Fluids lessons, all four Materials lessons, and multiple checks in Forces and Momentum. Browser fixtures used disposable progress, never a learner's actual profile.
-- Native export: the preceding visual build exported both iOS and Android successfully; current production preview is a web export. No physical simulator, device keyboard, Safari, or trackpad coverage is asserted.
+- Native export: the exact reviewed build exported both iOS and Android successfully; the local preview is a web export. No physical simulator, device keyboard, Safari, or trackpad coverage is asserted.
 
 ## Rerun
 
