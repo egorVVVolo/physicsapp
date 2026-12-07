@@ -1,5 +1,6 @@
 // Browser regression for checked Sort resume on a local Expo export.
-// node scripts/qa/sort-reload.mjs http://127.0.0.1:8470 (QA_BASELINE=1 reproduces the old failure).
+// node scripts/qa/sort-reload.mjs http://127.0.0.1:8470
+// QA_BASELINE=1 reproduces the original reload bug. QA_PACKET_BASELINE=1 isolates the pre-hardening packet bug.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const require=createRequire(import.meta.url);
@@ -8,21 +9,27 @@ const origin=new URL(process.argv[2]||'http://127.0.0.1:8470');
 assert.ok(['127.0.0.1','localhost','[::1]'].includes(origin.hostname),'local export only');
 const [{lessons},{itemsOf}]=await Promise.all([import('../../src/content/lessons.ts'),import('../../src/session/logic.ts')]);
 const baseline=process.env.QA_BASELINE==='1';
+const packetBaseline=process.env.QA_PACKET_BASELINE==='1';
 const course=lessons['balance'];
 const browser=await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM?{executablePath:process.env.PLAYWRIGHT_CHROMIUM}:{});
 async function trial(id,width){
- const story=id==='story-retry', finalRight=id==='locked-right';
+ const packetOnly=id==='orphan-checkpoint', mismatch=id==='mismatched-checkpoint';
+ const story=id==='story-retry'||packetOnly||mismatch, finalRight=id==='locked-right';
  const question=story?'sense':'moment-about';
  const index=itemsOf(course).findIndex(i=>i.screen?.id===question);
  const screen=itemsOf(course)[index].screen;
+ const packet=packetOnly||mismatch?{v:1,placed:Object.fromEntries(screen.items.map((item,i)=>[
+  item.id,i<2?screen.bins.find(bin=>bin.id!==item.bin).id:item.bin,
+ ]))}:null;
+ const reported=mismatch?[screen.items[2].id]:[];
  const c=await browser.newContext({viewport:{width,height:width===320?568:844},colorScheme:width===320?'dark':'light',reducedMotion:width===320?'reduce':'no-preference'});
  try{
-  await c.addInitScript(({index})=>{
+  await c.addInitScript(({index,question,packet,reported})=>{
    if(sessionStorage.seeded)return;
    sessionStorage.seeded='1';
    localStorage.setItem('prefs/v1',JSON.stringify({mode:'system',sound:false,haptics:false}));
-   localStorage.setItem('progress/v2/balance',JSON.stringify({v:2,lessonId:'balance',updatedAt:1,state:{index,outcomes:{},marks:{},wrong:{},picks:{},finished:false,activeMs:100,lastAt:null}}));
-  },{index});
+   localStorage.setItem('progress/v2/balance',JSON.stringify({v:2,lessonId:'balance',updatedAt:1,state:{index,outcomes:{},marks:{},wrong:reported.length?{[question]:reported}:{},picks:{},finished:false,activeMs:100,lastAt:null,...(packet?{sortChecks:{[question]:packet}}:{})}}));
+  },{index,question,packet,reported});
   const p=await c.newPage();p.setDefaultTimeout(7500);
   const text=(f)=>p.getByText(f,{exact:typeof f==='string'});
   const b=name=>p.getByRole('button',{name,exact:typeof name==='string'});
@@ -37,6 +44,24 @@ async function trial(id,width){
    await ready.waitFor();
   };
   await p.goto(new URL('/lesson/balance',origin).href);
+  if(packet){
+   await open(b(packetBaseline||mismatch?'Try again':'Check'));
+   if(packetBaseline){
+    assert.equal(await b(screen.items[0].label).count(),0,'old renderer erroneously restored packet placements');
+    console.log(JSON.stringify({id,width,packetBaseline:true}));
+    return;
+   }
+   if(mismatch)await b('Try again').click();
+   assert.equal(await b('Check').isEnabled(),false);
+   for(const it of screen.items)assert.ok(await b(it.label).isEnabled(),'unverified packet must not reveal placements');
+   await fill(0);
+   assert.equal((await progress()).outcome,null);
+   await b('Check').click();await text('Correct').waitFor();
+   const after=mismatch?'assisted':'independent';
+   assert.deepEqual(await progress(),{outcome:after,wrong:reported,check:null});
+   console.log(JSON.stringify({id,width,after}));
+   return;
+  }
   await open(b('Check'));
   await fill(finalRight?0:2);assert.deepEqual(await progress(),{outcome:null,wrong:[],check:null});await b('Check').click();
   if(story)await b('Try again').waitFor();
@@ -88,5 +113,7 @@ async function trial(id,width){
   console.log(JSON.stringify({id,width,baseline:false,after:(await progress()).outcome,wrong:(await progress()).wrong.length}));
  }finally{await c.close();}
 }
-try{for(const id of ['story-retry','locked-wrong','locked-right'])await Promise.all([320,390].map(w=>trial(id,w)));}
+const ordinary=['story-retry','locked-wrong','locked-right'];
+const packets=['orphan-checkpoint','mismatched-checkpoint'];
+try{for(const id of (packetBaseline?packets:baseline?ordinary:[...ordinary,...packets]))await Promise.all([320,390].map(w=>trial(id,w)));}
 finally{await browser.close();}

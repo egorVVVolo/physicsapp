@@ -58,9 +58,13 @@ export function restoreSort(
     return { status: 'revealed', placed: solvedPlaced(screen), misses: tries, wrong, recoverReveal: true };
   }
   const checkpoint = readSortCheck(screen, saved);
-  // A checkpoint is the first wrong story attempt. Final outcomes are saved atomically, not staged here.
+  // A Check saves the packet and its wrong IDs together. Shape alone must not spend a try
+  // or give away positions; fall back to the recorded misses if the evidence disagrees.
   if (checkpoint && tries > 1) {
-    return { status: 'retry', placed: checkpoint.placed, misses: 1, wrong: wrongItems(screen, checkpoint.placed) };
+    const checkedWrong = wrongItems(screen, checkpoint.placed);
+    if (checkedWrong.length === wrong.length && checkedWrong.every(id => times.has(id))) {
+      return { status: 'retry', placed: checkpoint.placed, misses: 1, wrong: checkedWrong };
+    }
   }
   const placed = Object.fromEntries(screen.items.map(item => [item.id, null]));
   // The old per-item writes could be interrupted midway through a Check. Don't give away

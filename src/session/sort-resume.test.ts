@@ -8,7 +8,7 @@ const sense = keepingBalance.story.find(screen => screen.kind === 'sort')!;
 const skill = keepingBalance.skillCheck.find(screen => screen.kind === 'sort')!;
 assert.equal(sense.kind, 'sort');
 assert.equal(skill.kind, 'sort');
-const [left, right] = sense.items;
+const [left, right, another] = sense.items;
 const firstMiss = readSortCheck(sense, {
   v: 1, placed: { ...solvedPlaced(sense), [left.id]: right.bin, [right.id]: left.bin },
 })!;
@@ -23,6 +23,25 @@ test('a checked story retry restores two wrong tiles from one attempt, not two',
   assert.deepEqual(reopened.wrong, [left.id, right.id]);
   assert.deepEqual(reopened.placed, firstMiss.placed);
   assert.equal(outcomeOf(reopened.misses, 'story'), 'assisted');
+});
+
+test('a packet needs the exact valid wrong-ID set before it can restore a retry', () => {
+  for (const history of [undefined, [], ['retired-card']]) {
+    const reopened = restoreSort(sense, 2, firstMiss, history, undefined);
+    assert.equal(reopened.status, 'answering');
+    assert.equal(reopened.misses, 0);
+    assert.ok(Object.values(reopened.placed).every(bin => bin === null));
+  }
+  for (const history of [[left.id], [left.id, another.id], [left.id, right.id, another.id]]) {
+    const reopened = restoreSort(sense, 2, firstMiss, history, undefined);
+    assert.equal(reopened.status, 'retry');
+    assert.equal(reopened.misses, 1);
+    assert.deepEqual(reopened.wrong, history);
+    assert.ok(Object.values(reopened.placed).every(bin => bin === null));
+  }
+  const normalized = restoreSort(sense, 2, firstMiss, [right.id, 'retired-card', left.id], undefined);
+  assert.deepEqual(normalized.placed, firstMiss.placed);
+  assert.deepEqual(normalized.wrong, [left.id, right.id]);
 });
 
 test('legacy history with distinct wrong cards preserves one attempt without guessing any placements', () => {
