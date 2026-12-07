@@ -1,7 +1,7 @@
 // Small entrance animations shared by lesson screens. All run on the UI thread (Reanimated) and once only;
 // with reduced motion everything is simply shown.
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import { motion } from '@/theme/tokens';
 
@@ -49,7 +49,11 @@ export function ScreenEnter({ children, still = false, from = 16, axis = 'x', st
     const offset = (1 - progress) * from;
     return { opacity: 0.72 + progress * 0.28, transform: axis === 'y' ? [{ translateY: offset }] : [{ translateX: offset }] };
   });
-  return <Animated.View style={[style ?? styles.fill, anim]}>{children}</Animated.View>;
+  const panel = <Animated.View style={[style ?? styles.fill, anim]}>{children}</Animated.View>;
+  // A full-width web panel translated by 16px can enlarge the *document* scroll area
+  // even after it settles. Clip only the horizontal spill at a stationary viewport.
+  // Leave native and inset block layouts unchanged. Do not remount on motion preference changes.
+  return Platform.OS === 'web' && style === undefined ? <View style={webPanelViewport}>{panel}</View> : panel;
 }
 
 /** Further than this the block was off the screen anyway: it glides in from just above the edge. */
@@ -140,6 +144,9 @@ function Spark({ i, t, color, reach }: { i: number; t: { get: () => number }; co
   });
   return <Animated.View style={[styles.spark, { height: len, marginTop: -len / 2, backgroundColor: color }, style]} />;
 }
+
+// CSS `clip` doesn't create a competing scroll container for the controls within.
+const webPanelViewport = { flex: 1, overflowX: 'clip' } as const;
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
