@@ -16,10 +16,18 @@ const importRepo = path => import(new URL('../../' + path, import.meta.url).href
 const [{course},{lessons},{itemsOf}]=await Promise.all([importRepo('src/content/course.ts'),importRepo('src/content/lessons.ts'),importRepo('src/session/logic.ts')]);
 const ready=course.levels.flatMap(l=>l.lessons).filter(r=>r.ready);
 if (!process.argv[3] || process.env.ALL==='1') assert.deepEqual(new Set(Object.keys(targets)),new Set(ready.map(r=>r.id)),'select a tested late screen in every ready lesson');
-const layouts=[[320,568,'dark','reduce'],[390,844,'light','no-preference']];
-function figureAudit(){
- const usable=[...document.querySelectorAll('svg')].map(e=>{
+// Stress layouts cover split figures at 280px and the sticky footer in a short landscape window.
+assert.ok(!process.env.QA_LAYOUTS || process.env.QA_LAYOUTS === 'stress','QA_LAYOUTS must be stress or unset');
+const layouts=process.env.QA_LAYOUTS==='stress'
+ ? [[280,550,'light','reduce'],[360,640,'dark','no-preference'],[768,440,'light','reduce']]
+ : [[320,568,'dark','reduce'],[390,844,'light','no-preference']];
+function figureAudit(visibilityOnly=false){
+ const usable=[...document.querySelectorAll('svg')].flatMap(e=>{
   const r=e.getBoundingClientRect();
+  const group=e.closest('[role="img"]')?.getBoundingClientRect();
+  // Before/after panels can each be narrower than 120px while together they form one labelled figure.
+  if(r.height<36 || (r.width<120 && !(r.width>=84 && group && group.width>=120))) return [];
+  if(visibilityOnly)return [true];
   const labels=[...e.querySelectorAll('text')].filter(t=>t.textContent?.trim()).map(t=>{
    const box=t.getBoundingClientRect();
    return {text:t.textContent.trim(),x0:box.left,x1:box.right,y0:box.top,y1:box.bottom};
@@ -31,9 +39,9 @@ function figureAudit(){
     const x=Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0), y=Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0);
     if(x>=3&&y>=3) overlap.push([a.text,b.text,Math.round(x),Math.round(y)]);
   }
-  return {x:r.x,y:r.y,w:r.width,h:r.height,labels:labels.map(x=>x.text),clipped,overlap};
- }).filter(x=>x.w>=120&&x.h>=36);
- return {width:innerWidth,doc:document.documentElement.scrollWidth,usable};
+  return [{x:r.x,y:r.y,w:r.width,h:r.height,labels:labels.map(x=>x.text),clipped,overlap}];
+ });
+ return visibilityOnly?usable.length>0:{width:innerWidth,doc:document.documentElement.scrollWidth,usable};
 }
 const browser = await chromium.launch(executablePath ? { executablePath } : {});
 let ok=0, failed=0, labelWarnings=0;
@@ -62,7 +70,7 @@ try {
       if(lesson.edition!=='motion') await p.getByRole('button',{name:/^Continue ·/}).click();
       for(const click of config.actions??[]) await p.getByRole(click.role,{name:click.regex?new RegExp(click.name):click.name,exact:click.exact??true}).first().click();
       if(config.expected) await p.getByText(config.expected,{exact:config.exact??false}).first().waitFor();
-      await p.waitForFunction(()=>[...document.querySelectorAll('svg')].some(s=>{const r=s.getBoundingClientRect();return r.width>=120&&r.height>=36}));
+      await p.waitForFunction(figureAudit,true);
       await p.evaluate(()=>document.fonts.ready.then(()=>true));
       await p.waitForTimeout(reducedMotion==='reduce'?70:950);
       const audit=await p.evaluate(figureAudit);
