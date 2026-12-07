@@ -159,6 +159,10 @@ test('the recap: 5 s after the drop, 4.04 cm s⁻¹', () => {
   assert.ok(L.recap.text.includes(cms('4.04')));
 });
 
+test('the notebook force balance is explicitly for a falling sphere', () => {
+  assert.match(L.card.idea, /for a falling sphere at terminal speed, W = U \+ F/i);
+});
+
 test('the lesson is on the map and playable', () => {
   assert.equal(lessons[L.id]?.id, L.id);
   const ref = course.levels.flatMap((l) => l.lessons).find((r) => r.id === L.id);

@@ -277,7 +277,7 @@ export const densityAndUpthrust: Lesson = {
         { id: 'balloon', label: 'A helium balloon rising, speeding up', bin: 'more', hint: 'It speeds up upwards: U is more than W.' },
         { id: 'coin', label: 'A coin lying on the bottom of a pool', bin: 'less', hint: 'The floor pushes up too: U alone is less than W.' },
       ],
-      why: 'U > W gives an upward resultant force, U < W a downward one, and U = W none. Resting on the bottom, the floor’s push makes up the difference.',
+      why: 'If weight and upthrust are the only vertical forces, U > W gives an upward resultant, U < W a downward one, and U = W no vertical resultant. Resting on the bottom, the floor’s push makes up the difference.',
     },
     {
       id: 'river',

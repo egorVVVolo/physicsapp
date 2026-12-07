@@ -101,6 +101,8 @@ test('Skill check: balloon 0.141 N (built), forces sort, river, ice 893 cm³ and
   assert.equal(chip(b, 'helium'), `0.180${NB}kg${NB}m⁻³`);
   assert.equal(chip(b, 'volume'), m3('1.20 × 10⁻²'));
   const s = all.find((x) => x.id === 'forces') as SortScreen;
+  assert.match(s.why, /if weight and upthrust are the only vertical forces, U > W gives an upward resultant/i);
+  assert.match(s.why, /the floor’s push makes up the difference/);
   assert.equal(s.bins.length, 3);
   for (const bin of s.bins) assert.equal(s.items.filter((it) => it.bin === bin.id).length, 2, `${bin.id}: two items`);
   assert.equal(right('river'), 'right');

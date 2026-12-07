@@ -376,6 +376,6 @@ export const viscousDrag: Lesson = {
   },
   card: {
     formula: 'F = 6πηrv',
-    idea: 'Viscous drag on a small, slow sphere in laminar flow. At terminal velocity, W = U + F.',
+    idea: 'Viscous drag on a small, slow sphere in laminar flow. For a falling sphere at terminal speed, W = U + F.',
   },
 };
