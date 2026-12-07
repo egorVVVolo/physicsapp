@@ -49,7 +49,7 @@ export const trails: Record<string, Skill[]> = {
 };
 
 export type SkillEvidence = 'unseen' | 'retry' | 'mixed' | 'single' | 'repeated';
-export type SkillRow = Skill & { signal: SkillEvidence; solo: number; recorded: number; status: 'retry' | 'practised' | 'unrecorded'; source?: string; outcome?: Outcome; variant?: string; locked: boolean };
+export type SkillRow = Skill & { signal: SkillEvidence; solo: number; assisted: number; revealed: number; recorded: number; status: 'retry' | 'practised' | 'unrecorded'; source?: string; outcome?: Outcome; variant?: string; locked: boolean };
 type Evidence = { key: string; outcome: Outcome; day: string };
 export function skillTrail(level: string, available: ReadonlySet<string>, finished: ReadonlySet<string>, memory: Memory, runs: Record<string, Run | undefined>): SkillRow[] {
   return (trails[level] ?? []).map(s => {
@@ -74,18 +74,26 @@ export function skillTrail(level: string, available: ReadonlySet<string>, finish
     });
     // A card retains the latest outcome for one distinct question. Multiple
     // attempts at that same question do not establish independent transfer.
-    const solo = evidence.filter(row => row.outcome === 'independent').length;
+    const counts: Record<Outcome, number> = { independent: 0, assisted: 0, revealed: 0 };
+    for (const { outcome } of evidence) counts[outcome]++;
+    const { independent: solo, assisted, revealed } = counts;
     const signal: SkillEvidence = !evidence.length ? 'unseen' : solo === 0 ? 'retry'
       : solo < evidence.length ? 'mixed' : solo === 1 ? 'single' : 'repeated';
     const rank = { revealed: 0, assisted: 1, independent: 2 };
     const sorted = evidence.sort((a, b) => b.day.localeCompare(a.day) || rank[a.outcome] - rank[b.outcome]);
-    const e = sorted.find(row => row.outcome !== 'independent') ?? sorted[0];
-    const [lesson, q] = e?.key.split('/') ?? [];
-    const variant = e && e.outcome !== 'independent' ? transferForRun(lesson, { [q]: e.outcome })?.id : undefined;
+    // Among unresolved results, prefer one we can actually practise here.
+    // The chosen question must itself support the variant; a neighbouring miss
+    // must not recommend practice for an already-independent question.
+    const unresolved = sorted.filter(row => row.outcome !== 'independent');
+    const transfer = unresolved.map(row => {
+      const [lesson, question] = row.key.split('/');
+      return { row, variant: transferForRun(lesson, { [question]: row.outcome })?.id };
+    }).find(item => item.variant);
+    const e = transfer?.row ?? unresolved[0] ?? sorted[0];
     return {
-      ...s, signal, solo, recorded: evidence.length, locked: !available.has(s.lesson),
+      ...s, signal, solo, assisted, revealed, recorded: evidence.length, locked: !available.has(s.lesson),
       status: !e ? 'unrecorded' : e.outcome === 'independent' ? 'practised' : 'retry',
-      source: e?.key, outcome: e?.outcome, variant,
+      source: e?.key, outcome: e?.outcome, variant: transfer?.variant,
     };
   });
 }
@@ -94,4 +102,22 @@ export function firstSkill(rows: SkillRow[]): SkillRow | undefined {
     ?? rows.find(s => !s.locked && s.status === 'retry')
     ?? rows.find(s => !s.locked && s.status === 'unrecorded')
     ?? rows.find(s => !s.locked) ?? rows[0];
+}
+
+
+// Each named check contributes only its latest outcome. Avoid "incorrect" when
+// the stored bucket also includes partial credit or an unanswered question.
+export function evidenceNote({ solo, assisted, revealed, recorded }: SkillRow): string | undefined {
+  if (!recorded) return undefined;
+  const checks = `${recorded} ${recorded === 1 ? 'check' : 'checks'}`;
+  if (solo === recorded) return `${checks} on your own.`;
+  if (assisted === recorded) return `${checks} with help or partial credit.`;
+  if (revealed === recorded) return recorded === 1 ? '1 check: answer shown or left blank.'
+    : `${checks}: answers shown or left blank.`;
+  const parts = [
+    solo && `${solo} on your own`,
+    assisted && `${assisted} with help or partial credit`,
+    revealed && `${revealed} shown or unanswered`,
+  ].filter(Boolean);
+  return `${checks}: ${parts.join(', ')}.`;
 }

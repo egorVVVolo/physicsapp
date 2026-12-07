@@ -4,7 +4,7 @@ import { router, type Href } from 'expo-router';
 import Svg, { Circle, Path, Line } from 'react-native-svg';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, levelColors } from '@/theme/tokens';
-import { firstSkill, type SkillRow } from './skillTrail';
+import { evidenceNote, firstSkill, type SkillRow } from './skillTrail';
 
 function evidenceLabel(row: SkillRow) {
   if (row.locked) return 'Locked';
@@ -20,13 +20,6 @@ function spoken(row: SkillRow) {
   if (!row.recorded) return 'No recorded question';
   return `${row.solo} of ${row.recorded} distinct ${row.recorded === 1 ? 'question' : 'questions'} correct independently`;
 }
-const scenarios: Record<string, string> = {
-  elapsed: 'A delivery rover makes two runs with a stop in between.',
-  'signed-area': 'A shuttle changes direction halfway through its journey.',
-  'fit-with-offset': 'A line of best fit misses the origin in a drop test.',
-  'horizontal-speed': 'A ball rolls off the edge of a table and lands on the floor.',
-};
-
 // Shape and a readable label carry the same meaning without relying on colour.
 function EvidenceMark({ row, ink }: { row: SkillRow; ink: string }) {
   const shape = row.locked ? 'unseen' : row.signal;
@@ -54,12 +47,7 @@ export function SkillWorkbench({ rows, title, levelId, unlockBy, started }: {
   const shortlist = [...new Set([preferred, ...rows])].slice(0, 3);
   const visible = long || !shortlist.includes(current) ? rows : rows.filter(row => shortlist.includes(row));
   const note = current.locked ? `Finish ${unlockBy || 'the previous level'} to unlock this experiment.`
-    : current.variant ? scenarios[current.variant]
-    : current.signal === 'mixed' ? 'You solved one kind of check independently, but another still needs practice.'
-    : current.signal === 'retry' ? 'Revisit the experiment, then try the check without help.'
-    : current.signal === 'repeated' ? `You answered ${current.solo} different checks independently.`
-    : current.signal === 'single' ? 'One independent check so far.'
-    : 'Start with the experiment. No check recorded yet.';
+    : evidenceNote(current) ?? 'Start with the experiment. No check recorded yet.';
   const label = current.locked ? 'See the course map' : current.variant ? 'Try one question' : current.status !== 'unrecorded' ? 'Revisit the lesson' : started.has(current.lesson) ? 'Continue the experiment' : 'Open the experiment';
   const go = () => current.locked ? router.push(`/learn?level=${levelId}` as Href)
     : current.variant ? router.push(`/practice/transfer-${current.variant}` as Href)

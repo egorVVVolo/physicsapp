@@ -5,7 +5,7 @@ import { lessons } from '../content/lessons.ts';
 import { entriesOf } from '../session/breakdown.ts';
 import { emptyMemory, recordAnswers } from '../practice/memory.ts';
 import { motionTransfer } from '../practice/motion-transfer.ts';
-import { skillTrail, firstSkill, trails } from './skillTrail.ts';
+import { skillTrail, firstSkill, trails, evidenceNote } from './skillTrail.ts';
 import type { Outcome, Run } from '../session/logic.ts';
 
 test('every named trail anchor is an actual graded question or part in the named section', () => {
@@ -67,4 +67,30 @@ test('mixed results keep the exact retry visible even after a later solo respons
   assert.deepEqual([r.signal,r.solo,r.recorded,r.variant],['mixed',1,2,'elapsed']);
   const no=skillTrail('motion',available,new Set(['average-speed']),emptyMemory(),{})[0];
   assert.deepEqual([no.signal,no.solo,no.recorded],['unseen',0,0]);
+});
+
+test('a later weak check without a variant does not hide a matching fresh question', () => {
+  const available = new Set(['average-speed']);
+  const memory = recordAnswers(recordAnswers(
+    mem('average-speed/inspection-window', 'assisted'),
+    [{key:'average-speed/turn',outcome:'revealed'}], [], '2026-12-07'
+  ), [{key:'average-speed/build-the-method',outcome:'independent'}], [], '2026-12-08');
+  const row = firstSkill(skillTrail('motion',available,available,memory,{}))!;
+  assert.equal(row.variant, 'elapsed');
+  assert.equal(row.source, 'average-speed/inspection-window');
+  assert.equal(evidenceNote(row), '3 checks: 1 on your own, 1 with help or partial credit, 1 shown or unanswered.');
+  const cleared = recordAnswers(memory,[{key:'average-speed/inspection-window',outcome:'independent'}],[],'2026-12-09');
+  const next=firstSkill(skillTrail('motion',available,available,cleared,{}))!;
+  assert.equal(next.variant, undefined, 'do not offer an exercise for a now-independent source');
+  assert.equal(next.source, 'average-speed/turn');
+  assert.equal(evidenceNote(next), '3 checks: 2 on your own, 1 shown or unanswered.');
+});
+
+test('one distinct check cannot suggest repeated mastery or turn partial credit into a failure', () => {
+  const available = new Set(['average-speed']);
+  const evidence = (outcome: Outcome) => skillTrail('motion',available,available,mem('average-speed/inspection-window',outcome),{})[0];
+  assert.equal(evidenceNote(evidence('assisted')), '1 check with help or partial credit.');
+  assert.equal(evidenceNote(evidence('revealed')), '1 check: answer shown or left blank.');
+  assert.equal(evidenceNote(evidence('independent')), '1 check on your own.');
+  assert.equal(evidenceNote(skillTrail('motion',available,available,emptyMemory(),{})[0]), undefined);
 });
