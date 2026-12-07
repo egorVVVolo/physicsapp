@@ -28,6 +28,10 @@ export const PEDAL = { r: 0.17, below: 60, F: 300 }; // m, degrees below the hor
 export const WHEEL = { across: 0.36, F: 20 }; // m, N each hand
 export const BOLT = { M: 90, F: 250, angle: 60 }; // N m, N, degrees to the handle
 
+/** Illustrated prompts omit the givens carried by the diagram; the full standalone text remains below. */
+export const PEDAL_WITH_SKETCH = 'Build the moment about the axle.';
+export const WHEEL_WITH_SKETCH = 'Which line in Joel’s working is wrong?';
+
 const mTom = momentAtAngle(F, TOM.r, TOM.angle);
 const mPriya = momentAtAngle(F, PRIYA.r, PRIYA.angle);
 const xPriya = perpendicularDistance(PRIYA.r, PRIYA.angle);
@@ -258,7 +262,7 @@ export const turningForces: Lesson = {
     {
       id: 'wheel',
       kind: 'spotError',
-      prompt: `A steering wheel is ${m(WHEEL.across)} across. One hand pushes up, the other down, ${WHEEL.F}${NB}N each. Joel's working has one mistake. Which line?`,
+      prompt: `A steering wheel is ${m(WHEEL.across)} across. The left hand pushes up, the right hand down, ${WHEEL.F}${NB}N each. Joel's working has one mistake. Which line?`,
       lines: [
         { id: 'r', text: `Each hand is ${m(WHEEL.across / 2)} from the centre.`, hint: 'That is right: half of the 0.36 m across.' },
         { id: 'one', text: `Each hand's moment = ${WHEEL.F} × ${fixed(WHEEL.across / 2, 2)} = ${Nm(X.wheel.one)}.`, hint: 'That is right for one hand on its own.' },

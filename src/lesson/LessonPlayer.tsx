@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Fig, Lesson } from '@/content/types';
 import { GLIDERS_WITH_SKETCH } from '@/content/collisions';
 import { REBOUND_WITH_SKETCH } from '@/content/momentum';
+import { PEDAL_WITH_SKETCH, WHEEL_WITH_SKETCH } from '@/content/turning-forces';
 import { puzzleQuestionId } from '@/session/puzzle';
 import { carriedFig, chapterOf, examScores, figNumbers, figOf, itemsOf, next, progressOf, recordMarks, recordOutcome, recordPick, recordWrong, type LessonState, type Outcome } from '@/session/logic';
 import { LessonFigs, SharedSheet, type FigMemory, type SharedFig } from '@/figures/anim';
@@ -54,6 +55,7 @@ import { challengeTurn } from '@/physics/displacement';
 import { ChallengeView, ResponseView } from './motion/Answers';
 import { PanelChallenge } from './forces/PanelChallenge';
 import { GliderSketch, ReboundSketch } from './mechanics/KnownMotionSketch';
+import { PedalPaper, SteeringWheelSketch } from './mechanics/TurningForceSketch';
 import { BuildView } from './screens/BuildView';
 import { EstimateView } from './screens/EstimateView';
 import { ExamCardView } from './screens/ExamCardView';
@@ -274,7 +276,8 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
       if (s.kind === 'build') {
         const part = s.id === 'yard-distance' ? 'a' : s.id === 'yard-velocity' ? 'b' : null;
         body = <BuildView screen={s} figN={n} phase={item.phase} onNext={go} explain={firstBuild}
-          question={part ? <DisplacementPaper prompt={s.prompt} part={part} /> : undefined}
+          question={part ? <DisplacementPaper prompt={s.prompt} part={part} />
+            : lesson.id === 'moments' && s.id === 'pedal' ? <PedalPaper prompt={PEDAL_WITH_SKETCH} /> : undefined}
           restored={state.outcomes[s.id]} saved={state.picks[s.id]} historicalMisses={state.wrong[s.id]}
           onProgress={(draft, wrong, outcome) => change(st => {
             const recorded = wrong.reduce((acc, id) => recordWrong(acc, s.id, id), recordPick(st, s.id, draft));
@@ -285,10 +288,11 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
       if (s.kind === 'spotError') {
         const liftLog = lesson.id === 'position-graph' && s.id === 'same-height-log';
         const gliderAudit = lesson.id === 'collisions' && s.id === 'gliders';
+        const wheelAudit = lesson.id === 'moments' && s.id === 'wheel';
         const velocityAudit = lesson.id === 'velocity-graph' && s.id === 'area-reasoning' && s.fig?.kind === 'graph' ? s.fig : undefined;
-        body = <SpotErrorView screen={gliderAudit ? { ...s, prompt: GLIDERS_WITH_SKETCH } : s} {...graded} inline={liftLog || lesson.id === 'average-speed' || lesson.id === 'velocity-graph'}
+        body = <SpotErrorView screen={gliderAudit ? { ...s, prompt: GLIDERS_WITH_SKETCH } : wheelAudit ? { ...s, prompt: WHEEL_WITH_SKETCH } : s} {...graded} inline={liftLog || lesson.id === 'average-speed' || lesson.id === 'velocity-graph'}
           diagram={liftLog ? <PositionPlot trace={inspectionTrace} /> : velocityAudit ? <VelocityPaper fig={velocityAudit} />
-            : gliderAudit ? <GliderSketch /> : undefined}
+            : gliderAudit ? <GliderSketch /> : wheelAudit ? <SteeringWheelSketch /> : undefined}
           restoredMisses={state.wrong[s.id]} restoredOutcome={state.outcomes[s.id]} />;
       }
       if (s.kind === 'sort') body = <SortView screen={s} {...graded} />;
