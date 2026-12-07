@@ -8,9 +8,9 @@ import { useTheme } from '@/theme/ThemeContext';
 import { courseBlue, font, reward } from '@/theme/tokens';
 import { MainButton } from '@/ui/parts';
 
-type Props = { title: string; outcomes: Outcome[]; marks: [number, number] | null; examCardOnly: boolean; next: string | null; footnote?: string; onDone: () => void };
+type Props = { title: string; outcomes: Outcome[]; marks: [number, number] | null; examCardOnly: boolean; reviewLine: string; unchecked: number; onDone: () => void };
 
-export function PracticeSummary({ title, outcomes, marks, examCardOnly, next, footnote, onDone }: Props) {
+export function PracticeSummary({ title, outcomes, marks, examCardOnly, reviewLine, unchecked, onDone }: Props) {
   const { palette: p } = useTheme();
   const insets = useSafeAreaInsets();
   const right = outcomes.filter((o) => o === 'independent').length;
@@ -31,7 +31,8 @@ export function PracticeSummary({ title, outcomes, marks, examCardOnly, next, fo
             {examCardOnly ? 'Exam card' : 'Marks on scored items'}: {marks[0]} of {marks[1]} marks
           </Text>
         )}
-        <Text style={[styles.line, { color: p.muted }]}>{footnote ?? (next ? `Next review: ${next}` : 'Nothing else due.')}</Text>
+        {unchecked > 0 && <Text style={[styles.line, { color: p.muted }]}>{unchecked} unanswered · not scored</Text>}
+        <Text style={[styles.line, { color: p.muted }]}>{reviewLine}</Text>
       </View>
       <View style={styles.column}>
         <MainButton label="Done" onPress={onDone} tone="level" color={courseBlue} />

@@ -2,17 +2,17 @@
 // shaky questions of the last lesson), level-<id> (6 from that level), mistakes (up to 8 whose last answer was not
 // right first time), mock (10 from finished lessons, weakest first, and an exam card at the end), topic-<lessonId> (the
 // questions of that "Worth a look" card on Me). Every set is mixed across lessons. The answers update the memory model (src/practice/memory.ts), and the day counts for the streak.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { course } from '@/content/course';
 import { bankOf, examCardsOf } from '@/practice/bank';
 import { focusTopics } from '@/practice/focus';
 import { motionTransfer, transferModes } from '@/practice/motion-transfer';
-import { PracticePlayer, type PracticeItem, type PracticeResult } from '@/practice/PracticePlayer';
+import { PracticePlayer } from '@/practice/PracticePlayer';
+import { checkedSet, practiceReviewLine, type PracticeItem, type PracticeResult } from '@/practice/checked-set';
 import { PracticeSummary } from '@/practice/PracticeSummary';
-import { mistakeItems, nextReviewDay, nextStep, pickReview, pickWeighted, recordAnswers, slipsOfPractice } from '@/practice/memory';
-import { whenText } from '@/practice/review';
+import { mistakeItems, nextStep, pickReview, pickWeighted, recordAnswers, slipsOfPractice } from '@/practice/memory';
 import type { Outcome } from '@/session/logic';
 import { nextInputOf } from '@/practice/next';
 import { readyRefs } from '@/session/progress';
@@ -46,7 +46,9 @@ export default function PracticeRoute() {
   const today = dayKey(new Date());
   const oneOff = mode.startsWith('transfer-');
   const [items, setItems] = useState<PracticeItem[] | null>(null);
-  const [summary, setSummary] = useState<{ outcomes: Outcome[]; marks: [number, number] | null; examCardOnly: boolean; next: string | null } | null>(null);
+  const [summary, setSummary] = useState<{ outcomes: Outcome[]; marks: [number, number] | null; examCardOnly: boolean; reviewLine: string; unchecked: number } | null>(null);
+
+  const submitting = useRef(false);
 
   useEffect(() => {
     if (oneOff) {
@@ -81,30 +83,31 @@ export default function PracticeRoute() {
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/revise'));
 
-  const finish = async (r: PracticeResult) => {
+  const finish = async (result: PracticeResult) => {
+    // Ref, not state: two clicks can arrive before storage or a rerender finishes.
+    if (submitting.current || !items) return;
+    const set = checkedSet(items, result);
+    if (!set.outcomes.length) return back();
+    submitting.current = true;
     if (oneOff) {
       // A near-term transfer check does not rewrite a score, the review queue, or the streak.
-      setSummary({ outcomes: Object.values(r.outcomes), marks: null, examCardOnly: false, next: null });
+      setSummary({ outcomes: set.outcomes, marks: null, unchecked: 0, examCardOnly: false, reviewLine: 'Your lesson score and review schedule are unchanged.' });
       return;
     }
-    const graded = (items ?? []).filter((it) => it.screen.kind !== 'examCard' && r.outcomes[it.key]);
     const before = await loadMemory();
-    const all = graded as Parameters<typeof slipsOfPractice>[0];
-    const mem = recordAnswers(before, all.map((it) => ({ key: it.key, outcome: r.outcomes[it.key] })), slipsOfPractice(all, r.wrong, today), today);
-    await Promise.all([saveMemory(mem), recordFinishedDay()]);
-    const marks = Object.values(r.marks);
-    const outcomes = (items ?? []).flatMap((it) => (it.screen.kind === 'examCard' ? it.screen.parts.map((part) => r.outcomes[`${it.key}.${part.id}`] ?? 'revealed') : [r.outcomes[it.key] ?? 'revealed']));
-    const nd = nextReviewDay(mem, bankOf(new Set(Object.keys(mem.cards).map((k) => k.split('/')[0]))), today);
+    const mem = recordAnswers(before, set.graded.map(it => ({ key: it.key, outcome: result.outcomes[it.key] })), slipsOfPractice(set.graded, result.wrong, today), today);
+    // Stopping early keeps checked work but does not award set-completion credit.
+    await Promise.all([set.graded.length ? saveMemory(mem) : undefined, set.complete ? recordFinishedDay() : undefined]);
+    const bank = bankOf(new Set(Object.keys(mem.cards).map(k => k.split('/')[0])));
     setSummary({
-      outcomes,
-      marks: marks.length ? [marks.reduce((a, m) => a + m[0], 0), marks.reduce((a, m) => a + m[1], 0)] : null,
-      examCardOnly: items?.length === 1 && items[0].screen.kind === 'examCard',
-      next: nd ? whenText(nd.day, today) : null,
+      outcomes: set.outcomes, marks: set.marks, unchecked: set.unchecked,
+      examCardOnly: items.length === 1 && items[0].screen.kind === 'examCard',
+      reviewLine: practiceReviewLine(mem, bank, today),
     });
   };
 
   if (!items) return <View style={{ flex: 1, backgroundColor: p.page }} />;
-  if (summary) return <PracticeSummary title={titleOf(mode)} {...summary} footnote={oneOff ? "Your lesson score and review schedule are unchanged." : undefined} onDone={back} />;
+  if (summary) return <PracticeSummary title={titleOf(mode)} {...summary} onDone={back} />;
   if (items.length === 0) {
     return (
       <View style={[styles.empty, { backgroundColor: p.page }]}>
@@ -114,7 +117,7 @@ export default function PracticeRoute() {
       </View>
     );
   }
-  return <PracticePlayer items={items} salt={today} onClose={back} onFinish={finish} />;
+  return <PracticePlayer items={items} salt={today} protectChecked={!oneOff} onClose={back} onFinish={finish} />;
 }
 
 const styles = StyleSheet.create({

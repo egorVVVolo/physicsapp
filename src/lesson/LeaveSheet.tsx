@@ -14,9 +14,14 @@ import { LeaveDialogBoundary, LeaveDialogDismissArea } from './LeaveDialogBounda
 /** How long the sheet takes to slide away before it is removed (ms). */
 export const LEAVE_SHEET_OUT = 200;
 
-type Props = { closing: boolean; onStay: () => void; onLeave: () => void };
+export type LeaveCopy = { title: string; description: string; leaveLabel: string; stayLabel: string };
+const lessonCopy: LeaveCopy = {
+  title: 'Leave the lesson?', description: "Your progress is saved. Next time you'll pick up on this screen.",
+  leaveLabel: 'Leave', stayLabel: 'Keep going with the lesson',
+};
+type Props = { closing: boolean; onStay: () => void; onLeave: () => void; copy?: LeaveCopy };
 
-export function LeaveSheet({ closing, onStay, onLeave }: Props) {
+export function LeaveSheet({ closing, onStay, onLeave, copy = lessonCopy }: Props) {
   const { palette: p } = useTheme();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotionPref();
@@ -32,8 +37,8 @@ export function LeaveSheet({ closing, onStay, onLeave }: Props) {
   }, [closing, reduced, k]);
 
   useEffect(() => {
-    if (!web) AccessibilityInfo.announceForAccessibility('Leave the lesson? Your progress is saved.');
-  }, [web]);
+    if (!web) AccessibilityInfo.announceForAccessibility(`${copy.title} ${copy.description}`);
+  }, [web, copy]);
 
   const scrim = useAnimatedStyle(() => ({ opacity: reduced ? (closing ? 0 : 1) : Math.min(1, k.get()) }));
   const sheet = useAnimatedStyle(() => ({ transform: [{ translateY: reduced ? (closing ? 320 : 0) : (1 - k.get()) * 320 }] }));
@@ -41,18 +46,18 @@ export function LeaveSheet({ closing, onStay, onLeave }: Props) {
   return (
     <LeaveDialogBoundary titleId={titleId} descriptionId={descriptionId} onStay={onStay}>
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: p.scrim }, scrim]}>
-        <LeaveDialogDismissArea onStay={onStay} />
+        <LeaveDialogDismissArea onStay={onStay} label={copy.stayLabel} />
       </Animated.View>
       <Animated.View accessibilityViewIsModal={!web} style={[styles.sheet, { backgroundColor: p.page, paddingBottom: insets.bottom + 16 }, sheet]}>
         <View style={styles.inner}>
           <Text nativeID={titleId} style={[styles.title, { color: p.ink }]} accessibilityRole="header">
-            Leave the lesson?
+            {copy.title}
           </Text>
-          <Text nativeID={descriptionId} style={[styles.text, { color: p.muted }]}>Your progress is saved. Next time you'll pick up on this screen.</Text>
+          <Text nativeID={descriptionId} style={[styles.text, { color: p.muted }]}>{copy.description}</Text>
           <View style={styles.buttons}>
             <MainButton label="Keep going" onPress={onStay} />
             <Pressable accessibilityRole="button" onPress={onLeave} style={({ pressed }) => [styles.leave, { opacity: pressed ? 0.6 : 1 }]}>
-              <Text style={[styles.leaveText, { color: p.ink }]}>Leave</Text>
+              <Text style={[styles.leaveText, { color: p.ink }]}>{copy.leaveLabel}</Text>
             </Pressable>
           </View>
         </View>

@@ -1,10 +1,11 @@
 // The shared practice player: review, a level's practice, your mistakes, the mock set. It plays a list of questions
 // with the same screens as a lesson, one try each (phase 'check'), the options shuffled again each day. No chapters,
 // no cover, no celebration: × to leave, "3 of 5" and a segment per question on top.
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { BackHandler, Platform, Pressable, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { ExamCardScreen, Question } from '@/content/types';
+import { LEAVE_SHEET_OUT, LeaveSheet, type LeaveCopy } from '@/lesson/LeaveSheet';
+import type { PracticeItem, PracticeResult } from './checked-set';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { ResponseView } from '@/lesson/motion/Answers';
 import { AverageSpeedPaper } from '@/lesson/motion/AverageSpeedPractice';
@@ -27,23 +28,59 @@ import type { Outcome } from '@/session/logic';
 import { colorOfLesson } from '@/theme/levelColor';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
-import { ScreenEnter } from '@/ui/motion';
+import { ScreenEnter, useReducedMotionPref } from '@/ui/motion';
 import { CloseIcon } from '@/ui/parts';
 
-export type PracticeItem = { key: string; lessonId: string; screen: Question | ExamCardScreen };
-/** What the learner did: an outcome per question (per part for an exam card, 'key.part'), marks per exam part. */
-export type PracticeResult = { outcomes: Record<string, Outcome>; marks: Record<string, [number, number]>; wrong: Record<string, string[]> };
+const endCopy: LeaveCopy = {
+  title: 'End this set?', description: 'Only answers you’ve checked will count.',
+  leaveLabel: 'End set', stayLabel: 'Keep going with practice',
+};
+type Props = { items: PracticeItem[]; salt: string; protectChecked: boolean; onClose: () => void; onFinish: (r: PracticeResult) => void };
 
-type Props = { items: PracticeItem[]; salt: string; onClose: () => void; onFinish: (r: PracticeResult) => void };
-
-export function PracticePlayer({ items, salt, onClose, onFinish }: Props) {
+export function PracticePlayer({ items, salt, protectChecked, onClose, onFinish }: Props) {
   const { palette: p } = useTheme();
   const insets = useSafeAreaInsets();
   const [index, setIndex] = useState(0);
   const [result] = useState<PracticeResult>({ outcomes: {}, marks: {}, wrong: {} });
+  const reduced = useReducedMotionPref();
+  const [leave, setLeave] = useState<'closed' | 'open' | 'closing'>('closed');
+  const stayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const finishing = useRef(false);
+  useEffect(() => () => { if (stayTimer.current) clearTimeout(stayTimer.current); }, []);
+  const hasChecked = () => protectChecked && Object.keys(result.outcomes).length !== 0;
+  const askToEnd = (event?: GestureResponderEvent) => {
+    if (finishing.current) return;
+    if (!hasChecked()) return onClose();
+    if (Platform.OS === 'web' && event?.currentTarget instanceof HTMLElement) {
+      event.currentTarget.focus({ preventScroll: true });
+    }
+    setLeave('open');
+  };
+  const keepGoing = () => {
+    if (leave !== 'open' || finishing.current) return;
+    if (reduced) return setLeave('closed');
+    setLeave('closing');
+    stayTimer.current = setTimeout(() => setLeave('closed'), LEAVE_SHEET_OUT);
+  };
+  const finish = () => {
+    if (finishing.current) return;
+    finishing.current = true;
+    onFinish(result);
+  };
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (finishing.current || leave === 'closing') return true;
+      if (leave === 'open') { keepGoing(); return true; }
+      if (!hasChecked()) return false;
+      askToEnd();
+      return true;
+    });
+    return () => sub.remove();
+  });
   const item = items[index];
   const c = colorOfLesson(item.lessonId);
-  const next = () => (index + 1 >= items.length ? onFinish(result) : setIndex(index + 1));
+  const next = () => (index + 1 >= items.length ? finish() : setIndex(index + 1));
   const record = (key: string, o: Outcome) => {
     if (result.outcomes[key] === undefined) result.outcomes[key] = o;
   };
@@ -101,28 +138,33 @@ export function PracticePlayer({ items, salt, onClose, onFinish }: Props) {
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + 6, paddingBottom: insets.bottom, backgroundColor: p.page }]}>
-      <View style={styles.bar}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Leave the practice" onPress={onClose} hitSlop={8} style={styles.close}>
-          <CloseIcon color={p.muted} size={20} />
-        </Pressable>
-        <View style={styles.segments} accessible accessibilityRole="progressbar" accessibilityLabel={`Question ${index + 1} of ${items.length}`}>
-          {items.map((it, i) => (
-            <View key={it.key} style={[styles.segment, { backgroundColor: i <= index ? c.main : p.disabled }]} />
-          ))}
+      <View style={styles.content} accessibilityElementsHidden={leave !== 'closed' && Platform.OS !== 'web'}
+        importantForAccessibility={leave !== 'closed' && Platform.OS !== 'web' ? 'no-hide-descendants' : 'auto'}>
+        <View style={styles.bar}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Leave the practice" onPress={askToEnd} hitSlop={8} style={styles.close}>
+            <CloseIcon color={p.muted} size={20} />
+          </Pressable>
+          <View style={styles.segments} accessible accessibilityRole="progressbar" accessibilityLabel={`Question ${index + 1} of ${items.length}`}>
+            {items.map((it, i) => (
+              <View key={it.key} style={[styles.segment, { backgroundColor: i <= index ? c.main : p.disabled }]} />
+            ))}
+          </View>
+          <Text style={[styles.count, { color: p.muted }]}>
+            {index + 1} of {items.length}
+          </Text>
         </View>
-        <Text style={[styles.count, { color: p.muted }]}>
-          {index + 1} of {items.length}
-        </Text>
+        <View style={{ flex: 1 }} key={index}>
+          <ScreenEnter>{body}</ScreenEnter>
+        </View>
       </View>
-      <View style={{ flex: 1 }} key={index}>
-        <ScreenEnter>{body}</ScreenEnter>
-      </View>
+      {leave !== 'closed' && <LeaveSheet copy={endCopy} closing={leave === 'closing'} onStay={keepGoing} onLeave={finish} />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  content: { flex: 1 },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, width: '100%', maxWidth: CONTENT_MAX + 40, alignSelf: 'center' },
   close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   segments: { flex: 1, flexDirection: 'row', gap: 4 },

@@ -50,6 +50,6 @@ export function LeaveDialogBoundary({ titleId, descriptionId, onStay, children }
 }
 
 /** Pointer equivalent of Keep going; the labelled button is the keyboard/screen-reader path. */
-export function LeaveDialogDismissArea({ onStay }: { onStay: () => void }) {
+export function LeaveDialogDismissArea({ onStay }: { onStay: () => void; label: string }) {
   return <div aria-hidden="true" onClick={onStay} style={{ position: 'absolute', inset: 0 }} />;
 }

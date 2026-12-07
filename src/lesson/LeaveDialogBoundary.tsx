@@ -13,7 +13,7 @@ export function LeaveDialogBoundary({ children }: LeaveDialogBoundaryProps) {
   return <View style={StyleSheet.absoluteFill}>{children}</View>;
 }
 
-export function LeaveDialogDismissArea({ onStay }: { onStay: () => void }) {
+export function LeaveDialogDismissArea({ onStay, label }: { onStay: () => void; label: string }) {
   return <Pressable style={StyleSheet.absoluteFill} onPress={onStay}
-    accessibilityLabel="Keep going with the lesson" accessibilityRole="button" />;
+    accessibilityLabel={label} accessibilityRole="button" />;
 }
