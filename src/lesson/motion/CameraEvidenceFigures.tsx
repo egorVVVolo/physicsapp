@@ -36,7 +36,7 @@ export function TrainSnapshots() {
   ];
   return <View style={{gap: 6}}>
     <EvidencePanel title="Station view · east →" height={106}
-      description={`Station view at ${time} seconds. The faster train moves east at ${stationTrains.ahead} metres per second; its nose is at ${position.ahead} metres. The camera train moves east at ${stationTrains.camera} metres per second; its nose is at ${position.camera} metres.`}>
+      description={`Station view at ${time} ${time === 1 ? 'second' : 'seconds'}. The faster train moves east at ${stationTrains.ahead} metres per second; its nose is at ${position.ahead} metres. The camera train moves east at ${stationTrains.camera} metres per second; its nose is at ${position.camera} metres.`}>
       <Line x1={toX(0)} x2={toX(0)} y1={4} y2={91} stroke={p.muted} strokeWidth={1.3} strokeDasharray="3 4" />
       {rows.map(({name,v,m,c,y,camera})=><G key={name}>
         <EvidenceLabel x={3} y={y-3} align="start">{name}</EvidenceLabel>

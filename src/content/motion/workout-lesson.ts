@@ -1,4 +1,4 @@
-import { beaconReading, triggerLeadMs } from '../../physics/motion-evidence.ts';
+import { beaconReading } from '../../physics/motion-evidence.ts';
 import { components } from '../../physics/vectors.ts';
 import { G, gFromGradient, position } from '../../physics/kinematics.ts';
 import { gradient, rate } from '../../physics/motion-lab.ts';
@@ -25,7 +25,7 @@ export const workout = {
     number('inspection','A cable inspector travels 480 m in 80 s, waits 40 s, then travels 120 m in 30 s. Find the mean speed over the full inspection in m/s.',rate(600,150),'m/s','Use the whole 600 m and all 150 s, including the stop.','Include time spent at rest.'),
     {...number('encoder','The graph shows a velocity recording. Determine the displacement in the first 4 s in metres.',position(4,{s0:0,u:2,a:1}),'m','The trapezium has parallel sides 2 and 6 m/s, separated by 4 s. Its area is 16 m.','Read the axes.'),fig: { ...graph('v', '', 2, 1, 4, 8, 2), colors: 'motion-lab' }, feedback: 'The trapezium under the trace from 0 s to 4 s gives a displacement of 16 m.'},
     number('sled','A test sled reaches 14 m/s from rest over 49 m. Its acceleration is constant. Determine the acceleration in m/s².',14**2/(2*49),'m/s²','Time is absent. v² − u² = 2aΔx gives 2 m/s².','Choose a constant-acceleration equation.'),
-    { ...number('beacon', 'Find the beacon’s eastward displacement component in metres. Take east as positive.',
+    { ...number('beacon', 'Find the signed east–west displacement component in metres. Take east as positive.',
       -components(beaconReading.distance, beaconReading.westOfNorth).across, 'm',
       'The east component is negative. Its magnitude is 20 sin 30° = 10 m.', 'Which axis is the marked angle measured from?'),
       evidence: 'beacon-bearing' },
@@ -47,7 +47,7 @@ export const workout = {
       'Choose two far-apart points on the line you drew, and calculate rise over run.', .15),
       feedback: 'The gradient of height against time squared is half of g. Double the gradient.'},
     { ...choice('cp1-trigger',
-      `The timer starts ${triggerLeadMs} ms before release. Inspect the video frames. Which change removes the timing bias?`,
+      'Inspect the three video frames. Which change removes the bias in the measured fall time?',
       'Synchronise the start trigger with the instant the ball is released.',
       [
         ['Repeat each drop five more times and take the mean.', 'Every reading would still include the extra time.'],

@@ -64,7 +64,8 @@ test('raw CP1 asks for a fit using every raw reading and a change to the actual 
   ]);
   const trigger = workout.skillCheck.find(screen => screen.id === 'cp1-trigger');
   assert.ok(trigger?.kind === 'choice');
-  assert.match(clean(trigger.prompt), /30 ms before/);
+  assert.equal(trigger.evidence, 'drop-frames');
+  assert.doesNotMatch(clean(trigger.prompt), /30 ms|starts?.*(?:early|before)/i);
   assert.match(trigger.options.find(option => option.correct)?.label ?? '', /release/);
   assert.match(trigger.why, /too low/);
 });

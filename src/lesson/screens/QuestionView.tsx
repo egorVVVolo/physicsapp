@@ -129,7 +129,7 @@ export function QuestionView({ screen, figN, phase, earlierPick, diagram, restor
     <Frame
       fig={locked && screen.kind === 'choice' && screen.checkedEvidence && fig
         ? <EvidenceComparison id={screen.checkedEvidence} original={fig} /> : fig}
-      figFirst={revealsAfterCheck(screen.fig)}
+      figFirst={revealsAfterCheck(screen.fig) || (screen.kind === 'choice' && !!screen.checkedEvidence)}
       footer={<MainButton label="Check" onPress={check} disabled={!sel || status !== 'answering'} />}
       answerFooter={verdict ? <VerdictFooter verdict={verdict} button={sheetButton} /> : null}
     >
