@@ -343,7 +343,8 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + 6, paddingBottom: insets.bottom, backgroundColor: p.page }]}>
-      <View style={styles.bar}>
+      {/* The full-screen check intro owns its own close button; don't leave another one in tab order. */}
+      {item?.kind !== 'checkIntro' && <View style={styles.bar}>
         <Pressable accessibilityRole="button" accessibilityLabel="Close the lesson" onPress={askToLeave} hitSlop={8} style={styles.close}>
           <CloseIcon color={p.muted} size={20} />
         </Pressable>
@@ -366,7 +367,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
             <Text aria-hidden style={[styles.count, { color: p.ink }]}>{prog.checkDone + ' / ' + prog.checkTotal}</Text>
           ) : Array.from({ length: prog.checkTotal }, (_, i) => <CheckDot key={i} done={i < prog.checkDone} color={c.main} />)}
         </View>
-      </View>
+      </View>}
       {/* key: every screen starts with fresh local state */}
       <View style={{ flex: 1 }} key={state.index}>
         <LessonFigs.Provider value={memory}>

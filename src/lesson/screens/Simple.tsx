@@ -8,7 +8,7 @@ import { Sheet } from '@/figures/Sheet';
 import { shuffled } from '@/session/shuffle';
 import { font, motion, type LevelColor } from '@/theme/tokens';
 import { CloseIcon, MainButton, OptionCard, OptionList } from '@/ui/parts';
-import { Rise, useReducedMotionPref } from '@/ui/motion';
+import { useReducedMotionPref } from '@/ui/motion';
 import { feedback } from '@/ui/feedback';
 import { CONTENT_MAX, Frame } from '../Frame';
 import { Body, Prompt, TermCard, Title } from '../text';
@@ -75,12 +75,13 @@ export function PredictView({ screen, figN, picked, onPick, onNext }: { screen: 
 }
 
 const FLOOD_EASE = Easing.inOut(Easing.cubic);
-const RING_FALL = 180; // each ring drops in, one after another
+const RING_FALL = 160;
+const RING_STAGGER = 48; // decoration can finish after the learner has already moved on
 const BUTTON_H = 54 + 4; // MainButton height with its lip
 
 /**
  * The Skill check begins: the level colour floods the whole player from the button,
- * then the title, the rule and one ring per question appear, and a white Start button.
+ * the rule and Start button stay readable while the optional rings arrive.
  */
 export function CheckIntroView({ count, color, onNext, onClose }: { count: number; color: LevelColor; onNext: () => void; onClose: () => void }) {
   const insets = useSafeAreaInsets();
@@ -89,52 +90,46 @@ export function CheckIntroView({ count, color, onNext, onClose }: { count: numbe
   const R = 1.2 * height;
   // the circle grows from the centre of the button at the bottom
   const fromBottom = insets.bottom + 16 + BUTTON_H / 2;
-  const after = reduced ? 0 : motion.scene; // the content waits for the flood
-  const ringsAt = after + 420;
+  // A long set does not show rings, so it must not play invisible ring sounds either.
+  const rings = count <= 7 ? count : 0;
 
   const k = useSharedValue(0);
   useEffect(() => {
     feedback.flood();
   }, []);
   useEffect(() => {
-    k.set(reduced ? 1 : withTiming(1, { duration: motion.scene, easing: FLOOD_EASE }));
+    k.set(reduced ? 1 : withTiming(1, { duration: motion.base, easing: FLOOD_EASE }));
   }, [k, reduced]);
   // one rising tick per ring as it lands
   useEffect(() => {
     if (reduced) return;
-    const timers = Array.from({ length: count }, (_, i) => setTimeout(() => feedback.step(i / count), ringsAt + i * RING_FALL));
+    const timers = Array.from({ length: rings }, (_, i) => setTimeout(() => feedback.step(i / rings), motion.base + i * RING_STAGGER));
     return () => timers.forEach(clearTimeout);
-  }, [count, reduced, ringsAt]);
+  }, [rings, reduced]);
   const flood = useAnimatedStyle(() => ({ transform: [{ scale: k.get() }] }));
 
   return (
-    <View style={styles.splash}>
-      <Animated.View style={[styles.flood, { width: 2 * R, height: 2 * R, borderRadius: R, marginLeft: -R, bottom: fromBottom - R, backgroundColor: color.main }, flood]} />
+    <View style={[styles.splash, { backgroundColor: color.lip }]}>
+      <Animated.View pointerEvents="none" style={[styles.flood, { width: 2 * R, height: 2 * R, borderRadius: R, marginLeft: -R, bottom: fromBottom - R, backgroundColor: color.main }, flood]} />
       <Pressable accessibilityRole="button" accessibilityLabel="Close the lesson" onPress={onClose} hitSlop={8} style={[styles.splashClose, { top: insets.top + 6 }]}>
         <CloseIcon color="#FFFFFF" size={20} />
       </Pressable>
       <View style={styles.splashBody}>
-        <Rise delay={after}>
-          <Text style={styles.splashTitle} accessibilityRole="header">
-            Skill check
-          </Text>
-        </Rise>
-        <Rise delay={after + 70}>
-          <Text style={styles.splashLead}>{`${count} questions. One try each.`}</Text>
-        </Rise>
-        {count <= 7 && (
+        <Text style={styles.splashTitle} accessibilityRole="header">Skill check</Text>
+        <Text style={styles.splashLead}>{`${count} questions. One try each.`}</Text>
+        {rings > 0 && (
           <View style={styles.rings} accessible accessibilityLabel={`${count} questions`}>
-            {Array.from({ length: count }, (_, i) => (
-              <Ring key={i} delay={ringsAt + i * RING_FALL} />
+            {Array.from({ length: rings }, (_, i) => (
+              <Ring key={i} delay={motion.base + i * RING_STAGGER} />
             ))}
           </View>
         )}
       </View>
-      <Rise delay={ringsAt + (count <= 7 ? count * RING_FALL : 0) + 80} style={[styles.splashFooter, { paddingBottom: insets.bottom + 16 }]}>
+      <View style={[styles.splashFooter, { paddingBottom: insets.bottom + 16 }]}>
         <View style={styles.splashColumn}>
           <MainButton label="Start" tone="white" onPress={onNext} />
         </View>
-      </Rise>
+      </View>
     </View>
   );
 }
