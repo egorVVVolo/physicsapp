@@ -62,8 +62,18 @@ test('sort: the six flows, three each', () => {
   for (const bin of s.bins) assert.equal(s.items.filter((it) => it.bin === bin.id).length, 3, `${bin.id}: three items`);
 });
 
-test('the flow: glycerol is laminar, water is not', () => {
+test('a streamline is instantaneous in either kind of flow; changing eddies mix the fluid', () => {
+  const explanation = L.story.find((s) => s.id === 'flow');
+  assert.ok(explanation?.kind === 'text');
+  assert.match(explanation.body[0], /at one instant/);
+  assert.match(explanation.body[1], /eddies change over time and mix the fluid/);
+  assert.match(explanation.body[1], /streamlines cannot cross at any instant/);
+  assert.match(explanation.card?.text ?? '', /eddies mix the fluid.*streamlines cannot cross/);
+});
+
+test('the flow: glycerol is laminar, water gets a schematic wake', () => {
   assert.equal(right('flowTap'), 'glycerol');
+  assert.match(q('flowTap').why, /water panel sketches the eddies/);
   assert.ok(q('flowTap').why.includes(`62${NB}cm${NB}s⁻¹`));
 });
 

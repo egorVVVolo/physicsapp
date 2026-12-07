@@ -170,10 +170,10 @@ export const viscousDrag: Lesson = {
       id: 'flow',
       kind: 'text',
       body: [
-        'In **laminar flow** a fluid moves in smooth layers. Each bit of it follows a **streamline**, and streamlines never cross.',
-        'In **turbulent flow** the layers break up into swirling eddies and the streamlines tangle. Big, fast bodies in runny fluids make it.',
+        'In **laminar flow** the fluid moves in smooth layers. A **streamline** follows the local flow direction at one instant. Two streamlines cannot cross.',
+        'In **turbulent flow** swirling eddies change over time and mix the fluid. Even then, streamlines cannot cross at any instant.',
       ],
-      card: { term: 'Laminar flow', text: 'Smooth layers of fluid: the streamlines never cross. Turbulent flow: eddies, and the streamlines mix.' },
+      card: { term: 'Laminar flow', text: 'Smooth layers of fluid. In turbulent flow, changing eddies mix the fluid. In either case, streamlines cannot cross.' },
     },
     {
       id: 'flow-sort',
@@ -203,7 +203,7 @@ export const viscousDrag: Lesson = {
         { id: 'glycerol', label: 'The ball in glycerol', correct: true },
         { id: 'water', label: 'The ball in water', hint: 'Behind it the water curls into eddies: that is turbulent flow.' },
       ],
-      why: `In glycerol it creeps at ${CMS(v1)} and the streamlines slide smoothly round it. In water it drops at ${sig(vWater * 100, 2)} cm s⁻¹ and leaves eddies behind.`,
+      why: `In glycerol it creeps at ${CMS(v1)} and the streamlines slide smoothly round it. The water panel sketches the eddies left behind as the ball drops at ${sig(vWater * 100, 2)} cm s⁻¹.`,
     },
     {
       id: 'stokes',
