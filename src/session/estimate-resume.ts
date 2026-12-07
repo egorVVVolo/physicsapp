@@ -2,7 +2,16 @@ import type { EstimateScreen } from '../content/types.ts';
 import type { Outcome } from './logic.ts';
 
 export function isCheckedEstimate(screen: EstimateScreen, raw: unknown): raw is number {
-  return typeof raw === 'number' && Number.isFinite(raw) && raw >= screen.scale.min && raw <= screen.scale.max;
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) return false;
+  const { min, max, step } = screen.scale;
+  // Slider stores six decimal places, including a clamped endpoint. Accept only the
+  // pointer's zero-based grid or the same increments from a keyboard endpoint.
+  const epsilon = 0.0000005 + Number.EPSILON * Math.max(1, Math.abs(min), Math.abs(max)) * 4;
+  if (raw < min - epsilon || raw > max + epsilon) return false;
+  return [0, min, max].some(anchor => {
+    const offset = raw - anchor;
+    return Math.abs(offset - Math.round(offset / step) * step) <= epsilon;
+  });
 }
 
 /** A checked answer stays checked, even if an old save did not record its actual ruler position. */

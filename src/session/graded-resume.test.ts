@@ -3,7 +3,7 @@ import test from 'node:test';
 import type { EstimateScreen, OrderScreen } from '../content/types.ts';
 import { lessons } from '../content/lessons.ts';
 import { estimateOutcome, itemsOf, parseProgress, startState } from './logic.ts';
-import { resumeEstimate } from './estimate-resume.ts';
+import { isCheckedEstimate, resumeEstimate } from './estimate-resume.ts';
 import { resumeOrder } from './order.ts';
 
 const lesson = lessons['f-ma'];
@@ -56,6 +56,17 @@ test('an interrupted legacy estimate resumes locked; a bare checked-looking valu
   assert.deepEqual(resumeEstimate(estimate, undefined, ['0', '5.4'], 'assisted', grade), { result: 'assisted', guess: undefined, pendingGrade: false });
 });
 
+test('checked estimate payloads use the actual slider grid and rounded keyboard endpoints', () => {
+  for (const value of [0, 0.3, 5.4, 8]) assert.equal(isCheckedEstimate(estimate, value), true);
+  for (const value of [-0.01, 5.025, 8.001, Infinity, NaN, '5.4']) assert.equal(isCheckedEstimate(estimate, value), false);
+  const skew = { ...estimate, scale: { ...estimate.scale, min: 0.1000004, max: 1.8500004, step: 0.2 } };
+  // Pointer rounds from zero; keyboard can also move along a grid from either clamped endpoint.
+  for (const value of [0.1, 0.3, 0.4, 1.65, 1.85]) assert.equal(isCheckedEstimate(skew, value), true);
+  for (const value of [0.09, 0.11, 0.31, 1.84, 1.86]) assert.equal(isCheckedEstimate(skew, value), false);
+  assert.deepEqual(resumeEstimate(estimate, 5.025, [], 'independent', grade), { result: 'independent', guess: undefined, pendingGrade: false });
+  assert.deepEqual(resumeEstimate(estimate, undefined, ['0.041'], undefined, grade), { result: undefined, guess: undefined, pendingGrade: false });
+});
+
 test('invalid checked payloads are stripped without resetting progress or scores', () => {
   const state = { ...startState, index: itemsOf(lesson).findIndex(i => i.kind === 'screen' && i.screen.id === estimate.id),
     outcomes: { slack: 'assisted', double: 'independent' }, wrong: { slack: [right[2]] },
@@ -64,7 +75,7 @@ test('invalid checked payloads are stripped without resetting progress or scores
   const resumed = reload(state)!;
   assert.deepEqual(resumed.orderChecks, { slack: right });
   assert.deepEqual(resumed.estimateChecks, { double: 5 });
-  const damaged = reload({ ...state, orderChecks: { slack: [right[0], right[0], right[2], right[3]] }, estimateChecks: { double: 99 } })!;
+  const damaged = reload({ ...state, orderChecks: { slack: [right[0], right[0], right[2], right[3]] }, estimateChecks: { double: 5.025 } })!;
   assert.equal(damaged.orderChecks, undefined);
   assert.equal(damaged.estimateChecks, undefined);
   assert.deepEqual(damaged.outcomes, state.outcomes);
