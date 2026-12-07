@@ -22,8 +22,8 @@ const FLOOR = 210;
 const L = 170; // the ladder's length along its middle line
 const HALF = 4; // half the ladder's width
 const KL = 0.75; // viewBox units per newton
-const CAND = 52; // length of a candidate arrow
-const BOX = 40; // side of a tap box
+const BOX = 56; // side of a tap box; Sheet additionally enforces 44 screen px
+
 
 /** The forces on the ladder, from the model. */
 export function ladderForces(fig: LadderFig) {
@@ -47,16 +47,23 @@ function geometry(fig: LadderFig) {
   return { u, n, top, foot, cg, contact };
 }
 
+// Keep each tip in its own touch area on narrow screens. The length of a dashed
+// candidate is only for separation, not a given magnitude for the real force.
+function arrowChoices(contact: [number, number], across: [number, number]): Record<(typeof LADDER_IDS)[number], [number, number]> {
+  const [x, y] = contact;
+  return {
+    normal: [x - 130, y],
+    perp: [x - across[0] * 72, y - across[1] * 72],
+    up: [x, y - 34],
+  };
+}
+
 export function ladderTargets(fig: LadderFig): TapTarget[] {
   if (!fig.candidates) return [];
-  const { contact } = geometry(fig);
-  const centres: Record<(typeof LADDER_IDS)[number], [number, number]> = {
-    normal: [contact[0] - 52, contact[1] + 16],
-    perp: [contact[0] - 47, contact[1] - 26],
-    up: [contact[0] + 8, contact[1] - 30],
-  };
+  const { contact, n } = geometry(fig);
+  const tips = arrowChoices(contact, n);
   const names = { normal: 'at right angles to the wall, away from it', perp: 'at right angles to the ladder', up: 'straight up the wall' };
-  return LADDER_IDS.map((id) => ({ id, x: centres[id][0] - BOX / 2, y: centres[id][1] - BOX / 2, w: BOX, h: BOX, label: names[id] }));
+  return LADDER_IDS.map((id) => ({ id, x: tips[id][0] - BOX / 2, y: Math.max(1, tips[id][1] - BOX / 2), w: BOX, h: BOX, label: names[id] }));
 }
 
 export function LadderFigure({ fig, tap, clock = STILL }: { fig: LadderFig; tap?: TapProps; clock?: DrawClock }) {
@@ -86,11 +93,7 @@ export function LadderFigure({ fig, tap, clock = STILL }: { fig: LadderFig; tap?
   const arcPath = `M${foot[0] + arc},${foot[1]} A${arc},${arc} 0 0 0 ${foot[0] + u[0] * arc},${foot[1] + u[1] * arc}`;
   const bis: [number, number] = [Math.cos((fig.angle / 2) * RAD), -Math.sin((fig.angle / 2) * RAD)];
 
-  const candidates: Record<(typeof LADDER_IDS)[number], [number, number]> = {
-    normal: [contact[0] - CAND, contact[1]],
-    perp: [contact[0] - n[0] * CAND, contact[1] - n[1] * CAND], // away from the wall, at right angles to the ladder
-    up: [contact[0], contact[1] - CAND * 0.8],
-  };
+  const candidates = arrowChoices(contact, n);
 
   return (
     <Group>
@@ -107,7 +110,10 @@ export function LadderFigure({ fig, tap, clock = STILL }: { fig: LadderFig; tap?
         </Group>,
       )}
 
-      {fig.candidates && <TapBoxes targets={ladderTargets(fig)} tap={tap} />}
+      {fig.candidates && <>
+        <TapBoxes targets={ladderTargets(fig)} tap={tap} />
+        <MonoLabel x={17} y={22} text="Directions only" color={p.label} size={11} anchor="start" />
+      </>}
 
       {stage(clock, 
         PEN.ladder,
