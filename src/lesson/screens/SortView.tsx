@@ -1,4 +1,4 @@
-// Sort: tap an item (it turns blue), then the bin it belongs in. Tapping an item in a bin sends it back down.
+// Sort: select an item, then the heading of the bin it belongs in. A placed item sends itself back down.
 // Check when every item is placed. Wrong: the wrong items turn red and shake, with the hint of the first one;
 // Try again sends only those back. Right: the bins get their ticks one after another, then the sheet.
 // Tries: two in the story, one in the Skill check; after the last miss the items move to their right bins.
@@ -121,7 +121,7 @@ export function SortView({ screen, figN, phase, diagram, onOutcome, onWrong, onN
       answerFooter={verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
     >
       <Prompt>{screen.prompt}</Prompt>
-      <Instruction>Tap an item, then the box it belongs in.</Instruction>
+      <Instruction>Tap an item, then a box title. Tap a placed item to take it back.</Instruction>
       <View style={styles.bins}>
         {screen.bins.map((bin, b) => (
           <Bin
@@ -153,6 +153,7 @@ export function SortView({ screen, figN, phase, diagram, onOutcome, onWrong, onN
                   key={it.id}
                   accessibilityRole="button"
                   accessibilityLabel={it.label}
+                  aria-pressed={on}
                   accessibilityState={{ selected: on, disabled: status !== 'answering' }}
                   disabled={status !== 'answering'}
                   onPress={() => tapPoolItem(it.id)}
@@ -173,7 +174,7 @@ export function SortView({ screen, figN, phase, diagram, onOutcome, onWrong, onN
   );
 }
 
-/** A bin: a dashed column with a caps label; blue while an item waits to be put somewhere; ticked when sorted right. */
+/** The title places a selection. The tiles below it are separate buttons to send items back. */
 function Bin({ label, target, tick, tickDelay, disabled, onPress, children }: { label: string; target: boolean; tick: boolean; tickDelay: number; disabled: boolean; onPress: () => void; children: ReactNode }) {
   const { palette: p } = useTheme();
   const [ticked, setTicked] = useState(false);
@@ -182,29 +183,30 @@ function Bin({ label, target, tick, tickDelay, disabled, onPress, children }: { 
     const id = setTimeout(() => setTicked(true), tickDelay);
     return () => clearTimeout(id);
   }, [tick, tickDelay]);
-  const border = ticked ? p.ok : target ? p.select : p.lineStrong;
-  // the bin's face is one button under the items (a button may not hold the items' own buttons)
+  const border = ticked ? p.ok : p.lineStrong;
   return (
-    <View style={[styles.bin, { borderColor: border, backgroundColor: ticked ? p.okBg : target ? p.selectBg : p.page, borderStyle: ticked ? 'solid' : 'dashed' }]}>
+    <View style={[styles.bin, { borderColor: border, backgroundColor: ticked ? p.okBg : p.page, borderStyle: ticked ? 'solid' : 'dashed' }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${target ? 'Put it in: ' : ''}${label}${ticked ? ', correct' : ''}`}
         accessibilityState={{ disabled }}
         disabled={disabled}
         onPress={onPress}
-        style={StyleSheet.absoluteFill}
-      />
-      <View style={styles.binHead} pointerEvents="none">
-        <Text style={[styles.binLabel, { color: ticked ? p.okText : p.muted }]} maxFontSizeMultiplier={1.3}>
-          {label.toUpperCase()}
+        style={({ pressed }) => [
+          styles.binHead,
+          target && { borderColor: p.select, backgroundColor: p.selectBg, opacity: pressed ? 0.75 : 1 },
+        ]}
+      >
+        <Text style={[styles.binLabel, { color: ticked ? p.okText : target ? p.ink : p.muted }]} maxFontSizeMultiplier={1.3}>
+          {label}
         </Text>
         {ticked && (
           <Pop trigger>
             <Mark kind="ok" color={p.ok} size={14} />
           </Pop>
         )}
-      </View>
-      <View style={styles.binItems} pointerEvents="box-none">
+      </Pressable>
+      <View style={styles.binItems}>
         {children}
       </View>
     </View>
@@ -243,9 +245,9 @@ function PlacedItem({ label, state, disabled, onPress }: { label: string; state:
 
 const styles = StyleSheet.create({
   bins: { flexDirection: 'row', gap: 10, alignItems: 'stretch' },
-  bin: { flex: 1, minHeight: 120, borderWidth: 2, borderRadius: radius.m, padding: 8, gap: 8 },
-  binHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 22 },
-  binLabel: { fontFamily: font.mono, fontSize: 12, letterSpacing: 1.2, textAlign: 'center' },
+  bin: { flex: 1, minWidth: 0, minHeight: 120, borderWidth: 2, borderRadius: radius.m, padding: 8, gap: 8 },
+  binHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: touch, paddingHorizontal: 3, paddingVertical: 5, borderWidth: 1.5, borderColor: 'transparent', borderRadius: radius.s },
+  binLabel: { flexShrink: 1, fontFamily: font.bodySemi, fontSize: 14, lineHeight: 18, textAlign: 'center' },
   binItems: { gap: 8 },
   placed: { minHeight: touch, borderWidth: 2, borderRadius: radius.s, paddingHorizontal: 10, paddingVertical: 8, justifyContent: 'center' },
   placedText: { fontFamily: font.bodyMedium, fontSize: 15, lineHeight: 20 },
