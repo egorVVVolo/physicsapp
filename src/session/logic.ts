@@ -1,6 +1,7 @@
 // Pure lesson logic: which screen is on, the honest outcome of each question, what is saved. No React.
 import { questionIds, type ExamCardScreen, type Fig, type Lesson, type Screen } from '../content/types.ts';
 import { revealed } from './reveal.ts';
+import { isBuildDraft } from './build.ts';
 import { workoutReplacement } from './run-skill-check.ts';
 
 /** independent: right first time · assisted: right after a hint · revealed: the answer was shown. */
@@ -251,7 +252,7 @@ export function parseProgress(json: string | null, lesson: Lesson): SavedProgres
       || (lesson.id === 'measuring-g' && x.kind === 'lab' && x.id === 'experiment' && x.experiment === 'drop')).map(x => x.id));
     // Optional constructions may save a draft, never an outcome or exam mark.
     if (lesson.challenge) recordedInputs.add(lesson.challenge.id);
-    // A numeric question may keep its id when its input changes to a formula build. Keep its outcome and discard the old text draft.
+    // A numeric question may keep its id when its input changes to a formula build. Keep its outcome, but only preserve versioned build drafts.
     const builds = new Set(all.filter((x) => x.kind === 'build').map((x) => x.id));
     if (p.v !== 2 || p.lessonId !== lesson.id || !st || typeof st.outcomes !== 'object' || typeof st.picks !== 'object') return null;
     const retired = lesson.id === 'motion-workout' ? workoutReplacement.retired : undefined;
@@ -278,7 +279,7 @@ export function parseProgress(json: string | null, lesson: Lesson): SavedProgres
     const state: LessonState = {
       index: replacementIndex >= 0 ? Math.min(index, replacementIndex) : index,
       outcomes: withoutRetired(st.outcomes),
-      picks: Object.fromEntries(Object.entries(st.picks).filter(([id]) => recordedInputs.has(id))),
+      picks: Object.fromEntries(Object.entries(st.picks).filter(([id, value]) => recordedInputs.has(id) || (builds.has(id) && isBuildDraft(value)))),
       finished: st.finished === true,
       wrong: withoutRetired(wrong),
       activeMs: Number.isFinite(st.activeMs) && st.activeMs >= 0 ? st.activeMs : 0,

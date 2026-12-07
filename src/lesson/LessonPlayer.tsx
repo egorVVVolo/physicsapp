@@ -88,11 +88,12 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
     chain.to = s;
     onChange(s);
   };
-  const grade = (id: string, outcome: Outcome) => change(st => {
+  const score = (st: LessonState, id: string, outcome: Outcome) => {
     const scored = recordOutcome(st, id, outcome);
     return lesson.edition === 'motion' && item?.kind === 'screen' && item.phase === 'check'
       ? recordMarks(scored, id, [scored.outcomes[id] === 'independent' ? 1 : 0, 1]) : scored;
-  });
+  };
+  const grade = (id: string, outcome: Outcome) => change(st => score(st, id, outcome));
   // the puzzle's answer moment: plays once per lesson, on the screen of the question that solves the puzzle
   const puzzleId = puzzleQuestionId(lesson);
   const [puzzlePlayed] = useState({ done: false });
@@ -267,9 +268,13 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
       const firstBuild = [lesson.story, lesson.skillCheck].some((part) => part.find((x) => x.kind === 'build')?.id === s.id);
       if (s.kind === 'build') {
         const part = s.id === 'yard-distance' ? 'a' : s.id === 'yard-velocity' ? 'b' : null;
-        body = <BuildView screen={s} {...graded} explain={firstBuild}
+        body = <BuildView screen={s} figN={n} phase={item.phase} onNext={go} explain={firstBuild}
           question={part ? <DisplacementPaper prompt={s.prompt} part={part} /> : undefined}
-          restored={part ? state.outcomes[s.id] : undefined} />;
+          restored={state.outcomes[s.id]} saved={state.picks[s.id]} historicalMisses={state.wrong[s.id]}
+          onProgress={(draft, wrong, outcome) => change(st => {
+            const recorded = wrong.reduce((acc, id) => recordWrong(acc, s.id, id), recordPick(st, s.id, draft));
+            return outcome ? score(recorded, s.id, outcome) : recorded;
+          })} />;
       }
       if (s.kind === 'order') body = <OrderView screen={s} {...graded} />;
       if (s.kind === 'spotError') {

@@ -8,7 +8,7 @@ import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View } from '
 import type { BuildScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
 import { fixed, sig } from '@/physics/format';
-import { allFilled, checkBuild, emptyBox, emptyFilled, fillBox, firstHint, parseEquation, solvedFilled, type Filled } from '@/session/build';
+import { allFilled, checkBuild, emptyBox, fillBox, firstHint, parseEquation, restoreBuild, solvedFilled, writeBuildDraft, type BuildDraft, type Filled } from '@/session/build';
 import { outcomeOf, STORY_TRIES, type Outcome, type Phase } from '@/session/logic';
 import { revealed } from '@/session/reveal';
 import { shuffled, shuffledChips } from '@/session/shuffle';
@@ -25,17 +25,19 @@ type Props = {
   screen: BuildScreen;
   figN: number;
   phase: Phase;
-  onOutcome: (o: Outcome) => void;
-  /** Every wrong Check: the wrong equation, or each wrong chip. */
-  onWrong: (id: string) => void;
   onNext: () => void;
   /** The first build of the story or of the Skill check: only it explains how the boxes are filled. */
   explain?: boolean;
   question?: ReactNode;
   restored?: Outcome;
-};
+  saved?: string;
+  historicalMisses?: readonly string[];
+} & (
+  // Lessons save atomically; Practice and the component gallery report local answers only.
+  | { onProgress: (draft: string, wrong: string[], outcome?: Outcome) => void; onOutcome?: never; onWrong?: never }
+  | { onProgress?: never; onOutcome: (outcome: Outcome) => void; onWrong: (id: string) => void }
+);
 
-type Status = 'answering' | 'retry' | 'right' | 'revealed';
 const EQUATION_CONFIRMED = 'Equation is correct. Put the values in.';
 
 /** The result as written: "600 J" (sig figs, a non-breaking space before the unit). */
@@ -43,7 +45,7 @@ export function resultText(r: BuildScreen['result']): string {
   return `${sig(r.value, r.sf ?? 3)} ${r.unit}`;
 }
 
-export function BuildView({ screen, figN, phase, onOutcome, onWrong, onNext, explain = false, question, restored }: Props) {
+export function BuildView({ screen, figN, phase, onProgress, onOutcome, onWrong, onNext, explain = false, question, restored, saved, historicalMisses }: Props) {
   const playRight = useRightSound(screen.id);
   const { palette: p } = useTheme();
   const reduced = useReducedMotionPref();
@@ -51,81 +53,70 @@ export function BuildView({ screen, figN, phase, onOutcome, onWrong, onNext, exp
   const options = useMemo(() => (screen.choose ? shuffled(screen.choose.options, screen.id) : []), [screen]);
   const rightEq = screen.choose?.options.find((o) => o.correct);
 
-  const [stage, setStage] = useState<'choose' | 'fill'>(screen.choose && !restored ? 'choose' : 'fill');
-  const [eqMisses, setEqMisses] = useState(0); // wrong Checks of the equation
-  const [boxMisses, setBoxMisses] = useState(0); // wrong Checks of the boxes
-  const [decided, setDecided] = useState(!!restored); // the outcome is recorded (it is the first one that counts)
-  // choose stage
-  const [pick, setPick] = useState<string | null>(null);
-  const [wrongEqs, setWrongEqs] = useState<string[]>([]);
-  const [eqStatus, setEqStatus] = useState<'answering' | 'retry' | 'revealed'>('answering');
-  // fill stage
-  const [filled, setFilled] = useState<Filled>(() => restored ? solvedFilled(screen) : emptyFilled(screen));
+  const [draft, setDraft] = useState(() => restoreBuild(screen, tries, saved, historicalMisses, restored));
+  const { equation, equationMisses, boxMisses, status } = draft;
+  const stage = equation === 'confirmed' || equation === 'shown' ? 'fill' : 'choose';
+  const [pick, setPick] = useState<string | null>(() => equation === 'retry' || equation === 'reveal' ? equationMisses.at(-1) ?? null : null);
   const [active, setActive] = useState<string | null>(null); // a box tapped first: the next chip goes there
-  const [status, setStatus] = useState<Status>(restored === 'revealed' ? 'revealed' : restored ? 'right' : 'answering');
-  const [wrongBoxes, setWrongBoxes] = useState<string[]>([]);
+  const filled = status === 'revealed' ? solvedFilled(screen) : draft.filled;
+  const wrongBoxes = (status === 'retry' || status === 'revealed') ? checkBuild(screen, draft.filled).wrongBoxes : [];
   const locked = status === 'right' || status === 'revealed';
   const onPaper = Boolean(question);
 
   const animatedCount = useCountUp(locked && !onPaper, reduced);
   const count = onPaper && locked ? 1 : animatedCount;
 
-  const record = (n: number) => {
-    if (decided) return;
-    setDecided(true);
-    onOutcome(outcomeOf(n, phase));
+  const persist = (next: BuildDraft, wrong: string[] = [], outcome?: Outcome) => {
+    setDraft(next);
+    if (onProgress) onProgress(writeBuildDraft(next), wrong, outcome);
+    else {
+      wrong.forEach(onWrong);
+      if (outcome) onOutcome(outcome);
+    }
   };
 
   const checkEquation = () => {
-    if (!pick || !rightEq) return;
+    if (!pick || !rightEq || equation !== 'choosing') return;
     if (pick === rightEq.id) {
       feedback.right();
-      setStage('fill');
+      persist({ ...draft, equation: 'confirmed' });
       if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(EQUATION_CONFIRMED);
       return;
     }
     feedback.wrong();
-    onWrong(pick);
-    const n = eqMisses + 1;
-    setEqMisses(n);
-    setWrongEqs([...wrongEqs, pick]);
-    if (n >= tries) {
-      record(n); // revealed: the right equation is put in, the boxes are still the learner's to fill
-      setEqStatus('revealed');
-    } else setEqStatus('retry');
+    const misses = [...equationMisses, pick];
+    const exhausted = misses.length >= tries;
+    // The reveal counts immediately, but the saved stage must keep substitution unfilled.
+    persist({ ...draft, equationMisses: misses, equation: exhausted ? 'reveal' : 'retry' }, [pick], exhausted ? 'revealed' : undefined);
   };
 
   const checkBoxes = () => {
+    if (status !== 'answering' || !allFilled(filled)) return;
     const res = checkBuild(screen, filled);
     if (res.ok) {
       playRight();
-      record(Math.min(1, eqMisses + boxMisses)); // right after a miss: assisted
-      setStatus('right');
+      const hadHelp = equationMisses.length > 0 || boxMisses > 0 || Boolean(historicalMisses?.length);
+      persist({ ...draft, status: 'right' }, [], equation === 'shown' ? undefined : outcomeOf(hadHelp ? 1 : 0, phase));
       return;
     }
     feedback.wrong();
-    res.wrongBoxes.forEach((b) => onWrong(filled[b]!));
     const n = boxMisses + 1;
-    setBoxMisses(n);
-    setWrongBoxes(res.wrongBoxes);
-    if (!decided && n >= tries) {
-      record(n);
-      setFilled(solvedFilled(screen));
-      setStatus('revealed');
-    } else setStatus('retry');
+    const exhausted = n >= tries;
+    const wrong = res.wrongBoxes.flatMap(b => filled[b] === null ? [] : [filled[b]]);
+    persist({ ...draft, boxMisses: n, status: exhausted ? 'revealed' : 'retry' }, wrong, exhausted && equation !== 'shown' ? 'revealed' : undefined);
   };
 
   const tapChip = (chipId: string) => {
     if (status !== 'answering') return;
     feedback.pick();
-    setFilled(fillBox(filled, chipId, active));
+    setDraft({ ...draft, filled: fillBox(filled, chipId, active) });
     setActive(null);
   };
   const tapBox = (box: string) => {
     if (status !== 'answering') return;
     feedback.pick();
     if (filled[box] !== null) {
-      setFilled(emptyBox(filled, box));
+      setDraft({ ...draft, filled: emptyBox(filled, box) });
       setActive(box);
     } else setActive(active === box ? null : box);
   };
@@ -134,18 +125,18 @@ export function BuildView({ screen, figN, phase, onOutcome, onWrong, onNext, exp
   let verdict: Verdict | null = null;
   let button = { label: 'Continue', onPress: onNext };
   const result = `${screen.result.symbol} = ${resultText(screen.result)}`;
-  if (stage === 'choose' && eqStatus === 'retry') {
+  if (equation === 'retry') {
     verdict = { tone: 'bad', title: 'Not quite', text: screen.choose?.options.find((o) => o.id === pick)?.hint ?? 'Look again and try once more.' };
     button = {
       label: 'Try again',
       onPress: () => {
         setPick(null);
-        setEqStatus('answering');
+        persist({ ...draft, equation: 'choosing' });
       },
     };
-  } else if (stage === 'choose' && eqStatus === 'revealed') {
+  } else if (equation === 'reveal') {
     verdict = { tone: 'bad', title: 'Not quite', text: `The equation is ${rightEq?.label}. Now put the values in.` };
-    button = { label: 'Continue', onPress: () => setStage('fill') };
+    button = { label: 'Continue', onPress: () => persist({ ...draft, equation: 'shown' }) };
   } else if (status === 'retry') {
     verdict = { tone: 'bad', title: 'Not quite', text: firstHint(screen, filled) ?? 'Look at the marked boxes again.' };
     button = {
@@ -153,18 +144,16 @@ export function BuildView({ screen, figN, phase, onOutcome, onWrong, onNext, exp
       onPress: () => {
         let f = filled;
         for (const b of wrongBoxes) f = emptyBox(f, b);
-        setFilled(f);
-        setWrongBoxes([]);
-        setStatus('answering');
+        persist({ ...draft, filled: f, status: 'answering' });
       },
     };
   } else if (count >= 1 && status === 'right') verdict = { tone: 'ok', title: 'Correct!', why: screen.why };
   else if (count >= 1 && status === 'revealed') verdict = { tone: 'bad', title: 'Not quite', text: `The answer is ${result}.`, why: screen.why };
 
   const eqState = (id: string): CardState => {
-    if (eqStatus === 'revealed' && id === rightEq?.id) return 'right';
-    if (wrongEqs.includes(id)) return id === pick && eqStatus !== 'answering' ? 'wrong' : 'dim';
-    if (eqStatus === 'revealed') return 'dim';
+    if (equation === 'reveal' && id === rightEq?.id) return 'right';
+    if (equationMisses.includes(id)) return id === pick && equation !== 'choosing' ? 'wrong' : 'dim';
+    if (equation === 'reveal') return 'dim';
     return pick === id ? 'selected' : 'idle';
   };
 
@@ -178,10 +167,10 @@ export function BuildView({ screen, figN, phase, onOutcome, onWrong, onNext, exp
 
   const footer =
     stage === 'choose' ? (
-      <MainButton label="Check" onPress={checkEquation} disabled={!pick || eqStatus !== 'answering'} />
+      <MainButton label="Check" onPress={checkEquation} disabled={!pick || equation !== 'choosing'} />
     ) : (
       <View style={styles.fillFooter}>
-        {rightEq && pick === rightEq.id && status === 'answering' && (
+        {rightEq && equation === 'confirmed' && status === 'answering' && (
           <Text accessibilityLiveRegion="polite" style={[styles.equationConfirmed, { color: p.okText }]}>{EQUATION_CONFIRMED}</Text>
         )}
         <MainButton label="Check" onPress={checkBoxes} disabled={!allFilled(filled) || status !== 'answering'} />
@@ -207,7 +196,7 @@ export function BuildView({ screen, figN, phase, onOutcome, onWrong, onNext, exp
                 key={o.id}
                 label={o.label}
                 state={eqState(o.id)}
-                disabled={eqStatus !== 'answering' || wrongEqs.includes(o.id)}
+                disabled={equation !== 'choosing' || equationMisses.includes(o.id)}
                 onPress={() => {
                   feedback.pick();
                   setPick(o.id);

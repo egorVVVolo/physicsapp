@@ -2,6 +2,7 @@
 // Check compares each box with its right chip. The app does the arithmetic (the result comes from src/physics).
 // Pure functions, no React.
 import type { BuildScreen } from '../content/types.ts';
+import type { Outcome } from './logic.ts';
 
 export type Piece = { text: string } | { box: string };
 
@@ -69,4 +70,76 @@ export function firstHint(screen: BuildScreen, filled: Filled): string | null {
 /** Every box with its right chip: the solution shown after the last allowed miss. */
 export function solvedFilled(screen: BuildScreen): Filled {
   return Object.fromEntries(boxesOf(screen.equation).map((b) => [b, screen.boxes[b]]));
+}
+
+export type BuildDraft = {
+  equation: 'choosing' | 'retry' | 'reveal' | 'confirmed' | 'shown';
+  equationMisses: string[];
+  boxMisses: number;
+  filled: Filled;
+  status: 'answering' | 'retry' | 'right' | 'revealed';
+};
+
+const draftPrefix = 'build:v1:';
+export const isBuildDraft = (value: string): boolean => typeof value === 'string' && value.startsWith(draftPrefix);
+export const writeBuildDraft = (draft: BuildDraft): string => draftPrefix + JSON.stringify(draft);
+
+function readBuildDraft(screen: BuildScreen, tries: number, saved: string | undefined, wrongEquations: Set<string>): BuildDraft | null {
+  if (!saved || !isBuildDraft(saved)) return null;
+  try {
+    const draft = JSON.parse(saved.slice(draftPrefix.length)) as BuildDraft;
+    if (!draft || !['choosing', 'retry', 'reveal', 'confirmed', 'shown'].includes(draft.equation)
+      || !Array.isArray(draft.equationMisses) || !draft.equationMisses.every(id => wrongEquations.has(id))
+      || new Set(draft.equationMisses).size !== draft.equationMisses.length || draft.equationMisses.length > tries
+      || !Number.isInteger(draft.boxMisses) || draft.boxMisses < 0 || draft.boxMisses > tries
+      || !['answering', 'retry', 'right', 'revealed'].includes(draft.status)
+      || !draft.filled || typeof draft.filled !== 'object' || Array.isArray(draft.filled)) return null;
+    const boxIds = boxesOf(screen.equation);
+    const chipIds = new Set(screen.chips.map(c => c.id));
+    const chips = Object.values(draft.filled).filter(x => x !== null);
+    if (Object.keys(draft.filled).length !== boxIds.length || !boxIds.every(id => Object.hasOwn(draft.filled, id))
+      || !chips.every(id => chipIds.has(id)) || new Set(chips).size !== chips.length) return null;
+    const filling = draft.equation === 'confirmed' || draft.equation === 'shown';
+    const exhaustedEquation = draft.equation === 'reveal' || draft.equation === 'shown';
+    if ((!screen.choose && draft.equation !== 'confirmed')
+      || exhaustedEquation !== (draft.equationMisses.length === tries)
+      || (draft.equation === 'retry' && !draft.equationMisses.length)
+      || (!filling && (draft.status !== 'answering' || draft.boxMisses !== 0 || chips.length !== 0))) return null;
+    const checked = draft.status !== 'answering';
+    if ((checked && (!allFilled(draft.filled) || checkBuild(screen, draft.filled).ok !== (draft.status === 'right')))
+      || ((draft.status === 'revealed') !== (draft.boxMisses === tries))
+      || (draft.status === 'retry' && !draft.boxMisses)) return null;
+    return draft;
+  } catch {
+    return null;
+  }
+}
+
+/** Restore checked steps, not unsubmitted picks. Old saves only logged individual wrong IDs. */
+export function restoreBuild(screen: BuildScreen, tries: number, saved?: string, historicalMisses: readonly string[] = [], outcome?: Outcome): BuildDraft {
+  const wrongEquations = new Set(screen.choose?.options.filter(o => !o.correct).map(o => o.id));
+  const draft = readBuildDraft(screen, tries, saved, wrongEquations);
+  if (draft) return draft;
+  const blank: BuildDraft = {
+    equation: screen.choose ? 'choosing' : 'confirmed', equationMisses: [], boxMisses: 0,
+    filled: emptyFilled(screen), status: 'answering',
+  };
+  // When the old log can be explained entirely by wrong equations, and has
+  // already recorded a reveal, we cannot prove the boxes were checked. Replay
+  // the equation reveal rather than handing out the numerical answer for free.
+  const possibleEquationMisses = [...new Set(historicalMisses)].filter(id => wrongEquations.has(id));
+  const equationsOnly = possibleEquationMisses.length > 0 && historicalMisses.every(id => wrongEquations.has(id));
+  if (outcome === 'revealed' && equationsOnly && possibleEquationMisses.length >= tries) {
+    return { ...blank, equation: 'reveal', equationMisses: possibleEquationMisses.slice(0, tries) };
+  }
+  if (outcome) return { ...blank, equation: 'confirmed', filled: solvedFilled(screen), status: outcome === 'revealed' ? 'revealed' : 'right' };
+  if (!historicalMisses.length) return blank;
+  if (equationsOnly && possibleEquationMisses.length < tries) return { ...blank, equation: 'retry', equationMisses: possibleEquationMisses };
+  // Multiple wrong chips may come from just one Check, and option/chip IDs
+  // may overlap. Only count one proven chip Check; do not infer a reveal.
+  const chipIds = new Set(screen.chips.map(c => c.id));
+  if (historicalMisses.some(id => chipIds.has(id) && !wrongEquations.has(id))) {
+    return { ...blank, equation: 'confirmed', boxMisses: Math.min(1, tries - 1) };
+  }
+  return blank;
 }
