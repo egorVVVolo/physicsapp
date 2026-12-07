@@ -1,11 +1,8 @@
-// What the Revise tab lists, as pure functions: each level's practice (open once a lesson of it is finished),
-// the mock set (after three lessons).
+// The Revise tab's level practice rows, open once a lesson from that level is finished.
 import { course } from '../content/course.ts';
 import { bankOf } from './bank.ts';
 
 export const LEVEL_SET = 6; // questions in a level's practice
-export const MOCK_SET = 10;
-export const MOCK_AFTER = 3; // finished lessons before the mock set opens
 
 export type LevelRow = { levelId: string; title: string; open: boolean; questions: number; lessonsDone: number };
 

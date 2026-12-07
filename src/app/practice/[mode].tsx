@@ -1,12 +1,12 @@
 // /practice/<mode>: review (today's due questions), next (the questions Home's next step asks for: a weak spot or the
 // shaky questions of the last lesson), level-<id> (6 from that level), mistakes (up to 8 whose last answer was not
-// right first time), mock (10 from finished lessons, weakest first, and an exam card at the end), topic-<lessonId> (the
+// right first time), mock (up to 10 from finished lessons, weakest first, with an exam card at the end when available), topic-<lessonId> (the
 // questions of that "Worth a look" card on Me). Every set is mixed across lessons. The answers update the memory model (src/practice/memory.ts), and the day counts for the streak.
 import { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { course } from '@/content/course';
-import { bankOf, examCardsOf } from '@/practice/bank';
+import { bankOf } from '@/practice/bank';
 import { focusTopics } from '@/practice/focus';
 import { motionTransfer, transferModes } from '@/practice/motion-transfer';
 import { PracticePlayer } from '@/practice/PracticePlayer';
@@ -15,10 +15,10 @@ import { PracticeSummary } from '@/practice/PracticeSummary';
 import { RestorePractice } from '@/practice/RestorePractice';
 import { packPractice, unpackPractice, type RestoredPractice } from '@/practice/tab-checkpoint';
 import { practiceTab } from '@/session/practice-tab';
+import { mockSetPlan, practiceLessonIds } from '@/practice/mock-set';
 import { mistakeItems, nextStep, pickReview, pickWeighted, recordAnswers, slipsOfPractice, type Memory } from '@/practice/memory';
 import type { Outcome } from '@/session/logic';
 import { nextInputOf } from '@/practice/next';
-import { readyRefs } from '@/session/progress';
 import { loadFinishedLessons, loadMemory, loadRuns, recordFinishedDay, saveMemory } from '@/session/storage';
 import { dayKey } from '@/session/streak';
 import { useTheme } from '@/theme/ThemeContext';
@@ -26,7 +26,6 @@ import { font } from '@/theme/tokens';
 import { MainButton } from '@/ui/parts';
 
 const shuffle = <T,>(xs: T[]): T[] => xs.map((x) => [Math.random(), x] as const).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
-const MOCK_SET = 10;
 const LEVEL_SET = 6;
 
 function titleOf(mode: string): string {
@@ -72,11 +71,11 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
     (async () => {
       const [finished, mem] = await Promise.all([loadFinishedLessons(), loadMemory()]);
       if (!current) return;
-      const done = readyRefs.filter((x) => finished.has(x.r.id)).map((x) => x.r.id);
+      const done = practiceLessonIds(finished);
       const bank = bankOf(done);
-      const examCards = mode === 'mock' ? examCardsOf(done) : [];
+      const mock = mode === 'mock' ? mockSetPlan(done, bank.length) : null;
       if (raw) {
-        const restored = unpackPractice(raw, [...bank, ...examCards], { mode, today, now: Date.now(), memory: mem });
+        const restored = unpackPractice(raw, [...bank, ...(mock?.availableCards ?? [])], { mode, today, now: Date.now(), memory: mem });
         if (restored) return setStart({ items: restored.items, restored, memory: mem });
         practiceTab.write(owner.current, null);
       }
@@ -92,7 +91,7 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
         const step = nextStep(nextInputOf({ mem, finished, started: new Set(), lastRuns }, today), today);
         return choose(step.kind === 'review' || step.kind === 'practise' ? step.items : pickReview(mem, bank, today, 5));
       }
-      if (mode === 'mock') return choose([...pickWeighted(mem, bank, today, MOCK_SET), ...shuffle(examCards).slice(0, 1)]);
+      if (mock) return choose([...pickWeighted(mem, bank, today, mock.questions), ...shuffle(mock.availableCards).slice(0, mock.cards)]);
       const level = course.levels.find((l) => `level-${l.id}` === mode);
       const ids = new Set(level?.lessons.map((r) => r.id) ?? []);
       choose(pickWeighted(mem, bank.filter((it) => ids.has(it.lessonId)), today, LEVEL_SET));

@@ -11,7 +11,7 @@ import { bankOf } from '@/practice/bank';
 import { LevelSheet } from '@/practice/LevelSheet';
 import { mistakeItems } from '@/practice/memory';
 import { reviewBrief } from '@/practice/reviewBrief';
-import { MOCK_AFTER, MOCK_SET } from '@/practice/reviseRows';
+import { mockSetPlan, mockSetRow, practiceLessonIds } from '@/practice/mock-set';
 import { readyRefs } from '@/session/progress';
 import { dayKey } from '@/session/streak';
 import { useCourseState } from '@/session/useCourseState';
@@ -27,10 +27,11 @@ export default function Revise() {
   const [levels, setLevels] = useState(false);
   const today = dayKey(new Date());
   // Use the canonical lesson order of /practice/review, not the order they were completed.
-  const bank = bankOf(readyRefs.filter(({ r }) => s.finished.has(r.id)).map(({ r }) => r.id));
+  const bank = bankOf(practiceLessonIds(s.finished));
   const brief = reviewBrief(s.memory, bank, today);
   const wrong = mistakeItems(s.memory, bank, 99).length;
-  const mockOpen = s.finished.size >= MOCK_AFTER;
+  const mockDone = practiceLessonIds(s.registeredFinished);
+  const mock = mockSetRow(s.finished.size, mockSetPlan(mockDone, bankOf(mockDone).length));
   const anyDone = s.finished.size > 0;
 
   return (
@@ -52,8 +53,8 @@ export default function Revise() {
                   <Row
                     icon="progress"
                     label="Mock set"
-                    sub={mockOpen ? `${MOCK_SET} questions` : `Opens after ${MOCK_AFTER} lessons (${s.finished.size} of ${MOCK_AFTER})`}
-                    to={mockOpen ? '/practice/mock' : undefined}
+                    sub={mock.text}
+                    to={mock.open ? '/practice/mock' : undefined}
                   />
                   <Row icon="notebook" label="Notebook" sub={`${s.finished.size} of ${readyRefs.length} cards`} to="/notebook" last />
                 </View>

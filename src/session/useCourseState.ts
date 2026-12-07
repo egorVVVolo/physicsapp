@@ -14,6 +14,8 @@ export type CourseState = {
   loaded: boolean;
   /** Lessons finished at least once. */
   finished: Set<string>;
+  /** Persisted finish history read by practice routes; not inferred from a saved lesson screen. */
+  registeredFinished: Set<string>;
   /** Lessons with saved progress that are not finished now (started, or being replayed). */
   started: Set<string>;
   saved: Record<string, Saved>;
@@ -24,7 +26,7 @@ export type CourseState = {
   memory: Memory;
 };
 
-const empty: CourseState = { loaded: false, finished: new Set(), started: new Set(), saved: {}, lastRuns: {}, streak: emptyStreak, profile: emptyProfile, memory: emptyMemory() };
+const empty: CourseState = { loaded: false, finished: new Set(), registeredFinished: new Set(), started: new Set(), saved: {}, lastRuns: {}, streak: emptyStreak, profile: emptyProfile, memory: emptyMemory() };
 
 /** What the last tab loaded: a tab opened for the first time draws it at once instead of popping in a moment later. */
 let last: CourseState = empty;
@@ -47,7 +49,7 @@ export function useCourseState(): CourseState {
         );
         const finished = new Set([...ever, ...Object.entries(saved).filter(([, s]) => s.finished).map(([id]) => id)]);
         const started = new Set(Object.entries(saved).filter(([, s]) => !s.finished && s.index > 0).map(([id]) => id));
-        const next: CourseState = { loaded: true, finished, started, saved, lastRuns, streak, profile, memory };
+        const next: CourseState = { loaded: true, finished, registeredFinished: ever, started, saved, lastRuns, streak, profile, memory };
         if (!alive) return;
         last = next;
         // nothing new: keep the old object, so coming back to a tab does not redraw it
