@@ -44,6 +44,21 @@ try {
       }
       await target.waitFor();
     };
+    const leaveTutor = async () => {
+      const target = button('Back to lesson');
+      // The measured Frame can replace its footer with Next part while SVG
+      // and the cue settle. Use the actual pager, not an off-page click.
+      for (let tries = 0; tries < 3; tries++) {
+        await visit(target);
+        try {
+          await target.click({ timeout: 500 });
+          return;
+        } catch (error) {
+          if (error.name !== 'TimeoutError' || tries === 2) throw error;
+          if (!new URL(page.url()).pathname.includes('tutor-attempt')) return;
+        }
+      }
+    };
     await page.goto(new URL('/learn',origin).href);
     await page.getByRole('tab',{name:'Tutor', exact:true}).click();
     await page.getByText('Scripted preview. No AI or uploads.', {exact:true}).waitFor();
@@ -88,7 +103,7 @@ try {
     await visit(button('I’m stuck'));await button('I’m stuck').click();
     await page.getByTestId('tutor-cue').waitFor();
     assert.ok(!(await body.innerText()).includes('6.9 m/s'));
-    await visit(button('Back to lesson'));await button('Back to lesson').click();
+    await leaveTutor();
     await page.waitForURL(new URL('/lesson/'+lesson.id,origin).href);
     await page.getByRole('heading',{name:'Not correct · 0/1', exact:true}).waitFor();
     if (!await answer.isVisible()) await button('Previous part').click();
@@ -117,7 +132,7 @@ try {
     assert.ok(!(await page.locator('[data-testid="tutor-motion-print"]').innerText()).includes('6.9'));
     await button('Reverse the axis').click();
     await page.getByText('Positive: right',{exact:true}).waitFor();
-    await visit(button('Back to lesson'));await button('Back to lesson').click();
+    await leaveTutor();
     await page.waitForURL(new URL('/lesson/'+lesson.id,origin).href);
     await page.getByRole('heading',{name:'Correct · 1/1',exact:true}).waitFor();
     assert.equal((await grade()).outcomes.gate,'independent');

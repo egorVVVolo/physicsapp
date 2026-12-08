@@ -1,6 +1,4 @@
 import { useState } from 'react';
-import { usePathname } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Art } from '@/ui/Art';
@@ -16,7 +14,7 @@ import { gateEquations } from '@/physics/braking-formula';
 import { brakingEquationDisplay } from '@/lesson/motion/BrakingFormula';
 import { makeCue, type TutorIntent } from './coach';
 import { MotionPrint } from './MotionPrint';
-import { optics, TutorEntrance } from './TutorEntrance';
+import { TutorEntrance } from './TutorEntrance';
 import type { TutorAttempt } from './AttemptContext';
 
 type Stage = 'start' | 'write' | 'help' | 'cue';
@@ -60,8 +58,7 @@ function PrivateDraft({ children }: { children: string }) {
 }
 
 export function TutorPreview({ attempt, onClose }: { attempt?: TutorAttempt | null; onClose?: () => void }) {
-  const {palette:p, dark} = useTheme();
-  const pathname = usePathname();
+  const {palette:p} = useTheme();
   const [stage,setStage] = useState<Stage>(onClose && attempt ? 'help' : 'start');
   const [question,setQuestion] = useState('');
   const [source,setSource] = useState<'braking'|'homework'>('braking');
@@ -84,8 +81,7 @@ export function TutorPreview({ attempt, onClose }: { attempt?: TutorAttempt | nu
     setStage(next === 'braking' ? 'help' : 'write');
   }
   if (stage === 'start') {
-    return <SafeAreaView style={[styles.screen,{ backgroundColor:optics.ink }]} edges={['top','left','right']}>
-      {pathname === '/tutor' && <StatusBar style="light" />}
+    return <SafeAreaView style={[styles.screen,{ backgroundColor:p.page }]} edges={['top','left','right']}>
       <TutorEntrance onStart={start} />
     </SafeAreaView>;
   }
@@ -98,21 +94,20 @@ export function TutorPreview({ attempt, onClose }: { attempt?: TutorAttempt | nu
     ? <MainButton label={source==='homework' ? 'Edit question' : 'Choose another cue'} onPress={() => setStage(source==='homework' ? 'write' : 'help')} />
     : <MainButton label={source==='homework' ? 'Edit question' : 'Back to Tutor'} onPress={() => source==='homework' ? setStage('write') : reset()} />;
 
-  return <SafeAreaView style={[styles.screen,{ backgroundColor:optics.ink }]} edges={onClose ? ['top','bottom','left','right'] : ['top','left','right']}>
-    {(pathname === '/tutor' || pathname === '/tutor-attempt') && <StatusBar style="light" />}
+  return <SafeAreaView style={[styles.screen,{ backgroundColor:p.page }]} edges={onClose ? ['top','bottom','left','right'] : ['top','left','right']}>
     <View style={styles.header}>
       <View style={styles.headerInner}>
         <View style={styles.name}>
-          <Text accessibilityRole="header" style={styles.brand}>Tutor</Text>
-          <Text style={styles.disclosure}>Scripted preview. No AI or uploads.</Text>
+          <Text accessibilityRole="header" style={[styles.brand,{color:p.ink}]}>Tutor</Text>
+          <Text style={[styles.disclosure,{color:p.muted}]}>Scripted preview. No AI or uploads.</Text>
         </View>
         {(onClose || canGoHome) && <Pressable onPress={onClose ?? reset} accessibilityRole="button"
-          accessibilityLabel={onClose ? 'Close Tutor' : 'Discard draft'} style={({pressed})=>[styles.close,{borderColor:optics.outline,backgroundColor:pressed?optics.panel:optics.ink}]}>
-          <Art width={18} xml={uiIcon('close')} color={optics.white} />
+          accessibilityLabel={onClose ? 'Close Tutor' : 'Discard draft'} style={({pressed})=>[styles.close,{borderColor:p.line,backgroundColor:pressed?p.selectBg:p.paper}]}>
+          <Art width={18} xml={uiIcon('close')} color={p.ink} />
         </Pressable>}
       </View>
     </View>
-    <ScreenEnter key={stage} axis="y" from={9} style={[styles.stage,{backgroundColor:dark?'#222034':'#F5F1FC'}]}>
+    <ScreenEnter key={stage} axis="y" from={9} style={styles.stage}>
       <Frame footer={footer} stillContent>
         {stage === 'write' && <>
           <Title>Bring a question</Title>
@@ -151,12 +146,12 @@ export function TutorPreview({ attempt, onClose }: { attempt?: TutorAttempt | nu
 const styles = StyleSheet.create({
   screen:{flex:1},
   stage:{flex:1,minHeight:0,overflow:'hidden'},
-  header:{backgroundColor:optics.ink,paddingHorizontal:16},
+  header:{paddingHorizontal:16},
   headerInner:{minHeight:57,width:'100%',maxWidth:CONTENT_MAX,alignSelf:'center',
     flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:12},
   name:{flexShrink:1,paddingVertical:6},
-  disclosure:{fontFamily:font.bodyMedium,fontSize:14,lineHeight:19,color:optics.sub},
-  brand:{fontFamily:font.display,fontSize:23,letterSpacing:-.65,color:optics.white},
+  disclosure:{fontFamily:font.bodyMedium,fontSize:14,lineHeight:19},
+  brand:{fontFamily:font.display,fontSize:23,letterSpacing:-.65},
   close:{width:44,height:44,borderRadius:22,borderWidth:1,alignItems:'center',justifyContent:'center'},
   label:{fontFamily:font.bodySemi,fontSize:15,lineHeight:21},
   note:{fontFamily:font.body,fontSize:16,lineHeight:22},

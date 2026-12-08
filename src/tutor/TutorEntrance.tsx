@@ -6,11 +6,13 @@ import { Art } from '@/ui/Art';
 import { uiIcon } from '@/art/uiIcons';
 import { font } from '@/theme/tokens';
 import { useReducedMotionPref } from '@/ui/motion';
+import { useTheme } from '@/theme/ThemeContext';
+import { MainButton } from '@/ui/parts';
+import { CONTENT_MAX } from '@/lesson/Frame';
 import { AFTERIMAGE_MS, Afterimage } from './Afterimage';
 
-export const optics = {
-  ink: '#18162A', panel: '#292540', white: '#F6F1FF',
-  sub: '#C8BEDD', outline: '#6E628B', acid: '#D5F765', pressed: '#E8FFA0',
+const optics = {
+  ink: '#18162A', panel: '#292540', white: '#F6F1FF', acid: '#D5F765',
 };
 const fadeAt = AFTERIMAGE_MS + 85;
 const introEnd = fadeAt + 265;
@@ -19,6 +21,7 @@ let autoPlayed = false;
 
 export function TutorEntrance({ onStart }: { onStart: (target: 'braking' | 'homework') => void }) {
   const reduced = useReducedMotionPref();
+  const { palette: p } = useTheme();
   const dimensions = useWindowDimensions();
   const [hydrated, setHydrated] = useState(Platform.OS !== 'web');
   useEffect(() => setHydrated(true), []);
@@ -33,8 +36,8 @@ export function TutorEntrance({ onStart }: { onStart: (target: 'braking' | 'home
   const short = height < 630;
   const wide = width >= 760;
   const scalable = fontScale > 1.15 || height < 470 || width < 310;
-  const titleSize = wide ? 76 : short ? 48 : 62;
-  const sceneHeight = wide ? 350 : short ? 162 : 240;
+  const titleSize = wide ? 54 : short ? 42 : 52;
+  const sceneHeight = wide ? 276 : short ? 155 : 212;
 
   useFocusEffect(useCallback(() => {
     if (hydrated && !autoPlayed) {
@@ -67,14 +70,14 @@ export function TutorEntrance({ onStart }: { onStart: (target: 'braking' | 'home
     };
   }, [cover, dismiss, showing]);
 
-  const body = <View style={[s.layout, short && s.tight]}>
+  const body = <View style={[s.layout, short && s.tight, wide && s.wide]}>
     <View style={s.top}>
-      <Text style={s.brand}>Tutor</Text>
+      <Text accessibilityRole="header" style={[s.brand, {color:p.ink}]}>Tutor</Text>
       {!(hydrated && reduced) && <Pressable ref={replay} accessibilityRole="button" accessibilityLabel="Replay intro"
         onPress={() => { cover.set(1); startedByReplay.current = true; setOpening(true); }}
-        style={({pressed})=>[s.smallAction, pressed && s.smallPressed]}>
-        <Art width={19} xml={uiIcon('replay')} color={optics.white}/>
-        <Text style={s.smallLabel}>Replay intro</Text>
+        style={({pressed})=>[s.smallAction, pressed && {backgroundColor:p.selectBg}]}>
+        <Art width={19} xml={uiIcon('replay')} color={p.muted}/>
+        <Text style={[s.smallLabel,{color:p.muted}]}>Replay intro</Text>
       </Pressable>}
     </View>
     <View style={[s.main, wide && s.mainWide]}>
@@ -83,26 +86,22 @@ export function TutorEntrance({ onStart }: { onStart: (target: 'braking' | 'home
         <Afterimage opening={false} reduced={reduced}/>
       </View>
       <View style={[s.words, wide && s.wordsWide]}>
-        <Text accessibilityRole="header" style={[s.title, {fontSize:titleSize,lineHeight:titleSize * 1.02}]}>
-          Get unstuck<Text style={s.dot}>.</Text>
+        <Text accessibilityRole="header" style={[s.title, {fontSize:titleSize,lineHeight:titleSize * 1.06,color:p.ink}]}>
+          Get unstuck<Text style={{color:p.forceText}}>.</Text>
         </Text>
-        <Text style={s.desc}>Find the next step in a Motion problem.</Text>
+        <Text style={[s.desc,{color:p.muted}]}>Find the next step in a Motion problem.</Text>
       </View>
     </View>
     <View style={s.dock}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Try the braking example" onPress={() => onStart('braking')}
-        style={({pressed})=>[s.primary, pressed && s.primaryPressed]}>
-        <Text style={s.primaryLabel}>Try the braking example</Text>
-        <Art width={22} xml={uiIcon('forward')} color={optics.ink}/>
-      </Pressable>
+      <MainButton label="Try the braking example" onPress={() => onStart('braking')} />
       <Pressable accessibilityRole="button" accessibilityLabel="Use my own question" onPress={() => onStart('homework')}
-        style={({pressed})=>[s.secondary, pressed && s.smallPressed]}>
-        <Text style={s.secondaryLabel}>Use my own question</Text>
+        style={({pressed})=>[s.secondary, pressed && {backgroundColor:p.selectBg}]}>
+        <Text style={[s.secondaryLabel,{color:p.forceText}]}>Use my own question</Text>
       </Pressable>
-      <Text style={s.caption}>Scripted preview. No AI or uploads.</Text>
+      <Text style={[s.caption,{color:p.muted}]}>Scripted preview. No AI or uploads.</Text>
     </View>
   </View>;
-  return <View style={s.root} testID="tutor-afterimage">
+  return <View style={[s.root,{backgroundColor:p.page}]} testID="tutor-afterimage">
     <View ref={content} style={s.content} pointerEvents={showing ? 'none' : 'auto'}
       accessibilityElementsHidden={showing} importantForAccessibility={showing ? 'no-hide-descendants' : 'auto'}
       aria-hidden={showing || undefined}>
@@ -123,32 +122,30 @@ export function TutorEntrance({ onStart }: { onStart: (target: 'braking' | 'home
 }
 
 const s = StyleSheet.create({
-  root:{flex:1,minHeight:0,backgroundColor:optics.ink,overflow:'hidden'},
+  root:{flex:1,minHeight:0,overflow:'hidden'},
   content:{flex:1,minHeight:0},
   scrollInner:{flexGrow:1},
-  layout:{flex:1,width:'100%',maxWidth:1000,alignSelf:'center',paddingHorizontal:22,paddingTop:6,paddingBottom:16},
-  tight:{paddingHorizontal:18,paddingTop:1,paddingBottom:6},
-  top:{minHeight:46,flexDirection:'row',justifyContent:'space-between',alignItems:'center',borderBottomWidth:StyleSheet.hairlineWidth,borderColor:optics.outline},
-  brand:{fontFamily:font.display,fontSize:23,letterSpacing:-.65,color:optics.white,paddingVertical:6},
+  layout:{flex:1,width:'100%',maxWidth:CONTENT_MAX,alignSelf:'center',paddingHorizontal:20,paddingTop:8,paddingBottom:16},
+  tight:{paddingTop:4,paddingBottom:6},
+  wide:{maxWidth:860},
+  top:{minHeight:46,flexDirection:'row',justifyContent:'space-between',alignItems:'center'},
+  brand:{fontFamily:font.display,fontSize:30,lineHeight:36,letterSpacing:-.65},
   smallAction:{minHeight:44,minWidth:44,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6,paddingHorizontal:8,borderRadius:8},
   smallPressed:{backgroundColor:optics.panel},
   smallLabel:{fontFamily:font.bodySemi,color:optics.white,fontSize:14,lineHeight:19},
-  main:{flexGrow:1,flexShrink:0,justifyContent:'center'},
+  main:{flexGrow:1,flexShrink:0,justifyContent:'center',gap:12},
   mainWide:{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',gap:20},
-  lens:{width:'100%',position:'relative'},
+  lens:{width:'100%',position:'relative',backgroundColor:optics.ink,borderRadius:14,overflow:'hidden'},
   lensWide:{width:'59%'},
   words:{paddingBottom:12,gap:9},
   wordsWide:{flex:1},
-  title:{fontFamily:font.display,letterSpacing:-1.9,color:optics.white},
+  title:{fontFamily:font.display,letterSpacing:-1.35},
   dot:{color:optics.acid},
-  desc:{fontFamily:font.body,color:optics.sub,fontSize:17,lineHeight:22},
+  desc:{fontFamily:font.body,fontSize:17,lineHeight:22},
   dock:{width:'100%',maxWidth:460,gap:3,alignSelf:'flex-start'},
-  primary:{backgroundColor:optics.acid,minHeight:51,borderRadius:11,paddingVertical:7,paddingHorizontal:15,flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8},
-  primaryPressed:{backgroundColor:optics.pressed},
-  primaryLabel:{flexShrink:1,fontFamily:font.display,fontSize:17,lineHeight:22,color:optics.ink},
   secondary:{minHeight:44,justifyContent:'center',alignItems:'center',paddingHorizontal:8,paddingVertical:6,borderRadius:8},
-  secondaryLabel:{fontFamily:font.bodySemi,fontSize:17,lineHeight:22,textAlign:'center',color:optics.white},
-  caption:{fontFamily:font.body,fontSize:14,lineHeight:19,textAlign:'center',color:optics.sub},
+  secondaryLabel:{fontFamily:font.bodySemi,fontSize:17,lineHeight:22,textAlign:'center'},
+  caption:{fontFamily:font.body,fontSize:14,lineHeight:19,textAlign:'center'},
   cover:{...StyleSheet.absoluteFill,backgroundColor:optics.ink},
   introBody:{flex:1,alignItems:'center',justifyContent:'center'},
   shutter:{width:'100%',maxWidth:840,height:'57%',maxHeight:480},
