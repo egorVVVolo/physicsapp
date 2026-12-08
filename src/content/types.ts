@@ -1260,6 +1260,7 @@ export type LabScreen = Base & { kind: 'lab'; experiment: Experiment; title: str
 export type ChallengeScreen = Base & { kind: 'challenge'; prompt: string; hint: string; solution: string };
 export type ResponseScreen = Base & {
   evidence?: MotionEvidenceId;
+  workbench?: 'braking-exit';
   kind: 'response'; prompt: string; why: string; hint: string; fig?: Fig;
   /** Optional concise authored reason beside the checked response; `why` remains the full working. */
   feedback?: string;

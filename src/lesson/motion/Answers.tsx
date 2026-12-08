@@ -14,6 +14,8 @@ import { Frame } from '../Frame';
 import { Body, Instruction, Prompt, Title } from '../text';
 import { ToolButton } from './Controls';
 import { LessonCalculator } from './LessonCalculator';
+import { BrakingFormula, type BrakingFormulaDraft } from './BrakingFormula';
+import { gateResponseHint } from '@/physics/braking-formula';
 
 export function ChallengeView({screen,onNext}:{screen:ChallengeScreen;onNext:()=>void}){
   const [hint,setHint]=useState(false),[shown,setShown]=useState(false);
@@ -28,6 +30,10 @@ type Props = {screen:ResponseScreen;figN:number;phase:Phase;onOutcome:(o:Outcome
   question?: ReactNode; diagram?: ReactNode; restored?:Outcome;draft?:string;onDraft?:(text:string)=>void;onCompare?:()=>void;attempts?:number};
 export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restored,draft,onDraft,onCompare,attempts=0,question,diagram}:Props){
   const written = 'criterion' in screen.answer;
+  const braking = !written && screen.workbench === 'braking-exit';
+  const [building, setBuilding] = useState(false);
+  const [formula, setFormula] = useState<BrakingFormulaDraft>({ values: {} });
+  const fromWorkbench = useRef(false);
   const answerUnit = 'unit' in screen.answer ? screen.answer.unit : null;
   const [initial] = useState(() => restoreResponseDraft({ saved: draft, written, restored, attempts, phase }));
   const [entry, setEntry] = useState(initial.text);
@@ -68,10 +74,10 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
       finish(tries ? 'assisted' : 'independent');
       return;
     }
+    setNeedsUnit(hasMissingOrDifferentUnit(entry, screen.answer.unit));
     onWrong(entry.trim());
     setTries(tries + 1);
     if (outcomeOf(tries + 1, phase) === 'assisted') {
-      setNeedsUnit(hasMissingOrDifferentUnit(entry, screen.answer.unit));
       setHint(true);
       return;
     }
@@ -83,27 +89,55 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
   const verdict: Verdict | undefined = result ? {
     tone: written ? 'neutral' : result === 'revealed' ? 'bad' : 'ok',
     title: (written ? 'Self-assessed' : result === 'revealed' ? 'Not correct' : result === 'assisted' ? 'Correct on retry' : 'Correct') + marks,
-    text: reference,
+    text: braking ? result === 'revealed'
+      ? (needsUnit ? 'Use the requested unit: m/s.' : gateResponseHint(entry) ?? screen.hint)
+      : screen.feedback
+      : reference,
     why: screen.why,
     lead: screen.feedback,
   } : hint ? {
     tone: 'bad', title: 'Not quite',
     text: answerUnit && needsUnit
-      ? `Use the requested unit: ${answerUnit}.` : screen.hint,
+      ? `Use the requested unit: ${answerUnit}.` : (braking ? gateResponseHint(entry) : undefined) ?? screen.hint,
   } : undefined;
   const label = result ? 'Continue' : written ? 'Compare with mark point' : hint ? 'Check again' : 'Check answer';
-  return <Frame fig={screen.fig?<Sheet fig={screen.fig} n={figN}/>:undefined} follow={written && compare ? 1 : 0}
-    answerFooter={verdict && <VerdictFooter verdict={verdict} button={{label,onPress:submit,disabled:!result&&!entry.trim()}} />}
+  if (building && braking && answerUnit && !result) {
+    return <Frame key="formula" footer={<MainButton label="Back to answer" onPress={() => setBuilding(false)} />}>
+      <View style={{gap: 4}}>
+        <Title>Build a formula</Title>
+        <Body>8 m/s on entry. The cart slows at 2 m/s² over 4 m.</Body>
+      </View>
+      <BrakingFormula draft={formula} onChange={next => {
+        setFormula(next);
+        if (!fromWorkbench.current) return;
+        fromWorkbench.current = false;
+        edit('');
+      }} onCalculate={value => {
+        fromWorkbench.current = true;
+        edit(value + ' ' + answerUnit);
+        setBuilding(false);
+      }}/>
+    </Frame>;
+  }
+  return <Frame key="response" fig={screen.fig?<Sheet fig={screen.fig} n={figN}/>:undefined} follow={written && compare ? 1 : 0}
+    answerFooter={verdict && <VerdictFooter verdict={verdict} previewWhy={!braking} button={{label,onPress:submit,disabled:!result&&!entry.trim()}} />}
     footer={<MainButton label={label} disabled={!entry.trim()||(written&&compare)} onPress={submit}/>}
   >
     {question ?? (!phone && <Prompt>{screen.prompt}</Prompt>)}
     {diagram ?? (screen.evidence ? <MotionEvidenceFigure id={screen.evidence} /> : null)}
     <View style={{gap:8}}>
       {phone && <Prompt>{screen.prompt}</Prompt>}
-      <TextInput accessibilityLabel={written?'Your explanation':'Value and unit'} value={entry} onChangeText={edit}
+      <TextInput accessibilityLabel={written?'Your explanation':'Value and unit'} value={entry} onChangeText={text => {
+          fromWorkbench.current = false;
+          edit(text);
+        }}
         editable={!result&&(!written||!compare)} placeholder={written?'Write your explanation…':'Value and unit'} placeholderTextColor={p.muted}
         autoCapitalize="none" autoCorrect={written} multiline={written} style={{color:p.ink,backgroundColor:p.paper,borderColor:p.lineStrong,borderWidth:1.5,borderRadius:12,padding:14,minHeight:written?110:52,fontFamily:font.body,fontSize:18,textAlignVertical:'top'}}/>
-      {question && !result && answerUnit && (
+      {braking && !result && <ToolButton label="Build a formula" onPress={() => {
+        Keyboard.dismiss();
+        setBuilding(true);
+      }}/>}
+      {question && !result && answerUnit && !braking && (
         <LessonCalculator onUseResult={value => edit(value + ' ' + answerUnit)} />
       )}
     </View>

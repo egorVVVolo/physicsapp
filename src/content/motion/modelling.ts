@@ -1,3 +1,4 @@
+import { exitGate } from '../../physics/braking-formula.ts';
 import { stationTrains } from '../../physics/motion-evidence.ts';
 import { accelerationAreas, tugExample } from '../../physics/acceleration-lesson.ts';
 import { G, brakingDistance, gFromGradient, position, speedAfter, timeAtRest, velocity } from '../../physics/kinematics.ts';
@@ -119,7 +120,12 @@ export const acceleration = {
       brakingDistance(12, -3), 'm',
       '“Stopping” gives v = 0. No time is given, so use v² = u² + 2aΔx: 0 = 144 − 6Δx. The stopping distance is 24 m.',
       '“Stopping” tells you a final velocity. Which relation links the two velocities, acceleration and distance without using time?'),
-    number('gate','A cart enters a 4 m braking zone at 8 m/s and decelerates at 2 m/s². Calculate its exit speed in m/s to one decimal place.',speedAfter(8,-2,4)!,'m/s','v² = 8² − 2 × 2 × 4 = 48. Taking the positive root gives 6.9 m/s.','Use the displacement between the gates.',0.051),
+    { ...number('gate', 'A cart enters a 4 m braking zone at 8 m/s and decelerates at 2 m/s². Calculate its exit speed in m/s to one decimal place.',
+      speedAfter(exitGate.initial, -exitGate.deceleration, exitGate.length)!, 'm/s',
+      'v² = 8² − 2 × 2 × 4 = 48. Taking the positive root gives 6.9 m/s.',
+      'Use the displacement between the gates.', exitGate.tolerance),
+      workbench: 'braking-exit',
+      feedback: 'The exit speed is lower than the entry speed, as expected while braking.' },
     explain('assume',
       'A motion sensor records a curved velocity–time trace. Explain why using a single constant acceleration may give the wrong displacement.',
       'My explanation says that the changing gradient means acceleration is not constant, and that displacement is the signed area under the actual curve.',
