@@ -65,12 +65,14 @@ export function SkillFocus({
   current,
   title,
   levelId,
+  embedded = false,
   unlockBy,
   started,
 }: {
   current: SkillRow;
   title: string;
   levelId: string;
+  embedded?: boolean;
   unlockBy: string;
   started: ReadonlySet<string>;
 }) {
@@ -96,9 +98,9 @@ export function SkillFocus({
         : router.push(`/lesson/${current.lesson}` as Href);
   return (
     <View style={styles.workbench}>
-      <View style={styles.hero}>
-        <Text style={[styles.eyeline, { color: color.text }]}>{title}</Text>
-        <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[styles.title, { color: p.ink }]}>
+      <View style={[styles.hero, embedded && styles.heroEmbedded]}>
+        {!embedded && <Text style={[styles.eyeline, { color: color.text }]}>{title}</Text>}
+        <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[styles.title, embedded && styles.titleEmbedded, { color: p.ink }]}>
           {current.title}
         </Text>
         <Text style={[styles.note, { color: p.muted }]}>{note}</Text>
@@ -148,6 +150,8 @@ export function SkillChoice({ row, onPress }: { row: SkillRow; onPress: () => vo
 const styles = StyleSheet.create({
   workbench: { gap: 7 },
   hero: { paddingVertical: 6, gap: 5 },
+  heroEmbedded: { paddingVertical: 0 },
+  titleEmbedded: { fontSize: 27, lineHeight: 32 },
   eyeline: { fontFamily: font.bodySemi, fontSize: 14, lineHeight: 19 },
   title: { fontFamily: font.display, fontSize: 30, lineHeight: 35 },
   note: { fontFamily: font.body, fontSize: 17, lineHeight: 24, marginTop: 2 },

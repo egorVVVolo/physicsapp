@@ -78,9 +78,10 @@ export const ROW_SCALE = 0.8;
  * edges (but never further apart than a column and a little air), centred. `column`: a column's width at full size.
  * Returns each one's middle, and the row's left and right edges.
  */
-export function rowPlaces(count: number, room: number, column: number): { xs: number[]; left: number; right: number } {
-  const w = column * ROW_SCALE;
-  const step = count > 1 ? Math.min((room - w) / (count - 1), w + 10) : 0;
+export function rowPlaces(count: number, room: number, column: number, scale = ROW_SCALE, minTarget = 0): { xs: number[]; left: number; right: number } {
+  const w = column * scale;
+  const target = Math.min(room / count, Math.max(w, minTarget));
+  const step = count > 1 ? Math.min((room - target) / (count - 1), Math.max(w + 10, target)) : 0;
   const left = (room - (step * (count - 1) + w)) / 2;
   return { xs: Array.from({ length: count }, (_, i) => left + w / 2 + i * step), left, right: room - left };
 }

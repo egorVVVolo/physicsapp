@@ -58,3 +58,11 @@ test('the row the columns level out into: a fifth smaller, side by side without 
     assert.ok(Math.abs(row.left - (room - row.right)) < 1e-9, 'centred');
   }
 });
+
+test('compact columns reserve separate 44px targets even when their drawings are narrower', () => {
+  for (const [room,column,scale] of [[308,58,.42],[378,66,.36],[588,86,.25]]) {
+    const {xs}=rowPlaces(6,room,column,scale,44);
+    assert.ok(xs[0]>=22 && xs[5]<=room-22);
+    assert.ok(xs.slice(1).every((x,i)=>x-xs[i]>=44));
+  }
+});

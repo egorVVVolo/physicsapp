@@ -21,18 +21,20 @@ export function LevelSection({
   levelId,
   section,
   selected,
+  embedded = false,
   state,
   today,
 }: {
   levelId: string;
   section: Section;
   selected?: string;
+  embedded?: boolean;
   state: CourseState;
   today: string;
 }) {
   const { palette: p } = useTheme();
   const [offset, setOffset] = useState(0);
-  const { rows: perPage } = useLeafSize();
+  const { rows: perPage, short } = useLeafSize();
   const level = course.levels.find((l) => l.id === levelId);
   if (!level) return null;
   const { list, unlockBy } = mapLessons(course.levels, { finished: state.finished, started: state.started, gold: () => false });
@@ -126,9 +128,9 @@ export function LevelSection({
   }
   return (
     <>
-      {current && <SkillFocus levelId={levelId} title={level.title} current={current} started={state.started} unlockBy={unlockBy} />}
+      {current && <SkillFocus levelId={levelId} title={level.title} current={current} embedded={embedded} started={state.started} unlockBy={unlockBy} />}
       <View>
-        <LeafLink label="Skill checks" detail={`${rows.length} skills`} onPress={() => open('skills')} />
+        <LeafLink label="Skill checks" detail={embedded && short ? undefined : `${rows.length} skills`} onPress={() => open('skills')} />
         <LeafLink label="Your answer record" onPress={() => open('record')} />
         <LeafLink label="Lessons in this level" onPress={() => open('lessons')} />
       </View>

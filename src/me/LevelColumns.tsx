@@ -2,15 +2,14 @@
 // a button, and it shows it without crowding the screen: the columns hop one after another when the tab is opened, one
 // small key stands over the level the learner is in, a touched column gives under the finger and the chosen one is
 // pulled up out of the slab. Tapping a column chooses its level (its section opens below); tapping it again closes it.
-// While a level is open, the diagonal levels out into a row, a fifth smaller, on a flat plate, and the key and the words
-// fold away: that leaves the screen to the level's section.
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+// When open the same columns flatten into a short, still interactive header.
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
 import { levelColumns } from '@/art/progress3d';
 import { CONTENT_MAX } from '@/lesson/Frame';
-import { ROW_SCALE, courseCaption, rowPlaces } from '@/session/me';
+import { courseCaption, rowPlaces } from '@/session/me';
 import { levelCounts } from '@/session/progress';
 import { useTheme } from '@/theme/ThemeContext';
 import { darkSolidTones, font, levelColors, solidTones } from '@/theme/tokens';
@@ -25,7 +24,8 @@ const KEY = { width: 112, height: 38, gap: 10 };
 const LIFT = 26;
 const GIVE = 4;
 /** The plate under the row: how far its top reaches above and below the middle of a column's foot, and its thickness. */
-const PLATE = { above: 20, below: 20, edge: 8 };
+const PLATE = { above: 7, below: 7, edge: 4 };
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 /** The room the words under the picture take, folded away while a level is open. */
 const CAPTION_H = 56;
 
@@ -40,7 +40,6 @@ type Props = {
 
 export function LevelColumns({ finished, examDays, chosen, open, onChoose }: Props) {
   const { palette: p, dark, level } = useTheme();
-  const reducedPref = useReducedMotionPref();
   // the picture takes the screen's width, almost edge to edge
   const room = Math.min(useWindowDimensions().width - 12, CONTENT_MAX + 28);
   const t = dark ? darkSolidTones : solidTones;
@@ -66,9 +65,11 @@ export function LevelColumns({ finished, examDays, chosen, open, onChoose }: Pro
 
   // the row: every column's foot on one line, low enough for the tallest to be pulled up above it
   const hits = columnTargets(art.columns.map(c=>c.cx*k),room,art.step*k);
-  const row = rowPlaces(counts.length, room, art.column * k);
-  const tallest = Math.max(...art.columns.map((c) => c.base - c.top)) * k * ROW_SCALE;
-  const footY = Math.ceil(LIFT * ROW_SCALE + tallest + 4);
+  const tallest = Math.max(...art.columns.map((c) => c.base - c.top)) * k;
+  const rowScale = Math.min(.76, 52 / (tallest + LIFT));
+  const target = Math.min(room / counts.length, Math.max(44, art.column * k * rowScale));
+  const row = rowPlaces(counts.length, room, art.column * k, rowScale, target);
+  const footY = Math.max(42, Math.ceil((LIFT + tallest) * rowScale + 4));
   const apart = head + art.height * k;
   const flat = footY + PLATE.below + PLATE.edge + 2;
   const isRow = chosen !== null;
@@ -95,7 +96,7 @@ export function LevelColumns({ finished, examDays, chosen, open, onChoose }: Pro
 
   return (
     <View>
-      <Animated.View style={[{ alignSelf: 'center', width: room }, frame]}>
+      <Animated.View testID="me-columns-frame" style={[{ alignSelf: 'center', width: room, overflow: 'hidden' }, frame]}>
         <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: head }, slope]}>
           <Art xml={art.slab} width={room} />
         </Animated.View>
@@ -107,11 +108,12 @@ export function LevelColumns({ finished, examDays, chosen, open, onChoose }: Pro
           const id = counts[i].levelId;
           const foot = { x: c.cx * k, y: head + c.base * k };
           return (
-            <Placed key={id} open={open} width={room} height={apart} from={foot} to={{ x: row.xs[i], y: footY }}>
+            <Placed key={id} open={open} scale={rowScale} width={room} height={apart} from={foot} to={{ x: row.xs[i], y: footY }}>
               {/* drawn with its column, so it lies over the columns behind */}
               <Socket xml={c.socket} width={room} top={head} shown={chosen === id} />
               <Raised order={i} visit={visit} up={chosen === id} down={touched === id} still={isRow}>
                 <View style={{ position: 'absolute', left: 0, top: head }}>
+                  <View collapsable={false} testID={'me-column-art-' + id} style={{position:'absolute',left:c.cx*k,top:c.base*k,width:1,height:1}} />
                   <Art xml={c.xml} width={room} />
                 </View>
                 {/* the key rides its column */}
@@ -133,20 +135,10 @@ export function LevelColumns({ finished, examDays, chosen, open, onChoose }: Pro
         {/* what is touched, where the columns come to stand: in the slope the part of each in front of the others */}
         {art.columns.map((c, i) => {
           const id = counts[i].levelId;
-          const wide = art.column * k * ROW_SCALE;
-          const tall = (c.base - c.top) * k * ROW_SCALE + LIFT;
-          const box = isRow
-            ? { left: row.xs[i] - Math.max(wide, 46) / 2, width: Math.max(wide, 46), top: footY - tall, height: tall + PLATE.below + PLATE.edge }
-            : { ...hits[i], top: head + c.top * k - LIFT, height: (c.bottom - c.top) * k + LIFT };
-          return (
-            <Pressable
-              key={id}
-              accessibilityRole="button"
-              accessibilityLabel={`${counts[i].title}, ${counts[i].done} of ${counts[i].total} lessons done`}
-              {...press(id)}
-              style={[{ position: 'absolute' }, box]}
-            />
-          );
+          const from = { ...hits[i], top: head + c.top * k - LIFT, height: (c.bottom - c.top) * k + LIFT };
+          const to = { left: row.xs[i] - target / 2, width: target, top: 0, height: flat };
+          return <ColumnTarget key={id} open={open} from={from} to={to} selected={chosen === id}
+            label={`${counts[i].title}, ${counts[i].done} of ${counts[i].total} lessons done`} {...press(id)} />;
         })}
         {!isRow && (
           <Pressable accessible={false} {...press(counts[at].levelId)} hitSlop={6} style={{ position: 'absolute', left: keyLeft, width: KEY.width, top: head + keyTop, height: KEY.height }} />
@@ -156,26 +148,23 @@ export function LevelColumns({ finished, examDays, chosen, open, onChoose }: Pro
         <Text style={[styles.main, { color: p.ink }]}>{caption.main}</Text>
         <Text style={[styles.sub, { color: p.muted }]}>{caption.parts.join(' · ')}</Text>
       </Animated.View>
-      {isRow && <SelectionLink x={row.xs[counts.findIndex(c => c.levelId === chosen)]} width={room}
-        color={level(levelColors[chosen!]).text} reduced={reducedPref} />}
-
     </View>
   );
 }
 
-// Join the chosen column to its workbench without fading or remounting the panel.
-// The branch slides from the old tap target to the new one; its end stays on the sheet.
-function SelectionLink({ x, width, color, reduced }: { x: number; width: number; color: string; reduced: boolean }) {
-  const pos = useSharedValue(x);
-  useEffect(() => { pos.set(reduced ? x : withTiming(x, {duration:230, easing:Easing.out(Easing.cubic)})); }, [x,pos,reduced]);
-  const anchor = (width - Math.min(width - 28, CONTENT_MAX)) / 2 + 19;
-  const stem = useAnimatedStyle(() => ({left:pos.get()}));
-  const cross = useAnimatedStyle(() => ({left:Math.min(anchor,pos.get()),width:Math.abs(anchor-pos.get())+2}));
-  return <View style={[styles.link,{width}]} pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-    <Animated.View style={[styles.stem,stem,{backgroundColor:color}]} />
-    <Animated.View style={[styles.cross,cross,{backgroundColor:color}]} />
-    <View style={[styles.tail,{left:anchor,backgroundColor:color}]} />
-  </View>;
+type Box = { left: number; top: number; width: number; height: number };
+function ColumnTarget({open,from,to,selected,label,onPress,onPressIn,onPressOut}: {
+  open:SharedValue<number>; from:Box; to:Box; selected:boolean; label:string;
+  onPress:()=>void; onPressIn:()=>void; onPressOut:()=>void;
+}) {
+  const box=useAnimatedStyle(()=>{
+    const x=open.get();
+    return {left:from.left+(to.left-from.left)*x,top:from.top+(to.top-from.top)*x,
+      width:from.width+(to.width-from.width)*x,height:from.height+(to.height-from.height)*x};
+  });
+  return <AnimatedPressable accessibilityRole="button" accessibilityLabel={label}
+    accessibilityState={{expanded:selected}} aria-expanded={selected} onPress={onPress} onPressIn={onPressIn} onPressOut={onPressOut}
+    style={[{position:'absolute'},box]} />;
 }
 
 type Spot = { x: number; y: number };
@@ -184,12 +173,12 @@ type Spot = { x: number; y: number };
  * One column's layer on its way between its place in the slope (`from`, the middle of its foot) and its place in the
  * row (`to`), getting smaller about its own foot as it goes.
  */
-function Placed({ open, width, height, from, to, children }: { open: SharedValue<number>; width: number; height: number; from: Spot; to: Spot; children: React.ReactNode }) {
+function Placed({ open, scale, width, height, from, to, children }: { open: SharedValue<number>; scale:number; width: number; height: number; from: Spot; to: Spot; children: React.ReactNode }) {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const style = useAnimatedStyle(() => {
     const k = open.get();
-    return { transform: [{ translateX: dx * k }, { translateY: dy * k }, { scale: 1 - (1 - ROW_SCALE) * k }] };
+    return { transform: [{ translateX: dx * k }, { translateY: dy * k }, { scale: 1 - (1 - scale) * k }] };
   });
   return (
     <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width, height, transformOrigin: `${from.x}px ${from.y}px` }, style]}>
@@ -244,10 +233,6 @@ function Raised({ order, visit, up, down, still, children }: { order: number; vi
 }
 
 const styles = StyleSheet.create({
-  link: {position:'absolute', bottom:-22, height:23, alignSelf:'center'},
-  stem: {position:'absolute',top:0,height:8,width:2,borderRadius:2},
-  cross: {position:'absolute',top:6,height:2,borderRadius:2},
-  tail: {position:'absolute',top:6,bottom:0,width:2,borderRadius:2},
   keyBox: { position: 'absolute', width: KEY.width, height: KEY.height },
   keyLip: { height: KEY.height, borderRadius: 14 },
   key: { height: KEY.height - 4, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
