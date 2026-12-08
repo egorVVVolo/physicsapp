@@ -9,7 +9,7 @@ import { fraction, power, root, type MathExpression } from '../math';
 import { Body, Instruction } from '../text';
 import { ToolButton } from './Controls';
 
-const equations: Record<GateEquation, { spoken: string; expression: MathExpression }> = {
+export const brakingEquationDisplay: Record<GateEquation, { spoken: string; expression: MathExpression }> = {
   acceleration: { spoken: 'v equals u plus a times t', expression: [['v = u + at']] },
   distance: { spoken: 'v equals square root of u squared plus two a times displacement',
     expression: [['v = ', root([power('u', '2'), ' + 2aΔx'])]] },
@@ -54,16 +54,16 @@ export function BrakingFormula({ draft, onChange, onCalculate }: {
         <Instruction>Choose an equation</Instruction>
         <View accessibilityRole="radiogroup" style={styles.stack}>
           {gateEquations.map(({ id }) => <LessonRadio key={id}
-            accessibilityLabel={equations[id].spoken} accessibilityState={{ checked: false }}
+            accessibilityLabel={brakingEquationDisplay[id].spoken} accessibilityState={{ checked: false }}
             onPress={() => { onChange({ ...draft, equation: id }); setMessage(''); }}
             style={({ pressed }) => [styles.choice, { borderColor: p.lineStrong, backgroundColor: pressed ? p.selectBg : p.page }]}>
             <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <MathDisplay {...equations[id]} compact />
+              <MathDisplay {...brakingEquationDisplay[id]} compact />
             </View>
           </LessonRadio>)}
         </View>
       </> : <>
-        <MathDisplay {...equations[selected]} compact />
+        <MathDisplay {...brakingEquationDisplay[selected]} compact />
         <View style={styles.stack}>
           {gateEquations.find(e => e.id === selected)!.needs.map(key => {
             const { label, symbol, unit } = quantities[key];

@@ -15,6 +15,8 @@ import { Body, Instruction, Prompt, Title } from '../text';
 import { ToolButton } from './Controls';
 import { LessonCalculator } from './LessonCalculator';
 import { BrakingFormula, type BrakingFormulaDraft } from './BrakingFormula';
+import { useRouter } from 'expo-router';
+import { useTutorAttempt } from '@/tutor/AttemptContext';
 import { gateResponseHint } from '@/physics/braking-formula';
 
 export function ChallengeView({screen,onNext}:{screen:ChallengeScreen;onNext:()=>void}){
@@ -32,6 +34,8 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
   const written = 'criterion' in screen.answer;
   const braking = !written && screen.workbench === 'braking-exit';
   const [building, setBuilding] = useState(false);
+  const tutor = useTutorAttempt();
+  const router = useRouter();
   const [formula, setFormula] = useState<BrakingFormulaDraft>({ values: {} });
   const fromWorkbench = useRef(false);
   const answerUnit = 'unit' in screen.answer ? screen.answer.unit : null;
@@ -100,6 +104,17 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
     text: answerUnit && needsUnit
       ? `Use the requested unit: ${answerUnit}.` : (braking ? gateResponseHint(entry) : undefined) ?? screen.hint,
   } : undefined;
+  function openTutor() {
+    if (!tutor || !braking || (!result && !hint)) return;
+    Keyboard.dismiss();
+    tutor.setAttempt({
+      status: result && result !== 'revealed' ? 'correct' : 'incorrect',
+      equation: formula.equation,
+      values: { ...formula.values },
+      answer: entry,
+    });
+    router.navigate('/tutor-attempt');
+  }
   const label = result ? 'Continue' : written ? 'Compare with mark point' : hint ? 'Check again' : 'Check answer';
   if (building && braking && answerUnit && !result) {
     return <Frame key="formula" footer={<MainButton label="Back to answer" onPress={() => setBuilding(false)} />}>
@@ -141,6 +156,7 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
         <LessonCalculator onUseResult={value => edit(value + ' ' + answerUnit)} />
       )}
     </View>
+    {braking && tutor && (result || hint) && <ToolButton label="Ask Tutor" onPress={openTutor} />}
     {written&&compare&&'criterion' in screen.answer&&<View style={{gap:10}}>
       <Instruction>Self-assessment · 1 mark</Instruction><Body>{screen.answer.criterion}</Body>
       {!result&&<><ToolButton label="My explanation covers this" onPress={()=>finish('independent')}/>

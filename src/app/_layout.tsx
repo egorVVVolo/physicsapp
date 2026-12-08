@@ -21,6 +21,8 @@ import { loadPrefs } from '@/session/storage';
 import { feedback } from '@/ui/feedback';
 import { MotionProvider, useReducedMotionPref } from '@/ui/motion';
 
+import { TutorAttemptProvider } from '@/tutor/AttemptContext';
+
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
@@ -47,7 +49,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <ThemeProvider>
-          <MotionProvider><Screens /></MotionProvider>
+          <MotionProvider><TutorAttemptProvider><Screens /></TutorAttemptProvider></MotionProvider>
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
@@ -73,6 +75,7 @@ function Screens() {
         <Stack.Screen name="(tabs)" />
         {/* a lesson rises over the map like a card and drops back down; no swipe-to-leave, only × (it asks first) */}
         <Stack.Screen name="lesson/[id]" options={{ animation: lessonTransition, gestureEnabled: false }} />
+        <Stack.Screen name="tutor-attempt" options={{ animation: lessonTransition, gestureEnabled: false }} />
         <Stack.Screen name="pilot/acceleration-graph" options={{ animation: lessonTransition, gestureEnabled: false }} />
         <Stack.Screen name="practice/[mode]" options={{ animation: lessonTransition, gestureEnabled: false }} />
         <Stack.Screen name="welcome" options={{ animation: reduced ? 'none' : 'fade', gestureEnabled: false }} />

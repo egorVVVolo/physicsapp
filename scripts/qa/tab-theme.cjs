@@ -27,9 +27,11 @@ function luminance(rgb) {
 async function check(page, expected, description, selected = 'Learn') {
   const { bg, data } = await read(page);
   assert.deepEqual(await mainTabs(page).getByRole('tab', {selected:true}).allTextContents(), [selected], description+': selected tab');
-  assert.equal(await mainTabs(page).getByRole('tab', {selected:false}).count(), 3);
+  const labels = ['Home','Learn','Revise','Tutor','Me'];
+  assert.deepEqual(await mainTabs(page).getByRole('tab').allTextContents(), labels);
+  assert.equal(await mainTabs(page).getByRole('tab', {selected:false}).count(), labels.length - 1);
   assert.equal(bg, expected === 'dark' ? darkPage : lightPage, description);
-  assert.equal(data.length, 4);
+  assert.equal(data.length, labels.length);
   for(const tab of data) for(const fg of [tab.label, tab.icon]) {
     const a=luminance(fg), b=luminance(bg);
     assert.ok((Math.max(a,b)+0.05)/(Math.min(a,b)+0.05)>=4.5, description+': unreadable tab');

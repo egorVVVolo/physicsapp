@@ -78,7 +78,7 @@ try {
       await page.getByRole('heading',{name:correct?'Correct · 1/1':'Not correct · 0/1', exact:true}).waitFor();
       assert.equal((await progress()).outcomes.gate,correct?'independent':'revealed');
       if(!correct){
-        await page.getByText(/positive direction of travel/).waitFor();
+        await page.getByText('The cart slows down. Look at the positive direction of travel: should the acceleration point with it or against it?', { exact: true }).waitFor();
         assert.ok(!/6\.9\s+m\/s/.test(await page.locator('body').innerText()),'no correct number before Why');
         await button('Why?').click();
         await page.getByTestId('answer-explanation').getByText(/6\.9\s+m\/s/).waitFor();

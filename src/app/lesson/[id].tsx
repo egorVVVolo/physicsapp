@@ -33,12 +33,11 @@ function LessonRoute() {
   const [started, setStarted] = useState(false); // the cover comes first on every visit, until Start
   const [stage, setStage] = useState<'celebrate' | 'breakdown' | 'level'>('celebrate'); // celebration, then the breakdown (no way back), then Level complete if this finished a level
   const [levelFinish, setLevelFinish] = useState<LevelFinish | null>(null); // set once the finish is recorded, if it completes a level for the first time
-  const leftForVelocityPilot = useRef(false);
 
+  const leftForVelocityPilot = useRef(false);
   useFocusEffect(useCallback(() => {
-    if (!leftForVelocityPilot.current) return;
     leftForVelocityPilot.current = false;
-    // The pilot used neither the lesson clock nor its persisted progress.
+    // Time on a stacked pilot or Tutor is not billed to this lesson's clock.
     setState(current => current && { ...current, lastAt: Date.now() });
   }, []));
 

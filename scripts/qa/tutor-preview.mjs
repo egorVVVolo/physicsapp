@@ -1,0 +1,108 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { lessons } from '../../src/content/lessons.ts';
+import { itemsOf } from '../../src/session/logic.ts';
+
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const origin = new URL(process.argv[2] || 'http://127.0.0.1:8493');
+assert.ok(['localhost','127.0.0.1'].includes(origin.hostname));
+const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM });
+const lesson = lessons['constant-acceleration'];
+const index = itemsOf(lesson).findIndex(i => i.kind === 'screen' && i.screen.id === 'gate');
+assert.ok(index >= 0);
+try {
+  for (const [width, height] of [[320,568],[390,844],[1280,800]]) {
+    const page = await browser.newPage({ viewport: {width,height}, reducedMotion:'reduce', colorScheme:width===320?'dark':'light' });
+    page.setDefaultTimeout(5000);
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.addInitScript(({id, revision, index}) => {
+      if (sessionStorage.seeded) return;
+      sessionStorage.seeded = '1';
+      localStorage.setItem('prefs/v1',JSON.stringify({mode:'system', sound:false,haptics:false}));
+      localStorage.setItem('progress/v2/'+id,JSON.stringify({v:2,lessonId:id,revision,updatedAt:Date.now(),state:{index,outcomes:{},wrong:{},picks:{},finished:false,activeMs:1,lastAt:null}}));
+    },{id:lesson.id,revision:lesson.progressRevision,index});
+    const button = name => page.getByRole('button',{name,exact:true});
+    const box = name => page.getByRole('textbox',{name,exact:true});
+    const body = page.locator('body');
+    const storage = () => page.evaluate(() => JSON.stringify([localStorage,sessionStorage,location.href]));
+    const grade = () => page.evaluate(id=>{ const { index, outcomes, wrong, picks } = JSON.parse(localStorage.getItem('progress/v2/'+id)).state; return { index, outcomes, wrong, picks }; },lesson.id);
+    const visit = async target => {
+      const next = page.getByTestId('phone-page-next').getByRole('button').or(button('View next part'));
+      const back = page.getByTestId('phone-page-back').getByRole('button');
+      await page.evaluate(() => document.fonts.ready);
+      for (let i=0;i<5 && !await target.isVisible() && await back.isVisible() && await back.isEnabled();i++) await back.click();
+      for (let i=0;i<5 && !await target.isVisible();i++) {
+        if (await next.isVisible()) await next.click(); else await page.waitForTimeout(100);
+      }
+      await target.waitFor();
+    };
+    await page.goto(new URL('/learn',origin).href);
+    await page.getByRole('tab',{name:'Tutor', exact:true}).click();
+    await page.getByText('Scripted preview. No AI or uploads.', {exact:true}).waitFor();
+    await visit(button('Use my own question'));await button('Use my own question').click();
+    await visit(box('Your Motion question'));
+    assert.equal(await button('Continue to Tutor').isEnabled(),false);
+    await box('Your Motion question').fill('TEST_PASTED_HOMEWORK: A runner moves west.');
+    await visit(button('Continue to Tutor'));await button('Continue to Tutor').click();
+    await visit(button('I’m stuck'));await button('I’m stuck').click();
+    await page.getByTestId('tutor-cue').waitFor();
+    assert.ok(!(await storage()).includes('TEST_PASTED_HOMEWORK'));
+    assert.ok(!(await body.innerText()).includes('6.9 m/s'));
+    await visit(button('Edit question'));await button('Edit question').click();
+    assert.match(await box('Your Motion question').inputValue(),/TEST_PASTED_HOMEWORK/);
+    await button('Discard draft').click();
+    await visit(button('Use my own question'));await button('Use my own question').click();
+    assert.equal(await box('Your Motion question').inputValue(),'');
+    await page.goto(new URL('/lesson/'+lesson.id,origin).href);
+    const answer=box('Value and unit');
+    await visit(button('Build a formula'));
+    await button('Build a formula').click();
+    const radical=page.getByRole('radio',{name:/equals square root/});
+    await visit(radical);await radical.click();
+    await visit(box('Displacement in m'));
+    await box('Initial velocity in m/s').fill('8');
+    await box('Acceleration in m/s²').fill('2');
+    await box('Displacement in m').fill('4');
+    await visit(button('Calculate'));await button('Calculate').click();
+    await visit(answer);assert.equal(await answer.inputValue(),'8.9 m/s');
+    assert.equal(await button('Ask Tutor').count(),0);
+    await button('Check answer').click();
+    const before = await grade();
+    await visit(button('Ask Tutor'));await button('Ask Tutor').click();
+    await page.getByTestId('tutor-formula').waitFor();
+    assert.match(await page.getByTestId('tutor-formula').innerText(),/8\.9 m\/s/);
+    assert.ok(!(await body.innerText()).includes('6.9 m/s'));
+    await visit(button('I’m stuck'));await button('I’m stuck').click();
+    await page.getByTestId('tutor-cue').waitFor();
+    assert.ok(!(await body.innerText()).includes('6.9 m/s'));
+    await visit(button('Back to lesson'));await button('Back to lesson').click();
+    await page.waitForURL(new URL('/lesson/'+lesson.id,origin).href);
+    await page.getByRole('heading',{name:'Not correct · 0/1', exact:true}).waitFor();
+    if (!await answer.isVisible()) await button('Previous part').click();
+    await answer.waitFor();
+    assert.equal(await answer.inputValue(),'8.9 m/s');
+    assert.deepEqual(await grade(),before);
+    await button('Why?').click();
+    const explanation = page.getByTestId(width<=600 ? 'answer-explanation' : 'answer-feedback-panel');
+    await explanation.getByText(/6\.9\s+m\/s/).waitFor();
+    await page.goto(new URL('/tutor-attempt',origin).href);
+    await page.waitForURL(/\/tutor$/);
+    await button('Use my own question').waitFor();
+    await page.goto(new URL('/lesson/'+lesson.id,origin).href);
+    await page.evaluate(({ id,revision,index }) => { localStorage.setItem('progress/v2/'+id,JSON.stringify({v:2,lessonId:id,revision,updatedAt:Date.now(),state:{index,outcomes:{},wrong:{},picks:{},finished:false,activeMs:1,lastAt:null}})); }, {id:lesson.id,revision:lesson.progressRevision,index});
+    await page.reload();
+    await visit(answer);await answer.fill('6.9 m/s');
+    await button('Check answer').click();
+    await visit(button('Ask Tutor'));await button('Ask Tutor').click();
+    await visit(button('I got it. Why?'));await button('I got it. Why?').click();
+    await page.getByText('Flip the axis',{exact:true}).waitFor();
+    await visit(button('Back to lesson'));await button('Back to lesson').click();
+    await page.waitForURL(new URL('/lesson/'+lesson.id,origin).href);
+    await page.getByRole('heading',{name:'Correct · 1/1',exact:true}).waitFor();
+    assert.equal((await grade()).outcomes.gate,'independent');
+    assert.deepEqual(errors,[]);
+    console.log(`PASS ${width}×${height}: Tutor tab, private draft, context, no spoiler, return, original Why`);
+    await page.close();
+  }
+} finally { await browser.close(); }

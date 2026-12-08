@@ -1,4 +1,4 @@
-// The four tabs. The lesson, the notebook, Settings and the galleries are in the root stack above them.
+// The primary tabs. The lesson, the notebook, Settings and the galleries are in the root stack above them.
 import { Tabs } from 'expo-router/js-tabs';
 import { useTheme } from '@/theme/ThemeContext';
 import { TabBar } from '@/ui/TabBar';
@@ -16,6 +16,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: 'Home' }} />
       <Tabs.Screen name="learn" options={{ title: 'Learn' }} />
       <Tabs.Screen name="revise" options={{ title: 'Revise' }} />
+      <Tabs.Screen name="tutor" options={{ title: 'Tutor' }} />
       <Tabs.Screen name="me" options={{ title: 'Me' }} />
     </Tabs>
   );

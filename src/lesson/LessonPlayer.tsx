@@ -3,6 +3,7 @@
 // When the next screen shows the same kind of figure, its sheet stays in place and only the text moves in.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Platform, Pressable, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
+import { useIsFocused } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Fig, Lesson } from '@/content/types';
 import { GLIDERS_WITH_SKETCH } from '@/content/collisions';
@@ -165,8 +166,10 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
     stayTimer.current = setTimeout(() => setLeave('closed'), LEAVE_SHEET_OUT);
   };
 
-  // Android back button: the same question; with the sheet open it means "stay".
+  // Only the foreground lesson owns Android Back; Tutor sits above it.
+  const focused = useIsFocused();
   useEffect(() => {
+    if (!focused) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (leave === 'open') stay();
       else if (leave === 'closed' && state.index > 0) setLeave('open');

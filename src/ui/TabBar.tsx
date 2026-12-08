@@ -1,4 +1,4 @@
-// The bottom bar of the four tabs: Home · Learn · Revise · Me. A thin line on top, an icon and a word per tab; the
+// The bottom bar of the primary tabs. A thin line on top, an icon and a word per tab; the
 // active one is in ink with a dot under it in the colour of the level of the next lesson, the rest are muted.
 // It does not bounce: the change is instant. Lessons and the other full screens open over it, without the bar.
 import { useEffect, useState } from 'react';
@@ -17,6 +17,7 @@ export const TABS: { name: string; label: string; icon: UiIconName }[] = [
   { name: 'index', label: 'Home', icon: 'home' },
   { name: 'learn', label: 'Learn', icon: 'learn' },
   { name: 'revise', label: 'Revise', icon: 'practice' },
+  { name: 'tutor', label: 'Tutor', icon: 'feedback' },
   { name: 'me', label: 'Me', icon: 'user' },
 ];
 
