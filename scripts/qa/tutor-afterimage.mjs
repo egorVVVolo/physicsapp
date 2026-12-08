@@ -51,6 +51,16 @@ async function fitActions(page,names) {
     assert.ok(hit.w>=43.5 && hit.h>=43.5,`Small target: ${name}: ${hit.w} × ${hit.h}`);
   }
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1 && document.documentElement.scrollHeight <= innerHeight+1),'Screen requires scrolling');
+  const pitch = await page.evaluate(() => {
+    const intro = Array.from(document.querySelectorAll('[data-testid="tutor-afterimage"] div')).find(
+      n => n.textContent === 'Find the next step in a Motion problem.',
+    );
+    const action = Array.from(document.querySelectorAll('[role="button"]')).find(
+      n => n.textContent === 'Try the braking example',
+    );
+    return intro && action ? action.getBoundingClientRect().top - intro.getBoundingClientRect().bottom : null;
+  });
+  assert.ok(pitch !== null && pitch >= 6 && pitch <= 36, `Primary action is detached from the introduction: ${pitch}px`);
 }
 async function settled(page) {
   await button(page,'Use my own question').waitFor(); await page.evaluate(()=>document.fonts.ready);
@@ -95,6 +105,8 @@ async function normal(width,height,entry) {
     assert.equal(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage,location.href]).includes('TEST_OPTICAL_DRAFT')),false);
     await button(page,'Edit question').click();assert.match(await editor.inputValue(),/TEST_OPTICAL_DRAFT/);
     await button(page,'Discard draft').click();await button(page,'Try the braking example').waitFor();
+    await button(page,'Try the braking example').click();
+    await button(page,'Close example').click();
     await quiet(page);assert.equal((await history(page)).length,2,'Resetting a case replayed the intro');assert.deepEqual(failures,[]);
     console.log(`PASS ${width}×${height} ${entry}: visible first entry (${Math.round(end-start)}ms, ${positions.length} lens positions), return, keyboard replay/skip, CTAs, private draft.`);
   } finally {await page.close();}

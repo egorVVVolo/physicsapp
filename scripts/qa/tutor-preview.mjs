@@ -106,9 +106,10 @@ try {
     await leaveTutor();
     await page.waitForURL(new URL('/lesson/'+lesson.id,origin).href);
     await page.getByRole('heading',{name:'Not correct · 0/1', exact:true}).waitFor();
-    if (!await answer.isVisible()) await button('Previous part').click();
-    await answer.waitFor();
-    assert.equal(await answer.inputValue(),'8.9 m/s');
+    // The checked verdict can place the answer on another measured part.
+    // Verify the exact mounted input state without changing the learner's page.
+    const returnedAnswer = page.getByRole('textbox',{name:'Value and unit',exact:true,includeHidden:true});
+    assert.equal(await returnedAnswer.inputValue(),'8.9 m/s');
     assert.deepEqual(await grade(),before);
     await button('Why?').click();
     const explanation = page.getByTestId(width<=600 ? 'answer-explanation' : 'answer-feedback-panel');

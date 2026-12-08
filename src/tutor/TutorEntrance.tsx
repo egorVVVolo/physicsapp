@@ -34,7 +34,7 @@ export function TutorEntrance({ onStart }: { onStart: (target: 'braking' | 'home
   const cover = useSharedValue(1);
   const fade = useAnimatedStyle(() => ({opacity: cover.get()}));
   const short = height < 630;
-  const wide = width >= 760;
+  const wide = width >= 760 && fontScale <= 1.15;
   const scalable = fontScale > 1.15 || height < 470 || width < 310;
   const titleSize = wide ? 54 : short ? 42 : 52;
   const sceneHeight = wide ? 276 : short ? 155 : 212;
@@ -90,15 +90,15 @@ export function TutorEntrance({ onStart }: { onStart: (target: 'braking' | 'home
           Get unstuck<Text style={{color:p.forceText}}>.</Text>
         </Text>
         <Text style={[s.desc,{color:p.muted}]}>Find the next step in a Motion problem.</Text>
+        <View style={[s.dock, short && s.dockCompact]}>
+          <MainButton label="Try the braking example" onPress={() => onStart('braking')} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Use my own question" onPress={() => onStart('homework')}
+            style={({pressed})=>[s.secondary, pressed && {backgroundColor:p.selectBg}]}>
+            <Text style={[s.secondaryLabel,{color:p.forceText}]}>Use my own question</Text>
+          </Pressable>
+          <Text style={[s.caption,{color:p.muted}]}>Scripted preview. No AI or uploads.</Text>
+        </View>
       </View>
-    </View>
-    <View style={s.dock}>
-      <MainButton label="Try the braking example" onPress={() => onStart('braking')} />
-      <Pressable accessibilityRole="button" accessibilityLabel="Use my own question" onPress={() => onStart('homework')}
-        style={({pressed})=>[s.secondary, pressed && {backgroundColor:p.selectBg}]}>
-        <Text style={[s.secondaryLabel,{color:p.forceText}]}>Use my own question</Text>
-      </Pressable>
-      <Text style={[s.caption,{color:p.muted}]}>Scripted preview. No AI or uploads.</Text>
     </View>
   </View>;
   return <View style={[s.root,{backgroundColor:p.page}]} testID="tutor-afterimage">
@@ -133,16 +133,17 @@ const s = StyleSheet.create({
   smallAction:{minHeight:44,minWidth:44,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6,paddingHorizontal:8,borderRadius:8},
   smallPressed:{backgroundColor:optics.panel},
   smallLabel:{fontFamily:font.bodySemi,color:optics.white,fontSize:14,lineHeight:19},
-  main:{flexGrow:1,flexShrink:0,justifyContent:'center',gap:12},
+  main:{flexGrow:1,flexShrink:0,justifyContent:'center',gap:16,paddingVertical:8},
   mainWide:{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',gap:20},
   lens:{width:'100%',position:'relative',backgroundColor:optics.ink,borderRadius:14,overflow:'hidden'},
   lensWide:{width:'59%'},
-  words:{paddingBottom:12,gap:9},
+  words:{gap:6},
   wordsWide:{flex:1},
   title:{fontFamily:font.display,letterSpacing:-1.35},
   dot:{color:optics.acid},
   desc:{fontFamily:font.body,fontSize:17,lineHeight:22},
-  dock:{width:'100%',maxWidth:460,gap:3,alignSelf:'flex-start'},
+  dock:{width:'100%',maxWidth:460,gap:3,marginTop:16},
+  dockCompact:{marginTop:10},
   secondary:{minHeight:44,justifyContent:'center',alignItems:'center',paddingHorizontal:8,paddingVertical:6,borderRadius:8},
   secondaryLabel:{fontFamily:font.bodySemi,fontSize:17,lineHeight:22,textAlign:'center'},
   caption:{fontFamily:font.body,fontSize:14,lineHeight:19,textAlign:'center'},

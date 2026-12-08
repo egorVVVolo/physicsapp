@@ -86,6 +86,7 @@ export function TutorPreview({ attempt, onClose }: { attempt?: TutorAttempt | nu
     </SafeAreaView>;
   }
   const canGoHome = !attempt;
+  const closeLabel = onClose ? 'Close Tutor' : source === 'braking' ? 'Close example' : 'Discard draft';
   const footer = stage === 'write'
     ? <MainButton label="Continue to Tutor" disabled={!question.trim()} onPress={() => { Keyboard.dismiss(); setStage('help'); }} />
     : onClose
@@ -102,7 +103,7 @@ export function TutorPreview({ attempt, onClose }: { attempt?: TutorAttempt | nu
           <Text style={[styles.disclosure,{color:p.muted}]}>Scripted preview. No AI or uploads.</Text>
         </View>
         {(onClose || canGoHome) && <Pressable onPress={onClose ?? reset} accessibilityRole="button"
-          accessibilityLabel={onClose ? 'Close Tutor' : 'Discard draft'} style={({pressed})=>[styles.close,{borderColor:p.line,backgroundColor:pressed?p.selectBg:p.paper}]}>
+          accessibilityLabel={closeLabel} style={({pressed})=>[styles.close,{borderColor:p.line,backgroundColor:pressed?p.selectBg:p.paper}]}>
           <Art width={18} xml={uiIcon('close')} color={p.ink} />
         </Pressable>}
       </View>
