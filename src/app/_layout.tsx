@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { View } from 'react-native';
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
@@ -60,6 +60,7 @@ export default function RootLayout() {
 function Screens() {
   const { palette: p, dark } = useTheme();
   const reduced = useReducedMotionPref();
+  const pathname = usePathname();
   const lessonTransition = reduced ? 'none' : 'slide_from_bottom';
   // sound and vibration as the learner left them in Settings
   useEffect(() => {
@@ -81,7 +82,7 @@ function Screens() {
         <Stack.Screen name="welcome" options={{ animation: reduced ? 'none' : 'fade', gestureEnabled: false }} />
         <Stack.Screen name="pilot/velocity-adaptive" options={{ animation: lessonTransition, gestureEnabled: false }} />
       </Stack>
-      <Launch />
+      <Launch skip={pathname === '/tutor'} />
     </View>
   );
 }

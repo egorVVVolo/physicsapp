@@ -73,15 +73,17 @@ async function scenario(width,height,theme,reducedMotion) {
     await page.goto(new URL('/tutor',origin).href);
     const cursor=page.getByTestId('tutor-print-cursor');
     const replay=btn('Replay motion');
-    await cursor.waitFor();
     await page.getByText('Scripted preview. No AI or uploads.', {exact:true}).waitFor();
     await btn('Skip the opening animation').waitFor({state:'hidden',timeout:12000});
     await page.evaluate(()=>document.fonts.ready);
-    for(const name of ['Use my own question','Try the braking example','Replay motion']) await btn(name).waitFor();
+    for(const name of ['Use my own question','Try the braking example']) await btn(name).waitFor();
     assert.equal(await btn('Next part').or(btn('View next part')).isVisible(),false,'Landing requires paging');
     await checkFit(page,'landing');
     const stem=width+'-'+theme+'-'+reducedMotion;
     await page.screenshot({path:path.join(captures,stem+'-landing.png')});
+    await btn('Try the braking example').click();
+    await see(btn('I’m stuck')); await btn('I’m stuck').click();
+    await see(replay); await cursor.waitFor();
     const samples=await watchReplay(cursor,replay);
     const moving=samples.filter(([t])=>t<1450).map(([,x])=>x);
     const idle=samples.filter(([t])=>t>1550).map(([,x])=>x);
@@ -96,7 +98,7 @@ async function scenario(width,height,theme,reducedMotion) {
       assert.ok(travel.slice(1).every((x,i)=>x>=travel[i]-1),'Cart went backwards in its own world frame.');
     }
 
-    await btn('Try the braking example').click();
+    await btn('Choose another cue').click();
     await see(btn('I got it. Why?')); await btn('I got it. Why?').click();
     const flip=btn('Reverse the axis'); await see(flip);
     await page.getByText('Positive: right',{exact:true}).waitFor();

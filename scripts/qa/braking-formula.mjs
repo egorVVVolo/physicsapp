@@ -82,7 +82,7 @@ try {
         assert.ok(!/6\.9\s+m\/s/.test(await page.locator('body').innerText()),'no correct number before Why');
         await button('Why?').click();
         await page.getByTestId('answer-explanation').getByText(/6\.9\s+m\/s/).waitFor();
-        await button('Hide explanation').click();
+        await page.getByTestId('answer-explanation').getByRole('button',{name:'Hide explanation', exact:true}).click();
       }
       await page.reload();
       await page.getByRole('heading',{name:correct?'Correct · 1/1':'Not correct · 0/1',exact:true}).waitFor();

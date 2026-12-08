@@ -1,0 +1,130 @@
+import { useEffect, useId } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
+import Animated, { cancelAnimation, Easing, useAnimatedProps, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import Svg, { Circle, Defs, G, LinearGradient, Path, Stop } from 'react-native-svg';
+
+/* The aperture is drawn face-on, then projected onto an oblique plane. The
+   three exposures share its optical axis. Only the group matrices and the
+   diaphragm travel, never the individual engraved grooves. */
+const AG = Animated.createAnimatedComponent(G);
+const WEB = Platform.OS === 'web';
+export const AFTERIMAGE_MS = 760;
+const BG = '#18162A';
+const ACID = '#D5F765';
+const FLARE = '#F0FFBA';
+const VIOLET = '#B394FF';
+const SHADOW = '#39304E';
+const PLANE = 'matrix(.691 -.222 .307 .952 0 0)';
+const RAD = Math.PI / 180;
+const pt = (r: number, a: number) => [r * Math.cos(a * RAD), r * Math.sin(a * RAD)].map(n => n.toFixed(2)).join(' ');
+const line = (r: number, s: number, a: number) => `M${pt(r,a)}L${pt(s,a)}`;
+const arc = (r: number, a: number, b: number) => `M${pt(r,a)}A${r} ${r} 0 ${b-a>180?1:0} 1 ${pt(r,b)}`;
+const ticks = (r:number,s:number,n:number) => Array.from({length:n},(_,i)=>line(r,i%4===0?s+2:s,360*i/n)).join(' ');
+const bigTicks = ticks(62.5,65.6,96);
+const halfTicks = Array.from({length:42},(_,i)=>line(51.5,55.5,147+i*3.2)).join(' ');
+const ring = (outer:number, inner:number) =>
+  `M${outer} 0a${outer} ${outer} 0 1 0 -${outer*2} 0a${outer} ${outer} 0 1 0 ${outer*2} 0Z M${inner} 0a${inner} ${inner} 0 1 1 -${inner*2} 0a${inner} ${inner} 0 1 1 ${inner*2} 0Z`;
+const hex = (r:number) => Array.from({length:6},(_,i)=>(i?'L':'M')+pt(r,i*60-11)).join(' ')+'Z';
+// Every blade meets its neighbour on the same curved seam (rotated by 60°).
+const blade = `M${pt(21,-11)} Q${pt(43,-33)} ${pt(50,-77)} A50 50 0 0 1 ${pt(50,-17)} Q${pt(43,27)} ${pt(21,49)} Z`;
+const blades = ['#DDFF82','#EDF8AD','#BDC878','#D7D78D','#ADB579','#DBEF9A'];
+const ghostBlades = ['#9D78C4','#9B83CE','#8671BC','#7A62AD','#695796','#9D7EC6'];
+
+function mat(a:number,b:number,c:number,d:number,x:number,y:number) {
+  'worklet';
+  return WEB ? {transform:`matrix(${a} ${b} ${c} ${d} ${x} ${y})`} : {matrix:[a,b,c,d,x,y]};
+}
+
+type Transform = {matrix?: number[]; transform?: string};
+type ExposureIndex = 0 | 1 | 2;
+
+function Exposure({index,t,metal,glint}: {index:ExposureIndex;t:SharedValue<number>;metal:string;glint:string}) {
+  const front = index===2;
+  const ghost = index===1;
+  const endX = [82,151,237][index];
+  const endY = [125.5,103.5,76][index];
+  const size = [.65,.83,1][index];
+  const arrival = useAnimatedProps<Transform>(()=>{
+    const u=t.get();
+    const speed = index===0 ? 1.05 : index===1 ? 1.2 : 1;
+    const p=Math.min(1,u*speed);
+    // From one slit in the left half, print three separate plane exposures.
+    const x=101 + (endX-101)*p;
+    const y=119.4 + (endY-119.4)*p;
+    const k=size*(.81 + .19*p);
+    return mat(k,0,0,k,x,y);
+  });
+  const spin = useAnimatedProps<Transform>(()=>{
+    const a=-(1-t.get())*.85;
+    return mat(Math.cos(a),Math.sin(a),-Math.sin(a),Math.cos(a),0,0);
+  });
+  const iris = useAnimatedProps<Transform>(()=>{
+    const k=.3+.7*t.get();
+    return mat(k,0,0,k,0,0);
+  });
+  return <AG testID={'tutor-exposure-'+index} animatedProps={arrival} transform={`matrix(${size} 0 0 ${size} ${endX} ${endY})`}>
+    {/* Offset the rear faces in image space, not in the plane of the iris. */}
+    {index!==0 && <G transform={front?'translate(-7 2.25)':'translate(-4 1.28)'}>
+      <G transform={PLANE}>
+        <Path d={ring(70,50)} fill={front?'#695879':'#584971'} />
+        <Circle r={70} fill="none" stroke={front?'#BEAACF':'#9D83BD'} strokeWidth={1}/>
+      </G>
+    </G>}
+    <G transform={PLANE}>
+      {index===0 ? <G fill="none" stroke={VIOLET}>
+        <Circle r={69} strokeWidth={2}/><Circle r={59} strokeWidth={1}/>
+        <Path d={arc(65,118,335)} strokeWidth={2.2} strokeDasharray="1.7 5"/>
+        <AG animatedProps={spin}>
+          {blades.map((_,i)=><Path key={i} d={blade} transform={`rotate(${i*60})`} fill="none" strokeWidth={1.5}/>)}
+        </AG>
+      </G> : <>
+        <Circle r={69} fill={front?'#CDC3DB':'#4C405F'} />
+        <Path d={ring(69,58)} fill={front?`url(#${metal})`:'#867298'} />
+        <Path d={bigTicks} stroke={front?'#4D4051':'#4C3B60'} strokeWidth={.9} fill="none" />
+        <Circle r={59} fill="none" stroke={front?'#53465F':'#4E435C'} strokeWidth={1.4}/>
+        <Path d={ring(57,49.5)} fill={front?SHADOW:'#635275'}/>
+        <Path d={halfTicks} stroke={front?'#D2C3EA':'#A98AC1'} strokeWidth={.7} fill="none" />
+        <Circle r={50.1} fill={front?'#7B825D':'#5A4B70'} />
+        <AG testID={front?'tutor-aperture-blades':undefined} animatedProps={spin}>
+          {(ghost?ghostBlades:blades).map((fill,i)=><Path key={i} d={blade} transform={`rotate(${i*60})`} fill={fill} stroke={front?'#758348':'#5C4977'} strokeWidth={.52} strokeLinejoin="round"/>)}
+        </AG>
+        <AG animatedProps={iris}>
+          <Path d={hex(21)} fill={BG} stroke={front?'#ECFFC1':'#AE8BCD'} strokeWidth={1.45}/>
+        </AG>
+        <Path d={arc(69,-165,-30)} fill="none" stroke={front?'#FBF3DF':'#D2B0F0'} strokeWidth={1.4}/>
+        <Path d={arc(69,21,79)} fill="none" stroke={front?ACID:'#D1ABEE'} strokeWidth={2.65}/>
+        {front && <Path d={arc(54,277,339)} fill="none" stroke={`url(#${glint})`} strokeWidth={2}/>}
+      </>}
+    </G>
+  </AG>;
+}
+
+/** Decorative transparent plate. Parent owns skip/replay semantics and hit targets. */
+export function Afterimage({opening,reduced}: {opening:boolean;reduced:boolean}) {
+  const id='opt'+useId().replace(/[^a-zA-Z0-9]/g,'');
+  const t=useSharedValue(opening && !reduced ? 0 : 1);
+  useEffect(()=>{
+    cancelAnimation(t);
+    if (!opening || reduced) { t.set(1); return; }
+    t.set(0);
+    t.set(withTiming(1,{duration:AFTERIMAGE_MS,easing:Easing.bezier(.19,.62,.22,1)}));
+    return ()=>cancelAnimation(t);
+  },[opening,reduced,t]);
+  return <View style={StyleSheet.absoluteFill} pointerEvents="none" accessible={false} aria-hidden importantForAccessibility="no-hide-descendants" testID="tutor-afterimage-art">
+    <Svg width="100%" height="100%" viewBox="0 0 340 177" preserveAspectRatio="xMidYMid meet" accessible={false} aria-hidden>
+      <Defs>
+        <LinearGradient id={id+'m'} x1="5%" y1="10%" x2="95%" y2="90%">
+          <Stop offset="0" stopColor="#F9E8ED"/><Stop offset=".32" stopColor="#BC98D3"/>
+          <Stop offset=".53" stopColor="#F3DCEE"/><Stop offset=".69" stopColor="#B7A8BC"/>
+          <Stop offset="1" stopColor="#E6F3C7"/>
+        </LinearGradient>
+        <LinearGradient id={id+'g'} x1="0%" x2="100%"><Stop offset="0" stopColor="#D0B9EF"/><Stop offset="1" stopColor={FLARE}/></LinearGradient>
+      </Defs>
+      {/* Single incident ray, its length fragmented where each shutter exposes it. */}
+      <Path d="M8 149L318 50" fill="none" stroke="#A88AC4" strokeWidth={.75}/>
+      <Path d="M8 149L36 140.1 M278 62.75L318 50" fill="none" stroke="#D9C3FB" strokeWidth={1.25}/>
+      <Path d="M13 140.1L16.95 152.5 M314.65 43.8L318.65 56.3" fill="none" stroke="#937BAA" strokeWidth={.85}/>
+      {([0,1,2] as const).map(index=><Exposure key={index} index={index} t={t} metal={id+'m'} glint={id+'g'} />)}
+    </Svg>
+  </View>;
+}

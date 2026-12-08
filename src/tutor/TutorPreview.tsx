@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { usePathname } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Art } from '@/ui/Art';
@@ -14,6 +16,7 @@ import { gateEquations } from '@/physics/braking-formula';
 import { brakingEquationDisplay } from '@/lesson/motion/BrakingFormula';
 import { makeCue, type TutorIntent } from './coach';
 import { MotionPrint } from './MotionPrint';
+import { optics, TutorEntrance } from './TutorEntrance';
 import type { TutorAttempt } from './AttemptContext';
 
 type Stage = 'start' | 'write' | 'help' | 'cue';
@@ -23,7 +26,7 @@ const sample = 'A cart enters a 4 m braking zone at 8 m/s and slows at 2 m/s². 
 function MarginAction({ label, onPress, icon }: { label: string; onPress: () => void; icon?: 'tap' | 'why' }) {
   const {palette:p} = useTheme();
   return <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
-    style={({ pressed }) => [styles.marginAction, {borderColor:p.line, backgroundColor:pressed ? p.selectBg : 'transparent'}]}>
+    style={({ pressed }) => [styles.marginAction, {borderColor:p.line, backgroundColor:pressed ? p.selectBg : icon ? p.paper : 'transparent'}]}>
     {icon && <Art width={20} xml={uiIcon(icon)} color={p.select} />}
     <Text style={[styles.actionText, {color:p.ink}]}>{label}</Text>
     <Art width={17} xml={uiIcon('forward')} color={p.muted} />
@@ -57,7 +60,8 @@ function PrivateDraft({ children }: { children: string }) {
 }
 
 export function TutorPreview({ attempt, onClose }: { attempt?: TutorAttempt | null; onClose?: () => void }) {
-  const {palette:p} = useTheme();
+  const {palette:p, dark} = useTheme();
+  const pathname = usePathname();
   const [stage,setStage] = useState<Stage>(onClose && attempt ? 'help' : 'start');
   const [question,setQuestion] = useState('');
   const [source,setSource] = useState<'braking'|'homework'>('braking');
@@ -79,13 +83,14 @@ export function TutorPreview({ attempt, onClose }: { attempt?: TutorAttempt | nu
     if (next === 'braking') setQuestion('');
     setStage(next === 'braking' ? 'help' : 'write');
   }
-  const canGoHome = stage !== 'start' && !attempt;
-  const footer = stage === 'start'
-    ? <View style={styles.landingActions}>
-      <MarginAction label="Try the braking example" onPress={() => start('braking')} />
-      <MainButton label="Use my own question" onPress={() => start('homework')} />
-    </View>
-    : stage === 'write'
+  if (stage === 'start') {
+    return <SafeAreaView style={[styles.screen,{ backgroundColor:optics.ink }]} edges={['top','left','right']}>
+      {pathname === '/tutor' && <StatusBar style="light" />}
+      <TutorEntrance onStart={start} />
+    </SafeAreaView>;
+  }
+  const canGoHome = !attempt;
+  const footer = stage === 'write'
     ? <MainButton label="Continue to Tutor" disabled={!question.trim()} onPress={() => { Keyboard.dismiss(); setStage('help'); }} />
     : onClose
     ? <MainButton label="Back to lesson" onPress={onClose} />
@@ -93,28 +98,22 @@ export function TutorPreview({ attempt, onClose }: { attempt?: TutorAttempt | nu
     ? <MainButton label={source==='homework' ? 'Edit question' : 'Choose another cue'} onPress={() => setStage(source==='homework' ? 'write' : 'help')} />
     : <MainButton label={source==='homework' ? 'Edit question' : 'Back to Tutor'} onPress={() => source==='homework' ? setStage('write') : reset()} />;
 
-  return <SafeAreaView style={[styles.screen,{ backgroundColor:p.page }]} edges={onClose ? ['top','bottom','left','right'] : ['top','left','right']}>
-    <View style={[styles.header,{borderBottomColor:p.line}]}>
+  return <SafeAreaView style={[styles.screen,{ backgroundColor:optics.ink }]} edges={onClose ? ['top','bottom','left','right'] : ['top','left','right']}>
+    {(pathname === '/tutor' || pathname === '/tutor-attempt') && <StatusBar style="light" />}
+    <View style={styles.header}>
       <View style={styles.headerInner}>
         <View style={styles.name}>
-          <Text accessibilityRole="header" style={[styles.brand,{color:p.ink}]}>Tutor</Text>
-          <Text style={[styles.disclosure,{color:p.muted}]}>Scripted preview. No AI or uploads.</Text>
+          <Text accessibilityRole="header" style={styles.brand}>Tutor</Text>
+          <Text style={styles.disclosure}>Scripted preview. No AI or uploads.</Text>
         </View>
         {(onClose || canGoHome) && <Pressable onPress={onClose ?? reset} accessibilityRole="button"
-          accessibilityLabel={onClose ? 'Close Tutor' : 'Discard draft'} style={({pressed})=>[styles.close,{borderColor:p.line,backgroundColor:pressed?p.selectBg:p.paper}]}>
-          <Art width={18} xml={uiIcon('close')} color={p.ink} />
+          accessibilityLabel={onClose ? 'Close Tutor' : 'Discard draft'} style={({pressed})=>[styles.close,{borderColor:optics.outline,backgroundColor:pressed?optics.panel:optics.ink}]}>
+          <Art width={18} xml={uiIcon('close')} color={optics.white} />
         </Pressable>}
       </View>
     </View>
-    <ScreenEnter key={stage} axis="y" from={6} style={styles.stage} still={stage==='start'}>
-      <Frame footer={footer} center={stage==='start'} stillContent>
-        {stage === 'start' && <>
-          <View style={styles.intro}>
-            <Text accessibilityRole="header" style={[styles.heroTitle,{color:p.ink}]}>Make it click.</Text>
-            <Text style={[styles.heroDescription,{color:p.muted}]}>A hint for the step you’re on.</Text>
-          </View>
-          <MotionPrint />
-        </>}
+    <ScreenEnter key={stage} axis="y" from={9} style={[styles.stage,{backgroundColor:dark?'#222034':'#F5F1FC'}]}>
+      <Frame footer={footer} stillContent>
         {stage === 'write' && <>
           <Title>Bring a question</Title>
           <View style={[styles.composer,{borderColor:p.lineStrong,backgroundColor:p.paper}]}>
@@ -152,24 +151,20 @@ export function TutorPreview({ attempt, onClose }: { attempt?: TutorAttempt | nu
 const styles = StyleSheet.create({
   screen:{flex:1},
   stage:{flex:1,minHeight:0,overflow:'hidden'},
-  header:{borderBottomWidth:StyleSheet.hairlineWidth,paddingHorizontal:16},
+  header:{backgroundColor:optics.ink,paddingHorizontal:16},
   headerInner:{minHeight:57,width:'100%',maxWidth:CONTENT_MAX,alignSelf:'center',
     flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:12},
   name:{flexShrink:1,paddingVertical:6},
-  disclosure:{fontFamily:font.bodyMedium,fontSize:14,lineHeight:19},
-  brand:{fontFamily:font.displaySemi,fontSize:22,letterSpacing:-.35},
+  disclosure:{fontFamily:font.bodyMedium,fontSize:14,lineHeight:19,color:optics.sub},
+  brand:{fontFamily:font.display,fontSize:23,letterSpacing:-.65,color:optics.white},
   close:{width:44,height:44,borderRadius:22,borderWidth:1,alignItems:'center',justifyContent:'center'},
-  intro:{gap:2,paddingTop:8},
-  heroTitle:{fontFamily:font.display,fontSize:39,lineHeight:43,letterSpacing:-1.25},
-  heroDescription:{fontFamily:font.body,fontSize:18,lineHeight:24},
   label:{fontFamily:font.bodySemi,fontSize:15,lineHeight:21},
   note:{fontFamily:font.body,fontSize:16,lineHeight:22},
   sheet:{borderWidth:1,borderRadius:14,padding:12,gap:6},
   values:{flexDirection:'row',flexWrap:'wrap',columnGap:12,rowGap:4,borderTopWidth:1,paddingTop:7},
   value:{fontFamily:font.bodyMedium,fontSize:16,lineHeight:21},
-  actions:{gap:0},
-  landingActions:{gap:8},
-  marginAction:{minHeight:48,paddingHorizontal:4,paddingVertical:6,borderBottomWidth:1,
+  actions:{gap:8},
+  marginAction:{minHeight:53,paddingHorizontal:12,paddingVertical:8,borderWidth:1,borderRadius:12,
     flexDirection:'row',alignItems:'center',gap:10},
   actionText:{fontFamily:font.displaySemi,fontSize:18,lineHeight:23,flex:1},
   cue:{gap:6},

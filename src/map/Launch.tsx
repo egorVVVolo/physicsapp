@@ -30,15 +30,15 @@ const WEB_MOTION_RULE = '@media (prefers-reduced-motion: reduce) { #orbit-launch
 
 let played = false; // module state: survives navigation, resets when the app starts again
 
-export function Launch() {
+export function Launch({ skip = false }: { skip?: boolean }) {
   const reduced = useReducedMotion();
   const [show, setShow] = useState(() => !played && (WEB || !reduced));
   useEffect(() => {
     played = true;
-    if (WEB && reduced) setShow(false);
-  }, [reduced]);
+    if (skip || (WEB && reduced)) setShow(false);
+  }, [reduced, skip]);
   const finish = useCallback(() => setShow(false), []);
-  if (!show) return null;
+  if (!show || skip) return null;
   return <>
     {WEB && <style href="orbit-launch-media" precedence="default">{WEB_MOTION_RULE}</style>}
     <Orbits onDone={finish} animate={!reduced} />

@@ -47,11 +47,9 @@ try {
     await page.goto(new URL('/learn',origin).href);
     await page.getByRole('tab',{name:'Tutor', exact:true}).click();
     await page.getByText('Scripted preview. No AI or uploads.', {exact:true}).waitFor();
-    await page.getByTestId('tutor-motion-print').waitFor();
+    await page.getByTestId('tutor-afterimage').waitFor();
     assert.ok(await button('Use my own question').isVisible(), 'Both entry choices fit without paging');
     assert.ok(await button('Try the braking example').isVisible(), 'Example fits without paging');
-    await button('Replay motion').click();
-    assert.ok(await page.getByTestId('tutor-print-cursor').isVisible());
     await visit(button('Use my own question'));await button('Use my own question').click();
     await visit(box('Your Motion question'));
     assert.equal(await button('Continue to Tutor').isEnabled(),false);

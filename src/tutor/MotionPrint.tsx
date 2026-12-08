@@ -11,9 +11,9 @@ import { useReducedMotionPref } from '@/ui/motion';
 const AnimatedG = Animated.createAnimatedComponent(G);
 const AnimatedLine = Animated.createAnimatedComponent(Path);
 const web = Platform.OS === 'web';
-const ink = '#EAF3FF';
-const cyan = '#9DEADD';
-const navy = '#132536';
+const ink = '#F6F1FF';
+const tracer = '#D5F765';
+const chamber = '#18162A';
 const duration = 820;
 const exposures = [0, 1 / 3, 2 / 3, 1];
 const braking = { s0: 0, u: exitGate.initial, a: -exitGate.deceleration };
@@ -28,15 +28,15 @@ function printedPosition(t: number) {
 }
 
 function Cart({ solid }: { solid: boolean }) {
-  const edge = solid ? '#B5D9FF' : '#6FA4DE';
+  const edge = solid ? '#E3D3FF' : '#A495DF';
   return <G strokeLinejoin="round">
     <Path d="M-21 50l5-13 9-5h12l6 8 8 2 3 8-2 4h-42z"
-      fill={solid ? '#548EF4' : '#213D5B'} stroke={edge} strokeWidth={1.5} />
-    <Path d="M-15 38l7-4h11l4 5-15 1z" fill={solid ? '#BBE5F8' : '#375878'} />
-    <Path d="M-20 47l15 1 11-2 15-1 1 5-26 3-17-1z" fill={solid ? '#25518A' : '#1E344A'} />
+      fill={solid ? '#956FF8' : '#483D6A'} stroke={edge} strokeWidth={1.5} />
+    <Path d="M-15 38l7-4h11l4 5-15 1z" fill={solid ? '#F1E8FF' : '#6A5B95'} />
+    <Path d="M-20 47l15 1 11-2 15-1 1 5-26 3-17-1z" fill={solid ? '#5C3BA1' : '#392E56'} />
     <Path d="M-13 42h5m2 0h3m12 0 7 1" stroke={edge} strokeWidth={1.2} />
     {[-12,14].map(x => <G key={x}>
-      <Circle cx={x} cy={54} r={5} fill={navy} stroke={edge} strokeWidth={1.4} />
+      <Circle cx={x} cy={54} r={5} fill={chamber} stroke={edge} strokeWidth={1.4} />
       <Circle cx={x} cy={54} r={1.8} fill={edge} />
     </G>)}
   </G>;
@@ -118,34 +118,34 @@ export function MotionPrint({ variant = 'landing' }: { variant?: 'landing' | 'st
       <Svg width="100%" height={plotH} viewBox={'0 0 ' + width + ' '+plotH} accessible={false} aria-hidden>
         <Defs>
           <LinearGradient id={id} x1="0%" y1="0%" x2="95%" y2="100%">
-            <Stop offset="0" stopColor="#172D43" /><Stop offset="0.57" stopColor="#1B3855" /><Stop offset="1" stopColor="#122434" />
+            <Stop offset="0" stopColor="#241F3B" /><Stop offset="0.57" stopColor="#352953" /><Stop offset="1" stopColor="#19162A" />
           </LinearGradient>
         </Defs>
         <Rect width={width} height={plotH} fill={'url(#'+id+')'} />
         <G transform={landing ? 'translate(0 14)' : undefined}>
         {Array.from({ length: Math.floor(width / 24) }, (_,i) =>
-          <Path key={i} d={'M'+(12+24*i)+' 0v67'} stroke="#35526A" strokeWidth={0.65} opacity={0.8}/>)}
-        <Path d={'M0 16H'+width+' M0 37H'+width} stroke="#35526A" fill="none" strokeWidth={0.65} />
-        <Path d={'M0 59H'+width+'v5H0Z'} fill="#203B50"/>
-        <Path d={'M0 60H'+width} stroke="#92ADBD" strokeWidth={1}/>
+          <Path key={i} d={'M'+(12+24*i)+' 0v67'} stroke="#5D507F" strokeWidth={0.65} opacity={0.8}/>)}
+        <Path d={'M0 16H'+width+' M0 37H'+width} stroke="#5D507F" fill="none" strokeWidth={0.65} />
+        <Path d={'M0 59H'+width+'v5H0Z'} fill="#42355B"/>
+        <Path d={'M0 60H'+width} stroke="#B6A9CF" strokeWidth={1}/>
         {exposures.map((phase,i) => {
           const x = first + span * printedPosition(phase);
           return <G key={i} transform={'translate('+x+' 0)'}>
-            <Path d="M0 6v3m0 4v14m0 36v5" stroke={cyan} strokeWidth={1} strokeDasharray="2 2" opacity={0.75} />
-            <Path d="M-2 6h4l-2 3Z" fill={cyan}/>
+            <Path d="M0 6v3m0 4v14m0 36v5" stroke={tracer} strokeWidth={1} strokeDasharray="2 2" opacity={0.75} />
+            <Path d="M-2 6h4l-2 3Z" fill={tracer}/>
             <G opacity={0.48+i*0.12}><Cart solid={false}/></G>
           </G>;
         })}
         <AnimatedG testID="tutor-print-cursor" animatedProps={cursorProps} transform={'translate('+last+' 0)'}>
           <Cart solid />
-          <AnimatedLine testID="tutor-velocity-direction" animatedProps={velocityProps} fill="none" stroke={cyan} strokeWidth={1.9} strokeLinejoin="round" strokeLinecap="round" />
-          {why && <SvgText x={14} y={17} fill={cyan} fontFamily={font.bodySemi} fontSize={15}>v</SvgText>}
+          <AnimatedLine testID="tutor-velocity-direction" animatedProps={velocityProps} fill="none" stroke={tracer} strokeWidth={1.9} strokeLinejoin="round" strokeLinecap="round" />
+          {why && <SvgText x={14} y={17} fill={tracer} fontFamily={font.bodySemi} fontSize={15}>v</SvgText>}
         </AnimatedG>
-        {why ? <AnimatedLine testID="tutor-coordinate-direction" animatedProps={axisProps} stroke="#F0F6FF" strokeWidth={1.45} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        {why ? <AnimatedLine testID="tutor-coordinate-direction" animatedProps={axisProps} stroke="#F6F1FF" strokeWidth={1.45} fill="none" strokeLinecap="round" strokeLinejoin="round" />
           : <Path d={Array.from({length:Math.floor((width-20)/8)},(_,i)=>'M'+(10+i*8)+' 69v'+(i%4===0?'7':'3')).join(' ')}
-              stroke="#7193AB" strokeWidth={1} />}
+              stroke="#8F80AD" strokeWidth={1} />}
         {why && <G>
-          <Rect x={7} y={2} width={110} height={22} rx={4} fill={navy}/>
+          <Rect x={7} y={2} width={110} height={22} rx={4} fill={chamber}/>
           <SvgText testID="tutor-axis-signs" x={14} y={18} fill={ink} fontFamily={font.bodySemi} fontSize={15}>
             {left ? 'v < 0    a > 0' : 'v > 0    a < 0'}
           </SvgText>
@@ -162,11 +162,11 @@ export function MotionPrint({ variant = 'landing' }: { variant?: 'landing' | 'st
 }
 
 const s = StyleSheet.create({
-  surface: { width: '100%', backgroundColor: navy, borderWidth: 1, borderColor: '#304A61', overflow: 'hidden', borderRadius: 16 },
+  surface: { width: '100%', backgroundColor: chamber, borderWidth: 1, borderColor: '#655582', overflow: 'hidden', borderRadius: 16 },
   plot: { width:'100%', height:88 },
-  dock: { minHeight:44, paddingLeft:12, paddingRight:3, gap:1, flexDirection:'row', alignItems:'center', borderTopWidth:1, borderColor:'#385064' },
-  readout: { flex:1, fontFamily:font.bodyMedium, color:'#D0E2EE', fontSize:14, lineHeight:18, paddingVertical:4 },
+  dock: { minHeight:44, paddingLeft:12, paddingRight:3, gap:1, flexDirection:'row', alignItems:'center', borderTopWidth:1, borderColor:'#5C4E78' },
+  readout: { flex:1, fontFamily:font.bodyMedium, color:'#D8CDEC', fontSize:14, lineHeight:18, paddingVertical:4 },
   control: { minHeight:44, minWidth:44, alignItems:'center', justifyContent:'center', flexDirection:'row', gap:5, paddingHorizontal:7, borderRadius:10 },
   controlText: { color:ink, fontFamily:font.bodySemi, fontSize:14, lineHeight:19 },
-  pressed: {backgroundColor:'#2C4152'},
+  pressed: {backgroundColor:'#403455'},
 });
