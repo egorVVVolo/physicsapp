@@ -21,12 +21,12 @@ function instrument() {
     const r = skip?.getBoundingClientRect();
     const displayed=Boolean(el && r?.width && r.height && !el.closest('[aria-hidden="true"]') && getComputedStyle(el).visibility!=='hidden');
     if(displayed){
-      if(!log.active) log.episodes.push({start:t,end:null,actionable:0,positions:[]});
+      if(!log.active) { const art=document.querySelector('[data-testid="tutor-afterimage-art"]'); log.episodes.push({start:t,end:null,actionable:0,positions:[],art}); }
       const top=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
       if(top && skip.contains(top)){
         const ep=log.episodes.at(-1); ep.actionable++;
         // Sample actual lens travel inside the SVG, not ancestor translation/fading.
-        const matrix=el.querySelector('[data-testid="tutor-exposure-2"]')?.transform?.baseVal;
+        const matrix=document.querySelector('[data-testid="tutor-exposure-2"]')?.transform?.baseVal;
         if(matrix?.numberOfItems){ const x=Math.round(matrix.getItem(0).matrix.e); if(!ep.positions.includes(x)) ep.positions.push(x); }
       }
     } else if(log.active) log.episodes.at(-1).end=t;
@@ -38,7 +38,7 @@ function instrument() {
 const button=(page,name)=>page.getByRole('button',{name,exact:true});
 const tab=(page,name)=>page.getByRole('tab',{name,exact:true});
 const quiet=page=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-const history=page=>page.evaluate(()=>window.__tutorIntro.episodes);
+const history=page=>page.evaluate(()=>window.__tutorIntro.episodes.map(({art,...ep})=>ep));
 async function snapshot(page,name){if(captureDir) await page.screenshot({path:join(captureDir,`${name}.png`),timeout:5000});}
 async function fitActions(page,names) {
   for(const name of names){
@@ -86,7 +86,16 @@ async function normal(width,height,entry) {
     await settled(page);
     const episodes=await history(page);assert.equal(episodes.length,1,`${entry}: single automatic entrance`);
     const [{start,end,actionable,positions}]=episodes;
-    assert.ok(end!==null && end-start >= 180 && end-start <= 2600,`Automatic entrance did not settle on time: ${end-start}ms`);
+    assert.ok(end!==null && end-start >= 1320 && end-start <= 1900,`Automatic entrance did not settle on time: ${end-start}ms`);
+    assert.equal(await page.evaluate(()=>{
+      const art=document.querySelector('[data-testid="tutor-afterimage-art"]');
+      const surface=art?.parentElement;
+      const style=surface && getComputedStyle(surface);
+      return art === window.__tutorIntro.episodes[0].art &&
+        style?.backgroundColor==='rgba(0, 0, 0, 0)' &&
+        parseFloat(style.borderTopWidth)===0 && parseFloat(style.borderTopLeftRadius)===0 &&
+        !!art.querySelector('radialGradient');
+    }), true, 'Landing framed or replaced the optical scene instead of keeping it on the page');
     assert.ok(actionable>=2,'Skip target was not operable during entrance');
     assert.ok(Math.max(...positions)-Math.min(...positions)>22 && positions.length>=4,`Static splash, not an animated entrance: ${positions}`);
     await fitActions(page,['Replay intro','Use my own question','Try the braking example']);await snapshot(page,`${width}-${entry}-landing`);
@@ -126,5 +135,5 @@ async function reduced(width,height) {
     console.log(`PASS ${width}×${height} reduced motion: no intro flash, no motion-only control, example and hint reachable.`);
   } finally {await page.close();}
 }
-try {for(const [w,h] of [[320,568],[390,844]]){await normal(w,h,'direct');await normal(w,h,'tab');await reduced(w,h);}}
+try {for(const [w,h] of [[320,568],[390,844],[768,640],[1280,800]]){await normal(w,h,'direct');await normal(w,h,'tab');await reduced(w,h);}}
 finally {await browser.close();}

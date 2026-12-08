@@ -1,18 +1,16 @@
 import { useEffect, useId } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedProps, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
-import Svg, { Circle, Defs, G, LinearGradient, Path, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 /* The aperture is drawn face-on, then projected onto an oblique plane. The
    three exposures share its optical axis. Only the group matrices and the
    diaphragm travel, never the individual engraved grooves. */
 const AG = Animated.createAnimatedComponent(G);
 const WEB = Platform.OS === 'web';
-export const AFTERIMAGE_MS = 760;
-const BG = '#18162A';
+export const AFTERIMAGE_MS = 1170;
 const ACID = '#D5F765';
 const FLARE = '#F0FFBA';
-const VIOLET = '#B394FF';
 const SHADOW = '#39304E';
 const PLANE = 'matrix(.691 -.222 .307 .952 0 0)';
 const RAD = Math.PI / 180;
@@ -38,7 +36,7 @@ function mat(a:number,b:number,c:number,d:number,x:number,y:number) {
 type Transform = {matrix?: number[]; transform?: string};
 type ExposureIndex = 0 | 1 | 2;
 
-function Exposure({index,t,metal,glint}: {index:ExposureIndex;t:SharedValue<number>;metal:string;glint:string}) {
+function Exposure({index,t,metal,glint,irisColor,trace}: {index:ExposureIndex;t:SharedValue<number>;metal:string;glint:string;irisColor:string;trace:string}) {
   const front = index===2;
   const ghost = index===1;
   const endX = [82,151,237][index];
@@ -71,7 +69,7 @@ function Exposure({index,t,metal,glint}: {index:ExposureIndex;t:SharedValue<numb
       </G>
     </G>}
     <G transform={PLANE}>
-      {index===0 ? <G fill="none" stroke={VIOLET}>
+      {index===0 ? <G fill="none" stroke={trace}>
         <Circle r={69} strokeWidth={2}/><Circle r={59} strokeWidth={1}/>
         <Path d={arc(65,118,335)} strokeWidth={2.2} strokeDasharray="1.7 5"/>
         <AG animatedProps={spin}>
@@ -89,7 +87,7 @@ function Exposure({index,t,metal,glint}: {index:ExposureIndex;t:SharedValue<numb
           {(ghost?ghostBlades:blades).map((fill,i)=><Path key={i} d={blade} transform={`rotate(${i*60})`} fill={fill} stroke={front?'#758348':'#5C4977'} strokeWidth={.52} strokeLinejoin="round"/>)}
         </AG>
         <AG animatedProps={iris}>
-          <Path d={hex(21)} fill={BG} stroke={front?'#ECFFC1':'#AE8BCD'} strokeWidth={1.45}/>
+          <Path d={hex(21)} fill={irisColor} stroke={front?'#ECFFC1':'#AE8BCD'} strokeWidth={1.45}/>
         </AG>
         <Path d={arc(69,-165,-30)} fill="none" stroke={front?'#FBF3DF':'#D2B0F0'} strokeWidth={1.4}/>
         <Path d={arc(69,21,79)} fill="none" stroke={front?ACID:'#D1ABEE'} strokeWidth={2.65}/>
@@ -99,20 +97,28 @@ function Exposure({index,t,metal,glint}: {index:ExposureIndex;t:SharedValue<numb
   </AG>;
 }
 
-/** Decorative transparent plate. Parent owns skip/replay semantics and hit targets. */
-export function Afterimage({opening,reduced}: {opening:boolean;reduced:boolean}) {
+/** One transparent optical scene, shared by the entrance and the resting page. */
+export function Afterimage({opening,reduced,dark}: {opening:boolean;reduced:boolean;dark:boolean}) {
   const id='opt'+useId().replace(/[^a-zA-Z0-9]/g,'');
+  const field = dark ? '#9E7CCE' : '#AD8CDE';
+  const trace = dark ? '#B394FF' : '#7752AC';
+  const ray = dark ? '#BA9DDF' : '#8464AC';
   const t=useSharedValue(opening && !reduced ? 0 : 1);
   useEffect(()=>{
     cancelAnimation(t);
     if (!opening || reduced) { t.set(1); return; }
     t.set(0);
-    t.set(withTiming(1,{duration:AFTERIMAGE_MS,easing:Easing.bezier(.19,.62,.22,1)}));
+    t.set(withTiming(1,{duration:AFTERIMAGE_MS,easing:Easing.bezier(.29,.48,.23,1)}));
     return ()=>cancelAnimation(t);
   },[opening,reduced,t]);
   return <View style={StyleSheet.absoluteFill} pointerEvents="none" accessible={false} aria-hidden importantForAccessibility="no-hide-descendants" testID="tutor-afterimage-art">
     <Svg width="100%" height="100%" viewBox="0 0 340 177" preserveAspectRatio="xMidYMid meet" accessible={false} aria-hidden>
       <Defs>
+        <RadialGradient id={id+'field'} cx="55%" cy="49%" rx="44%" ry="47%">
+          <Stop offset="0" stopColor={field} stopOpacity={dark ? .29 : .25}/>
+          <Stop offset=".54" stopColor={field} stopOpacity={dark ? .11 : .09}/>
+          <Stop offset="1" stopColor={field} stopOpacity={0}/>
+        </RadialGradient>
         <LinearGradient id={id+'m'} x1="5%" y1="10%" x2="95%" y2="90%">
           <Stop offset="0" stopColor="#F9E8ED"/><Stop offset=".32" stopColor="#BC98D3"/>
           <Stop offset=".53" stopColor="#F3DCEE"/><Stop offset=".69" stopColor="#B7A8BC"/>
@@ -120,11 +126,12 @@ export function Afterimage({opening,reduced}: {opening:boolean;reduced:boolean})
         </LinearGradient>
         <LinearGradient id={id+'g'} x1="0%" x2="100%"><Stop offset="0" stopColor="#D0B9EF"/><Stop offset="1" stopColor={FLARE}/></LinearGradient>
       </Defs>
+      <Rect width={340} height={177} fill={`url(#${id}field)`}/>
       {/* Single incident ray, its length fragmented where each shutter exposes it. */}
-      <Path d="M8 149L318 50" fill="none" stroke="#A88AC4" strokeWidth={.75}/>
-      <Path d="M8 149L36 140.1 M278 62.75L318 50" fill="none" stroke="#D9C3FB" strokeWidth={1.25}/>
-      <Path d="M13 140.1L16.95 152.5 M314.65 43.8L318.65 56.3" fill="none" stroke="#937BAA" strokeWidth={.85}/>
-      {([0,1,2] as const).map(index=><Exposure key={index} index={index} t={t} metal={id+'m'} glint={id+'g'} />)}
+      <Path d="M8 149L318 50" fill="none" stroke={ray} strokeWidth={.75}/>
+      <Path d="M8 149L36 140.1 M278 62.75L318 50" fill="none" stroke={ray} strokeWidth={1.25}/>
+      <Path d="M13 140.1L16.95 152.5 M314.65 43.8L318.65 56.3" fill="none" stroke={trace} strokeWidth={.85}/>
+      {([0,1,2] as const).map(index=><Exposure key={index} index={index} t={t} metal={id+'m'} glint={id+'g'} irisColor={dark ? '#18162A' : '#54456A'} trace={trace} />)}
     </Svg>
   </View>;
 }
