@@ -1,38 +1,33 @@
 import { useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { Art } from '@/ui/Art';
 import { uiIcon } from '@/art/uiIcons';
 import { MainButton } from '@/ui/parts';
+import { ScreenEnter } from '@/ui/motion';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
-import { Frame } from '@/lesson/Frame';
-import { Body, Instruction, Title } from '@/lesson/text';
+import { CONTENT_MAX, Frame } from '@/lesson/Frame';
+import { Body, Title } from '@/lesson/text';
 import { MathDisplay } from '@/lesson/MathDisplay';
 import { gateEquations } from '@/physics/braking-formula';
 import { brakingEquationDisplay } from '@/lesson/motion/BrakingFormula';
-import { ToolButton } from '@/lesson/motion/Controls';
 import { makeCue, type TutorIntent } from './coach';
+import { MotionPrint } from './MotionPrint';
 import type { TutorAttempt } from './AttemptContext';
 
 type Stage = 'start' | 'write' | 'help' | 'cue';
 const copy: Record<TutorIntent,string> = { stuck: 'I’m stuck', why: 'I got it. Why?' };
 const sample = 'A cart enters a 4 m braking zone at 8 m/s and slows at 2 m/s². Find its speed at the exit.';
 
-function AxisFigure() {
-  const { palette: p } = useTheme();
-  return <View style={[styles.axis, { borderBottomColor: p.line }]}
-      accessible accessibilityLabel="A trolley moving to the right, the positive direction">
-    <Svg width="100%" height={63} viewBox="0 0 280 68">
-      <Path d="M22 56h231m-7-5 7 5-7 5" stroke={p.muted} strokeWidth={2} fill="none" strokeLinecap="round" />
-      <Rect x={95} y={24} width={57} height={20} rx={5} fill={p.selectBg} stroke={p.ink} strokeWidth={2} />
-      <Circle cx={109} cy={48} r={5} fill={p.ink} />
-      <Circle cx={139} cy={48} r={5} fill={p.ink} />
-      <Path d="M167 35h43m-7-5 7 5-7 5" stroke={p.ink} strokeWidth={2.5} fill="none" strokeLinecap="round" />
-    </Svg>
-    <Text style={[styles.axisLabel, { color: p.ink }]}>Positive direction</Text>
-  </View>;
+function MarginAction({ label, onPress, icon }: { label: string; onPress: () => void; icon?: 'tap' | 'why' }) {
+  const {palette:p} = useTheme();
+  return <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
+    style={({ pressed }) => [styles.marginAction, {borderColor:p.line, backgroundColor:pressed ? p.selectBg : 'transparent'}]}>
+    {icon && <Art width={20} xml={uiIcon(icon)} color={p.select} />}
+    <Text style={[styles.actionText, {color:p.ink}]}>{label}</Text>
+    <Art width={17} xml={uiIcon('forward')} color={p.muted} />
+  </Pressable>;
 }
 
 function AttemptSheet({ attempt }: { attempt: TutorAttempt }) {
@@ -40,14 +35,24 @@ function AttemptSheet({ attempt }: { attempt: TutorAttempt }) {
   const symbols = { u: 'u', s: 'Δx', a: 'a', t: 't' } as const;
   const units = {u:'m/s', s:'m', a:'m/s²', t:'s'} as const;
   const used = gateEquations.find(e => e.id === attempt.equation)?.needs ?? [];
+  const values = used.filter(key => attempt.values[key]?.trim());
   return <View testID="tutor-formula" style={[styles.sheet, {borderColor:p.line, backgroundColor:p.paper}]}>
-    <Instruction>Your working</Instruction>
-    {attempt.equation && <MathDisplay {...brakingEquationDisplay[attempt.equation]} compact />}
-    <View style={styles.values}>
-      {used.filter(key => attempt.values[key]?.trim()).map(key =>
-        <Text key={key} style={[styles.value,{color:p.ink}]}>{symbols[key]} = {attempt.values[key]} {units[key]}</Text>)}
-    </View>
-    {!!attempt.answer.trim() && <Body>{`Submitted: ${attempt.answer}`}</Body>}
+    <Text style={[styles.label,{color:p.muted}]}>Your working</Text>
+    {attempt.equation && <MathDisplay {...brakingEquationDisplay[attempt.equation]} />}
+    {!!values.length && <View style={[styles.values,{borderTopColor:p.line}]}>
+      {values.map(key => <Text key={key} style={[styles.value,{color:p.ink}]}>{symbols[key]} = {attempt.values[key]} {units[key]}</Text>)}
+    </View>}
+    {!!attempt.answer.trim() && <Text style={[styles.value,{color:p.muted}]}>
+      Submitted <Text style={{color:p.ink,fontFamily:font.bodySemi}}>{attempt.answer}</Text>
+    </Text>}
+  </View>;
+}
+
+function PrivateDraft({ children }: { children: string }) {
+  const { palette:p } = useTheme();
+  return <View style={[styles.draftNote,{borderColor:p.line,backgroundColor:p.paper}]}>
+    <Text style={[styles.label,{color:p.muted}]}>Your draft</Text>
+    <Text numberOfLines={2} style={[styles.draftText,{color:p.ink}]}>{children}</Text>
   </View>;
 }
 
@@ -58,6 +63,7 @@ export function TutorPreview({ attempt, onClose }: { attempt?: TutorAttempt | nu
   const [source,setSource] = useState<'braking'|'homework'>('braking');
   const [intent,setIntent] = useState<TutorIntent>('stuck');
   const cue = makeCue(intent,source,attempt?.status ?? 'unchecked');
+  const axisExercise = source==='braking' && intent==='why' && (!attempt || attempt.status==='correct');
 
   function reset() {
     Keyboard.dismiss();
@@ -75,7 +81,10 @@ export function TutorPreview({ attempt, onClose }: { attempt?: TutorAttempt | nu
   }
   const canGoHome = stage !== 'start' && !attempt;
   const footer = stage === 'start'
-    ? <MainButton label="Use my own question" onPress={() => start('homework')} />
+    ? <View style={styles.landingActions}>
+      <MarginAction label="Try the braking example" onPress={() => start('braking')} />
+      <MainButton label="Use my own question" onPress={() => start('homework')} />
+    </View>
     : stage === 'write'
     ? <MainButton label="Continue to Tutor" disabled={!question.trim()} onPress={() => { Keyboard.dismiss(); setStage('help'); }} />
     : onClose
@@ -86,68 +95,87 @@ export function TutorPreview({ attempt, onClose }: { attempt?: TutorAttempt | nu
 
   return <SafeAreaView style={[styles.screen,{ backgroundColor:p.page }]} edges={onClose ? ['top','bottom','left','right'] : ['top','left','right']}>
     <View style={[styles.header,{borderBottomColor:p.line}]}>
-      <View style={styles.name}>
-        <Text accessibilityRole="header" style={[styles.brand,{color:p.ink}]}>Tutor</Text>
-        <Text style={[styles.disclosure,{color:p.muted}]}>Scripted preview. No AI or uploads.</Text>
+      <View style={styles.headerInner}>
+        <View style={styles.name}>
+          <Text accessibilityRole="header" style={[styles.brand,{color:p.ink}]}>Tutor</Text>
+          <Text style={[styles.disclosure,{color:p.muted}]}>Scripted preview. No AI or uploads.</Text>
+        </View>
+        {(onClose || canGoHome) && <Pressable onPress={onClose ?? reset} accessibilityRole="button"
+          accessibilityLabel={onClose ? 'Close Tutor' : 'Discard draft'} style={({pressed})=>[styles.close,{borderColor:p.line,backgroundColor:pressed?p.selectBg:p.paper}]}>
+          <Art width={18} xml={uiIcon('close')} color={p.ink} />
+        </Pressable>}
       </View>
-      {(onClose || canGoHome) && <Pressable onPress={onClose ?? reset} accessibilityRole="button"
-        accessibilityLabel={onClose ? 'Close Tutor' : 'Discard draft'} style={[styles.close,{borderColor:p.line}]}>
-        <Art width={20} xml={uiIcon('close')} color={p.ink} />
-      </Pressable>}
     </View>
-    <Frame key={stage} footer={footer} stillContent>
-      {stage === 'start' && <>
-        <Title>Work through a tricky step</Title>
-        <Body>Bring a Motion question or try the braking example.</Body>
-        <AxisFigure />
-        <ToolButton label="Try the braking example" onPress={() => start('braking')} />
-      </>}
-      {stage === 'write' && <>
-        <Title>Bring a question</Title>
-        <Body>Paste one Motion problem. No names or school details.</Body>
-        <TextInput accessibilityLabel="Your Motion question" value={question} onChangeText={setQuestion}
-          placeholder="Paste the question and your first step…" placeholderTextColor={p.muted}
-          multiline maxLength={700} autoCorrect={false} style={[styles.input,{backgroundColor:p.paper, color:p.ink, borderColor:p.lineStrong}]}/>
-        <Body>This preview uses fixed prompts. Your draft isn’t saved or sent.</Body>
-      </>}
-      {stage === 'help' && <>
-        <Title>{source==='braking' ? 'At the braking zone' : 'Choose where to start'}</Title>
-        {!attempt && source==='braking' && <Body>{sample}</Body>}
-        {attempt && <AttemptSheet attempt={attempt} />}
-        {source==='homework' && <Text style={[styles.excerpt,{color:p.ink,borderColor:p.line}]} numberOfLines={3}>{question.trim()}</Text>}
-        <View style={styles.actions}>
-          <ToolButton label={copy.stuck} onPress={() => showCue('stuck')} />
-          <ToolButton label={copy.why} onPress={() => showCue('why')} />
-        </View>
-      </>}
-      {stage === 'cue' && <>
-        {source === 'braking' && <AxisFigure />}
-        <View testID="tutor-cue" accessibilityLiveRegion="polite" style={styles.cue}>
-          <Title>{cue.title}</Title>
-          <Body>{cue.body}</Body>
-        </View>
-        {attempt && <ToolButton label="Show my attempt" onPress={() => setStage('help')} />}
-      </>}
-    </Frame>
+    <ScreenEnter key={stage} axis="y" from={6} style={styles.stage} still={stage==='start'}>
+      <Frame footer={footer} center={stage==='start'} stillContent>
+        {stage === 'start' && <>
+          <View style={styles.intro}>
+            <Text accessibilityRole="header" style={[styles.heroTitle,{color:p.ink}]}>Make it click.</Text>
+            <Text style={[styles.heroDescription,{color:p.muted}]}>A hint for the step you’re on.</Text>
+          </View>
+          <MotionPrint />
+        </>}
+        {stage === 'write' && <>
+          <Title>Bring a question</Title>
+          <View style={[styles.composer,{borderColor:p.lineStrong,backgroundColor:p.paper}]}>
+            <Text style={[styles.label,{color:p.muted}]}>Your private draft</Text>
+            <TextInput accessibilityLabel="Your Motion question" value={question} onChangeText={setQuestion}
+              placeholder="Paste one Motion problem and any working." placeholderTextColor={p.muted}
+              selectionColor={p.select} multiline maxLength={700} autoCorrect={false} style={[styles.input,{color:p.ink}]}/>
+          </View>
+          <Text style={[styles.note,{color:p.muted}]}>Leave out names and school details. This draft isn’t saved or sent.</Text>
+        </>}
+        {stage === 'help' && <>
+          <Title>{source==='braking' ? (attempt ? 'Look at your step' : 'At the braking zone') : 'Pick a starting point'}</Title>
+          {!attempt && source==='braking' && <Body>{sample}</Body>}
+          {attempt && <AttemptSheet attempt={attempt} />}
+          {source==='homework' && <PrivateDraft>{question.trim()}</PrivateDraft>}
+          <View style={styles.actions}>
+            <MarginAction icon="tap" label={copy.stuck} onPress={() => showCue('stuck')} />
+            <MarginAction icon="why" label={copy.why} onPress={() => showCue('why')} />
+          </View>
+        </>}
+        {stage === 'cue' && <>
+          <View testID="tutor-cue" accessibilityLiveRegion="polite" style={styles.cue}>
+            <Title>{axisExercise ? 'Flip the axis' : cue.title}</Title>
+            <Body>{axisExercise ? 'Reverse the axis. The signs flip; the cart still slows.' : cue.body}</Body>
+          </View>
+          {source === 'braking' && <MotionPrint variant={axisExercise ? 'why' : 'stuck'} />}
+          {source === 'homework' && <PrivateDraft>{question.trim()}</PrivateDraft>}
+          {attempt && <MarginAction label="Show my attempt" onPress={() => setStage('help')} />}
+        </>}
+      </Frame>
+    </ScreenEnter>
   </SafeAreaView>;
 }
 
 const styles = StyleSheet.create({
   screen:{flex:1},
-  header:{minHeight:54,borderBottomWidth:StyleSheet.hairlineWidth,paddingHorizontal:18,
-    flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
-  name:{flexShrink:1,paddingVertical:5},
+  stage:{flex:1,minHeight:0,overflow:'hidden'},
+  header:{borderBottomWidth:StyleSheet.hairlineWidth,paddingHorizontal:16},
+  headerInner:{minHeight:57,width:'100%',maxWidth:CONTENT_MAX,alignSelf:'center',
+    flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:12},
+  name:{flexShrink:1,paddingVertical:6},
   disclosure:{fontFamily:font.bodyMedium,fontSize:14,lineHeight:19},
-  brand:{fontFamily:font.displaySemi,fontSize:23,letterSpacing:-.35},
-  close:{width:44,height:44,borderRadius:12,borderWidth:1,alignItems:'center',justifyContent:'center'},
-  axis:{alignItems:'center',borderBottomWidth:1,paddingBottom:8},
-  axisLabel:{fontFamily:font.bodyMedium,fontSize:15,lineHeight:20},
+  brand:{fontFamily:font.displaySemi,fontSize:22,letterSpacing:-.35},
+  close:{width:44,height:44,borderRadius:22,borderWidth:1,alignItems:'center',justifyContent:'center'},
+  intro:{gap:2,paddingTop:8},
+  heroTitle:{fontFamily:font.display,fontSize:39,lineHeight:43,letterSpacing:-1.25},
+  heroDescription:{fontFamily:font.body,fontSize:18,lineHeight:24},
+  label:{fontFamily:font.bodySemi,fontSize:15,lineHeight:21},
+  note:{fontFamily:font.body,fontSize:16,lineHeight:22},
   sheet:{borderWidth:1,borderRadius:14,padding:12,gap:6},
-  values:{flexDirection:'row',flexWrap:'wrap',columnGap:12,rowGap:4},
-  value:{fontFamily:font.bodyMedium,fontSize:16},
-  actions:{gap:6},
-  cue:{gap:8},
-  input:{minHeight:102,borderWidth:1.5,borderRadius:12,padding:12,
-    fontFamily:font.body,fontSize:18,lineHeight:24,textAlignVertical:'top'},
-  excerpt:{fontFamily:font.body,fontSize:17,lineHeight:23,borderBottomWidth:1,paddingBottom:8},
+  values:{flexDirection:'row',flexWrap:'wrap',columnGap:12,rowGap:4,borderTopWidth:1,paddingTop:7},
+  value:{fontFamily:font.bodyMedium,fontSize:16,lineHeight:21},
+  actions:{gap:0},
+  landingActions:{gap:8},
+  marginAction:{minHeight:48,paddingHorizontal:4,paddingVertical:6,borderBottomWidth:1,
+    flexDirection:'row',alignItems:'center',gap:10},
+  actionText:{fontFamily:font.displaySemi,fontSize:18,lineHeight:23,flex:1},
+  cue:{gap:6},
+  composer:{borderWidth:1,borderRadius:14,paddingTop:10,paddingHorizontal:12},
+  input:{minHeight:114,paddingHorizontal:0,paddingVertical:8,
+    fontFamily:font.body,fontSize:19,lineHeight:25,textAlignVertical:'top'},
+  draftNote:{borderWidth:1,borderRadius:14,padding:12,gap:4},
+  draftText:{fontFamily:font.body,fontSize:17,lineHeight:23},
 });

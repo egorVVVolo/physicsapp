@@ -29,17 +29,29 @@ try {
     const grade = () => page.evaluate(id=>{ const { index, outcomes, wrong, picks } = JSON.parse(localStorage.getItem('progress/v2/'+id)).state; return { index, outcomes, wrong, picks }; },lesson.id);
     const visit = async target => {
       const next = page.getByTestId('phone-page-next').getByRole('button').or(button('View next part'));
-      const back = page.getByTestId('phone-page-back').getByRole('button');
+      const back = button('Previous part');
       await page.evaluate(() => document.fonts.ready);
-      for (let i=0;i<5 && !await target.isVisible() && await back.isVisible() && await back.isEnabled();i++) await back.click();
-      for (let i=0;i<5 && !await target.isVisible();i++) {
-        if (await next.isVisible()) await next.click(); else await page.waitForTimeout(100);
+      const turn = async control => {
+        if (!await control.isVisible() || !await control.isEnabled()) return false;
+        // A newly measured Frame can remove its pager between these two calls.
+        try { await control.click({ timeout: 350 }); }
+        catch (error) { if (error.name !== 'TimeoutError') throw error; }
+        return true;
+      };
+      for (let i=0;i<5 && !await target.isVisible();i++) if (!await turn(back)) break;
+      for (let i=0;i<8 && !await target.isVisible();i++) {
+        if (!await turn(next)) await page.waitForTimeout(100);
       }
       await target.waitFor();
     };
     await page.goto(new URL('/learn',origin).href);
     await page.getByRole('tab',{name:'Tutor', exact:true}).click();
     await page.getByText('Scripted preview. No AI or uploads.', {exact:true}).waitFor();
+    await page.getByTestId('tutor-motion-print').waitFor();
+    assert.ok(await button('Use my own question').isVisible(), 'Both entry choices fit without paging');
+    assert.ok(await button('Try the braking example').isVisible(), 'Example fits without paging');
+    await button('Replay motion').click();
+    assert.ok(await page.getByTestId('tutor-print-cursor').isVisible());
     await visit(button('Use my own question'));await button('Use my own question').click();
     await visit(box('Your Motion question'));
     assert.equal(await button('Continue to Tutor').isEnabled(),false);
@@ -68,6 +80,8 @@ try {
     await visit(answer);assert.equal(await answer.inputValue(),'8.9 m/s');
     assert.equal(await button('Ask Tutor').count(),0);
     await button('Check answer').click();
+    await page.getByRole('heading',{name:'Not correct · 0/1',exact:true}).waitFor();
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const before = await grade();
     await visit(button('Ask Tutor'));await button('Ask Tutor').click();
     await page.getByTestId('tutor-formula').waitFor();
@@ -94,9 +108,17 @@ try {
     await page.reload();
     await visit(answer);await answer.fill('6.9 m/s');
     await button('Check answer').click();
+    await page.getByRole('heading',{name:'Correct · 1/1',exact:true}).waitFor();
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await visit(button('Ask Tutor'));await button('Ask Tutor').click();
     await visit(button('I got it. Why?'));await button('I got it. Why?').click();
     await page.getByText('Flip the axis',{exact:true}).waitFor();
+    await page.getByText('Positive: right',{exact:true}).waitFor();
+    await button('Reverse the axis').click();
+    await page.getByText('Positive: left',{exact:true}).waitFor();
+    assert.ok(!(await page.locator('[data-testid="tutor-motion-print"]').innerText()).includes('6.9'));
+    await button('Reverse the axis').click();
+    await page.getByText('Positive: right',{exact:true}).waitFor();
     await visit(button('Back to lesson'));await button('Back to lesson').click();
     await page.waitForURL(new URL('/lesson/'+lesson.id,origin).href);
     await page.getByRole('heading',{name:'Correct · 1/1',exact:true}).waitFor();
