@@ -1,5 +1,6 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { router, useFocusEffect, type Href } from 'expo-router';
 import { LeafLink } from '@/ui/Folio';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ReviewCard } from '@/home/ReviewCard';
@@ -7,6 +8,8 @@ import { CONTENT_MAX } from '@/lesson/Frame';
 import { bankOf } from '@/practice/bank';
 import { reviewBrief } from '@/practice/reviewBrief';
 import { practiceLessonIds } from '@/practice/mock-set';
+import { liftStatus, type LiftRecord } from '@/practice/lift-transfer';
+import { liftTransfer } from '@/session/storage';
 import { dayKey } from '@/session/streak';
 import { useCourseState } from '@/session/useCourseState';
 import { useTheme } from '@/theme/ThemeContext';
@@ -18,6 +21,13 @@ export default function Revise() {
   const insets = useSafeAreaInsets();
   const s = useCourseState();
   const today = dayKey(new Date());
+  const [lift, setLift] = useState<LiftRecord | null>(null);
+  useFocusEffect(useCallback(() => {
+    let current = true;
+    liftTransfer.load().then(value => { if (current) setLift(value); }).catch(() => { if (current) setLift(null); });
+    return () => { current = false; };
+  }, []));
+  const liftStage = liftStatus(lift, Date.now());
   // Use the canonical lesson order of /practice/review, not the order they were completed.
   const bank = bankOf(practiceLessonIds(s.finished));
   const brief = reviewBrief(s.memory, bank, today);
@@ -35,6 +45,11 @@ export default function Revise() {
           </Text>
           {s.loaded && (
             <>
+              {(liftStage === 'due' || liftStage === 'checked') && <LeafLink
+                label={liftStage === 'checked' ? 'Lift check results' : 'Motion transfer check'}
+                detail={liftStage === 'due' ? 'A new problem to try on your own' : undefined}
+                onPress={() => router.push('/pilot/braking-lift' as Href)}
+              />}
               <Rise>
                 <ReviewCard brief={brief} onStart={() => router.push('/practice/review')} />
               </Rise>

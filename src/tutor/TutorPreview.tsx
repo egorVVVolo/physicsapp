@@ -12,6 +12,7 @@ import { Body, Title } from '@/lesson/text';
 import { MathDisplay } from '@/lesson/MathDisplay';
 import { gateEquations } from '@/physics/braking-formula';
 import { brakingEquationDisplay } from '@/lesson/motion/BrakingFormula';
+import { liftTransfer } from '@/session/storage';
 import { makeCue, type TutorIntent } from './coach';
 import { MotionPrint } from './MotionPrint';
 import { TutorEntrance } from './TutorEntrance';
@@ -72,6 +73,7 @@ export function TutorPreview({ attempt, onClose }: { attempt?: TutorAttempt | nu
     setStage('start');
   }
   function showCue(next: TutorIntent) {
+    if (attempt && source === 'braking') void liftTransfer.consult().catch(() => undefined);
     setIntent(next);
     setStage('cue');
   }

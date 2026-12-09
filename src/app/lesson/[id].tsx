@@ -6,7 +6,7 @@ import { course } from '@/content/course';
 import { lessons } from '@/content/lessons';
 import { runOf, startState, tick, type LessonState, type Run } from '@/session/logic';
 import { levelFinishOf, type LevelFinish } from '@/session/levels';
-import { addFinishedLesson, clearProgress, loadFinishedLessons, loadLevelsDone, loadMemory, loadProgress, loadRuns, markLevelDone, recordFinishedDay, saveMemory, saveProgress, saveRun } from '@/session/storage';
+import { addFinishedLesson, clearProgress, loadFinishedLessons, loadLevelsDone, liftTransfer, loadMemory, loadProgress, loadRuns, markLevelDone, recordFinishedDay, saveMemory, saveProgress, saveRun } from '@/session/storage';
 import { bankOf } from '@/practice/bank';
 import { recordAnswers, slipsOfRun } from '@/practice/memory';
 import { currentRun, dayKey } from '@/session/streak';
@@ -74,6 +74,9 @@ function LessonRoute() {
   if (!state) return <View style={{ flex: 1, backgroundColor: p.page }} />;
 
   const update = (s: LessonState) => {
+    if (lesson.id === 'constant-acceleration' && s.outcomes.gate && !state.outcomes.gate) {
+      void liftTransfer.anchor(s.outcomes.gate).catch(() => undefined);
+    }
     if (s.finished && !state.finished) {
       // a finished lesson makes today count for the streak, and its card goes to the notebook (the first time)
       const today = dayKey(new Date());

@@ -81,6 +81,7 @@ function Screens() {
         <Stack.Screen name="practice/[mode]" options={{ animation: lessonTransition, gestureEnabled: false }} />
         <Stack.Screen name="welcome" options={{ animation: reduced ? 'none' : 'fade', gestureEnabled: false }} />
         <Stack.Screen name="pilot/velocity-adaptive" options={{ animation: lessonTransition, gestureEnabled: false }} />
+        <Stack.Screen name="pilot/braking-lift" options={{ animation: lessonTransition, gestureEnabled: false }} />
       </Stack>
       <Launch skip={pathname === '/tutor'} />
     </View>

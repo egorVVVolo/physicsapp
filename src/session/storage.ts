@@ -1,11 +1,22 @@
 // Progress is kept on the device (in the browser: localStorage). The only file that touches storage.
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 import type { Lesson } from '@/content/types';
 import { parseProgress, type LessonState, type Run, type SavedProgress } from './logic';
 import { addDay, dayKey, emptyStreak, parseStreak, type Streak } from './streak';
 import type { Entry, Queue } from '@/practice/review';
 import { parseMemory, type Memory } from '@/practice/memory';
 import { createAdaptiveVelocityPilotStore } from '@/practice/adaptive-velocity-resume';
+
+import { createLiftTransferStore, LIFT_TRANSFER_KEY } from '@/practice/lift-transfer';
+
+// Serialize same-origin browser tabs where Web Locks are available. The store
+// also serializes writes within a single native or browser runtime.
+export const liftTransfer = createLiftTransferStore(AsyncStorage, task =>
+  Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.locks
+    ? navigator.locks.request(LIFT_TRANSFER_KEY, task)
+    : task(),
+);
 
 const key = (lessonId: string) => `progress/v2/${lessonId}`;
 

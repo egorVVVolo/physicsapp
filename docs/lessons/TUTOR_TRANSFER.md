@@ -1,6 +1,6 @@
 # A new sign problem after the braking cart
 
-**Next Revise ticket, not a released feature.** Does a learner who needed help with braking still use a consistent axis when the object, direction and wording change? The existing immediate “Try a similar problem” in the lesson breakdown is a different activity; do not silently change its schedule, scoring or streak.
+**Device-local Revise pilot, not a live GPT feature.** Does a learner who needed help with braking still use a consistent axis when the object, direction and wording change? The existing immediate “Try a similar problem” in the lesson breakdown is a different activity; do not silently change its schedule, scoring or streak.
 
 ## What the learner sees
 
@@ -31,9 +31,13 @@ When both are missed, show the direction cue first, not a wall of hints. Why? re
 ## Schedule and evidence
 
 1. Anchor to the first completed braking-gate check in the pilot. Record whether the cart was solved independently, assisted, or revealed, plus whether Tutor was consulted after the check. Post-check Tutor use does **not** retroactively change the cart’s grade. Invite all eligible pilot learners so wrong-answer, already-correct-but-curious and no-Tutor groups remain distinguishable.
-2. Offer the lift in Revise when 48 elapsed hours have passed; aim for 48–72 h, leave the card available afterward and flag it late rather than dropping the learner. Opening the app early or checking the cart twice must not reveal or reset the transfer card. A previous exposure to this exact item (including a worked demo) makes it practice, not evidence from an unseen item.
+2. Offer the lift in Revise when 48 elapsed hours have passed (on the learner’s next visit to the tab); aim for 48–72 h, leave the card available afterward and flag it late rather than dropping the learner. Opening the app early or checking the cart twice must not reveal or reset the transfer card. A previous exposure to this exact item (including a worked demo) makes it practice, not evidence from an unseen item.
 3. Save first submission atomically by learner-local item version and both marks. Closing/reopening, changing page, retrying or viewing Why? cannot create a fresh first attempt. Merely opening the item is not an attempt. Do not persist homework text in progress analytics.
 4. Distinguish not returned, returned but not checked, first check unaided (0/2, 1/2 or 2/2), later assisted, and solution revealed. “Independent transfer” requires an unseen item and 2/2 on the first unassisted check; do not infer full-topic mastery. Report both the proportion among eligible starters and among those who submitted. Report paper vs in-app and late checks separately if available.
+
+## Implemented pilot boundary
+
+The prototype anchors to a new completed `constant-acceleration/gate` outcome; it does not guess the time of an older completion. A cue opened through the checked lesson is the Tutor signal, not the standalone demo. The timer, opened state, first marks and whether the worked solution was seen stay on the device. It does not notify users, accept a repeat for evidence, report metrics, or change lesson marks, mastery, or streaks. The lift stays available after 72 hours and the local timestamp can distinguish a late first check.
 
 ## Pilot Tutor QA: 24 fixtures to author and review
 
