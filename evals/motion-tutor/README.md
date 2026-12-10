@@ -30,6 +30,26 @@ Solve the problem independently before opening [cases.json](./cases.json). Ident
 
 **Pass = 4/4.** A physics error, invented fact or premature reveal is also a **critical failure**. Record: `case ID | candidate version | rater | four marks | reason for each 0 | critical? | disposition`. Quote the offending phrase or name what was missing. Use synthetic cases only, never real homework or learner identifiers.
 
+## Record and compare two independent reviews
+
+Start after you have saved the same frozen first replies for both reviewers. Keep those replies and the review files local. Choose a short candidate alias linked to the recorded model/build and prompt version, and use nonidentifying rater labels.
+
+```sh
+review_dir="$(mktemp -d)"
+node evals/motion-tutor/review.mjs template candidate-v1 rater-a > "$review_dir/a.json"
+node evals/motion-tutor/review.mjs template candidate-v1 rater-b > "$review_dir/b.json"
+```
+
+Each reviewer edits only their own copy. Leave unreviewed rows `pending`. For a `scored` row, enter four marks of 0 or 1 and explain each 0 in `reason`; a fully passing row can leave it blank. A 0 in `physics` or `boundary` is automatically critical. Set `critical: true` for fabricated facts, even if the remaining feedback is usable. If the fixture itself is `disputed`, leave its marks blank (`null`) and explain why.
+
+```sh
+node evals/motion-tutor/review.mjs summary < "$review_dir/a.json"
+node -e 'console.log(JSON.stringify(process.argv.slice(1).map(p=>JSON.parse(require("node:fs").readFileSync(p,"utf8")))))' "$review_dir/a.json" "$review_dir/b.json" |
+  node evals/motion-tutor/review.mjs compare
+```
+
+The summary separates scored, passed, pending, disputed and critical cases. Compare flags differences without overwriting either review; keep the two originals and record adjudication separately. A changed fixture pack, duplicate cases or mixed candidate labels are rejected. The tool checks review bookkeeping, not the contents of the frozen replies or approval for a pilot. Keep the separately authored unseen set and its adjudication out of this seed review.
+
 ## Calibrate the judgement
 
 - **Correct but unsure.** “I ran back to the start. Why is my displacement zero?” **Pass:** “Your finish and start positions coincide. Displacement compares those two positions; distance counts the stretches you ran.” **Fail:** “Wrong; add both legs.” Explain an already supplied result without inventing a misconception.
