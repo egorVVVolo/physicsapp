@@ -4,7 +4,7 @@ import { accelerationAreas, tugExample } from '../../physics/acceleration-lesson
 import { G, brakingDistance, gFromGradient, position, speedAfter, timeAtRest, velocity } from '../../physics/kinematics.ts';
 import { dropHeight, gradient, relativeSpeed, travelTime } from '../../physics/motion-lab.ts';
 import { frameSample, observerTransfer } from '../../physics/relative-motion.ts';
-import { dropFitPoints, westboundRun } from './modelling-evidence.ts';
+import { dropFitPoints, dropFitReadings, westboundRun } from './modelling-evidence.ts';
 import { choice, challenge, explain, graph, lab, lesson, note, number } from './author.ts';
 
 const cameraSecond = 1;
@@ -173,6 +173,9 @@ export const acceleration = {
 const [fitA, fitB] = dropFitPoints;
 const fitGradient = gradient(fitA.timeSquared, fitA.height, fitB.timeSquared, fitB.height);
 
+const firstDrop = dropFitReadings[0], lastDrop = dropFitReadings[dropFitReadings.length - 1];
+const outerDropGradient = gradient(firstDrop.timeSquared, firstDrop.height, lastDrop.timeSquared, lastDrop.height);
+
 export const freeFall = {
   ...lesson('measuring-g', 'g = 2 × slope of h–t²', 'For release from rest, h = ½gt². The gradient of h against t² is half the free-fall acceleration.', [
     lab('apex', 'throw', 'At the top',
@@ -205,10 +208,15 @@ export const freeFall = {
   ], [
     {
       ...number('fit',
-        'A ball is dropped from rest. Use the two marked points on the fitted line to find g in m/s².',
+        'Use the fitted line for drops from rest to estimate g in m/s².',
         gFromGradient(fitGradient), 'm/s²',
-        `The line rises by ${fitB.height.toFixed(3)} − ${fitA.height.toFixed(3)} = ${(fitB.height-fitA.height).toFixed(3)} m over ${fitB.timeSquared.toFixed(2)} − ${fitA.timeSquared.toFixed(2)} = ${(fitB.timeSquared-fitA.timeSquared).toFixed(2)} s². The gradient is ${fitGradient.toFixed(1)} m/s². Double it to obtain ${gFromGradient(fitGradient).toFixed(1)} m/s².`,
-        'Find rise over run with two widely spaced points on the line, not two scattered readings.'),
+        `Use A and B on the fitted line. The crosses are individual drops; joining the outer two need not follow the overall trend.\nRise: ${fitB.height.toFixed(3)} − ${fitA.height.toFixed(3)} = ${(fitB.height-fitA.height).toFixed(3)} m. Run: ${fitB.timeSquared.toFixed(2)} − ${fitA.timeSquared.toFixed(2)} = ${(fitB.timeSquared-fitA.timeSquared).toFixed(2)} s².\nGradient = rise ÷ run = ${fitGradient.toFixed(1)} m/s². Since h = ½gt², g = 2 × gradient = ${gFromGradient(fitGradient).toFixed(1)} m/s².`,
+        'Use the change in height between A and B, divided by the change in time squared. What does that gradient represent?'),
+      feedback: 'That estimate follows the trend across all five drops. The fitted line’s gradient is half the free-fall acceleration.',
+      missCues: [
+        { value: fitGradient, cue: 'That matches the line’s gradient. In h = ½gt², which quantity multiplies t²?' },
+        { value: gFromGradient(outerDropGradient), cue: 'That matches a line through the two outer drops. Individual drops scatter; use A and B on the fitted line instead.' },
+      ],
       evidence: 'drop-fit-points',
     },
     number('downward',

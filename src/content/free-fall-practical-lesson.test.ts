@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dropFitPoints } from './motion/modelling-evidence.ts';
+import { responseMissCue } from '../session/measurement.ts';
+import { dropFitPoints, dropFitReadings } from './motion/modelling-evidence.ts';
 import { freeFall } from './motion/modelling.ts';
 import { itemsOf, parseProgress, startState } from '../session/logic.ts';
 
@@ -65,4 +66,26 @@ test('the practical lab draft is retained without permitting arbitrary lab picks
   });
   assert.equal(parseProgress(save({ experiment: 'drop:v1:draft' }), freeFall)?.state.picks.experiment, 'drop:v1:draft');
   assert.equal(parseProgress(save({ apex: 'invalid-lab-key' }), freeFall), null);
+});
+
+test('fitted line describes all five recorded drops; it is not the first-to-last chord', () => {
+  const [a, b] = dropFitPoints;
+  const slope = (b.height - a.height) / (b.timeSquared - a.timeSquared);
+  const residuals = dropFitReadings.map(r => r.height - (a.height + slope * (r.timeSquared - a.timeSquared)));
+  // Least squares with a free intercept: both normal equations must hold.
+  assert.ok(Math.abs(residuals.reduce((sum, r) => sum + r, 0)) < 1e-12);
+  assert.ok(Math.abs(residuals.reduce((sum, r, i) => sum + r * dropFitReadings[i].timeSquared, 0)) < 1e-12);
+  assert.ok(residuals.some(r => r > 0.01) && residuals.some(r => r < -0.01));
+  const fitTimes = new Set<number>(dropFitPoints.map(p => p.timeSquared));
+  assert.ok(dropFitReadings.every(r => !fitTimes.has(r.timeSquared)));
+  const q = freeFall.skillCheck[0];
+  assert.ok(q.kind === 'response' && 'unit' in q.answer);
+  const first = dropFitReadings[0], last = dropFitReadings.at(-1)!;
+  const rawG = 2 * (last.height-first.height)/(last.timeSquared-first.timeSquared);
+  assert.ok(Math.abs(rawG - 9.25) < 1e-10);
+  assert.match(responseMissCue(q, `${rawG} m/s²`)!, /outer drops/);
+  assert.match(responseMissCue(q, '4.9 m/s²')!, /gradient/);
+  assert.match(responseMissCue(q, '9.25 m/s')!, /unit/);
+  assert.equal(responseMissCue(q, '9.8 m/s²'), undefined);
+  assert.doesNotMatch(q.missCues!.map(c => c.cue).join(' '), /9\.8|9\.25|4\.9/);
 });
