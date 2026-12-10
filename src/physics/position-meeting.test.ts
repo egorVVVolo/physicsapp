@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { position } from './kinematics.ts';
-import { carriers, endTime, isEndpoint, isMeeting, meeting } from './position-meeting.ts';
+import { afterMeeting, carriers, endTime, inspectMark, isEndpoint, isMeeting, meeting, railReading } from './position-meeting.ts';
 
 test('the three readings agree with the carriers’ paths', () => {
   assert.equal(endTime, 6);
@@ -23,4 +23,14 @@ test('the crossing must have both the shared position and time', () => {
   assert.ok(isMeeting({ time: 4, position: 2 }));
   assert.equal(isMeeting({ time: 4, position: 0 }), false);
   assert.equal(isMeeting({ time: 2, position: 2 }), false);
+});
+
+test('a clock slice distinguishes a shared time from a shared position', () => {
+  assert.deepEqual(railReading(meeting.time), { A: 2, B: 2 });
+  assert.equal(inspectMark({ time: 4, position: 0 }), 'height');
+  assert.equal(inspectMark({ time: 2, position: -2 }), 'A');
+  assert.equal(inspectMark({ time: 2, position: 4 }), 'B');
+  assert.equal(inspectMark({ time: 2, position: 2 }), 'neither');
+  assert.equal(inspectMark(meeting), 'both');
+  assert.deepEqual(railReading(afterMeeting), { A: 4, B: 1 });
 });

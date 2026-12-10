@@ -53,3 +53,9 @@ The new final check asks the learner to choose a position graph for a different 
 Revision 3 keeps unfinished revision 1 and 2 answers, wrong choices, marks and the saved tangent. An older run at the optional-challenge boundary takes the new final check before returning to the challenge; already completed runs are not reopened or given a grade for the new question.
 
 Checked on the production web route at 390 × 844 (light) and 320 × 568 (dark, reduced motion). The warmup steps open individually. A correct or missed graph restores after reload with its original outcome and one Continue into the optional challenge. At 320 px the complete input caption fits at 160% text size. These checks used isolated Chromium profiles, not a physical phone.
+
+## Read a crossing on the learner’s clock
+
+In the optional two-carrier Challenge, a missed crossing freezes the rail at the time the learner picked. The dashed ruler mark stays at the position they chose. A and B have separate labelled lanes on the same position scale. If the mark falls on just one trace, the feedback identifies it; if only the height is wrong, the learner can keep the time and adjust that coordinate. **Why?** explains how to read the vertical slice without supplying the correct crossing time. **Move my mark** keeps both coordinates.
+
+Once the crossing is located, the learner predicts which carrier will be farther right a second later. The two stopped frames can then be compared, including with reduced motion: at 4 s both are at +2 m; at 5 s A is at +4 m and B at +1 m. This separates equal position from equal velocity. The prediction is optional and does not change marks, saved answers or the lesson revision.
