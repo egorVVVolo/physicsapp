@@ -49,6 +49,6 @@ export const velocityGraph: Lesson = {
   challenge: challenge(
     'The velocity trace bends. Which set of strips gives a closer estimate of the displacement?',
     'Compare the gaps between the sloping tops and the curve.',
-    'Narrower strips follow the curve more closely. The part below zero is larger, so the final displacement is negative.',
+    'Above zero, the strips miss some positive area. Below zero, they count too much negative area. Both errors make the displacement estimate too negative.',
   ),
 };

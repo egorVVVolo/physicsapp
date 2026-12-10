@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Text as SvgText } from 'react-native-svg';
 import type { ChallengeScreen } from '@/content/types';
-import { curveDisplacement, curveDuration, curveEstimates, curveVelocity, type StripWidth } from '@/physics/velocity-curve';
+import { curveDisplacement, curveDuration, curveEstimates, curveVelocity, stripReading, type StripWidth } from '@/physics/velocity-curve';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, motionTrace } from '@/theme/tokens';
 import { MainButton } from '@/ui/parts';
@@ -11,7 +11,10 @@ import { Body, Title } from '../text';
 import { ToolButton } from './Controls';
 
 type Props = { screen: ChallengeScreen; onNext: () => void };
-type Phase = 'compare' | 'sign' | 'result';
+type Phase = 'compare' | 'sign' | 'predict' | 'result';
+
+const predictions = { low: 'Too negative', high: 'Not negative enough', same: 'The errors cancel' } as const;
+type Prediction = keyof typeof predictions;
 
 const coarse = curveEstimates(2);
 const fine = curveEstimates(1);
@@ -43,6 +46,8 @@ export function VelocityCurveChallenge({ screen, onNext }: Props) {
   const [showHint, setShowHint] = useState(false);
   const [missed, setMissed] = useState(false);
 
+  const [prediction, setPrediction] = useState<Prediction | null>(null);
+
   function selectWidth(value: StripWidth) {
     setWidth(value);
     setMissed(false);
@@ -60,40 +65,56 @@ export function VelocityCurveChallenge({ screen, onNext }: Props) {
 
   function selectSign(subtract: boolean) {
     setMissed(!subtract);
-    if (subtract) setPhase('result');
+    if (subtract) setPhase('predict');
   }
 
   const compare = phase === 'compare';
+  const predict = phase === 'predict';
   const complete = phase === 'result';
+  const shownWidth = predict ? 2 : width;
+  const correctPrediction: Prediction = coarse.net < curveDisplacement ? 'low' : coarse.net > curveDisplacement ? 'high' : 'same';
+
+  function checkPrediction() {
+    if (!prediction) return;
+    if (prediction === correctPrediction) { setMissed(false); setPhase('result'); }
+    else setMissed(true);
+  }
 
   return (
-    <Frame footer={<MainButton label={compare ? 'Check estimate' : 'Continue'}
-      disabled={phase === 'sign'} onPress={compare ? checkEstimate : onNext} />}>
+    <Frame key={phase} footer={<MainButton label={compare ? 'Check estimate' : predict ? 'Check prediction' : 'Continue'}
+      disabled={phase === 'sign' || (predict && !prediction)} onPress={compare ? checkEstimate : predict ? checkPrediction : onNext} />}>
       <View style={styles.heading}>
-        <Title>{compare ? 'Challenge' : complete ? 'The signed area' : 'Keep the sign'}</Title>
-        <Body>{compare ? screen.prompt : complete ? screen.solution : 'How should the area below zero from 2 to 4 s count towards displacement?'}</Body>
+        <Title>{compare ? 'Challenge' : complete ? 'Both gaps count' : predict ? 'Read the gaps' : 'Keep the sign'}</Title>
+        <Body>{compare ? screen.prompt : complete ? screen.solution : predict
+          ? `The 2 s strips give ${signed(coarse.net)} m. How does that compare with the true signed displacement?`
+          : 'How should the area below zero from 2 to 4 s count towards displacement?'}</Body>
       </View>
-      <View style={styles.graphSection}>
-        <CurvePlot width={width} highlightNegative={phase === 'sign'} highlightGaps={compare} />
-        {compare && <View style={styles.actions}>
-          <ToolButton label="2 s strips" selected={width === 2} onPress={() => selectWidth(2)} />
-          <ToolButton label="1 s strips" selected={width === 1} onPress={() => selectWidth(1)} />
-        </View>}
-        {phase === 'sign' && <View style={styles.actions}>
-          <ToolButton label="Add its size" onPress={() => selectSign(false)} />
-          <ToolButton label="Subtract its size" onPress={() => selectSign(true)} />
-        </View>}
-        {missed && (
-          <Body style={{ color: p.ink }} accessibilityLiveRegion="polite">
-            {compare ? 'There are still wide gaps between the straight tops and the curve. Try the other width.' :
-              'Those strips sit under zero. Keep their contribution negative.'}
-          </Body>
-        )}
-        {complete && <View style={styles.result} accessibilityLiveRegion="polite">
-          <Text style={[styles.equation, { color: p.ink }]}>{`+${fine.above} m − ${Math.abs(fine.below)} m = ${signed(fine.net)} m`}</Text>
-          <Body>{`The 2 s strips gave ${signed(coarse.net)} m. The true curved area is about ${signed(Number(curveDisplacement.toFixed(2)))} m.`}</Body>
-        </View>}
-      </View>
+      <CurvePlot width={shownWidth} highlightNegative={phase === 'sign'} highlightGaps={compare || predict}
+        inspect={predict && missed} />
+      {compare && <View style={styles.actions}>
+        <ToolButton label="2 s strips" selected={width === 2} onPress={() => selectWidth(2)} />
+        <ToolButton label="1 s strips" selected={width === 1} onPress={() => selectWidth(1)} />
+      </View>}
+      {phase === 'sign' && <View style={styles.actions}>
+        <ToolButton label="Add its size" onPress={() => selectSign(false)} />
+        <ToolButton label="Subtract its size" onPress={() => selectSign(true)} />
+      </View>}
+      {predict && <View style={styles.actions}>
+        {(Object.keys(predictions) as Prediction[]).map(id => <ToolButton key={id}
+          label={predictions[id]} selected={prediction === id} onPress={() => { setPrediction(id); setMissed(false); }} />)}
+      </View>}
+      {missed && (
+        <Body style={{ color: p.ink }} accessibilityLiveRegion="polite">
+          {compare ? 'Look at the gap between each dashed edge and the curve. Which width leaves less out?' : predict
+            ? prediction === 'same' ? 'Compare the gaps at 1 s and 3 s. Is either dashed edge above the curve?'
+              : 'At 3 s, compare the dashed edge with the curve. Which gives the more negative velocity?'
+            : 'The cart is moving backwards. Does this part add to or subtract from its change in position?'}
+        </Body>
+      )}
+      {complete && <View style={styles.result} accessibilityLiveRegion="polite">
+        <Text style={[styles.equation, { color: p.ink }]}>{`+${fine.above} m − ${Math.abs(fine.below)} m = ${signed(fine.net)} m`}</Text>
+        <Body>{`The 1 s estimate is closer: ${signed(fine.net)} m instead of ${signed(coarse.net)} m. The displacement under the curve is about ${signed(Number(curveDisplacement.toFixed(2)))} m.`}</Body>
+      </View>}
       {!complete && <View style={styles.hints}>
         {compare && showHint && <Body>{screen.hint}</Body>}
         <View style={styles.actions}>
@@ -105,19 +126,17 @@ export function VelocityCurveChallenge({ screen, onNext }: Props) {
   );
 }
 
-function CurvePlot({ width, highlightNegative, highlightGaps }: {
-  width: StripWidth; highlightNegative: boolean; highlightGaps: boolean;
+function CurvePlot({ width, highlightNegative, highlightGaps, inspect }: {
+  width: StripWidth; highlightNegative: boolean; highlightGaps: boolean; inspect: boolean;
 }) {
   const { palette: p, dark } = useTheme();
   const blue = dark ? motionTrace.dark.blue : motionTrace.light.blue;
   const copper = dark ? { edge: '#FFC2A5', fill: '#643B34' } : { edge: '#8E3F24', fill: '#F6D6C6' };
   const starts = Array.from({ length: curveDuration / width }, (_, index) => index * width);
   const samples = [...starts, curveDuration];
-  const middle = width / 2;
-  const midpointOfFirstChord = (curveVelocity(0) + curveVelocity(width)) / 2;
+  const readings = starts.map(from => stripReading(from, width));
   const description = `Velocity against time. The curve crosses zero at 2 seconds. With ${width} second strips, `
-    + `at ${middle} seconds the first straight top is at ${midpointOfFirstChord} metres per second `
-    + `and the curve is at ${curveVelocity(middle)} metres per second.`;
+    + readings.map(p => `at ${p.time} s the dashed edge reads ${p.line} m/s and the curve reads ${p.curve} m/s`).join('; ') + '.';
 
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={description}
@@ -157,6 +176,11 @@ function CurvePlot({ width, highlightNegative, highlightGaps }: {
         <Path d={`M${left} ${top}V${bottom}H${right}`} fill="none" stroke={p.muted} strokeWidth={1.1} />
         <Line x1={left} x2={right} y1={y(0)} y2={y(0)} stroke={p.ink} strokeWidth={1.6} />
         <Path d={curveSegment(0, curveDuration)} fill="none" stroke={p.ink} strokeWidth={2.8} strokeLinecap="round" />
+        {inspect && readings.map(({ time, line, curve }) => <G key={time}>
+          <Line x1={x(time)} x2={x(time)} y1={y(curve)} y2={y(line)} stroke={p.ink} strokeWidth={2} />
+          <Circle cx={x(time)} cy={y(curve)} r={3.5} fill={p.ink} />
+          <Circle cx={x(time)} cy={y(line)} r={3.5} fill={p.paper} stroke={p.ink} strokeWidth={1.5} />
+        </G>)}
         {samples.map(time => (
           <Circle key={time} cx={x(time)} cy={y(curveVelocity(time))} r={3.5} fill={p.ink} stroke={p.paper} strokeWidth={1.2} />
         ))}
@@ -170,7 +194,6 @@ function CurvePlot({ width, highlightNegative, highlightGaps }: {
 
 const styles = StyleSheet.create({
   heading: { gap: 7 },
-  graphSection: { gap: 12 },
   plot: { width: '100%', aspectRatio: chartWidth / chartHeight, maxHeight: 395, borderRadius: 16 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
   hints: { gap: 12 },

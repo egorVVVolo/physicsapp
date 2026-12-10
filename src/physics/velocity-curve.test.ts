@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { curveEstimates, curveDisplacement, curveVelocity } from './velocity-curve.ts';
+import { curveEstimates, curveDisplacement, curveVelocity, stripReading } from './velocity-curve.ts';
 
 test('the curve crosses zero at two seconds and matches the sample velocities', () => {
   assert.deepEqual([0, 1, 2, 3, 4].map(curveVelocity), [4, 3, 0, -5, -12]);
@@ -15,4 +15,16 @@ test('one-second strips give a closer signed estimate without treating negative 
   assert.deepEqual(fine, { above: 5, below: -11, net: -6 });
   assert.equal(curveDisplacement, -16 / 3);
   assert.ok(Math.abs(fine.net - curveDisplacement) < Math.abs(curveEstimates(2).net - curveDisplacement));
+});
+
+test('strip midpoints identify the direction of error on both sides of zero', () => {
+  assert.deepEqual(stripReading(0, 2), { time: 1, line: 2, curve: 3 });
+  assert.deepEqual(stripReading(2, 2), { time: 3, line: -6, curve: -5 });
+  for (const width of [1, 2] as const) {
+    for (let from = 0; from < 4; from += width) {
+      const reading = stripReading(from, width);
+      assert.ok(reading.line < reading.curve);
+    }
+    assert.ok(curveEstimates(width).net < curveDisplacement);
+  }
 });

@@ -6,6 +6,12 @@ export function curveVelocity(time: number) {
   return 4 - time ** 2;
 }
 
+/** The true curve and a straight strip edge at the same instant, in m/s. */
+export function stripReading(from: number, width: StripWidth) {
+  const time = from + width / 2;
+  return { time, line: (curveVelocity(from) + curveVelocity(from + width)) / 2, curve: curveVelocity(time) };
+}
+
 export function curveEstimates(width: StripWidth) {
   let above = 0;
   let below = 0;
