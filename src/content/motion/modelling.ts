@@ -208,7 +208,7 @@ export const freeFall = {
   ], [
     {
       ...number('fit',
-        'Use the fitted line for drops from rest to estimate g in m/s².',
+        'Drops from rest: calculate g in m/s² using fit points A and B.',
         gFromGradient(fitGradient), 'm/s²',
         `Use A and B on the fitted line. The crosses are individual drops; joining the outer two need not follow the overall trend.\nRise: ${fitB.height.toFixed(3)} − ${fitA.height.toFixed(3)} = ${(fitB.height-fitA.height).toFixed(3)} m. Run: ${fitB.timeSquared.toFixed(2)} − ${fitA.timeSquared.toFixed(2)} = ${(fitB.timeSquared-fitA.timeSquared).toFixed(2)} s².\nGradient = rise ÷ run = ${fitGradient.toFixed(1)} m/s². Since h = ½gt², g = 2 × gradient = ${gFromGradient(fitGradient).toFixed(1)} m/s².`,
         'Use the change in height between A and B, divided by the change in time squared. What does that gradient represent?'),

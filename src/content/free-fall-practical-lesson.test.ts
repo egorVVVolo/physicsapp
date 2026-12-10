@@ -80,6 +80,7 @@ test('fitted line describes all five recorded drops; it is not the first-to-last
   assert.ok(dropFitReadings.every(r => !fitTimes.has(r.timeSquared)));
   const q = freeFall.skillCheck[0];
   assert.ok(q.kind === 'response' && 'unit' in q.answer);
+  assert.match(q.prompt, /calculate.*A and B/i, 'ask for the exact calculation that the existing tolerance grades');
   const first = dropFitReadings[0], last = dropFitReadings.at(-1)!;
   const rawG = 2 * (last.height-first.height)/(last.timeSquared-first.timeSquared);
   assert.ok(Math.abs(rawG - 9.25) < 1e-10);
