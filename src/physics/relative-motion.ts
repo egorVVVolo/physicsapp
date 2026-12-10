@@ -56,3 +56,19 @@ export const observerTransfer = {
   bodyPlatformVelocity: bodyRelativeVelocity + observerVelocity,
   lampRelativeVelocity: 0 - observerVelocity,
 } as const;
+
+export type CourierCamera = 'platform' | 'cart';
+
+/** Two synchronised exposures as the cart and courier pass the platform lamp.
+ * The clocks, spatial scale and positive direction are the same in both views. */
+export function courierFilm(camera: CourierCamera) {
+  const elapsed = 2;
+  const setup: TrainSetup = {
+    trainVelocity: observerTransfer.observerVelocity,
+    passengerRelativeVelocity: observerTransfer.bodyRelativeVelocity,
+    passengerStart: 0, lampStart: 0,
+  };
+  const end = frameSample(elapsed, camera === 'platform' ? 'platform' : 'carriage', setup);
+  return { elapsed, start: { lamp:0, cart:0, courier:0 },
+    end: { lamp:end.lamp.position, cart:end.train.position, courier:end.passenger.position } };
+}

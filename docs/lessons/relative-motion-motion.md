@@ -14,6 +14,6 @@ Budget about eight minutes for the current route; actual time needs a learner ru
 
 The initial conditions and the inverse-transfer numbers are defined in the shared relative-motion model, so the teaching copy and simulations agree. The lesson keeps the existing screen and question IDs, order, and saved assessment values. New wording does not invalidate a draft answer.
 
-The reverse-frame challenge accepts a signed numerical answer with m/s shown beside the input. A hint and a skip remain available; the method is shown only after a submitted answer.
+The reverse-frame challenge accepts a signed number or a velocity in m/s. A hint and a skip remain available. Once the learner makes a prediction, two synchronised two-second exposures put the open start mark and solid end mark on the same axis. In the cart camera the cart stays fixed and the courier ends east; in the platform camera the lamp stays fixed and the courier ends west. Both cameras use the same spatial scale and keep east positive. A wrong answer gets a targeted observation and a retry with its draft intact; the worked value is behind Why?. A malformed or wrong-unit input stays editable and does not unlock either exposure. No challenge attempt changes a grade.
 
 The two cameras show the signed change in position over the same second beside the velocity in m/s. The independent overtaking task shows the front and rear alignment events in a neutral ground-frame sketch, including in Revise. It does not show the relative speed or choose the method.

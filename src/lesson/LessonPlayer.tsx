@@ -34,7 +34,7 @@ import { AverageSpeedPaper } from './motion/AverageSpeedPractice';
 import { DisplacementLab } from './motion/DisplacementLab';
 import { DisplacementPaper } from './motion/DisplacementPaper';
 import { MeasurementChallenge } from './motion/MeasurementChallenge';
-import { observerTransfer } from '@/physics/relative-motion';
+import { CourierFilmChallenge } from './motion/CourierFilmChallenge';
 import { inspectionTrace } from '@/physics/position-time';
 import { PositionPlot } from './motion/PositionPlot';
 import { RelativeMotionLab } from './motion/RelativeMotionLab';
@@ -224,8 +224,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
         body = <MeasurementChallenge screen={s} onNext={go} value={8} unit="d"
           inputLabel="Braking distance as a multiple of d" placeholder="Enter the multiple" />;
       } else if (lesson.id === 'another-seat') {
-        body = <MeasurementChallenge screen={s} onNext={go} value={observerTransfer.bodyPlatformVelocity}
-          unit="m/s" inputLabel="Signed velocity relative to the platform" placeholder="Enter velocity" allowSignedEntry />;
+        body = <CourierFilmChallenge screen={s} onNext={go} />;
       } else if (lesson.id === 'position-graph') {
         body = <PositionMeeting screen={s} onNext={go} />;
       } else if (lesson.id === 'velocity-graph') {
