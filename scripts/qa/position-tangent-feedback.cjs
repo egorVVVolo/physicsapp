@@ -10,6 +10,7 @@ async function check(browser, width, correct) {
     reducedMotion: width === 320 ? 'reduce' : 'no-preference', colorScheme: width === 320 ? 'dark' : 'light' });
   try {
     const page = await context.newPage();
+    page.setDefaultTimeout(7500);
     const btn = name => page.getByRole('button', { name, exact: true });
     await page.addInitScript(key => {
       if (sessionStorage.tangentCheck) return;
@@ -19,6 +20,15 @@ async function check(browser, width, correct) {
     }, key);
     await page.goto(new URL('/lesson/position-graph', base).href);
     const graph = page.getByRole('img', { name: /^Position against time/ });
+    await btn('Close the lesson').waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    // Compact phones put the prompt and the full-size graph on separate parts.
+    // Wait for the compact pager instead of focusing a graph that is about to be hidden.
+    if (width === 320) {
+      const next = page.getByTestId('phone-page-next').getByRole('button');
+      await next.waitFor();
+      await next.click();
+    }
     await graph.waitFor();
     const triangle = graph.locator('[stroke-dasharray="4 4"]');
     const comparison = graph.locator('[stroke-dasharray="5 5"]');
@@ -69,8 +79,14 @@ async function check(browser, width, correct) {
     if (process.env.SHOTS) await page.screenshot({ path: `/tmp/physicsapp-kent-tangent-${width}-${correct ? 'full' : 'partial'}.png` });
     await btn('Why?').focus();
     await page.keyboard.press('Enter');
-    await page.getByText(/Use the points on the straight line at 2\s+s and 6\s+s/).waitFor();
-    assert.equal(await btn('Hide explanation').getAttribute('aria-expanded'), 'true');
+    const explanation = page.getByRole('dialog', { name: 'Why?', exact: true });
+    await explanation.waitFor();
+    await explanation.getByText(/Use the points on the straight line at 2\s+s and 6\s+s/).waitFor();
+    assert.ok(await explanation.evaluate(node => node.matches(':modal') && node.contains(document.activeElement)),
+      'The explanation owns keyboard focus; the lesson behind it is inert');
+    await explanation.getByRole('button', { name: 'Hide explanation', exact: true }).click();
+    await explanation.waitFor({ state: 'hidden' });
+    await mark.waitFor();
     assert.equal(await btn('Continue').isEnabled(), true);
 
     await page.reload();
