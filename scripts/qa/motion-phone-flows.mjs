@@ -76,10 +76,28 @@ try {
       const pages=motionReading(id,step);
       for(let i=0;i<2;i++) {
         await page.getByRole('heading',{name:pages[i].title,exact:true}).waitFor();await inspect(id+'/'+i);
-        // No nested "Part" navigation: the whole explanation belongs beside the active illustration.
-        assert.equal(await page.getByTestId('phone-page-next').isVisible(),false,id);
-        const fig=await page.getByTestId('motion-reading-figure').boundingBox();
+        const fig=await page.getByRole('img',{name:pages[i].description,exact:true}).boundingBox();
         assert.ok(fig && fig.width>=width-40 && fig.y>=0 && fig.y+fig.height<=height);
+        const pager=page.getByTestId('phone-page-next');
+        const reading=pages[i].formula
+          ? page.getByRole('math',{name:pages[i].formula.spoken,exact:true})
+          : page.getByText(pages[i].body.replaceAll('**',''),{exact:true});
+        const action=button(i===0 ? label : 'Continue');
+        if(await pager.isVisible()) {
+          // A full-size diagram plus formula can need a second phone part.
+          // Don't allow this on either of the short worked examples, or at 390 px.
+          assert.equal(id,'one-clock',id+'/'+i);
+          assert.equal(width,320,id+'/'+i);
+          await page.getByTestId('phone-page-indicator').getByText('Part 1 of 2').waitFor();
+          assert.equal(await action.isVisible(),false);
+          assert.equal(await reading.isVisible(),false);
+          await pager.click();
+          await inspect(id+'/'+i+'/formula part');
+          await page.getByTestId('phone-page-indicator').getByText('Part 2 of 2').waitFor();
+        }
+        assert.ok(await reading.isVisible(),id+'/'+i+'/worked explanation');
+        assert.ok(await action.isVisible(),id+'/'+i+'/continue');
+        assert.equal(await page.getByTestId('phone-page-fallback').count(),0);
         if(i===0)await tap(label);
       }
       await tap('Back');await page.getByRole('heading',{name:pages[0].title,exact:true}).waitFor();
