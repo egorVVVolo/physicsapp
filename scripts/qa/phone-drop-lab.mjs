@@ -28,12 +28,26 @@ try {
     async function reach(target) {
       await page.getByRole('button',{name:'Close the lesson',exact:true}).waitFor();
       await page.evaluate(() => document.fonts.ready);
-      for (let i=0;i<8;i++) {
+      // Frame measures children *after* render. During the first frame a control
+      // on a later part can look visible, then disappear while Playwright clicks.
+      // Test the real Next/Back navigation, not a stale pre-pagination rectangle.
+      const fit = () => page.waitForFunction(() => {
+        const node = document.querySelector('[data-testid="phone-page-body"]');
+        return node && node.clientHeight > 0 && node.scrollHeight <= node.clientHeight + 3;
+      });
+      const back = page.getByTestId('phone-page-back');
+      for (let attempt=0;attempt<3;attempt++) {
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        if (!await target.isVisible()) {
+          for (let i=0;i<10 && await back.isVisible() && await back.isEnabled();i++) await back.click();
+        }
+        for (let i=0;i<12 && !await target.isVisible();i++) {
+          if (await turn.isVisible()) await turn.click(); else await page.waitForTimeout(100);
+        }
+        await target.waitFor(); await fit();
         if (await target.isVisible()) return;
-        if (await turn.isVisible()) await turn.click();
-        else await page.waitForTimeout(100);
       }
-      await target.waitFor();
+      assert.fail('control not reachable on a measured phone page');
     }
     const visibleAction = async target=>{
       await reach(target);
