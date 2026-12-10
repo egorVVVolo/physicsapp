@@ -1,0 +1,148 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { bankOf } from '../../src/practice/bank.ts';
+import { emptyMemory, recordAnswers } from '../../src/practice/memory.ts';
+import { addDays, dayKey } from '../../src/session/streak.ts';
+import { startState } from '../../src/session/logic.ts';
+import { lessons } from '../../src/content/lessons.ts';
+import { motionTransfer } from '../../src/practice/motion-transfer.ts';
+
+const origin = new URL(process.argv[2] || 'http://127.0.0.1:8553');
+assert.ok(['localhost', '127.0.0.1'].includes(origin.hostname), 'use a disposable local browser');
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM });
+const today = dayKey(new Date());
+const cases = [
+  { width: 320, height: 568, colorScheme: 'dark', lessonId: 'motion-workout', id: 'inspection',
+    answer: '4 m/s', ok: true, mode: 'transfer-elapsed', fresh: '3 m/s', freshOk: true },
+  { width: 390, height: 844, colorScheme: 'light', lessonId: 'motion-workout', id: 'encoder',
+    answer: '16 m', ok: true, mode: 'transfer-signed-area', fresh: '5 m', freshOk: false },
+  { width: 320, height: 568, colorScheme: 'dark', lessonId: 'motion-workout', id: 'inspection',
+    answer: '5 m/s', ok: false },
+  { width: 390, height: 844, colorScheme: 'light', lessonId: 'constant-acceleration', id: 'without-time',
+    answer: '24 m', ok: true },
+];
+
+try {
+  for (const { width, height, colorScheme, lessonId, id, answer, ok, mode, fresh, freshOk } of cases) {
+    const key = `${lessonId}/${id}`;
+    const source = bankOf([lessonId]).find(it => it.key === key);
+    assert.ok(source);
+    const progressKey = 'progress/v2/' + lessonId;
+    const runKey = 'runs/v1/' + lessonId;
+    const first = recordAnswers(emptyMemory(), [{ key, outcome: 'revealed' }], [], addDays(today, -7));
+    const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true, colorScheme, reducedMotion: 'reduce' });
+    page.setDefaultTimeout(7500);
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.addInitScript(({ first, progressKey, runKey, state, lessonId, revision, id }) => {
+      if (sessionStorage.seeded) return;
+      sessionStorage.seeded = '1';
+      const entries = {
+        'profile/v1': { onboarded: true, exam: null },
+        'prefs/v1': { mode: 'system', sound: false, haptics: false },
+        'finished/v1': [lessonId],
+        'memory/v1': first,
+        [progressKey]: { v: 2, lessonId, revision, updatedAt: Date.now(), state: { ...state, finished: true, outcomes: { [id]: 'revealed' } } },
+        [runKey]: [{ at: Date.now(), ms: 1, outcomes: { [id]: 'revealed' }, marks: {} }],
+      };
+      for (const [k,v] of Object.entries(entries)) localStorage.setItem(k, JSON.stringify(v));
+    }, { first, progressKey, runKey, state: startState, lessonId, revision: lessons[lessonId].progressRevision, id });
+    const button = name => page.getByRole('button', { name, exact: typeof name === 'string' });
+    const get = (...keys) => page.evaluate(a => a.map(key => localStorage.getItem(key)), keys);
+    const summary = page.getByRole('heading', { name: /of 1 right first time/ });
+    const follow = button('Try a similar problem');
+    const original = button(/Retry one Motion question/);
+
+    async function fit() {
+      const body = page.getByTestId('phone-page-body');
+      await body.waitFor();
+      await page.waitForFunction(() => {
+        const node = document.querySelector('[data-testid="phone-page-body"]');
+        return node && node.clientHeight > 0 && node.scrollHeight <= node.clientHeight + 3;
+      });
+    }
+    async function visit(target) {
+      const back = page.getByTestId('phone-page-back');
+      const next = page.getByTestId('phone-page-next').getByRole('button');
+      for (let attempt = 0; attempt < 3; attempt++) {
+        await page.evaluate(async () => {
+          await document.fonts.ready;
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        });
+        if (!await target.isVisible()) {
+          for (let i=0; i<10 && await back.isVisible() && await back.isEnabled(); i++) await back.click();
+        }
+        for (let i=0; i<12 && !await target.isVisible(); i++) {
+          if (await next.isVisible()) await next.click(); else await page.waitForTimeout(100);
+        }
+        await target.waitFor();
+        await fit();
+        if (await target.isVisible()) return;
+      }
+      assert.fail('control was not reachable after measured pagination');
+    }
+    async function solve(value, correct) {
+      await button('Leave the practice').waitFor();
+      await page.getByRole('progressbar', { name: 'Question 1 of 1' }).waitFor();
+      assert.equal(await button('Why?').count(), 0, 'no explanation before committing an answer');
+      const entry = page.getByRole('textbox', { name: 'Value and unit' });
+      await visit(entry);
+      assert.equal(await entry.inputValue(), '', 'do not prefill either saved or worked answers');
+      await entry.fill(value);
+      const check = button('Check answer');
+      await visit(check); await check.tap();
+      await page.getByRole('heading', { name: correct ? 'Correct · 1/1' : 'Not correct · 0/1', exact: true }).waitFor();
+      assert.equal(await follow.count(), 0, 'the offer belongs only on the finished retry receipt');
+      await visit(button('Continue')); await button('Continue').tap();
+      await summary.waitFor();
+      assert.equal(await summary.textContent(), `${correct ? '1' : '0'} of 1 right first time`);
+    }
+    async function checkReceipt() {
+      const boxes = await Promise.all([summary.boundingBox(), button('Done').boundingBox(),
+        mode ? follow.boundingBox() : Promise.resolve(null)]);
+      assert.ok(boxes[0] && boxes[1] && boxes[0].y + boxes[0].height < boxes[1].y);
+      assert.ok(boxes[1].height >= 44 && boxes[1].y + boxes[1].height <= height);
+      if (boxes[2]) assert.ok(boxes[2].height >= 44 && boxes[2].y + boxes[2].height <= boxes[1].y);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 3));
+    }
+
+    try {
+      await page.goto(new URL('/revise', origin).href);
+      await original.waitFor();
+      const lessonsBefore = await get(progressKey, runKey);
+      await original.tap();
+      await page.waitForURL(/\/practice\/retry-motion$/);
+      await visit(page.getByText(source.screen.prompt, { exact: true }));
+      await solve(answer, ok);
+      await checkReceipt();
+      assert.deepEqual(await get(progressKey, runKey), lessonsBefore);
+      const recorded = await get('memory/v1', 'streak/v1', 'finished/v1', progressKey, runKey);
+      const card = JSON.parse(recorded[0]).cards[key];
+      assert.equal(card.last, ok ? 'independent' : 'revealed', 'the actual retry updates ordinary practice history');
+      assert.equal(card.n, first.cards[key].n + 1);
+
+      if (mode) {
+        const shown = motionTransfer(mode);
+        assert.ok(shown);
+        await follow.tap();
+        await page.waitForURL(new RegExp(`/practice/${mode}$`));
+        await visit(page.getByText(shown.screen.prompt, { exact: true }));
+        await solve(fresh, freshOk);
+        assert.equal(await follow.count(), 0, 'one optional problem only');
+        assert.equal(await page.getByText(/lesson score and review schedule are unchanged/).count(), 1);
+        assert.deepEqual(await get('memory/v1', 'streak/v1', 'finished/v1', progressKey, runKey), recorded);
+      } else {
+        assert.equal(await follow.count(), 0, 'misses and unmapped items offer no transfer');
+      }
+
+      await button('Done').tap();
+      await page.waitForURL(/\/revise$/);
+      await page.getByRole('heading', { name: 'Revise', exact: true }).waitFor();
+      if (ok) await original.waitFor({ state: 'hidden' });
+      else await original.waitFor();
+      assert.deepEqual(errors.filter(x => !x.includes('Minified React error #418')), []);
+      console.log(`PASS ${width}×${height} ${id}: ${mode ? mode + ', score and history untouched by transfer' : 'no optional problem'}, Done goes to Revise`);
+    } finally { await page.close(); }
+  }
+} finally { await browser.close(); }

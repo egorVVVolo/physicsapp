@@ -66,6 +66,15 @@ export function transferForRun(lessonId: string, outcomes: Readonly<Record<strin
   }
 }
 
+// A saved retry qualifies only when the new item checks the same skill with a distinguishably different answer.
+const retrySources = new Set(['motion-workout/inspection', 'motion-workout/encoder', 'motion-workout/runway-clearance']);
+
+export function transferModeForRetry(lessonId: string, screenId: string, outcome?: Outcome) {
+  if (outcome !== 'independent' || !retrySources.has(`${lessonId}/${screenId}`)) return;
+  const variant = variants.find(({ sources }) => sources[lessonId]?.includes(screenId));
+  return variant ? 'transfer-' + variant.id : undefined;
+}
+
 export function motionTransfer(mode: string) {
   const match = variants.find(({ id }) => 'transfer-' + id === mode);
   return match && { key: 'transfer/' + match.id, lessonId: match.lessonId, screen: match.screen };

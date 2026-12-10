@@ -6,11 +6,11 @@ import { CONTENT_MAX } from '@/lesson/Frame';
 import type { Outcome } from '@/session/logic';
 import { useTheme } from '@/theme/ThemeContext';
 import { courseBlue, font, reward } from '@/theme/tokens';
-import { MainButton } from '@/ui/parts';
+import { MainButton, PillButton } from '@/ui/parts';
 
-type Props = { title: string; outcomes: Outcome[]; marks: [number, number] | null; examCardOnly: boolean; reviewLine: string; unchecked: number; onDone: () => void };
+type Props = { title: string; outcomes: Outcome[]; marks: [number, number] | null; examCardOnly: boolean; reviewLine: string; unchecked: number; onDone: () => void; onSimilarProblem?: () => void };
 
-export function PracticeSummary({ title, outcomes, marks, examCardOnly, reviewLine, unchecked, onDone }: Props) {
+export function PracticeSummary({ title, outcomes, marks, examCardOnly, reviewLine, unchecked, onDone, onSimilarProblem }: Props) {
   const { palette: p } = useTheme();
   const insets = useSafeAreaInsets();
   const right = outcomes.filter((o) => o === 'independent').length;
@@ -35,6 +35,7 @@ export function PracticeSummary({ title, outcomes, marks, examCardOnly, reviewLi
         <Text style={[styles.line, { color: p.muted }]}>{reviewLine}</Text>
       </View>
       <View style={styles.column}>
+        {onSimilarProblem && <PillButton label="Try a similar problem" bg={p.pillBg} color={p.ink} onPress={onSimilarProblem} />}
         <MainButton label="Done" onPress={onDone} tone="level" color={courseBlue} />
       </View>
     </View>

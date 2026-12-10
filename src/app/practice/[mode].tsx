@@ -8,7 +8,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { course } from '@/content/course';
 import { bankOf } from '@/practice/bank';
 import { focusTopics } from '@/practice/focus';
-import { motionTransfer, transferModes } from '@/practice/motion-transfer';
+import { motionTransfer, transferModeForRetry, transferModes } from '@/practice/motion-transfer';
 import { MOTION_RETRY_MODE, motionRetry } from '@/practice/motion-retry';
 import { PracticePlayer } from '@/practice/PracticePlayer';
 import { checkedSet, practiceReviewLine, type PracticeItem, type PracticeResult } from '@/practice/checked-set';
@@ -58,7 +58,7 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
   const [start, setStart] = useState<{ items: PracticeItem[]; memory?: Memory; restored?: RestoredPractice } | null>(null);
   const items = start?.items;
   const [continued, setContinued] = useState(false);
-  const [summary, setSummary] = useState<{ outcomes: Outcome[]; marks: [number, number] | null; examCardOnly: boolean; reviewLine: string; unchecked: number } | null>(null);
+  const [summary, setSummary] = useState<{ outcomes: Outcome[]; marks: [number, number] | null; examCardOnly: boolean; reviewLine: string; unchecked: number; similarMode?: string } | null>(null);
 
   const submitting = useRef(false);
 
@@ -132,7 +132,9 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
     await Promise.all([set.graded.length ? saveMemory(mem) : undefined, set.complete ? recordFinishedDay() : undefined]);
     practiceTab.write(owner.current, null);
     const bank = bankOf(new Set(Object.keys(mem.cards).map(k => k.split('/')[0])));
+    const matched = retryMode && set.complete && set.graded.length === 1 ? set.graded[0] : undefined;
     setSummary({
+      similarMode: matched ? transferModeForRetry(matched.lessonId, matched.screen.id, result.outcomes[matched.key]) : undefined,
       outcomes: set.outcomes, marks: set.marks, unchecked: set.unchecked,
       examCardOnly: items.length === 1 && items[0].screen.kind === 'examCard',
       reviewLine: retryMode
@@ -144,7 +146,14 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
   };
 
   if (!items) return <View style={{ flex: 1, backgroundColor: p.page }} />;
-  if (summary) return <PracticeSummary title={titleOf(mode)} {...summary} onDone={back} />;
+  if (summary) {
+    const { similarMode, ...receipt } = summary;
+    return <PracticeSummary title={titleOf(mode)} {...receipt} onDone={back}
+      onSimilarProblem={similarMode ? () => {
+        // Replace the completed retry so ending the optional problem goes back to Revise.
+        router.replace({ pathname: '/practice/[mode]', params: { mode: similarMode } });
+      } : undefined} />;
+  }
   if (start?.restored && !continued) {
     const saved = start.restored;
     return <RestorePractice saved={saved} onContinue={() => setContinued(true)} onFinish={() => finish(saved.result)} onLeave={back} />;
