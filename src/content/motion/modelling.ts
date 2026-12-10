@@ -84,6 +84,9 @@ const scanEndVelocity = -5;
 const scanTime = 6;
 const scanMeanVelocity = (scanStartVelocity + scanEndVelocity) / 2;
 const scanDisplacement = scanMeanVelocity * scanTime;
+const scanRun = { s0: 0, u: scanStartVelocity, a: (scanEndVelocity - scanStartVelocity) / scanTime };
+const scanTurnaround = position(timeAtRest(scanRun)!, scanRun);
+const scanDistance = scanTurnaround + (scanTurnaround - scanDisplacement);
 
 
 export const acceleration = {
@@ -160,6 +163,7 @@ export const acceleration = {
       missCues: [
         { value: (scanStartVelocity + Math.abs(scanEndVelocity)) / 2 * scanTime, cue: 'The two velocities point in opposite directions. Give them different signs before averaging.' },
         { value: -scanDisplacement, cue: 'On a velocity–time graph, area below zero subtracts from area above zero. Which area is bigger?' },
+        { value: scanDistance, cue: 'That matches the length of the trip. For displacement, which leg counts against the other?' },
       ],
     },
   ], graph('v', 'A uniform stop', 8, -2, 4, 8, 2)),

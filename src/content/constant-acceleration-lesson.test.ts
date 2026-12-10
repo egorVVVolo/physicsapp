@@ -117,6 +117,7 @@ test('three constant-acceleration checks distinguish plausible mistakes without 
     ['westbound-gate', '56 m/s', /velocity squared/i, '7.5'],
     ['scan-displacement', '24 m', /opposite directions.*different signs/i, '−6'],
     ['scan-displacement', '6 m', /below zero.*above zero/i, '−6'],
+    ['scan-displacement', '12.75 m', /length of the trip.*displacement/i, '−6'],
   ] as const) {
     const screen = acceleration.skillCheck.find(q => q.id === id);
     assert.ok(screen?.kind === 'response');

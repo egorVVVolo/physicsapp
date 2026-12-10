@@ -13,6 +13,7 @@ const cases = [
   ['westbound-gate', '+7.5 m/s', /rover’s direction at the exit/, /−7\.5\s+m\/s/],
   ['westbound-gate', '+7.5', /Use the requested unit: m\/s/, /−7\.5\s+m\/s/],
   ['scan-displacement', '6 m', /area below zero subtracts/, /−6\s+m/],
+  ['scan-displacement', '12.75 m', /matches the length of the trip/, /−6\s+m/],
   ['scan-displacement', '−6 m', /westward part outweighs/, /−6\s+m/, true],
 ];
 let passed = 0;
