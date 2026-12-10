@@ -58,3 +58,10 @@ export const workoutDrop = {
   originGradient,
   originG: 2 * originGradient,
 } as const;
+
+/** Metres and m/s. The wall is measured to its near face; both heights use the same floor. */
+export const workoutWall = {
+  launch: { u: 8, angle: 0, h: 25 },
+  distance: 16,
+  height: 3,
+} as const;

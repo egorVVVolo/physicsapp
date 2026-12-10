@@ -3,7 +3,7 @@ import { components } from '../../physics/vectors.ts';
 import { G, gFromGradient, position } from '../../physics/kinematics.ts';
 import { gradient, rate } from '../../physics/motion-lab.ts';
 import { projectilePosition } from '../../physics/projectile.ts';
-import { workoutCarts, workoutDrop } from '../../physics/motion-workout.ts';
+import { workoutCarts, workoutDrop, workoutWall } from '../../physics/motion-workout.ts';
 import { choice, explain, graph, lesson, number } from './author.ts';
 
 const firstFitCoordinate = 0.10;
@@ -11,11 +11,11 @@ const secondFitCoordinate = 0.30;
 const firstFitHeight = (workoutDrop.originGradient * firstFitCoordinate).toFixed(2);
 const secondFitHeight = (workoutDrop.originGradient * secondFitCoordinate).toFixed(2);
 
-const clearanceLaunch = { u: 8, angle: 0, h: 25 };
-const wallDistance = 16;
-const wallHeight = 3;
+const { launch: clearanceLaunch, distance: wallDistance, height: wallHeight } = workoutWall;
 const wallTime = rate(wallDistance, clearanceLaunch.u);
-const wallClearance = projectilePosition(wallTime, clearanceLaunch).y - wallHeight;
+const ballHeightAtWall = projectilePosition(wallTime, clearanceLaunch).y;
+const wallClearance = ballHeightAtWall - wallHeight;
+const dropAtWall = clearanceLaunch.h - ballHeightAtWall;
 
 export const workout = {
   ...lesson('motion-workout', 'Δx = ∫v dt', 'Use the units, axes and physical conditions to decide which method a new situation needs.', [
@@ -35,11 +35,18 @@ export const workout = {
       'Two carts start at the same point at t = 0 and move east. From the graph, give the time they match speeds and the first time they meet again, both in seconds (only these times are marked).',
       'Method reminder (not marked): separate the graph’s height at an instant from the accumulated signed area since launch.',
       `The traces cross at ${workoutCarts.equalSpeedTime} s, so the carts have the same speed then. To compare positions, start at their common origin and add the signed area under each trace from launch. Cart A has travelled 4t metres and cart B has travelled t + ½t² metres. Equating the areas gives t = 0 or t = ${workoutCarts.catchTime} s. The first is launch; the other is when they meet again, ${workoutCarts.catchPosition} m from their start.`),
-    number('runway-clearance',
-      `A ball leaves a platform horizontally at ${clearanceLaunch.u} m/s, ${clearanceLaunch.h} m above the floor. A ${wallHeight} m wall stands ${wallDistance} m ahead. At the wall, how high is the ball above the top? Give your answer in metres. Use g = ${G} m/s² and ignore air resistance.`,
+    { ...number('runway-clearance',
+      `A ball launches horizontally at ${clearanceLaunch.u} m/s, ${clearanceLaunch.h} m above the floor. A ${wallHeight} m wall stands ${wallDistance} m ahead. How far above the wall top does the ball pass? Answer in metres. Use g = ${G} m/s²; ignore air resistance.`,
       wallClearance, 'm',
-      `The ball reaches the wall after ${wallDistance} ÷ ${clearanceLaunch.u} = ${wallTime} s. It launched horizontally, so its vertical speed started at zero. It drops ½ × ${G} × ${wallTime}² = ${(clearanceLaunch.h - wallHeight - wallClearance).toFixed(2)} m. Subtract this drop and the wall height from the launch height: the clearance is ${wallClearance.toFixed(2)} m.`,
-      'Find when the ball reaches the wall horizontally. Use that time to work out its drop, then compare its height with the top of the wall.', .03),
+      `At the wall: t = ${wallDistance} ÷ ${clearanceLaunch.u} = ${wallTime} s.\n\nThe ball starts with no vertical speed. In those same ${wallTime} s it drops ½ × ${G} × ${wallTime}² = ${dropAtWall.toFixed(2)} m.\n\nHeight above floor: ${clearanceLaunch.h} − ${dropAtWall.toFixed(2)} = ${ballHeightAtWall.toFixed(2)} m.\nGap above wall: ${ballHeightAtWall.toFixed(2)} − ${wallHeight} = ${wallClearance.toFixed(2)} m.`,
+      'At the wall, which two heights would you compare from the same floor?', .03),
+      evidence: 'runway-side-view',
+      feedback: 'Clearance is the vertical gap between the ball and the wall top at the instant the ball passes.',
+      missCues: [
+        { value: dropAtWall, cue: 'That matches the drop from release. Where does that leave the ball relative to the wall top?' },
+        { value: ballHeightAtWall, cue: 'That matches the height above the floor. Where does the gap above the wall begin?' },
+        { value: wallTime, cue: 'That number matches the travel time in seconds. How far does the ball fall during that time?' },
+      ] },
     {...number('cp1-raw-g',
       'Use all four raw readings. Plot height against time squared and draw a best-fit straight line on paper. Use two well-separated points to estimate g in m/s². Only your numerical estimate is marked.',
       workoutDrop.originG, 'm/s²',

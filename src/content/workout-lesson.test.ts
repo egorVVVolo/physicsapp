@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { workout } from './motion/workout-lesson.ts';
 import { lessons } from './lessons.ts';
 import { workoutCarts, workoutDrop } from '../physics/motion-workout.ts';
+import { responseMissCue } from '../session/measurement.ts';
 import { itemsOf, parseProgress, startState } from '../session/logic.ts';
 
 const legacyIds = ['inspection', 'encoder', 'sled', 'beacon', 'drop-data', 'film'];
@@ -48,8 +49,26 @@ test('a projectile clearance is a fresh calculation at a horizontal checkpoint, 
   assert.doesNotMatch(clearance.prompt, /2\.38|after 2 s|starts at zero/);
   assert.ok(Math.abs(clearance.answer.value - 2.38) < 1e-12);
   assert.equal(clearance.answer.unit, 'm');
-  assert.match(clearance.why, /16 ÷ 8 = 2 s.*19\.62 m.*2\.38 m/);
+  assert.match(clean(clearance.why), /16 ÷ 8 = 2 s.*19\.62 m.*2\.38 m/);
   assert.ok(!workout.skillCheck.some(screen => screen.id === 'cp1-raw-axes'));
+});
+
+test('wall clearance separates the two height references without revealing a worked answer in the check', () => {
+  const q = lessons['motion-workout'].skillCheck.find(s => s.id === 'runway-clearance');
+  assert.ok(q?.kind === 'response');
+  assert.equal(q.evidence, 'runway-side-view');
+  assert.match(q.feedback ?? '', /wall top/i);
+  for (const [raw, message] of [
+    ['19.62 m', /drop from release/], ['5,38 m', /height above the floor/],
+    ['2 m', /travel time/], ['2 s', /requested unit: m/],
+  ] as const) {
+    const cue = responseMissCue(q, raw) ?? '';
+    assert.match(cue, message);
+    assert.doesNotMatch(cue, /2[.,]38|5[.,]38|19[.,]62/);
+  }
+  assert.equal(responseMissCue(q, '13 m'), q.hint);
+  assert.equal(responseMissCue(q, '2.38 m'), undefined);
+  assert.match(clean(q.why), /2 s.*19\.62 m.*Height above floor:.*5\.38 m.*Gap above wall:.*2\.38 m/);
 });
 
 test('raw CP1 asks for a fit using every raw reading and a change to the actual trigger', () => {

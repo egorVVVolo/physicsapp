@@ -1,6 +1,6 @@
 import { Circle, G, Line, Path, Rect } from 'react-native-svg';
 import { EvidenceLabel, EvidencePanel } from './EvidencePaper';
-import { BeaconBearing, DropTriggerFrames } from './WorkoutEvidenceFigures';
+import { BeaconBearing, DropTriggerFrames, RunwaySideView } from './WorkoutEvidenceFigures';
 import { CarriageStrobe, TrainSnapshots } from './CameraEvidenceFigures';
 import { DropFitPoints, WestboundGates } from './ModellingEvidenceFigures';
 import { inspectionClock, type MotionEvidenceId } from '@/content/motion/evidence';
@@ -57,6 +57,7 @@ function SurveyTurn() {
 
 export function MotionEvidenceFigure({ id }: { id: MotionEvidenceId }) {
   switch (id) {
+    case 'runway-side-view': return <RunwaySideView />;
     case 'drop-frames': return <DropTriggerFrames />;
     case 'beacon-bearing': return <BeaconBearing />;
     case 'carriage-strobe': return <CarriageStrobe />;

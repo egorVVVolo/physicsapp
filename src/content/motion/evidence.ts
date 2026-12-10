@@ -1,6 +1,6 @@
 /** Authored observations, never a grading or progression key. */
 export type MotionEvidenceId = 'drop-frames' | 'beacon-bearing' | 'carriage-strobe' | 'station-frames' | 'inspection-clock' | 'survey-turn'
-  | 'westbound-gates' | 'drop-fit-points';
+  | 'westbound-gates' | 'drop-fit-points' | 'runway-side-view';
 
 /** Event times from the inspection log. The label and drawn duration share these boundaries. */
 export const inspectionClock = [
