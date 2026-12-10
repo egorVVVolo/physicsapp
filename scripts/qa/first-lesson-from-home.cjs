@@ -7,20 +7,43 @@ const executablePath=process.env.PLAYWRIGHT_CHROMIUM || process.env.CHROMIUM_PAT
 const steps=['Work out how long each moving leg takes.','Add the leg times and any time stopped.','Divide the distance in metres by the elapsed time in seconds.'];
 (async()=>{const browser=await chromium.launch({executablePath});try{
  for(const [width,height,colorScheme,reducedMotion] of [[320,568,'dark','reduce'],[390,844,'light','no-preference']]){
-  const c=await browser.newContext({viewport:{width,height},colorScheme,reducedMotion});
+  const c=await browser.newContext({viewport:{width,height},colorScheme,reducedMotion,isMobile:true,hasTouch:true});
   const p=await c.newPage();p.setDefaultTimeout(7500);
   await p.addInitScript(()=>localStorage.setItem('prefs/v1',JSON.stringify({mode:'system',sound:false,haptics:false})));
   const errors=[];p.on('pageerror',e=>errors.push(e.message));
-  const btn=n=>p.getByRole('button',{name:n,exact:typeof n==='string'});
-  const press=n=>btn(n).click();
+  // The tab navigator intentionally retains Home under an inert ancestor. Some
+  // Playwright versions still match it by role, even though no learner can tap it.
+  const active=p.locator(':not([inert], [inert] *)');
+  const btn=n=>p.getByRole('button',{name:n,exact:typeof n==='string'}).and(active);
+  const settle=()=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  // Mobile content is split, not scrolled. Use the same part controls as a learner.
+  // Search forward first, then from the beginning when an earlier figure is needed.
+  async function reach(node){
+    await settle();
+    const back=btn('Previous part');
+    const forward=p.getByTestId('phone-page-next').getByRole('button').or(btn('View next part'));
+    for(let pass=0;pass<2;pass++){
+      for(let i=0;i<12 && !await node.isVisible() && await forward.isVisible();i++){
+        await forward.tap();await settle();
+      }
+      if(await node.isVisible())return node;
+      if(pass===0){
+        for(let i=0;i<12 && await back.isVisible() && await back.isEnabled();i++){await back.tap();await settle();}
+      }
+    }
+    await node.waitFor();return node;
+  }
+  const press=async n=>(await reach(btn(n))).tap();
   const next=()=>press('Continue');
   const current=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('progress/v2/average-speed')||'{}').state);
   await p.goto(new URL('/',origin).href,{waitUntil:'domcontentloaded'});
   await btn('Skip the opening animation').waitFor({state:'hidden',timeout:12000});
-  await p.getByRole('tab',{name:'Learn',exact:true}).click();
+  await p.getByRole('tab',{name:'Learn',exact:true}).tap();
   await p.getByRole('heading',{name:'Courses',exact:true}).waitFor();
   await press('Open course map');
   await p.getByRole('heading',{name:'Average speed',exact:true}).waitFor();
+  await btn('Start').waitFor();
+  assert.equal(await btn('Start').count(),1,'only one active Start control on the map');
   await press('Start');
   await p.waitForURL(/\/lesson\/average-speed/);
   await press('Cart B');
@@ -35,44 +58,59 @@ const steps=['Work out how long each moving leg takes.','Add the leg times and a
   await press('Check');await press('Try again');
   for(const step of steps) await press(step);
   await press('Check');await next();
-  await p.getByRole('radio',{name:/Line 3: Average speed/}).click();await press('Check');await next();
-  await p.getByRole('radio',{name:/^2\s*m\/s\./}).click();await press('Check');await next();
+  await p.getByRole('radio',{name:/Line 3: Average speed/}).tap();await press('Check');await next();
+  await (await reach(p.getByRole('radio',{name:/^2\s*m\/s\b/}))).tap();await press('Check');await next();
   await p.getByRole('heading',{name:'Skill check',exact:true}).waitFor();await press('Start');
-  await p.getByRole('img',{name:/Frame P at 0\.2 metres.*Frame R at 0\.8 metres/}).waitFor();
-  await p.getByRole('textbox',{name:'Value and unit',exact:true}).fill('0.6 m/s');
+  await reach(p.getByRole('img',{name:/Frame P at 0\.2 metres.*Frame R at 0\.8 metres/}));
+  await (await reach(p.getByRole('textbox',{name:'Value and unit',exact:true}))).fill('0.6 m/s');
   await press('Check answer');
   const panel=p.getByTestId('answer-feedback-panel');
   await panel.getByRole('heading',{name:'Not correct · 0/1',exact:true}).waitFor();
-  await panel.getByRole('button',{name:'Why?',exact:true}).click();
-  await panel.getByText(/Two intervals/).waitFor();
-  assert.equal(await panel.getByRole('button',{name:'Hide explanation',exact:true}).getAttribute('aria-expanded'),'true');
+  await panel.getByRole('button',{name:'Why?',exact:true}).tap();
+  const why=p.getByRole('dialog',{name:'Why?',exact:true});
+  await why.getByText(/Two intervals/).waitFor();
+  await why.getByRole('button',{name:'Back to lesson',exact:true}).tap();
+  await why.waitFor({state:'hidden'});
+  await panel.getByRole('heading',{name:'Not correct · 0/1',exact:true}).waitFor();
   await next();
   const figure=p.getByRole('img',{name:/Inspection clock\. Moving from/});
-  await figure.waitFor();assert.match(await figure.getAttribute('aria-label'), /Stopped from/);
+  await reach(figure);assert.match(await figure.getAttribute('aria-label'), /Stopped from/);
   const field=p.getByRole('textbox',{name:'Your explanation'});
-  await field.fill('The distance is the same. The moving-only clock does not count the stopped time.');
+  await (await reach(field)).fill('The distance is the same. The moving-only clock does not count the stopped time.');
   await p.reload({waitUntil:'domcontentloaded'});
-  assert.match(await field.inputValue(),/distance is the same/i);
+  await p.getByRole('button',{name:'Close the lesson'}).waitFor();
+  assert.match(await (await reach(field)).inputValue(),/distance is the same/i);
   assert.equal((await current()).outcomes['inspection-window'],undefined);
   await press('Compare with mark point');await press('My explanation covers this');
   await p.getByText('Self-assessed · 1/1',{exact:true}).waitFor();await next();
   await p.getByRole('heading',{name:'Hit the finish time',exact:true}).waitFor();
-  await press('One hint');await p.getByText(/How much time can the cart spend/).waitFor();
-  await p.getByRole('textbox',{name:'Speed for the second leg'}).fill('6');
-  await press('Check answer');await p.getByText('Correct',{exact:true}).waitFor();await next();
+  await press('One hint');await reach(p.getByText(/How much time can the cart spend/));
+  const speed=p.getByRole('textbox',{name:'Speed for the second leg'});
+  const beforeChallenge=await current();
+  assert.equal(await btn('Why?').count(),0);
+  assert.equal(await p.getByTestId('finish-clock-cart-1').count(),0);
+  await (await reach(speed)).fill('4');await press('Check answer');
+  await panel.getByRole('heading',{name:'Not quite',exact:true}).waitFor();
+  await reach(p.getByText('13.5 s finish · 12 s target',{exact:true}));
+  await reach(p.getByRole('img',{name:/At the 12 s deadline it is at 30 m/}));
+  await press('Try again');assert.equal(await (await reach(speed)).inputValue(),'4');
+  await speed.fill('6');await press('Check answer');
+  await panel.getByRole('heading',{name:'Correct',exact:true}).waitFor();
+  await reach(p.getByText('12 s finish · 12 s target',{exact:true}));await next();
   await p.getByRole('heading',{name:'Lesson complete',exact:true}).waitFor();
   await press('View results');await p.getByText('Skill check · 1 / 2 marks',{exact:true}).waitFor();
   await p.waitForFunction(()=>JSON.parse(localStorage.getItem('runs/v1/average-speed')||'[]').length===1);
   const run=await p.evaluate(()=>JSON.parse(localStorage.getItem('runs/v1/average-speed')).at(-1));
+  assert.deepEqual(run.marks,beforeChallenge.marks,'optional challenge must not change the skill-check marks');
   assert.deepEqual(run.marks['inspection-window'],[1,1]);
   assert.deepEqual(run.marks['photo-speed-si'],[0,1]);
   assert.equal(run.outcomes['build-the-method'],'assisted');
   assert.equal(run.outcomes['inspection-window'],'independent');
-  await p.getByRole('button',{name:'Back to the map',exact:true}).click();
+  await press('Back to the map');
   await p.waitForURL(/\/learn/);
   await p.getByRole('heading',{name:'Distance, displacement and direction',exact:true}).waitFor({timeout:12000});
   assert.deepEqual(errors,[]);
-  console.log(`PASS ${width} ${colorScheme}: Average speed complete; authentic wrong order + retry, non-spoiling late clock, saved written draft, explicit wrong verdict and Why, 1/2 and one run; returned to next lesson on map`);
+  console.log(`PASS ${width} ${colorScheme}: Average speed complete; wrong order + retry, Why dialog, saved written draft, late/on-time finish-clock evidence; 1/2 in one saved run; returned to next lesson on map`);
   await c.close();
  }
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});
