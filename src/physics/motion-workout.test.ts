@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { workoutCarts, workoutCartSample, workoutCartSamples, workoutDrop } from './motion-workout.ts';
+import { recordedCartFrame, workoutCarts, workoutCartSample, workoutCartSamples, workoutDrop } from './motion-workout.ts';
 
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-10, `${a} != ${b}`);
 
@@ -35,4 +35,14 @@ test('fresh drop data derives t² and yields a valid gradient by either stated m
   near(workoutDrop.endpointG, 9.75);
   near(workoutDrop.originG, 9.78768367178471);
   near(workoutDrop.originG, 2 * workoutDrop.originGradient);
+});
+
+test('learner-selected cart frames use the submitted clock, not the closest event or film boundary', () => {
+  assert.deepEqual(recordedCartFrame(3), { time: 3, a: { position: 12, velocity: 4 }, b: { position: 7.5, velocity: 4 } });
+  assert.deepEqual(recordedCartFrame(6), { time: 6, a: { position: 24, velocity: 4 }, b: { position: 24, velocity: 7 } });
+  assert.equal(recordedCartFrame(0)?.b.position, 0);
+  assert.equal(recordedCartFrame(7)?.b.position, 31.5);
+  assert.equal(recordedCartFrame(3.1)?.b.velocity, 4.1);
+  assert.ok(Math.abs(recordedCartFrame(5.9)!.b.position - 23.305) < 1e-10);
+  for (const outside of [-1, 7.001, 999999, Infinity, NaN]) assert.equal(recordedCartFrame(outside), undefined);
 });

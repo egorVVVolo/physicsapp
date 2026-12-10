@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ComponentType } from 'react';
 import { Keyboard, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { ResponseScreen } from '@/content/types';
 import { gradeVectorReadings, readVectorDraft, usedWestReference, vectorReading } from '@/session/vector-measurement';
@@ -7,6 +7,7 @@ import { gradeWorkoutReadings, readWorkoutDraft, workoutReading } from '@/sessio
 import { trayTransfer } from '@/physics/projectile-lesson';
 import { TraySideView } from './TraySideView';
 import { WorkoutVelocityGraph } from './WorkoutFigures';
+import { WorkoutCartReplay } from './WorkoutCartReplay';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
@@ -17,6 +18,7 @@ import { Body, Title } from '../text';
 type Draft = readonly [string, string];
 type Grade = readonly [boolean, boolean];
 type Field = { label: string; unit: string };
+export type PairedReviewProps = { draft: Draft; grade: Grade; why: string; onNext: () => void };
 type Setup = {
   title: string;
   entryNote: string;
@@ -29,6 +31,7 @@ type Setup = {
   misconception?: (draft: Draft, grade: Grade) => string | undefined;
   feedback: readonly [method: string, firstOnly: string, secondOnly: string];
   Diagram?: typeof WorkoutVelocityGraph;
+  CheckedView?: ComponentType<PairedReviewProps>;
 };
 type Props = {
   screen: ResponseScreen;
@@ -76,6 +79,7 @@ const cartCatch: Setup = {
   ready: ([speedTime, positionTime]) => workoutReading(speedTime) !== undefined && workoutReading(positionTime) !== undefined,
   grade: ([speedTime, positionTime]) => { const result = gradeWorkoutReadings({ speedTime, positionTime }); return [result.speedTime, result.positionTime]; },
   Diagram: WorkoutVelocityGraph,
+  CheckedView: WorkoutCartReplay,
 };
 
 export function WorkoutCatchCheck(props: Props) {
@@ -128,6 +132,11 @@ function PairedMeasurementCheck({ screen, saved, restored, onDraft, onGrade, onN
     onDraft(setup.encode(current));
     setResult(grade);
     onGrade(marks);
+  }
+
+  // A legacy receipt without its matching draft keeps the ordinary saved marks; never invent a replay.
+  if (checked && result && setup.CheckedView) {
+    return <setup.CheckedView draft={draft} grade={result} why={why} onNext={onNext}/>;
   }
 
   return <Frame footer={<MainButton label="Check both readings" onPress={check} disabled={!ready} />}

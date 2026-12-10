@@ -65,3 +65,9 @@ export const workoutWall = {
   distance: 16,
   height: 3,
 } as const;
+
+/** A submitted time is evidence only within the original velocity recording. Never snap to an endpoint. */
+export function recordedCartFrame(seconds: number) {
+  return Number.isFinite(seconds) && seconds >= 0 && seconds <= workoutCarts.duration
+    ? workoutCartSample(seconds) : undefined;
+}

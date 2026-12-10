@@ -112,6 +112,8 @@ This map replaces the current lesson order as the working proposal. Use a choice
 
 ### Motion Workout
 
+- **Same speed or same place.** After both times are checked, switch between the submitted frames. The carts share a distance scale; each has its own speed readout. The launch is not a second meeting, and no movement is extrapolated outside the recording.
+
 - **Horizontal launch: wall clearance (implemented).** In the independent check, the side view shows only the launch and the wall against one floor. No path, intermediate time or ball position at the wall is drawn. A checked entry close to the drop, floor-referenced height or travel time prompts the learner to reconsider that quantity. The optional worked answer separates the shared flight time, vertical drop and two height references. Review this check through Learn with `scripts/qa/workout-wall-clearance.mjs` against a local Expo web export.
 
 - **Graph and motion.** Two carriers start at the same line. A travels steadily at 4 m/s for 6 s. B starts at 1 m/s and accelerates at 1.5 m/s² over that interval. Sketch both velocity graphs. Find the equal-velocity time and the next time they are next to each other. **Key:** equal velocity at 2 s, equal displacement again at 4 s. Explain the two conditions using graph height and area.
