@@ -59,7 +59,7 @@ import { PositionMeeting } from './motion/PositionMeeting';
 import { PositionTangentExam, PositionTangentPractice } from './motion/PositionTangent';
 import { VelocityPaper } from './motion/VelocityPlot';
 import { VelocityCurveChallenge } from './motion/VelocityCurveChallenge';
-import { averageSpeedChallenge } from '@/physics/average-speed';
+import { AverageFinishChallenge } from './motion/AverageFinishChallenge';
 import { challengeTurn } from '@/physics/displacement';
 import { ChallengeView, ResponseView } from './motion/Answers';
 import { PanelChallenge } from './forces/PanelChallenge';
@@ -213,7 +213,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
       } else if (lesson.id === 'measuring-g' && s.id === 'challenge') {
         body = <DropClockChallenge screen={s} onNext={go} />;
       } else if (lesson.id === 'average-speed') {
-        body = <MeasurementChallenge screen={s} onNext={go} value={averageSpeedChallenge.requiredSpeed} unit="m/s" inputLabel="Speed for the second leg" placeholder="Enter speed" />;
+        body = <AverageFinishChallenge screen={s} onNext={go} />;
       } else if (lesson.id === 'distance-direction') {
         body = <MeasurementChallenge screen={s} onNext={go} value={challengeTurn} unit="m" inputLabel="Distance from the dock at the turn" placeholder="Enter distance" />;
       } else if (lesson.id === 'one-clock') {

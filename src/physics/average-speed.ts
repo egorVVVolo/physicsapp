@@ -22,6 +22,19 @@ const target = 3;
 const startingSpeed = 2;
 export const averageSpeedChallenge = {
   legDistance,
+  startingSpeed,
   target,
   requiredSpeed: legDistance / ((2 * legDistance) / target - legDistance / startingSpeed),
 };
+
+/** The clock keeps running across both legs. Zero on the second leg means it never finishes. */
+export function finishClock(secondSpeed: number) {
+  if (!Number.isFinite(secondSpeed) || secondSpeed < 0) throw new RangeError('Expected a finite nonnegative speed.');
+  const length = 2 * legDistance;
+  const firstTime = legDistance / startingSpeed;
+  const targetTime = length / target;
+  const secondTime = secondSpeed === 0 ? null : legDistance / secondSpeed;
+  const finishTime = secondTime === null ? null : firstTime + secondTime;
+  const atDeadline = legDistance + Math.min(legDistance, (targetTime - firstTime) * secondSpeed);
+  return { length, firstTime, targetTime, finishTime, secondTime, atDeadline, secondSpeed };
+}

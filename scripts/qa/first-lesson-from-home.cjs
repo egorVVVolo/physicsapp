@@ -56,7 +56,7 @@ const steps=['Work out how long each moving leg takes.','Add the leg times and a
   assert.equal((await current()).outcomes['inspection-window'],undefined);
   await press('Compare with mark point');await press('My explanation covers this');
   await p.getByText('Self-assessed · 1/1',{exact:true}).waitFor();await next();
-  await p.getByRole('heading',{name:'Challenge',exact:true}).waitFor();
+  await p.getByRole('heading',{name:'Hit the finish time',exact:true}).waitFor();
   await press('One hint');await p.getByText(/How much time can the cart spend/).waitFor();
   await p.getByRole('textbox',{name:'Speed for the second leg'}).fill('6');
   await press('Check answer');await p.getByText('Correct',{exact:true}).waitFor();await next();
