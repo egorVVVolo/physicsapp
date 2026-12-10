@@ -74,6 +74,9 @@ This map replaces the current lesson order as the working proposal. Use a choice
 - **Practice.** A cart enters a straight ramp at 5 m/s and accelerates at 2 m/s² for 14 m. Choose the equation that does not require the time. The final speed is 9 m/s from $v^2=u^2+2as$.
 - **Independent task.** An inspection vehicle enters a braking zone at 9 m/s. For the first 4 s its acceleration is $-1.5$ m/s², then it changes to $-0.75$ m/s² until the vehicle stops. A marker is 29 m from the start of the zone. Does the vehicle stop before it? Explain your model. **Key:** 3 m/s and 24 m at the switch. The second phase adds 6 m, so the stop is at 30 m. The change in acceleration requires two intervals.
 
+
+- **Feedback after Check.** In the stopping, westbound-rover and reversal checks, a recognizable wrong number prompts the learner to inspect time versus distance, the sign of a square root, or the signed areas. A number cannot prove how the learner worked, so cues suggest what to inspect; unrecognized answers get a general next step, and unit errors are called out first. The exact result and working stay behind **Why?**; the mark and saved attempt are unchanged.
+
 ### 7. Free fall
 
 - **Worked example.** Release a ball 5 m above a reference level. Set upward as positive, take $g=10$ m/s² and neglect air resistance. After 1 s it reaches the level at $-10$ m/s. Show where $-5$ m and $-10$ m/s² enter the calculation.

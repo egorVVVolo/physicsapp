@@ -77,6 +77,8 @@ const fastAtSlowStop = velocity(slowStopTime, { s0: 0, u: comparisonFaster, a: c
 const { entryVelocity: tunnelInitialVelocity, acceleration: tunnelAcceleration, displacement: tunnelDisplacement } = westboundRun;
 const tunnelExitVelocity = -speedAfter(tunnelInitialVelocity, tunnelAcceleration, tunnelDisplacement)!;
 const tunnelExitSquared = tunnelInitialVelocity ** 2 + 2 * tunnelAcceleration * tunnelDisplacement;
+const tramStop = { s0: 0, u: 12, a: -3 };
+const tramStopDistance = brakingDistance(tramStop.u, tramStop.a);
 const scanStartVelocity = 3;
 const scanEndVelocity = -5;
 const scanTime = 6;
@@ -115,11 +117,17 @@ export const acceleration = {
       'You need a distance, not a time. Compare the falls in squared speed.',
       'The first run loses u² of squared speed in distance d. The second loses 9u² − u² = 8u². With the same braking acceleration, that is eight times as far: 8d.'),
   ], [
-    number('without-time',
+    { ...number('without-time',
       'A tram brakes uniformly from 12 m/s at −3 m/s². Calculate its stopping distance in metres.',
-      brakingDistance(12, -3), 'm',
+      tramStopDistance, 'm',
       '“Stopping” gives v = 0. No time is given, so use v² = u² + 2aΔx: 0 = 144 − 6Δx. The stopping distance is 24 m.',
-      '“Stopping” tells you a final velocity. Which relation links the two velocities, acceleration and distance without using time?'),
+      'Set the final velocity to zero. Which equation then gives distance without needing time?'),
+      feedback: 'At the stop, the final velocity is zero. You can find distance without finding time first.',
+      missCues: [
+        { value: timeAtRest(tramStop)!, cue: 'Check the units of your calculation. Dividing a velocity by an acceleration gives a time, not a distance.' },
+        { value: -tramStopDistance, cue: 'Stopping distance is a length, not signed. Check the sign of the braking acceleration on your axis.' },
+      ],
+    },
     { ...number('gate', 'A cart enters a 4 m braking zone at 8 m/s and decelerates at 2 m/s². Calculate its exit speed in m/s to one decimal place.',
       speedAfter(exitGate.initial, -exitGate.deceleration, exitGate.length)!, 'm/s',
       'v² = 8² − 2 × 2 × 4 = 48. Taking the positive root gives 6.9 m/s.',
@@ -137,12 +145,23 @@ export const acceleration = {
         `u = −${Math.abs(tunnelInitialVelocity)} m/s, a = +${tunnelAcceleration} m/s² and Δx = −${Math.abs(tunnelDisplacement)} m. Then v² = (−${Math.abs(tunnelInitialVelocity)})² + 2(+${tunnelAcceleration})(−${Math.abs(tunnelDisplacement)}) = ${tunnelExitSquared} m²/s². It has not turned, so take the negative root: v = −${Math.abs(tunnelExitVelocity).toFixed(1)} m/s.`,
         'Put east and west on one signed axis. Which sign belongs to the displacement during braking?', 0.051),
       evidence: 'westbound-gates',
+      feedback: 'The rover is still moving west at the exit, so its velocity is negative with east positive.',
+      missCues: [
+        { value: -tunnelExitVelocity, cue: 'When you take the square root, use the rover’s direction at the exit to choose the sign.' },
+        { value: tunnelExitSquared, cue: 'Check whether the equation has given you velocity squared or velocity.' },
+      ],
     },
-    number('scan-displacement',
+    { ...number('scan-displacement',
       `A carriage moves east at ${scanStartVelocity} m/s. With constant acceleration, ${scanTime} s later it moves west at ${Math.abs(scanEndVelocity)} m/s. East is positive. Find its signed displacement in metres.`,
       scanDisplacement, 'm',
       `The velocity changes linearly from +${scanStartVelocity} to −${Math.abs(scanEndVelocity)} m/s, so its mean velocity is (+${scanStartVelocity} − ${Math.abs(scanEndVelocity)}) ÷ 2 = −${Math.abs(scanMeanVelocity)} m/s. Over ${scanTime} s that gives −${Math.abs(scanDisplacement)} m. The carriage reverses: the area below zero (westward motion) outweighs the area above zero.`,
-      'These two velocities point in opposite directions. How should that affect your calculation of the net change in position?'),
+      'Put both velocities on the east-positive axis before finding their mean.'),
+      feedback: 'The westward part outweighs the eastward part, so the net displacement is west.',
+      missCues: [
+        { value: (scanStartVelocity + Math.abs(scanEndVelocity)) / 2 * scanTime, cue: 'The two velocities point in opposite directions. Give them different signs before averaging.' },
+        { value: -scanDisplacement, cue: 'On a velocity–time graph, area below zero subtracts from area above zero. Which area is bigger?' },
+      ],
+    },
   ], graph('v', 'A uniform stop', 8, -2, 4, 8, 2)),
   minutes: 8,
 };

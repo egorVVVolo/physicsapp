@@ -1264,6 +1264,8 @@ export type ResponseScreen = Base & {
   kind: 'response'; prompt: string; why: string; hint: string; fig?: Fig;
   /** Optional concise authored reason beside the checked response; `why` remains the full working. */
   feedback?: string;
+  /** Optional post-check cues for plausible numerical slips. The worked answer stays behind Why?. */
+  missCues?: readonly { value: number; cue: string }[];
   answer: { value: number; unit: string; tolerance: number } | { criterion: string };
 };
 export type Screen = LabScreen | ChallengeScreen | ResponseScreen | IntroScreen | TextScreen | PredictScreen | ChoiceScreen | ExploreScreen | TapFigScreen | BuildScreen | OrderScreen | SpotErrorScreen | SortScreen | EstimateScreen | WorkedScreen | GraphPickScreen | ExamCardScreen;

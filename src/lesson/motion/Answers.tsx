@@ -4,7 +4,7 @@ import { Keyboard, TextInput, View, useWindowDimensions } from 'react-native';
 import type { ChallengeScreen, ResponseScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
 import { outcomeOf, type Outcome, type Phase } from '@/session/logic';
-import { checkMeasurement, hasMissingOrDifferentUnit } from '@/session/measurement';
+import { checkMeasurement, hasMissingOrDifferentUnit, responseMissCue } from '@/session/measurement';
 import { restoreResponseDraft, writeResponseDraft } from '@/session/response-draft';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
@@ -33,6 +33,7 @@ type Props = {screen:ResponseScreen;figN:number;phase:Phase;onOutcome:(o:Outcome
 export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restored,draft,onDraft,onCompare,attempts=0,question,diagram}:Props){
   const written = 'criterion' in screen.answer;
   const braking = !written && screen.workbench === 'braking-exit';
+  const keepWorkingBehindWhy = braking || Boolean(screen.missCues);
   const [building, setBuilding] = useState(false);
   const tutor = useTutorAttempt();
   const router = useRouter();
@@ -90,19 +91,20 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
   const marks = phase === 'check' ? ` · ${result === 'independent' ? '1/1' : '0/1'}` : '';
   const reference = result === 'revealed' && 'unit' in screen.answer
     ? shownMeasurement(screen.answer, screen.prompt, answerExplanation(screen.why, screen.feedback).reason) : undefined;
+  const effectiveHint = () => {
+    if (answerUnit && needsUnit) return `Use the requested unit: ${answerUnit}.`;
+    const cue = braking ? gateResponseHint(entry) : responseMissCue(screen, entry);
+    return cue ?? screen.hint;
+  };
   const verdict: Verdict | undefined = result ? {
     tone: written ? 'neutral' : result === 'revealed' ? 'bad' : 'ok',
     title: (written ? 'Self-assessed' : result === 'revealed' ? 'Not correct' : result === 'assisted' ? 'Correct on retry' : 'Correct') + marks,
-    text: braking ? result === 'revealed'
-      ? (needsUnit ? 'Use the requested unit: m/s.' : gateResponseHint(entry) ?? screen.hint)
-      : screen.feedback
-      : reference,
+    text: keepWorkingBehindWhy ? (result === 'revealed' ? effectiveHint() : screen.feedback) : reference,
     why: screen.why,
     lead: screen.feedback,
   } : hint ? {
     tone: 'bad', title: 'Not quite',
-    text: answerUnit && needsUnit
-      ? `Use the requested unit: ${answerUnit}.` : (braking ? gateResponseHint(entry) : undefined) ?? screen.hint,
+    text: effectiveHint(),
   } : undefined;
   function openTutor() {
     if (!tutor || !braking || (!result && !hint)) return;
@@ -134,14 +136,18 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
       }}/>
     </Frame>;
   }
+  // A settled verdict takes more height than Check. Let the question and
+  // locked answer paginate independently rather than clipping the mobile input.
+  const splitSettledPrompt = phone && Boolean(result && screen.missCues);
   return <Frame key="response" fig={screen.fig?<Sheet fig={screen.fig} n={figN}/>:undefined} follow={written && compare ? 1 : 0}
-    answerFooter={verdict && <VerdictFooter verdict={verdict} previewWhy={!braking} button={{label,onPress:submit,disabled:!result&&!entry.trim()}} />}
+    answerFooter={verdict && <VerdictFooter verdict={verdict} previewWhy={!keepWorkingBehindWhy} button={{label,onPress:submit,disabled:!result&&!entry.trim()}} />}
     footer={<MainButton label={label} disabled={!entry.trim()||(written&&compare)} onPress={submit}/>}
   >
     {question ?? (!phone && <Prompt>{screen.prompt}</Prompt>)}
     {diagram ?? (screen.evidence ? <MotionEvidenceFigure id={screen.evidence} /> : null)}
+    {splitSettledPrompt && <View><Prompt>{screen.prompt}</Prompt></View>}
     <View style={{gap:8}}>
-      {phone && <Prompt>{screen.prompt}</Prompt>}
+      {phone && !splitSettledPrompt && <Prompt>{screen.prompt}</Prompt>}
       <TextInput accessibilityLabel={written?'Your explanation':'Value and unit'} value={entry} onChangeText={text => {
           fromWorkbench.current = false;
           edit(text);

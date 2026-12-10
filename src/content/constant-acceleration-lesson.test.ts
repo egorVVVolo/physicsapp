@@ -4,6 +4,7 @@ import { westboundRun } from './motion/modelling-evidence.ts';
 import { acceleration } from './motion/modelling.ts';
 import { brakingDistance, position, speedAfter, timeAtRest, velocity } from '../physics/kinematics.ts';
 import { itemsOf, parseProgress, startState } from '../session/logic.ts';
+import { responseMissCue } from '../session/measurement.ts';
 
 const clean = (text: string) => text.replace(/\s/g, ' ');
 
@@ -106,4 +107,33 @@ test('the final transfer independently asks for displacement across a reversal',
   assert.equal(saved?.state.index, itemsOf(acceleration).length - 2);
   assert.equal(saved?.state.outcomes['westbound-gate'], 'independent');
   assert.equal(saved?.state.outcomes[q.id], undefined);
+});
+
+test('three constant-acceleration checks distinguish plausible mistakes without showing the answer', () => {
+  for (const [id, raw, expected, prohibited] of [
+    ['without-time', '4 m', /time.*not a distance/i, '24'],
+    ['without-time', '−24 m', /stopping distance.*not signed/i, '24'],
+    ['westbound-gate', '+7,5 m s⁻¹', /square root.*rover/i, '7.5'],
+    ['westbound-gate', '56 m/s', /velocity squared/i, '7.5'],
+    ['scan-displacement', '24 m', /opposite directions.*different signs/i, '−6'],
+    ['scan-displacement', '6 m', /below zero.*above zero/i, '−6'],
+  ] as const) {
+    const screen = acceleration.skillCheck.find(q => q.id === id);
+    assert.ok(screen?.kind === 'response');
+    const cue = responseMissCue(screen, raw);
+    assert.match(cue ?? '', expected);
+    assert.ok(cue && !cue.includes(prohibited), 'the cue does not give the reference');
+  }
+});
+
+test('measurement format takes priority, and unrecognized numbers get a question rather than a diagnosis', () => {
+  const screen = acceleration.skillCheck.find(q => q.id === 'westbound-gate');
+  assert.ok(screen?.kind === 'response');
+  assert.equal(responseMissCue(screen, '+7.5'), 'Use the requested unit: m/s.');
+  assert.equal(responseMissCue(screen, '+7.5 m'), 'Use the requested unit: m/s.');
+  assert.equal(responseMissCue(screen, '9 m/s'), screen.hint);
+  assert.equal(responseMissCue(screen, '−7.5 m/s'), undefined);
+  const old = acceleration.story.find(q => q.id === 'base');
+  assert.ok(old?.kind === 'response');
+  assert.equal(responseMissCue(old, '12 m'), undefined);
 });
