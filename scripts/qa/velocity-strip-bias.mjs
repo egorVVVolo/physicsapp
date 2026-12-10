@@ -35,15 +35,22 @@ try {
     async function visit(target) {
       await page.evaluate(() => document.fonts.ready);
       const back = page.getByTestId('phone-page-back');
-      if (!await target.isVisible()) {
-        for (let i=0; i<10 && await back.isVisible() && await back.isEnabled(); i++) await back.click();
+      const next = page.getByTestId('phone-page-next').getByRole('button');
+      for (let attempt=0; attempt<3; attempt++) {
+        // Frame initially renders all blocks after a phase change; onLayout then paginates them.
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        if (!await target.isVisible()) {
+          for (let i=0; i<10 && await back.isVisible() && await back.isEnabled(); i++) await back.click();
+        }
+        for (let i=0; i<12 && !await target.isVisible(); i++) {
+          if (await next.isVisible()) await next.click(); else await page.waitForTimeout(100);
+        }
+        await target.waitFor();
+        await fit();
+        // A control found before measurement may now be on a different part.
+        if (await target.isVisible()) return;
       }
-      for (let i=0; i<12 && !await target.isVisible(); i++) {
-        const next = page.getByTestId('phone-page-next').getByRole('button');
-        if (await next.isVisible()) await next.click(); else await page.waitForTimeout(100);
-      }
-      await target.waitFor();
-      await fit();
+      assert.fail('control was not reachable after measured pagination');
     }
     const click = async name => { const b=button(name); await visit(b); await b.click(); };
     try {
