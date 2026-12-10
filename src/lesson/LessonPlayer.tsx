@@ -48,6 +48,7 @@ import { DropClockChallenge } from './motion/DropClockChallenge';
 import { FreeFallSlopeBridge } from './motion/FreeFallSlopeBridge';
 import { VectorRouteLab } from './motion/VectorRouteLab';
 import { VectorResolveLab } from './motion/VectorResolveLab';
+import { ResultantSweepChallenge } from './motion/ResultantSweepChallenge';
 import { ProjectileTrayCheck, ScaledVectorCheck, WorkoutCatchCheck } from './motion/PairedMeasurementCheck';
 import { SharedClockLaunch } from './motion/SharedClockLaunch';
 import { LaunchAngleLab } from './motion/LaunchAngleLab';
@@ -218,8 +219,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
         body = <MeasurementChallenge screen={s} onNext={go} value={0} unit="m"
           inputLabel="Horizontal displacement relative to the carriage" placeholder="Enter the displacement" />;
       } else if (lesson.id === 'adding-vectors') {
-        body = <MeasurementChallenge screen={s} onNext={go} value={2} unit="m"
-          inputLabel="Minimum resultant length" placeholder="Enter the length" />;
+        body = <ResultantSweepChallenge screen={s} onNext={go} />;
       } else if (lesson.id === 'constant-acceleration') {
         body = <MeasurementChallenge screen={s} onNext={go} value={8} unit="d"
           inputLabel="Braking distance as a multiple of d" placeholder="Enter the multiple" />;

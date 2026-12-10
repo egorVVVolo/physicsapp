@@ -45,8 +45,8 @@ export const vectors = {
       'Try the challenge.'),
     challenge(
       'Two displacement arrows have lengths 5 m and 3 m. Determine the minimum possible magnitude of their resultant in metres.',
-      'Try placing the second arrow exactly opposite the first.',
-      'The shortest possible resultant is 2 m. The 3 m arrow cancels that much of the 5 m arrow when they point in opposite directions.'),
+      'Keep both arrows the same length. Which way could you point the second to bring the final tip closer to Start?',
+      'Draw from Start to the final tip. The 3 m arrow can bring that tip at most 3 m closer to Start. Point it straight back for the smallest length: 5 m − 3 m = 2 m.'),
   ], [
     {
       ...number('north-ref', 'Find the glider’s eastward displacement in km.',
