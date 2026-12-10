@@ -13,10 +13,25 @@ const ok = (condition, message) => { if (!condition) throw new Error(message); }
 const only = (object, keys) => object && Object.keys(object).length === keys.length &&
   keys.every(key => Object.hasOwn(object, key));
 
-function template(candidate, rater) {
+function frozenReplyDigest(path) {
+  const batch = JSON.parse(readFileSync(path, 'utf8'));
+  ok(only(batch, ['version','replies']) && batch.version === 1 && Array.isArray(batch.replies), 'Expected version 1 first replies');
+  const expected = new Set(cases.map(({id}) => id));
+  const keyed = new Map();
+  for (const entry of batch.replies) {
+    ok(only(entry, ['id','reply']) && expected.has(entry.id) && !keyed.has(entry.id),
+      'Unknown, duplicate or malformed reply case');
+    ok(typeof entry.reply === 'string' && entry.reply.trim(), entry.id + ': missing first reply');
+    keyed.set(entry.id, entry.reply);
+  }
+  ok(keyed.size === expected.size, 'First replies must cover all seed cases');
+  return createHash('sha256').update(JSON.stringify(cases.map(({id}) => [id, keyed.get(id)]))).digest('hex');
+}
+
+function template(candidate, rater, replyDigest = null) {
   ok(idToken.test(candidate) && idToken.test(rater), 'Use nonidentifying candidate/rater labels');
   return {
-    version: 1, caseDigest, candidate, rater,
+    version: 1, caseDigest, candidate, rater, replyDigest,
     rows: cases.map(({ id }) => ({ id, status: 'pending', marks: scores(null), critical: false, reason: '' })),
   };
 }
@@ -25,7 +40,10 @@ function inspect(review) {
   ok(review?.version === 1 && review.caseDigest === caseDigest, 'Review does not match the current fixture version');
   ok(typeof review.candidate === 'string' && typeof review.rater === 'string' &&
     idToken.test(review.candidate) && idToken.test(review.rater), 'Invalid candidate/rater labels');
-  ok(only(review, ['version', 'caseDigest', 'candidate', 'rater', 'rows']), 'Unexpected review fields');
+  const keys = ['version', 'caseDigest', 'candidate', 'rater', 'rows'];
+  ok(only(review, keys) || only(review, [...keys, 'replyDigest']), 'Unexpected review fields');
+  ok(review.replyDigest == null || (typeof review.replyDigest === 'string' && /^[a-f0-9]{64}$/.test(review.replyDigest)),
+    'Invalid first-reply fingerprint');
   ok(Array.isArray(review.rows), 'Expected review rows');
   const byId = new Map(cases.map(({ id }) => [id, null]));
   for (const row of review.rows) {
@@ -76,6 +94,7 @@ function compare(input) {
   const [a, b] = input;
   const left = inspect(a), right = inspect(b);
   ok(a.candidate === b.candidate && a.rater !== b.rater, 'Use distinct raters reviewing the same frozen candidate');
+  ok(a.replyDigest && a.replyDigest === b.replyDigest, 'Both reviews must use the same frozen first replies');
   const agreed = [], disagreements = [], pending = [], disputed = [];
   for (const [i, x] of left.entries()) {
     const y = right[i];
@@ -93,9 +112,11 @@ try {
   const [command, ...args] = process.argv.slice(2);
   let output;
   if (command === 'template' && args.length === 2) output = template(...args);
-  else if (command === 'summary' && args.length === 0) output = summarize(JSON.parse(readFileSync(0,'utf8')));
+  else if (command === 'template' && args.length === 4 && args[2] === '--replies') {
+    output = template(args[0], args[1], frozenReplyDigest(args[3]));
+  } else if (command === 'summary' && args.length === 0) output = summarize(JSON.parse(readFileSync(0,'utf8')));
   else if (command === 'compare' && args.length === 0) output = compare(JSON.parse(readFileSync(0,'utf8')));
-  else throw new Error('Usage: review.mjs template <candidate> <rater> | summary < review.json | compare < pair.json');
+  else throw new Error('Usage: review.mjs template <candidate> <rater> [--replies FILE] | summary < review.json | compare < pair.json');
   console.log(JSON.stringify(output, null, 2));
 } catch (error) {
   console.error(error.message);

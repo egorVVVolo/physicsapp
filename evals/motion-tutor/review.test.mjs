@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 const dir = new URL('.', import.meta.url);
 const cli = (args, value) => spawnSync(process.execPath, ['review.mjs', ...args], {cwd: dir, encoding:'utf8', input: JSON.stringify(value)});
 const parse = result => { assert.equal(result.status, 0, result.stderr); return JSON.parse(result.stdout); };
@@ -53,9 +56,20 @@ test('summary rejects duplicate ids and unexplained or nonbinary marks', () => {
   assert.notEqual(cli(['summary'], draft).status, 0);
 });
 
-test('two raters compare without replacing scores or treating pending as agreement', () => {
-  const a = template();
-  const b = parse(cli(['template','candidate-v1','rater-b']));
+function repliesFile(t, first = 'A synthetic first reply.') {
+  const d = mkdtempSync(join(tmpdir(), 'motion-replies-'));
+  t.after(() => rmSync(d, { recursive:true, force:true }));
+  const file = join(d, 'replies.json');
+  writeFileSync(file, JSON.stringify({version:1,replies:template().rows.map(({id},i) =>
+    ({id,reply:i === 0 ? first : 'Another synthetic reply.'}))}));
+  return file;
+}
+const fromReplies = (file, rater) => parse(cli(['template','candidate-v1',rater,'--replies',file]));
+
+test('two raters compare without replacing scores or treating pending as agreement', t => {
+  const file = repliesFile(t);
+  const a = fromReplies(file, 'rater-a');
+  const b = fromReplies(file, 'rater-b');
   a.rows[0] = mark(a.rows[0]); b.rows[0] = mark(b.rows[0]);
   a.rows[1] = mark(a.rows[1]); b.rows[1] = mark(b.rows[1], {physics:1,evidence:1,boundary:1,nextStep:0});
   a.rows[2] = mark(a.rows[2]); b.rows[2] = {...b.rows[2],status:'disputed',reason:'The prompt is missing a label.'};
@@ -74,4 +88,17 @@ test('review records reject extra fields rather than accepting raw text alongsid
   assert.notEqual(cli(['summary'], {...draft, transcript:'unscoped text'}).status, 0);
   draft.rows[0].rawReply = 'unscoped text';
   assert.notEqual(cli(['summary'], draft).status, 0);
+});
+
+
+test('comparison refuses different first replies even if the candidate label matches', t => {
+  const file = repliesFile(t);
+  const a = fromReplies(file, 'rater-a');
+  const b = fromReplies(repliesFile(t, 'A revised answer, not the first one.'), 'rater-b');
+  const error = cli(['compare'], [a, b]);
+  assert.notEqual(error.status, 0);
+  assert.match(error.stderr, /same frozen first replies/);
+  assert.notEqual(cli(['compare'], [a, {...template(), rater:'rater-b'}]).status, 0);
+  writeFileSync(file, JSON.stringify({version:1,replies:[{id:'qa-01',reply:'Only one answer.'}]}));
+  assert.notEqual(cli(['template','candidate-v1','rater-b','--replies',file]).status, 0);
 });
