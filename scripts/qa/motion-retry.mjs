@@ -131,7 +131,25 @@ try {
       assert.deepEqual(await read('progress/v2/distance-direction'), JSON.parse(original));
       assert.deepEqual(await read('runs/v1/distance-direction'), JSON.parse(run));
       assert.deepEqual(await read('streak/v1'), { days: [today] }, 'normal practice counts for its day');
-      await button('Done').click();
+      const card = button('Review distance and displacement');
+      if (correct) {
+        assert.equal(await card.count(), 0, 'independent retry needs no refresher');
+        await button('Done').click();
+      } else {
+        const saved = await page.evaluate(() => JSON.stringify([localStorage.getItem('memory/v1'), localStorage.getItem('streak/v1')]));
+        if (process.env.QA_SHOTS) await page.screenshot({path: join(process.env.QA_SHOTS, `retry-result-${width}.png`)});
+        await card.click();
+        await page.waitForURL(/\/notebook\?card=distance-direction$/);
+        const face = button(lesson.card.formula + '. ' + lesson.title);
+        await face.waitFor();
+        await face.click();
+        await button(lesson.card.idea).waitFor();
+        if (process.env.QA_SHOTS) await page.screenshot({path: join(process.env.QA_SHOTS, `retry-principle-${width}.png`)});
+        await button('Back').click();
+        await page.waitForURL(/\/revise$/);
+        assert.equal(await page.evaluate(() => JSON.stringify([localStorage.getItem('memory/v1'), localStorage.getItem('streak/v1')])), saved,
+          'reading the earned card does not count as another attempt');
+      }
       await shortcut.waitFor();
       await page.getByText(correct ? 'Constant acceleration' : 'Distance, displacement and direction', { exact: true }).waitFor();
       await fitRevise();

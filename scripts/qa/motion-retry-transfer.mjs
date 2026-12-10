@@ -19,12 +19,14 @@ const cases = [
     answer: '16 m', ok: true, mode: 'transfer-signed-area', fresh: '5 m', freshOk: false },
   { width: 320, height: 568, colorScheme: 'dark', lessonId: 'motion-workout', id: 'inspection',
     answer: '5 m/s', ok: false },
+  { width: 320, height: 568, colorScheme: 'dark', lessonId: 'motion-workout', id: 'inspection',
+    answer: '5 m/s', ok: false, earnedCard: 'average-speed', cardLabel: 'Review average speed' },
   { width: 390, height: 844, colorScheme: 'light', lessonId: 'constant-acceleration', id: 'without-time',
     answer: '24 m', ok: true },
 ];
 
 try {
-  for (const { width, height, colorScheme, lessonId, id, answer, ok, mode, fresh, freshOk } of cases) {
+  for (const { width, height, colorScheme, lessonId, id, answer, ok, mode, fresh, freshOk, earnedCard, cardLabel } of cases) {
     const key = `${lessonId}/${id}`;
     const source = bankOf([lessonId]).find(it => it.key === key);
     assert.ok(source);
@@ -35,19 +37,19 @@ try {
     page.setDefaultTimeout(7500);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    await page.addInitScript(({ first, progressKey, runKey, state, lessonId, revision, id }) => {
+    await page.addInitScript(({ first, progressKey, runKey, state, lessonId, revision, id, earnedCard }) => {
       if (sessionStorage.seeded) return;
       sessionStorage.seeded = '1';
       const entries = {
         'profile/v1': { onboarded: true, exam: null },
         'prefs/v1': { mode: 'system', sound: false, haptics: false },
-        'finished/v1': [lessonId],
+        'finished/v1': earnedCard ? [lessonId, earnedCard] : [lessonId],
         'memory/v1': first,
         [progressKey]: { v: 2, lessonId, revision, updatedAt: Date.now(), state: { ...state, finished: true, outcomes: { [id]: 'revealed' } } },
         [runKey]: [{ at: Date.now(), ms: 1, outcomes: { [id]: 'revealed' }, marks: {} }],
       };
       for (const [k,v] of Object.entries(entries)) localStorage.setItem(k, JSON.stringify(v));
-    }, { first, progressKey, runKey, state: startState, lessonId, revision: lessons[lessonId].progressRevision, id });
+    }, { first, progressKey, runKey, state: startState, lessonId, revision: lessons[lessonId].progressRevision, id, earnedCard });
     const button = name => page.getByRole('button', { name, exact: typeof name === 'string' });
     const get = (...keys) => page.evaluate(a => a.map(key => localStorage.getItem(key)), keys);
     const summary = page.getByRole('heading', { name: /of 1 right first time/ });
@@ -100,7 +102,7 @@ try {
     }
     async function checkReceipt() {
       const boxes = await Promise.all([summary.boundingBox(), button('Done').boundingBox(),
-        mode ? follow.boundingBox() : Promise.resolve(null)]);
+        mode ? follow.boundingBox() : cardLabel ? button(cardLabel).boundingBox() : Promise.resolve(null)]);
       assert.ok(boxes[0] && boxes[1] && boxes[0].y + boxes[0].height < boxes[1].y);
       assert.ok(boxes[1].height >= 44 && boxes[1].y + boxes[1].height <= height);
       if (boxes[2]) assert.ok(boxes[2].height >= 44 && boxes[2].y + boxes[2].height <= boxes[1].y);
@@ -136,13 +138,25 @@ try {
         assert.equal(await follow.count(), 0, 'misses and unmapped items offer no transfer');
       }
 
-      await button('Done').tap();
+      if (earnedCard) {
+        const expected = lessons[earnedCard];
+        await button(cardLabel).tap();
+        await page.waitForURL(new RegExp('/notebook\\?card=' + earnedCard + '$'));
+        const face = button(expected.card.formula + '. ' + expected.title);
+        await face.tap();
+        await button(expected.card.idea).waitFor();
+        assert.deepEqual(await get('memory/v1', 'streak/v1', 'finished/v1', progressKey, runKey), recorded);
+        await button('Back').tap();
+      } else {
+        assert.equal(await button(/^Review (average speed|the no-time equation)$/).count(), 0, 'no independent or unearned refresher');
+        await button('Done').tap();
+      }
       await page.waitForURL(/\/revise$/);
       await page.getByRole('heading', { name: 'Revise', exact: true }).waitFor();
       if (ok) await original.waitFor({ state: 'hidden' });
       else await original.waitFor();
       assert.deepEqual(errors.filter(x => !x.includes('Minified React error #418')), []);
-      console.log(`PASS ${width}×${height} ${id}: ${mode ? mode + ', score and history untouched by transfer' : 'no optional problem'}, Done goes to Revise`);
+      console.log(`PASS ${width}×${height} ${id}: ${mode ? mode + ', score and history untouched by transfer' : earnedCard ? 'earned Notebook principle and Back' : 'no optional problem'}, returns to Revise`);
     } finally { await page.close(); }
   }
 } finally { await browser.close(); }

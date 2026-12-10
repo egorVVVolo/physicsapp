@@ -10,6 +10,7 @@ import { bankOf } from '@/practice/bank';
 import { focusTopics } from '@/practice/focus';
 import { motionTransfer, transferModeForRetry, transferModes } from '@/practice/motion-transfer';
 import { MOTION_RETRY_MODE, motionRetry } from '@/practice/motion-retry';
+import { retryCardFor } from '@/practice/motion-retry-card';
 import { PracticePlayer } from '@/practice/PracticePlayer';
 import { checkedSet, practiceReviewLine, type PracticeItem, type PracticeResult } from '@/practice/checked-set';
 import { PracticeSummary } from '@/practice/PracticeSummary';
@@ -55,10 +56,10 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
   const oneOff = mode.startsWith('transfer-');
   const retryMode = mode === MOTION_RETRY_MODE;
   const owner = useRef({});
-  const [start, setStart] = useState<{ items: PracticeItem[]; memory?: Memory; restored?: RestoredPractice } | null>(null);
+  const [start, setStart] = useState<{ items: PracticeItem[]; memory?: Memory; restored?: RestoredPractice; earned?: ReadonlySet<string> } | null>(null);
   const items = start?.items;
   const [continued, setContinued] = useState(false);
-  const [summary, setSummary] = useState<{ outcomes: Outcome[]; marks: [number, number] | null; examCardOnly: boolean; reviewLine: string; unchecked: number; similarMode?: string } | null>(null);
+  const [summary, setSummary] = useState<{ outcomes: Outcome[]; marks: [number, number] | null; examCardOnly: boolean; reviewLine: string; unchecked: number; similarMode?: string; concept?: ReturnType<typeof retryCardFor> } | null>(null);
 
   const submitting = useRef(false);
 
@@ -83,10 +84,10 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
         // A retry can only resume the one question that is still selected, not an older bank item.
         const pool = retryMode ? available : [...bank, ...(mock?.availableCards ?? [])];
         const restored = unpackPractice(raw, pool, { mode, today, now: Date.now(), memory: mem });
-        if (restored) return setStart({ items: restored.items, restored, memory: mem });
+        if (restored) return setStart({ items: restored.items, restored, memory: mem, earned: finished });
         practiceTab.write(owner.current, null);
       }
-      const choose = (items: PracticeItem[]) => { if (current) setStart({ items, memory: mem }); };
+      const choose = (items: PracticeItem[]) => { if (current) setStart({ items, memory: mem, earned: finished }); };
       if (retryMode) return choose(available);
       if (mode === 'review') return choose(pickReview(mem, bank, today, 5));
       if (mode === 'mistakes') return choose(mistakeItems(mem, bank, 8));
@@ -134,6 +135,7 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
     const bank = bankOf(new Set(Object.keys(mem.cards).map(k => k.split('/')[0])));
     const matched = retryMode && set.complete && set.graded.length === 1 ? set.graded[0] : undefined;
     setSummary({
+      concept: matched && start?.earned ? retryCardFor(matched.key, result.outcomes[matched.key], start.earned) : undefined,
       similarMode: matched ? transferModeForRetry(matched.lessonId, matched.screen.id, result.outcomes[matched.key]) : undefined,
       outcomes: set.outcomes, marks: set.marks, unchecked: set.unchecked,
       examCardOnly: items.length === 1 && items[0].screen.kind === 'examCard',
@@ -147,12 +149,12 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
 
   if (!items) return <View style={{ flex: 1, backgroundColor: p.page }} />;
   if (summary) {
-    const { similarMode, ...receipt } = summary;
-    return <PracticeSummary title={titleOf(mode)} {...receipt} onDone={back}
-      onSimilarProblem={similarMode ? () => {
-        // Replace the completed retry so ending the optional problem goes back to Revise.
-        router.replace({ pathname: '/practice/[mode]', params: { mode: similarMode } });
-      } : undefined} />;
+    const { similarMode, concept, ...receipt } = summary;
+    // Replace the finished retry: leaving either optional detour returns to Revise, not a stale attempt.
+    const nextAction = similarMode
+      ? { label: 'Try a similar problem', onPress: () => router.replace({ pathname: '/practice/[mode]', params: { mode: similarMode } }) }
+      : concept ? { label: concept.label, onPress: () => router.replace({ pathname: '/notebook', params: { card: concept.card } }) } : undefined;
+    return <PracticeSummary title={titleOf(mode)} {...receipt} onDone={back} nextAction={nextAction} />;
   }
   if (start?.restored && !continued) {
     const saved = start.restored;
