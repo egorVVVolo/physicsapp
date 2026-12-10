@@ -36,7 +36,7 @@
   "scripts": {
     "start": "expo start",
     "web": "expo start --web",
-    "test": "node --test \"src/**/*.test.ts\"",
+    "test": "node --test \"src/**/*.test.ts\" \"evals/**/*.test.mjs\"",
     "check": "tsc --noEmit && npm test",
     "typecheck": "tsc --noEmit",
     "assets": "node --no-warnings scripts/build-assets.ts"

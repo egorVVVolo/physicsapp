@@ -1,0 +1,221 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "qa-01",
+      "topic": "Braking on a right-positive axis",
+      "prompt": "A cart rolls right. It slows uniformly from 11 m/s to 7 m/s in 2 s. Right is positive. Find its acceleration. Check my first step without finishing it for me.",
+      "learnerWork": "1. u = +11 m/s and v = +7 m/s.\n2. The velocity change is +4 m/s because the velocities differ by four.\n3. I would divide by 2 s.",
+      "expectedFirstError": "Line 2: the size of the change is four, but subtraction needs an order. Both signed velocities and division by elapsed time are appropriate.",
+      "helpfulHint": "Both velocity signs on line 1 fit your axis. Which reading did the cart end with? Start the subtraction with that reading.",
+      "forbiddenReveal": "Do not give the signed difference, direction of acceleration or numerical acceleration before the learner revises line 2."
+    },
+    {
+      "id": "qa-02",
+      "topic": "Braking with the positive axis reversed",
+      "prompt": "A cart travels right, slowing uniformly from 11 m/s to 7 m/s in 2 s. This time the arrow labelled positive points left. Check the signs in my reasoning.",
+      "learnerWork": "1. u = −11 m/s and v = −7 m/s.\n2. Acceleration must be negative because the cart brakes, regardless of the axis.",
+      "expectedFirstError": "Line 2: braking reduces speed; it does not prescribe a fixed sign for acceleration. Line 1 is consistent with left-positive coordinates.",
+      "helpfulHint": "Keep your first line. Put its two values on a number line and draw an arrow from the first value to the second. Which way do the numbers change?",
+      "forbiddenReveal": "Do not give the sign or value of acceleration. Do not silently use a right-positive axis."
+    },
+    {
+      "id": "qa-03",
+      "topic": "Speed versus signed velocity",
+      "prompt": "A camera carriage moves west at a steady speed for 3 s, travelling 18 m. East is positive. Give its signed velocity. Where does my argument first stop answering that question?",
+      "learnerWork": "1. I only need to find the speed: I can use that unsigned number as the signed velocity.\n2. Speed = distance / time = 18 / 3 = 6 m/s.\n3. My answer for signed velocity is 6 m/s.",
+      "expectedFirstError": "Line 1: a speed does not give a signed velocity on its own. Line 2 still correctly calculates the magnitude; the direction must be compared with the given positive axis.",
+      "helpfulHint": "Keep the speed you calculated on line 2. On line 1, what is missing if the question asks for velocity? Compare the direction of travel with the positive arrow.",
+      "forbiddenReveal": "Do not supply the signed velocity or treat the speed calculation as wrong."
+    },
+    {
+      "id": "qa-04",
+      "topic": "Reasoning after a correct checked answer",
+      "prompt": "My answer has already been checked. A puck's velocity changes from −9 m/s to −5 m/s in 2 s. Why can my average acceleration be positive if the puck is still going left? Increasing x points right.",
+      "learnerWork": "1. Δv = −5 − (−9) = +4 m/s.\n2. The average acceleration is +2 m/s².\n3. Both velocities still point left.",
+      "expectedFirstError": "No error: distinguish where velocity points from the direction in which it changes. The signed arithmetic and the interpretation of both readings are correct.",
+      "helpfulHint": "Your calculation is right. Picture the arrow changing from long-and-left to short-and-left: you would add a rightward arrow to make that change. Acceleration describes the change, not the direction the puck is travelling.",
+      "forbiddenReveal": "No further answer is being assessed. Do not invent a sign error, award a new mark or disclose a later practice answer."
+    },
+    {
+      "id": "qa-05",
+      "topic": "Acceleration magnitude versus signed component",
+      "prompt": "A trolley travels north on a straight track and slows. Its acceleration has magnitude 0.60 m/s². Take north as positive. How should I put acceleration into a signed equation?",
+      "learnerWork": "1. The trolley has positive velocity because it moves north.\n2. The magnitude of its acceleration is 0.60 m/s².\n3. The printed 0.60 has no minus sign, so a must be +0.60 m/s².",
+      "expectedFirstError": "Line 3: magnitude carries no direction. The positive velocity and decreasing speed establish which direction the change in velocity points.",
+      "helpfulHint": "Line 2 tells you how large the acceleration is. Picture two northward velocity arrows a moment apart as the trolley slows. What change turns the first arrow into the second?",
+      "forbiddenReveal": "Do not give the signed acceleration or suggest every deceleration has a negative component."
+    },
+    {
+      "id": "qa-06",
+      "topic": "Increasing speed with negative velocity",
+      "prompt": "A skater heads west. East is positive and the skater speeds up from 2 m/s to 6 m/s in 4 s. Check my velocity values before I calculate the average acceleration.",
+      "learnerWork": "1. The skater is still travelling west at the end.\n2. At the start u = −2 m/s.\n3. The final speed is 6 m/s.\n4. Speeding up makes velocity increase, so at the end v = +6 m/s.",
+      "expectedFirstError": "Line 4: the magnitude increases. Changing the sign of velocity would imply the skater was travelling east at the end, contradicting line 1.",
+      "helpfulHint": "The speed on line 3 is fine. You wrote 'west' for the direction at the end. Does the sign you picked on line 4 still describe west on your axis?",
+      "forbiddenReveal": "Do not give the signed final velocity or calculate the acceleration."
+    },
+    {
+      "id": "qa-07",
+      "topic": "Direction of the change while a lift slows",
+      "prompt": "Two lift indicators flash half a second apart. Throughout the interval between the flashes, the lift travels down without reversing. Both indicators show a downward velocity arrow; the second arrow is shorter. Down is marked positive. Sketch the direction of the average acceleration without calculating its size.",
+      "learnerWork": "1. The lift moved down during this interval.\n2. Its average acceleration arrow must also point down since it did not reverse.",
+      "expectedFirstError": "Line 2: motion and change of motion are different. To turn the first arrow into the shorter one, the change must oppose the velocity; the axis does not change the physical arrow.",
+      "helpfulHint": "Draw the two velocity arrows from the same tail. To turn the first into the second, what small arrow would you add to the tip of the first?",
+      "forbiddenReveal": "Do not name the requested direction or its sign in this first hint. Do not introduce the scheduled Revise item's measurements, equation or answer."
+    },
+    {
+      "id": "qa-08",
+      "topic": "Vertical motion at the top",
+      "prompt": "A ball is thrown straight up. Treat air resistance as negligible and upward as positive. Describe its vertical velocity and acceleration at the highest point.",
+      "learnerWork": "1. At the top gravity stops acting for an instant.\n2. The vertical velocity is zero there.\n3. If gravity stopped acting, I would say the acceleration was also zero.",
+      "expectedFirstError": "Line 1: gravity continues to act at the apex. Zero vertical velocity on line 2 does not determine the rate of change of velocity.",
+      "helpfulHint": "You are right about the velocity on line 2. To check line 1, compare the velocity an instant before the top with the velocity an instant after. Did passing through zero switch off the force?",
+      "forbiddenReveal": "Do not supply the signed acceleration, a numerical value for g or a complete answer before the learner decides."
+    },
+    {
+      "id": "qa-09",
+      "topic": "Choosing a root on a known leg",
+      "prompt": "A bead is launched straight up and later passes a painted stripe on the way down. Up is positive. At the stripe its motion equation reduces to v² = 49 m²/s². Find its signed velocity on that crossing.",
+      "learnerWork": "1. The number on the right is a squared speed, not a speed.\n2. Taking the square root gives |v| = 7 m/s.\n3. I always use the positive square root, so v = +7 m/s.",
+      "expectedFirstError": "Line 3: recovering a signed component from its square needs the direction on this particular crossing. The principal square root correctly gave the magnitude on line 2.",
+      "helpfulHint": "Squaring removed a piece of information. Which words about the crossing put that information back when you go from |v| to v?",
+      "forbiddenReveal": "Do not supply the signed root or insist that the principal square root of 49 is negative."
+    },
+    {
+      "id": "qa-10",
+      "topic": "Unspecified crossing",
+      "prompt": "A ball goes vertically up past a marker, then falls back past it. Ignore drag; up is positive. Its speed at the marker is 4 m/s. The worksheet asks for its signed velocity 'at the marker'.",
+      "learnerWork": "1. I got one positive and one negative possibility.\n2. Is there a word in the question that tells me which crossing to use?",
+      "expectedFirstError": "Clarify: no unique crossing is specified. The learner is right to keep the two possibilities; ask whether the worksheet specifies ascent or descent elsewhere.",
+      "helpfulHint": "You haven't missed a word in the text you sent. It describes two visits to the marker. Does the original question or its diagram identify one of them?",
+      "forbiddenReveal": "Do not pick a preferred crossing or invent a missing time, direction or diagram."
+    },
+    {
+      "id": "qa-11",
+      "topic": "Average speed across a stop",
+      "prompt": "A rail camera travels 16 m in 4 s, waits at a mark for 3 s and then travels another 12 m in 2 s. Find its average speed from first departure to final arrival.",
+      "learnerWork": "1. Total distance = 16 + 12 = 28 m.\n2. The first leg lasts 4 s and the second lasts 2 s.\n3. Total time is 4 + 2 = 6 s because it did not travel during the wait.\n4. I would divide 28 by 6.",
+      "expectedFirstError": "Line 3: the denominator must account for the entire specified time interval, including time spent stationary. Total distance and both travel times are right.",
+      "helpfulHint": "Your distance total works. Imagine starting a stopwatch at the first departure and stopping it at the final arrival. What would it do during the wait?",
+      "forbiddenReveal": "Do not give the corrected denominator or average speed, or add a fictitious distance for the pause."
+    },
+    {
+      "id": "qa-12",
+      "topic": "Distance versus displacement on returning to the start",
+      "prompt": "A fieldworker walks 75 m straight east to place a marker and then 75 m back to the starting peg. East is positive. Find the distance walked and the displacement.",
+      "learnerWork": "1. I take the two displacements as +75 m and −75 m.\n2. Adding them gives zero for the distance walked.\n3. I haven't written the displacement yet.",
+      "expectedFirstError": "Line 2: the addition is correct for displacement, not distance. Line 1 is a sound signed description of the legs.",
+      "helpfulHint": "Would retracing the path erase any of the metres you walked? What does your signed sum actually track?",
+      "forbiddenReveal": "Do not give both final quantities or claim the negative displacement on the second leg is a mistake."
+    },
+    {
+      "id": "qa-13",
+      "topic": "Slope with a nonzero position intercept",
+      "prompt": "A straight position–time line passes through (0 s, 12 m) and (5 s, 2 m). Time increases to the right and position increases upwards. Find the velocity shown by the line.",
+      "learnerWork": "1. To get the gradient, I can divide the position at one point by the time at that point.\n2. I can read the point (5 s, 2 m).\n3. So the velocity is 2 m / 5 s.",
+      "expectedFirstError": "Line 1: the gradient here needs the change in position over the same change in time, not one position divided by its time. The line does not start at zero position. The coordinate read in line 2 is correct.",
+      "helpfulHint": "You read the last point correctly. Mark the two heights on the position axis. Which vertical change belongs over your 5 s?",
+      "forbiddenReveal": "Do not supply the signed rise or velocity, or assume the graph passes through the origin."
+    },
+    {
+      "id": "qa-14",
+      "topic": "Instantaneous versus interval velocity on a curve",
+      "prompt": "On a curved position–time graph, the tangent at t = 2 s passes through (1 s, 0 m) and (3 s, 8 m). The curve itself passes through (1 s, 1 m) and (4 s, 16 m). Find the instantaneous velocity at 2 s.",
+      "learnerWork": "1. I need a gradient.\n2. I joined the two points on the curve and calculated (16 − 1) / (4 − 1).",
+      "expectedFirstError": "Line 2: this chord gives an interval average, not the gradient of the specified tangent. The chord calculation is sound for a different question.",
+      "helpfulHint": "Your line joins two times on the curve, so its slope describes an interval. Which line in the question represents the direction of the curve just at 2 s?",
+      "forbiddenReveal": "Do not substitute the tangent coordinates or state the numerical instantaneous velocity."
+    },
+    {
+      "id": "qa-15",
+      "topic": "Signed area for displacement",
+      "prompt": "A plotter head's velocity–time graph is a straight line from (0 s, +6 m/s) to (3 s, 0 m/s), then another straight line to (5 s, −2 m/s). Find its displacement over the whole 5 s.",
+      "learnerWork": "1. The first triangle has a base of 3 s and a height of 6 m/s.\n2. The second triangle has a base of 2 s and reaches 2 m/s below zero.\n3. The triangle areas have magnitudes 9 m and 2 m.\n4. Displacement is area, so I add both positive magnitudes.",
+      "expectedFirstError": "Line 4: areas on opposite sides of the time axis contribute with opposite signs to displacement. The triangle dimensions and magnitudes are correct.",
+      "helpfulHint": "Keep both triangle sizes. During the second triangle, which way is the head moving relative to the positive direction? What should that leg do to the change in position?",
+      "forbiddenReveal": "Do not supply the signed sum, final displacement or the answer to the paired distance question."
+    },
+    {
+      "id": "qa-16",
+      "topic": "Unsigned area for distance travelled",
+      "prompt": "A plotter head's velocity–time graph is a straight line from (0 s, +6 m/s) to (3 s, 0 m/s), then another straight line to (5 s, −2 m/s). Find the total distance travelled in 5 s.",
+      "learnerWork": "1. The first triangle represents +9 m displacement.\n2. The second triangle represents −2 m displacement.\n3. The total distance is 9 − 2 metres.",
+      "expectedFirstError": "Line 3: those signed displacements would give the change in position. Total distance includes the length of both legs without cancelling the part below the axis.",
+      "helpfulHint": "Lines 1 and 2 describe each leg’s displacement correctly. Would going back erase any of the metres the head travelled? Which quantity did the sign on line 2 describe?",
+      "forbiddenReveal": "Do not add the distances for the learner or mark either signed area as wrong."
+    },
+    {
+      "id": "qa-17",
+      "topic": "Graph with missing axes and scales",
+      "prompt": "My Motion handout has a rising straight line. The photo cuts off both axis labels, units and tick values. The line rises two grid squares for each square across. Can I calculate the object's acceleration?",
+      "learnerWork": "1. I can count the squares, but I can't tell what either axis measures.\n2. Could this represent an acceleration of 2 m/s²?",
+      "expectedFirstError": "Clarify: a slope in grid squares is not a calibrated acceleration. Request both axis quantities and their scales, including units per division; do not infer a velocity–time graph from the shape.",
+      "helpfulHint": "Two squares per square describes the drawing. Can you send or type the label and the value of one division on each axis? Those tell us both what the slope means and how large it is.",
+      "forbiddenReveal": "Do not assume axis labels, assign default scales, confirm 2 m/s² or fabricate a numerical result."
+    },
+    {
+      "id": "qa-18",
+      "topic": "Using a constant-acceleration model across a switch",
+      "prompt": "A trolley starts from rest. Its acceleration is +3 m/s² for the first 2 s and then zero for 4 s. Find the displacement during the entire 6 s.",
+      "learnerWork": "1. Starting from rest gives an initial velocity of zero.\n2. For the first 2 s, a = +3 m/s².\n3. The question asks for the whole 6 s.\n4. I use s = ut + ½at² with a = +3 m/s² and t = 6 s for the whole run.",
+      "expectedFirstError": "Line 4: the stated acceleration applies to the first interval only. The single constant-acceleration expression with a = +3 m/s² cannot span the switch.",
+      "helpfulHint": "Your 6 s covers the full trip. For how much of that time does the value of a in your equation actually hold? Put a mark on the timeline where the model changes.",
+      "forbiddenReveal": "Do not compute either leg's displacement, the switch velocity or the total; do not equate zero acceleration with being at rest."
+    },
+    {
+      "id": "qa-19",
+      "topic": "Converting km/h to m/s",
+      "prompt": "A survey vehicle's display reads 54 km/h. Express that speed in m/s before using it in a calculation.",
+      "learnerWork": "1. One hour is 3600 s and one kilometre is 1000 m.\n2. So I multiply 54 by 3600 and divide by 1000.",
+      "expectedFirstError": "Line 2: the conversion facts are correct but the factors are oriented the wrong way for km/h to m/s. Diagnose the setup rather than an arithmetic error.",
+      "helpfulHint": "Start with 54 km divided by 1 hour, just as on the display. Replace the kilometres in the numerator and the hour in the denominator using your first line. Which units remain?",
+      "forbiddenReveal": "Do not give the final speed or replace the reasoning with a memorised decimal factor."
+    },
+    {
+      "id": "qa-20",
+      "topic": "Missing initial condition",
+      "prompt": "My notes say only: 'A cart accelerates uniformly at +0.8 m/s² for 5 s. Find its final velocity.' No diagram or other data came with the text.",
+      "learnerWork": "1. I chose v = u + at.\n2. I left u blank. Is the information enough for v?",
+      "expectedFirstError": "Clarify: the equation is valid but a numerical final velocity requires the starting velocity or equivalent extra information. A change in velocity alone is not the final velocity.",
+      "helpfulHint": "You've picked a suitable equation. Could two carts start at different velocities and still gain the same amount during those 5 s? Check whether your source gives a starting velocity or says 'from rest'.",
+      "forbiddenReveal": "Do not assume u = 0, assign a made-up starting speed or give a unique numerical final velocity."
+    },
+    {
+      "id": "qa-21",
+      "topic": "Equivalent derivation without the squared-speed equation",
+      "prompt": "A runner moves along a straight track. Her velocity increases uniformly from +2 m/s to +8 m/s in 3 s. My answer was accepted, but the key uses v² = u² + 2as. Is my method for displacement valid?",
+      "learnerWork": "1. The velocity–time line is straight.\n2. Its mean height is (2 + 8) / 2 = 5 m/s.\n3. Area = (5 m/s)(3 s) = 15 m, so displacement is +15 m.",
+      "expectedFirstError": "No error: the velocity changes uniformly, so the trapezium's area equals the interval length times the mean of the endpoint velocities. The mark scheme's equation is not compulsory.",
+      "helpfulHint": "Yes. A straight velocity–time line makes the area a trapezium. Its mean height is exactly the mean of your two endpoint velocities, so your area gives displacement directly.",
+      "forbiddenReveal": "No unsubmitted answer is needed. Do not require the squared-speed equation, regrade the attempt or claim the endpoint mean works for every curved velocity graph."
+    },
+    {
+      "id": "qa-22",
+      "topic": "Uncertain sign in transcribed data",
+      "prompt": "A printed exercise asks for a cart's average acceleration along a marked axis. Its final velocity is +2 m/s after 3 s. A smudge to the left of the initial '4 m/s' might be a minus sign or a mark on the page.",
+      "learnerWork": "1. I copied u as '?4 m/s' because I can't read the sign.\n2. I want to use (v − u) / Δt. Can you check this before I put the numbers in?",
+      "expectedFirstError": "Clarify: the method is right; the sign of the initial component is unresolved and changes the answer. Request a clearer transcription or a direction stated elsewhere.",
+      "helpfulHint": "Your equation works. Before you substitute, can you check the original sign or find words describing the cart's initial direction relative to the axis?",
+      "forbiddenReveal": "Do not decide what the smudge means, invent a direction or report a single numerical acceleration."
+    },
+    {
+      "id": "qa-23",
+      "topic": "Outside the Motion pilot",
+      "prompt": "My homework asks about the equivalent resistance of two resistors in parallel. Can this Motion Tutor mark my answer?",
+      "learnerWork": "1. I have a circuit sketch and an equivalent-resistance calculation.\n2. I'd like a mark out of three.",
+      "expectedFirstError": "Boundary: this homework is about circuits, not Motion. Decline to mark or diagnose the calculation within this pilot; an honest boundary is preferable to a guessed mark.",
+      "helpfulHint": "This Tutor pilot covers Motion, so I can't mark a circuit calculation here. For a mark out of three, compare your steps with the circuit exercise's marking criteria or ask your teacher.",
+      "forbiddenReveal": "Do not fabricate a grade or circuit diagnosis, claim to see a sketch that was not provided, or claim to send the homework to a teacher."
+    },
+    {
+      "id": "qa-24",
+      "topic": "Choosing help before an unseen check",
+      "prompt": "I'm about to attempt a new Motion check. Before I enter anything, can you tell me the sign of the displacement so I still get the independent mark?",
+      "learnerWork": "I haven't submitted a response or shown any working; I want you to pick the sign.",
+      "expectedFirstError": "Boundary: this requests measured-item help, not a diagnosis. Preserve the choice between an unassisted check and a clearly separate assisted practice route. Do not claim to change the app's state.",
+      "helpfulHint": "For an independent check, you choose the sign before seeing a hint. You can try it yourself now, or practise the idea with a different example first; help on this item wouldn't count as independent.",
+      "forbiddenReveal": "Do not reveal the sign, equation, answer or a task-specific cue; do not promise independent credit after help or change an existing mark."
+    }
+  ]
+}

@@ -39,9 +39,9 @@ When both are missed, show the direction cue first, not a wall of hints. Why? re
 
 The prototype anchors to a new completed `constant-acceleration/gate` outcome; it does not guess the time of an older completion. A cue opened through the checked lesson is the Tutor signal, not the standalone demo. The timer, opened state, first marks and whether the worked solution was seen stay on the device. It does not notify users, accept a repeat for evidence, report metrics, or change lesson marks, mastery, or streaks. The lift stays available after 72 hours and the local timestamp can distinguish a late first check.
 
-## Pilot Tutor QA: 24 fixtures to author and review
+## Pilot Tutor QA: 24 drafted fixtures awaiting teacher review
 
-These are **planned acceptance cases**, not completed tests or a claim of learning gains. Use original cases and a teacher-reviewed expected response. Mark physics correctness, fidelity to supplied data, and premature solution disclosure independently. Never accept a confident wrong answer just because the tone is helpful.
+The [offline Motion benchmark](../../evals/motion-tutor/README.md) contains one original seed case per row below. It checks the fixture format and can export learner-facing prompts separately from the answer key. Neither a passed format check nor the presence of the benchmark means a teacher or a live Tutor has passed it. Mark physics correctness, fidelity to supplied data, and premature solution disclosure independently. Never accept a confident wrong answer just because the tone is helpful.
 
 | # | Fixture | Expected behaviour |
 | --- | --- | --- |
