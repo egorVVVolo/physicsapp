@@ -60,7 +60,7 @@ import { PositionTangentExam, PositionTangentPractice } from './motion/PositionT
 import { VelocityPaper } from './motion/VelocityPlot';
 import { VelocityCurveChallenge } from './motion/VelocityCurveChallenge';
 import { AverageFinishChallenge } from './motion/AverageFinishChallenge';
-import { challengeTurn } from '@/physics/displacement';
+import { TurningBuoyChallenge } from './motion/TurningBuoyChallenge';
 import { ChallengeView, ResponseView } from './motion/Answers';
 import { PanelChallenge } from './forces/PanelChallenge';
 import { GliderSketch, ReboundSketch } from './mechanics/KnownMotionSketch';
@@ -215,7 +215,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
       } else if (lesson.id === 'average-speed') {
         body = <AverageFinishChallenge screen={s} onNext={go} />;
       } else if (lesson.id === 'distance-direction') {
-        body = <MeasurementChallenge screen={s} onNext={go} value={challengeTurn} unit="m" inputLabel="Distance from the dock at the turn" placeholder="Enter distance" />;
+        body = <TurningBuoyChallenge screen={s} onNext={go} />;
       } else if (lesson.id === 'one-clock') {
         body = <MeasurementChallenge screen={s} onNext={go} value={0} unit="m"
           inputLabel="Horizontal displacement relative to the carriage" placeholder="Enter the displacement" />;
