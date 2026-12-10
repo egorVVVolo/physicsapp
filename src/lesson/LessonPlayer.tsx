@@ -44,6 +44,7 @@ import { AccelerationEquationSteps } from './motion/AccelerationEquationSteps';
 import { AccelerationGraphLab } from './motion/AccelerationGraphLab';
 import { BrakingComparison } from './motion/BrakingComparison';
 import { FreeFallApex } from './motion/FreeFallApex';
+import { DropClockChallenge } from './motion/DropClockChallenge';
 import { FreeFallSlopeBridge } from './motion/FreeFallSlopeBridge';
 import { VectorRouteLab } from './motion/VectorRouteLab';
 import { VectorResolveLab } from './motion/VectorResolveLab';
@@ -207,6 +208,8 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
     if (s.kind === 'challenge') {
       if (lesson.id === 'f-ma' && s.id === 'force-direction') {
         body = <ForceDirectionChallenge screen={s} saved={state.picks[s.id]} onDraft={draft => change(st => recordPick(st, s.id, draft))} onNext={go} />;
+      } else if (lesson.id === 'measuring-g' && s.id === 'challenge') {
+        body = <DropClockChallenge screen={s} onNext={go} />;
       } else if (lesson.id === 'average-speed') {
         body = <MeasurementChallenge screen={s} onNext={go} value={averageSpeedChallenge.requiredSpeed} unit="m/s" inputLabel="Speed for the second leg" placeholder="Enter speed" />;
       } else if (lesson.id === 'distance-direction') {

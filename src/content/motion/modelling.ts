@@ -199,9 +199,9 @@ export const freeFall = {
       'For each drop, the timer starts at release and stops when the ball first breaks the light gate. Estimate g from the graph of height against time squared.',
       'Use two well-separated points on the line.'),
     challenge(
-      'The timer starts just after the ball has started falling instead of at release. Can you use h = ½gt² for the drop height measured from when this late timer starts?',
-      'Was the ball at rest when the late timer read zero?',
-      'No. The ball already has a downward velocity when this clock starts. With down positive, the height fallen after this start is u₀t + ½gt². The u₀t term is zero only for an interval starting from rest. If you instead keep the same release-to-gate height, a late start records a shorter time and makes 2h/t² too high.'),
+      'If you use the full height in 2h/t², how will the late clock change your estimate of g?',
+      'Both timers stop at the gate. Which part of the fall did the late timer miss?',
+      'The same release-to-gate height paired with the shorter time makes 2h/t² too high. Even if you move the ruler to the late start, the ball already has a downward velocity. With down positive, its displacement from that start is u₀t + ½gt².'),
   ], [
     {
       ...number('fit',
