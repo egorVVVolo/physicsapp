@@ -43,6 +43,7 @@ import { AccelerationLesson } from './motion/AccelerationLesson';
 import { AccelerationEquationSteps } from './motion/AccelerationEquationSteps';
 import { AccelerationGraphLab } from './motion/AccelerationGraphLab';
 import { BrakingComparison } from './motion/BrakingComparison';
+import { BrakeGateChallenge } from './motion/BrakeGateChallenge';
 import { FreeFallApex } from './motion/FreeFallApex';
 import { DropClockChallenge } from './motion/DropClockChallenge';
 import { FreeFallSlopeBridge } from './motion/FreeFallSlopeBridge';
@@ -221,8 +222,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
       } else if (lesson.id === 'adding-vectors') {
         body = <ResultantSweepChallenge screen={s} onNext={go} />;
       } else if (lesson.id === 'constant-acceleration') {
-        body = <MeasurementChallenge screen={s} onNext={go} value={8} unit="d"
-          inputLabel="Braking distance as a multiple of d" placeholder="Enter the multiple" />;
+        body = <BrakeGateChallenge screen={s} onNext={go} />;
       } else if (lesson.id === 'another-seat') {
         body = <CourierFilmChallenge screen={s} onNext={go} />;
       } else if (lesson.id === 'position-graph') {

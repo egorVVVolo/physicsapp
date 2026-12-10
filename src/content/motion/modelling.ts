@@ -116,7 +116,7 @@ export const acceleration = {
       'Both tugs brake at 2 m/s². How does doubling the starting speed change the stopping distance?',
       'Try a new stop.'),
     challenge(
-      'A cart brakes from speed u to rest in distance d. Starting at 3u, it brakes with the same constant acceleration until its speed is u. Enter the multiple of d it travels on the second run.',
+      'From speed u, the cart needs distance d to stop. It now starts at 3u and brakes at the same constant rate. How many times d will it travel before its speed falls to u?',
       'You need a distance, not a time. Compare the falls in squared speed.',
       'The first run loses u² of squared speed in distance d. The second loses 9u² − u² = 8u². With the same braking acceleration, that is eight times as far: 8d.'),
   ], [
