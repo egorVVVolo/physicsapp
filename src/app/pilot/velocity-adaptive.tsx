@@ -141,10 +141,8 @@ export default function VelocityAdaptiveRoute() {
     const card = cases[step === 'retry-result' ? 'retry' : 'transfer'];
     const matches = run.followup?.checkpoint === 'ready' || (run.followup?.checkpoint === 'support' && run.followup.reason === 'hint');
     return (
-      <AdaptiveFrame key={step} onFull={fullLesson} label="Finish practice" onAction={fullLesson}>
-        <PilotOutcome title={matches ? 'Those values match' : 'Compare your answers'}
-          result={card.result} graph={card.graph} workings={card.workings} />
-      </AdaptiveFrame>
+      <PilotOutcome key={step} onFinish={fullLesson} title={matches ? 'Those values match' : 'Compare your answers'}
+        result={card.result} graph={card.graph} workings={card.workings} />
     );
   }
 
@@ -155,16 +153,14 @@ export default function VelocityAdaptiveRoute() {
   const ready = Object.values(draft).every(value => value.trim());
 
   return (
-    <AdaptiveFrame key={step} onFull={fullLesson} label="Check answers" onAction={isEntry ? submitEntry : submitFollowup}
-      disabled={!ready || busy} figure={card.graph} shownNote={error ? 2 : hintUsed ? 3 : undefined}>
-      <AdaptiveQuestion card={card} draft={draft} hintUsed={hintUsed} feedback={error}
-        change={(field, value) => {
-          setError(undefined);
-          change(previous => isEntry ? { ...previous, entryDraft: { ...previous.entryDraft, [field]: value } }
-            : { ...previous, followupDraft: { ...previous.followupDraft, [field]: value } }, false);
-        }} onHint={() => change(previous => isEntry ? { ...previous, checkpoint: hintAdaptiveVelocity(previous.checkpoint) }
-          : previous.followup ? { ...previous, followup: hintAdaptiveVelocity(previous.followup) } : previous)} />
-    </AdaptiveFrame>
+    <AdaptiveQuestion key={step} onFull={fullLesson} onCheck={isEntry ? submitEntry : submitFollowup}
+      disabled={!ready || busy} card={card} draft={draft} hintUsed={hintUsed} feedback={error}
+      change={(field, value) => {
+        setError(undefined);
+        change(previous => isEntry ? { ...previous, entryDraft: { ...previous.entryDraft, [field]: value } }
+          : { ...previous, followupDraft: { ...previous.followupDraft, [field]: value } }, false);
+      }} onHint={() => change(previous => isEntry ? { ...previous, checkpoint: hintAdaptiveVelocity(previous.checkpoint) }
+        : previous.followup ? { ...previous, followup: hintAdaptiveVelocity(previous.followup) } : previous)} />
   );
 }
 

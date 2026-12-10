@@ -45,35 +45,43 @@ export function AdaptiveFrame({ label, onAction, onFull, disabled, children, cen
 
 const fieldOrder: readonly PilotField[] = ['positive', 'negative', 'net'];
 
-export function AdaptiveQuestion({ card, draft, change, hintUsed, onHint, feedback }: {
+export function AdaptiveQuestion({ card, draft, change, hintUsed, onHint, feedback, onFull, onCheck, disabled }: {
   card: AreaChallengeCard; draft: PilotDraft; change: (field: PilotField, value: string) => void;
   hintUsed: boolean; onHint?: () => void; feedback?: string;
+  onFull: () => void; onCheck: () => void; disabled: boolean;
 }) {
   const { palette: p } = useTheme();
 
   return (
-    <View style={styles.section}>
-      <Title>{card.title}</Title>
-      <Body style={styles.copy}>{card.prompt}</Body>
-      <View style={styles.fields}>
-        {fieldOrder.map(field => {
-          const label = card.fields[field].replace(/\s*\(m\)$/, '');
-          return <View key={field} style={[styles.field, field === 'net' && styles.net]}>
-            <Text style={[styles.fieldLabel, { color: p.ink }]}>{label}</Text>
-            <View style={[styles.input, { borderColor: p.lineStrong, backgroundColor: p.paper }]}>
-              <TextInput value={draft[field]} onChangeText={value => change(field, value)} maxLength={18}
-                accessibilityLabel={`${label} in metres`} autoCapitalize="none" autoCorrect={false} autoComplete="off"
-                style={[styles.entry, { color: p.ink }]} />
-              <Text aria-hidden style={[styles.unit, { color: p.muted }]}>m</Text>
-            </View>
-          </View>;
-        })}
+    <AdaptiveFrame onFull={onFull} label="Check answers" onAction={onCheck} disabled={disabled}
+      figure={card.graph} shownNote={feedback ? 2 : hintUsed ? 3 : undefined}>
+      {/* Give Frame real reading blocks: a narrow phone can separate the graph,
+          question and response without shrinking the plot or scrolling a tall form. */}
+      <View key="prompt" style={styles.section}>
+        <Title>{card.title}</Title>
+        <Body style={styles.copy}>{card.prompt}</Body>
       </View>
-      {feedback && <Body accessibilityLiveRegion="polite" style={styles.copy}>{feedback}</Body>}
-      {card.hint && (hintUsed ? <PilotNote note={card.hint} /> : onHint && <View style={styles.alternate}>
-        <ToolButton label="Show a hint" onPress={onHint} />
-      </View>)}
-    </View>
+      <View key="response" style={styles.section}>
+        <View style={styles.fields}>
+          {fieldOrder.map(field => {
+            const label = card.fields[field].replace(/\s*\(m\)$/, '');
+            return <View key={field} style={[styles.field, field === 'net' && styles.net]}>
+              <Text style={[styles.fieldLabel, { color: p.ink }]}>{label}</Text>
+              <View style={[styles.input, { borderColor: p.lineStrong, backgroundColor: p.paper }]}>
+                <TextInput value={draft[field]} onChangeText={value => change(field, value)} maxLength={18}
+                  accessibilityLabel={`${label} in metres`} autoCapitalize="none" autoCorrect={false} autoComplete="off"
+                  style={[styles.entry, { color: p.ink }]} />
+                <Text aria-hidden style={[styles.unit, { color: p.muted }]}>m</Text>
+              </View>
+            </View>;
+          })}
+        </View>
+        {feedback && <Body key="invalid" accessibilityLiveRegion="polite" style={styles.copy}>{feedback}</Body>}
+        {!feedback && card.hint && (hintUsed ? <PilotNote key="hint" note={card.hint} /> : onHint && <View key="hint-action" style={styles.alternate}>
+          <ToolButton label="Show a hint" onPress={onHint} />
+        </View>)}
+      </View>
+    </AdaptiveFrame>
   );
 }
 
@@ -96,13 +104,13 @@ export function PilotText({ title, body, alternate }: { title: string; body: rea
   );
 }
 
-export function PilotOutcome({ title, result, graph, workings }: { title: string; result: string; graph: GraphFig; workings: readonly { title: string; line: string }[] }) {
+export function PilotOutcome({ title, result, graph, workings, onFinish }: { onFinish: () => void; title: string; result: string; graph: GraphFig; workings: readonly { title: string; line: string }[] }) {
   const [detail, setDetail] = useState<number>();
   const step = detail === undefined ? undefined : workings[detail];
 
   return (
-    <View style={styles.section} accessibilityLiveRegion="polite">
-      <Title>{step?.title ?? title}</Title>
+    <AdaptiveFrame key={detail ?? 'result'} onFull={onFinish} label="Finish practice" onAction={onFinish}>
+      <View accessibilityLiveRegion="polite"><Title>{step?.title ?? title}</Title></View>
       {step ? <>
         <Sheet fig={graph} n={1} still />
         <PilotNote note={step.line} />
@@ -111,7 +119,7 @@ export function PilotOutcome({ title, result, graph, workings }: { title: string
         <ToolButton label={detail === undefined ? 'Show the calculation' : detail + 1 < workings.length ? `Next: ${workings[detail + 1].title}` : 'Back to the result'}
           onPress={() => setDetail(value => value === undefined ? 0 : value + 1 < workings.length ? value + 1 : undefined)} />
       </View>}
-    </View>
+    </AdaptiveFrame>
   );
 }
 
