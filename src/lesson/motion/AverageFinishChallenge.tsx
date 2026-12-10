@@ -11,13 +11,9 @@ import { MainButton, VerdictFooter } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Body, Title } from '../text';
 import { ToolButton } from './Controls';
+import { clockNumber as show, finishClockVerdict } from './finishClockVerdict';
 
 type Shot = ReturnType<typeof finishClock>;
-const show = (x: number) => {
-  const n = Number(x.toPrecision(4));
-  return (n === x ? '' : '≈ ') + n;
-};
-
 function readSpeed(text:string) {
   const raw = text.trim().replace(/−/g,'-').replace(',','.');
   const match = raw.match(/^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)\s*(.*)$/i);
@@ -62,13 +58,12 @@ export function AverageFinishChallenge({screen,onNext}:{screen:ChallengeScreen;o
     const result=readSpeed(entry);
     if ('error' in result) { setError(result.error!); setEdits(n=>n+1); return; }
     const candidate=finishClock(result.value);
-    const ok=Math.abs(candidate.secondSpeed-spec.requiredSpeed)<=0.001;
+    const { ok }=finishClockVerdict(candidate);
     if(ok) feedback.right(); else feedback.wrong();
     setError('');setEdits(0);setShot(candidate);
   }
   if (shot) {
-    const ok=Math.abs(shot.secondSpeed-spec.requiredSpeed)<=0.001;
-    const finish=shot.finishTime===null ? 'No finish' : show(shot.finishTime)+' s finish';
+    const { ok, finish }=finishClockVerdict(shot);
     const reason=ok ? 'The whole trip fits the time allowed for 36 m at 3 m/s.'
       : shot.secondSpeed===0 ? 'The second 18 m never gets covered. Try a moving cart.'
       : shot.secondSpeed===4 ? 'The legs take 9 s and 4.5 s. Averaging the two speeds would give them equal time.'

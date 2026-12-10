@@ -85,11 +85,15 @@ try {
       await check('2 m'); await page.getByText(/Use m\/s/).waitFor();
       assert(await field.isVisible()); assert.equal(await page.getByTestId('finish-clock-cart-1').count(),0);
       await check('−2'); await page.getByText(/Speed cannot be negative/).waitFor();
-      for (const [speed,metres,clock] of [['4',30,'13.5 s finish'],['3',27,'15 s finish'],['9',36,'11 s finish'],['0',18,'No finish']]) {
+      for (const [speed,metres,clock] of [['4',30,'13.5 s finish'],['3',27,'15 s finish'],['9',36,'11 s finish'],['0',18,'No finish'],['6.002',36,'≈ 11.999 s finish'],['5.998',35.994,'≈ 12.001 s finish']]) {
         await check(speed); await evidence(metres,clock+' · 12 s target');
         await page.getByRole('heading',{name:'Not quite',exact:true}).waitFor();
         if(speed==='4') { await shot('late'); await click('Why?'); await page.getByText(/remaining 3\s+s requires 6\s+m\/s/).last().waitFor(); await click('Back to lesson'); }
         await click('Try again'); await reach(field); assert.equal(await field.inputValue(),speed);
+      }
+      for (const boundary of ['5.999', '6.001']) {
+        await check(boundary); await page.getByRole('heading',{name:'Correct',exact:true}).waitFor(); await fit();
+        await page.reload(); await reach(field);
       }
       await check('6 m/s'); await evidence(36,'12 s finish · 12 s target'); await shot('on-time');
       await page.getByRole('heading',{name:'Correct',exact:true}).waitFor(); await click('Continue');
