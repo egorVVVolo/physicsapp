@@ -8,18 +8,19 @@ import { courseBlue, font } from '@/theme/tokens';
 import { Art } from '@/ui/Art';
 import { MainButton } from '@/ui/parts';
 
-export function ReviewCard({ brief, onStart }: { brief: ReviewBrief; onStart: () => void }) {
+export function ReviewCard({ brief, onStart, compact = false }: { brief: ReviewBrief; onStart: () => void; compact?: boolean }) {
   const { palette: p, level } = useTheme();
   const c = level(courseBlue);
   const scheduled = brief.kind === 'scheduled';
   const open = scheduled || brief.kind === 'optional';
   const title = brief.kind === 'empty' ? 'Nothing to review yet'
-    : scheduled ? `${questions(brief.due)} due today`
+    : scheduled ? compact ? `${brief.due} due today` : `${questions(brief.due)} due today`
     : 'Nothing due today';
   const extrasInSet = brief.setSize - brief.dueInSet;
   const mixed = scheduled && extrasInSet > 0;
   const hasDetails = open && (mixed || brief.topics.length > 0 || !!brief.next);
-  const start = scheduled ? `Start review · ${questions(brief.setSize)}` : `Practise ${questions(brief.setSize)}`;
+  const start = scheduled ? compact ? `Review ${questions(brief.setSize)}` : `Start review · ${questions(brief.setSize)}`
+    : `Practise ${questions(brief.setSize)}`;
   const next = brief.next ? `Next scheduled: ${brief.next}.` : null;
 
   return (

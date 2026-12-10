@@ -1,11 +1,12 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useCallback, useState } from 'react';
 import { router, useFocusEffect, type Href } from 'expo-router';
-import { LeafLink } from '@/ui/Folio';
+import { LeafLink, useLeafSize } from '@/ui/Folio';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ReviewCard } from '@/home/ReviewCard';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { bankOf } from '@/practice/bank';
+import { MOTION_RETRY_MODE, motionRetry } from '@/practice/motion-retry';
 import { reviewBrief } from '@/practice/reviewBrief';
 import { practiceLessonIds } from '@/practice/mock-set';
 import { liftStatus, type LiftRecord } from '@/practice/lift-transfer';
@@ -20,6 +21,7 @@ export default function Revise() {
   const { palette: p } = useTheme();
   const insets = useSafeAreaInsets();
   const s = useCourseState();
+  const { short } = useLeafSize();
   const today = dayKey(new Date());
   const [lift, setLift] = useState<LiftRecord | null>(null);
   useFocusEffect(useCallback(() => {
@@ -31,40 +33,47 @@ export default function Revise() {
   // Use the canonical lesson order of /practice/review, not the order they were completed.
   const bank = bankOf(practiceLessonIds(s.finished));
   const brief = reviewBrief(s.memory, bank, today);
+  const retry = motionRetry(s.memory, bank.filter(it => s.registeredFinished.has(it.lessonId)));
 
   return (
     <View style={{ flex: 1, backgroundColor: p.page }}>
       <ScrollView
+        testID="revise-screen"
         bounces={false}
         alwaysBounceVertical={false}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}
+        contentContainerStyle={[styles.content, short && styles.shortContent, { paddingTop: insets.top + (short ? 12 : 16) }]}
       >
-        <View style={styles.column}>
+        <View style={[styles.column, short && styles.short]}>
           <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]}>
             Revise
           </Text>
           {s.loaded && (
             <>
-              {(liftStage === 'due' || liftStage === 'checked') && <LeafLink
-                label={liftStage === 'checked' ? 'Lift check results' : 'Motion transfer check'}
-                detail={liftStage === 'due' ? 'A new problem to try on your own' : undefined}
-                onPress={() => router.push('/pilot/braking-lift' as Href)}
-              />}
               <Rise>
-                <ReviewCard brief={brief} onStart={() => router.push('/practice/review')} />
+                <ReviewCard brief={brief} compact={short} onStart={() => router.push('/practice/review')} />
               </Rise>
-              <Rise delay={80}>
+              <View style={short ? styles.shortLinks : styles.links}>
+                {retry && <LeafLink
+                  label="Retry one Motion question"
+                  detail={retry.lessonTitle}
+                  onPress={() => router.push(`/practice/${MOTION_RETRY_MODE}`)}
+                />}
+                {(liftStage === 'due' || liftStage === 'checked') && <LeafLink
+                  label={liftStage === 'checked' ? 'Lift check results' : 'Motion transfer check'}
+                  detail={!short && liftStage === 'due' ? 'A new problem to try on your own' : undefined}
+                  onPress={() => router.push('/pilot/braking-lift' as Href)}
+                />}
                 <LeafLink
                   label="Practice library"
-                  detail="Levels, mistakes and mock sets"
+                  detail={short ? undefined : 'Levels, mistakes and mock sets'}
                   onPress={() => router.push('/revision-library')}
                 />
-              </Rise>
-              <LeafLink
-                label="Notebook"
-                detail={s.finished.size ? `${s.finished.size} formula cards` : 'Your lesson cards'}
-                onPress={() => router.push('/notebook')}
-              />
+                <LeafLink
+                  label="Notebook"
+                  detail={short ? undefined : s.finished.size ? `${s.finished.size} formula cards` : 'Your lesson cards'}
+                  onPress={() => router.push('/notebook')}
+                />
+              </View>
             </>
           )}
         </View>
@@ -76,5 +85,9 @@ export default function Revise() {
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingBottom: 16 },
   column: { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', gap: 20 },
+  short: { gap: 12 },
+  shortContent: { paddingBottom: 12 },
+  links: { gap: 12 },
+  shortLinks: { gap: 0 },
   title: { fontFamily: font.display, fontSize: 30, lineHeight: 36 },
 });

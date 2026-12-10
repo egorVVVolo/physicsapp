@@ -1,6 +1,6 @@
 // /practice/<mode>: review (today's due questions), next (the questions Home's next step asks for: a weak spot or the
 // shaky questions of the last lesson), level-<id> (6 from that level), mistakes (up to 8 whose last answer was not
-// right first time), mock (up to 10 from finished lessons, weakest first, with an exam card at the end when available), topic-<lessonId> (the
+// right first time), retry-motion (one saved Motion question), mock (up to 10 from finished lessons, weakest first, with an exam card at the end when available), topic-<lessonId> (the
 // questions of that "Worth a look" card on Me). Every set is mixed across lessons. The answers update the memory model (src/practice/memory.ts), and the day counts for the streak.
 import { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
@@ -9,6 +9,7 @@ import { course } from '@/content/course';
 import { bankOf } from '@/practice/bank';
 import { focusTopics } from '@/practice/focus';
 import { motionTransfer, transferModes } from '@/practice/motion-transfer';
+import { MOTION_RETRY_MODE, motionRetry } from '@/practice/motion-retry';
 import { PracticePlayer } from '@/practice/PracticePlayer';
 import { checkedSet, practiceReviewLine, type PracticeItem, type PracticeResult } from '@/practice/checked-set';
 import { PracticeSummary } from '@/practice/PracticeSummary';
@@ -32,6 +33,7 @@ function titleOf(mode: string): string {
   if (mode.startsWith('transfer-')) return 'Similar problem';
   if (mode === 'review') return "Today's review";
   if (mode === 'mistakes') return 'Your mistakes';
+  if (mode === MOTION_RETRY_MODE) return 'Motion retry';
   if (mode === 'next' || mode.startsWith('topic-')) return 'Practice';
   if (mode === 'mock') return 'Mock set';
   const level = course.levels.find((l) => `level-${l.id}` === mode);
@@ -39,7 +41,7 @@ function titleOf(mode: string): string {
 }
 
 export function generateStaticParams() {
-  const modes=['review','mistakes','next','mock', ...transferModes, ...course.levels.map(l=>'level-'+l.id), ...course.levels.flatMap(l=>l.lessons.map(r=>'topic-'+r.id))];
+  const modes=['review','mistakes','next','mock', MOTION_RETRY_MODE, ...transferModes, ...course.levels.map(l=>'level-'+l.id), ...course.levels.flatMap(l=>l.lessons.map(r=>'topic-'+r.id))];
   return modes.map(mode=>({mode}));
 }
 export default function PracticeRoute() {
@@ -51,6 +53,7 @@ export default function PracticeRoute() {
 function PracticeSession({ mode, today }: { mode: string; today: string }) {
   const { palette: p } = useTheme();
   const oneOff = mode.startsWith('transfer-');
+  const retryMode = mode === MOTION_RETRY_MODE;
   const owner = useRef({});
   const [start, setStart] = useState<{ items: PracticeItem[]; memory?: Memory; restored?: RestoredPractice } | null>(null);
   const items = start?.items;
@@ -73,13 +76,18 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
       if (!current) return;
       const done = practiceLessonIds(finished);
       const bank = bankOf(done);
+      const retry = retryMode ? motionRetry(mem, bank) : undefined;
+      const available = retry ? [retry.item] : [];
       const mock = mode === 'mock' ? mockSetPlan(done, bank.length) : null;
       if (raw) {
-        const restored = unpackPractice(raw, [...bank, ...(mock?.availableCards ?? [])], { mode, today, now: Date.now(), memory: mem });
+        // A retry can only resume the one question that is still selected, not an older bank item.
+        const pool = retryMode ? available : [...bank, ...(mock?.availableCards ?? [])];
+        const restored = unpackPractice(raw, pool, { mode, today, now: Date.now(), memory: mem });
         if (restored) return setStart({ items: restored.items, restored, memory: mem });
         practiceTab.write(owner.current, null);
       }
       const choose = (items: PracticeItem[]) => { if (current) setStart({ items, memory: mem }); };
+      if (retryMode) return choose(available);
       if (mode === 'review') return choose(pickReview(mem, bank, today, 5));
       if (mode === 'mistakes') return choose(mistakeItems(mem, bank, 8));
       if (mode.startsWith('topic-')) {
@@ -97,7 +105,7 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
       choose(pickWeighted(mem, bank.filter((it) => ids.has(it.lessonId)), today, LEVEL_SET));
     })();
     return () => { current = false; };
-  }, [mode, today, oneOff]);
+  }, [mode, today, oneOff, retryMode]);
 
   const back = () => {
     practiceTab.write(owner.current, null);
@@ -127,7 +135,11 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
     setSummary({
       outcomes: set.outcomes, marks: set.marks, unchecked: set.unchecked,
       examCardOnly: items.length === 1 && items[0].screen.kind === 'examCard',
-      reviewLine: practiceReviewLine(mem, bank, today),
+      reviewLine: retryMode
+        ? set.outcomes[0] === 'independent'
+          ? 'You answered on your own. The original lesson score is unchanged.'
+          : 'This question can come up again. The original lesson score is unchanged.'
+        : practiceReviewLine(mem, bank, today),
     });
   };
 
@@ -140,8 +152,9 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
   if (items.length === 0) {
     return (
       <View style={[styles.empty, { backgroundColor: p.page }]}>
-        <Text style={[styles.emptyTitle, { color: p.ink }]}>Nothing to practise here yet</Text>
-        <Text style={[styles.emptyText, { color: p.muted }]}>Finish a lesson and its questions come here.</Text>
+        <Text style={[styles.emptyTitle, { color: p.ink }]}>{retryMode ? 'No Motion question to retry' : 'Nothing to practise here yet'}</Text>
+        <Text style={[styles.emptyText, { color: p.muted }]}>{retryMode ? 'After a Motion lesson, a checked question you needed help with can appear in Revise.'
+          : 'Finish a lesson and its questions come here.'}</Text>
         <MainButton label="Back" onPress={back} />
       </View>
     );

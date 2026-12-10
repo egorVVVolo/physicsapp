@@ -3,6 +3,7 @@ import type { ExamPart } from '../content/types.ts';
 import type { Outcome } from '../session/logic.ts';
 import type { PracticeItem, PracticeResult } from './checked-set.ts';
 import type { Memory } from './memory.ts';
+import { MOTION_RETRY_MODE } from './motion-retry.ts';
 
 export const LIMIT_AGE = 3 * 60 * 60 * 1000;
 const LIMIT_BYTES = 48_000;
@@ -12,7 +13,7 @@ type Row = { key: string; o: Outcome; mark?: [number, number]; picks?: string[] 
 export type RestoredPractice = { items: PracticeItem[]; index: number; result: PracticeResult; partScores: number[]; blocked: boolean };
 const dict = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const outcome = (x: unknown): x is Outcome => x === 'independent' || x === 'assisted' || x === 'revealed';
-const canStore = (mode: string) => /^(review|mistakes|mock|next|(?:level|topic)-[a-z0-9-]+)$/.test(mode);
+const canStore = (mode: string) => mode === MOTION_RETRY_MODE || /^(review|mistakes|mock|next|(?:level|topic)-[a-z0-9-]+)$/.test(mode);
 
 const tags = new WeakMap<object, string>();
 function tag(item: PracticeItem, memory: Memory) {
