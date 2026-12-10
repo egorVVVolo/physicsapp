@@ -10,6 +10,9 @@ const firstFitCoordinate = 0.10;
 const secondFitCoordinate = 0.30;
 const firstFitHeight = (workoutDrop.originGradient * firstFitCoordinate).toFixed(2);
 const secondFitHeight = (workoutDrop.originGradient * secondFitCoordinate).toFixed(2);
+const firstDropReading = workoutDrop.readings[0];
+const lastDropReading = workoutDrop.readings[workoutDrop.readings.length - 1];
+const twiceRawTimeSlope = 2 * gradient(firstDropReading.time, firstDropReading.height, lastDropReading.time, lastDropReading.height);
 
 const { launch: clearanceLaunch, distance: wallDistance, height: wallHeight } = workoutWall;
 const wallTime = rate(wallDistance, clearanceLaunch.u);
@@ -23,8 +26,24 @@ export const workout = {
       body: ['10 mixed questions · about 18 minutes.\nKeep paper handy for sketches and working.'] },
   ], [
     number('inspection','A cable inspector travels 480 m in 80 s, waits 40 s, then travels 120 m in 30 s. Find the mean speed over the full inspection in m/s.',rate(600,150),'m/s','Use the whole 600 m and all 150 s, including the stop.','Include time spent at rest.'),
-    {...number('encoder','The graph shows a velocity recording. Determine the displacement in the first 4 s in metres.',position(4,{s0:0,u:2,a:1}),'m','The trapezium has parallel sides 2 and 6 m/s, separated by 4 s. Its area is 16 m.','Read the axes.'),fig: { ...graph('v', '', 2, 1, 4, 8, 2), colors: 'motion-lab' }, feedback: 'The trapezium under the trace from 0 s to 4 s gives a displacement of 16 m.'},
-    number('sled','A test sled reaches 14 m/s from rest over 49 m. Its acceleration is constant. Determine the acceleration in m/s².',14**2/(2*49),'m/s²','Time is absent. v² − u² = 2aΔx gives 2 m/s².','Choose a constant-acceleration equation.'),
+    { ...number('encoder',
+      'The graph shows a velocity recording. Determine the displacement in the first 4 s in metres.',
+      position(4, { s0: 0, u: 2, a: 1 }), 'm',
+      'The velocity is 2 m/s at the start and 6 m/s at the end. The area under the trace is a trapezium: ½ × (2 + 6) × 4 = 16 m.',
+      'Which feature of a velocity–time graph has units of metres?'),
+      fig: { ...graph('v', '', 2, 1, 4, 8, 2), colors: 'motion-lab' },
+      feedback: 'Displacement is the area under the trace over the whole four seconds.',
+      missCues: [
+        { value: 6, cue: 'That matches the final speed. Displacement depends on the area across the whole interval.' },
+        { value: 1, cue: 'That matches the gradient, which gives acceleration. Which graph measurement has units of metres?' },
+        { value: 24, cue: 'That treats the final speed as constant. Check how the trace changes over the four seconds.' },
+      ] },
+    { ...number('sled',
+      'A test sled reaches 14 m/s from rest over 49 m. Its acceleration is constant. Determine the acceleration in m/s².',
+      14**2/(2*49), 'm/s²',
+      'Use v² − u² = 2aΔx. With u = 0, divide 14² by 2 × 49 to obtain 2 m/s².',
+      'Which constant-acceleration equation connects the two speeds and displacement without time?'),
+      missCues: [{ value: 4, cue: 'Check the factor multiplying acceleration and displacement in v² − u² = 2aΔx.' }] },
     { ...number('beacon', 'Find the signed east–west displacement component in metres. Take east as positive.',
       -components(beaconReading.distance, beaconReading.westOfNorth).across, 'm',
       'The east component is negative. Its magnitude is 20 sin 30° = 10 m.', 'Which axis is the marked angle measured from?'),
@@ -52,7 +71,11 @@ export const workout = {
       workoutDrop.originG, 'm/s²',
       `For the ideal release-from-rest model, h = ½gt². Two approximate readings from a fitted line are (${firstFitCoordinate.toFixed(2)} s², ${firstFitHeight} m) and (${secondFitCoordinate.toFixed(2)} s², ${secondFitHeight} m). They are points on the line, not two extra measurements. Double its gradient to get about 9.8 m/s².`,
       'Choose two far-apart points on the line you drew, and calculate rise over run.', .15),
-      feedback: 'The gradient of height against time squared is half of g. Double the gradient.'},
+      feedback: 'The gradient of height against time squared is half of g. Double the gradient.',
+      missCues: [
+        { value: workoutDrop.originGradient, cue: 'That matches the fitted gradient. In h = ½gt², what multiplies t²?' },
+        { value: twiceRawTimeSlope, cue: 'That matches using elapsed time for the two outer readings. The horizontal axis should be time squared.' },
+      ] },
     { ...choice('cp1-trigger',
       'Look at the three video frames. Which change removes the timing bias?',
       'Start the timer at release.',

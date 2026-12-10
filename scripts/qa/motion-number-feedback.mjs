@@ -7,8 +7,20 @@ const origin = new URL(process.argv[2] || 'http://127.0.0.1:8537');
 assert.ok(['localhost', '127.0.0.1'].includes(origin.hostname), 'use a disposable local browser');
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM });
-const lesson = lessons['constant-acceleration'];
-const cases = [
+// Existing default verifies Constant acceleration; pass workout to verify the mixed check.
+const route = process.argv[3] ?? 'acceleration';
+assert.ok(['acceleration', 'workout'].includes(route), 'choose acceleration or workout');
+const lesson = lessons[route === 'workout' ? 'motion-workout' : 'constant-acceleration'];
+const cases = route === 'workout' ? [
+  ['encoder', '6 m', /final speed.*area/, /= 16\s+m/],
+  ['encoder', '1 m', /gradient.*acceleration/, /= 16\s+m/],
+  ['encoder', '16 m', /area under the trace over the whole four seconds/, /= 16\s+m/, true],
+  ['sled', '4 m/s²', /factor multiplying/, /obtain 2\s+m\/s²/],
+  ['cp1-raw-g', '4.9 m/s²', /matches the fitted gradient/, /about 9\.8\s+m\/s²/],
+  ['cp1-raw-g', '7.8 m/s²', /horizontal axis should be time squared/, /about 9\.8\s+m\/s²/],
+  ['cp1-raw-g', '4.9 m/s', /Use the requested unit: m\/s²/, /about 9\.8\s+m\/s²/],
+  ['cp1-raw-g', '9.75 m/s²', /Double the gradient/, /about 9\.8\s+m\/s²/, true],
+] : [
   ['without-time', '4 m', /time, not a distance/, /24\s+m/],
   ['westbound-gate', '+7.5 m/s', /rover’s direction at the exit/, /−7\.5\s+m\/s/],
   ['westbound-gate', '+7.5', /Use the requested unit: m\/s/, /−7\.5\s+m\/s/],

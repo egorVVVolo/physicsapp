@@ -88,3 +88,23 @@ test('raw CP1 asks for a fit using every raw reading and a change to the actual 
   assert.match(trigger.options.find(option => option.correct)?.label ?? '', /release/);
   assert.match(trigger.why, /too low/);
 });
+
+test('Workout diagnoses common graph, equation and fit mistakes without revealing the result', () => {
+  for (const [id, raw, expected, answer] of [
+    ['encoder', '6 m', /final speed.*area/i, /\b16\b/],
+    ['encoder', '1 m', /gradient.*acceleration/i, /\b16\b/],
+    ['sled', '4 m/s²', /2aΔx/, /\b2\s*m\/s²/],
+    ['cp1-raw-g', '4.9 m/s²', /gradient.*multiplies t²/i, /\b9[.,]8\b/],
+    ['cp1-raw-g', '7.8 m/s²', /horizontal axis.*time squared/i, /\b9[.,]8\b/],
+  ] as const) {
+    const question = workout.skillCheck.find(s => s.id === id);
+    assert.ok(question?.kind === 'response');
+    const cue = responseMissCue(question, raw) ?? '';
+    assert.match(cue, expected);
+    assert.doesNotMatch(cue, answer);
+  }
+  const estimate = workout.skillCheck.find(s => s.id === 'cp1-raw-g');
+  assert.ok(estimate?.kind === 'response');
+  assert.equal(responseMissCue(estimate, '9.75 m/s²'), undefined, 'a reasonable hand fit still earns credit');
+  assert.match(responseMissCue(estimate, '4.9 m/s') ?? '', /requested unit: m\/s²/);
+});
