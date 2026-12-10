@@ -79,6 +79,22 @@ export function sampleComplementary(time: number, depth: LandingDepth) {
   return { shallow: sampleFlight(time, shallow, G), steep: sampleFlight(time, steep, G) };
 }
 
+// Compare the part below launch height, starting at each ball’s own crossing time.
+function extraDrop(level: Flight, lower: Flight) {
+  return {
+    startTime: level.landingTime,
+    downwardSpeed: angleExperiment.g * level.landingTime - level.uy,
+    extraTime: lower.landingTime - level.landingTime,
+    extraRange: lower.range - level.range,
+  };
+}
+
+export const extraDropEvidence = {
+  rangeAtLaunchHeight: levelFlights.shallow.range,
+  shallow: extraDrop(levelFlights.shallow, lowerFlights.shallow),
+  steep: extraDrop(levelFlights.steep, lowerFlights.steep),
+};
+
 const releaseHeight = 0.800;
 const trayHeight = 0.250;
 const traySpeed = 2.40;

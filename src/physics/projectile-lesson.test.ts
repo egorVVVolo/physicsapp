@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  angleExperiment, complementaryFlights, sampleComplementary, sampleShelf, shelfExperiment, trayTransfer,
+  angleExperiment, complementaryFlights, extraDropEvidence, sampleComplementary, sampleShelf, shelfExperiment, trayTransfer,
   type LandingDepth,
 } from './projectile-lesson.ts';
 
@@ -38,6 +38,24 @@ test('complementary angles trade speed along the plane for time and land at the 
     near(flight.uy * flight.otherRoot - 0.5 * angleExperiment.g * flight.otherRoot ** 2, -4);
   }
   assert.throws(() => complementaryFlights(-4 as LandingDepth), RangeError);
+});
+
+test('the extra-drop comparison starts at a shared distance, not a shared time', () => {
+  const { rangeAtLaunchHeight, shallow, steep } = extraDropEvidence;
+  assert.ok(shallow.startTime < steep.startTime);
+  assert.ok(shallow.downwardSpeed < steep.downwardSpeed);
+  assert.ok(shallow.extraTime > steep.extraTime);
+  assert.ok(shallow.extraRange > steep.extraRange);
+  for (const [key, flight] of Object.entries({ shallow, steep }) as ['shallow' | 'steep', typeof shallow][]) {
+    const start = sampleComplementary(flight.startTime, 4)[key];
+    near(start.x, rangeAtLaunchHeight);
+    near(start.y, 0);
+    const end = sampleComplementary(flight.startTime + flight.extraTime, 4)[key];
+    near(end.x - start.x, flight.extraRange);
+    near(end.y, -4);
+    near(flight.extraRange, complementaryFlights(4)[key].ux * flight.extraTime);
+    near(4, flight.downwardSpeed * flight.extraTime + 0.5 * angleExperiment.g * flight.extraTime ** 2);
+  }
 });
 
 test('a shared angle clock freezes one flight at impact while the other continues', () => {
