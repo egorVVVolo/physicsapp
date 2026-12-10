@@ -15,6 +15,11 @@ import { ToolButton } from './Controls';
 
 type Run = ReturnType<typeof buoyTrial>;
 const number = (v: number) => Number(v.toPrecision(10)).toString();
+// Keep the SVG's two leg labels legible at phone width, with honest rounding.
+const mapNumber = (v: number) => {
+  const concise = Number(v.toPrecision(5));
+  return (concise === v ? '' : '≈') + concise.toString();
+};
 const position = (v: number) => v === 0 ? 'at the dock' : number(Math.abs(v)) + ' m ' + (v > 0 ? 'east' : 'west');
 
 // Two lanes distinguish the outbound and returning wakes, not two different routes.
@@ -45,8 +50,8 @@ function ReturnTrace({ run }: { run: Run }) {
         <Path d="M-9 -5H9L5 1h-10z" fill={p.ink}/>
         <Path d={run.back>0?'M-6 -7h8v-6h-4z':'M6 -7h-8v-6h4z'} fill={p.ink}/>
       </G>
-      <SvgText x={160} y={105} textAnchor="middle" fill={p.ink} fontFamily={font.bodySemi} fontSize={16}>
-        {number(run.out)+' m east'+(run.back>0?'   →   '+number(run.back)+' m west':'   ·   no return yet')}
+      <SvgText testID="buoy-distance-caption" x={160} y={105} textAnchor="middle" fill={p.ink} fontFamily={font.bodySemi} fontSize={16}>
+        {mapNumber(run.out)+' m east'+(run.back>0?'   →   '+mapNumber(run.back)+' m west':'   ·   no return yet')}
       </SvgText>
     </Svg>
   </View>;

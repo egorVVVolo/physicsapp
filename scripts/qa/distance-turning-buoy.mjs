@@ -95,6 +95,15 @@ try {
         }
         await click('Try again'); await reach(field); assert.equal(await field.inputValue(),value);
       }
+      await check('0.123456789');
+      await reach(page.getByRole('img',{name:/0\.123456789 m east/}));
+      const caption = await page.getByTestId('buoy-distance-caption').evaluate(node=>{
+        const svg=node.ownerSVGElement, box=node.getBBox();
+        return [box.x,box.x+box.width,svg.viewBox.baseVal.width,node.textContent];
+      });
+      assert.ok(caption[0]>=4 && caption[1]<=caption[2]-4,'leg caption clips: '+caption.join(','));
+      assert.match(caption[3],/≈0\.12346 m east.*≈13\.877 m west/);
+      await click('Try again');
       await check('10 m'); await evidence(6,'6 m east'); await shot('logged-finish');
       await page.getByRole('heading',{name:'Correct',exact:true}).waitFor(); await click('Continue');
       await page.waitForFunction(({key,index})=>JSON.parse(localStorage.getItem(key)).state.index===index+1,{key,index});
