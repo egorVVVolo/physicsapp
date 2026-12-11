@@ -81,13 +81,16 @@ try {
       const note = button(/Notebook/);
       const revise = page.getByTestId('revise-screen');
       const fitRevise = () => fit(revise);
-      await button(/Motion transfer check/).waitFor();
-      await button(/Start review|Review \d+ questions/).waitFor();
-      await button(/Practice library/).waitFor();
+      const past = button('Review past work');
+      const openPast = async () => { if (await past.isVisible()) await past.click(); };
+      await past.waitFor();
       await note.waitFor();
+      await fitRevise();
+      await openPast();
+      await button(/^Lift check/).waitFor();
+      await button(/^Lesson questions/).waitFor();
       await shortcut.waitFor();
       await page.getByText('Distance, displacement and direction', { exact: true }).waitFor();
-      await fitRevise();
       if (process.env.QA_SHOTS) {
         await page.screenshot({ path: join(process.env.QA_SHOTS, `revise-${width}.png`) });
       }
@@ -100,6 +103,7 @@ try {
       assert.equal(await button('Check').isEnabled(), false);
       if (correct) {
         await button('Leave the practice').click();
+        await openPast();
         await shortcut.waitFor();
         assert.deepEqual(await read('memory/v1'), memory, 'leaving without an attempt changes no history');
         await shortcut.click();
@@ -150,9 +154,9 @@ try {
         assert.equal(await page.evaluate(() => JSON.stringify([localStorage.getItem('memory/v1'), localStorage.getItem('streak/v1')])), saved,
           'reading the earned card does not count as another attempt');
       }
+      await openPast();
       await shortcut.waitFor();
       await page.getByText(correct ? 'Constant acceleration' : 'Distance, displacement and direction', { exact: true }).waitFor();
-      await fitRevise();
       assert.deepEqual(error.filter(x => !x.includes('Minified React error #418')), []);
       console.log(`PASS ${width}×${height} ${colorScheme}: found with full Revise, one saved question, no spoiler, ${correct ? 'independent + reload + next retry' : 'miss + stays eligible'}, original score unchanged`);
     } finally { await page.close(); }
@@ -163,7 +167,7 @@ try {
     await empty.goto(new URL('/practice/retry-motion', origin).href);
     await empty.getByText('No Motion question to retry', { exact: true }).waitFor();
     await empty.getByRole('button', { name: 'Back', exact: true }).click();
-    await empty.getByRole('heading', { name: 'Revise', exact: true }).waitFor();
+    await empty.getByRole('heading', { name: 'Practice', exact: true }).waitFor();
     assert.equal(await empty.getByRole('button', { name: new RegExp(retry) }).count(), 0);
     console.log('PASS direct link and empty Revise without any eligible history');
   } finally { await empty.close(); }

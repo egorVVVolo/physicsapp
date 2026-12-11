@@ -34,6 +34,7 @@ async function run(b, entry, width, height, motion, kind, route) {
     await seed(page,lesson,card.id,preference(motion),entry.index,entry.revision);
     await page.goto(new URL(route==='lesson'?'/lesson/'+lesson:'/practice/mistakes',origin).href);
     if(route==='lesson')await page.getByRole('button',{name:/^Continue(?: ·|$)/}).first().click();
+    else await button(page,'Start review').click();
     const values=page.locator('[aria-label="Values"]');
     await values.waitFor({state:'attached',timeout:8000}).catch(async e=>{throw Error('Missing values on '+lesson+'/'+card.id+': '+(await page.locator('body').innerText()).slice(0,600),{cause:e})});
     await page.getByRole('button',{name:'Skip the opening animation'}).waitFor({state:'hidden',timeout:12000});

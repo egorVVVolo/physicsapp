@@ -76,6 +76,7 @@ function Screens() {
         <Stack.Screen name="(tabs)" />
         {/* a lesson rises over the map like a card and drops back down; no swipe-to-leave, only × (it asks first) */}
         <Stack.Screen name="lesson/[id]" options={{ animation: lessonTransition, gestureEnabled: false }} />
+        <Stack.Screen name="tutor" options={{ animation: lessonTransition, gestureEnabled: false }} />
         <Stack.Screen name="tutor-attempt" options={{ animation: lessonTransition, gestureEnabled: false }} />
         <Stack.Screen name="pilot/acceleration-graph" options={{ animation: lessonTransition, gestureEnabled: false }} />
         <Stack.Screen name="practice/[mode]" options={{ animation: lessonTransition, gestureEnabled: false }} />
@@ -83,7 +84,7 @@ function Screens() {
         <Stack.Screen name="pilot/velocity-adaptive" options={{ animation: lessonTransition, gestureEnabled: false }} />
         <Stack.Screen name="pilot/braking-lift" options={{ animation: lessonTransition, gestureEnabled: false }} />
       </Stack>
-      <Launch skip={pathname === '/tutor'} />
+      <Launch skip={pathname === '/tutor' || pathname === '/tutor-attempt'} />
     </View>
   );
 }

@@ -78,8 +78,9 @@ async function run(browser, wh, seed, fixture) {
     await tap(page, 'button', 'Upcoming units');
     await page.getByText('Waves and Electricity', { exact: true }).waitFor();
     await fit(page, 'Upcoming units');
-    await open('/revise', 'Practice library');
-    await tap(page, 'button', /^Practice library/);
+    await open('/revise', 'Review past work');
+    await tap(page, 'button', 'Review past work');
+    await tap(page, 'button', 'More');
     await page.getByText('Practise a level', { exact: true }).waitFor();
     await fit(page, 'Practice library');
     if (seed) {
@@ -120,7 +121,7 @@ async function run(browser, wh, seed, fixture) {
       await tap(page, 'button', /^Worth a look/);
       await fit(page, 'Worth a look');
     }
-    await open('/notebook', seed ? 'Contents' : 'Go to the map');
+    await open('/notebook', seed ? 'Contents' : 'Go to Learn');
     if (seed) {
       await tap(page, 'button', 'Next page');
       await fit(page, 'Notebook second card');

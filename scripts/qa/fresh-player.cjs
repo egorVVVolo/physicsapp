@@ -1,0 +1,132 @@
+// Disposable browser storage only. Run after an Expo Web export; no device data is touched.
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const origin = new URL(process.argv[2] || 'http://127.0.0.1:8098');
+assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname));
+const { freshItem, freshBank } = require('../../src/practice/fresh-bank.ts');
+const { FRESH_KEY } = require('../../src/practice/fresh-state.ts');
+
+async function run(browser, width, height, colorScheme) {
+  const page = await browser.newPage({ viewport: { width, height }, colorScheme, hasTouch: true, isMobile: true,
+    reducedMotion: width === 320 ? 'reduce' : 'no-preference' });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.setDefaultTimeout(7500);
+  const here = page.locator(':not([inert], [inert] *)');
+  const role = (role, name) => page.getByRole(role, { name, exact: typeof name === 'string' }).and(here);
+  const button = name => role('button', name);
+  const state = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)), FRESH_KEY);
+  const settle = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  async function find(node) {
+    await settle();
+    for (let i=0; i<5 && !await node.isVisible(); i++) {
+      const next = button('Next part').or(button('View next part'));
+      if (!await next.isVisible()) break;
+      await next.tap(); await settle();
+    }
+    await node.waitFor(); return node;
+  }
+  async function press(name) { await (await find(button(name))).tap(); }
+  async function inspect(name) {
+    await settle();
+    const metrics = await page.evaluate(() => {
+      const bodies = [...document.querySelectorAll('[data-testid=phone-page-body]')].filter(el=>el.clientHeight > 0);
+      return { spill: Math.max(0, ...bodies.map(b => b.scrollHeight-b.clientHeight)),
+        x: document.documentElement.scrollWidth - innerWidth, y: document.documentElement.scrollHeight - innerHeight,
+        fallback: document.querySelectorAll('[data-testid=phone-page-fallback]').length };
+    });
+    assert.ok(Object.values(metrics).every(n => n <= 1) && metrics.fallback === 0, name + ': ' + JSON.stringify(metrics));
+    if (process.env.FRESH_SHOTS) {
+      await page.waitForTimeout(260);
+      await page.screenshot({path: path.join(process.env.FRESH_SHOTS, width + '-' + name + '.png')});
+    }
+  }
+  async function answer(item, good) {
+    if (item.screen.kind === 'choice') {
+      const option = item.screen.options.find(o => !!o.correct === good);
+      await (await find(role('radio', option.label))).tap();
+    } else {
+      const { value, unit } = item.screen.answer;
+      await (await find(role('textbox', 'Value and unit'))).fill((good ? value : value + 100) + ' ' + unit);
+    }
+    await press('Check');
+    await role('heading', good ? 'Correct' : 'Not quite').waitFor();
+  }
+  async function readOnly() {
+    const result = (await state()).history[0];
+    const raw = JSON.stringify(await state());
+    await page.goto(new URL('/practice/fresh?resultId=' + result.sessionId, origin).href);
+    await button('Done').waitFor();
+    await press(new RegExp('^' + freshItem(result.attempts[0].itemId).title));
+    await press('Back to results');
+    await button('Done').waitFor();
+    assert.equal(JSON.stringify(await state()), raw);
+  }
+  try {
+    await page.goto(new URL('/revise', origin).href);
+    await button('Try 1 question').waitFor();
+    await press('Try 1 question');
+    await page.waitForURL(/sessionId=/);
+    const starter = freshBank.find(item => item.starter);
+    await answer(starter, true);
+    await press('Why?'); await press('Back to answer');
+    await press('See result');
+    await role('heading', '1 of 1 on your own').waitFor();
+    await page.reload();
+    await role('heading', '1 of 1 on your own').waitFor();
+    assert.equal((await state()).history.length, 1);
+    assert.equal(await page.evaluate(() => localStorage.getItem('streak/v1')), null);
+    await press('Done');
+    await page.evaluate(() => localStorage.setItem('finished/v1', JSON.stringify(['average-speed','velocity-graph','constant-acceleration'])));
+    await page.goto(new URL('/revise', origin).href);
+    await press('Choose a topic'); await press(/^Signed area/); await press('Start 3 questions');
+    await page.waitForURL(/sessionId=/);
+    const initial = (await state()).active;
+    const items = initial.itemIds.map(freshItem);
+    await inspect('signed');
+    await answer(items[0], false);
+    await inspect('miss');
+    assert.ok(!(await page.locator('body').innerText()).includes(items[0].screen.why));
+    await press('Why?'); await button('Back to answer').waitFor();
+    await inspect('why'); await press('Back to answer');
+    await press('Try again'); await answer(items[0], true); await press('Next');
+    const input = role('textbox', 'Value and unit');
+    await (await find(input)).fill('12'); await press('Check');
+    await page.getByRole('alert').and(here).filter({hasText: /unit|Use |number/i}).waitFor();
+    assert.equal((await state()).active.attempts[1].checks, 0);
+    await press('Back'); await press('Continue practice');
+    assert.equal(await (await find(input)).inputValue(), '12');
+    await press('Hint'); await answer(items[1], true); await press('Next');
+    await answer(items[2], true); await press('Why?'); await press('Back to answer'); await press('See result');
+    await role('heading', '1 of 3 on your own').waitFor();
+    await inspect('receipt');
+    assert.deepEqual((await state()).history[0].attempts.map(a=>a.outcome), ['revealed', 'assisted', 'independent']);
+    await readOnly();
+    await page.goto(new URL('/practice/fresh?courseId=mechanics-materials&skillId=average-speed&count=3',origin).href);
+    await page.waitForURL(/sessionId=/);
+    const item = freshItem((await state()).active.itemIds[0]);
+    await answer(item, false); await press('Try again'); await answer(item, true); await press('Next');
+    await press('Finish now'); await press('End set');
+    await role('heading','1 of 3 checked').waitFor();
+    const partial = (await state()).history[0];
+    assert.deepEqual(partial.attempts.map(a=>a.outcome), ['corrected']);
+    await inspect('partial');
+    const before = JSON.stringify(await state());
+    await page.goto(new URL('/practice/fresh?courseId=mechanics-materials&skillId=other',origin).href);
+    await button('Back').waitFor();
+    assert.equal(JSON.stringify(await state()), before);
+    assert.deepEqual(errors, []);
+    console.log('PASS', width, colorScheme, 'starter, Why, missing units, draft, history, early finish, malformed link');
+  } catch (error) {
+    console.error(page.url(), (await page.locator('body').innerText()).slice(-800));
+    throw error;
+  } finally { await page.close(); }
+}
+
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM });
+  try {
+    for (const profile of [[320,568,'dark'], [390,844,'light']]) await run(browser, ...profile);
+  } finally { await browser.close(); }
+})().catch(err => { console.error(err); process.exitCode = 1; });

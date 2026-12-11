@@ -32,9 +32,12 @@ export default function Settings() {
   const reduced = useReducedMotionPref();
   const [prefs, setPrefs] = useState<Prefs | null>(null);
   const [asking, setAsking] = useState(false);
-  const [resetDone, setResetDone] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
+  const reducedLabel = hydrated ? reduced ? 'On' : 'Off' : null;
+  const [resetStatus, setResetStatus] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
 
   useEffect(() => {
+    setHydrated(true);
     loadPrefs().then(setPrefs);
   }, []);
   // the exam session, read again when coming back from changing it
@@ -109,13 +112,13 @@ export default function Settings() {
               })}
             </View>
             <Divider />
-            <View style={styles.row} accessible accessibilityLabel={`Reduced motion: ${reduced ? 'on' : 'off'}. Follows your phone's setting.`}>
+            <View style={styles.row} accessible accessibilityLabel={`Reduced motion: ${reducedLabel?.toLowerCase() ?? 'checking'}. Follows your phone's setting.`}>
               <Art xml={uiIcon('eye')} width={22} color={p.ink} />
               <View style={{ flex: 1 }}>
                 <Text style={[styles.label, { color: p.ink }]}>Reduced motion</Text>
                 <Text style={[styles.hint, { color: p.muted }]}>Follows your phone's setting</Text>
               </View>
-              <Text style={[styles.value, { color: p.muted }]}>{reduced ? 'On' : 'Off'}</Text>
+              <Text style={[styles.value, { color: p.muted }]}>{reducedLabel ?? '…'}</Text>
             </View>
           </View>
 
@@ -131,11 +134,15 @@ export default function Settings() {
           </View>
 
           <View style={[styles.group, { borderColor: p.line }]}>
-            <Pressable accessibilityRole="button" onPress={() => setAsking(true)} style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}>
+            <Pressable accessibilityRole="button" disabled={resetStatus === 'busy'} onPress={() => setAsking(true)} style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}>
               <Art xml={uiIcon('replay')} width={22} color={p.ink} />
               <View style={{ flex: 1 }}>
                 <Text style={[styles.label, { color: p.ink }]}>Reset progress</Text>
-                <Text style={[styles.hint, { color: p.muted }]}>{resetDone ? 'Done. Every lesson starts fresh.' : 'Lessons, notebook cards and momentum'}</Text>
+                <Text accessibilityLiveRegion="polite" style={[styles.hint, { color: p.muted }]}>
+                  {resetStatus === 'done' ? 'Progress reset.' : resetStatus === 'busy' ? 'Resetting progress…'
+                    : resetStatus === 'error' ? 'Couldn’t reset all progress. Try again.'
+                    : 'Lessons, practice history, notebook cards and streak'}
+                </Text>
               </View>
             </Pressable>
           </View>
@@ -153,10 +160,16 @@ export default function Settings() {
         <ResetSheet
           onKeep={() => setAsking(false)}
           onReset={async () => {
-            await resetProgress();
             setAsking(false);
-            setResetDone(true);
-            AccessibilityInfo.announceForAccessibility('Progress reset');
+            setResetStatus('busy');
+            try {
+              await resetProgress();
+              setResetStatus('done');
+              AccessibilityInfo.announceForAccessibility('Progress reset');
+            } catch {
+              setResetStatus('error');
+              AccessibilityInfo.announceForAccessibility('Couldn’t reset all progress');
+            }
           }}
         />
       )}
@@ -213,7 +226,7 @@ function ResetSheet({ onKeep, onReset }: { onKeep: () => void; onReset: () => vo
           <Text style={[styles.sheetTitle, { color: p.ink }]} accessibilityRole="header">
             Reset your progress?
           </Text>
-          <Text style={[styles.sheetText, { color: p.muted }]}>Every lesson, notebook card and day of momentum will be cleared. This can't be undone.</Text>
+          <Text style={[styles.sheetText, { color: p.muted }]}>This clears lesson progress, practice history, notebook cards and your streak. It can’t be undone.</Text>
           <View style={styles.sheetButtons}>
             <MainButton label="Keep my progress" onPress={() => close(onKeep)} />
             <Pressable accessibilityRole="button" onPress={() => close(onReset)} style={({ pressed }) => [styles.quiet, { opacity: pressed ? 0.6 : 1 }]}>

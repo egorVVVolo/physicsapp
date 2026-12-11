@@ -16,8 +16,7 @@ import { Art } from '@/ui/Art';
 export const TABS: { name: string; label: string; icon: UiIconName }[] = [
   { name: 'index', label: 'Home', icon: 'home' },
   { name: 'learn', label: 'Learn', icon: 'learn' },
-  { name: 'revise', label: 'Revise', icon: 'practice' },
-  { name: 'tutor', label: 'Tutor', icon: 'feedback' },
+  { name: 'revise', label: 'Practice', icon: 'practice' },
   { name: 'me', label: 'Me', icon: 'user' },
 ];
 

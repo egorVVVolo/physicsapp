@@ -6,6 +6,8 @@ import { parseProgress, type LessonState, type Run, type SavedProgress } from '.
 import { addDay, dayKey, emptyStreak, parseStreak, type Streak } from './streak';
 import type { Entry, Queue } from '@/practice/review';
 import { parseMemory, type Memory } from '@/practice/memory';
+import { createTutorVisitStore } from '@/tutor/visit';
+import { createFreshPractice } from '@/practice/fresh-storage';
 import { createAdaptiveVelocityPilotStore } from '@/practice/adaptive-velocity-resume';
 
 import { createLiftTransferStore, LIFT_TRANSFER_KEY } from '@/practice/lift-transfer';
@@ -48,36 +50,58 @@ export { loadAdaptiveVelocityPilotRaw, saveAdaptiveVelocityPilotRaw };
 
 const STREAK_KEY = 'streak/v1';
 
-export async function loadStreak(): Promise<Streak> {
+export async function loadStreak(strict = false): Promise<Streak> {
   try {
-    return parseStreak(await AsyncStorage.getItem(STREAK_KEY));
-  } catch {
+    const json = await AsyncStorage.getItem(STREAK_KEY);
+    if (strict && json !== null && !Array.isArray((JSON.parse(json) as { days?: unknown } | null)?.days)) {
+      throw new Error('Invalid streak');
+    }
+    return parseStreak(json);
+  } catch (error) {
+    if (strict) throw error;
     return emptyStreak;
   }
 }
 
-export async function saveStreak(s: Streak): Promise<void> {
+export async function saveStreak(s: Streak, strict = false): Promise<void> {
   try {
     await AsyncStorage.setItem(STREAK_KEY, JSON.stringify(s));
-  } catch {}
+  } catch (error) {
+    if (strict) throw error;
+  }
 }
 
-/** A lesson was just finished: today counts for the streak. Returns the streak before and after. */
-export async function recordFinishedDay(now = new Date()): Promise<{ before: Streak; after: Streak }> {
-  const before = await loadStreak();
-  const after = addDay(before, dayKey(now));
-  if (after !== before) await saveStreak(after);
-  return { before, after };
+// All lesson and practice completions share the writer so concurrent
+// browser tabs cannot lose a different credited day in a read/modify/write.
+let streakTail: Promise<unknown> = Promise.resolve();
+function withStreakLock<T>(task: () => Promise<T>): Promise<T> {
+  const write = streakTail.then(() =>
+    Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.locks
+      ? navigator.locks.request(STREAK_KEY, task) : task(),
+  );
+  streakTail = write.catch(() => undefined);
+  return write;
+}
+
+export function recordFinishedDay(now = new Date(), strict = false): Promise<{ before: Streak; after: Streak }> {
+  return withStreakLock(async () => {
+    const before = await loadStreak(strict);
+    const after = addDay(before, dayKey(now));
+    if (after !== before) await saveStreak(after, strict);
+    return { before, after };
+  });
 }
 
 const FINISHED_KEY = 'finished/v1';
 
 /** Lessons finished at least once. A replay clears the lesson's progress, but its notebook card stays. */
-export async function loadFinishedLessons(): Promise<Set<string>> {
+export async function loadFinishedLessons(strict = false): Promise<Set<string>> {
   try {
     const raw: unknown = JSON.parse((await AsyncStorage.getItem(FINISHED_KEY)) ?? '[]');
+    if (strict && (!Array.isArray(raw) || raw.some(x => typeof x !== 'string'))) throw new Error('Invalid finish history');
     return new Set(Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string') : []);
-  } catch {
+  } catch (error) {
+    if (strict) throw error;
     return new Set();
   }
 }
@@ -256,8 +280,11 @@ export async function markLevelDone(levelId: string): Promise<void> {
 
 /** Clears every lesson's progress and finished runs, the notebook cards and the day streak. Settings stay. */
 export async function resetProgress(): Promise<void> {
-  try {
+  await freshPractice.resetProgressWith(() => withStreakLock(async () => {
     const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith('progress/') || k.startsWith('runs/') || k === FINISHED_KEY || k === STREAK_KEY || k === LEVELS_KEY || k === REVIEW_KEY || k === MEMORY_KEY);
     await AsyncStorage.multiRemove(keys);
-  } catch {}
+  }));
 }
+
+export const tutorVisits = createTutorVisitStore(AsyncStorage);
+export const freshPractice = createFreshPractice(AsyncStorage, () => loadFinishedLessons(true), date => recordFinishedDay(date, true));

@@ -21,7 +21,7 @@ try{
   const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,colorScheme:width===320?'dark':'light',reducedMotion:width===320?'reduce':'no-preference'});
   page.setDefaultTimeout(7500);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  const btn=name=>page.getByRole('button',{name,exact:true});
+  const btn=name=>page.getByRole('button',{name,exact:true}).and(page.locator(':not([inert], [inert] *)'));
   const field=i=>page.getByRole('textbox',{name:i?'Time at the same place again':'Time at the same speed',exact:true});
   const shot=async label=>{if(process.env.QA_SHOTS)await page.screenshot({path:process.env.QA_SHOTS+'/'+width+'-'+label+'.png'});};
   const fit=async()=>{await page.waitForFunction(()=>{const b=document.querySelector('[data-testid="phone-page-body"]');return b&&b.scrollHeight<=b.clientHeight+3&&document.documentElement.scrollWidth===innerWidth;});assert.equal(await page.getByTestId('phone-page-fallback').count(),0);};
@@ -61,9 +61,9 @@ try{
    await btn('Skip the opening animation').waitFor({state:'hidden',timeout:11000});
    await page.getByRole('tab',{name:'Learn',exact:true}).click();
    if(await btn('Open course map').isVisible())await btn('Open course map').click();
-   await page.getByRole('heading',{name:'Motion workout',exact:true}).waitFor();
-   const resume=await page.waitForFunction(()=>[...document.querySelectorAll('button,[role=button]')].find(e=>{if(e.textContent.trim()!=='Continue'||e.closest('[inert]'))return false;const r=e.getBoundingClientRect();return r.width>0&&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}));
-   await resume.asElement().click();await btn('Close the lesson').waitFor();
+   // The Home CTA remains mounted during the tab transition. Wait for the selected map item.
+   await page.getByTestId('learn-drum-scroll').getByRole('button',{name:/^Motion workout, /,pressed:true}).waitFor();
+   await btn('Continue').click();await btn('Close the lesson').waitFor();
    for(const [i,[speed,meeting,marks,first]] of samples.entries()){
     if(i){await page.evaluate(({key,seed})=>{const p=JSON.parse(localStorage.getItem(key));p.state=seed;localStorage.setItem(key,JSON.stringify(p));},{key,seed});await page.reload();await btn('Close the lesson').waitFor();}
     await reach(page.getByRole('img',{name:/Velocity in metres per second against time/}));
@@ -83,7 +83,7 @@ try{
     if(i===4)assert.match(await panel.innerText(),/tolerance/);
     await btn(first?'Speed time':'Meeting time').click();await checkView(1-first,times[1-first]);
     if(i===0)await shot('meeting');
-    await btn('Why?').click();await page.getByTestId('answer-explanation').getByText(/traces cross at 3\s+s/).first().waitFor();await btn('Hide explanation').click();
+    await btn('Why?').click();await page.getByTestId('answer-explanation').getByText(/traces cross at 3\s+s/).first().waitFor();await page.getByTestId('answer-explanation').getByRole('button',{name:'Hide explanation',exact:true}).click();
     await page.reload();await btn('Close the lesson').waitFor();await checkView(first,times[first]);
     const state=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).state,key);
     assert.deepEqual(state.marks[id],[marks,2]); assert.deepEqual(state.outcomes,{...prior,[id]:['revealed','assisted','independent'][marks]});
@@ -93,6 +93,7 @@ try{
    // The retry shortcut deliberately excludes rubric-authored pairs. Topic practice does serve this pair.
    const before=await page.evaluate(key=>{localStorage.setItem('finished/v1',JSON.stringify(['motion-workout']));return localStorage.getItem(key);},key);
    await page.goto(new URL('/practice/topic-motion-workout',origin).href);
+   await btn('Start review').click();
    await reach(page.getByRole('img',{name:/Velocity in metres per second against time/}));
    await reach(field(0));await field(0).fill('3');await reach(field(1));await field(1).fill('0');await reach(btn('Check both readings'));await btn('Check both readings').click();
    await checkView(1,0);await btn('Speed time').click();await checkView(0,3);

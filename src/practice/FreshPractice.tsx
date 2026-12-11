@@ -1,0 +1,377 @@
+// One entry point for new questions, a saved set and read-only receipts. The route never
+// opens the legacy lesson bank, even when a requested skill is exhausted or unavailable.
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, BackHandler, Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { uiIcon } from '@/art/uiIcons';
+import { Frame, CONTENT_MAX } from '@/lesson/Frame';
+import { LeaveSheet } from '@/lesson/LeaveSheet';
+import { Body, Prompt, Title } from '@/lesson/text';
+import { freshPractice } from '@/session/storage';
+import { useTheme } from '@/theme/ThemeContext';
+import { font } from '@/theme/tokens';
+import { Art } from '@/ui/Art';
+import { feedback } from '@/ui/feedback';
+import { ScreenEnter } from '@/ui/motion';
+import { MainButton, Mark, OptionCard, OptionList } from '@/ui/parts';
+import { FreshDiagram, hasFreshDiagram } from './FreshDiagram';
+import { freshFeedback, freshItem, freshOffer, freshSkillTitle, type FreshItem, type FreshOffer } from './fresh-bank';
+import { gradeFresh, parseFreshLink, practiceScore, submittedNumber, type FreshLink } from './fresh-player';
+import { FreshConflict, type FreshAction, type FreshAttempt, type FreshDraft, type FreshResult, type FreshSession } from './fresh-state';
+
+type Back = () => void;
+type Page =
+  | { kind: 'loading' }
+  | { kind: 'active'; session: FreshSession }
+  | { kind: 'result'; result: FreshResult; allowNext: boolean }
+  | { kind: 'error'; title: string; retry?: boolean; offer?: FreshOffer | null };
+
+export function FreshPractice() {
+  const params = useLocalSearchParams();
+  const link = parseFreshLink(params);
+  const { palette: p } = useTheme();
+  const safe = useSafeAreaInsets();
+  const back = () => router.canGoBack() ? router.back() : router.replace(link?.from === 'me' ? '/me' : '/revise');
+  return (
+    <View testID="fresh-player" style={{ flex: 1, backgroundColor: p.page, paddingTop: safe.top + 6, paddingBottom: safe.bottom }}>
+      <OpenPractice key={JSON.stringify(link)} link={link} back={back} />
+    </View>
+  );
+}
+
+function OpenPractice({ link, back }: {link: FreshLink | null; back: Back}) {
+  const { palette: p } = useTheme();
+  const [page, setPage] = useState<Page>({ kind: 'loading' });
+  const [request, setRequest] = useState(0);
+  // One link per keyed route, even across a parent render or a change of day.
+  const [target] = useState(link);
+  const [revised, setRevised] = useState<number>();
+  useEffect(() => {
+    let alive = true;
+    const show = (next: Page) => { if (alive) setPage(next); };
+    async function open() {
+      if (!target) return show({ kind: 'error', title: 'This practice link is not valid.' });
+      if (target.kind === 'start') {
+        try {
+          const { active } = await freshPractice.start({ ...target, expectedCount: revised ?? target.expectedCount });
+          if (alive && active) {
+            // A reload after finishing must reopen this receipt, never issue the next set.
+            router.setParams({ sessionId: active.sessionId });
+          }
+          return;
+        } catch (error) {
+          if (!(error instanceof FreshConflict)) throw error;
+          const state = await freshPractice.load();
+          if (state.active) return show({ kind: 'error', title: 'Finish your current set in Practice first.' });
+          const offer = freshOffer({ ...target, registeredFinished: await freshPractice.registeredFinished(), seenFamilyIds: state.seenFamilyIds });
+          return show({ kind: 'error', title: offer ? 'Your practice set has changed.' : 'No new questions for this skill.', offer });
+        }
+      }
+      const state = await freshPractice.load();
+      const id = target.kind === 'result' ? target.resultId : target.sessionId;
+      const result = state.history.find(r => r.sessionId === id);
+      if (result) return show({ kind: 'result', result, allowNext: target.kind === 'resume' });
+      const { active } = state;
+      if (target.kind === 'resume' && active?.sessionId === id && (!target.skillId || active.skillId === target.skillId)) {
+        return show({ kind: 'active', session: active });
+      }
+      show({ kind: 'error', title: 'This set is no longer available.', retry: true });
+    }
+    open().catch(() => show({ kind: 'error', title: 'We couldn’t load your practice history.', retry: true }));
+    return () => { alive = false; };
+  }, [target, request, revised]);
+
+  function reload(offer?: FreshOffer | null) {
+    setPage({ kind: 'loading' }); setRevised(offer?.count); setRequest(n => n + 1);
+  }
+  if (page.kind === 'loading') return <ActivityIndicator accessibilityLabel="Loading practice" color={p.ink} style={styles.fill} />;
+  if (page.kind === 'error') {
+    const { offer, retry } = page;
+    return <Frame center footer={<MainButton label="Back" onPress={back} />}>
+      <Title>{page.title}</Title>
+      {offer && <Link label={`Start ${offer.count} ${offer.count === 1 ? 'question' : 'questions'}`} onPress={() => reload(offer)} />}
+      {retry && <Link label="Try again" onPress={() => reload()} />}
+    </Frame>;
+  }
+  if (page.kind === 'result') {
+    return <Receipt result={page.result} back={back} from={target?.from ?? 'practice'} allowNext={page.allowNext} />;
+  }
+  return <Active initial={page.session} back={back}
+    onFinish={result => setPage({ kind: 'result', result, allowNext: true })}
+    onError={err => setPage({ kind: 'error', retry: true, title: err instanceof FreshConflict
+      ? 'This set changed on another screen.' : 'We couldn’t save your last change.' })} />;
+}
+
+function useScreenBack(back: Back) {
+  useFocusEffect(useCallback(() => {
+    const handler = Platform.OS === 'android' ? BackHandler.addEventListener('hardwareBackPress', () => { back(); return true; }) : undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) { event.preventDefault(); back(); }
+    };
+    if (Platform.OS === 'web') document.addEventListener('keydown', onKey);
+    return () => {
+      handler?.remove();
+      if (Platform.OS === 'web') document.removeEventListener('keydown', onKey);
+    };
+  }, [back]));
+}
+
+const confirmation = {
+  title: 'Finish practice now?', description: 'Only checked answers will appear in your result. You can’t reopen this set to change them.',
+  leaveLabel: 'End set', stayLabel: 'Keep going',
+};
+
+function Active({ initial, back, onFinish, onError }: {
+  initial: FreshSession; back: Back; onFinish: (result: FreshResult) => void; onError: (error: unknown) => void;
+}) {
+  const { palette: p } = useTheme();
+  const [session, setSession] = useState(initial);
+  const [overlay, setOverlay] = useState<'why' | 'finish' | null>(null);
+  const [saving, setSaving] = useState(false);
+  const latest = useRef(initial);
+  const queue = useRef(Promise.resolve());
+  const locked = useRef(false);
+  const failed = useRef(false);
+  // The text field stays responsive. Consecutive keystrokes, Check, help and Back all
+  // wait their turn and use the exact revision acknowledged by the previous write.
+  function send(action: FreshAction) {
+    if (locked.current || failed.current) return;
+    if (action.type !== 'draft') { locked.current = true; setSaving(true); Keyboard.dismiss(); }
+    queue.current = queue.current.then(async () => {
+      if (failed.current) return;
+      const state = await freshPractice.act(latest.current, action);
+      const receipt = state.history.find(r => r.sessionId === initial.sessionId);
+      if (receipt) return onFinish(receipt);
+      if (!state.active || state.active.sessionId !== initial.sessionId) throw new FreshConflict();
+      latest.current = state.active;
+      if (action.type === 'draft') return;
+      if (action.type === 'check') action.correct ? feedback.right() : feedback.wrong();
+      if (action.type === 'why' || action.type === 'hint') feedback.reveal();
+      if (action.type === 'why') setOverlay('why');
+      setSession(state.active);
+      locked.current = false;
+      setSaving(false);
+    }).catch(error => { failed.current = true; onError(error); });
+  }
+  function leave() {
+    if (locked.current) return;
+    if (overlay) return setOverlay(null);
+    locked.current = true;
+    void queue.current.then(() => { if (!failed.current) back(); });
+  }
+  useScreenBack(leave);
+  const attempt = session.attempts[session.index];
+  const item = freshItem(attempt.itemId);
+  const compatible = (entry: FreshItem | undefined, index: number) => entry && entry.familyId === session.familyIds[index]
+    && entry.skillId === session.skillId && entry.starter === session.starter && entry.courseIds.includes(session.courseId);
+  const unavailable = session.itemIds.some((id, i) => i >= session.index && !compatible(freshItem(id), i));
+  const finish = () => { Keyboard.dismiss(); setOverlay('finish'); };
+  if (item && overlay === 'why') return <Explanation item={item} attempt={attempt} back={leave} />;
+  return <>
+    <View style={styles.fill} accessibilityElementsHidden={overlay === 'finish'} importantForAccessibility={overlay === 'finish' ? 'no-hide-descendants' : 'auto'}>
+      <View style={styles.nav}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={leave} style={styles.back}>
+          <Art xml={uiIcon('back')} width={24} color={p.ink} />
+        </Pressable>
+        <View style={styles.segments} accessible={false}>
+          {session.itemIds.map((id, i) => <View key={id} style={[styles.segment, {backgroundColor: i <= session.index ? p.select : p.disabled}]} />)}
+        </View>
+        <Text accessibilityLiveRegion="polite" style={[styles.label, { color: p.muted }]}>{session.index + 1} of {session.itemIds.length}</Text>
+        <Link label="Finish now" onPress={finish} />
+      </View>
+      {unavailable || !item
+        ? <Frame center footer={<MainButton label="Back" onPress={leave} />}>
+            <Title>A question has changed.</Title>
+            <Body>Finish now to keep your checked answers. No other question will replace it.</Body>
+          </Frame>
+        : <ScreenEnter key={item.id}>
+            <Question item={item} attempt={attempt} last={session.index + 1 === session.itemIds.length} send={send} saving={saving} />
+          </ScreenEnter>}
+    </View>
+    {overlay === 'finish' && <LeaveSheet closing={false} copy={confirmation} onStay={() => setOverlay(null)} onLeave={() => send({type: 'finish'})} />}
+  </>;
+}
+
+function Link({ label, onPress }: { label: string; onPress: Back }) {
+  const { palette: p } = useTheme();
+  return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.link, { opacity: pressed ? 0.6 : 1 }]}>
+    <Text style={[styles.label, { color: p.forceText }]}>{label}</Text>
+  </Pressable>;
+}
+
+function answerText(item: FreshItem, draft: FreshDraft) {
+  if (item.screen.kind === 'response') return draft.value?.trim() || 'Not recorded';
+  return item.screen.options.find(option => draft.choice === option.id)?.label ?? 'Not recorded';
+}
+
+function Question({ item, attempt, last, send, saving }: {
+  item: FreshItem; attempt: FreshAttempt; last: boolean; send: (action: FreshAction) => void; saving: boolean;
+}) {
+  const { palette: p } = useTheme();
+  const [draft, setDraft] = useState(attempt.draft);
+  const [invalid, setInvalid] = useState(false);
+  const { checked, correct } = attempt;
+  const { screen } = item;
+  function edit(next: FreshDraft) {
+    if (saving || checked) return;
+    setInvalid(false); setDraft(next); send({ type: 'draft', draft: next });
+  }
+  const pick = (choice: string) => { feedback.pick(); edit({ choice }); };
+  function check() {
+    const result = gradeFresh(item, draft);
+    if (result === null) { Keyboard.dismiss(); setInvalid(true); return; }
+    send({ type: 'check', draft, correct: result });
+  }
+  const next = () => send({type: 'next'});
+  const nextLabel = last ? 'See result' : 'Next';
+  const empty = screen.kind === 'response' ? !draft.value?.trim() : !draft.choice;
+  const cue = checked ? correct ? item.feedback : freshFeedback(item, draft.choice ?? submittedNumber(draft.value ?? '')) : '';
+  const row = screen.kind === 'choice' && screen.options.length === 2 && screen.options.every(o => o.label.length <= 13);
+  return (
+    <Frame center stillContent follow={invalid ? 1 : 0}
+      footer={<View style={styles.actions}>
+        {!attempt.usedHint && !attempt.solutionSeen && <Link label="Hint" onPress={() => send({type: 'hint'})} />}
+        <View style={styles.fill}><MainButton label="Check" onPress={check} disabled={empty || saving} /></View>
+      </View>}
+      answerFooter={checked && <View testID="answer-feedback-panel" style={styles.verdict}>
+        <View style={styles.actions}>
+          <Mark kind={correct ? 'ok' : 'bad'} size={20} color={correct ? p.okText : p.badText} />
+          <Text accessibilityRole="header" style={[styles.verdictTitle, { color: p.ink }]}>{correct ? 'Correct' : 'Not quite'}</Text>
+          <Link label="Why?" onPress={() => send({type:'why'})} />
+        </View>
+        <Text accessibilityLiveRegion="polite" style={[styles.cue, { color: p.ink }]}>{cue}</Text>
+        <View style={styles.actions}>
+          {!correct && <Link label={nextLabel} onPress={next} />}
+          <View style={styles.fill}><MainButton label={correct ? nextLabel : 'Try again'} disabled={saving} keepToneWhenDisabled
+            onPress={correct ? next : () => send({ type: 'retry' })} /></View>
+        </View>
+      </View>}>
+      <Prompt key="prompt">{screen.prompt}</Prompt>
+      {hasFreshDiagram(item) && <FreshDiagram key="figure" item={item} checked={correct || attempt.solutionSeen}
+        selected={draft.choice} onSelect={checked || saving || screen.kind !== 'choice' ? undefined : pick} />}
+      {!checked && attempt.usedHint && <Body key="hint" accessibilityLiveRegion="polite">{item.hint}</Body>}
+      {checked ? <Body key="submitted">{`Your answer: **${answerText(item, draft)}**`}</Body>
+        : screen.kind === 'choice'
+        ? <OptionList key="options" grid={row}>
+            {screen.options.map(option => <OptionCard key={option.id} label={option.label} compact={row} disabled={saving}
+              state={draft.choice === option.id ? 'selected' : 'idle'} onPress={() => pick(option.id)} />)}
+          </OptionList>
+        : <View key="input" style={styles.entry}>
+            <TextInput value={draft.value ?? ''} accessibilityLabel="Value and unit" editable={!saving} maxLength={120}
+              autoCorrect={false} autoCapitalize="none" returnKeyType="done" onChangeText={value => edit({value})}
+              placeholder="Value and unit" placeholderTextColor={p.muted} onSubmitEditing={check}
+              style={[styles.field, { color: p.ink, backgroundColor: p.paper, borderColor: invalid ? p.bad : p.lineStrong }]} />
+            {invalid && <Text accessibilityRole="alert" style={[styles.cue, { color: p.badText }]}>
+              {`Use a number and the unit ${screen.answer.unit}.`}
+            </Text>}
+          </View>}
+    </Frame>
+  );
+}
+
+function Explanation({ item, attempt, back, review = false }: {
+  item: FreshItem; attempt: FreshAttempt; back: Back; review?: boolean;
+}) {
+  const submitted = answerText(item, attempt.draft);
+  const first = attempt.firstAnswer && answerText(item, attempt.firstAnswer);
+  return <ScreenEnter>
+    <Frame center footer={<MainButton label={review ? 'Back to results' : 'Back to answer'} onPress={back} />}>
+      <Title>{review ? item.title : 'Why?'}</Title>
+      {review && <Prompt>{item.screen.prompt}</Prompt>}
+      {hasFreshDiagram(item) && <FreshDiagram item={item} checked selected={attempt.draft.choice} />}
+      {review && first && first !== submitted && <Body>{`First answer: **${first}**`}</Body>}
+      <Body>{`Your answer: **${submitted}**`}</Body>
+      <Body>{item.screen.why}</Body>
+    </Frame>
+  </ScreenEnter>;
+}
+
+const takeaway = {
+  'average-speed': 'Count the whole distance and all the time, including stops.',
+  'signed-area': 'The return trip counts against the outward trip.',
+  'braking-signs': 'When speed falls, velocity and acceleration have opposite signs.',
+};
+const label = {
+  independent: 'On your own', corrected: 'Corrected on retry', assisted: 'With a hint',
+  revealed: 'Solution shown', incorrect: 'Not quite',
+};
+
+function Receipt({result, back, allowNext, from}: {
+  result: FreshResult; back: Back; allowNext: boolean; from: 'me' | 'practice';
+}) {
+  const { palette: p } = useTheme();
+  const [detail, setDetail] = useState<FreshAttempt>();
+  const [offer, setOffer] = useState<FreshOffer | null>(null);
+  const [card, setCard] = useState<string>();
+  const { skillId, attempts, itemIds } = result;
+  const close = () => detail ? setDetail(undefined) : back();
+  useScreenBack(close);
+  useEffect(() => {
+    if (!allowNext || result.starter || !attempts.length) return;
+    let live = true;
+    Promise.all([freshPractice.load(), freshPractice.registeredFinished()]).then(([state, registeredFinished]) => {
+      if (!live || state.active) return;
+      const next = freshOffer({ courseId: result.courseId, skillId, registeredFinished, seenFamilyIds: state.seenFamilyIds });
+      if (next) setOffer(next);
+      else {
+        const earned = freshItem(itemIds[0])?.lessonId;
+        if (earned && registeredFinished.has(earned)) setCard(earned);
+      }
+    }).catch(() => { /* An optional suggestion must never block the receipt itself. */ });
+    return () => { live = false; };
+  }, [result, skillId, allowNext, attempts, itemIds]);
+  const selected = detail && freshItem(detail.itemId);
+  const reminder = result.starter ? 'With equal times, compare distances.' : takeaway[skillId];
+  if (detail && selected) return <Explanation item={selected} attempt={detail} back={close} review />;
+  return <ScreenEnter>
+    <Frame center footer={<MainButton label="Done" onPress={back} />}>
+      <View style={styles.entry}>
+        <Text style={[styles.subject, {color:p.muted}]}>{freshSkillTitle(skillId) ?? 'Practice'}</Text>
+        <Title>{practiceScore(attempts.map(a => a.outcome), itemIds.length)}</Title>
+        {!result.complete && <Text style={[styles.cue, { color: p.muted }]}>Unchecked questions don’t count.</Text>}
+      </View>
+      {attempts.map((a, i) => {
+        const item = freshItem(a.itemId);
+        const title = item?.title ?? `Question ${i + 1}`;
+        const outcome = a.outcome ? label[a.outcome] : 'Checked';
+        return <Pressable key={a.itemId} accessibilityRole={item ? 'button' : 'text'} disabled={!item}
+          accessibilityLabel={`${title}. ${outcome}`} onPress={() => setDetail(a)}
+          style={({pressed}) => [styles.receiptRow, { borderTopColor: p.line, opacity: pressed ? 0.62 : 1 }]}>
+          <Mark kind={a.correct ? 'ok' : 'bad'} size={18} color={a.correct ? p.okText : p.badText} />
+          <View style={styles.fill}>
+            <Text style={[styles.resultTitle, { color: p.ink }]}>{title}</Text>
+            <Text style={[styles.resultDetail, { color: p.muted }]}>{outcome}</Text>
+          </View>
+          {item && <Art xml={uiIcon('forward')} width={20} color={p.muted} />}
+        </Pressable>;
+      })}
+      {attempts.length > 0 && !!reminder && <Body>{reminder}</Body>}
+      {offer && <Link label={`Try ${offer.count} more ${offer.count === 1 ? 'question' : 'questions'}`}
+        onPress={() => router.replace({ pathname: '/practice/[mode]', params: {
+          mode: 'fresh', courseId: result.courseId, skillId, from, count: String(offer.count),
+        } })} />}
+      {card && <Link label="Review the formula card" onPress={() => router.push({ pathname: '/notebook', params: { card } })} />}
+    </Frame>
+  </ScreenEnter>;
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1, minWidth: 0 },
+  nav: { width: '100%', maxWidth: CONTENT_MAX + 32, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 10 },
+  back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  segments: { flex: 1, gap: 4, flexDirection: 'row' },
+  segment: { flex: 1, height: 7, borderRadius: 4 },
+  label: { fontSize: 16, lineHeight: 22, fontFamily: font.bodySemi },
+  link: { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 6 },
+  actions: { flexDirection: 'row', gap: 12, alignItems: 'center' },
+  verdict: { gap: 6 },
+  verdictTitle: { flex: 1, minWidth: 0, fontSize: 22, lineHeight: 28, fontFamily: font.display },
+  cue: { fontSize: 17, lineHeight: 23, fontFamily: font.bodyMedium },
+  field: { fontFamily: font.body, fontSize: 19, minHeight: 54, borderRadius: 12, borderWidth: 1.5, padding: 14 },
+  entry: { gap: 8 },
+  subject: { fontSize: 19, lineHeight: 25, fontFamily: font.displaySemi },
+  receiptRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, paddingTop: 10, minHeight: 58 },
+  resultTitle: { fontSize: 18, lineHeight: 24, fontFamily: font.bodySemi },
+  resultDetail: { fontSize: 16, lineHeight: 22, fontFamily: font.body },
+});

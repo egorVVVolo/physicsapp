@@ -28,7 +28,7 @@ export default function Notebook() {
   const footer =
     loaded &&
     (!cards.length ? (
-      <MainButton label="Go to the map" onPress={map} />
+      <MainButton label="Go to Learn" onPress={map} />
     ) : (
       <PageTurn index={at} count={count} onChange={(i) => setChoice({ at: i, key: jump })} />
     ));
@@ -46,7 +46,7 @@ export default function Notebook() {
               )}
               width={248}
             />
-            <Text style={[styles.emptyText, { color: p.ink }]}>Finish a lesson to get its card.</Text>
+            <Text style={[styles.emptyText, { color: p.ink }]}>Finish a lesson to save its formula card here.</Text>
           </View>
         ) : (
           <>

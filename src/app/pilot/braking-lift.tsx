@@ -79,7 +79,7 @@ export default function BrakingLift() {
   }
 
   if (!record) return <Folio title="Motion transfer check" back={back}>
-    <Body>{record === undefined ? 'Loading your check…' : error || 'This check unlocks in Revise 48 hours after you check the braking cart in Motion.'}</Body>
+    <Body>{record === undefined ? 'Loading your check…' : error || 'This check opens in Practice → Review past work, 48 hours after you check the braking cart in Motion.'}</Body>
   </Folio>;
 
   if (record.first) {

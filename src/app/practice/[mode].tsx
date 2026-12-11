@@ -1,3 +1,4 @@
+// /practice/fresh is isolated from lesson attempts and the legacy memory bank.
 // /practice/<mode>: review (today's due questions), next (the questions Home's next step asks for: a weak spot or the
 // shaky questions of the last lesson), level-<id> (6 from that level), mistakes (up to 8 whose last answer was not
 // right first time), retry-motion (one saved Motion question), mock (up to 10 from finished lessons, weakest first, with an exam card at the end when available), topic-<lessonId> (the
@@ -11,6 +12,7 @@ import { focusTopics } from '@/practice/focus';
 import { motionTransfer, transferModeForRetry, transferModes } from '@/practice/motion-transfer';
 import { MOTION_RETRY_MODE, motionRetry } from '@/practice/motion-retry';
 import { retryCardFor } from '@/practice/motion-retry-card';
+import { FreshPractice } from '@/practice/FreshPractice';
 import { PracticePlayer } from '@/practice/PracticePlayer';
 import { checkedSet, practiceReviewLine, type PracticeItem, type PracticeResult } from '@/practice/checked-set';
 import { PracticeSummary } from '@/practice/PracticeSummary';
@@ -25,6 +27,7 @@ import { loadFinishedLessons, loadMemory, loadRuns, recordFinishedDay, saveMemor
 import { dayKey } from '@/session/streak';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
+import { Folio } from '@/ui/Folio';
 import { MainButton } from '@/ui/parts';
 
 const shuffle = <T,>(xs: T[]): T[] => xs.map((x) => [Math.random(), x] as const).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
@@ -42,11 +45,12 @@ function titleOf(mode: string): string {
 }
 
 export function generateStaticParams() {
-  const modes=['review','mistakes','next','mock', MOTION_RETRY_MODE, ...transferModes, ...course.levels.map(l=>'level-'+l.id), ...course.levels.flatMap(l=>l.lessons.map(r=>'topic-'+r.id))];
+  const modes=['fresh','review','mistakes','next','mock', MOTION_RETRY_MODE, ...transferModes, ...course.levels.map(l=>'level-'+l.id), ...course.levels.flatMap(l=>l.lessons.map(r=>'topic-'+r.id))];
   return modes.map(mode=>({mode}));
 }
 export default function PracticeRoute() {
   const { mode = 'review' } = useLocalSearchParams<{ mode: string }>();
+  if (mode === 'fresh') return <FreshPractice />;
   const today = dayKey(new Date());
   return <PracticeSession key={mode+'|'+today} mode={mode} today={today} />;
 }
@@ -55,6 +59,7 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
   const { palette: p } = useTheme();
   const oneOff = mode.startsWith('transfer-');
   const retryMode = mode === MOTION_RETRY_MODE;
+  const topicMode = mode.startsWith('topic-');
   const owner = useRef({});
   const [start, setStart] = useState<{ items: PracticeItem[]; memory?: Memory; restored?: RestoredPractice; earned?: ReadonlySet<string> } | null>(null);
   const items = start?.items;
@@ -93,7 +98,7 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
       if (mode === 'mistakes') return choose(mistakeItems(mem, bank, 8));
       if (mode.startsWith('topic-')) {
         const topic = focusTopics(mem, bank, today).find((f) => `topic-${f.lessonId}` === mode);
-        return choose(topic ? topic.items : pickReview(mem, bank, today, 5));
+        return choose(topic?.items ?? []);
       }
       if (mode === 'next') {
         const lastRuns = Object.fromEntries(await Promise.all(done.map(async (id) => [id, (await loadRuns(id)).slice(-1)[0]] as const)));
@@ -163,12 +168,21 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
   if (items.length === 0) {
     return (
       <View style={[styles.empty, { backgroundColor: p.page }]}>
-        <Text style={[styles.emptyTitle, { color: p.ink }]}>{retryMode ? 'No Motion question to retry' : 'Nothing to practise here yet'}</Text>
-        <Text style={[styles.emptyText, { color: p.muted }]}>{retryMode ? 'After a Motion lesson, a checked question you needed help with can appear in Revise.'
-          : 'Finish a lesson and its questions come here.'}</Text>
+        <Text style={[styles.emptyTitle, { color: p.ink }]}>{retryMode ? 'No Motion question to retry' : topicMode ? 'No questions for this topic' : 'Nothing to practise here yet'}</Text>
+        <Text style={[styles.emptyText, { color: p.muted }]}>{retryMode ? 'After a Motion lesson, a question you needed help with can appear in Practice.'
+          : topicMode ? 'Choose another topic in Practice.' : 'Finish a lesson and its questions come here.'}</Text>
         <MainButton label="Back" onPress={back} />
       </View>
     );
+  }
+  // A shared old URL has no parent screen explaining that this is a review.
+  // Never interrupt a saved answer, an explicit retry or a one-off transfer.
+  if (!oneOff && !retryMode && !continued && !router.canGoBack()) {
+    return <Folio title={titleOf(mode)} back={back}
+      footer={<MainButton label="Start review" onPress={() => setContinued(true)} />}>
+      <Text style={[styles.emptyTitle, { color: p.ink }]}>From lessons you’ve completed</Text>
+      <Text style={[styles.emptyText, { color: p.muted }]}>These questions use familiar material. Your answers update your review schedule, not your lesson scores.</Text>
+    </Folio>;
   }
   return <PracticePlayer items={items} salt={today} protectChecked={!oneOff} restored={start?.restored} onCheckpoint={checkpoint} onClose={back} onFinish={finish} />;
 }

@@ -111,6 +111,7 @@ try {
 
     try {
       await page.goto(new URL('/revise', origin).href);
+      await button('Review past work').tap();
       await original.waitFor();
       const lessonsBefore = await get(progressKey, runKey);
       await original.tap();
@@ -151,8 +152,8 @@ try {
         assert.equal(await button(/^Review (average speed|the no-time equation)$/).count(), 0, 'no independent or unearned refresher');
         await button('Done').tap();
       }
-      await page.waitForURL(/\/revise$/);
-      await page.getByRole('heading', { name: 'Revise', exact: true }).waitFor();
+      if (await button('Review past work').isVisible()) await button('Review past work').tap();
+      await page.getByRole('heading', { name: 'Review past work', exact: true }).waitFor();
       if (ok) await original.waitFor({ state: 'hidden' });
       else await original.waitFor();
       assert.deepEqual(errors.filter(x => !x.includes('Minified React error #418')), []);

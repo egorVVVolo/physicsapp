@@ -21,14 +21,17 @@ export function Folio({
   back,
   children,
   footer,
+  insideTab = false,
 }: {
   title: string;
   back: () => void;
   children: ReactNode;
   footer?: ReactNode;
+  insideTab?: boolean;
 }) {
   const { palette: p } = useTheme();
   const safe = useSafeAreaInsets();
+  const bottom = insideTab ? 0 : safe.bottom;
   return (
     <View style={{ flex: 1, backgroundColor: p.page, paddingTop: safe.top }}>
       <View style={[styles.column, styles.header]}>
@@ -43,11 +46,11 @@ export function Folio({
         key={title}
         bounces={false}
         alwaysBounceVertical={false}
-        contentContainerStyle={[styles.column, styles.body, { paddingBottom: footer ? 12 : safe.bottom + 16 }]}
+        contentContainerStyle={[styles.column, styles.body, { paddingBottom: footer ? 12 : bottom + 16 }]}
       >
         {children}
       </ScrollView>
-      {footer && <View style={[styles.column, { paddingBottom: safe.bottom + 12 }]}>{footer}</View>}
+      {footer && <View style={[styles.column, { paddingBottom: bottom + 12 }]}>{footer}</View>}
     </View>
   );
 }
