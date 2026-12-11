@@ -67,8 +67,8 @@ export function workoutResponseBrief(screenId: string) {
     };
     case 'cp1-raw-g': return {
       task: 'Estimate g from a best-fit line.',
-      conditions: 'Plot all four readings on paper: height against time squared. Use two points far apart on the line.',
-      answer: 'Your estimate of g (m/s²)',
+      conditions: 'Released from rest. Plot all four heights against time squared. Use two points far apart on your fit.',
+      answer: 'Your estimate of g (m/s²) · Only the estimate is marked',
     };
     default: return undefined;
   }

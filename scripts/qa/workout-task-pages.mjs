@@ -15,8 +15,8 @@ const routes = [
     context: 'Gap above the wall top (m)', input: '5.38 m', cue: /height above the floor/, solution: /Gap above wall:.*2\.38\s*m/s,
     outcome: 'revealed' },
   { id: 'cp1-raw-g', task: /estimate g/i, evidence: ['table', 'Measured drop readings'],
-    condition: /height against time squared/i,
-    context: 'Your estimate of g (m/s²)', input: '9.75 m/s²', cue: /half of g/, solution: /about 9\.8\s*m\/s²/,
+    condition: /released from rest.*all four heights against time squared.*two points far apart/i,
+    context: 'Your estimate of g (m/s²) · Only the estimate is marked', input: '9.75 m/s²', cue: /half of g/, solution: /about 9\.8\s*m\/s²/,
     outcome: 'independent' },
 ];
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM });

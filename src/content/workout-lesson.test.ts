@@ -71,9 +71,30 @@ test('wall clearance separates the two height references without revealing a wor
   assert.match(clean(q.why), /2 s.*19\.62 m.*Height above floor:.*5\.38 m.*Gap above wall:.*2\.38 m/);
 });
 
+test('film self-assessment checks the horizontal explanation in both inertial frames', () => {
+  const film = workout.skillCheck.find(screen => screen.id === 'film');
+  assert.ok(film?.kind === 'response' && 'criterion' in film.answer);
+  assert.match(clean(film.prompt), /released without a push.*trolley moving steadily.*trolley camera.*camera fixed to the ground/);
+  assert.match(film.prompt, /Ignore air resistance/);
+  assert.match(clean(film.answer.criterion), /zero horizontal velocity relative to the trolley.*keeps its horizontal velocity while falling relative to the ground/);
+  assert.doesNotMatch(film.answer.criterion, /gravity|acceleration/);
+  assert.match(clean(film.why), /shares the trolley’s horizontal velocity.*no horizontal motion.*keeps its horizontal velocity while gravity accelerates it downwards/);
+});
+
+test('the two supplied drop points estimate g for release from rest without changing the existing answer', () => {
+  const drop = workout.skillCheck.find(screen => screen.id === 'drop-data');
+  assert.ok(drop?.kind === 'response' && 'value' in drop.answer);
+  assert.match(clean(drop.prompt), /released from rest.*0\.05 s², 0\.246 m.*0\.25 s², 1\.226 m/);
+  assert.equal(drop.answer.unit, 'm/s²');
+  assert.equal(drop.answer.tolerance, .001);
+  assert.ok(Math.abs(drop.answer.value - 9.8) < 1e-12);
+  assert.match(clean(drop.why), /h = ½gt².*4\.9 m\/s².*9\.8 m\/s²/);
+});
+
 test('raw CP1 asks for a fit using every raw reading and a change to the actual trigger', () => {
   const estimate = workout.skillCheck.find(screen => screen.id === 'cp1-raw-g');
   assert.ok(estimate?.kind === 'response' && 'value' in estimate.answer);
+  assert.match(clean(estimate.prompt), /released from rest/i);
   assert.match(estimate.prompt, /all four raw readings.*best-fit straight line on paper.*two well-separated points.*Only your numerical estimate is marked/);
   assert.equal(estimate.answer.unit, 'm/s²');
   assert.equal(estimate.answer.tolerance, .15);
@@ -106,5 +127,6 @@ test('Workout diagnoses common graph, equation and fit mistakes without revealin
   const estimate = workout.skillCheck.find(s => s.id === 'cp1-raw-g');
   assert.ok(estimate?.kind === 'response');
   assert.equal(responseMissCue(estimate, '9.75 m/s²'), undefined, 'a reasonable hand fit still earns credit');
+  assert.doesNotMatch(estimate.feedback ?? '', /you (plotted|used|fit)|all four/i);
   assert.match(responseMissCue(estimate, '4.9 m/s') ?? '', /requested unit: m\/s²/);
 });
