@@ -80,7 +80,7 @@ async function run(browser, width, height, colorScheme) {
     await press('Done');
     await page.evaluate(() => localStorage.setItem('finished/v1', JSON.stringify(['average-speed','velocity-graph','constant-acceleration'])));
     await page.goto(new URL('/revise', origin).href);
-    await press('Choose a topic'); await press(/^Signed area/); await press('Start 3 questions');
+    await press('Choose a topic'); await press(/^Signed area/); await press('Start 3 new questions');
     await page.waitForURL(/sessionId=/);
     const initial = (await state()).active;
     const items = initial.itemIds.map(freshItem);

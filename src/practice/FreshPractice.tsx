@@ -90,7 +90,7 @@ function OpenPractice({ link, back }: {link: FreshLink | null; back: Back}) {
     const { offer, retry } = page;
     return <Frame center footer={<MainButton label="Back" onPress={back} />}>
       <Title>{page.title}</Title>
-      {offer && <Link label={`Start ${offer.count} ${offer.count === 1 ? 'question' : 'questions'}`} onPress={() => reload(offer)} />}
+      {offer && <Link label={`Start ${offer.count} new ${offer.count === 1 ? 'question' : 'questions'}`} onPress={() => reload(offer)} />}
       {retry && <Link label="Try again" onPress={() => reload()} />}
     </Frame>;
   }

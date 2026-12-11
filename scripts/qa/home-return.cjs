@@ -118,7 +118,7 @@ async function run(browser, width, height, colorScheme, reducedMotion) {
     await shot('complete');
     await btn('Open practice').tap();
     await page.waitForURL(/\/revise/);
-    await btn('Start 3 questions').waitFor();
+    await btn('Start 3 new questions').waitFor();
 
     await seed({ 'finished/v1': all, [FRESH_KEY]: { v: 1, active: null, history: [], seenFamilyIds: freshBank.map(item => item.familyId) } });
     await line('Course complete').waitFor();

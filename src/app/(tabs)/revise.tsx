@@ -72,7 +72,7 @@ export default function Practice() {
   } else if (offer) {
     title = offer.title;
     description = offer.starter ? 'Try one question before your first lesson.' : offer.reason;
-    action = offer.starter ? 'Try 1 question' : `Start ${offer.count} ${offer.count === 1 ? 'question' : 'questions'}`;
+    action = offer.starter ? 'Try 1 question' : `Start ${offer.count} new ${offer.count === 1 ? 'question' : 'questions'}`;
     press = () => router.push({ pathname: '/practice/[mode]', params: {
       mode: 'fresh', courseId: FRESH_COURSE_ID, skillId: offer.skillId, count: String(offer.count), from: 'practice',
     } });
