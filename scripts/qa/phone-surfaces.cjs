@@ -101,25 +101,18 @@ async function run(browser, wh, seed, fixture) {
     }
     await fit(page, 'Me columns, loaded');
     await tap(page, 'button', /^Motion, /);
-    await page.getByText('Skill checks', { exact: true }).waitFor();
-    await fit(page, 'Level focus');
-    await tap(page, 'button', /^Skill checks/);
-    await page.getByRole('button', { name: /^Find average speed,/ }).waitFor();
-    await fit(page, 'Skill index');
-    if (await page.getByRole('button', { name: 'Next page', exact: true }).isVisible()) {
-      await tap(page, 'button', 'Next page');
-      await fit(page, 'Skill index page two');
-    }
-    await open('/me-detail?section=record&level=motion', 'Your answer record');
-    await open('/me-detail?section=lessons&level=motion', 'Lessons');
-    await tap(page, 'button', 'Next page');
-    await fit(page, 'Lessons directory page two');
-    await open('/me-detail?section=focus&level=materials', 'Skill checks');
-    await open('/me-detail?section=activity', 'Your activity');
-    if (seed) {
-      await tap(page, 'button', /^Worth a look/);
-      await fit(page, 'Worth a look');
-    }
+    await page.getByText('Lesson results', { exact: true }).waitFor();
+    await fit(page, 'Motion result overview');
+    await tap(page, 'button', /^Show all 10 lessons/);
+    await page.getByRole('button', { name: 'Previous page', exact: true }).waitFor();
+    await fit(page, 'Motion paged result list');
+    await open('/me-detail?section=record&level=motion', 'Lesson results');
+    await page.waitForURL(/\/me\?mode=summary|\/me\?level=motion/);
+    await open('/me-detail?section=lessons&level=motion', 'Lesson results');
+    await page.getByRole('button', { name: 'Next page', exact: true }).waitFor();
+    await open('/me-detail?section=focus&level=materials', 'Lesson results');
+    await page.getByRole('heading', { name: 'Materials', exact: true }).waitFor();
+    await open('/me-detail?section=activity', 'Last 7 days');
     await open('/notebook', seed ? 'Contents' : 'Go to Learn');
     if (seed) {
       await tap(page, 'button', 'Next page');
@@ -173,12 +166,12 @@ async function fullCourse(browser, course, lessons) {
     let leaves = 0;
     for (const level of course.levels)
       for (const part of ['focus', 'skills', 'record', 'lessons']) {
-        const heading = { focus: 'Your next move', skills: 'Skill checks', record: 'Your answer record', lessons: 'Lessons' }[part];
         await page.goto(new URL('/me-detail?level=' + level.id + '&section=' + part, origin).href);
-        await page.getByRole('heading', { name: heading, exact: true }).waitFor();
+        await page.getByRole('heading', { name: level.title, exact: true }).waitFor();
+        await page.getByRole('heading', { name: 'Lesson results', exact: true }).waitFor();
         await fit(page, level.id + '/' + part);
         leaves++;
-        const next = page.getByRole('button', { name: 'Next page', exact: true });
+        const next = page.getByRole('button', { name: 'Next page', exact: true }).filter({visible:true});
         while ((await next.count()) && (await next.isEnabled())) {
           await tap(page, 'button', 'Next page');
           await fit(page, level.id + '/' + part);

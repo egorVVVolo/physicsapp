@@ -82,7 +82,10 @@ try {
       const revise = page.getByTestId('revise-screen');
       const fitRevise = () => fit(revise);
       const past = button('Review past work');
-      const openPast = async () => { if (await past.isVisible()) await past.click(); };
+      const openPast = async () => {
+        await past.filter({visible:true}).or(shortcut.filter({visible:true})).first().waitFor();
+        if (await past.isVisible()) await past.click();
+      };
       await past.waitFor();
       await note.waitFor();
       await fitRevise();
@@ -150,7 +153,7 @@ try {
         await button(lesson.card.idea).waitFor();
         if (process.env.QA_SHOTS) await page.screenshot({path: join(process.env.QA_SHOTS, `retry-principle-${width}.png`)});
         await button('Back').click();
-        await page.waitForURL(/\/revise$/);
+        await page.waitForURL(/\/(?:revise|revision-library)$/);
         assert.equal(await page.evaluate(() => JSON.stringify([localStorage.getItem('memory/v1'), localStorage.getItem('streak/v1')])), saved,
           'reading the earned card does not count as another attempt');
       }
