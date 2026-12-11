@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { G, Line, Path, Polyline, Text as SvgText } from 'react-native-svg';
+import { G as gravity } from '@/physics/kinematics';
 import { workoutCarts, workoutCartSamples, workoutDrop } from '@/physics/motion-workout';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, motionTrace, radius } from '@/theme/tokens';
@@ -52,6 +53,25 @@ export function WorkoutVelocityGraph() {
       <SvgText x={right + 10} y={y(last.b.velocity) + 6} fill={teal.edge} fontFamily={font.bodyBold} fontSize={19}>B</SvgText>
     </Svg>
   </View>;
+}
+
+// Keep the evidence and its task together. The original prompts remain the
+// standalone wording for contexts that don't render the diagram or table.
+export function workoutResponseBrief(screenId: string) {
+  // Practice salts the screen ID with the review day.
+  switch (screenId.split('|', 1)[0]) {
+    case 'runway-clearance': return {
+      task: 'Find the gap above the wall top as the ball passes.',
+      conditions: `Use g = ${gravity} m/s². Ignore air resistance.`,
+      answer: 'Gap above the wall top (m)',
+    };
+    case 'cp1-raw-g': return {
+      task: 'Estimate g from a best-fit line.',
+      conditions: 'Plot all four readings on paper: height against time squared. Use two points far apart on the line.',
+      answer: 'Your estimate of g (m/s²)',
+    };
+    default: return undefined;
+  }
 }
 
 export function WorkoutDropTable() {

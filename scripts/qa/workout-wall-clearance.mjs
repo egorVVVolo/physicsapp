@@ -23,7 +23,7 @@ try {
     page.setDefaultTimeout(7500);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    const btn = name => page.getByRole('button',{name,exact:true});
+    const btn = name => page.getByRole('button',{name,exact:true}).and(page.locator(':not([inert], [inert] *)'));
     const field = page.getByRole('textbox',{name:'Value and unit'});
     const diagram = page.getByRole('img',{name:/Side view, not to scale/});
     const fit = async () => {
@@ -56,12 +56,9 @@ try {
       const learn=page.getByRole('tab',{name:'Learn',exact:true}); await learn.waitFor();
       await btn('Skip the opening animation').waitFor({state:'hidden',timeout:11000}); await learn.click();
       if(await btn('Open course map').isVisible()) await btn('Open course map').click();
-      await page.getByRole('heading',{name:'Motion workout',exact:true}).waitFor();
-      const resume = await page.waitForFunction(() => Array.from(document.querySelectorAll('button,[role=button]')).find(el => {
-        if(el.textContent.trim()!=='Continue' || el.closest('[inert]')) return false;
-        const r=el.getBoundingClientRect();return r.width>0&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
-      }));
-      await resume.asElement().click(); await btn('Close the lesson').waitFor(); await page.evaluate(()=>document.fonts.ready);
+      // Home retains a Continue while Learn is mounting. Wait for the selected map item.
+      await page.getByTestId('learn-drum-scroll').getByRole('button',{name:/^Motion workout, /,pressed:true}).waitFor();
+      await btn('Continue').click(); await btn('Close the lesson').waitFor(); await page.evaluate(()=>document.fonts.ready);
       for(const [i,[entry,cue]] of samples.entries()) {
         // Fresh independent attempt for every case; all navigation and marking below is through UI.
         if(i) {
