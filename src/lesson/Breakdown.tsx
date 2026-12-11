@@ -71,7 +71,7 @@ export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay, 
         <View style={styles.statsSection}>
           <Text style={[styles.statsScope, { color: p.ink }]}>Across the whole lesson</Text>
           <View style={[styles.table, stacked && styles.stackedTable, { backgroundColor: p.paper, borderColor: p.paperLine }]}>
-            <Cell {...cell} label="ON YOUR OWN" a11y={`On your own across the lesson: ${onYourOwn(ribbon.counts).replace('/', ' of ')} questions`}>
+            <Cell {...cell} label="ON YOUR OWN" a11y={`On your own across the lesson: ${onYourOwn(ribbon.counts).replace('/', ' of ')} checks`}>
               <Text style={[styles.value, { color: p.ink }]}>{onYourOwn(ribbon.counts)}</Text>
             </Cell>
             <View style={rule} />
@@ -131,7 +131,7 @@ export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay, 
             </Text>
             <View style={[styles.trip, { borderColor: p.line }]}>
               <Text style={[styles.tripQ, { color: p.ink }]}>{t.prompt}</Text>
-              {t.picked && <Text style={[styles.body, { color: p.muted }]}>Your answer: {t.picked}</Text>}
+              {t.picked && <Text style={[styles.body, { color: p.muted }]}>First answer: {t.picked}</Text>}
               <Text style={[styles.body, { color: p.ink }]}>{t.note}</Text>
             </View>
           </View>
