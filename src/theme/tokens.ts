@@ -346,55 +346,41 @@ export const darkSolidTones: SolidTones = {
   card: '#181D25',
 };
 
-// ── The course map (version 5) ───────────────────────────────────────────────────────────
+// ── The course map ───────────────────────────────────────────────────────────────────────
 
 type PuckColours = import('../art/puck.ts').PuckTones;
-type PuckKind = 'gold' | 'done' | 'next' | 'open' | 'locked';
+type PuckKind = import('../art/puck.ts').PuckLook;
 
-/** The disc of a level's puck: rim, the three facets of its side, the groove, and its pale accent. */
-const discs: { light: Record<string, [string, string, string]>; dark: Record<string, [string, string, string]> } = {
-  // [bright facet (front), deep facet (right), pale accent]
-  light: {
-    motion: ['#3D7BF2', '#1D47A3', '#A9BEFF'],
-    forces: ['#7C5CF0', '#4A30A8', '#CEC3FF'],
-    'momentum-moments': ['#D8409A', '#8C1C5E', '#F8BEDD'],
-    energy: ['#E8651A', '#933A05', '#FFD0AE'],
-    fluids: ['#0E9AA8', '#055C66', '#AEE6EB'],
-    materials: ['#639700', '#385700', '#D5E9A8'],
-  },
-  dark: {
-    motion: ['#527CEB', '#223F91', '#9FB6FF'],
-    forces: ['#7A5FE6', '#3D2990', '#B3A4FF'],
-    'momentum-moments': ['#C8458A', '#701A46', '#F29BCB'],
-    energy: ['#D96A20', '#7C3608', '#FFBB8F'],
-    fluids: ['#1B8F9A', '#07474E', '#83D5DC'],
-    materials: ['#6A9622', '#314D00', '#B9D87C'],
-  },
+// The rim catches the light, the right side is in shade, the cap edge is pale.
+const discAccents: Record<string, [rim: string, right: string, edge: string]> = {
+  motion: ['#5C91FD', '#173576', '#A1C6FF'],
+  forces: ['#997DFA', '#352579', '#D0C2FF'],
+  'momentum-moments': ['#E668B1', '#641745', '#FFBDE1'],
+  energy: ['#EC7128', '#702E09', '#FFD3B3'],
+  fluids: ['#28A0AD', '#063F48', '#A3E8EE'],
+  materials: ['#74A02A', '#28410C', '#D4EFA6'],
 };
 
-/** The tones of a puck (src/art/puck.ts) for a level, a theme and a state. */
 export function puckTones(levelId: string, dark: boolean, look: PuckKind): PuckColours {
   if (look === 'locked') {
     return dark
-      ? { rim: '#2A313C', front: '#232A33', left: '#1D232B', right: '#161B22', groove: '#1F252E', arc: '#353E4A', lit: '#353E4A', key: '#323B47', keySide: '#1B2028', keyEdge: '#414B59', mark: '#6B7584', shadow: 'rgba(0,0,0,0.28)' }
-      : { rim: '#E4E8EE', front: '#D3D8E0', left: '#C6CCD6', right: '#B8BFCA', groove: '#D3D8E0', arc: '#F3F5F8', lit: '#F3F5F8', key: '#F3F5F8', keySide: '#BCC3CE', keyEdge: '#FFFFFF', mark: '#939CAA', shadow: 'rgba(26,30,37,0.07)' };
+      ? { rim: '#717B8B', front: '#3A4251', left: '#525D6C', right: '#2D3541', groove: '#404C5C', arc: '#424D5E', lit: '#424D5E', key: '#566173', keySide: '#4C5768', keyEdge: '#919CAC', mark: '#EEF4FC', shadow: 'rgba(0,0,0,0.28)' }
+      : { rim: '#D6DEEA', front: '#A8B4C4', left: '#B9C4D3', right: '#919FB4', groove: '#9CAAC0', arc: '#F6F9FC', lit: '#F6F9FC', key: '#E8EDF4', keySide: '#B4C0D2', keyEdge: '#FFFFFF', mark: '#536174', shadow: 'rgba(26,30,37,0.07)' };
   }
   const level = levelPalette[levelId];
-  const [bright, deep, pale] = discs[dark ? 'dark' : 'light'][levelId];
-  const mid = dark ? discs.dark[levelId][0] : level.main;
-  const disc = {
-    rim: mid,
-    front: dark ? discs.dark[levelId][1] : level.side,
-    left: dark ? discs.dark[levelId][1] : level.lip,
-    right: deep,
-    groove: deep,
-    arc: dark ? 'rgba(255,255,255,0.24)' : 'rgba(255,255,255,0.3)',
+  const [rim, right, edge] = discAccents[levelId];
+  return {
+    rim,
+    left: level.main,
+    front: level.lip,
+    right,
+    groove: level.side,
+    arc: dark ? level.lip : edge,
     lit: '#FFFFFF',
-    shadow: dark ? 'rgba(0,0,0,0.34)' : 'rgba(26,30,37,0.1)',
+    key: look === 'gold' ? level.lip : level.face,
+    keySide: level.main,
+    keyEdge: edge,
+    mark: look === 'gold' ? reward.face : '#FFFFFF',
+    shadow: dark ? 'rgba(0,0,0,0.34)' : 'rgba(26,49,95,0.12)',
   };
-  if (look === 'gold') return { ...disc, lit: reward.face, key: reward.face, keySide: reward.side, keyEdge: reward.pale, mark: reward.on };
-  if (look === 'done') return { ...disc, key: bright, keySide: deep, keyEdge: pale, mark: '#FFFFFF' };
-  // the next lesson's key is white with the level's ball on it; a lesson still to do has a pale key
-  if (look === 'next') return { ...disc, key: '#FFFFFF', keySide: pale, keyEdge: '#FFFFFF', mark: mid };
-  return { ...disc, key: pale, keySide: bright, keyEdge: '#FFFFFF', mark: bright };
 }
