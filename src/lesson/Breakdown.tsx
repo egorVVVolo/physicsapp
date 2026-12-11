@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Lesson } from '@/content/types';
 import { minutesOf, onYourOwn, predictionMarks, predictionOf, reviewLine, ribbonLabel, ribbonOf, skillCheckScore, trippedUp } from '@/session/breakdown';
 import type { LessonState, Outcome, Run } from '@/session/logic';
+import { isSelfMarked } from '@/session/self-marking';
 import { setLastRunFeel } from '@/session/storage';
 import { bankOf } from '@/practice/bank';
 import { transferForRun } from '@/practice/motion-transfer';
@@ -36,7 +37,7 @@ export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay, 
   const marks = predictionMarks(lesson, state);
   const score = skillCheckScore(lesson, state);
   const assistedLabel = score.partial === 0 ? 'after a hint' : score.partial === ribbon.counts.assisted ? 'partial credit' : 'hint or partial credit';
-  const hasSelfAssessment = lesson.skillCheck.some(screen => screen.kind === 'response' && 'criterion' in screen.answer);
+  const hasSelfAssessment = lesson.skillCheck.some(screen => isSelfMarked(lesson, screen.id));
   const reviewCount = bankOf([lesson.id]).filter(it => (state.outcomes[it.screen.id] ?? 'revealed') !== 'independent').length;
   const transfer = onTransfer ? transferForRun(lesson.id, state.outcomes) : undefined;
   const [feel, setFeel] = useState<Run['feel']>(null);
@@ -153,7 +154,7 @@ export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay, 
         {transfer && onTransfer && (
           <View style={[styles.transfer, { borderColor: p.paperLine, backgroundColor: p.paper }]}>
             <Text style={[styles.h, { color: p.ink }]}>Try a similar problem</Text>
-            <Text style={[styles.body, { color: p.muted }]}>New numbers, same skill. Your lesson score stays the same.</Text>
+            <Text style={[styles.body, { color: p.muted }]}>Same idea, new situation. Your lesson score stays the same.</Text>
             <MainButton label="Start one question" onPress={() => onTransfer(transfer.id)} shape="soft" />
           </View>
         )}

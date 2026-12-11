@@ -1,5 +1,7 @@
 // Named, editorial anchors. A lesson completion or a neighbouring wrong answer is
 // NOT evidence for the skill. The trail is a selection of skills, not syllabus coverage.
+import { lessons } from '../content/lessons.ts';
+import { isSelfMarked } from '../session/self-marking.ts';
 import { transferForRun } from '../practice/motion-transfer.ts';
 import { type Memory } from '../practice/memory.ts';
 import { dayKey } from '../session/streak.ts';
@@ -67,8 +69,10 @@ export function skillTrail(level: string, available: ReadonlySet<string>, finish
         // Completing a lesson used to synthesise "revealed" for missing bank
         // responses. When we can identify that fallback, it is not evidence.
         if (card.n === 1 && card.last === 'revealed' && runDay === card.seen && !outcome) return [];
+        if (card.last === 'independent' && isSelfMarked(lessons[lesson], q)) return [];
         return [{ key, outcome: card.last, day: card.seen }];
       }
+      if (outcome === 'independent' && isSelfMarked(lessons[lesson], q)) return [];
       return outcome && runDay ? [{ key, outcome, day: runDay }] : [];
 
     });

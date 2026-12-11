@@ -6,6 +6,7 @@ import { lessons } from '../content/lessons.ts';
 import type { Lesson } from '../content/types.ts';
 import { mapLessons } from '../map/states.ts';
 import type { Run } from '../session/logic.ts';
+import { isSelfMarked, pairedNumericChecks } from '../session/self-marking.ts';
 import { runSkillCheckIds } from '../session/run-skill-check.ts';
 import type { CourseState } from '../session/useCourseState.ts';
 
@@ -21,15 +22,6 @@ export type CheckScore = {
   full: boolean;
   parts: Part[];
 };
-
-// These response screens are graded by two-part components in LessonPlayer, not
-// by the ordinary one-mark response rule. A missing receipt is not a 0/1 or 1/1.
-const pairedResponses = new Set([
-  'position-graph/sled-tangent',
-  'motion-workout/same-speed-or-place',
-  'one-clock/tray-transfer',
-  'adding-vectors/scaled-route',
-]);
 
 function record(value: unknown): boolean {
   return !!value && typeof value === 'object' && !Array.isArray(value);
@@ -56,7 +48,7 @@ export function lastCheckScore(lesson: Lesson, run: Run | undefined): CheckScore
       [got, worth] = pair;
       if (!Number.isSafeInteger(got) || !Number.isSafeInteger(worth) || worth <= 0 || got < 0 || got > worth) return null;
     } else {
-      if (multiple.has(id) || pairedResponses.has(lesson.id + '/' + id)) return null;
+      if (multiple.has(id) || pairedNumericChecks.has(lesson.id + '/' + id)) return null;
       const outcome = saved.outcomes[id];
       if (outcome !== 'independent' && outcome !== 'assisted' && outcome !== 'revealed') return null;
       got = outcome === 'independent' ? 1 : 0;
@@ -80,6 +72,7 @@ export type LessonEvidence = {
   /** A saved finish alone does not grant access to new practice. */
   registered: boolean;
   score: CheckScore | null;
+  hasSelfAssessment?: boolean;
 };
 
 export type LevelEvidence = {
@@ -111,13 +104,16 @@ export function courseEvidence(state: EvidenceSource, courseId: string = MECHANI
   const levels = playable.map(({ id, title }): LevelEvidence => {
     const rows = list.filter(row => row.levelId === id).map((row): LessonEvidence => {
       const completed = state.finished.has(row.id);
+      const lesson = lessons[row.id];
+      const score = completed ? lastCheckScore(lesson, state.lastRuns[row.id]) : null;
       return {
         id: row.id,
         title: row.title,
         status: completed ? 'completed' : row.started ? 'in-progress' : row.state === 'locked' ? 'locked' : 'not-started',
         retrying: completed && state.started.has(row.id),
         registered: state.registeredFinished.has(row.id),
-        score: completed ? lastCheckScore(lessons[row.id], state.lastRuns[row.id]) : null,
+        score,
+        hasSelfAssessment: score?.parts.some(part => isSelfMarked(lesson, part.id)) ?? false,
       };
     });
     return {

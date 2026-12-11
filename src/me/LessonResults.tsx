@@ -67,6 +67,7 @@ function Attempt({ lesson }: { lesson: LessonEvidence }) {
         <Text style={[styles.score, { color: p.ink }]}>Final questions: {marks(score.earned, score.available)} · {score.percent}%</Text>
         <Text style={body}>{score.full ? 'Full marks on the final questions.' :
           score.belowFull + ' ' + unit + (score.belowFull === 1 ? '' : 's') + ' below full marks.'}</Text>
+        {lesson.hasSelfAssessment && <Text style={body}>Written explanations use self-assessment.</Text>}
         {score.partial > 0 && <Text style={body}>{score.partial} {score.partial === 1 ? 'part' : 'parts'} earned partial credit.</Text>}
       </> : <Text style={body}>No score was saved for this attempt.</Text>}
       {lesson.retrying && <Text style={body}>Retry in progress</Text>}

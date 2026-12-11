@@ -54,6 +54,22 @@ const variants: readonly Transfer[] = [
       'It drops 1.25 m, so 1.25 = ½ × 10 × t². Take the positive time: 0.50 s. In that time it moves 2.50 m sideways at constant speed, so the launch speed is 5.0 m/s.',
       'The vertical motion tells you the time; the horizontal motion then tells you the speed.', .05),
   },
+  {
+    id: 'initial-gap',
+    lessonId: 'motion-workout',
+    sources: { 'motion-workout': ['same-speed-or-place'] },
+    screen: {
+      ...number('fresh-initial-gap',
+        'Cart A passes a mark at a steady 3 m/s. At that instant, cart B is 16 m behind, moving in the same direction at 1 m/s. B then accelerates at a constant 1 m/s² until it draws level. How many seconds after A passes the mark do the carts draw level?',
+        8, 's',
+        'After t seconds, A has travelled 3t metres and B has travelled t + ½t² metres. B must gain 16 m, so ½t² − 2t = 16. The roots are 8 and −4 seconds; only 8 s is after the start. At 2 s the speeds match, but B is still 18 m behind.',
+        'B needs to travel 16 m more than A, not the same distance. Write each distance from its own starting point.'),
+      missCues: [
+        { value: 2, cue: 'The speeds are equal then, but B still has a gap to close.' },
+        { value: 4, cue: 'B has travelled the same distance as A then, not 16 m more.' },
+      ],
+    },
+  },
 ];
 
 export const transferModes = variants.map(({ id }) => 'transfer-' + id);

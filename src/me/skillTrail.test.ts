@@ -20,14 +20,14 @@ test('every named trail anchor is an actual graded question or part in the named
 });
 const available = new Set(course.levels[0].lessons.map(l => l.id));
 const mem = (key:string, outcome:Outcome) => recordAnswers(emptyMemory(),[{key,outcome}],[],'2026-12-06');
-test('one known miss targets its working fresh route; later independent practice removes the recommendation', () => {
+test('one known miss targets a fresh question; later self-marking removes the miss without becoming proof', () => {
   const key='average-speed/inspection-window', done = new Set(['average-speed']);
   const early=mem(key,'assisted');
   const first=firstSkill(skillTrail('motion',available,done,early,{}));
   assert.equal(first?.variant,'elapsed');
   assert.ok(motionTransfer('transfer-'+first?.variant));
   const later=recordAnswers(early,[{key,outcome:'independent'}],[],'2026-12-07');
-  assert.equal(skillTrail('motion',available,done,later,{})[0].status,'practised');
+  assert.equal(skillTrail('motion',available,done,later,{})[0].status,'unrecorded');
   assert.equal(skillTrail('motion',available,done,later,{})[0].variant,undefined);
 });
 test('unknown keys, unfinished lessons, unrelated wrong questions and absent history are not evidence',()=>{
@@ -51,13 +51,13 @@ test('a same-day first-card synthetic reveal is not evidence when no answer was 
 });
 
 test('one question answered solo repeatedly is still one distinct piece of evidence', () => {
-  const key = 'average-speed/inspection-window';
+  const key = 'average-speed/photo-speed-si';
   const m = recordAnswers(mem(key, 'independent'), [{ key, outcome: 'independent' }], [], '2026-12-10');
   const r = skillTrail('motion', available, new Set(['average-speed']), m, {})[0];
   assert.deepEqual([r.signal, r.solo, r.recorded], ['single', 1, 1]);
 });
 test('independent responses on two different mapped questions support repetition, not mastery', () => {
-  const m = recordAnswers(mem('average-speed/inspection-window', 'independent'), [{key:'average-speed/turn',outcome:'independent'}], [], '2026-12-07');
+  const m = recordAnswers(mem('average-speed/photo-speed-si', 'independent'), [{key:'average-speed/turn',outcome:'independent'}], [], '2026-12-07');
   const r = skillTrail('motion',available,new Set(['average-speed']),m,{})[0];
   assert.deepEqual([r.signal,r.solo,r.recorded],['repeated',2,2]);
 });
@@ -83,7 +83,7 @@ test('a later weak check without a variant does not hide a matching fresh questi
   const next=firstSkill(skillTrail('motion',available,available,cleared,{}))!;
   assert.equal(next.variant, undefined, 'do not offer an exercise for a now-independent source');
   assert.equal(next.source, 'average-speed/turn');
-  assert.equal(evidenceNote(next), '3 checks: 2 on your own, 1 shown or unanswered.');
+  assert.equal(evidenceNote(next), '2 checks: 1 on your own, 1 shown or unanswered.');
 });
 
 test('one distinct check cannot suggest repeated mastery or turn partial credit into a failure', () => {
@@ -91,6 +91,15 @@ test('one distinct check cannot suggest repeated mastery or turn partial credit 
   const evidence = (outcome: Outcome) => skillTrail('motion',available,available,mem('average-speed/inspection-window',outcome),{})[0];
   assert.equal(evidenceNote(evidence('assisted')), '1 check with help or partial credit.');
   assert.equal(evidenceNote(evidence('revealed')), '1 check: answer shown or left blank.');
-  assert.equal(evidenceNote(evidence('independent')), '1 check on your own.');
+  assert.equal(evidenceNote(evidence('independent')), undefined);
   assert.equal(evidenceNote(skillTrail('motion',available,available,emptyMemory(),{})[0]), undefined);
+});
+
+test('a learner-marked explanation does not count as independently verified work', () => {
+  const key = 'average-speed/inspection-window';
+  const done = new Set(['average-speed']);
+  const runs = { 'average-speed': { at: new Date(2026, 11, 6, 14).getTime(),
+    outcomes: { 'inspection-window': 'independent' } } as unknown as Run };
+  const result = skillTrail('motion', available, done, mem(key, 'independent'), runs)[0];
+  assert.deepEqual([result.signal, result.solo, result.recorded], ['unseen', 0, 0]);
 });

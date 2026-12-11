@@ -207,3 +207,14 @@ test('no grade for a draft; a retry keeps the last completion, not later practic
   assert.deepEqual(courseEvidence(withPractice), result);
   assert.deepEqual(state, before);
 });
+
+test('distinguish a self-assessed final answer from an automatically graded two-field task', () => {
+  const done = progress(['average-speed', 'position-graph']);
+  done.lastRuns['average-speed'] = scored(2);
+  done.lastRuns['position-graph'] = run(['stop-at-seven', 'sled-tangent'], { 'sled-tangent': [2, 2] });
+  const result = courseEvidence(done)!;
+  const [speed, , position] = result.levels[0].lessons;
+  assert.equal(speed.hasSelfAssessment, true);
+  assert.equal(speed.score?.earned, 2);
+  assert.equal(position.hasSelfAssessment, false);
+});
