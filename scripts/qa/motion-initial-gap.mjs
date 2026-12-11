@@ -22,9 +22,13 @@ try {
       return target;
     };
     try {
-      for (const [answer, correct] of [['2 s',false],['8 s',true]]) {
-        await page.goto(new URL('/practice/transfer-initial-gap',origin).href);
-        await reach(page.getByText(/Cart A passes a mark at a steady 3/));
+      const scenarios = [
+        { id:'initial-gap', prompt:/Cart A passes a mark at a steady 3/, choices:[['2 s',false],['8 s',true]], why:/only 8 s is after the start/ },
+        { id:'axis-and-wait', prompt:/A dock robot starts 4 m east/, choices:[['-0.67 m\/s',false],['0.67 m\/s',true]], why:/The displacement is \+6 m/ },
+      ];
+      for (const scenario of scenarios) for (const [answer, correct] of scenario.choices) {
+        await page.goto(new URL('/practice/transfer-'+scenario.id,origin).href);
+        await reach(page.getByText(scenario.prompt));
         assert.equal(await button('Why?').count(),0);
         const snapshot = () => page.evaluate(() => JSON.stringify(['finished/v1','runs/v1/motion-workout','memory/v1','streak/v1','progress/fresh/v1'].map(k=>localStorage.getItem(k))));
         const before = await snapshot();
@@ -33,14 +37,14 @@ try {
         await (await reach(button('Check answer'))).tap();
         await page.getByRole('heading',{name:correct?'Correct · 1/1':'Not correct · 0/1'}).waitFor();
         await (await reach(button('Why?'))).tap();
-        await page.getByText(/only 8 s is after the start/).waitFor();
+        await page.getByText(scenario.why).waitFor();
         await button('Hide explanation').tap();
         await (await reach(button('Continue'))).tap();
         await page.getByText('Your lesson score and review schedule are unchanged.').waitFor();
         assert.equal(await snapshot(),before);
       }
       assert.deepEqual(errors,[]);
-      console.log('PASS',width,'initial gap: equal speed rejected, meeting time accepted, no writes');
+      console.log('PASS',width,'initial gap and signed axis: wrong distractors rejected, correct answers accepted, no writes');
     } finally { await page.close(); }
   }
 } finally { await browser.close(); }

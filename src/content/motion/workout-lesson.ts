@@ -54,7 +54,7 @@ export const workout = {
       'For release from rest, h = ½gt². The gradient Δh/Δ(t²) = 0.980/0.20 = 4.9 m/s², so g = 2 × 4.9 = 9.8 m/s².',
       'Inspect the horizontal quantity.'),
     explain('film',
-      'A ball is released without a push from a trolley moving steadily. Why does it fall straight down in the trolley camera but curve in a camera fixed to the ground? Ignore air resistance.',
+      'A ball is released without a push from a trolley moving in a straight line at constant speed. Why does it fall straight down in the trolley camera but curve in a camera fixed to the ground? Ignore air resistance.',
       'I explained both views: zero horizontal velocity relative to the trolley, but the ball keeps its horizontal velocity while falling relative to the ground.',
       'At release the ball shares the trolley’s horizontal velocity. The trolley camera moves horizontally at the same velocity, so the ball has no horizontal motion in that view. In the ground camera the ball keeps its horizontal velocity while gravity accelerates it downwards. Both cameras measure the same vertical acceleration.'),
     explain('same-speed-or-place',

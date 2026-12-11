@@ -74,7 +74,7 @@ test('wall clearance separates the two height references without revealing a wor
 test('film self-assessment checks the horizontal explanation in both inertial frames', () => {
   const film = workout.skillCheck.find(screen => screen.id === 'film');
   assert.ok(film?.kind === 'response' && 'criterion' in film.answer);
-  assert.match(clean(film.prompt), /released without a push.*trolley moving steadily.*trolley camera.*camera fixed to the ground/);
+  assert.match(clean(film.prompt), /released without a push.*trolley moving in a straight line at constant speed.*trolley camera.*camera fixed to the ground/);
   assert.match(film.prompt, /Ignore air resistance/);
   assert.match(clean(film.answer.criterion), /zero horizontal velocity relative to the trolley.*keeps its horizontal velocity while falling relative to the ground/);
   assert.doesNotMatch(film.answer.criterion, /gravity|acceleration/);

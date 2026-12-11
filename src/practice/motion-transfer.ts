@@ -39,7 +39,7 @@ const variants: readonly Transfer[] = [
     lessonId: 'measuring-g',
     sources: { 'measuring-g': ['fit'], 'motion-workout': ['drop-data', 'cp1-raw-g'] },
     screen: number('fresh-fit-with-offset',
-      'A drop-height versus time-squared best-fit line passes through (0.10 s², 0.57 m) and (0.30 s², 1.55 m). The line does not pass through zero. Estimate g from its gradient in m/s².',
+      'A drop-height versus time-squared best-fit line for a ball released from rest passes through (0.10 s², 0.57 m) and (0.30 s², 1.55 m). The line does not pass through zero. Estimate g from its gradient in m/s².',
       2 * gradient(.10, .57, .30, 1.55), 'm/s²',
       'Use differences, not height divided by time squared at one point: (1.55 − 0.57) ÷ (0.30 − 0.10) = 4.9 m/s². The intercept does not change the slope. Double the slope to estimate g = 9.8 m/s².',
       'Find rise over run between the two supplied points.', .05),
