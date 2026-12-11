@@ -199,7 +199,7 @@ export const freeFall = {
       ],
       'Starting from rest, h = (g/2)t². That is a straight line through the origin in the ideal model, with the coefficient of t² as the gradient.'),
     lab('experiment', 'drop', 'Measure gravity',
-      'For each drop, the timer starts at release and stops when the ball first breaks the light gate. Estimate g from the graph of height against time squared.',
+      'Timer starts at release and stops at the first beam break.',
       'Use two well-separated points on the line.'),
     challenge(
       'If you use the full height in 2h/t², how will the late clock change your estimate of g?',

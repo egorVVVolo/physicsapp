@@ -30,8 +30,7 @@ test('the worked example comes before CP1 and uses t² as its horizontal coordin
   const lab = freeFall.story.find(screen => screen.id === 'experiment');
   assert.ok(lab?.kind === 'lab' && lab.experiment === 'drop');
   assert.match(lab.body, /starts at release/);
-  assert.match(lab.body, /first breaks the light gate/);
-  assert.match(lab.body, /height against time squared/);
+  assert.match(lab.body, /stops at the first beam break/);
 });
 
 test('the practical critique gives the direction of the bias without resetting old work', () => {

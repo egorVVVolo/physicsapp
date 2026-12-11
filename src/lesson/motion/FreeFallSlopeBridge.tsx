@@ -53,32 +53,39 @@ export function FreeFallSlopeBridge({ screen, onNext }: { screen: TextScreen; on
   return (
     <Frame scrollToTop={physicalProgress} footer={<MainButton label={buttonLabel[stage]}
       disabled={stage === 'choose' && !selected} onPress={advance} />}>
-      <Title>{stage === 'axis' ? 'Which way is positive?' : 'From graph to g'}</Title>
-      {stage !== 'axis' && <PracticeGraph overlay={graphOverlay(state)} />}
-      <View style={styles.step}>
-        {stage === 'axis' && <Body>{screen.body[0]}</Body>}
-        {stage === 'choose' && <>
-          <Body>{keepUnits(`Down is positive. At release the gauge already reads ${offset} m.`)}</Body>
-          <Prompt>Which two points give the gradient?</Prompt>
+      {stage === 'axis' && <>
+        <Title>Which way is positive?</Title>
+        <Body>{screen.body[0]}</Body>
+      </>}
+      {stage === 'choose' && <>
+        <Prompt>Which two points give the gradient?</Prompt>
+        <View style={styles.step}>
+          <PracticeGraph overlay={graphOverlay(state)} />
+          <Body style={styles.cue}>{keepUnits(`Down is positive. Gauge at release: ${offset} m.`)}</Body>
           <View style={styles.methods}>
             {methodLabels.map(([method, label]) => <ToolButton key={method} label={label}
               selected={selected === method} disabled={method === 'origin' && triedOrigin} onPress={() => select(method)} />)}
           </View>
           {triedOrigin && <Body style={styles.cue} accessibilityLiveRegion="polite">
-            The dotted line starts at a zero reading, off the fitted line. Try two points on the fitted line.
+            The dotted line starts off the fit. Use two points on the fitted line.
           </Body>}
-        </>}
-        {stage === 'gradient' && <View style={styles.step} accessibilityLiveRegion="polite">
-          <Body>Both readings include the same offset. Subtract the heights and it cancels.</Body>
+        </View>
+      </>}
+      {stage === 'gradient' && <>
+        <Prompt>Divide the rise by the run</Prompt>
+        <PracticeGraph overlay={graphOverlay(state)} />
+        <View style={styles.step} accessibilityLiveRegion="polite">
+          <Body>Subtract the two readings. The height offset cancels.</Body>
           <MathDisplay expression={[[fraction(`${rise} m`, `${run} s²`), `= ${slope} m/s²`]]}
             spoken={`Gradient equals ${rise} metres divided by ${run} seconds squared, equals ${slope} metres per second squared.`}/>
-        </View>}
-        {stage === 'gravity' && <View style={styles.step} accessibilityLiveRegion="polite">
-          <Body>Released from rest, the ball drops h = ½gt². The height offset shifts the line up; its gradient is still g/2.</Body>
-          <MathDisplay expression={[[variable('g'), `= 2 × ${slope} m/s²`], [`= ${gravity} m/s²`]]}
-            spoken={`g equals two times ${slope} metres per second squared, equals ${gravity} metres per second squared.`}/>
-        </View>}
-      </View>
+        </View>
+      </>}
+      {stage === 'gravity' && <>
+        <Title>Double the gradient</Title>
+        <Body>From rest, the ball drops h = ½gt². The height offset does not change the gradient: it is still g/2.</Body>
+        <MathDisplay expression={[[variable('g'), `= 2 × ${slope} m/s²`], [`= ${gravity} m/s²`]]}
+          spoken={`g equals two times ${slope} metres per second squared, equals ${gravity} metres per second squared.`}/>
+      </>}
     </Frame>
   );
 }

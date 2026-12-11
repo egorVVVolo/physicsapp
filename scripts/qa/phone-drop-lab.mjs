@@ -63,6 +63,8 @@ try {
     }
     await visibleAction(button('Plot readings'));
     await visibleAction(button(measureDrop(1.30).timeSquared.toFixed(4)+' s²'));
+    // The plotting instruction now belongs to the plotted evidence, not the pre-drop introduction.
+    await reach(page.getByRole('img',{name:/Drop height in metres against time squared in seconds squared/}));
     const g = dropLineFor([0.20,0.80,1.30].map(h=>measureDrop(h)));
     const gradient = page.getByRole('textbox',{name:'Numerical gradient',exact:true});
     await reach(gradient); await gradient.fill(g.gradient.toFixed(3));

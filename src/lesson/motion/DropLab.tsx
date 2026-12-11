@@ -189,25 +189,29 @@ export function DropLab({ title, intro, onNext, saved, onDraft }: {
   const phase = result ? 4 : gradientResult ? 3 : line ? 2 : plotReading ? 1 : 0;
   let content;
   if (model) content = [
-    <View key="apparatus" style={styles.stack}>
+    <View key="apparatus" style={styles.rig}>
+      <Prompt>{title}</Prompt>
       <Apparatus height={height} clock={clock} reading={currentReading} running={running} />
+      {readings.length === 0 && !running && <Body style={styles.copy}>{intro}</Body>}
       <View style={styles.options}>
         {dropHeights.map(value => <ToolButton key={value} label={keepUnitsIn(value.toFixed(2) + ' m')}
           selected={height === value} disabled={running} onPress={() => selectHeight(value)} />)}
       </View>
-      <Body style={[styles.copy, { color: p.muted }]} accessibilityLiveRegion="polite">
+      {(running || readings.length > 0) && <Body style={[styles.copy, { color: p.muted }]} accessibilityLiveRegion="polite">
         {running ? 'Timing stops when the beam breaks.'
           : currentReading ? `${currentReading.time.toFixed(3)} s recorded · ${Math.min(readings.length, 3)}/3 heights`
             : `${readings.length} of 3 heights recorded.`}
-      </Body>
+      </Body>}
       <View style={styles.options}>
         <ToolButton label={running ? 'Timing…' : currentReading ? 'Reading recorded' : 'Release the ball'}
           disabled={running || !!currentReading} selected={!currentReading && !running} onPress={release} />
         {readings.length >= 3 && <ToolButton label="Plot readings" selected={!!currentReading} disabled={running} onPress={preparePlot} />}
       </View>
     </View>,
-    readings.length > 0 && <ReadingsTable key="readings" readings={readings} />,
-    <Body key="timing" style={[styles.detail, { color: p.muted }]}>Playback is slowed down. The simulated timer rounds each reading to the nearest 0.001 s.</Body>,
+    readings.length > 0 && <View key="readings" style={styles.stack}>
+      <ReadingsTable readings={readings} />
+      <Body style={[styles.detail, { color: p.muted }]}>Playback is slowed down. The timer rounds to the nearest 0.001 s.</Body>
+    </View>,
   ];
   else if (!line && plotReading) content = <View key="square-time" style={styles.stack}>
       <Prompt>Prepare a point for the graph</Prompt>
@@ -271,11 +275,8 @@ export function DropLab({ title, intro, onNext, saved, onDraft }: {
       </Pressable>,
       readingsOpen && <ReadingsTable key="squared-readings" readings={readings} showSquared />,
   ];
-  return <Frame scrollToTop={phase} footer={<MainButton label="Continue" disabled={!result} onPress={onNext} />}>
-    <View style={styles.stack}>
-      <Title>{title}</Title>
-      {model && <Body>{intro}</Body>}
-    </View>
+  return <Frame scrollToTop={phase} footer={model ? null : <MainButton label="Continue" disabled={!result} onPress={onNext} />}>
+    {!model && <View style={styles.stack}><Title>{title}</Title></View>}
     {content}
   </Frame>;
 }
@@ -372,6 +373,7 @@ function DropPlot({ readings, line }: { readings: readonly Reading[]; line: Drop
 
 const styles = StyleSheet.create({
   stack: { gap: 12 },
+  rig: { gap: 8 },
   copy: { fontSize: 17, lineHeight: 24 },
   detail: { fontSize: 16, lineHeight: 23 },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
