@@ -73,7 +73,20 @@ export default function Me() {
       setRendered(null);
       const id = closeFocus.current;
       if (id && Platform.OS === 'web') {
-        document.querySelector<HTMLElement>('[data-testid="me-topic-label-' + id + '"]')?.focus({ preventScroll: true });
+        // Reduced motion still needs a layout pass after the collapsed panel
+        // changes height. Scroll the actual fallback, not the inner clip.
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          if (intendedOpen.current) return;
+          const trigger = document.querySelector<HTMLElement>('[data-testid="me-topic-label-' + id + '"]');
+          const overflow = trigger?.closest<HTMLElement>('[data-testid="me-overflow-scroll"]');
+          if (trigger && overflow) {
+            const key = trigger.getBoundingClientRect(), viewport = overflow.getBoundingClientRect();
+            const top = key.top < viewport.top ? key.top - viewport.top
+              : key.bottom > viewport.bottom ? key.bottom - viewport.bottom : 0;
+            if (top) overflow.scrollTop += top;
+          }
+          trigger?.focus({ preventScroll: true });
+        }));
       } else if (id) {
         const node = labelNodes.current.get(id);
         const tag = node ? findNodeHandle(node) : null;

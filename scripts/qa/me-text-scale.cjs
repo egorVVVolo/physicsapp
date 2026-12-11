@@ -33,6 +33,13 @@ assert.ok(['localhost','127.0.0.1','[::1]'].includes(origin.hostname));
         }
         await materials.click();
         await p.getByRole('heading',{name:'Materials',exact:true}).waitFor();
+        await p.getByRole('button',{name:'Close level',exact:true}).click();
+        await materials.waitFor();
+        if (width === 320) {
+          await p.waitForFunction(() => document.activeElement?.getAttribute('data-testid') === 'me-topic-label-materials');
+          const [box, bar] = await Promise.all([materials.boundingBox(),tabs.boundingBox()]);
+          assert.ok(box && bar && box.y+box.height <= bar.y+1,'Back restores Materials focus inside the visible viewport');
+        }
         assert.deepEqual(errors,[]);
         console.log('PASS',width,'text scaling preserves usable Me topics');
       } finally { await p.close(); }
