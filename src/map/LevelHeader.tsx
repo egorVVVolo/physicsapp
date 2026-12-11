@@ -1,20 +1,18 @@
-// The level you are looking at, always on top of the map. When the lesson in focus belongs to another level, the old
-// name rolls out and the new one rolls in (from below going down the course, from above going back up), and the plate's
-// border and lip turn to the new level's colour. One shared value moves it all, so a change can turn back half way.
 import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { Easing, interpolateColor, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { course } from '@/content/course';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { useTheme } from '@/theme/ThemeContext';
-import { darkSolidTones, font, levelColors, solidTones } from '@/theme/tokens';
+import { font } from '@/theme/tokens';
 import { useReducedMotionPref } from '@/ui/motion';
 
-export const HEADER_H = 84;
-const CARD_H = 70;
-const LIP_H = 5;
-const ROLL = 26;
-export const CHANGE_MS = 380;
+export function headerHeight(width: number, fontScale: number) {
+  const scale = Math.max(1, Math.min(1.35, fontScale));
+  return width < 345 || scale > 1 ? Math.max(44, Math.ceil(2 * 25 * scale) + 4) : 44;
+}
+const ROLL = 13;
+export const CHANGE_MS = 220;
 
 /** How far along the levels the map's chrome is: follows `level` smoothly (at once with reduced motion). */
 export function useLevelPosition(level: number): SharedValue<number> {
@@ -26,31 +24,19 @@ export function useLevelPosition(level: number): SharedValue<number> {
   return position;
 }
 
-export function LevelHeader({ level, position }: { level: number; position: SharedValue<number> }) {
-  const { palette: p, dark, level: themed } = useTheme();
-  const tones = (dark ? darkSolidTones : solidTones).levels;
-  const stops = course.levels.map((_, i) => i);
-  const borders = course.levels.map((l) => (dark ? tones[l.id].tone.right : tones[l.id].tone.top));
-  const lips = course.levels.map((l) => (dark ? tones[l.id].pale.left : tones[l.id].tone.top));
-  const border = useAnimatedStyle(() => ({ borderColor: interpolateColor(position.get(), stops, borders) }));
-  const lip = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(position.get(), stops, lips) }));
+export function LevelHeader({ level, position, height }: { level: number; position: SharedValue<number>; height: number }) {
+  const { palette: p } = useTheme();
   const now = course.levels[level];
   return (
-    <View style={styles.box}>
-      <View accessible accessibilityRole="header" accessibilityLabel={`Level ${level + 1}, ${now.title}`} style={styles.column}>
-        <Animated.View style={[styles.lip, lip]} />
-        <Animated.View style={[styles.card, { backgroundColor: p.page }, border]}>
-          {course.levels.map((l, i) => (
-            <Name key={l.id} i={i} position={position}>
-              <Text style={[styles.number, { color: themed(levelColors[l.id]).text }]} maxFontSizeMultiplier={1.15}>
-                LEVEL {i + 1}
-              </Text>
-              <Text style={[styles.title, { color: p.ink }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.15}>
-                {l.title}
-              </Text>
-            </Name>
-          ))}
-        </Animated.View>
+    <View style={[styles.box, { height }]}>
+      <View accessible accessibilityRole="header" accessibilityLabel={`Section ${level + 1}, ${now.title}`} style={[styles.column, { borderTopColor: p.line }]}>
+        {course.levels.map((l, i) => (
+          <Name key={l.id} i={i} position={position}>
+            <Text style={[styles.title, { color: p.ink }]} maxFontSizeMultiplier={1.35}>
+              {l.title}
+            </Text>
+          </Name>
+        ))}
       </View>
     </View>
   );
@@ -62,18 +48,15 @@ function Name({ i, position, children }: { i: number; position: SharedValue<numb
     return { opacity: Math.max(0, 1 - Math.abs(d) * 1.7), transform: [{ translateY: d * ROLL }] };
   });
   return (
-    <Animated.View style={[styles.name, style]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <Animated.View style={[styles.name, style]} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {children}
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { height: HEADER_H, paddingHorizontal: 20, paddingTop: 2 },
-  column: { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', height: CARD_H + LIP_H },
-  lip: { position: 'absolute', left: 0, right: 0, top: LIP_H, height: CARD_H, borderRadius: 22 },
-  card: { height: CARD_H, borderRadius: 22, borderWidth: 2.5, overflow: 'hidden' },
-  name: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
-  number: { fontFamily: font.bodyBold, fontSize: 13, lineHeight: 17, letterSpacing: 0.8 },
-  title: { fontFamily: font.display, fontSize: 23, lineHeight: 29 },
+  box: { paddingHorizontal: 20 },
+  column: { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', flex: 1, overflow: 'hidden', borderTopWidth: StyleSheet.hairlineWidth },
+  name: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
+  title: { fontFamily: font.displaySemi, fontSize: 20, lineHeight: 25, textAlign: 'center' },
 });

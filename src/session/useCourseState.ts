@@ -31,7 +31,8 @@ const empty: CourseState = { loaded: false, finished: new Set(), registeredFinis
 /** What the last tab loaded: a tab opened for the first time draws it at once instead of popping in a moment later. */
 let last: CourseState = empty;
 
-export function useCourseState(): CourseState {
+/** Optional stable listener distinguishes a cached tab snapshot from this visit's device read. */
+export function useCourseState(onFocusRead?: (ready: boolean) => void): CourseState {
   const [state, setState] = useState<CourseState>(last);
   useFocusEffect(
     useCallback(() => {
@@ -54,11 +55,13 @@ export function useCourseState(): CourseState {
         last = next;
         // nothing new: keep the old object, so coming back to a tab does not redraw it
         setState((now) => (sameData(now, next) ? now : next));
+        onFocusRead?.(true);
       })();
       return () => {
         alive = false;
+        onFocusRead?.(false);
       };
-    }, []),
+    }, [onFocusRead]),
   );
   return state;
 }

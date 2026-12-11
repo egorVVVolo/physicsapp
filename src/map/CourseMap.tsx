@@ -3,8 +3,8 @@
 // the focus line is in focus, and the card at the bottom starts it. The scroll is the system's own during a gesture,
 // and it comes to rest on a lesson in one finish, so a drawing is always whole on
 // screen. It opens at the next lesson; back from a lesson just finished, it glides on to the next one.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { Easing, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -15,8 +15,7 @@ import { course } from '@/content/course';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { Dock, DOCK_H, WASH_H, Wash } from '@/map/Dock';
 import { attachDrumSnap } from '@/map/drumSnap';
-import { HEADER_H, LevelHeader, useLevelPosition } from '@/map/LevelHeader';
-import { MomentumChip, MomentumSheet } from '@/map/Momentum';
+import { headerHeight, LevelHeader, useLevelPosition } from '@/map/LevelHeader';
 import { mapLayout, mapMetrics, nearest, scrollFor, stops } from '@/map/layout';
 import { NEXT_CHIP_H, NEXT_CHIP_INSET, NEXT_CHIP_W, nextChipPlacement } from '@/map/nextChipLayout';
 import { LessonRow } from '@/map/rows';
@@ -35,32 +34,36 @@ const COUNTS = course.levels.map((l) => l.lessons.length);
 /** Only the drawings this many rows round the focus are built: they are ready long before they come on screen. */
 const DRAWN = 3;
 const FADE = 24;
+// Compare the same offsets in Expo Go on iOS, without changing Android or the production control.
+const iosTrial = __DEV__ && Platform.OS === 'ios' ? process.env.EXPO_PUBLIC_DRUM_DECELERATION : undefined;
 
 /** `onBack` returns to the list of courses. */
 export function CourseMap({ onBack }: { onBack: () => void }) {
   const { palette: p } = useTheme();
   const insets = useSafeAreaInsets();
-  const s = useCourseState();
-  const [momentumOpen, setMomentumOpen] = useState(false);
+  const [readOnFocus, setReadOnFocus] = useState(false);
+  const s = useCourseState(setReadOnFocus);
+  const { fontScale } = useWindowDimensions();
+  const selected = useRef<string | undefined>(undefined);
   const [size, setSize] = useState({ width: 0, height: 0 });
 
   const { list, next, unlockBy } = mapLessons(course.levels, { finished: s.finished, started: s.started, gold: (id) => stampOf(id, s.lastRuns[id]) === 'independent' });
-  const doneCount = list.filter((l) => s.finished.has(l.id)).length;
+  const ready = list.filter(l => l.ready);
+  const doneCount = ready.filter(l => s.finished.has(l.id)).length;
 
   return (
     <View style={{ flex: 1, backgroundColor: p.page, paddingTop: insets.top }}>
-      {/* top bar: back to the courses, the streak, an honest count of finished lessons */}
+      {/* top bar: back to Learn and an honest count of finished lessons */}
       <View style={styles.column}>
         <View style={styles.topBar}>
           <Pressable accessibilityRole="button" accessibilityLabel="Back to all courses" onPress={onBack} hitSlop={8} style={({ pressed }) => [styles.courses, { opacity: pressed ? 0.6 : 1 }]}>
             <Art xml={uiIcon('back')} width={22} color={p.ink} />
-            <Text style={[styles.coursesText, { color: p.ink }]}>Courses</Text>
+            <Text style={[styles.coursesText, { color: p.ink }]} maxFontSizeMultiplier={1.3}>Learn</Text>
           </Pressable>
           <View style={{ flex: 1 }} />
-          <MomentumChip streak={s.streak} onPress={() => setMomentumOpen(true)} />
-          <View style={[styles.count, { borderColor: p.chipLine, backgroundColor: p.page }]} accessibilityLabel={`${doneCount} of ${list.length} lessons done`}>
-            <Text style={[styles.countText, { color: p.ink }]}>
-              {doneCount}/{list.length}
+          <View style={styles.count} accessible accessibilityLabel={`${doneCount} of ${ready.length} lessons done`}>
+            <Text style={[styles.countText, { color: p.muted }]} maxFontSizeMultiplier={1.3}>
+              {doneCount} / {ready.length} done
             </Text>
           </View>
         </View>
@@ -74,57 +77,84 @@ export function CourseMap({ onBack }: { onBack: () => void }) {
           if (width > 0 && height > 0) setSize((old) => (old.width === width && old.height === height ? old : { width, height }));
         }}
       >
-        {s.loaded && size.height > 0 && <Roll key={`${size.width}x${size.height}`} width={size.width} height={size.height} list={list} next={next} unlockBy={unlockBy} finished={s.finished} saved={s.saved} />}
+        {s.loaded && size.height > 0 && <Roll key={`${size.width}x${size.height}:${fontScale}`}
+          width={size.width} height={size.height} fontScale={fontScale} selected={selected}
+          list={list} next={next} unlockBy={unlockBy} finished={s.finished} saved={s.saved} readOnFocus={readOnFocus} />}
       </View>
-      {momentumOpen && <MomentumSheet streak={s.streak} onClose={() => setMomentumOpen(false)} />}
     </View>
   );
 }
 
-type RollProps = { width: number; height: number; list: ReturnType<typeof mapLessons>['list']; next: string; unlockBy: string; finished: Set<string>; saved: Record<string, Saved> };
+type RollProps = {
+  width: number; height: number; fontScale: number; selected: RefObject<string | undefined>; readOnFocus: boolean;
+  list: ReturnType<typeof mapLessons>['list']; next: string; unlockBy: string; finished: Set<string>; saved: Record<string, Saved>;
+};
 
 /** The plate, the scrolling part and the card, once the room and the learner's state are known: it can stand in place from its first frame. */
-function Roll({ width, height, list, next, unlockBy, finished, saved }: RollProps) {
+function Roll({ width, height, fontScale, selected, list, next, unlockBy, finished, saved, readOnFocus }: RollProps) {
   const reduced = useReducedMotionPref();
-  const mapHeight = height - HEADER_H;
-  const visible = mapHeight - DOCK_H;
-  const metrics = useMemo(() => mapMetrics(width, visible), [width, visible]);
+  const header = headerHeight(width, fontScale);
+  const mapHeight = height - header;
+  const tight = mapHeight < 360 && fontScale > 1.15;
+  const dockRise = width <= 450 ? Math.round(Math.min(48, Math.max(0, (mapHeight - 590) * 0.33))) : 0;
+  const dockH = (tight ? 76 : DOCK_H) + dockRise;
+  const visible = mapHeight - dockH;
+  const metrics = useMemo(() => mapMetrics(width, visible, fontScale), [width, visible, fontScale]);
   const line = metrics.line;
   const { items, ys, contentHeight } = useMemo(() => {
-    const m = mapLayout(COUNTS, metrics, visible, DOCK_H);
+    const m = mapLayout(COUNTS, metrics, visible, dockH);
     return { items: m.items, ys: m.items.map((it) => it.y), contentHeight: m.height };
-  }, [metrics, visible]);
+  }, [metrics, visible, dockH]);
 
   const { level: askLevel, completed } = useLocalSearchParams<{ level?: string; completed?: string }>();
-  const waitingForCompletion = askLevel === 'next' && !!completed
-    && list.some(item => item.id === completed && item.ready) && !finished.has(completed);
-  const { home, entry, requested } = mapEntryTarget(list, next, askLevel);
+  // Wait for this visit's storage read, not for the URL's claim to become true. A stale
+  // shared link (or unavailable storage) must still open the learner's actual next lesson.
+  const waitingForCompletion = askLevel === 'next' && !!completed && !readOnFocus;
+  // Rebuild offsets for the current text size and viewport, never reuse the old pixel offset.
+  const [restoreId] = useState(() => selected.current);
+  const { home, entry, requested } = mapEntryTarget(list, next, askLevel, restoreId);
   // Seed the card and the physical drum from the same route before making either actionable.
   const [start] = useState(() => scrollFor(ys[entry], line));
   const [focus, setFocus] = useState(entry);
+  const [settling, setSettling] = useState(false);
   const [away, setAway] = useState<0 | 1 | -1>(0); // the next lesson is off screen: above (-1) or below (1)
   /** Nothing shows until the map stands at its lesson, so it never draws at the top and then jumps. */
   const [shown, setShown] = useState(false);
 
   const scroll = useSharedValue(start);
+  const inGesture = useSharedValue(false);
   const view = useRef<ComponentRef<typeof Animated.ScrollView>>(null);
   const web = Platform.OS === 'web';
   const anchors = useMemo(() => stops(ys, line), [ys, line]);
   const webMotion = useRef<ReturnType<typeof attachDrumSnap>>(null);
+  const interacted = useRef(false);
   const queuedGlide = useRef<ReturnType<typeof setTimeout>>(undefined);
   const cancelQueuedGlide = useCallback(() => {
     clearTimeout(queuedGlide.current);
     queuedGlide.current = undefined;
   }, []);
+  const takeControl = useCallback(() => {
+    // Progress may still be loading when the first touch arrives; cancel a later unlock glide too.
+    interacted.current = true;
+    cancelQueuedGlide();
+  }, [cancelQueuedGlide]);
 
   useEffect(() => {
     if (!web) return;
     const node = view.current?.getScrollableNode?.() as HTMLElement | undefined;
     if (!node?.addEventListener) return;
-    const motion = attachDrumSnap(node, anchors, reduced, cancelQueuedGlide);
+    const motion = attachDrumSnap(node, anchors, takeControl);
     webMotion.current = motion;
     return () => { motion.dispose(); webMotion.current = null; };
-  }, [web, anchors, reduced, cancelQueuedGlide]);
+  }, [web, anchors, takeControl]);
+
+  useEffect(() => {
+    webMotion.current?.setReduced(reduced);
+  }, [anchors, reduced]);
+
+  useLayoutEffect(() => {
+    if (!settling) webMotion.current?.syncFocus();
+  }, [focus, settling]);
 
   const place = (y: number) => {
     if (webMotion.current) {
@@ -145,29 +175,44 @@ function Roll({ width, height, list, next, unlockBy, finished, saved }: RollProp
     queuedGlide.current = setTimeout(() => { onStart?.(); glide(to); }, after);
   };
 
-  // React only learns about a different focused disk, not every frame of the scroll.
+  // React only hears about focus, edge and settling changes, not each frame of the scroll.
   const handler = useAnimatedScrollHandler({
     onScroll: (e) => {
       scroll.set(e.contentOffset.y);
     },
+    onBeginDrag: () => {
+      if (!web) {
+        inGesture.set(true);
+        scheduleOnRN(takeControl);
+      }
+    },
+    onEndDrag: () => { if (!web) inGesture.set(false); },
+    onMomentumBegin: () => { if (!web) inGesture.set(true); },
+    onMomentumEnd: (e) => {
+      if (!web) {
+        scroll.set(e.contentOffset.y);
+        inGesture.set(false);
+      }
+    },
   });
   const nextAt = list.findIndex((l) => l.id === next);
   const nextY = nextAt < 0 ? null : ys[nextAt];
-  const see = (i: number, side: 0 | 1 | -1) => {
+  const see = (i: number, side: 0 | 1 | -1, moving: boolean) => {
     setFocus(i);
     setAway(side);
+    setSettling(moving);
   };
   useAnimatedReaction(
     () => {
       const y = scroll.get();
       const onScreen = nextY === null ? null : nextY - y;
       const side = onScreen === null ? 0 : onScreen < 0 ? -1 : onScreen > visible + 30 ? 1 : 0;
-      return `${nearest(ys, y + line)} ${side}`;
+      const i = nearest(anchors, y);
+      return { i, side, moving: inGesture.get() || Math.abs(anchors[i] - y) > 1 };
     },
     (now, before) => {
-      if (now === before) return;
-      const [i, side] = now.split(' ').map(Number);
-      scheduleOnRN(see, i, side as 0 | 1 | -1);
+      if (now.i === before?.i && now.side === before.side && now.moving === before.moving) return;
+      scheduleOnRN(see, now.i, now.side as 0 | 1 | -1, now.moving);
     },
   );
 
@@ -188,6 +233,8 @@ function Roll({ width, height, list, next, unlockBy, finished, saved }: RollProp
   const exitAnchor = useRef<number | null>(null);
   useFocusEffect(
     useCallback(() => {
+      interacted.current = false;
+      inGesture.set(false);
       const t = setTimeout(() => place(left.current), 0);
       return () => {
         left.current = exitAnchor.current ?? anchors[nearest(anchors, scroll.get())];
@@ -205,7 +252,7 @@ function Roll({ width, height, list, next, unlockBy, finished, saved }: RollProp
     const just = [...finished].some((id) => !before.current.has(id));
     before.current = finished;
     const i = list.findIndex((l) => l.id === next);
-    if (!just || i < 0) return;
+    if (!just || i < 0 || askLevel || interacted.current) return;
     glideLater(anchors[i], 700, feedback.unlock);
   }, [finished]);
 
@@ -213,7 +260,7 @@ function Roll({ width, height, list, next, unlockBy, finished, saved }: RollProp
   // and update the return anchor before the focus effect can restore its former value.
   useLayoutEffect(() => {
     if (!askLevel || !shown || waitingForCompletion) return;
-    if (requested >= 0) {
+    if (requested >= 0 && !(askLevel === 'next' && interacted.current)) {
       cancelQueuedGlide();
       left.current = anchors[requested];
       exitAnchor.current = null;
@@ -227,22 +274,24 @@ function Roll({ width, height, list, next, unlockBy, finished, saved }: RollProp
   const pick = useRef((_: number) => {});
   useEffect(() => {
     pick.current = (i: number) => {
+      takeControl();
       glide(scrollFor(ys[i], line));
     };
   });
   const onPick = useCallback((i: number) => pick.current(i), []);
 
   const lesson = list[focus] ?? list[0];
+  useFocusEffect(useCallback(() => { selected.current = lesson.id; }, [selected, lesson.id]));
   const button = dockButton(lesson, unlockBy);
   const level = items[focus]?.level ?? 0;
   const position = useLevelPosition(level);
 
   return (
     <View style={[StyleSheet.absoluteFill, !shown && styles.hidden]}>
-      <LevelHeader level={level} position={position} />
+      <LevelHeader level={level} position={position} height={header} />
       <View style={{ height: mapHeight }}>
-        <View pointerEvents="none" style={styles.wash}>
-          <Wash position={position} name="back" full={0.62} />
+        <View pointerEvents="none" style={[styles.wash, { height: WASH_H + dockRise }]}>
+          <Wash position={position} name="back" full={(WASH_H - DOCK_H - 2) / (WASH_H + dockRise)} />
         </View>
         <Animated.ScrollView
           ref={view}
@@ -253,7 +302,8 @@ function Roll({ width, height, list, next, unlockBy, finished, saved }: RollProp
           contentOffset={{ x: 0, y: start }}
           contentContainerStyle={{ height: contentHeight }}
           snapToOffsets={web ? undefined : anchors}
-          onScrollBeginDrag={web ? undefined : cancelQueuedGlide}
+          decelerationRate={iosTrial === '0.994' ? 0.994 : iosTrial === 'fast' ? 'fast' : undefined}
+          onTouchStart={web ? undefined : takeControl}
         >
           {items.map((it, i) => {
             const l = list[i];
@@ -281,15 +331,25 @@ function Roll({ width, height, list, next, unlockBy, finished, saved }: RollProp
         <TopFade />
       </View>
       {shown && !waitingForCompletion && <Dock
-        title={lesson.title}
+        height={dockH}
+        bottomPadding={(tight ? 8 : 16) + dockRise}
         label={button.label}
         locked={button.locked}
+        settling={settling}
         color={levelColors[lesson.levelId]}
         position={position}
-        onPress={() => { exitAnchor.current = anchors[focus]; router.push(`/lesson/${lesson.id}`); }}
+        onPress={() => {
+          // A gesture can beat the React update that disables Start. Never queue that tap.
+          const target = anchors[focus];
+          const aligned = webMotion.current?.isAt(target) ?? (!inGesture.get() && Math.abs(scroll.get() - target) <= 1);
+          if (!aligned || button.locked || exitAnchor.current !== null) return;
+          takeControl();
+          exitAnchor.current = target;
+          router.push(`/lesson/${lesson.id}`);
+        }}
       />}
-      <BackButton side={away} placement={nextChipPlacement(width <= CONTENT_MAX, HEADER_H + line, DOCK_H + 10)}
-        onPress={() => glide(scrollFor(ys[home], line))} />
+      <BackButton side={away} placement={nextChipPlacement(width <= CONTENT_MAX, header + line, dockH + 10)}
+        onPress={() => { takeControl(); glide(scrollFor(ys[home], line)); }} />
     </View>
   );
 }
@@ -297,7 +357,7 @@ function Roll({ width, height, list, next, unlockBy, finished, saved }: RollProp
 function TopFade() {
   const { palette: p } = useTheme();
   return (
-    <Svg pointerEvents="none" style={styles.fade} width="100%" height={FADE}>
+    <Svg pointerEvents="none" aria-hidden style={styles.fade} width="100%" height={FADE}>
       <Defs>
         <LinearGradient id="map-top" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor={p.page} stopOpacity={1} />
@@ -355,8 +415,8 @@ const styles = StyleSheet.create({
   topBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 6, paddingBottom: 8 },
   courses: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, paddingRight: 8 },
   coursesText: { fontFamily: font.displaySemi, fontSize: 16 },
-  count: { alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderBottomWidth: 4, borderRadius: 999, paddingHorizontal: 12, minHeight: 44 },
-  countText: { fontFamily: font.displaySemi, fontSize: 16 },
+  count: { alignItems: 'flex-end', justifyContent: 'center', minHeight: 44 },
+  countText: { fontFamily: font.bodyMedium, fontSize: 14, fontVariant: ['tabular-nums'] },
   back: { position: 'absolute', left: NEXT_CHIP_INSET, width: NEXT_CHIP_W, height: NEXT_CHIP_H },
   backLip: { width: NEXT_CHIP_W, height: NEXT_CHIP_H, borderRadius: NEXT_CHIP_W / 2, paddingBottom: 4 },
   backFace: { width: NEXT_CHIP_W, height: NEXT_CHIP_H - 4, borderRadius: NEXT_CHIP_W / 2, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },

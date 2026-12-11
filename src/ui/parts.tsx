@@ -51,12 +51,14 @@ export type Tone = 'primary' | 'ok' | 'level' | 'white';
 
 /** The one main button per screen: a pill with a darker lip underneath that it presses into. */
 /** `shape`: the pill of every screen, or 'soft' — a rounded rectangle, for a button inside a card. */
-export function MainButton({ label, onPress, disabled, tone = 'primary', color, shape = 'pill' }: { label: string; onPress?: () => void; disabled?: boolean; tone?: Tone; color?: { main: string; lip: string }; shape?: 'pill' | 'soft' }) {
+export function MainButton({ label, onPress, disabled, keepToneWhenDisabled = false, tone = 'primary', color, shape = 'pill' }: { label: string; onPress?: () => void; disabled?: boolean; keepToneWhenDisabled?: boolean; tone?: Tone; color?: { main: string; lip: string }; shape?: 'pill' | 'soft' }) {
   const { palette: p } = useTheme();
-  const main = disabled ? p.disabled : tone === 'white' ? '#FFFFFF' : tone === 'ok' ? p.ok : tone === 'level' && color ? color.main : p.primary;
-  const lip = disabled ? p.disabledLip : tone === 'white' ? 'rgba(0,0,0,0.22)' : tone === 'ok' ? p.okLip : tone === 'level' && color ? color.lip : p.primaryLip;
+  // Brief transition locks should not flash intermediate disabled colours.
+  const muted = disabled && !keepToneWhenDisabled;
+  const main = muted ? p.disabled : tone === 'white' ? '#FFFFFF' : tone === 'ok' ? p.ok : tone === 'level' && color ? color.main : p.primary;
+  const lip = muted ? p.disabledLip : tone === 'white' ? 'rgba(0,0,0,0.22)' : tone === 'ok' ? p.okLip : tone === 'level' && color ? color.lip : p.primaryLip;
   // the white button keeps dark ink and a level-coloured one keeps white text in both themes
-  const ink = disabled ? p.onDisabled : tone === 'white' ? lightInk : tone === 'level' && color ? '#FFFFFF' : p.onPrimary;
+  const ink = muted ? p.onDisabled : tone === 'white' ? lightInk : tone === 'level' && color ? '#FFFFFF' : p.onPrimary;
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} disabled={disabled || !onPress} onPress={onPress} style={[styles.buttonWrap, shape === 'soft' && styles.soft, { backgroundColor: lip }]}>
       {({ pressed }) => (

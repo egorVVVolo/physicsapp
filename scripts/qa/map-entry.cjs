@@ -18,7 +18,7 @@ function watchFirstDock() {
     if (window.__firstMapDock) return;
     const buttons = [...document.querySelectorAll('[role=button],button')];
     const b = buttons.find(e => /^(Start|Play again|Continue|Finish .* to unlock|Coming soon)$/.test(e.textContent.trim()));
-    const h = [...document.querySelectorAll('[role=heading],h1,h2,h3')].at(-1);
+    const h = document.querySelector('[data-testid^="learn-puck-"][aria-pressed="true"] [data-testid^="learn-puck-title-"]');
     if (!b || !h) return;
     const box = b.getBoundingClientRect();
     const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);

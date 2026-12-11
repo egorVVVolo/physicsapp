@@ -6,16 +6,16 @@ import { PUCK_FACE, PUCK_H } from '../art/puck.ts';
 
 /** Between a drawing and the top of its puck. */
 export const ART_GAP = 4;
-/** Between a puck and its title, and the room of a title (one line; a long one is set a little smaller). */
+/** Between a puck and its title, and the room of a title (two lines at standard text size). */
 export const TITLE_GAP = 4;
-export const TITLE_H = 28;
+export const TITLE_H = 64;
 /** From the centre of a puck's top face to the bottom of its title. */
 export const BELOW = PUCK_H - PUCK_FACE + TITLE_GAP + TITLE_H;
 /** Between one row's title and the next row's drawing, and the extra room where a new level begins. */
 const ROW_GAP = 6;
 export const LEVEL_GAP = 24;
 /** Room left above the lesson in focus for the one before it to show: its title and most of its puck. */
-const PEEK = 92;
+const PEEK = 104;
 const ART_MIN = 120;
 /** Room kept over the drawing, where what scrolls up fades out under the level's plate. */
 const HEAD = 18;
@@ -24,19 +24,32 @@ const ART_BEFORE_PEEK = 176;
 const ART_MAX = 240;
 
 /** The sizes of the map for the room it has: the drawing's box, the height of a row, and where the focus line is. */
-export type Metrics = { artW: number; artH: number; row: number; line: number };
+export type Metrics = { artW: number; artH: number; row: number; line: number; titleH: number; below: number; compactTitle: boolean };
 
 /**
  * `visible`: height of the map above the bottom card. The lesson in focus stands just above the card, its drawing,
  * puck and title whole. Its drawing is big; where there is room to spare, the lesson before shows above it. `line` is
  * where the focused puck's top face then is.
  */
-export function mapMetrics(width: number, visible: number): Metrics {
-  const around = ART_GAP + PUCK_FACE + BELOW;
+export function mapMetrics(width: number, visible: number, fontScale = 1): Metrics {
+  const scale = Math.max(1, Math.min(1.45, fontScale));
+  const compact = width <= 375;
+  const lineHeight = compact ? 28 : 31;
+  const measure = Math.min(350, width - 36) / scale;
+  // The longest title can need a third line even at a modest increase on 320 pt.
+  const titleLines = width < 320 && measure < 215 ? 4 : scale > 1.15 || (measure < 272 && scale > 1) ? 3 : 2;
+  const titleH = Math.max(TITLE_H, Math.ceil(titleLines * lineHeight * scale) + 2);
+  const below = BELOW + titleH - TITLE_H;
+  const around = ART_GAP + PUCK_FACE + below;
+  const room = Math.max(0, visible - around - 4);
   const whole = visible - around - HEAD;
-  const artH = Math.round(Math.max(ART_MIN, Math.min(ART_MAX, Math.max(whole - PEEK, Math.min(ART_BEFORE_PEEK, whole)))));
-  const artW = Math.round(Math.min(width - 32, artH * 1.3, 320));
-  return { artH, artW, row: artH + around + ROW_GAP, line: Math.round(Math.max(artH + ART_GAP + PUCK_FACE, visible - BELOW - 4)) };
+  const artMin = Math.min(ART_MIN, room);
+  // Preserve the full heading, puck and fixed action at accessibility sizes.
+  const tallPhone = width > 375 && width <= 450;
+  const grow = tallPhone ? Math.min(28, Math.max(0, (visible - 510) * 0.4)) : 0;
+  const artH = room < 52 ? 0 : Math.round(Math.max(artMin, Math.min(ART_MAX + grow, Math.max(whole - PEEK, Math.min(ART_BEFORE_PEEK, whole)))));
+  const artW = Math.round(Math.min(width - 32, artH * 1.3, grow > 0 ? 354 : 320));
+  return { artH, artW, titleH, below, compactTitle: width <= 375, row: artH + around + ROW_GAP, line: Math.round(Math.max(artH + ART_GAP + PUCK_FACE, visible - below - 4)) };
 }
 
 export type MapItem = { level: number; index: number; y: number };
@@ -72,7 +85,7 @@ export function nearest(ys: number[], y: number): number {
 }
 
 /** How far back a row tips at most, in radians. */
-const TILT = 0.5;
+const TILT = 0.26;
 
 /**
  * The drum: how a row `delta` pt from the focus line looks, by how many rows away it is. Full size and full strength
@@ -82,7 +95,7 @@ export function drum(delta: number, row: number): { scale: number; tilt: number;
   'worklet';
   const a = Math.max(-1, Math.min(1, delta / row));
   const k = Math.abs(a);
-  return { scale: 1 - 0.18 * k, tilt: -a * TILT, fade: 1 - 0.45 * k };
+  return { scale: 1 - 0.12 * k, tilt: -a * TILT, fade: 1 - 0.45 * k };
 }
 
 // ── Coming to rest ────────────────────────────────────────────────────────────────────────

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createDrumSnap, settleDuration, SNAP_QUIET_MS } from './drumSnap.ts';
+import { mapLayout, mapMetrics, stops } from './layout.ts';
 
 const anchors = [0, 376, 752, 1128, 1504];
 
-function fixture(reduced = false, frameMs = 16) {
+function fixture(reduced = false, frameMs = 16, offsets = anchors) {
   let time = 0;
   let top = 0;
   let sequence = 0;
@@ -14,7 +15,7 @@ function fixture(reduced = false, frameMs = 16) {
     pending.set(++sequence, { at: time + delay, work });
     return sequence;
   };
-  const snap = createDrumSnap(anchors, reduced, {
+  const snap = createDrumSnap(offsets, reduced, {
     read: () => top,
     write: y => { top = y; writes.push([time, y]); snap.onScroll(); },
     now: () => time,
@@ -121,6 +122,25 @@ test('a lesson click selects its exact stop, a long jump is direct, and reduced 
   reduced.snap.move(752);
   assert.equal(reduced.top, 752);
   assert.equal(reduced.pending.size, 0);
+});
+
+test('turning on reduced motion does not strand a partially completed gesture between lessons', () => {
+  for (const at of [20, 100]) {
+    const f = fixture();
+    f.snap.wheel(75);
+    f.advance(at);
+    assert.ok(f.top > 0 && f.top < 376);
+    f.snap.setReduced(true);
+    f.advance(Math.max(at + 16, 54));
+    assert.equal(f.top, 376);
+    assert.ok(f.snap.isAt(376));
+    assert.equal(f.pending.size, 0);
+    f.snap.setReduced(false);
+    f.snap.move(752);
+    assert.equal(f.top, 376);
+    f.advance(500);
+    assert.ok(f.snap.isAt(752));
+  }
 });
 
 test('navigation cancels outstanding work and velocity affects duration, not the stop', () => {
@@ -312,4 +332,87 @@ test('slow delivery of moderate wheel packets still counts as a continuous short
   f.advance(540);
   assert.equal(f.top, 376);
   assert.equal(f.pending.size, 0);
+});
+
+test('picking a neighbour eases from rest rather than jumping a quarter of a row in one frame', () => {
+  for (const [width, visible] of [[320, 236], [375, 320], [390, 474], [430, 560]]) {
+    const m = mapMetrics(width, visible);
+    const { items } = mapLayout([2, 2], m, visible, 92);
+    const offsets = stops(items.map(item => item.y), m.line);
+    for (const frameMs of [1000 / 60, 1000 / 120]) {
+      for (const [from, to] of [[0, 1], [1, 2], [2, 1], [3, 2]]) {
+        const f = fixture(false, frameMs, offsets);
+        f.snap.place(offsets[from]);
+        f.snap.move(offsets[to]);
+        f.advance(400);
+        const pitch = Math.abs(offsets[to] - offsets[from]);
+        const steps = f.writes.slice(1).map(([, y], i) => (y - f.writes[i][1]) * Math.sign(to - from));
+        assert.ok(steps[0] > 0 && steps[0] <= 0.035 * pitch, `first movement ${steps[0]} of ${pitch} px`);
+        assert.ok(steps.every(dx => dx >= 0 && dx < 0.13 * pitch));
+        assert.equal(f.top, offsets[to]);
+        assert.ok(f.writes.at(-1)![0] <= 300);
+        assert.equal(f.pending.size, 0);
+      }
+    }
+  }
+});
+
+test('after a slow touch release the finish eases into motion, not a jump after the quiet period', () => {
+  const f = fixture();
+  f.snap.hold();
+  f.native(200);
+  f.advance(120);
+  f.snap.release();
+  f.advance(500);
+  assert.ok(f.writes[0][1] > 200 && f.writes[0][1] < 212, `first step: ${f.writes[0][1] - 200} px`);
+  assert.equal(f.top, 376);
+  assert.ok(f.writes.at(-1)![0] <= 120 + SNAP_QUIET_MS + 164 + 16);
+});
+
+test('Start cannot open the previously focussed lesson while a pick, gesture or coast is in flight', () => {
+  const f = fixture();
+  assert.ok(f.snap.isAt(0));
+  f.snap.move(376); // no frame has painted yet
+  assert.equal(f.snap.isAt(0), false);
+  f.advance(120);
+  assert.equal(f.snap.isAt(376), false);
+  f.advance(270);
+  assert.ok(f.snap.isAt(376));
+  f.snap.wheel(75);
+  assert.equal(f.snap.isAt(376), false);
+  f.advance(680);
+  assert.equal(f.snap.isAt(376), false);
+  assert.ok(f.snap.isAt(752));
+  f.snap.hold();
+  f.native(376);
+  assert.equal(f.snap.isAt(376), false);
+  f.snap.release();
+  f.advance(780);
+  assert.ok(f.snap.isAt(376));
+});
+
+test('a standard wheel notch catches the larger drum softly at native and enlarged title pitches', () => {
+  for (const [width, visible] of [[320, 312], [375, 419], [390, 596], [430, 674]]) {
+    for (const scale of [1, 1.45]) {
+      const m = mapMetrics(width, visible, scale);
+      const { items } = mapLayout([2, 1], m, visible, 92);
+      const offsets = stops(items.map(item => item.y), m.line);
+      for (const frameMs of [1000 / 60, 1000 / 120]) {
+        for (const [from, to] of [[0, 1], [1, 2], [2, 1], [1, 0]]) {
+          const direction = Math.sign(to - from);
+          const f = fixture(false, frameMs, offsets);
+          f.snap.place(offsets[from]);
+          f.snap.wheel(direction * 75);
+          f.advance(500);
+          const steps = f.writes.slice(1).map(([, y], i) => (y - f.writes[i][1]) * direction);
+          assert.ok(steps.every(dx => dx >= 0 && dx <= 34), `unbounded wheel steps: ${steps}`);
+          assert.equal(f.top, offsets[to]);
+          const arrival = f.writes.find(([, y]) => Math.abs(offsets[to] - y) <= 1)![0];
+          assert.ok(arrival >= 220 && arrival <= (scale === 1 ? 350 : 400),
+            `${width} pt at ${scale}×: settled in ${arrival.toFixed(1)} ms`);
+          assert.equal(f.pending.size, 0);
+        }
+      }
+    }
+  }
 });

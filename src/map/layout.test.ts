@@ -11,13 +11,13 @@ test('the sizes follow the room: the lesson in focus stands whole above the card
   for (const [width, visible] of [[375, 300], [375, 380], [412, 470], [430, 640], [560, 900]]) {
     const m = mapMetrics(width, visible);
     const top = m.line - PUCK_FACE - ART_GAP - m.artH;
-    assert.ok(m.artH >= 120 && m.artH <= 250 && m.artW <= width - 32, `${width}x${visible}`);
+    assert.ok(m.artH >= 120 && m.artH <= 268 && m.artW <= width - 32, `${width}x${visible}`);
     assert.ok(top >= 0, `${width}x${visible}: the drawing is not cut at the top`);
     assert.ok(m.line + BELOW <= Math.max(visible, m.artH + PUCK_FACE + ART_GAP + BELOW), `${width}x${visible}: nor the title at the bottom`);
     assert.ok(m.row > m.artH + PUCK_FACE + ART_GAP + BELOW, 'rows never touch');
   }
   assert.ok(mapMetrics(412, 520).artH > mapMetrics(412, 300).artH, 'more room, a bigger drawing');
-  assert.equal(mapMetrics(412, 700).artH, 240);
+  assert.equal(mapMetrics(412, 700).artH, 268, 'a tall phone gives leftover room to the illustration');
   // with room to spare the puck of the lesson before shows above the drawing in focus
   const tall = mapMetrics(412, 470);
   assert.ok(tall.line - tall.row > -20, 'its puck is on screen');
@@ -35,7 +35,7 @@ test('one line of rows with extra room between levels; the first stands on the f
 test('the drum: full size on the line; a row away it is smaller, paler and tipped, and stays so', () => {
   assert.deepEqual(drum(0, 400), { scale: 1, tilt: -0, fade: 1 });
   const below = drum(400, 400);
-  assert.ok(below.scale < 0.85 && below.fade < 0.6 && below.tilt < 0 && drum(-400, 400).tilt > 0);
+  assert.ok(below.scale === 0.88 && below.fade < 0.6 && below.tilt === -0.26 && drum(-400, 400).tilt === 0.26);
   assert.deepEqual(drum(1200, 400), below);
   assert.ok(drum(200, 400).scale > below.scale && drum(200, 400).scale < 1);
 });
@@ -84,4 +84,16 @@ test('puck states: gold, done, next, open in the level reached, locked after it;
   const all = mapLessons(course.levels, { finished: new Set(course.levels.flatMap((l) => l.lessons.map((r) => r.id))), started: new Set(), gold: () => true });
   assert.equal(all.next, '');
   assert.ok(all.list.every((l) => l.state === 'gold'));
+});
+
+test('larger text gets room before art on compact phones', () => {
+  for (const [width, visible, scale, needed] of [
+    [320, 320, 1.10, 93], [345, 360, 1.15, 97], [390, 600, 1.35, 126], [430, 640, 1.35, 126], [320, 233, 1.45, 124],
+  ]) {
+    const m = mapMetrics(width, visible, scale);
+    assert.ok(m.titleH >= needed, `title slot: ${width} pt at ${scale}×`);
+    assert.ok(m.line + m.below <= visible, `title cannot run underneath the dock: ${width} at ${scale}×`);
+    assert.ok(m.artW >= 0);
+  }
+  assert.ok(mapMetrics(320, 281, 1.45).artH < mapMetrics(320, 281).artH);
 });

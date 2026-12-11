@@ -17,3 +17,12 @@ test('returning from a completed lesson explicitly requests the next open lesson
   assert.deepEqual(mapEntryTarget(rows,'position-graph','next'), {home:2,entry:2,requested:2});
   assert.deepEqual(mapEntryTarget(rows,'','next'), {home:3,entry:3,requested:3});
 });
+
+test('remeasuring the drum preserves the selected lesson ID, but never overrides an explicit route', () => {
+  const afterResize = (level?: string, restored = 'distance-direction') => mapEntryTarget(rows, 'position-graph', level, restored);
+  assert.deepEqual(afterResize(), { home: 2, entry: 1, requested: -1 });
+  assert.equal(afterResize('next').entry, 2);
+  assert.equal(afterResize('motion').entry, 0);
+  assert.equal(afterResize('forces').entry, 3);
+  assert.equal(afterResize(undefined, 'removed').entry, 2);
+});

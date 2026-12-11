@@ -41,7 +41,7 @@ const steps=['Work out how long each moving leg takes.','Add the leg times and a
   await p.getByRole('tab',{name:'Learn',exact:true}).tap();
   await p.getByRole('heading',{name:'Courses',exact:true}).waitFor();
   await press('Open course map');
-  await p.getByRole('heading',{name:'Average speed',exact:true}).waitFor();
+  await p.getByTestId('learn-drum-scroll').getByRole('button',{name:/^Average speed, /,pressed:true}).waitFor();
   await btn('Start').waitFor();
   assert.equal(await btn('Start').count(),1,'only one active Start control on the map');
   await press('Start');
@@ -108,7 +108,7 @@ const steps=['Work out how long each moving leg takes.','Add the leg times and a
   assert.equal(run.outcomes['inspection-window'],'independent');
   await press('Back to the map');
   await p.waitForURL(/\/learn/);
-  await p.getByRole('heading',{name:'Distance, displacement and direction',exact:true}).waitFor({timeout:12000});
+  await p.getByTestId('learn-drum-scroll').getByRole('button',{name:/^Distance, displacement and direction, /,pressed:true}).waitFor({timeout:12000});
   assert.deepEqual(errors,[]);
   console.log(`PASS ${width} ${colorScheme}: Average speed complete; wrong order + retry, Why dialog, saved written draft, late/on-time finish-clock evidence; 1/2 in one saved run; returned to next lesson on map`);
   await c.close();

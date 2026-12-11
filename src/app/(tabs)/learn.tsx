@@ -1,5 +1,5 @@
 // Learn: first the courses, then the map of the one you open. The last course opened is remembered, so Learn comes
-// back to its map ("Courses" at the top goes back to the list). /learn?level=<id> opens the Mechanics and Materials map.
+// back to its map ("Learn" at the top goes back to the list). /learn?level=<id> opens the Mechanics and Materials map.
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';

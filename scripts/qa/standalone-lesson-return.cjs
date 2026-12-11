@@ -23,7 +23,7 @@ const routes = [
           await page.getByRole('button',{name:'Close the lesson',exact:true}).click();
           await page.waitForURL(u => u.pathname==='/learn' && u.searchParams.get('level')===level,{timeout:8500});
           await page.getByRole('button',{name:'Back to all courses',exact:true}).waitFor();
-          await page.getByRole('heading',{name:title,exact:true}).waitFor();
+          await page.getByTestId('learn-drum-scroll').getByRole('button',{name:new RegExp('^'+title+', '),pressed:true}).waitFor();
           assert.equal(await page.evaluate(()=>localStorage.getItem('course/v1')),null,'do not change the last chosen course');
           assert.deepEqual(errors,[]);
           console.log(`PASS ${width}px /lesson/${lesson} → /learn?level=${level}; focused: ${title}`);

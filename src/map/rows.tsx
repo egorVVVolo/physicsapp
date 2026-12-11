@@ -2,11 +2,11 @@
 // looks away from the focus line: smaller and paler, with the puck and the title tipped away. The drawing stays upright,
 // since it is 3D already.
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { PUCK_FACE, PUCK_H, PUCK_W } from '@/art/puck';
 import { LessonDrawing } from '@/map/LessonDrawing';
-import { ART_GAP, BELOW, TITLE_GAP, TITLE_H, drum, type Metrics } from '@/map/layout';
+import { ART_GAP, TITLE_GAP, drum, type Metrics } from '@/map/layout';
 import { MapPuck } from '@/map/MapPuck';
 import { STATE_WORDS, type MapLesson } from '@/map/states';
 import { useTheme } from '@/theme/ThemeContext';
@@ -22,7 +22,7 @@ type Props = {
   drawn: boolean;
   metrics: Metrics;
   scroll: SharedValue<number>;
-  /** Reduced motion: no drum, every row looks the same. */
+  /** Reduced motion: no scaling or tilt, only static focus contrast. */
   flat: boolean;
   chaptersDone: number;
   chapters: number;
@@ -36,7 +36,8 @@ export const LessonRow = memo(function LessonRow({ lesson, index, y, focused, dr
   const line = m.line;
   const row = m.row;
   const look = useAnimatedStyle(() => {
-    const d = drum(flat ? 0 : y - scroll.get() - line, row);
+    if (flat) return { opacity: focused ? 1 : 0.72, transform: [{ scale: 1 }] };
+    const d = drum(y - scroll.get() - line, row);
     return { opacity: d.fade, transform: [{ scale: d.scale }] };
   });
   const turn = useAnimatedStyle(() => {
@@ -44,30 +45,39 @@ export const LessonRow = memo(function LessonRow({ lesson, index, y, focused, dr
     return { transform: [{ perspective: 900 }, { rotateX: `${tilt}rad` }] };
   });
   return (
-    <Animated.View pointerEvents="box-none" style={[styles.row, { top: y - face, height: face + BELOW, transformOrigin: `50% ${face}px` }, look]}>
+    <Animated.View pointerEvents="box-none" style={[styles.row, { top: y - face, height: face + m.below, transformOrigin: `50% ${face}px` }, look]}>
       {/* a locked lesson's drawing is there too, only quieter */}
-      <View pointerEvents="none" style={[styles.artSlot, { height: m.artH, opacity: lesson.state === 'locked' ? 0.5 : 1 }]}>
-        {drawn && <LessonDrawing lessonId={lesson.id} width={m.artW} height={m.artH} focused={focused} />}
+      <View pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.artSlot, { height: m.artH, opacity: lesson.state === 'locked' ? 0.5 : 1 }]}>
+        {drawn && m.artH > 0 && <LessonDrawing lessonId={lesson.id} width={m.artW} height={m.artH} focused={focused} />}
       </View>
-      <Animated.View pointerEvents="box-none" style={[styles.turning, { top: face - PUCK_FACE }, turn]}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${lesson.title}, ${STATE_WORDS[lesson.state]}`}
-          accessibilityState={{ selected: focused }}
-          onPress={() => {
-            feedback.pick();
-            onPick(index);
-          }}
-          style={({ pressed }) => [styles.puck, { transform: [{ translateY: pressed ? 4 : 0 }] }]}
-        >
-          <MapPuck levelId={lesson.levelId} state={lesson.state} chaptersDone={chaptersDone} chapters={chapters} />
-        </Pressable>
-        <View style={styles.titleBox} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Text style={[styles.title, { color: focused ? p.ink : p.muted }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1}>
-            {lesson.title}
-          </Text>
-        </View>
-      </Animated.View>
+      <Pressable
+        accessibilityRole="button"
+        testID={`learn-puck-${index}`}
+        accessibilityLabel={`${lesson.title}, ${STATE_WORDS[lesson.state]}`}
+        accessibilityState={Platform.OS === 'web' ? undefined : { selected: focused }}
+        aria-pressed={Platform.OS === 'web' ? focused : undefined}
+        tabIndex={Platform.OS === 'web' && !focused ? -1 : undefined}
+        onPress={() => {
+          feedback.pick();
+          onPick(index);
+        }}
+        style={[styles.select, { top: face - PUCK_FACE }]}
+      >
+        {({ pressed }) => (
+          <>
+            <Animated.View pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.puck, turn]}>
+              <View style={pressed ? styles.press : undefined}>
+                <MapPuck levelId={lesson.levelId} state={lesson.state} chaptersDone={chaptersDone} chapters={chapters} />
+              </View>
+            </Animated.View>
+            <View style={[styles.titleBox, { height: m.titleH }]} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <Text testID={`learn-puck-title-${index}`} style={[styles.title, m.compactTitle && styles.compactTitle, { color: focused ? p.ink : p.muted }]} maxFontSizeMultiplier={1.45}>
+                {lesson.title}
+              </Text>
+            </View>
+          </>
+        )}
+      </Pressable>
     </Animated.View>
   );
 });
@@ -75,9 +85,10 @@ export const LessonRow = memo(function LessonRow({ lesson, index, y, focused, dr
 const styles = StyleSheet.create({
   row: { position: 'absolute', left: 0, right: 0 },
   artSlot: { position: 'absolute', left: 0, right: 0, top: 0, alignItems: 'center', justifyContent: 'flex-end' },
-  // turned about the puck's centre line, as the drum does
-  turning: { position: 'absolute', left: 0, right: 0, alignItems: 'center', transformOrigin: `50% ${PUCK_FACE}px` },
-  puck: { width: PUCK_W, height: PUCK_H },
-  titleBox: { marginTop: TITLE_GAP, height: TITLE_H, alignSelf: 'stretch', paddingHorizontal: 12 },
-  title: { fontFamily: font.display, fontSize: 21, lineHeight: 26, textAlign: 'center' },
+  select: { position: 'absolute', left: 16, right: 16, alignItems: 'center' },
+  puck: { width: PUCK_W, height: PUCK_H, transformOrigin: `50% ${PUCK_FACE}px` },
+  press: { transform: [{ translateY: 3 }] },
+  titleBox: { marginTop: TITLE_GAP, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
+  title: { fontFamily: font.displaySemi, fontSize: 26, lineHeight: 31, textAlign: 'center', maxWidth: 350 },
+  compactTitle: { fontSize: 24, lineHeight: 28 },
 });

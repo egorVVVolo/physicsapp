@@ -54,7 +54,8 @@ function wheelStop(anchors: number[], now: number, run: WheelRun) {
   const adjacent = origin + run.direction;
   if (current !== origin || anchors[adjacent] === undefined) return anchors[current];
   const pitch = Math.abs(anchors[adjacent] - anchors[origin]);
-  return run.travel >= Math.max(38, pitch * 0.145) && deliberate(run)
+  // Increasing text size must not turn a single deliberate wheel notch into a dead gesture.
+  return run.travel >= Math.min(72, Math.max(38, pitch * 0.145)) && deliberate(run)
     ? anchors[adjacent] : anchors[current];
 }
 
@@ -95,30 +96,34 @@ export function createDrumSnap(anchors: number[], reduced: boolean, runtime: Run
     write(top);
   }
 
-  function move(top: number, releaseSpeed?: number) {
+  function move(top: number, source: 'pick' | 'coast' | number) {
     // A just-finished lesson can schedule its own focus while a finger is already down.
     // The user's active gesture still owns the surface, even if it started before that schedule.
     if (held) return;
     stop();
     const from = runtime.read();
     const delta = top - from;
-    const speed = runtime.now() - movement.time <= RELEVANT_SPEED_MS ? movement.speed : 0;
+    const speed = typeof source === 'number' ? source :
+      source === 'coast' && runtime.now() - movement.time <= RELEVANT_SPEED_MS ? movement.speed : 0;
     const nearestRow = nearest(anchors, from);
     const farJump = Math.abs(nearest(anchors, top) - nearestRow) > 2;
-    if (reduced || Math.abs(delta) <= 1 || farJump && releaseSpeed === undefined) return write(top);
+    if (reduced || Math.abs(delta) <= 1 || farJump && source === 'pick') return write(top);
 
     const start = runtime.now();
-    const duration = releaseSpeed === undefined ? settleDuration(delta, speed)
-      : Math.min(330, 98 + 0.61 * Math.abs(delta));
+    // A pick begins at rest and covers a full row; a stopped finger is at most half a row away.
+    const distance = Math.abs(delta);
+    const duration = source === 'pick' ? Math.min(300, 128 + 0.29 * distance)
+      : source === 'coast' ? settleDuration(delta, speed)
+      // The larger title band shouldn't add a long glide. On the tallest rows leave
+      // 0.72 ms/px so smoothstep's 1.5× peak remains near 2 px/ms for a single step.
+      : Math.min(336, Math.max(106 + 0.46 * distance, 0.72 * distance));
     // Hermite interpolation: enter at the remaining gesture speed, leave at rest. Cap the
     // normalized tangent so one late or coalesced wheel packet cannot kick a third of a row.
-    const tangent = releaseSpeed === undefined ? undefined
-      : Math.max(0, Math.min(0.9, releaseSpeed * duration / delta));
+    const tangent = Math.max(0, Math.min(0.9, speed * duration / delta));
     const step = (now: number) => {
-      const progress = Math.min(1, Math.max(0, (now - start) / duration));
+      const progress = reduced ? 1 : Math.min(1, Math.max(0, (now - start) / duration));
       const rest = 1 - progress;
-      const fraction = tangent === undefined ? 1 - rest * rest * rest
-        : progress * progress * (3 - 2 * progress) + tangent * progress * rest * rest;
+      const fraction = progress * progress * (3 - 2 * progress) + tangent * progress * rest * rest;
       const next = Math.round(progress === 1 ? top : from + delta * fraction);
       write(next);
       animation = next !== top ? runtime.frame(step) : undefined;
@@ -140,7 +145,7 @@ export function createDrumSnap(anchors: number[], reduced: boolean, runtime: Run
     if (animation !== undefined) return; // new packets retarget the same animation, never delay its next paint
     const step = (now: number) => {
       const follow = run.follow!;
-      const blend = 1 - Math.exp(-Math.max(0, now - follow.at) / WHEEL_FOLLOW_MS);
+      const blend = reduced ? 1 : 1 - Math.exp(-Math.max(0, now - follow.at) / WHEEL_FOLLOW_MS);
       follow.position += (run.position - follow.position) * blend;
       follow.at = Math.max(now, follow.at);
       if (Math.abs(run.position - follow.position) < 0.5) {
@@ -233,7 +238,7 @@ export function createDrumSnap(anchors: number[], reduced: boolean, runtime: Run
       if (runtime.now() - activity < SNAP_QUIET_MS) return queue();
       const current = runtime.read();
       const target = anchors[nearest(anchors, current)];
-      if (current !== target) move(target);
+      if (current !== target) move(target, 'coast');
     });
   }
 
@@ -286,15 +291,23 @@ export function createDrumSnap(anchors: number[], reduced: boolean, runtime: Run
       wheelRun.follow = undefined;
       wheelRun.destination = top;
     }
-    move(top);
+    move(top, 'pick');
   }
 
-  return { place, move: select, input, onScroll, hold, release, pause, wheel };
+  // The press can arrive before the first scroll event or the React focus update.
+  function isAt(top: number) {
+    return !held && animation === undefined && (!wheelRun || wheelRun.tail) && Math.abs(runtime.read() - top) <= 1;
+  }
+
+  // Keep the intended stop if the OS preference changes while a gesture is settling.
+  function setReduced(value: boolean) { reduced = value; }
+
+  return { place, move: select, input, onScroll, hold, release, pause, wheel, isAt, setReduced };
 }
 
-/** Browser-only attachment. Native touch/key scrolling and modified wheel gestures are not replaced. */
-export function attachDrumSnap(node: HTMLElement, anchors: number[], reduced: boolean, onGesture: () => void) {
-  const snap = createDrumSnap(anchors, reduced, {
+/** Browser-only attachment. Touch scrolling, modified gestures and keys outside the drum stay native. */
+export function attachDrumSnap(node: HTMLElement, anchors: number[], onGesture: () => void) {
+  const snap = createDrumSnap(anchors, false, {
     read: () => node.scrollTop,
     write: top => { node.scrollTop = top; },
     now: () => performance.now(),
@@ -332,9 +345,30 @@ export function attachDrumSnap(node: HTMLElement, anchors: number[], reduced: bo
   };
   const touchStart = () => { onGesture(); snap.hold(); };
   const touchEnd = (event: TouchEvent) => { if (event.touches.length === 0) snap.release(); };
-  const keys = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '];
   const keyDown = (event: KeyboardEvent) => {
-    if (!event.altKey && !event.ctrlKey && !event.metaKey && keys.includes(event.key)) { onGesture(); snap.input(); }
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key === ' ') { onGesture(); snap.input(); return; }
+    if (!['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(event.key)) return;
+    // A native arrow step is shorter than half a row, so it used to snap back. Move keyboard
+    // focus as well as the drum; Enter should never bring back an old, off-screen button.
+    const buttons = Array.from(node.querySelectorAll<HTMLElement>('[role="button"][aria-pressed]'));
+    const index = buttons.indexOf(event.target as HTMLElement);
+    if ((event.target !== node && index < 0) || buttons.length !== anchors.length) return;
+    const from = index < 0 ? nearest(anchors, node.scrollTop) : index;
+    const last = anchors.length - 1;
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? last
+      : event.key.endsWith('Up') ? Math.max(0, from - 1) : Math.min(last, from + 1);
+    event.preventDefault();
+    onGesture();
+    buttons[next].focus({ preventScroll: true });
+    snap.move(anchors[next]);
+  };
+  // Keep the roving Tab stop consistent after switching from keys to a wheel or finger.
+  // Do not steal focus from Start, the next-lesson shortcut or any other control.
+  const syncFocus = () => {
+    const active = doc.activeElement;
+    if (!active || !node.contains(active) || !active.matches('[role="button"][aria-pressed=false]')) return;
+    node.querySelector<HTMLElement>('[role="button"][aria-pressed=true]')?.focus({ preventScroll: true });
   };
 
   node.addEventListener('wheel', wheel, { passive: false });
@@ -360,5 +394,5 @@ export function attachDrumSnap(node: HTMLElement, anchors: number[], reduced: bo
     doc.removeEventListener('pointercancel', pointerEnd);
   }
 
-  return { place: snap.place, move: snap.move, pause: snap.pause, dispose };
+  return { place: snap.place, move: snap.move, pause: snap.pause, isAt: snap.isAt, setReduced: snap.setReduced, syncFocus, dispose };
 }
