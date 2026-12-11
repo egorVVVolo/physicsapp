@@ -124,17 +124,18 @@ function PlotCursor({ trace, clock, color, background, from }: {
   trace: readonly PositionSample[]; clock: SharedValue<number>; color: string; background: string; from?: PositionSample;
 }) {
   const timeMax = trace[trace.length - 1].time;
-  const point = () => {
+  const point = (time: number) => {
     'worklet';
-    const time = clock.get();
     return { x: left + time * (right - left) / timeMax, y: baseline - positionAt(trace, time) * (baseline - top) / verticalRange };
   };
+  // Capture the shared clock in each updater. A clock only captured inside a
+  // nested worklet is not an animation mapper input.
   const cursor = useAnimatedProps<{ cx: number; cy: number }>(() => {
-    const current = point();
+    const current = point(clock.get());
     return { cx: current.x, cy: current.y };
   });
   const segment = useAnimatedProps<{ x2: number; y2: number }>(() => {
-    const current = point();
+    const current = point(clock.get());
     return { x2: current.x, y2: current.y };
   });
   return <G>
