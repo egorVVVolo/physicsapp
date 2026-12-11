@@ -29,8 +29,24 @@ try{
       await p.getByRole('button',{name:'Continue · Skill check'}).click();
       await p.getByRole('button',{name:'Continue',exact:true}).click();
       await p.getByRole('heading',{name:'Lesson complete'}).waitFor();
-      await p.getByRole('button',{name:'Continue',exact:true}).click();
+      const pageNext = p.getByTestId('phone-page-next').getByRole('button');
+      const open = p.getByRole('button',{name:/^(Continue|View results)$/});
+      const settled = () => p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      let reachable = false;
+      for(let i=0;i<12;i++){
+        await settled();
+        reachable = await open.click({trial:true,timeout:300}).then(()=>true,()=>false);
+        if(reachable) break;
+        if(await pageNext.isVisible()) await pageNext.click();
+        else await p.waitForTimeout(70);
+      }
+      assert.equal(reachable,true,'A phone can reach the results action after its recap pages');
+      await open.click();
       await p.getByRole('heading',{name:'Your breakdown'}).waitFor();
+      const scope = p.getByText('Across the whole lesson', {exact:true});
+      await settled();
+      for(let i=0;i<8 && !await scope.isVisible() && await pageNext.isVisible();i++) { await pageNext.click(); await settled(); }
+      await scope.waitFor();
       await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(100);
       const stats=await p.evaluate(()=>{
         const keys=['ON YOUR OWN','TIME','PREDICTION'];

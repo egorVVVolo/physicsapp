@@ -170,8 +170,8 @@ test('time in whole minutes, at least one; a long question is cut at a word', ()
 
 test('review line and stamp', () => {
   assert.equal(reviewLine(0), 'Nothing to review: every answer was right first time.');
-  assert.equal(reviewLine(1), 'This question comes back tomorrow.');
-  assert.equal(reviewLine(3), 'These 3 questions come back tomorrow.');
+  assert.equal(reviewLine(1), '1 question to revisit. Find it under Review past work in Practice.');
+  assert.equal(reviewLine(3), '3 questions to revisit. Find them under Review past work in Practice.');
   const check = L.skillCheck.map((q) => q.id);
   const examIds = L.skillCheck.flatMap(questionIds);
   assert.equal(stampKind(L, solved()), 'independent');

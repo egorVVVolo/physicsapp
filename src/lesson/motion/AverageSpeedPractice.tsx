@@ -14,8 +14,8 @@ export function AverageSpeedPaper({ prompt }: { prompt: string }) {
   const frameLabels = photoTrial.positionsMetres.map((position, i) => 'Frame ' + 'PQR'[i] + ' at ' + position.toFixed(1) + ' metres');
   return (
     <View style={[styles.paper, { borderColor: p.lineStrong }]}>
-      <Text accessibilityRole="header" style={[styles.paperHeading, { color: p.ink }]}>Exam practice</Text>
-      <Body style={styles.examText}>{'Three consecutive frames show a glider moving to the right. The camera takes a frame every ' + photoTrial.intervalSeconds + ' s.'}</Body>
+      <Text accessibilityRole="header" style={[styles.paperHeading, { color: p.ink }]}>{phone ? 'Find the average speed from P to R' : 'Exam practice'}</Text>
+      <Body style={styles.examText}>{'The glider moves to the right. Consecutive frames are ' + photoTrial.intervalSeconds + ' s apart.'}</Body>
       <View style={styles.diagram} accessible accessibilityRole="image"
         accessibilityLabel={'Ruler in metres. ' + frameLabels.join(', ')}>
         <Svg width="100%" height="100%" viewBox="0 0 360 142" aria-hidden>

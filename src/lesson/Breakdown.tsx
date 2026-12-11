@@ -63,36 +63,39 @@ export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay, 
         </View>
 
         {lesson.edition === 'motion' && <View style={{gap:6}}>
-          <Text style={{fontFamily:font.display,fontSize:19,color:p.ink}}>Skill check · {score.earned} / {score.available} marks</Text>
+          <Text style={{fontFamily:font.display,fontSize:19,color:p.ink}}>Final questions · {score.earned}/{score.available} marks</Text>
           {hasSelfAssessment && <Text style={{fontFamily:font.body,color:p.muted}}>Written explanations are self-assessed.</Text>}
         </View>}
 
-        {/* Keep all three results on one row unless the text needs more room. */}
-        <View style={[styles.table, stacked && styles.stackedTable, { backgroundColor: p.paper, borderColor: p.paperLine }]}>
-          <Cell {...cell} label="ON YOUR OWN" a11y={`On your own: ${onYourOwn(ribbon.counts)}`}>
-            <Text style={[styles.value, { color: p.ink }]}>{onYourOwn(ribbon.counts)}</Text>
-          </Cell>
-          <View style={rule} />
-          <Cell {...cell} short label="TIME" a11y={`Time: ${minutesOf(state.activeMs)} min`}>
-            <Text style={[styles.value, { color: p.ink }]}>{minutesOf(state.activeMs)} <Text style={styles.unit}>min</Text></Text>
-          </Cell>
-          {includesPrediction && (
-            <>
-              <View style={rule} />
-              <Cell {...cell} label="PREDICTION" a11y={marks ? `Prediction: ${marks.map((m) => (m ? 'right' : 'wrong')).join(', then ')}` : 'No prediction'}>
-                {marks ? (
-                  <View style={styles.marks}>
-                    {marks.map((ok, i) => (
-                      <View key={i} style={styles.marks}>
-                        {i > 0 && <Text style={[styles.arrow, { color: p.muted }]}>→</Text>}
-                        <Mark kind={ok ? 'ok' : 'bad'} color={ok ? p.ok : p.bad} size={24} />
-                      </View>
-                    ))}
-                  </View>
-                ) : <Text style={[styles.value, { color: p.muted }]}>—</Text>}
-              </Cell>
-            </>
-          )}
+        {/* This count includes in-lesson questions as well as the final check. */}
+        <View style={styles.statsSection}>
+          <Text style={[styles.statsScope, { color: p.ink }]}>Across the whole lesson</Text>
+          <View style={[styles.table, stacked && styles.stackedTable, { backgroundColor: p.paper, borderColor: p.paperLine }]}>
+            <Cell {...cell} label="ON YOUR OWN" a11y={`On your own across the lesson: ${onYourOwn(ribbon.counts).replace('/', ' of ')} questions`}>
+              <Text style={[styles.value, { color: p.ink }]}>{onYourOwn(ribbon.counts)}</Text>
+            </Cell>
+            <View style={rule} />
+            <Cell {...cell} short label="TIME" a11y={`Time: ${minutesOf(state.activeMs)} min`}>
+              <Text style={[styles.value, { color: p.ink }]}>{minutesOf(state.activeMs)} <Text style={styles.unit}>min</Text></Text>
+            </Cell>
+            {includesPrediction && (
+              <>
+                <View style={rule} />
+                <Cell {...cell} label="PREDICTION" a11y={marks ? `Prediction: ${marks.map((m) => (m ? 'right' : 'wrong')).join(', then ')}` : 'No prediction'}>
+                  {marks ? (
+                    <View style={styles.marks}>
+                      {marks.map((ok, i) => (
+                        <View key={i} style={styles.marks}>
+                          {i > 0 && <Text style={[styles.arrow, { color: p.muted }]}>→</Text>}
+                          <Mark kind={ok ? 'ok' : 'bad'} color={ok ? p.ok : p.bad} size={24} />
+                        </View>
+                      ))}
+                    </View>
+                  ) : <Text style={[styles.value, { color: p.muted }]}>—</Text>}
+                </Cell>
+              </>
+            )}
+          </View>
         </View>
 
         {/* a square for every graded question */}
@@ -110,9 +113,9 @@ export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay, 
             ))}
           </View>
           <View style={styles.legend}>
-            <Key outcome="independent" color={c.main} text={`on your own ${ribbon.counts.independent}`} />
-            <Key outcome="assisted" color={c.main} text={`${assistedLabel} ${ribbon.counts.assisted}`} />
-            <Key outcome="revealed" color={c.main} text={`answer shown ${ribbon.counts.revealed}`} />
+            <Key outcome="independent" color={c.main} text="On your own" />
+            <Key outcome="assisted" color={c.main} text={assistedLabel[0].toUpperCase() + assistedLabel.slice(1)} />
+            <Key outcome="revealed" color={c.main} text="Answer shown" />
           </View>
         </View>
 
@@ -128,7 +131,7 @@ export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay, 
             </Text>
             <View style={[styles.trip, { borderColor: p.line }]}>
               <Text style={[styles.tripQ, { color: p.ink }]}>{t.prompt}</Text>
-              {t.picked && <Text style={[styles.body, { color: p.muted }]}>You picked: {t.picked}</Text>}
+              {t.picked && <Text style={[styles.body, { color: p.muted }]}>Your answer: {t.picked}</Text>}
               <Text style={[styles.body, { color: p.ink }]}>{t.note}</Text>
             </View>
           </View>
@@ -143,7 +146,7 @@ export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay, 
         )}
 
         <View style={{ gap: 6 }}>
-          <Text style={[styles.h, { color: p.ink }]}>Coming back in review</Text>
+          <Text style={[styles.h, { color: p.ink }]}>Review later</Text>
           <Text style={[styles.body, { color: p.ink }]}>{reviewCount === 0 && tripped.length > 0 ? 'No questions are queued from this run.' : reviewLine(reviewCount)}</Text>
         </View>
 
@@ -235,6 +238,8 @@ function Key({ outcome, color, text }: { outcome: Outcome; color: string; text: 
 const styles = StyleSheet.create({
   title: { fontFamily: font.display, fontSize: 32, lineHeight: 38, letterSpacing: -0.4 },
   lessonName: { fontFamily: font.bodyMedium, fontSize: 17 },
+  statsSection: { gap: 7 },
+  statsScope: { fontFamily: font.bodySemi, fontSize: 16, lineHeight: 22 },
   table: { flexDirection: 'row', borderWidth: 1, borderRadius: 4, paddingVertical: 14 },
   stackedTable: { flexDirection: 'column', paddingVertical: 4 },
   cellBox: { paddingHorizontal: 12, gap: 6 },

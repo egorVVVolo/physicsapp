@@ -50,7 +50,7 @@ const steps=['Work out how long each moving leg takes.','Add the leg times and a
   await p.getByRole('img',{name:'Cart A finishes in 8 seconds. Cart B finishes in 9 seconds.'}).waitFor();
   await next();
   await press('Show the speed changes');await press('Compare the times');
-  await press('Add the faster legs');await press('Find the speeds');
+  await press('Add the faster legs');await press('Compare average speeds');
   await press('Use the race data');await press('Try the steps');
   for(const i of [1,0,2]) await press(steps[i]);
   await press('Check');await press('Try again');
@@ -59,7 +59,9 @@ const steps=['Work out how long each moving leg takes.','Add the leg times and a
   await p.getByRole('radio',{name:/Line 3: Average speed/}).tap();await press('Check');await next();
   await (await reach(p.getByRole('radio',{name:/^2\s*m\/s\b/}))).tap();await press('Check');await next();
   await p.getByRole('heading',{name:'Skill check',exact:true}).waitFor();await press('Start');
-  await reach(p.getByRole('img',{name:/Frame P at 0\.2 metres.*Frame R at 0\.8 metres/}));
+  const ruler=await reach(p.getByRole('img',{name:/Frame P at 0\.2 metres.*Frame R at 0\.8 metres/}));
+  await p.getByRole('heading',{name:'Find the average speed from P to R',exact:true}).waitFor();
+  assert.ok((await ruler.boundingBox()).height > 82, 'Do not shrink the exam figure to fit its prompt');
   await (await reach(p.getByRole('textbox',{name:'Value and unit',exact:true}))).fill('0.6 m/s');
   await press('Check answer');
   const panel=p.getByTestId('answer-feedback-panel');
@@ -96,7 +98,7 @@ const steps=['Work out how long each moving leg takes.','Add the leg times and a
   await panel.getByRole('heading',{name:'Correct',exact:true}).waitFor();
   await reach(p.getByText('12 s finish · 12 s target',{exact:true}));await next();
   await p.getByRole('heading',{name:'Lesson complete',exact:true}).waitFor();
-  await press('View results');await p.getByText('Skill check · 1 / 2 marks',{exact:true}).waitFor();
+  await press('View results');await p.getByText('Final questions · 1/2 marks',{exact:true}).waitFor();
   await p.waitForFunction(()=>JSON.parse(localStorage.getItem('runs/v1/average-speed')||'[]').length===1);
   const run=await p.evaluate(()=>JSON.parse(localStorage.getItem('runs/v1/average-speed')).at(-1));
   assert.deepEqual(run.marks,beforeChallenge.marks,'optional challenge must not change the skill-check marks');

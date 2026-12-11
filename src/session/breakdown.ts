@@ -174,10 +174,11 @@ export function predictionMarks(lesson: Lesson, state: LessonState): boolean[] |
   return [false, revisit?.kind === 'estimate' ? outcome === 'independent' : outcome !== 'revealed'];
 }
 
-/** "These 3 questions come back tomorrow." (the queue itself comes with the Revise tab). */
+/** Follow up on past work without promising the exact date or contents of a new set. */
 export function reviewLine(n: number): string {
   if (n === 0) return 'Nothing to review: every answer was right first time.';
-  return n === 1 ? 'This question comes back tomorrow.' : `These ${n} questions come back tomorrow.`;
+  return n === 1 ? '1 question to revisit. Find it under Review past work in Practice.'
+    : `${n} questions to revisit. Find them under Review past work in Practice.`;
 }
 
 /** The stamp on the celebration: gold for all-right Skill check, grey when more than half of it was shown. */

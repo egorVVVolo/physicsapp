@@ -176,7 +176,7 @@ function WorkedRace({ screen, onNext }: { screen: LabScreen; onNext: () => void 
   const firstAction = formula ? 'Use the race data' : distances ? 'Show the speed changes' : 'Add the faster legs';
   const lead = formula ? '' : distances
     ? detail ? 'Both carts switch to 6 m/s at different points.' : 'Compare the two full distances.'
-    : detail ? 'Cart B spends 2 s longer at 3 m/s.' : 'First compare the time each cart spends at 3 m/s.';
+    : detail ? 'Cart B spends 2 s longer at 3 m/s but saves only 1 s at 6 m/s.' : 'First compare the time each cart spends at 3 m/s.';
   return (
     <Frame footer={<MainButton label={detail ? screen.action : firstAction} onPress={detail ? onNext : () => setDetail(true)} />}>
       <Title>{screen.title}</Title>

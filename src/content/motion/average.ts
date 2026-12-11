@@ -11,13 +11,13 @@ const secondAverage = rate(2 * droneTrip.distance, 3 * droneTrip.time);
 const timeAllowance = travelTime(challengeLength, averageSpeedChallenge.target);
 
 export const average = {
-  ...lesson('average-speed', 'Average speed = distance ÷ time', 'Use the total distance and all the time from start to finish.', [
+  ...lesson('average-speed', 'Average speed = total distance ÷ elapsed time', 'Use the total distance and all the time from start to finish.', [
     lab('cart-prediction', 'cycle', 'Who finishes first?',
       'Both start at **3 m/s** and speed up to **6 m/s** at the diamond.', ''),
     lab('whole-distance', 'cycleSwitch', 'Start with distance',
       'The carts cover the same distance. The diamond marks where each speeds up.', 'Compare the times'),
     lab('compare-times', 'cycleSwitch', 'Count the whole time',
-      'Cart B spends longer at 3 m/s.', 'Find the speeds'),
+      'Cart B spends longer at 3 m/s.', 'Compare average speeds'),
     lab('average-rule', 'cycleSwitch', 'Average speed', '', 'Try the steps'),
     {
       id: 'build-the-method', kind: 'order',
