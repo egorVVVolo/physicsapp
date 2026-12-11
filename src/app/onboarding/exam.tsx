@@ -1,5 +1,5 @@
-// "When is your Unit 1 exam?": the three next sessions from today and "Not sure yet". Home counts the days to it.
-// From onboarding, Continue goes straight into the first lesson; from Settings (?from=settings) it goes back.
+// The next three Unit 1 exam sessions, and "Not sure yet".
+// Continue opens the first lesson; Save from Settings returns there.
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -17,6 +17,7 @@ const NOT_SURE = 'not-sure';
 
 export default function ExamDate() {
   const { from } = useLocalSearchParams<{ from?: string }>();
+  const editing = from === 'settings';
   const { palette: p } = useTheme();
   const insets = useSafeAreaInsets();
   const sessions = nextSessions(new Date());
@@ -27,7 +28,7 @@ export default function ExamDate() {
 
   const done = async () => {
     await saveProfile({ onboarded: true, exam: pick === NOT_SURE ? null : pick });
-    if (from === 'settings') router.canGoBack() ? router.back() : router.replace('/me');
+    if (editing) router.canGoBack() ? router.back() : router.replace('/me');
     else {
       // onboarding is over: the tabs become the bottom of the stack, and the first lesson opens over them (× → Home)
       if (router.canDismiss()) router.dismissAll();
@@ -40,9 +41,9 @@ export default function ExamDate() {
     <View style={[styles.root, { backgroundColor: p.page, paddingTop: insets.top + 40, paddingBottom: insets.bottom + 16 }]}>
       <View style={[styles.column, { gap: 20 }]}>
         <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]}>
-          When is your Unit 1 exam?
+          Choose your Unit 1 exam session
         </Text>
-        <Text style={[styles.line, { color: p.muted }]}>We count the days for you. You can change it later in Settings.</Text>
+        {!editing && <Text style={[styles.line, { color: p.muted }]}>You can change this later in Settings.</Text>}
         <OptionList>
           {[...sessions.map((s) => ({ id: s.key, label: s.name })), { id: NOT_SURE, label: 'Not sure yet' }].map((o) => (
             <OptionCard
@@ -58,7 +59,7 @@ export default function ExamDate() {
         </OptionList>
       </View>
       <View style={styles.column}>
-        <MainButton label="Continue" onPress={done} disabled={!pick} />
+        <MainButton label={editing ? 'Save' : 'Continue'} onPress={done} disabled={!pick} />
       </View>
     </View>
   );

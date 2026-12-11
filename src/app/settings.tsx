@@ -1,8 +1,8 @@
 // Settings: sound, vibration, appearance, the phone's reduced-motion setting (shown, not changed here),
 // and resetting progress (asked first in a sheet). Everything is kept on the device in prefs/v1.
 // At the bottom: the app's name and version, and that it is not Pearson's. Send feedback stays hidden until there is a form to send it to.
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useId, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { AccessibilityInfo, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import Constants from 'expo-constants';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { uiIcon, type UiIconName } from '@/art/uiIcons';
 import { APP_NAME } from '@/config';
 import { CONTENT_MAX } from '@/lesson/Frame';
+import { LeaveDialogBoundary, LeaveDialogDismissArea } from '@/lesson/LeaveDialogBoundary';
 import { loadPrefs, loadProfile, resetProgress, savePrefs, type Prefs } from '@/session/storage';
 import { sessionName } from '@/session/exam';
 import { useTheme, type ThemeMode } from '@/theme/ThemeContext';
@@ -32,6 +33,7 @@ export default function Settings() {
   const reduced = useReducedMotionPref();
   const [prefs, setPrefs] = useState<Prefs | null>(null);
   const [asking, setAsking] = useState(false);
+  const resetTrigger = useRef<ComponentRef<typeof Pressable>>(null);
   const [hydrated, setHydrated] = useState(false);
   const reducedLabel = hydrated ? reduced ? 'On' : 'Off' : null;
   const [resetStatus, setResetStatus] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
@@ -59,9 +61,28 @@ export default function Settings() {
     feedback.pick(); // you hear (or feel) the new setting at once
   };
 
+  const openReset = () => {
+    if (resetStatus === 'busy') return;
+    // Safari can leave pointer focus on another control. Record the invoker
+    // for the modal's built-in focus return.
+    if (Platform.OS === 'web' && resetTrigger.current instanceof HTMLElement) resetTrigger.current.focus({ preventScroll: true });
+    setAsking(true);
+  };
+  const dismissReset = () => {
+    setAsking(false);
+    if (Platform.OS !== 'web') {
+      requestAnimationFrame(() => {
+        if (resetTrigger.current) AccessibilityInfo.sendAccessibilityEvent(resetTrigger.current, 'focus');
+      });
+    }
+  };
+
+  const hidden = asking && Platform.OS !== 'web' ? {
+    accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const,
+  } : undefined;
   return (
     <View style={{ flex: 1, backgroundColor: p.page, paddingTop: insets.top }}>
-      <View style={styles.column}>
+      <View style={styles.column} {...hidden}>
         <View style={styles.header}>
           <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={back} hitSlop={4} style={styles.backButton}>
             <Art xml={uiIcon('back')} width={24} color={p.ink} />
@@ -72,7 +93,7 @@ export default function Settings() {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 32 }}>
+      <ScrollView {...hidden} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 32 }}>
         <View style={styles.list}>
           {prefs && (
             <View style={[styles.group, { borderColor: p.line }]}>
@@ -126,7 +147,7 @@ export default function Settings() {
             <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/onboarding/exam', params: { from: 'settings' } })} style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}>
               <Art xml={uiIcon('info')} width={22} color={p.ink} />
               <View style={{ flex: 1 }}>
-                <Text style={[styles.label, { color: p.ink }]}>Exam date</Text>
+                <Text style={[styles.label, { color: p.ink }]}>Exam session</Text>
                 <Text style={[styles.hint, { color: p.muted }]}>{exam ? sessionName(exam) : 'Not set'}</Text>
               </View>
               <Art xml={uiIcon('forward')} width={20} color={p.muted} />
@@ -134,7 +155,8 @@ export default function Settings() {
           </View>
 
           <View style={[styles.group, { borderColor: p.line }]}>
-            <Pressable accessibilityRole="button" disabled={resetStatus === 'busy'} onPress={() => setAsking(true)} style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}>
+            <Pressable ref={resetTrigger} accessibilityRole="button" accessibilityState={{ disabled: resetStatus === 'busy' }}
+              onPress={openReset} style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}>
               <Art xml={uiIcon('replay')} width={22} color={p.ink} />
               <View style={{ flex: 1 }}>
                 <Text style={[styles.label, { color: p.ink }]}>Reset progress</Text>
@@ -158,9 +180,9 @@ export default function Settings() {
 
       {asking && (
         <ResetSheet
-          onKeep={() => setAsking(false)}
+          onKeep={dismissReset}
           onReset={async () => {
-            setAsking(false);
+            dismissReset();
             setResetStatus('busy');
             try {
               await resetProgress();
@@ -198,45 +220,73 @@ function Divider() {
 }
 
 const OUT = 200;
+const resetTitle = 'Reset progress?';
+const resetDescription = 'This clears lesson progress, practice history, notebook cards and your streak. It can’t be undone.';
+const keepLabel = 'Keep progress';
 
-/** "Reset your progress?" Keeping it is the main button; resetting is the quiet text button. */
 function ResetSheet({ onKeep, onReset }: { onKeep: () => void; onReset: () => void }) {
   const { palette: p } = useTheme();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotionPref();
+  const titleId = useId();
+  const descriptionId = useId();
+  const web = Platform.OS === 'web';
+  const keepButton = useRef<ComponentRef<typeof Pressable>>(null);
+  const closing = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const k = useSharedValue(reduced ? 1 : 0);
+
   useEffect(() => {
-    if (!reduced) k.set(withTiming(1, { duration: 260, easing: Easing.out(Easing.cubic) }));
-    AccessibilityInfo.announceForAccessibility('Reset your progress?');
+    if (!closing.current) k.set(reduced ? 1 : withTiming(1, { duration: 260, easing: Easing.out(Easing.cubic) }));
   }, [k, reduced]);
+  useEffect(() => () => {
+    if (timer.current !== null) clearTimeout(timer.current);
+  }, []);
+
   const close = (then: () => void) => {
-    if (reduced) return then();
-    k.set(withTiming(0, { duration: OUT, easing: Easing.in(Easing.cubic) }));
-    setTimeout(then, OUT);
+    // An Escape or a safe dismissal cannot become a reset mid-animation.
+    if (closing.current) return;
+    closing.current = true;
+    if (reduced) then();
+    else {
+      k.set(withTiming(0, { duration: OUT, easing: Easing.in(Easing.cubic) }));
+      timer.current = setTimeout(then, OUT);
+    }
   };
+  const stay = () => close(onKeep);
   const scrim = useAnimatedStyle(() => ({ opacity: k.get() }));
   const sheet = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - k.get()) * 320 }] }));
-  return (
-    <View style={StyleSheet.absoluteFill}>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: p.scrim }, scrim]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={() => close(onKeep)} accessibilityLabel="Keep my progress" accessibilityRole="button" />
-      </Animated.View>
-      <Animated.View accessibilityViewIsModal style={[styles.sheet, { backgroundColor: p.page, paddingBottom: insets.bottom + 16 }, sheet]}>
-        <View style={styles.sheetInner}>
-          <Text style={[styles.sheetTitle, { color: p.ink }]} accessibilityRole="header">
-            Reset your progress?
-          </Text>
-          <Text style={[styles.sheetText, { color: p.muted }]}>This clears lesson progress, practice history, notebook cards and your streak. It can’t be undone.</Text>
-          <View style={styles.sheetButtons}>
-            <MainButton label="Keep my progress" onPress={() => close(onKeep)} />
-            <Pressable accessibilityRole="button" onPress={() => close(onReset)} style={({ pressed }) => [styles.quiet, { opacity: pressed ? 0.6 : 1 }]}>
-              <Text style={[styles.quietText, { color: p.ink }]}>Reset</Text>
-            </Pressable>
-          </View>
+  const content = <>
+    <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: p.scrim }, scrim]}>
+      {web ? <LeaveDialogDismissArea onStay={stay} label={keepLabel} />
+        : <Pressable onPress={stay} style={StyleSheet.absoluteFill} accessible={false} importantForAccessibility="no-hide-descendants" />}
+    </Animated.View>
+    <Animated.View accessibilityViewIsModal={!web} style={[styles.sheet, { backgroundColor: p.page, paddingBottom: insets.bottom + 16 }, sheet]}>
+      <View style={styles.sheetInner}>
+        <ScrollView style={styles.sheetCopy} bounces={false}>
+          <Text nativeID={titleId} style={[styles.sheetTitle, { color: p.ink }]} accessibilityRole="header">{resetTitle}</Text>
+          <Text nativeID={descriptionId} style={[styles.sheetText, { color: p.muted }]}>{resetDescription}</Text>
+        </ScrollView>
+        <View style={styles.sheetButtons}>
+          <MainButton label={keepLabel} buttonRef={keepButton} onPress={stay} />
+          <Pressable accessibilityRole="button" onPress={() => close(onReset)} style={({ pressed }) => [styles.quiet, { opacity: pressed ? 0.6 : 1 }]}>
+            <Text style={[styles.quietText, { color: p.ink }]}>Reset</Text>
+          </Pressable>
         </View>
-      </Animated.View>
-    </View>
-  );
+      </View>
+    </Animated.View>
+  </>;
+
+  if (web) {
+    return <LeaveDialogBoundary titleId={titleId} descriptionId={descriptionId} onStay={stay}>{content}</LeaveDialogBoundary>;
+  }
+  return <Modal visible transparent statusBarTranslucent navigationBarTranslucent animationType="none"
+    presentationStyle="overFullScreen" onRequestClose={stay} onShow={() => {
+      AccessibilityInfo.announceForAccessibility(`${resetTitle} ${resetDescription}`);
+      if (keepButton.current) AccessibilityInfo.sendAccessibilityEvent(keepButton.current, 'focus');
+    }}>
+    <View style={styles.modal}>{content}</View>
+  </Modal>;
 }
 
 const styles = StyleSheet.create({
@@ -254,8 +304,10 @@ const styles = StyleSheet.create({
   segments: { flexDirection: 'row', gap: 8, paddingBottom: 14 },
   segment: { flex: 1, minHeight: touch, borderWidth: 2, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   segmentText: { fontFamily: font.bodySemi, fontSize: 15 },
-  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 24, paddingHorizontal: 20 },
-  sheetInner: { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center' },
+  modal: { flex: 1 },
+  sheet: { maxHeight: '100%', position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 24, paddingHorizontal: 20 },
+  sheetInner: { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', flexShrink: 1 },
+  sheetCopy: { flexGrow: 0, flexShrink: 1 },
   sheetTitle: { fontSize: 24, fontFamily: font.display },
   sheetText: { fontSize: 16, lineHeight: 23, fontFamily: font.bodyMedium, marginTop: 8 },
   sheetButtons: { marginTop: 22, gap: 6 },
