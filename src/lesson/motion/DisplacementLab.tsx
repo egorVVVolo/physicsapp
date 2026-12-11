@@ -258,61 +258,57 @@ function BoatHull({ hull, edge, cabin }: { hull: string; edge: string; cabin: st
 
 function AxisExample({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
   const { palette: p } = useTheme();
-  const [read, setRead] = useState(false);
   const [eastPositive, setEastPositive] = useState(true);
   const [flipped, setFlipped] = useState(false);
   const sign = eastPositive ? 1 : -1;
   const dx = lineDisplacement(eastPositions.start, eastPositions.finish, eastPositive);
   const start = signed(sign * eastPositions.start);
   const finish = signed(sign * eastPositions.finish);
-  const footer = !read
-    ? <MainButton label="Read the positions" onPress={() => setRead(true)} />
-    : flipped ? <MainButton label={screen.action} onPress={onNext} /> : null;
 
   function chooseDirection(east: boolean) {
+    if (eastPositive === east) return;
+    feedback.pick();
     setEastPositive(east);
     if (!east) setFlipped(true);
   }
 
   return (
-    <Frame footer={footer}>
-      <Title>{screen.title}</Title>
-      <View style={[styles.panel, { backgroundColor: p.paper }]}>
+    <Frame footer={<MainButton label={screen.action} disabled={!flipped} onPress={onNext} />}>
+      <Title>Choose positive</Title>
+      <View style={[styles.axisPanel, { backgroundColor: p.paper }]}>
         <View style={styles.axisGraphic} accessible accessibilityRole="image"
-          accessibilityLabel={`Displacement points east. ${eastPositive ? 'East' : 'West'} is positive.${read ? ` Start ${start} metres, finish ${finish} metres.` : ''}`}>
+          accessibilityLabel={`Displacement points east. ${eastPositive ? 'East' : 'West'} is positive. Start ${start} metres. Finish ${finish} metres.`}>
           <Svg width="100%" height="100%" viewBox="0 0 340 145" aria-hidden>
             <Line x1={26} x2={314} y1={75} y2={75} stroke={p.muted} strokeWidth={1.6} />
             <Path d={eastPositive ? 'M306 68l8 7-8 7' : 'M34 68l-8 7 8 7'} fill="none" stroke={p.ink} strokeWidth={2} />
-            <SvgText x={eastPositive ? 314 : 26} y={102} textAnchor="middle" fill={p.ink} fontFamily={font.bodyBold} fontSize={18}>+</SvgText>
+            <SvgText x={eastPositive ? 314 : 26} y={102} textAnchor="middle" fill={p.ink} fontFamily={font.bodyBold} fontSize={21}>+</SvgText>
             <Line x1={61} x2={61} y1={71} y2={80} stroke={p.muted} strokeWidth={1.5} />
-            <SvgText x={61} y={103} textAnchor="middle" fill={p.muted} fontFamily={font.body} fontSize={17}>0</SvgText>
+            <SvgText x={61} y={59} textAnchor="middle" fill={p.muted} fontFamily={font.body} fontSize={20}>0</SvgText>
             <Path d="M92 37H260m-9 -6 9 6-9 6" fill="none" stroke={p.force} strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round" />
-            <SvgText x={176} y={22} textAnchor="middle" fill={p.forceText} fontFamily={font.bodySemi} fontSize={19}>Displacement points east</SvgText>
+            <SvgText x={176} y={23} textAnchor="middle" fill={p.forceText} fontFamily={font.bodySemi} fontSize={22}>{Math.abs(dx) + ' m east'}</SvgText>
             {[{ x: 90, name: 'Start', value: start }, { x: 263, name: 'Finish', value: finish }].map(point => (
               <G key={point.name}>
                 <Circle cx={point.x} cy={75} r={4} fill={p.ink} />
-                <SvgText x={point.x} y={104} textAnchor="middle" fill={p.muted} fontFamily={font.body} fontSize={18}>{point.name}</SvgText>
-                {read && <SvgText x={point.x} y={132} textAnchor="middle" fill={p.ink} fontFamily={font.bodyBold} fontSize={23}>{point.value + ' m'}</SvgText>}
+                <SvgText x={point.x} y={104} textAnchor="middle" fill={p.muted} fontFamily={font.body} fontSize={20}>{point.name}</SvgText>
+                <SvgText x={point.x} y={131} textAnchor="middle" fill={p.ink} fontFamily={font.bodyBold} fontSize={25}>{point.value + ' m'}</SvgText>
               </G>
             ))}
           </Svg>
         </View>
-        {read && (
-          <Rise>
-            <View style={styles.measurement} accessibilityLiveRegion="polite">
-              <Text style={[styles.caption, { color: p.muted }]}>Finish − start</Text>
-              <Text style={[styles.value, { color: p.ink }]}>{finish} − ({start}) = {signed(dx)} m</Text>
-            </View>
-            <View style={styles.options}>
-              <ToolButton label="East is positive" selected={eastPositive} onPress={() => chooseDirection(true)} />
-              <ToolButton label="West is positive" selected={!eastPositive} onPress={() => chooseDirection(false)} />
-            </View>
-          </Rise>
-        )}
+        <View style={styles.measurement} accessibilityLiveRegion="polite">
+          <Text style={[styles.caption, { color: p.muted }]}>Finish − start</Text>
+          <Text style={[styles.value, { color: p.ink }]}>{finish} − ({start}) = {signed(dx)} m</Text>
+        </View>
       </View>
-      <Body style={[styles.setup, { color: p.muted }]} accessibilityLiveRegion="polite">
-        {!read ? 'Start with east as the positive direction.' : flipped ? 'The sign changes with the axis. The journey still points east.' : screen.body}
-      </Body>
+      <View style={styles.axisChoice}>
+        <View style={styles.options} accessibilityLabel="Positive direction">
+          <ToolButton label="East is positive" selected={eastPositive} toggle onPress={() => chooseDirection(true)} />
+          <ToolButton label="West is positive" selected={!eastPositive} toggle onPress={() => chooseDirection(false)} />
+        </View>
+        <Body style={[styles.setup, { color: p.muted }]} accessibilityLiveRegion="polite">
+          {flipped ? 'The sign changes. The boat still moves east.' : 'Try west as positive.'}
+        </Body>
+      </View>
     </Frame>
   );
 }
@@ -351,7 +347,7 @@ function Average({ title, method, amount, unit }: { title: string; method: strin
 const styles = StyleSheet.create({
   definition: { marginTop: 10 },
   setup: { fontSize: 17, lineHeight: 24 },
-  options: { marginTop: 16, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
+  options: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
   harbour: { aspectRatio: harbourWidth / harbourHeight, width: '100%', overflow: 'hidden', borderRadius: 22 },
   boatTarget: { position: 'absolute', width: touch + 6, height: touch + 6, marginLeft: -(touch + 6) / 2,
     marginTop: -(touch + 6) / 2, borderWidth: 1, borderStyle: 'dashed', borderRadius: 15 },
@@ -359,7 +355,9 @@ const styles = StyleSheet.create({
   caption: { fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 23 },
   value: { fontFamily: font.bodyBold, fontSize: 24, lineHeight: 31 },
   panel: { padding: 14, gap: 18, borderRadius: 20 },
-  axisGraphic: { width: '100%', aspectRatio: 340 / 145 },
+  axisPanel: { padding: 10, gap: 5, borderRadius: 20 },
+  axisGraphic: { width: '100%', aspectRatio: 340 / 145, maxHeight: 195 },
+  axisChoice: { gap: 9, alignItems: 'center' },
   measurement: { alignItems: 'center', gap: 4 },
   average: { gap: 4 },
   secondAverage: { borderTopWidth: 1, paddingTop: 16 },
