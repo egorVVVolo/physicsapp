@@ -76,7 +76,7 @@ const variants: readonly Transfer[] = [
     sources: { 'distance-direction': ['yard-distance', 'yard-velocity'] },
     screen: {
       ...number('fresh-axis-and-wait',
-        'A dock robot starts 4 m east of a post. It reaches a marker 5 m west of the post after 3 s, waits there for 2 s, then takes another 4 s to reach its finish 2 m west of the post. Taking west as positive, find its average velocity in m/s to two decimal places.',
+        'A dock robot starts 4 m east of a post. It goes straight to a marker 5 m west of the post in 3 s, waits 2 s, then goes straight back to its finish 2 m west of the post in 4 s. Taking west as positive, find its average velocity in m/s to two decimal places.',
         rate(6, 9), 'm/s',
         'On the west-positive axis, the start is −4 m and the finish is +2 m. The displacement is +6 m. The entire trip takes 3 + 2 + 4 = 9 s, so the average velocity is +0.67 m/s (west). The robot travelled 12 m, but that is not its displacement.',
         'Mark just the start and finish on your west-positive axis before looking at the time.', .006),
