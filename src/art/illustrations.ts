@@ -46,14 +46,13 @@ const bodies: Record<string, Draw> = {
     spark(202, 36, 1.2, g) +
     `<ellipse cx="160" cy="196" rx="70" ry="9" fill="${c.soft}"/>`,
 
-  // Every lesson that exists is done: more are on the way
-  allDone: (c, g, n) =>
-    place(14, 96, 0.92, puckBody(c, 'done')) +
-    place(96, 56, 0.92, puckBody(c, 'done')) +
-    `<g transform="translate(180 96) scale(0.92)" stroke="${n.line}" stroke-width="2.8" stroke-dasharray="6 7" stroke-linecap="round"><path d="M10,32 A40,22 0 0 1 90,32 V44 A40,22 0 0 1 10,44 Z"/><ellipse cx="50" cy="32" rx="24" ry="13"/></g>` +
-    `<g transform="translate(250 60) scale(0.6)" stroke="${n.line}" stroke-width="3.6" stroke-dasharray="6 8" stroke-linecap="round"><path d="M10,32 A40,22 0 0 1 90,32 V44 A40,22 0 0 1 10,44 Z"/></g>` +
-    spark(142, 40, 0.9, g) +
-    spark(60, 80, 0.55, g),
+  // One checked puck. Empty outlines here would suggest unfinished lessons.
+  allDone: (c, g) =>
+    `<ellipse cx="160" cy="186" rx="80" ry="12" fill="${c.soft}"/>` +
+    place(40, 17, 2.4, puckBody(c, 'done')) +
+    spark(62, 54, 0.9, g) +
+    spark(247, 39, 1.35, g) +
+    spark(276, 104, 0.65, g),
 
   // The Skill check: a clipboard, one try per question
   skillCheck: (c, g, n) =>

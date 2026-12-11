@@ -2,7 +2,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import type { Lesson } from '@/content/types';
-import { parseProgress, type LessonState, type Run, type SavedProgress } from './logic';
+import { itemsOf, parseProgress, type LessonState, type Run, type SavedProgress } from './logic';
 import { addDay, dayKey, emptyStreak, parseStreak, type Streak } from './streak';
 import type { Entry, Queue } from '@/practice/review';
 import { parseMemory, type Memory } from '@/practice/memory';
@@ -22,10 +22,26 @@ export const liftTransfer = createLiftTransferStore(AsyncStorage, task =>
 
 const key = (lessonId: string) => `progress/v2/${lessonId}`;
 
-export async function loadProgress(lesson: Lesson): Promise<SavedProgress | null> {
+export async function loadProgress(lesson: Lesson, strict = false): Promise<SavedProgress | null> {
   try {
-    return parseProgress(await AsyncStorage.getItem(key(lesson.id)), lesson);
-  } catch {
+    const json = await AsyncStorage.getItem(key(lesson.id));
+    const saved = parseProgress(json, lesson);
+    if (strict && saved && !saved.state.finished && saved.state.index >= itemsOf(lesson).length) {
+      throw new Error('Missing lesson step');
+    }
+    if (strict && json !== null && !saved) {
+      // The parser intentionally ignores retired content revisions. For a
+      // supported revision, a rejected save isn't permission to start over.
+      const raw = JSON.parse(json) as Partial<SavedProgress> | null;
+      if (!raw || raw.v !== 2 || raw.lessonId !== lesson.id || !raw.state || !Number.isInteger(raw.state.index)
+        || raw.revision === lesson.progressRevision || (lesson.resumeFrom && raw.revision === lesson.resumeFrom.revision)
+        || lesson.olderResumes?.some(map => map.revision === raw.revision)) {
+        throw new Error('Invalid saved lesson');
+      }
+    }
+    return saved;
+  } catch (error) {
+    if (strict) throw error;
     return null; // storage unavailable (for example a private browser window): just start fresh
   }
 }
@@ -157,14 +173,18 @@ export async function setLastRunFeel(lessonId: string, feel: Run['feel']): Promi
 const REVIEW_KEY = 'review/v1';
 
 /** The spaced-review queue (src/practice/review.ts): question key → box, due day, last outcome. */
-export async function loadReview(): Promise<Queue> {
+export async function loadReview(strict = false): Promise<Queue> {
   try {
     const raw: unknown = JSON.parse((await AsyncStorage.getItem(REVIEW_KEY)) ?? '{}');
-    if (!raw || typeof raw !== 'object') return {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      if (strict) throw new Error('Invalid review history');
+      return {};
+    }
     return Object.fromEntries(
       Object.entries(raw as Record<string, Entry>).filter(([, e]) => e && typeof e.due === 'string' && typeof e.box === 'number' && typeof e.last === 'string'),
     );
-  } catch {
+  } catch (error) {
+    if (strict) throw error;
     return {};
   }
 }
@@ -173,12 +193,18 @@ export async function loadReview(): Promise<Queue> {
 const MEMORY_KEY = 'memory/v1';
 
 /** The memory model (src/practice/memory.ts): a card per question and the slips. Nothing saved yet: the old queue carried over. */
-export async function loadMemory(): Promise<Memory> {
+export async function loadMemory(strict = false): Promise<Memory> {
   let json: string | null = null;
   try {
     json = await AsyncStorage.getItem(MEMORY_KEY);
-  } catch {}
-  return parseMemory(json, json ? {} : await loadReview());
+    if (strict && json !== null) {
+      const raw: unknown = JSON.parse(json);
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Invalid practice history');
+    }
+  } catch (error) {
+    if (strict) throw error;
+  }
+  return parseMemory(json, json ? {} : await loadReview(strict));
 }
 
 export async function saveMemory(m: Memory): Promise<void> {

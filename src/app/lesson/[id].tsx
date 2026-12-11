@@ -16,6 +16,7 @@ import { LevelComplete } from '@/lesson/LevelComplete';
 import { LessonComplete, type FinishInfo } from '@/lesson/LessonComplete';
 import { LessonCover } from '@/lesson/LessonCover';
 import { useTheme } from '@/theme/ThemeContext';
+import { ProgressReadError } from '@/ui/ProgressReadError';
 
 export function generateStaticParams() { return Object.keys(lessons).map(id => ({ id })); }
 
@@ -25,12 +26,14 @@ export default function LessonRouteWrapper() {
 }
 
 function LessonRoute() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
   const lesson = lessons[id ?? ''];
   const { palette: p } = useTheme();
   const [state, setState] = useState<LessonState | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [finish, setFinish] = useState<FinishInfo | null>(null); // filled in once the finish is recorded
-  const [started, setStarted] = useState(false); // the cover comes first on every visit, until Start
+  const [started, setStarted] = useState(false); // legacy cover, unless started directly from Home
   const [stage, setStage] = useState<'celebrate' | 'breakdown' | 'level'>('celebrate'); // celebration, then the breakdown (no way back), then Level complete if this finished a level
   const [levelFinish, setLevelFinish] = useState<LevelFinish | null>(null); // set once the finish is recorded, if it completes a level for the first time
 
@@ -43,12 +46,18 @@ function LessonRoute() {
 
   useEffect(() => {
     if (!lesson) return;
+    let active = true;
     setStarted(false);
     setStage('celebrate');
     setLevelFinish(null);
     // timing starts now: time away from the app since the last save does not count
-    loadProgress(lesson).then((saved) => setState({ ...(saved && !saved.state.finished ? saved.state : startState), lastAt: Date.now() }));
-  }, [lesson]);
+    // Even when Home just found a draft, this separate read can fail. Don't
+    // mount a fresh player that could overwrite it on the next tap.
+    loadProgress(lesson, true).then(saved => {
+      if (active) setState({ ...(saved && !saved.state.finished ? saved.state : startState), lastAt: Date.now() });
+    }).catch(() => { if (active) setUnavailable(true); });
+    return () => { active = false; };
+  }, [lesson, attempt]);
 
   const openMotionMap = () => router.replace({ pathname: '/learn', params: { level: 'motion' } });
   const back = () => {
@@ -71,6 +80,10 @@ function LessonRoute() {
       </View>
     );
   }
+  if (unavailable) return <ProgressReadError onBack={back} onRetry={() => {
+    setUnavailable(false);
+    setAttempt(n => n + 1);
+  }} />;
   if (!state) return <View style={{ flex: 1, backgroundColor: p.page }} />;
 
   const update = (s: LessonState) => {
@@ -110,7 +123,7 @@ function LessonRoute() {
     saveProgress(lesson, s);
   };
 
-  if (lesson.edition !== 'motion' && !started && !state.finished) {
+  if (lesson.edition !== 'motion' && from !== 'home' && !started && !state.finished) {
     return (
       <LessonCover
         lesson={lesson}

@@ -38,12 +38,10 @@ const steps=['Work out how long each moving leg takes.','Add the leg times and a
   const current=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('progress/v2/average-speed')||'{}').state);
   await p.goto(new URL('/',origin).href,{waitUntil:'domcontentloaded'});
   await btn('Skip the opening animation').waitFor({state:'hidden',timeout:12000});
-  await p.getByRole('tab',{name:'Learn',exact:true}).tap();
-  await p.getByRole('heading',{name:'Courses',exact:true}).waitFor();
-  await press('Open course map');
-  await p.getByTestId('learn-drum-scroll').getByRole('button',{name:/^Average speed, /,pressed:true}).waitFor();
+  await p.getByRole('heading',{name:'Average speed',exact:true}).waitFor();
   await btn('Start').waitFor();
-  assert.equal(await btn('Start').count(),1,'only one active Start control on the map');
+  assert.equal(await btn('Start').count(),1,'only the one active Start control on Home');
+  assert.equal(await p.getByRole('button',{name:/Review (questions|first)|Practise first/i}).count(),0);
   await press('Start');
   await p.waitForURL(/\/lesson\/average-speed/);
   await press('Cart B');
