@@ -12,7 +12,7 @@ test('a specific assessed difficulty selects a fresh task without borrowing answ
 });
 
 test('each transfer route has one new deterministic question and an honest numerical key', () => {
-  const keys = [3, 1, 9.8, 5, 8];
+  const keys = [3, 1, 9.8, 5, 8, 2/3];
   assert.equal(transferModes.length, keys.length);
   for (const [i, mode] of transferModes.entries()) {
     const item = motionTransfer(mode);
@@ -69,4 +69,15 @@ test('a missed cart timing comparison offers a new initial-gap problem, never a 
   assert.equal(3 * answer.value, -16 + answer.value + 0.5 * answer.value ** 2);
   assert.notEqual(3 * 2, -16 + 2 + 0.5 * 2 ** 2, 'they are not together when speeds match');
   assert.equal(transferModeForRetry('motion-workout', 'same-speed-or-place', 'independent'), undefined);
+});
+
+test('distance transfer uses an unfamiliar origin and axis without supplying the method', () => {
+  const item = transferForRun('distance-direction', { 'yard-velocity':'revealed' });
+  assert.equal(item?.id, 'axis-and-wait');
+  const answer = item?.screen.answer;
+  assert.ok(answer && 'value' in answer);
+  assert.equal(answer.value, 2/3);
+  assert.equal(answer.unit, 'm/s');
+  assert.match(item?.screen.prompt ?? '', /west as positive/);
+  assert.equal(transferForRun('distance-direction', { 'yard-velocity':'independent' }), undefined);
 });

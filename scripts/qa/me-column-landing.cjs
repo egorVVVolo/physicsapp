@@ -80,6 +80,7 @@ async function profile(browser, width, height, colorScheme, reducedMotion) {
     await press(button(/^Average speed\b/));
     await page.getByText(/1\/2 marks.*50%/).first().waitFor();
     assert.match(await page.locator('body').innerText(),/1 (question|part) below full marks/);
+    await page.getByText('Written explanations use self-assessment.',{exact:true}).waitFor();
     if (width === 390) {
       // Immediate Back used to race the router's hash event and leave two identical history entries.
       await page.goBack();
