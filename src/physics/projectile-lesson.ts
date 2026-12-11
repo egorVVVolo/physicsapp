@@ -114,3 +114,27 @@ export const trayTransfer = {
   maxOffset,
   landsInTray: trayFlight.range >= minOffset && trayFlight.range <= maxOffset,
 } as const;
+
+// A horizontal marker above release, not a landing surface. The ball passes it
+// twice; a positive time alone cannot identify the requested crossing.
+const markerLaunch = { ux: 4, uy: 10, gravity: 10, height: 3.75 } as const;
+
+export function markerFlightAt(time: number) {
+  return {
+    x: markerLaunch.ux * time,
+    height: position(time, { s0: 0, u: markerLaunch.uy, a: -markerLaunch.gravity }),
+    vy: markerLaunch.uy - markerLaunch.gravity * time,
+  };
+}
+
+const speedAtMarker = Math.sqrt(markerLaunch.uy ** 2 - 2 * markerLaunch.gravity * markerLaunch.height);
+const markerPasses = ([-1, 1] as const).map(sign => {
+  const time = (markerLaunch.uy + sign * speedAtMarker) / markerLaunch.gravity;
+  return { time, ...markerFlightAt(time) };
+});
+export const markerFlight = {
+  ...markerLaunch,
+  landingTime: 2 * markerLaunch.uy / markerLaunch.gravity,
+  passes: markerPasses,
+  descending: markerPasses.find(pass => pass.vy < 0)!,
+};

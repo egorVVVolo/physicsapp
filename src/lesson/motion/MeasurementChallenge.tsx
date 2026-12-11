@@ -17,9 +17,10 @@ type Props = {
   inputLabel: string;
   placeholder: string;
   allowSignedEntry?: boolean;
+  followUp?: { label: string; onPress: () => void };
 };
 
-export function MeasurementChallenge({ screen, onNext, value, unit, inputLabel, placeholder, allowSignedEntry = false }: Props) {
+export function MeasurementChallenge({ screen, onNext, value, unit, inputLabel, placeholder, allowSignedEntry = false, followUp }: Props) {
   const { palette: p } = useTheme();
   const [entry, setEntry] = useState('');
   const [hint, setHint] = useState(false);
@@ -44,6 +45,7 @@ export function MeasurementChallenge({ screen, onNext, value, unit, inputLabel, 
           inputMode={allowSignedEntry ? "text" : "decimal"} placeholder={placeholder} placeholderTextColor={p.muted} style={[styles.inputText, { color: p.ink }]} />
         <Text style={[styles.unit, { color: p.ink }]}>{unit}</Text>
       </View>
+      {checked && followUp && <ToolButton label={followUp.label} onPress={followUp.onPress} />}
       {!checked && (
         <>
           {hint && <Body style={[styles.examText, { color: p.muted }]}>{screen.hint}</Body>}

@@ -134,6 +134,7 @@ export function MotionReadingPages({pages,onNext}:{pages:ReadingPair;onNext:()=>
       style={[styles.paper,{backgroundColor:p.paper,borderColor:p.line}]}>
       <View style={styles.drawing}><Svg width="100%" height="100%" viewBox="0 0 288 168" aria-hidden>{diagram(page.figure)}</Svg></View>
       {(page.figure === 'platform' || page.figure === 'carriage') && <Text aria-hidden style={[styles.key,{color:p.muted}]}>○ Start　● After 1 s　·　East →</Text>}
+      {(page.figure === 'legs' || page.figure === 'resultant') && <Text aria-hidden style={[styles.key,{color:p.muted}]}>Grid: 1 square = 1 m</Text>}
     </View>
     <View style={styles.block}>
       {page.formula?.label && <Text style={{fontFamily:font.bodyMedium,fontSize:16,color:p.muted}}>{page.formula.label}</Text>}

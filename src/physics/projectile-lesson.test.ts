@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  angleExperiment, complementaryFlights, extraDropEvidence, sampleComplementary, sampleShelf, shelfExperiment, trayTransfer,
+  angleExperiment, complementaryFlights, extraDropEvidence, markerFlight, markerFlightAt, sampleComplementary, sampleShelf, shelfExperiment, trayTransfer,
   type LandingDepth,
 } from './projectile-lesson.ts';
 
@@ -76,4 +76,19 @@ test('transfer uses the drop to the tray, not the height above the floor', () =>
   near(trayTransfer.range, 2.40 * trayTransfer.landingTime);
   assert.ok(trayTransfer.range >= trayTransfer.minOffset && trayTransfer.range <= trayTransfer.maxOffset);
   assert.equal(trayTransfer.landsInTray, true);
+});
+
+test('two positive roots give the marker height, but only one has a falling vertical velocity', () => {
+  const [rising, falling] = markerFlight.passes;
+  assert.ok(rising.time > 0 && falling.time < markerFlight.landingTime);
+  assert.deepEqual([rising.time, falling.time], [0.5, 1.5]);
+  assert.deepEqual([rising.vy, falling.vy], [5, -5]);
+  for (const pass of markerFlight.passes) {
+    near(pass.height, markerFlight.height);
+    near(pass.x, markerFlight.ux * pass.time);
+    near(pass.height, markerFlightAt(pass.time).height);
+  }
+  assert.equal(markerFlight.descending, falling);
+  near(rising.x, 2);
+  near(falling.x, 6);
 });

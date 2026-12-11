@@ -225,9 +225,9 @@ export const freeFall = {
       'The ball starts from rest and accelerates downwards, so v = −gt = −4.905 m/s, or −4.9 m/s.',
       'Choose the sign using the given upwards axis.', .051),
     explain('systematic',
-      'The timer includes the same extra delay on every drop. Explain why repeated readings alone will not remove this error.',
-      'I identified a systematic time offset which remains when readings are averaged.',
-      'The same delay is added to every reading, so the average still has that delay. At a fixed height this makes the single-drop estimate 2h/t² too low. Check the release trigger against the instant the ball starts moving, and the gate trigger against the first interruption of the beam.'),
+      'At a fixed height, the timer starts 30 ms before each release. Explain why averaging the readings does not remove this error.',
+      'I explained that each time is 30 ms too long, so the mean still includes the same 30 ms.',
+      'Repeating at the same height can reduce random scatter. It does not remove the 30 ms added to every time. With too much time in 2h/t², the single-drop estimate of g is too low. Check the release trigger against the first motion of the ball, and the stop trigger against the first break in the beam.'),
   ], { kind: 'fallGraph', gradient: dropHeight(1) }),
   minutes: 8,
 };

@@ -32,10 +32,10 @@ const cameras: ReadingPair = [
 
 const route: ReadingPair = [
   { title: 'Draw the two legs', figure: 'legs',
-    description: 'First arrow points 4 m east. From its tip a 3 m arrow points 60 degrees north of east. The grid uses the same scale in both directions.',
-    body: 'On paper, let 1 cm stand for 1 m. Draw 4 cm east. At its tip, turn 60° north of east and draw 3 cm.' },
+    description: 'First arrow points 4 m east. From its tip a 3 m arrow points 60 degrees north of east. One grid square represents one metre in either direction.',
+    body: 'Use 1 cm for 1 m on both axes. Draw 4 cm east. At its tip, draw 3 cm at 60° north of east.' },
   { title: 'Join start to finish', figure: 'resultant',
-    description: `The direct arrow starts at the original tail and ends at the final tip. The heading arc is now at the original tail: ${heading} degrees north of east.`,
+    description: `The direct arrow starts at the original tail and ends at the final tip, on a one-metre grid. The heading arc is now at the original tail: ${heading} degrees north of east.`,
     body: `The direct arrow measures ${magnitude} cm on paper: about ${magnitude} m on the ground. Read its angle from east at the **start**, not the bend.` },
 ];
 

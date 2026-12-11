@@ -14,7 +14,7 @@ export const vectors = {
       'A survey robot travels 4 m east, then 3 m at 60° north of east. Predict its final position.',
       'Read the route.'),
     note('geometry',
-      'Set a scale: 1 cm on paper represents 1 m on the ground. Draw 4 cm east. Start the 3 cm arrow at its tip and measure 60° from east there. Keep the second arrow’s length and direction when you move it.',
+      'Use the same scale on both axes: 1 cm on paper represents 1 m on the ground. Draw 4 cm east. Start the 3 cm arrow at its tip and measure 60° from east there. Keep the second arrow’s length and direction when you move it.',
       `Join the original start to the new tip. That direct arrow is the resultant. A ruler should read about ${routeDistance} cm, or ${routeDistance} m on the ground. From an east line through the original start, measure about ${routeHeading}° north of east.`),
     {
       ...number('base',

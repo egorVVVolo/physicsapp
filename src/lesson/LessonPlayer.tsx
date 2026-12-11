@@ -33,7 +33,7 @@ import { AverageSpeedLab } from './motion/AverageSpeedLab';
 import { AverageSpeedPaper } from './motion/AverageSpeedPractice';
 import { DisplacementLab } from './motion/DisplacementLab';
 import { DisplacementPaper } from './motion/DisplacementPaper';
-import { MeasurementChallenge } from './motion/MeasurementChallenge';
+import { OneClockChallenge } from './motion/OneClockChallenge';
 import { CourierFilmChallenge } from './motion/CourierFilmChallenge';
 import { inspectionTrace } from '@/physics/position-time';
 import { PositionPlot } from './motion/PositionPlot';
@@ -217,8 +217,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
       } else if (lesson.id === 'distance-direction') {
         body = <TurningBuoyChallenge screen={s} onNext={go} />;
       } else if (lesson.id === 'one-clock') {
-        body = <MeasurementChallenge screen={s} onNext={go} value={0} unit="m"
-          inputLabel="Horizontal displacement relative to the carriage" placeholder="Enter the displacement" />;
+        body = <OneClockChallenge screen={s} onNext={go} />;
       } else if (lesson.id === 'adding-vectors') {
         body = <ResultantSweepChallenge screen={s} onNext={go} />;
       } else if (lesson.id === 'constant-acceleration') {

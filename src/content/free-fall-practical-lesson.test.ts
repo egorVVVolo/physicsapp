@@ -36,8 +36,11 @@ test('the worked example comes before CP1 and uses t² as its horizontal coordin
 test('the practical critique gives the direction of the bias without resetting old work', () => {
   const explanation = freeFall.skillCheck.find(screen => screen.id === 'systematic');
   assert.ok(explanation?.kind === 'response' && 'criterion' in explanation.answer);
+  assert.match(explanation.prompt, /fixed height.*30 ms before each release.*averaging/);
+  assert.match(explanation.answer.criterion, /each time is 30 ms too long.*mean still includes the same 30 ms/);
+  assert.match(explanation.why, /reduce random scatter.*does not remove the 30 ms/);
   assert.match(explanation.why, /too low/);
-  assert.match(explanation.why, /release trigger/);
+  assert.match(explanation.why, /release trigger.*first motion.*stop trigger.*first break/);
   assert.deepEqual(freeFall.story.map(screen => screen.id), ['apex', 'axis', 'base', 'turn', 'experiment', 'challenge']);
   assert.deepEqual(freeFall.skillCheck.map(screen => screen.id), ['fit', 'downward', 'systematic']);
   const fit = freeFall.skillCheck[0];
