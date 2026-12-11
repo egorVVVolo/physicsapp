@@ -30,7 +30,12 @@ try {
     const visit = async target => {
       const next = page.getByTestId('phone-page-next').getByRole('button').or(button('View next part'));
       const back = button('Previous part');
-      await page.evaluate(() => document.fonts.ready);
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        // Let wrapped text and measured Frame parts settle before deciding
+        // which controls are actually on the current page.
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      });
       const turn = async control => {
         if (!await control.isVisible() || !await control.isEnabled()) return false;
         // A newly measured Frame can remove its pager between these two calls.
@@ -60,25 +65,63 @@ try {
       }
     };
     await page.goto(new URL('/learn',origin).href);
-    await page.getByRole('tab',{name:'Tutor', exact:true}).click();
-    await page.getByText('Scripted preview. No AI or uploads.', {exact:true}).waitFor();
+    await page.getByRole('tab',{name:'Practice', exact:true}).click();
+    await page.getByRole('button',{name:/^Tutor\b/}).click();
     await page.getByTestId('tutor-afterimage').waitFor();
-    assert.ok(await button('Use my own question').isVisible(), 'Both entry choices fit without paging');
-    assert.ok(await button('Try the braking example').isVisible(), 'Example fits without paging');
-    await visit(button('Use my own question'));await button('Use my own question').click();
-    await visit(box('Your Motion question'));
-    assert.equal(await button('Continue to Tutor').isEnabled(),false);
-    await box('Your Motion question').fill('TEST_PASTED_HOMEWORK: A runner moves west.');
-    await visit(button('Continue to Tutor'));await button('Continue to Tutor').click();
-    await visit(button('I’m stuck'));await button('I’m stuck').click();
+    assert.ok(await button('Self-check a question').isVisible(), 'Both entry choices fit without paging');
+    assert.ok(await button('Try the example').isVisible(), 'Example fits without paging');
+    await button('Self-check a question').click();
+    const editor=box('Your question or working');
+    await visit(editor);
+    assert.equal(await button('Show prompts').isEnabled(),false);
+    await editor.fill('TEST_PASTED_HOMEWORK: A runner moves west.');
+    if (width < 400) {
+      // Model the visual viewport resize of a soft keyboard. The layout
+      // viewport itself stays put; the field and the action must stay usable.
+      const keyboard = width === 320 ? 250 : 310;
+      await page.evaluate(px=>{
+        Object.defineProperty(visualViewport,'height',{value:innerHeight-px,configurable:true});
+        visualViewport.dispatchEvent(new Event('resize'));
+      },keyboard);
+      await page.waitForFunction(()=> {
+        const input=document.querySelector('textarea');
+        const go=[...document.querySelectorAll('[role="button"]')].find(el=>el.textContent==='Show prompts');
+        return input && go && [input,go].every(el=>{
+          const rect=el.getBoundingClientRect();
+          return rect.top>0 && rect.height>0 && rect.bottom<=visualViewport.height &&
+            el.contains(document.elementFromPoint(rect.x+rect.width/2,rect.bottom-6));
+        });
+      });
+      assert.equal(await page.getByTestId('phone-page-fallback').count(),0,'Editor requires scrolling above keyboard');
+      await page.evaluate(()=>{delete visualViewport.height;visualViewport.dispatchEvent(new Event('resize'));});
+    }
+    await visit(button('Show prompts'));await button('Show prompts').click();
+    await visit(button('What am I trying to find?'));await button('What am I trying to find?').click();
+    await page.getByTestId('tutor-cue').waitFor();
+    await visit(button('Choose another prompt'));await button('Choose another prompt').click();
+    await visit(button('Why does this step work?'));await button('Why does this step work?').click();
     await page.getByTestId('tutor-cue').waitFor();
     assert.ok(!(await storage()).includes('TEST_PASTED_HOMEWORK'));
     assert.ok(!(await body.innerText()).includes('6.9 m/s'));
-    await visit(button('Edit question'));await button('Edit question').click();
-    assert.match(await box('Your Motion question').inputValue(),/TEST_PASTED_HOMEWORK/);
+    await visit(button('Edit draft'));await button('Edit draft').click();
+    assert.match(await editor.inputValue(),/TEST_PASTED_HOMEWORK/);
+    await page.keyboard.press('Escape');
+    await button('Keep editing').click();
+    assert.match(await editor.inputValue(),/TEST_PASTED_HOMEWORK/);
+    await visit(button('Discard draft'));await button('Discard draft').click();
+    await page.getByRole('heading',{name:'Discard your draft?',exact:true}).waitFor();
     await button('Discard draft').click();
-    await visit(button('Use my own question'));await button('Use my own question').click();
-    assert.equal(await box('Your Motion question').inputValue(),'');
+    await button('Self-check a question').click();
+    assert.equal(await editor.inputValue(),'');
+    await editor.fill('TEST_PASTED_HOMEWORK: This stays on this screen');
+    await page.goBack({waitUntil:'commit'});
+    await button('Keep editing').click();
+    assert.match(await editor.inputValue(),/TEST_PASTED_HOMEWORK/);
+    await page.goBack({waitUntil:'commit'});
+    await page.getByRole('heading',{name:'Discard your draft?',exact:true}).waitFor();
+    await button('Discard draft').click();
+    assert.ok(!(await storage()).includes('TEST_PASTED_HOMEWORK'));
+    await page.waitForURL(/\/revise\/?$/);
     await page.goto(new URL('/lesson/'+lesson.id,origin).href);
     const answer=box('Value and unit');
     await visit(button('Build a formula'));
@@ -91,16 +134,16 @@ try {
     await box('Displacement in m').fill('4');
     await visit(button('Calculate'));await button('Calculate').click();
     await visit(answer);assert.equal(await answer.inputValue(),'8.9 m/s');
-    assert.equal(await button('Ask Tutor').count(),0);
+    assert.equal(await button('Review with Tutor').count(),0);
     await button('Check answer').click();
     await page.getByRole('heading',{name:'Not correct · 0/1',exact:true}).waitFor();
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const before = await grade();
-    await visit(button('Ask Tutor'));await button('Ask Tutor').click();
+    await visit(button('Review with Tutor'));await button('Review with Tutor').click();
     await page.getByTestId('tutor-formula').waitFor();
     assert.match(await page.getByTestId('tutor-formula').innerText(),/8\.9 m\/s/);
     assert.ok(!(await body.innerText()).includes('6.9 m/s'));
-    await visit(button('I’m stuck'));await button('I’m stuck').click();
+    await visit(button('Check the signs'));await button('Check the signs').click();
     await page.getByTestId('tutor-cue').waitFor();
     assert.ok(!(await body.innerText()).includes('6.9 m/s'));
     await leaveTutor();
@@ -116,7 +159,7 @@ try {
     await explanation.getByText(/6\.9\s+m\/s/).waitFor();
     await page.goto(new URL('/tutor-attempt',origin).href);
     await page.waitForURL(/\/tutor$/);
-    await button('Use my own question').waitFor();
+    await button('Self-check a question').waitFor();
     await page.goto(new URL('/lesson/'+lesson.id,origin).href);
     await page.evaluate(({ id,revision,index }) => { localStorage.setItem('progress/v2/'+id,JSON.stringify({v:2,lessonId:id,revision,updatedAt:Date.now(),state:{index,outcomes:{},wrong:{},picks:{},finished:false,activeMs:1,lastAt:null}})); }, {id:lesson.id,revision:lesson.progressRevision,index});
     await page.reload();
@@ -124,21 +167,21 @@ try {
     await button('Check answer').click();
     await page.getByRole('heading',{name:'Correct · 1/1',exact:true}).waitFor();
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    await visit(button('Ask Tutor'));await button('Ask Tutor').click();
-    await visit(button('I got it. Why?'));await button('I got it. Why?').click();
-    await page.getByText('Flip the axis',{exact:true}).waitFor();
+    await visit(button('Review with Tutor'));await button('Review with Tutor').click();
+    await visit(button('Flip the axis'));await button('Flip the axis').click();
+    await page.getByRole('heading',{name:'Flip the axis',exact:true}).waitFor();
     await page.getByText('Positive: right',{exact:true}).waitFor();
-    await button('Reverse the axis').click();
+    await button('Flip the axis').click();
     await page.getByText('Positive: left',{exact:true}).waitFor();
     assert.ok(!(await page.locator('[data-testid="tutor-motion-print"]').innerText()).includes('6.9'));
-    await button('Reverse the axis').click();
+    await button('Flip the axis').click();
     await page.getByText('Positive: right',{exact:true}).waitFor();
     await leaveTutor();
     await page.waitForURL(new URL('/lesson/'+lesson.id,origin).href);
     await page.getByRole('heading',{name:'Correct · 1/1',exact:true}).waitFor();
     assert.equal((await grade()).outcomes.gate,'independent');
     assert.deepEqual(errors,[]);
-    console.log(`PASS ${width}×${height}: Tutor tab, private draft, context, no spoiler, return, original Why`);
+    console.log(`PASS ${width}×${height}: Practice → Tutor, private draft, context, no spoiler, return, original Why`);
     await page.close();
   }
 } finally { await browser.close(); }

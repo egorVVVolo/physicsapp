@@ -73,16 +73,24 @@ async function scenario(width,height,theme,reducedMotion) {
     await page.goto(new URL('/tutor',origin).href);
     const cursor=page.getByTestId('tutor-print-cursor');
     const replay=btn('Replay motion');
-    await page.getByText('Scripted preview. No AI or uploads.', {exact:true}).waitFor();
+    await page.getByTestId('tutor-afterimage').waitFor();
     await btn('Skip the opening animation').waitFor({state:'hidden',timeout:12000});
     await page.evaluate(()=>document.fonts.ready);
-    for(const name of ['Use my own question','Try the braking example']) await btn(name).waitFor();
+    for(const name of ['Self-check a question','Try the example']) await btn(name).waitFor();
     assert.equal(await btn('Next part').or(btn('View next part')).isVisible(),false,'Landing requires paging');
     await checkFit(page,'landing');
     const stem=width+'-'+theme+'-'+reducedMotion;
     await page.screenshot({path:path.join(captures,stem+'-landing.png')});
-    await btn('Try the braking example').click();
-    await see(btn('I’m stuck')); await btn('I’m stuck').click();
+    await btn('Try the example').click();
+    assert.equal(await btn('Check').isEnabled(),false);
+    assert.equal(await page.getByTestId('tutor-arrow-pair').count(),0);
+    assert.equal(await page.getByTestId('tutor-axis-signs').count(),0);
+    const gaps = await page.getByTestId('tutor-exposure-position').evaluateAll(nodes=>{
+      const xs=nodes.map(n=>n.transform.baseVal.getItem(0).matrix.e);
+      return xs.slice(1).map((x,i)=>x-xs[i]);
+    });
+    assert.ok(gaps.length===3 && gaps[0]>gaps[1] && gaps[1]>gaps[2] && gaps[2]>0, 'Equal-time positions must approach one another');
+    assert.ok(Math.abs((gaps[0]-gaps[1])-(gaps[1]-gaps[2]))<.01,'Inconsistent braking rate');
     await see(replay); await cursor.waitFor();
     const samples=await watchReplay(cursor,replay);
     const moving=samples.filter(([t])=>t<1450).map(([,x])=>x);
@@ -98,9 +106,22 @@ async function scenario(width,height,theme,reducedMotion) {
       assert.ok(travel.slice(1).every((x,i)=>x>=travel[i]-1),'Cart went backwards in its own world frame.');
     }
 
-    await btn('Choose another cue').click();
-    await see(btn('I got it. Why?')); await btn('I got it. Why?').click();
-    const flip=btn('Reverse the axis'); await see(flip);
+    await checkFit(page,'prediction');
+    await page.screenshot({path:path.join(captures,stem+'-prediction.png')});
+    const right=width===390;
+    const pick=page.getByRole('radio',{name:right?'At exit':'At entry',exact:true});
+    await see(pick); await pick.click(); await btn('Check').click();
+    await page.getByText(right?'Correct':'Not quite',{exact:true}).waitFor();
+    await see(page.getByTestId('tutor-arrow-pair'));
+    const [entry,exit]=await page.getByTestId('tutor-comparison-arrow').evaluateAll(nodes=>nodes.map(el=>({
+      start:el.getPointAtLength(0).x,
+      end:el.getPointAtLength(el.getTotalLength()).x,
+    })));
+    assert.ok(entry.start === exit.start && entry.end>exit.end && exit.end>exit.start,'The entry arrow must be longer, from the same origin');
+    await checkFit(page,'prediction feedback');
+    await page.screenshot({path:path.join(captures,stem+'-checked.png')});
+    await see(btn('Explore the signs')); await btn('Explore the signs').click();
+    const flip=btn('Flip the axis'); await see(flip);
     await page.getByText('Positive: right',{exact:true}).waitFor();
     const world=page.getByTestId('tutor-velocity-direction');
     const coordinate=page.getByTestId('tutor-coordinate-direction');
@@ -122,15 +143,19 @@ async function scenario(width,height,theme,reducedMotion) {
     await flip.click(); await page.getByText('Positive: left',{exact:true}).waitFor();
     await waitAxis(false);
     assert.equal(originalWorld[1],1,'Physical velocity must point right.');
-    assert.match(await page.getByTestId('tutor-axis-signs').textContent(),/v < 0[\s,;·]+a > 0/);
+    assert.match(await page.getByTestId('tutor-axis-signs').textContent(),/Velocity: −.*Acceleration: \+/);
     assert.deepEqual(await arrow(world),originalWorld,'Flipping coordinates changed physical velocity.');
     assert.ok(await axisStart()>originalCoordinate+30,'Only the label changed; coordinate arrow did not turn.');
     await checkFit(page,'axis cue');
     await page.screenshot({path:path.join(captures,stem+'-axis-left.png')});
     await flip.click(); await page.getByText('Positive: right',{exact:true}).waitFor();
     await waitAxis(true);
-    assert.match(await page.getByTestId('tutor-axis-signs').textContent(),/v > 0[\s,;·]+a < 0/);
+    assert.match(await page.getByTestId('tutor-axis-signs').textContent(),/Velocity: \+.*Acceleration: −/);
     assert.deepEqual(await arrow(world),originalWorld);
+    await page.getByText('Both signs change. The cart still slows down.',{exact:true}).waitFor();
+    assert.equal(await page.evaluate(()=>localStorage.getItem('progress/pilot/braking-lift/v1')),null);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('streak/v1')),null);
+    await see(btn('Done')); await btn('Done').click(); await page.waitForURL(/\/revise\/?$/);
     assert.deepEqual(errors,[]);
     console.log('PASS',width+'×'+height,theme,reducedMotion,'landing, replay, axis; screenshots:',captures);
   } finally {await page.close();}

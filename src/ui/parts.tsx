@@ -1,5 +1,5 @@
 // Shared pieces: icons, the main button (dark pill with a bottom lip), answer cards, the verdict sheet.
-import type { ReactNode } from 'react';
+import type { ComponentRef, ReactNode, Ref } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LessonRadio } from '@/ui/LessonRadio';
 import Svg, { Path, Rect } from 'react-native-svg';
@@ -51,7 +51,7 @@ export type Tone = 'primary' | 'ok' | 'level' | 'white';
 
 /** The one main button per screen: a pill with a darker lip underneath that it presses into. */
 /** `shape`: the pill of every screen, or 'soft' — a rounded rectangle, for a button inside a card. */
-export function MainButton({ label, onPress, disabled, keepToneWhenDisabled = false, tone = 'primary', color, shape = 'pill' }: { label: string; onPress?: () => void; disabled?: boolean; keepToneWhenDisabled?: boolean; tone?: Tone; color?: { main: string; lip: string }; shape?: 'pill' | 'soft' }) {
+export function MainButton({ buttonRef, label, onPress, disabled, keepToneWhenDisabled = false, tone = 'primary', color, shape = 'pill' }: { buttonRef?: Ref<ComponentRef<typeof Pressable>>; label: string; onPress?: () => void; disabled?: boolean; keepToneWhenDisabled?: boolean; tone?: Tone; color?: { main: string; lip: string }; shape?: 'pill' | 'soft' }) {
   const { palette: p } = useTheme();
   // Brief transition locks should not flash intermediate disabled colours.
   const muted = disabled && !keepToneWhenDisabled;
@@ -60,7 +60,7 @@ export function MainButton({ label, onPress, disabled, keepToneWhenDisabled = fa
   // the white button keeps dark ink and a level-coloured one keeps white text in both themes
   const ink = muted ? p.onDisabled : tone === 'white' ? lightInk : tone === 'level' && color ? '#FFFFFF' : p.onPrimary;
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} disabled={disabled || !onPress} onPress={onPress} style={[styles.buttonWrap, shape === 'soft' && styles.soft, { backgroundColor: lip }]}>
+    <Pressable ref={buttonRef} accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} disabled={disabled || !onPress} onPress={onPress} style={[styles.buttonWrap, shape === 'soft' && styles.soft, { backgroundColor: lip }]}>
       {({ pressed }) => (
         <View style={[styles.button, shape === 'soft' && styles.soft, { backgroundColor: main, transform: [{ translateY: pressed ? LIP : 0 }] }]}>
           <Text style={[styles.buttonText, { color: ink }]} maxFontSizeMultiplier={1.3}>

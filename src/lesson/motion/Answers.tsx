@@ -162,7 +162,7 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
         <LessonCalculator onUseResult={value => edit(value + ' ' + answerUnit)} />
       )}
     </View>
-    {braking && tutor && (result || hint) && <ToolButton label="Ask Tutor" onPress={openTutor} />}
+    {braking && tutor && (result || hint) && <ToolButton label="Review with Tutor" onPress={openTutor} />}
     {written&&compare&&'criterion' in screen.answer&&<View style={{gap:10}}>
       <Instruction>Self-assessment · 1 mark</Instruction><Body>{screen.answer.criterion}</Body>
       {!result&&<><ToolButton label="My explanation covers this" onPress={()=>finish('independent')}/>

@@ -37,15 +37,19 @@ try {
     await page.waitForFunction(k=>localStorage.getItem(k),key);
     assert.equal((await local()).anchor.outcome,'independent');
     if(width===390) {
-      await button('Ask Tutor').click();await button('I’m stuck').click();
+      await button('Review with Tutor').click();
+      await button('Check the signs').waitFor();
+      assert.equal((await local()).consulted,false,'Opening a review is not a request for help');
+      await button('Check the signs').click();
       await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).consulted,key);
     } else assert.equal((await local()).consulted,false);
     await go('/pilot/braking-lift');
-    await page.getByText(/^This check unlocks/).waitFor();
+    await page.getByText(/^This check opens in Practice .*Review past work, 48 hours after/).waitFor();
     assert.equal(await page.getByRole('radio').count(),0);
     await page.evaluate(k=>{const r=JSON.parse(localStorage.getItem(k));r.anchor.at=Date.now()-50*3600000;localStorage.setItem(k,JSON.stringify(r))},key);
     await go('/revise');
-    await page.getByRole('button',{name:/^Motion transfer check/}).click();
+    await page.getByRole('button',{name:/^Review past work/}).click();
+    await page.getByRole('button',{name:/^Lift check/}).click();
     await page.getByRole('radio',{name:'Upward'}).waitFor();
     assert.equal(await page.getByRole('radio',{checked:true}).count(),0);
     assert.equal(await page.getByText(/negative root|v²/).count(),0);
@@ -77,7 +81,7 @@ try {
     assert.deepEqual((await local()).first,receipt);
     assert.equal(await velocity.count(),0);
     assert.deepEqual(errors,[]);
-    console.log(`PASS ${width}×${height}: gate anchor, 48 h guard, Revise launch, no spoilers, first two marks, Why and reload`);
+    console.log(`PASS ${width}×${height}: gate anchor, 48 h guard, Practice → history launch, no spoilers, first two marks, Why and reload`);
     await page.close();
   }
 } finally {await browser.close();}

@@ -1,5 +1,8 @@
 import { useEffect, useId } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
+import { useTheme } from '@/theme/ThemeContext';
+import { courseBlue } from '@/theme/tokens';
+import { mix } from '@/theme/themed';
 import Animated, { cancelAnimation, Easing, useAnimatedProps, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
@@ -9,9 +12,6 @@ import Svg, { Circle, Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop 
 const AG = Animated.createAnimatedComponent(G);
 const WEB = Platform.OS === 'web';
 export const AFTERIMAGE_MS = 1170;
-const ACID = '#D5F765';
-const FLARE = '#F0FFBA';
-const SHADOW = '#39304E';
 const PLANE = 'matrix(.691 -.222 .307 .952 0 0)';
 const RAD = Math.PI / 180;
 const pt = (r: number, a: number) => [r * Math.cos(a * RAD), r * Math.sin(a * RAD)].map(n => n.toFixed(2)).join(' ');
@@ -25,8 +25,7 @@ const ring = (outer:number, inner:number) =>
 const hex = (r:number) => Array.from({length:6},(_,i)=>(i?'L':'M')+pt(r,i*60-11)).join(' ')+'Z';
 // Every blade meets its neighbour on the same curved seam (rotated by 60°).
 const blade = `M${pt(21,-11)} Q${pt(43,-33)} ${pt(50,-77)} A50 50 0 0 1 ${pt(50,-17)} Q${pt(43,27)} ${pt(21,49)} Z`;
-const blades = ['#DDFF82','#EDF8AD','#BDC878','#D7D78D','#ADB579','#DBEF9A'];
-const ghostBlades = ['#9D78C4','#9B83CE','#8671BC','#7A62AD','#695796','#9D7EC6'];
+const ghostBlades = ['#8695B3','#9CAFC6','#7186A7','#607595','#4F6386','#8094B4'];
 
 function mat(a:number,b:number,c:number,d:number,x:number,y:number) {
   'worklet';
@@ -37,6 +36,10 @@ type Transform = {matrix?: number[]; transform?: string};
 type ExposureIndex = 0 | 1 | 2;
 
 function Exposure({index,t,metal,glint,irisColor,trace}: {index:ExposureIndex;t:SharedValue<number>;metal:string;glint:string;irisColor:string;trace:string}) {
+  const {level, dark} = useTheme();
+  const blue = level(courseBlue);
+  const gleam = dark ? mix(blue.inner, '#FFFFFF', .45) : blue.soft;
+  const blades = [blue.face, blue.inner, mix(blue.main,blue.face,.5), blue.side, blue.lip, mix(blue.inner,blue.face,.45)];
   const front = index===2;
   const ghost = index===1;
   const endX = [82,151,237][index];
@@ -64,8 +67,8 @@ function Exposure({index,t,metal,glint,irisColor,trace}: {index:ExposureIndex;t:
     {/* Offset the rear faces in image space, not in the plane of the iris. */}
     {index!==0 && <G transform={front?'translate(-7 2.25)':'translate(-4 1.28)'}>
       <G transform={PLANE}>
-        <Path d={ring(70,50)} fill={front?'#695879':'#584971'} />
-        <Circle r={70} fill="none" stroke={front?'#BEAACF':'#9D83BD'} strokeWidth={1}/>
+        <Path d={ring(70,50)} fill={front?blue.lip:'#405574'} />
+        <Circle r={70} fill="none" stroke={front?blue.inner:'#7E91AD'} strokeWidth={1}/>
       </G>
     </G>}
     <G transform={PLANE}>
@@ -76,21 +79,21 @@ function Exposure({index,t,metal,glint,irisColor,trace}: {index:ExposureIndex;t:
           {blades.map((_,i)=><Path key={i} d={blade} transform={`rotate(${i*60})`} fill="none" strokeWidth={1.5}/>)}
         </AG>
       </G> : <>
-        <Circle r={69} fill={front?'#CDC3DB':'#4C405F'} />
-        <Path d={ring(69,58)} fill={front?`url(#${metal})`:'#867298'} />
-        <Path d={bigTicks} stroke={front?'#4D4051':'#4C3B60'} strokeWidth={.9} fill="none" />
-        <Circle r={59} fill="none" stroke={front?'#53465F':'#4E435C'} strokeWidth={1.4}/>
-        <Path d={ring(57,49.5)} fill={front?SHADOW:'#635275'}/>
-        <Path d={halfTicks} stroke={front?'#D2C3EA':'#A98AC1'} strokeWidth={.7} fill="none" />
-        <Circle r={50.1} fill={front?'#7B825D':'#5A4B70'} />
+        <Circle r={69} fill={front?blue.face:'#495C78'} />
+        <Path d={ring(69,58)} fill={front?`url(#${metal})`:'#8094AC'} />
+        <Path d={bigTicks} stroke={front?blue.lip:'#344560'} strokeWidth={.9} fill="none" />
+        <Circle r={59} fill="none" stroke={front?blue.side:'#3A4C69'} strokeWidth={1.4}/>
+        <Path d={ring(57,49.5)} fill={front?blue.lip:'#516484'}/>
+        <Path d={halfTicks} stroke={front?gleam:'#ACBED3'} strokeWidth={.7} fill="none" />
+        <Circle r={50.1} fill={front?blue.side:'#445975'} />
         <AG testID={front?'tutor-aperture-blades':undefined} animatedProps={spin}>
-          {(ghost?ghostBlades:blades).map((fill,i)=><Path key={i} d={blade} transform={`rotate(${i*60})`} fill={fill} stroke={front?'#758348':'#5C4977'} strokeWidth={.52} strokeLinejoin="round"/>)}
+          {(ghost?ghostBlades:blades).map((fill,i)=><Path key={i} d={blade} transform={`rotate(${i*60})`} fill={fill} stroke={front?blue.lip:'#4F6681'} strokeWidth={.52} strokeLinejoin="round"/>)}
         </AG>
         <AG animatedProps={iris}>
-          <Path d={hex(21)} fill={irisColor} stroke={front?'#ECFFC1':'#AE8BCD'} strokeWidth={1.45}/>
+          <Path d={hex(21)} fill={irisColor} stroke={front?gleam:'#B8C5D8'} strokeWidth={1.45}/>
         </AG>
-        <Path d={arc(69,-165,-30)} fill="none" stroke={front?'#FBF3DF':'#D2B0F0'} strokeWidth={1.4}/>
-        <Path d={arc(69,21,79)} fill="none" stroke={front?ACID:'#D1ABEE'} strokeWidth={2.65}/>
+        <Path d={arc(69,-165,-30)} fill="none" stroke={front?gleam:'#D8E5F3'} strokeWidth={1.4}/>
+        <Path d={arc(69,21,79)} fill="none" stroke={front?blue.inner:'#A3BCD7'} strokeWidth={2.65}/>
         {front && <Path d={arc(54,277,339)} fill="none" stroke={`url(#${glint})`} strokeWidth={2}/>}
       </>}
     </G>
@@ -98,11 +101,14 @@ function Exposure({index,t,metal,glint,irisColor,trace}: {index:ExposureIndex;t:
 }
 
 /** One transparent optical scene, shared by the entrance and the resting page. */
-export function Afterimage({opening,reduced,dark}: {opening:boolean;reduced:boolean;dark:boolean}) {
+export function Afterimage({opening,reduced}: {opening:boolean;reduced:boolean}) {
+  const {level, dark} = useTheme();
+  const blue = level(courseBlue);
+  const gleam = dark ? mix(blue.inner, '#FFFFFF', .45) : blue.soft;
   const id='opt'+useId().replace(/[^a-zA-Z0-9]/g,'');
-  const field = dark ? '#9E7CCE' : '#AD8CDE';
-  const trace = dark ? '#B394FF' : '#7752AC';
-  const ray = dark ? '#BA9DDF' : '#8464AC';
+  const field = blue.inner;
+  const trace = dark ? '#A7BCDD' : '#657C9E';
+  const ray = dark ? '#B6CAEF' : '#5D769D';
   const t=useSharedValue(opening && !reduced ? 0 : 1);
   useEffect(()=>{
     cancelAnimation(t);
@@ -120,18 +126,18 @@ export function Afterimage({opening,reduced,dark}: {opening:boolean;reduced:bool
           <Stop offset="1" stopColor={field} stopOpacity={0}/>
         </RadialGradient>
         <LinearGradient id={id+'m'} x1="5%" y1="10%" x2="95%" y2="90%">
-          <Stop offset="0" stopColor="#F9E8ED"/><Stop offset=".32" stopColor="#BC98D3"/>
-          <Stop offset=".53" stopColor="#F3DCEE"/><Stop offset=".69" stopColor="#B7A8BC"/>
-          <Stop offset="1" stopColor="#E6F3C7"/>
+          <Stop offset="0" stopColor={gleam}/><Stop offset=".32" stopColor={blue.inner}/>
+          <Stop offset=".53" stopColor="#F3F8FF"/><Stop offset=".69" stopColor={blue.face}/>
+          <Stop offset="1" stopColor={gleam}/>
         </LinearGradient>
-        <LinearGradient id={id+'g'} x1="0%" x2="100%"><Stop offset="0" stopColor="#D0B9EF"/><Stop offset="1" stopColor={FLARE}/></LinearGradient>
+        <LinearGradient id={id+'g'} x1="0%" x2="100%"><Stop offset="0" stopColor={blue.inner}/><Stop offset="1" stopColor={gleam}/></LinearGradient>
       </Defs>
       <Rect width={340} height={177} fill={`url(#${id}field)`}/>
       {/* Single incident ray, its length fragmented where each shutter exposes it. */}
       <Path d="M8 149L318 50" fill="none" stroke={ray} strokeWidth={.75}/>
       <Path d="M8 149L36 140.1 M278 62.75L318 50" fill="none" stroke={ray} strokeWidth={1.25}/>
       <Path d="M13 140.1L16.95 152.5 M314.65 43.8L318.65 56.3" fill="none" stroke={trace} strokeWidth={.85}/>
-      {([0,1,2] as const).map(index=><Exposure key={index} index={index} t={t} metal={id+'m'} glint={id+'g'} irisColor={dark ? '#18162A' : '#54456A'} trace={trace} />)}
+      {([0,1,2] as const).map(index=><Exposure key={index} index={index} t={t} metal={id+'m'} glint={id+'g'} irisColor={dark ? '#101B34' : '#1E355F'} trace={trace} />)}
     </Svg>
   </View>;
 }

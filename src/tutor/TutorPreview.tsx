@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { useIsFocused, usePreventRemove, useRouter } from 'expo-router';
+import { BackHandler, Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Art } from '@/ui/Art';
 import { uiIcon } from '@/art/uiIcons';
@@ -7,7 +8,7 @@ import { MainButton } from '@/ui/parts';
 import { ScreenEnter } from '@/ui/motion';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
-import { CONTENT_MAX, Frame } from '@/lesson/Frame';
+import { Frame } from '@/lesson/Frame';
 import { Body, Title } from '@/lesson/text';
 import { MathDisplay } from '@/lesson/MathDisplay';
 import { gateEquations } from '@/physics/braking-formula';
@@ -16,11 +17,11 @@ import { liftTransfer } from '@/session/storage';
 import { makeCue, type TutorIntent } from './coach';
 import { MotionPrint } from './MotionPrint';
 import { TutorEntrance } from './TutorEntrance';
+import { TutorHeader } from './TutorHeader';
+import { BrakingExample, type DemoStage } from './BrakingExample';
 import type { TutorAttempt } from './AttemptContext';
 
-type Stage = 'start' | 'write' | 'help' | 'cue';
-const copy: Record<TutorIntent,string> = { stuck: 'I’m stuck', why: 'I got it. Why?' };
-const sample = 'A cart enters a 4 m braking zone at 8 m/s and slows at 2 m/s². Find its speed at the exit.';
+type Stage = 'start' | 'write' | 'prompts' | 'question' | 'attempt' | 'cue' | DemoStage;
 
 function MarginAction({ label, onPress, icon }: { label: string; onPress: () => void; icon?: 'tap' | 'why' }) {
   const {palette:p} = useTheme();
@@ -60,114 +61,152 @@ function PrivateDraft({ children }: { children: string }) {
 
 export function TutorPreview({ attempt, onClose }: { attempt?: TutorAttempt | null; onClose?: () => void }) {
   const {palette:p} = useTheme();
-  const [stage,setStage] = useState<Stage>(onClose && attempt ? 'help' : 'start');
+  const router = useRouter();
+  const focused = useIsFocused();
+  const {height} = useWindowDimensions();
+  const [stage,setStage] = useState<Stage>(attempt ? 'attempt' : 'start');
   const [question,setQuestion] = useState('');
-  const [source,setSource] = useState<'braking'|'homework'>('braking');
   const [intent,setIntent] = useState<TutorIntent>('stuck');
-  const cue = makeCue(intent,source,attempt?.status ?? 'unchecked');
-  const axisExercise = source==='braking' && intent==='why' && (!attempt || attempt.status==='correct');
-
-  function reset() {
+  const [discard,setDiscard] = useState<{repeat?:()=>void}>();
+  const cue = makeCue(intent,attempt ? 'braking' : 'homework',attempt?.status ?? 'unchecked');
+  const axis = !!attempt && intent === 'why' && attempt.status === 'correct';
+  // This guard covers the native stack and browser unload, not just our own
+  // Back button. No route param, persistence or text analysis for the draft.
+  usePreventRemove(question.length > 0, ({repeat}) => {
     Keyboard.dismiss();
-    setQuestion('');
-    setStage('start');
-  }
-  function showCue(next: TutorIntent) {
-    if (attempt && source === 'braking') void liftTransfer.consult().catch(() => undefined);
-    setIntent(next);
-    setStage('cue');
-  }
-  function start(next: 'braking'|'homework') {
-    setSource(next);
-    if (next === 'braking') setQuestion('');
-    setStage(next === 'braking' ? 'help' : 'write');
-  }
-  if (stage === 'start') {
-    return <SafeAreaView style={[styles.screen,{ backgroundColor:p.page }]} edges={['top','left','right']}>
-      <TutorEntrance onStart={start} />
-    </SafeAreaView>;
-  }
-  const canGoHome = !attempt;
-  const closeLabel = onClose ? 'Close Tutor' : source === 'braking' ? 'Close example' : 'Discard draft';
-  const footer = stage === 'write'
-    ? <MainButton label="Continue to Tutor" disabled={!question.trim()} onPress={() => { Keyboard.dismiss(); setStage('help'); }} />
-    : onClose
-    ? <MainButton label="Back to lesson" onPress={onClose} />
-    : stage === 'cue'
-    ? <MainButton label={source==='homework' ? 'Edit question' : 'Choose another cue'} onPress={() => setStage(source==='homework' ? 'write' : 'help')} />
-    : <MainButton label={source==='homework' ? 'Edit question' : 'Back to Tutor'} onPress={() => source==='homework' ? setStage('write') : reset()} />;
+    setDiscard({repeat});
+  });
 
-  return <SafeAreaView style={[styles.screen,{ backgroundColor:p.page }]} edges={onClose ? ['top','bottom','left','right'] : ['top','left','right']}>
-    <View style={styles.header}>
-      <View style={styles.headerInner}>
-        <View style={styles.name}>
-          <Text accessibilityRole="header" style={[styles.brand,{color:p.ink}]}>Tutor</Text>
-          <Text style={[styles.disclosure,{color:p.muted}]}>Scripted preview. No AI or uploads.</Text>
-        </View>
-        {(onClose || canGoHome) && <Pressable onPress={onClose ?? reset} accessibilityRole="button"
-          accessibilityLabel={closeLabel} style={({pressed})=>[styles.close,{borderColor:p.line,backgroundColor:pressed?p.selectBg:p.paper}]}>
-          <Art width={18} xml={uiIcon('close')} color={p.ink} />
-        </Pressable>}
+  function leave() {
+    Keyboard.dismiss();
+    if (onClose) onClose();
+    else if (router.canGoBack()) router.back();
+    else router.replace('/revise');
+  }
+  function back() {
+    Keyboard.dismiss();
+    if (discard) return setDiscard(undefined);
+    switch (stage) {
+      case 'start': case 'attempt': return leave();
+      case 'cue': return setStage('attempt');
+      case 'question': return setStage('prompts');
+      case 'prompts': return setStage('write');
+      case 'axis': return setStage('checked');
+      case 'checked': return setStage('predict');
+      case 'predict': return setStage('start');
+      case 'write': return question.length ? setDiscard({}) : setStage('start');
+    }
+  }
+  useEffect(()=>{
+    if (!focused) return;
+    if (Platform.OS === 'web') {
+      const escape = (event:KeyboardEvent) => {
+        if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.repeat) return;
+        event.preventDefault();
+        back();
+      };
+      window.addEventListener('keydown',escape);
+      return ()=>window.removeEventListener('keydown',escape);
+    }
+    const sub = BackHandler.addEventListener('hardwareBackPress',()=>{back();return true;});
+    return ()=>sub.remove();
+  });
+
+  function showCue(next: TutorIntent) {
+    if (attempt) void liftTransfer.consult().catch(() => undefined);
+    setIntent(next);
+    setStage(attempt ? 'cue' : 'question');
+  }
+  function confirmDiscard() {
+    const repeat = discard?.repeat;
+    setQuestion('');
+    setDiscard(undefined);
+    setStage('start');
+    repeat?.();
+  }
+  const screen = (label:string, perform:()=>void) =>
+    <MainButton label={label} onPress={perform}/>;
+
+  function body() {
+    if (discard) return <Frame center stillContent footer={screen('Keep editing',()=>setDiscard(undefined))}>
+      <Title>Discard your draft?</Title>
+      <Body>This will erase the question and your working from this screen.</Body>
+      <MarginAction label="Discard draft" onPress={confirmDiscard}/>
+    </Frame>;
+    if (stage === 'predict' || stage === 'checked' || stage === 'axis') {
+      return <BrakingExample stage={stage} change={setStage} onDone={leave} selfCheck={()=>setStage('write')}/>;
+    }
+    if (stage === 'write') return <Frame stillContent footer={<MainButton label="Show prompts" disabled={!question.trim()}
+      onPress={()=>{Keyboard.dismiss();setStage('prompts');}}/>}>
+      <Title>Self-check</Title>
+      <Body>Write a step, then choose a prompt to review it yourself.</Body>
+      <Text style={[styles.note,{color:p.muted}]}>Only on this screen. Nothing is sent or saved.</Text>
+      {/* Last block stays beside Show prompts when the keyboard forces pagination. */}
+      <View style={[styles.composer,{borderColor:p.lineStrong,backgroundColor:p.paper}]}>
+        <Text style={[styles.label,{color:p.muted}]}>Your question or working</Text>
+        <TextInput accessibilityLabel="Your question or working" value={question} onChangeText={setQuestion}
+          placeholder="Write or paste a step here." placeholderTextColor={p.muted} selectionColor={p.select}
+          autoCorrect={false} autoComplete="off" spellCheck={false} textContentType="none" importantForAutofill="no"
+          multiline maxLength={700} style={[styles.input,{color:p.ink,height:height<650?76:120}]}/>
       </View>
-    </View>
-    <ScreenEnter key={stage} axis="y" from={9} style={styles.stage}>
-      <Frame footer={footer} stillContent>
-        {stage === 'write' && <>
-          <Title>Bring a question</Title>
-          <View style={[styles.composer,{borderColor:p.lineStrong,backgroundColor:p.paper}]}>
-            <Text style={[styles.label,{color:p.muted}]}>Your private draft</Text>
-            <TextInput accessibilityLabel="Your Motion question" value={question} onChangeText={setQuestion}
-              placeholder="Paste one Motion problem and any working." placeholderTextColor={p.muted}
-              selectionColor={p.select} multiline maxLength={700} autoCorrect={false} style={[styles.input,{color:p.ink}]}/>
-          </View>
-          <Text style={[styles.note,{color:p.muted}]}>Leave out names and school details. This draft isn’t saved or sent.</Text>
-        </>}
-        {stage === 'help' && <>
-          <Title>{source==='braking' ? (attempt ? 'Look at your step' : 'At the braking zone') : 'Pick a starting point'}</Title>
-          {!attempt && source==='braking' && <Body>{sample}</Body>}
-          {attempt && <AttemptSheet attempt={attempt} />}
-          {source==='homework' && <PrivateDraft>{question.trim()}</PrivateDraft>}
-          <View style={styles.actions}>
-            <MarginAction icon="tap" label={copy.stuck} onPress={() => showCue('stuck')} />
-            <MarginAction icon="why" label={copy.why} onPress={() => showCue('why')} />
-          </View>
-        </>}
-        {stage === 'cue' && <>
-          <View testID="tutor-cue" accessibilityLiveRegion="polite" style={styles.cue}>
-            <Title>{axisExercise ? 'Flip the axis' : cue.title}</Title>
-            <Body>{axisExercise ? 'Reverse the axis. The signs flip; the cart still slows.' : cue.body}</Body>
-          </View>
-          {source === 'braking' && <MotionPrint variant={axisExercise ? 'why' : 'stuck'} />}
-          {source === 'homework' && <PrivateDraft>{question.trim()}</PrivateDraft>}
-          {attempt && <MarginAction label="Show my attempt" onPress={() => setStage('help')} />}
-        </>}
-      </Frame>
-    </ScreenEnter>
+    </Frame>;
+    if (stage === 'prompts' || stage === 'question') return <Frame stillContent footer={screen('Edit draft',()=>setStage('write'))}>
+      <Title>{stage === 'prompts' ? 'Self-check' : cue.title}</Title>
+      <PrivateDraft>{question.trim()}</PrivateDraft>
+      {stage === 'prompts' ? <>
+        <MarginAction label="What am I trying to find?" onPress={()=>showCue('stuck')}/>
+        <MarginAction label="Why does this step work?" onPress={()=>showCue('why')}/>
+      </> : <>
+        <Body testID="tutor-cue">{cue.body}</Body>
+        <MarginAction label="Choose another prompt" onPress={()=>setStage('prompts')}/>
+      </>}
+      {stage === 'prompts' && <MarginAction label="Discard draft" onPress={()=>setDiscard({})}/>}
+    </Frame>;
+    if (!attempt) return null;
+    return <Frame stillContent footer={screen('Back to lesson',leave)}>
+      {stage === 'attempt' ? <>
+        <AttemptSheet attempt={attempt}/>
+        <MarginAction icon="tap" label="Check the signs" onPress={()=>showCue('stuck')}/>
+        <MarginAction icon="why" label={attempt.status === 'correct' ? 'Flip the axis' : 'Compare velocities'} onPress={()=>showCue('why')}/>
+      </> : <>
+        <Title>{cue.title}</Title>
+        <Body testID="tutor-cue" accessibilityLiveRegion="polite">{cue.body}</Body>
+        <MotionPrint variant={axis ? 'why':'stuck'}/>
+        <MarginAction label="Show my attempt" onPress={()=>setStage('attempt')}/>
+      </>}
+    </Frame>;
+  }
+
+  return <SafeAreaView style={[styles.screen,{ backgroundColor:p.page }]}>
+    {stage === 'start'
+      ? <TutorEntrance onBack={leave} onStart={target=>setStage(target==='braking'?'predict':'write')}/>
+      : <>
+        <TutorHeader back={back} right={stage === 'write' && !!question.length && !discard &&
+          <Pressable accessibilityRole="button" accessibilityLabel="Discard draft" style={styles.discard}
+            onPress={()=>{Keyboard.dismiss();setDiscard({});}}>
+            <Text style={[styles.label,{color:p.muted}]}>Discard</Text>
+          </Pressable>}/>
+        <ScreenEnter key={discard?'discard':stage === 'checked'||stage === 'axis'?'predict':stage} axis="y" from={9} style={styles.stage}>
+          {body()}
+        </ScreenEnter>
+      </>}
   </SafeAreaView>;
 }
 
 const styles = StyleSheet.create({
   screen:{flex:1},
   stage:{flex:1,minHeight:0,overflow:'hidden'},
-  header:{paddingHorizontal:16},
-  headerInner:{minHeight:57,width:'100%',maxWidth:CONTENT_MAX,alignSelf:'center',
-    flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:12},
-  name:{flexShrink:1,paddingVertical:6},
-  disclosure:{fontFamily:font.bodyMedium,fontSize:14,lineHeight:19},
-  brand:{fontFamily:font.display,fontSize:23,letterSpacing:-.65},
-  close:{width:44,height:44,borderRadius:22,borderWidth:1,alignItems:'center',justifyContent:'center'},
   label:{fontFamily:font.bodySemi,fontSize:15,lineHeight:21},
   note:{fontFamily:font.body,fontSize:16,lineHeight:22},
   sheet:{borderWidth:1,borderRadius:14,padding:12,gap:6},
   values:{flexDirection:'row',flexWrap:'wrap',columnGap:12,rowGap:4,borderTopWidth:1,paddingTop:7},
   value:{fontFamily:font.bodyMedium,fontSize:16,lineHeight:21},
-  actions:{gap:8},
   marginAction:{minHeight:53,paddingHorizontal:12,paddingVertical:8,borderWidth:1,borderRadius:12,
     flexDirection:'row',alignItems:'center',gap:10},
   actionText:{fontFamily:font.displaySemi,fontSize:18,lineHeight:23,flex:1},
-  cue:{gap:6},
   composer:{borderWidth:1,borderRadius:14,paddingTop:10,paddingHorizontal:12},
-  input:{minHeight:114,paddingHorizontal:0,paddingVertical:8,
+  discard:{minHeight:44,justifyContent:'center',paddingHorizontal:12},
+  input:{paddingHorizontal:0,paddingVertical:8,
     fontFamily:font.body,fontSize:19,lineHeight:25,textAlignVertical:'top'},
   draftNote:{borderWidth:1,borderRadius:14,padding:12,gap:4},
   draftText:{fontFamily:font.body,fontSize:17,lineHeight:23},

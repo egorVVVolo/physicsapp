@@ -1,5 +1,5 @@
 import { TutorPreview } from '@/tutor/TutorPreview';
 
-export default function TutorTab() {
+export default function TutorRoute() {
   return <TutorPreview />;
 }

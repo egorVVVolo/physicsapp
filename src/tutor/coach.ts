@@ -6,12 +6,12 @@ export type TutorCue = Readonly<{ title: string; body: string }>;
 
 const homework: Record<TutorIntent, TutorCue> = {
   stuck: {
-    title: 'Find a starting point',
-    body: 'This is a self-check, not a reading of your answer. Circle what you need to find. Which detail in the question could help you start?',
+    title: 'Name the unknown',
+    body: 'What quantity and unit do you need? Which given values could help you find it?',
   },
   why: {
     title: 'Explain one step',
-    body: 'This is a self-check, not a mark. Pick one line of your working. What has to be true about the motion for that line to hold?',
+    body: 'Pick one line of your working. What has to be true for that step to hold?',
   },
 };
 
@@ -29,7 +29,7 @@ const braking: Record<TutorStage, Record<TutorIntent, TutorCue>> = {
   incorrect: {
     stuck: {
       title: 'Check the prediction',
-      body: 'Before changing a number, compare your exit speed with the entry speed. Does that fit what the brakes do?',
+      body: 'Choose the positive direction. Does the change in velocity point with the motion or against it?',
     },
     why: {
       title: 'Locate the change',
@@ -39,11 +39,11 @@ const braking: Record<TutorStage, Record<TutorIntent, TutorCue>> = {
   correct: {
     stuck: {
       title: 'Explain the braking',
-      body: 'Sketch the entry and exit velocity arrows with their tails together. The arrow from the first tip to the second shows how the velocity changed.',
+      body: 'A shorter exit arrow means the change in velocity points back along the track, opposite to the motion.',
     },
     why: {
       title: 'Flip the axis',
-      body: 'Reverse the axis: velocity and acceleration both change sign. They still point opposite ways, so the cart still slows. Its speed is unchanged by your choice of axis.',
+      body: 'Reverse the axis. Both signs change, but velocity and acceleration still point opposite ways. The cart still slows down.',
     },
   },
 };

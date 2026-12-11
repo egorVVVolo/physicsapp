@@ -53,17 +53,17 @@ async function fitActions(page,names) {
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1 && document.documentElement.scrollHeight <= innerHeight+1),'Screen requires scrolling');
   const pitch = await page.evaluate(() => {
     const intro = Array.from(document.querySelectorAll('[data-testid="tutor-afterimage"] div')).find(
-      n => n.textContent === 'Find the next step in a Motion problem.',
+      n => n.getAttribute('data-testid') === 'tutor-purpose',
     );
     const action = Array.from(document.querySelectorAll('[role="button"]')).find(
-      n => n.textContent === 'Try the braking example',
+      n => /^(Try|Explore) the example$/.test(n.textContent),
     );
     return intro && action ? action.getBoundingClientRect().top - intro.getBoundingClientRect().bottom : null;
   });
   assert.ok(pitch !== null && pitch >= 6 && pitch <= 36, `Primary action is detached from the introduction: ${pitch}px`);
 }
 async function settled(page) {
-  await button(page,'Use my own question').waitFor(); await page.evaluate(()=>document.fonts.ready);
+  await button(page,'Self-check a question').waitFor(); await page.evaluate(()=>document.fonts.ready);
   await page.getByTestId('tutor-intro').waitFor({state:'hidden',timeout:3300}); await quiet(page);
 }
 async function normal(width,height,entry) {
@@ -76,7 +76,8 @@ async function normal(width,height,entry) {
       await page.goto(new URL('/learn',origin).href);
       // Global intro is expected on Learn; don't hide it in the test.
       await button(page,'Skip the opening animation').waitFor({state:'hidden',timeout:12000});
-      await tab(page,'Tutor').click();
+      await tab(page,'Practice').click();
+      await page.getByRole('button',{name:/^Tutor\b/}).click();
     } else await page.goto(new URL('/tutor',origin).href,{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.__tutorIntro?.episodes.some(e=>e.actionable>0),undefined,{timeout:7500});
     if(captureDir && entry==='direct') {
@@ -98,26 +99,23 @@ async function normal(width,height,entry) {
     }), true, 'Landing framed or replaced the optical scene instead of keeping it on the page');
     assert.ok(actionable>=2,'Skip target was not operable during entrance');
     assert.ok(Math.max(...positions)-Math.min(...positions)>22 && positions.length>=4,`Static splash, not an animated entrance: ${positions}`);
-    await fitActions(page,['Replay intro','Use my own question','Try the braking example']);await snapshot(page,`${width}-${entry}-landing`);
-    await tab(page,'Learn').click(); await page.waitForURL(/\/learn\/?$/);
-    await tab(page,'Tutor').click(); await page.waitForURL(/\/tutor\/?$/);
-    await button(page,'Replay intro').waitFor();await quiet(page);assert.equal((await history(page)).length,1,'Intro replayed on tab return');
-    await button(page,'Replay intro').click();
-    await page.waitForFunction(()=>window.__tutorIntro.episodes.length===2 && window.__tutorIntro.episodes[1].actionable>0);
-    const skip=button(page,'Skip intro');await skip.focus();await skip.press('Enter',{timeout:800});await settled(page);
-    const manual=(await history(page))[1];assert.ok(manual.end-manual.start < 850,`Skip waited for timeout: ${manual.end-manual.start}ms`);
-    assert.equal(await button(page,'Replay intro').evaluate(n=>n===document.activeElement),true,'Keyboard skip lost focus');
-    await fitActions(page,['Try the braking example','Use my own question']);
-    await button(page,'Use my own question').click();const editor=page.getByRole('textbox',{name:'Your Motion question'});
-    await editor.fill('TEST_OPTICAL_DRAFT A toy cart moves east.');await button(page,'Continue to Tutor').click();
-    await button(page,'I’m stuck').click();await page.getByTestId('tutor-cue').waitFor();
-    assert.equal(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage,location.href]).includes('TEST_OPTICAL_DRAFT')),false);
-    await button(page,'Edit question').click();assert.match(await editor.inputValue(),/TEST_OPTICAL_DRAFT/);
-    await button(page,'Discard draft').click();await button(page,'Try the braking example').waitFor();
-    await button(page,'Try the braking example').click();
-    await button(page,'Close example').click();
-    await quiet(page);assert.equal((await history(page)).length,2,'Resetting a case replayed the intro');assert.deepEqual(failures,[]);
-    console.log(`PASS ${width}×${height} ${entry}: visible first entry (${Math.round(end-start)}ms, ${positions.length} lens positions), return, keyboard replay/skip, CTAs, private draft.`);
+    await fitActions(page,['Back','Self-check a question','Try the example','Not now']);
+    await snapshot(page,`${width}-${entry}-landing`);
+    assert.equal(await button(page,'Replay intro').count(),0);
+    assert.equal(await page.getByRole('tab').count(),0);
+    assert.match(await page.getByTestId('tutor-purpose').innerText(),/example|steps/i);
+    assert.doesNotMatch(await page.locator('body').innerText(),/Get unstuck|Scripted preview|AI or uploads/);
+    await button(page,'Not now').click();
+    await page.waitForURL(/\/revise\/?$/);
+    await page.getByRole('button',{name:/^Tutor\b/}).click();
+    await settled(page);
+    assert.equal((await history(page)).length,1,'Intro replayed on return');
+    await page.reload(); await settled(page);
+    assert.equal((await history(page)).length,0,'Intro replayed after reload');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('tutor/example/v1')),null);
+    await fitActions(page,['Back','Self-check a question','Try the example']);
+    assert.deepEqual(failures,[]);
+    console.log(`PASS ${width}×${height} ${entry}: visible first entry (${Math.round(end-start)}ms, ${positions.length} lens positions), Back, restored visit, CTAs.`);
   } finally {await page.close();}
 }
 async function reduced(width,height) {
@@ -125,15 +123,52 @@ async function reduced(width,height) {
   try {
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.addInitScript(instrument);await page.goto(new URL('/tutor',origin).href);await settled(page);
-    await fitActions(page,['Use my own question','Try the braking example']);
-    assert.equal(await button(page,'Replay intro').isVisible(),false,'Motion-only replay offered under reduced motion');
+    await fitActions(page,['Self-check a question','Try the example']);
+    assert.equal(await button(page,'Skip intro').isVisible(),false);
     await snapshot(page,`${width}-reduced-landing`);
-    await button(page,'Try the braking example').click();await button(page,'I’m stuck').click();
-    await page.getByTestId('tutor-cue').waitFor();await page.getByTestId('tutor-motion-print').waitFor();
+    await button(page,'Try the example').click();
+    await page.getByTestId('tutor-motion-print').waitFor();
     assert.equal((await history(page)).length,0,'Reduced-motion user saw a flashing entrance');
+    await button(page,'Back').click();
+    await button(page,'Explore the example').waitFor();
+    assert.equal(await page.evaluate(()=>localStorage.getItem('tutor/example/v1')),'1');
     assert.deepEqual(errors,[]);
-    console.log(`PASS ${width}×${height} reduced motion: no intro flash, no motion-only control, example and hint reachable.`);
+    console.log(`PASS ${width}×${height} reduced motion: no intro flash, no motion-only control, example and return reachable.`);
   } finally {await page.close();}
 }
-try {for(const [w,h] of [[320,568],[390,844],[768,640],[1280,800]]){await normal(w,h,'direct');await normal(w,h,'tab');await reduced(w,h);}}
+async function enlarged() {
+  const page=await browser.newPage({viewport:{width:320,height:568},colorScheme:'dark',reducedMotion:'reduce'});
+  try {
+    await page.addInitScript(instrument);
+    await page.goto(new URL('/tutor',origin).href); await settled(page);
+    // Stress real wrapping, independently of RN's native font-scale setting.
+    await page.addStyleTag({content:'div[dir=auto],span[dir=auto]{font-size:29px!important;line-height:39px!important}'});
+    await quiet(page);
+    await fitActions(page,['Back','Self-check a question','Try the example','Not now']);
+    const lens=await page.getByTestId('tutor-afterimage-art').boundingBox();
+    const purpose=await page.getByTestId('tutor-purpose').boundingBox();
+    const title=await page.getByRole('heading',{name:'Check your reasoning'}).boundingBox();
+    assert.ok(lens && title && purpose && lens.height>=60 && lens.y+lens.height<=title.y && title.y+title.height<=purpose.y,'Lens or words clipped at larger type');
+    await snapshot(page,'320-enlarged');
+    console.log('PASS 320×568 dark, enlarged text: optics, purpose and both routes fit.');
+  } finally {await page.close();}
+}
+async function skipKeyboard() {
+  const page=await browser.newPage({viewport:{width:375,height:667}, reducedMotion:'no-preference'});
+  try {
+    await page.addInitScript(instrument);
+    await page.goto(new URL('/tutor',origin).href,{waitUntil:'domcontentloaded'});
+    await page.waitForFunction(()=>window.__tutorIntro?.episodes.some(e=>e.actionable>0));
+    const skip=button(page,'Skip intro');
+    await skip.focus();
+    assert.equal(await button(page,'Try the example').count(),0, 'Action reachable behind opening');
+    await skip.press('Enter',{timeout:800}); await settled(page);
+    const [manual]=await history(page);
+    assert.ok(manual.end-manual.start < 1000,`Skip waited for timeout: ${manual.end-manual.start}ms`);
+    assert.equal(await button(page,'Try the example').evaluate(n=>n===document.activeElement),true,'Keyboard skip lost focus');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('tutor/example/v1')),null);
+    console.log('PASS 375×667: keyboard skip, hidden actions, visible focus.');
+  } finally { await page.close(); }
+}
+try {await skipKeyboard();await enlarged();for(const [w,h] of [[320,568],[390,844],[768,640],[1280,800]]){await normal(w,h,'direct');await normal(w,h,'tab');await reduced(w,h);}}
 finally {await browser.close();}

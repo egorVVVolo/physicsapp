@@ -1,147 +1,149 @@
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { useFocusEffect } from 'expo-router';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { Art } from '@/ui/Art';
-import { uiIcon } from '@/art/uiIcons';
+import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useIsFocused } from 'expo-router';
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { font } from '@/theme/tokens';
 import { useReducedMotionPref } from '@/ui/motion';
 import { useTheme } from '@/theme/ThemeContext';
 import { MainButton } from '@/ui/parts';
-import { CONTENT_MAX } from '@/lesson/Frame';
+import { CONTENT_MAX, Frame } from '@/lesson/Frame';
+import { tutorVisits } from '@/session/storage';
 import { AFTERIMAGE_MS, Afterimage } from './Afterimage';
+import { TutorHeader } from './TutorHeader';
+import type { TutorVisit } from './visit';
 
-// Reveal the copy during the last part of the iris motion; the scene itself
-// never crossfades, moves to a card, or gets recreated at the handoff.
 const revealAt = AFTERIMAGE_MS - 195;
 const introEnd = revealAt + 505;
-// Session-only presentation state; there is no persisted learner data.
-let autoPlayed = false;
+type Props = { onStart: (target: 'braking' | 'homework') => void; onBack: () => void };
 
-export function TutorEntrance({ onStart }: { onStart: (target: 'braking' | 'homework') => void }) {
+export function TutorEntrance({ onStart, onBack }: Props) {
   const reduced = useReducedMotionPref();
-  const { palette: p, dark } = useTheme();
-  const dimensions = useWindowDimensions();
-  const [hydrated, setHydrated] = useState(Platform.OS !== 'web');
-  useEffect(() => setHydrated(true), []);
-  const {width,height,fontScale} = hydrated ? dimensions : {width:390,height:844,fontScale:1};
+  const focused = useIsFocused();
+  const { palette: p } = useTheme();
+  const safe = useSafeAreaInsets();
+  const { width, height, fontScale } = useWindowDimensions();
+  const room = height-safe.top-safe.bottom;
+  const wide = width >= 720 && fontScale <= 1.15 && room >= 490;
+  const short = room < 650;
+  const [visit, setVisit] = useState<TutorVisit>();
+  const [copyHeight, setCopyHeight] = useState(0);
   const [opening, setOpening] = useState(false);
-  const startedByReplay = useRef(false);
-  const replay = useRef<ComponentRef<typeof View>>(null);
-  const skip = useRef<ComponentRef<typeof View>>(null);
-  const content = useRef<ComponentRef<typeof View>>(null);
-  const copy = useSharedValue(1);
-  const short = height < 630;
-  const wide = width >= 680 && fontScale <= 1.15;
-  const scalable = fontScale > 1.15 || height < 470 || width < 310;
-  const titleSize = wide ? (width >= 1024 && !short ? 68 : 54) : short ? 42 : 52;
-  const sceneHeight = wide ? (short ? 210 : 330) : short ? 164 : 222;
-
-  useFocusEffect(useCallback(() => {
-    if (hydrated && !autoPlayed) {
-      autoPlayed = true;
-      if (!reduced) setOpening(true);
-    }
-    return () => { setOpening(false); startedByReplay.current = false; };
-  }, [hydrated, reduced]));
-
-  const showing = opening && !reduced;
+  const primary = useRef<ComponentRef<typeof Pressable>>(null);
+  const skip = useRef<ComponentRef<typeof Pressable>>(null);
+  const focusPrimary = useRef(false);
+  const copy = useSharedValue(0);
+  const showing = opening && !reduced && focused;
   const fade = useAnimatedStyle(() => ({opacity: showing ? copy.get() : 1}));
-  const dismiss = useCallback(() => {
-    if (Platform.OS === 'web' && typeof document !== 'undefined' && document.activeElement === skip.current) {
-      requestAnimationFrame(() => replay.current?.focus());
-    }
+
+  useEffect(() => {
+    if (!focused || visit) return;
+    let active = true;
+    tutorVisits.load().then(saved => {
+      if (!active) return;
+      setVisit(saved);
+      setOpening(!saved.introSeen && !reduced);
+      if (!saved.introSeen) void tutorVisits.remember('intro');
+    });
+    return () => { active = false; };
+  },[focused, reduced, visit]);
+
+  const dismiss = useCallback((skipped = false) => {
+    focusPrimary.current = skipped || (Platform.OS === 'web' && document.activeElement === skip.current);
     setOpening(false);
   }, []);
 
   useEffect(() => {
-    if (!showing) return;
-    copy.set(0);
-    const fadeTimer = setTimeout(() => copy.set(withTiming(1, {duration: introEnd - revealAt, easing: Easing.out(Easing.cubic)})), revealAt);
-    const endTimer = setTimeout(dismiss, introEnd);
-    if (Platform.OS === 'web' && startedByReplay.current) skip.current?.focus();
-    startedByReplay.current = false;
-    const underlying = content.current;
-    if (Platform.OS === 'web' && underlying instanceof HTMLElement) underlying.inert = true;
+    if (!showing) {
+      setOpening(false);
+      if (!focusPrimary.current || !focused) return;
+      const frame = requestAnimationFrame(() => {
+        focusPrimary.current = false;
+        const el = primary.current;
+        if (!el) return;
+        if (Platform.OS === 'web') el.focus();
+        else AccessibilityInfo.sendAccessibilityEvent(el, 'focus');
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+    const fadeTimer = setTimeout(() => copy.set(withTiming(1, { duration: introEnd-revealAt, easing:Easing.out(Easing.cubic) })), revealAt);
+    const endTimer = setTimeout(() => dismiss(), introEnd);
     return () => {
-      clearTimeout(fadeTimer); clearTimeout(endTimer);
-      if (Platform.OS === 'web' && underlying instanceof HTMLElement) underlying.inert = false;
+      clearTimeout(fadeTimer);
+      clearTimeout(endTimer);
+      cancelAnimation(copy);
     };
-  }, [copy, dismiss, showing]);
+  }, [copy, dismiss, focused, showing]);
 
-  const body = <View style={[s.layout, short && s.tight, wide && s.wide]}>
-    <Animated.View style={[s.top, fade]}>
-      <Text accessibilityRole="header" style={[s.brand, {color:p.ink}]}>Tutor</Text>
-      {!(hydrated && reduced) && <Pressable ref={replay} accessibilityRole="button" accessibilityLabel="Replay intro"
-        onPress={() => { copy.set(0); startedByReplay.current = true; setOpening(true); }}
-        style={({pressed})=>[s.smallAction, pressed && {backgroundColor:p.selectBg}]}>
-        <Art width={19} xml={uiIcon('replay')} color={p.muted}/>
-        <Text style={[s.smallLabel,{color:p.muted}]}>Replay intro</Text>
-      </Pressable>}
-    </Animated.View>
-    <View style={[s.main, wide && s.mainWide]}>
-      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden
-        style={[s.lens, {height: sceneHeight}, wide && s.lensWide]}>
-        <Afterimage opening={showing} reduced={reduced} dark={dark}/>
-      </View>
-      <Animated.View style={[s.words, wide && s.wordsWide, fade]}>
-        <Text accessibilityRole="header" style={[s.title, {fontSize:titleSize,lineHeight:titleSize * 1.06,color:p.ink}]}>
-          Get unstuck<Text style={{color:p.forceText}}>.</Text>
-        </Text>
-        <Text style={[s.desc,{color:p.muted}]}>Find the next step in a Motion problem.</Text>
-        <View style={[s.dock, short && s.dockCompact]}>
-          <MainButton label="Try the braking example" onPress={() => onStart('braking')} />
-          <Pressable accessibilityRole="button" accessibilityLabel="Use my own question" onPress={() => onStart('homework')}
-            style={({pressed})=>[s.secondary, pressed && {backgroundColor:p.selectBg}]}>
-            <Text style={[s.secondaryLabel,{color:p.forceText}]}>Use my own question</Text>
-          </Pressable>
-          <Text style={[s.caption,{color:p.muted}]}>Scripted preview. No AI or uploads.</Text>
-        </View>
-      </Animated.View>
-    </View>
+  if (!visit) return <TutorHeader back={onBack} />;
+  const titleSize = wide ? 44 : short ? 30 : 36;
+  const start = () => {
+    void tutorVisits.remember('example');
+    onStart('braking');
+  };
+  const action = (label:string, perform:()=>void, subtle=false) =>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={showing} onPress={perform}
+      style={({pressed})=>[s.secondary, pressed && {backgroundColor:p.selectBg}]}>
+      <Text style={[s.secondaryLabel,{color:subtle?p.muted:p.forceText}]}>{label}</Text>
+    </Pressable>;
+  const hidden = {
+    accessibilityElementsHidden:showing, importantForAccessibility:showing ? 'no-hide-descendants' as const : 'auto' as const,
+    'aria-hidden':showing || undefined, pointerEvents:showing ? 'none' as const : 'auto' as const,
+  };
+  const heading = <Text accessibilityRole="header" style={[s.title,{color:p.ink,fontSize:titleSize,lineHeight:titleSize*1.1}]}>
+    Check your reasoning
+  </Text>;
+  const purpose = <Text testID="tutor-purpose" style={[s.desc,{color:p.muted}]}>
+    Use prompts to review your work or try an example.
+  </Text>;
+  const actions = <View style={s.dock} {...hidden}>
+    <MainButton label={visit.exampleStarted ? 'Explore the example' : 'Try the example'} buttonRef={primary}
+      onPress={start} disabled={showing} keepToneWhenDisabled/>
+    {action('Self-check a question',()=>onStart('homework'))}
+    {!visit.introSeen && action('Not now',onBack,true)}
   </View>;
-  return <View style={[s.root,{backgroundColor:p.page}]} testID="tutor-afterimage">
-    <View ref={content} style={s.content} pointerEvents={showing ? 'none' : 'auto'}
-      accessibilityElementsHidden={showing} importantForAccessibility={showing ? 'no-hide-descendants' : 'auto'}
-      aria-hidden={showing || undefined}>
-      {scalable ? <ScrollView contentContainerStyle={s.scrollInner}>{body}</ScrollView> : body}
-    </View>
-    {showing && <View testID="tutor-intro" style={s.overlay} pointerEvents="box-none">
-      <View style={[s.introControls, wide && s.wide]} pointerEvents="box-none">
-        <Pressable ref={skip} accessibilityRole="button" accessibilityLabel="Skip intro"
-          onPress={dismiss} style={({pressed})=>[s.smallAction,pressed && {backgroundColor:p.selectBg}]}>
-          <Text style={[s.smallLabel,{color:p.muted}]}>Skip intro</Text>
-          <Art width={18} xml={uiIcon('forward')} color={p.muted}/>
-        </Pressable>
-      </View>
+  const lens = <Afterimage opening={showing} reduced={reduced}/>;
+  const skipControl = showing && <View testID="tutor-intro">
+    <Pressable ref={skip} accessibilityRole="button" accessibilityLabel="Skip intro" onPress={() => dismiss(true)}
+      style={({pressed})=>[s.skip,pressed && {backgroundColor:p.selectBg}]}>
+      <Text style={[s.skipLabel,{color:p.muted}]}>Skip intro</Text>
+    </Pressable>
+  </View>;
+  // Let the lens give up space before text or actions. For accessibility
+  // sizes the same measured pager as lessons keeps the last action reachable.
+  const paginate = room < 420 || copyHeight + 138 > room;
+  return <View style={s.root} testID="tutor-afterimage">
+    <TutorHeader back={onBack} right={skipControl} wide={wide}/>
+    {paginate ? <View style={s.root} {...hidden}>
+      <Frame center stillContent footer={<Animated.View style={fade}>{actions}</Animated.View>}>
+        <View style={{height:96}}>{lens}</View>
+        <Animated.View style={fade}>{heading}</Animated.View>
+        <Animated.View style={fade}>{purpose}</Animated.View>
+      </Frame>
+    </View> : <View style={[s.main,wide && s.wide, short && s.tight]}>
+      <View style={[s.lens,{height:wide ? 330 : short ? 164 : 240},wide && s.lensWide]}>{lens}</View>
+      <Animated.View {...hidden} onLayout={e=>setCopyHeight(e.nativeEvent.layout.height)}
+        style={[s.words,wide && s.wordsWide,fade]}>
+        {heading}{purpose}{actions}
+      </Animated.View>
     </View>}
   </View>;
 }
 
 const s = StyleSheet.create({
-  root:{flex:1,minHeight:0,overflow:'hidden'},
-  content:{flex:1,minHeight:0},
-  scrollInner:{flexGrow:1},
-  layout:{flex:1,width:'100%',maxWidth:CONTENT_MAX,alignSelf:'center',paddingHorizontal:20,paddingTop:8,paddingBottom:16},
-  tight:{paddingTop:4,paddingBottom:6},
-  wide:{maxWidth:1056,paddingHorizontal:32},
-  top:{minHeight:46,flexDirection:'row',justifyContent:'space-between',alignItems:'center'},
-  brand:{fontFamily:font.display,fontSize:30,lineHeight:36,letterSpacing:-.65},
-  smallAction:{minHeight:44,minWidth:44,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6,paddingHorizontal:8,borderRadius:8},
-  smallLabel:{fontFamily:font.bodySemi,fontSize:14,lineHeight:19},
-  main:{flexGrow:1,flexShrink:0,justifyContent:'center',gap:16,paddingVertical:8},
-  mainWide:{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',gap:24},
-  lens:{width:'100%',position:'relative'},
-  lensWide:{width:'55%'},
-  words:{gap:6},
+  root:{flex:1,minHeight:0},
+  main:{flex:1,width:'100%',maxWidth:CONTENT_MAX,alignSelf:'center',paddingHorizontal:20,paddingVertical:16,justifyContent:'center',gap:20},
+  tight:{gap:12,paddingVertical:8},
+  wide:{maxWidth:1056,paddingHorizontal:32,flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',gap:24},
+  lens:{width:'100%',flexShrink:1},
+  lensWide:{width:'52%'},
+  words:{gap:8},
   wordsWide:{flex:1},
-  title:{fontFamily:font.display,letterSpacing:-1.35},
-  desc:{fontFamily:font.body,fontSize:17,lineHeight:22},
-  dock:{width:'100%',maxWidth:460,gap:3,marginTop:16},
-  dockCompact:{marginTop:10},
-  secondary:{minHeight:44,justifyContent:'center',alignItems:'center',paddingHorizontal:8,paddingVertical:6,borderRadius:8},
+  title:{fontFamily:font.display,letterSpacing:-.9},
+  desc:{fontFamily:font.body,fontSize:18,lineHeight:25},
+  dock:{width:'100%',gap:2,marginTop:12},
+  secondary:{minHeight:44,justifyContent:'center',alignItems:'center',paddingHorizontal:8,paddingVertical:5,borderRadius:10},
   secondaryLabel:{fontFamily:font.bodySemi,fontSize:17,lineHeight:22,textAlign:'center'},
-  caption:{fontFamily:font.body,fontSize:14,lineHeight:19,textAlign:'center'},
-  overlay:{...StyleSheet.absoluteFill},
-  introControls:{width:'100%',maxWidth:CONTENT_MAX,alignSelf:'center',alignItems:'flex-end',paddingTop:8,paddingHorizontal:20},
+  skip:{minHeight:44,minWidth:44,alignItems:'center',justifyContent:'center',paddingHorizontal:12,borderRadius:12},
+  skipLabel:{fontFamily:font.bodySemi,fontSize:16,lineHeight:22},
 });
