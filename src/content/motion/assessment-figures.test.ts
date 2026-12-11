@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { vectors } from './flight.ts';
 import { projectiles } from './projectile-lesson.ts';
-import { tripDisplacement } from '../../physics/kinematics.ts';
+import { velocityGraph } from './velocity.ts';
+import { tripDisplacement, tripVelocity } from '../../physics/kinematics.ts';
 import { triangle } from '../../physics/motion-lab.ts';
 import { sizeAtRightAngles } from '../../physics/vectors.ts';
 import { describeMotionGraph } from '../../figures/motion-graph-description.ts';
@@ -41,4 +42,16 @@ test('camera trace provides the original measurements but no shaded area or calc
   const alt=describeMotionGraph(fig);
   assert.match(alt,/0 to 0.4 seconds/); assert.match(alt,/7 to 7/);
   assert.doesNotMatch([screen.prompt, fig.header, alt].join(' '), /2\.8|area|multiply/);
+});
+
+test('a higher peak return speed does not imply a larger return displacement', () => {
+  const reading = velocityGraph.story.find(item => item.id === 'area-reasoning');
+  assert.ok(reading?.kind === 'spotError' && reading.fig?.kind === 'graph');
+  const trip = reading.fig.lines[0].trip;
+  const claim = reading.lines.find(line => line.id === 'mix');
+  assert.match(claim?.text ?? '', /higher peak return speed/i);
+  assert.equal(claim?.wrong, true);
+  assert.equal(claim?.mistake, 'K-AREA-SIGN');
+  assert.ok(Math.abs(tripVelocity(6, trip)) > tripVelocity(2, trip));
+  assert.equal(tripDisplacement(0, 4, trip), -tripDisplacement(4, 8, trip));
 });

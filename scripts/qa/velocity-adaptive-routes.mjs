@@ -145,6 +145,12 @@ async function scenario(width, height, route) {
       await reach(button('Right of start'));
       assert.equal(await label('Skip the worked areas').count(),0,'a supported entry must not unlock the shortcut');
     }
+    if (route === 'sign') {
+      await tap('At start'); await tap('Check prediction');
+      await reach(label('Compare the areas on each side of zero.'));
+      assert.equal(await label('Area above zero').count(),0,'A prediction hint must not reveal the worked areas');
+      assert.equal(await label('Where will it stop?').count(),1);
+    }
     await tap('Right of start'); await tap('Check prediction');
     if(!fast) { await tap('Find the return area'); await tap('Compare the totals'); }
     await reach(label('Compare the totals'));

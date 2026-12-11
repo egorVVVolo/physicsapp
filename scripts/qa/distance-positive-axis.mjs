@@ -29,6 +29,7 @@ try {
       const errors = [];
       page.on('pageerror', e => errors.push(e.message));
       const button = name => page.getByRole('button', { name, exact: true });
+      const radio = name => page.getByRole('radio', { name, exact: true });
       const heading = name => page.getByRole('heading', { name, exact: true });
       const text = copy => page.getByText(copy, { exact: true });
       const plot = page.getByRole('img', { name: /^Displacement points east\./ });
@@ -130,6 +131,22 @@ try {
       assert.equal((await progress()).revision, 2);
       assert.equal((await progress()).state.index, items.indexOf('compare-averages'));
       assert.deepEqual((await progress()).state.outcomes, {});
+      await button('Use the displacement').tap();
+      await audit('compare-averages', text('20 m ÷ 4 s = 5 m/s'), text('12 m ÷ 4 s = 3 m/s east'), button('Test the signs'), button('Try a return trip'));
+      await button('Test the signs').tap();
+      await audit('predict-sign', heading('Which sign changes?'), text('Same journey. Now take west as positive.'), radio('Speed'), radio('Velocity'));
+      assert.equal(await button('Check').isEnabled(), false);
+      assert.equal(await text('−3 m/s').count(), 0, 'No sign answer before prediction');
+      await radio('Speed').tap();
+      await button('Check').tap();
+      await audit('miss-sign', text('Which average depends on a direction?'), radio('Velocity'));
+      await radio('Velocity').tap();
+      await button('Check').tap();
+      await audit('sign-result', text('5 m/s'), text('−3 m/s'), text('The velocity is still 3 m/s east. Only the sign changes.'), button('Try a return trip'));
+      assert.deepEqual((await progress()).state.outcomes, {});
+      assert.equal((await progress()).state.marks, undefined);
+      await button('Try a return trip').tap();
+      await page.getByText(/A boat returns to its starting dock/).waitFor();
       assert.equal(await page.evaluate(k => localStorage.getItem(k), runKey), originalRun);
       assert.deepEqual(errors, []);
     } finally { await page.close(); }

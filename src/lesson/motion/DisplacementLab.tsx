@@ -9,7 +9,7 @@ import { rate } from '@/physics/motion-lab';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, touch } from '@/theme/tokens';
 import { Rise, useReducedMotionPref } from '@/ui/motion';
-import { MainButton } from '@/ui/parts';
+import { MainButton, OptionCard, OptionList } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Body, Title } from '../text';
 import { feedback } from '@/ui/feedback';
@@ -316,11 +316,13 @@ function AxisExample({ screen, onNext }: { screen: LabScreen; onNext: () => void
 function Averages({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
   const { palette: p } = useTheme();
   const [showVelocity, setShowVelocity] = useState(false);
+  const [predict, setPredict] = useState(false);
+  if (predict) return <AverageSigns onBack={() => setPredict(false)} onNext={onNext} action={screen.action} />;
   return (
     <Frame footer={<MainButton label={showVelocity ? screen.action : 'Use the displacement'}
       onPress={showVelocity ? onNext : () => setShowVelocity(true)} />}>
       <Title>{screen.title}</Title>
-      <Body style={[styles.setup, { color: p.muted }]}>{screen.body}</Body>
+      {!showVelocity && <Body style={[styles.setup, { color: p.muted }]}>{screen.body}</Body>}
       <View style={[styles.panel, { backgroundColor: p.paper }]}>
         <Average title="Average speed" method="Distance ÷ time" amount={detourDistance} unit="m/s" />
         {showVelocity && (
@@ -329,8 +331,53 @@ function Averages({ screen, onNext }: { screen: LabScreen; onNext: () => void })
           </Rise>
         )}
       </View>
+      {showVelocity && <View style={styles.axisChoice}>
+        <ToolButton label="Test the signs" onPress={() => setPredict(true)} />
+      </View>}
     </Frame>
   );
+}
+
+function AverageSigns({ onBack, onNext, action }: { onBack: () => void; onNext: () => void; action: string }) {
+  const { palette: p } = useTheme();
+  const [choice, setChoice] = useState<'Speed' | 'Velocity'>();
+  const [missed, setMissed] = useState(false);
+  const [checked, setChecked] = useState(false);
+  const speed = rate(detourDistance, harbourTime);
+  const eastwardVelocity = rate(directDistance, harbourTime);
+  const signedVelocity = rate(lineDisplacement(0, directDistance, false), harbourTime);
+  function check() {
+    if (choice === 'Velocity') {
+      feedback.right();
+      setChecked(true);
+    } else if (choice && !missed) {
+      feedback.wrong();
+      setMissed(true);
+    }
+  }
+  return <Frame center stillContent footer={<MainButton label={checked ? action : 'Check'}
+    disabled={!checked && (!choice || missed)} onPress={checked ? onNext : check} />}>
+    <Title>{checked ? 'Only velocity changes sign' : 'Which sign changes?'}</Title>
+    {checked ? <>
+      <View style={[styles.signReadout, { backgroundColor: p.paper }]} accessibilityLiveRegion="polite">
+        <View style={styles.signRow}><Text style={[styles.caption, { color: p.muted }]}>Average speed</Text>
+          <Text style={[styles.value, { color: p.ink }]}>{speed} m/s</Text></View>
+        <View style={styles.signRow}><Text style={[styles.caption, { color: p.muted }]}>Average velocity</Text>
+          <Text style={[styles.value, { color: p.ink }]}>{signed(signedVelocity)} m/s</Text></View>
+      </View>
+      <Body>{`The velocity is still ${eastwardVelocity} m/s east. Only the sign changes.`}</Body>
+    </> : <>
+      <Body>Same journey. Now take west as positive.</Body>
+      <OptionList grid>
+        {(['Speed', 'Velocity'] as const).map(label => (
+          <OptionCard compact key={label} label={label} state={choice === label ? missed ? 'wrong' : 'selected' : 'idle'}
+            onPress={() => { if (label !== choice) { setChoice(label); setMissed(false); feedback.pick(); } }} />
+        ))}
+      </OptionList>
+      {missed && <Body accessibilityLiveRegion="polite">Which average depends on a direction?</Body>}
+    </>}
+    <View style={styles.axisChoice}><ToolButton label="Back to the averages" onPress={onBack} /></View>
+  </Frame>;
 }
 
 function Average({ title, method, amount, unit }: { title: string; method: string; amount: number; unit: string }) {
@@ -361,4 +408,6 @@ const styles = StyleSheet.create({
   measurement: { alignItems: 'center', gap: 4 },
   average: { gap: 4 },
   secondAverage: { borderTopWidth: 1, paddingTop: 16 },
+  signReadout: { borderRadius: 16, padding: 14, gap: 8 },
+  signRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
 });

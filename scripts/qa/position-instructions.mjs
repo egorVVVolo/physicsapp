@@ -136,6 +136,14 @@ try {
     assert.equal(progress.state.index, 3);
     assert.deepEqual(progress.state.outcomes, {});
     assert.deepEqual(progress.state.picks, {});
+    await press('Check line');
+    await press('Show me');
+    const tangent = page.getByRole('img', { name: /solid tangent passes through/ });
+    await tangent.waitFor();
+    await audit('choose-two-tangent-points', text('Read the tangent'), tangent,
+      text('Use two points on the straight tangent, not on the curve.'), button('Show slope'));
+    await press('Show slope');
+    await button('Continue').waitFor();
     await page.reload();
     await button('Skip the opening animation').waitFor({state:'hidden',timeout:12000});
     await text('Read an instant').waitFor();

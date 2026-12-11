@@ -1,5 +1,6 @@
 // Browser smoke from Home with completely disposable lesson progress.
 const assert=require('node:assert/strict');
+const {join}=require('node:path');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const origin=new URL(process.argv[2]||'http://127.0.0.1:8240');
 assert.ok(['localhost','127.0.0.1','[::1]'].includes(origin.hostname));
@@ -51,7 +52,16 @@ const steps=['Work out how long each moving leg takes.','Add the leg times and a
   await next();
   await press('Show the speed changes');await press('Compare the times');
   await press('Add the faster legs');await press('Compare average speeds');
-  await press('Use the race data');await press('Try the steps');
+  await press('Use the race data');
+  const compared = [
+    p.getByText('36 m ÷ 8 s = 4.5 m/s',{exact:true}),
+    p.getByText('36 m ÷ 9 s = 4 m/s',{exact:true}),
+    p.getByText(/Only A spends equal time at both speeds/),
+  ];
+  for (const reading of compared) await reading.waitFor();
+  assert.equal(await btn('Next part').count(),0,'The data and why belong beside each other');
+  if (process.env.QA_SHOTS) await p.screenshot({path:join(process.env.QA_SHOTS,`average-weighting-${width}.png`)});
+  await press('Try the steps');
   for(const i of [1,0,2]) await press(steps[i]);
   await press('Check');await press('Try again');
   for(const step of steps) await press(step);

@@ -230,7 +230,7 @@ function CompareAreas({ screen, onNext, compactAreasOnArrival }: Props) {
       {shot.playing && <PuckStage trip={puckRun.trip} clock={shot.clock} time={shot.at} running />}
       <VelocityPlot trace={puckRun} clock={shot.clock} area={answered} compact />
       {(!answered || shot.playing) && <TeachingText>{shot.playing ? 'Watch the two areas build.'
-        : missed ? 'The time is equal. Compare the heights on each side of zero.' : screen.body}</TeachingText>}
+        : missed ? 'Compare the areas on each side of zero.' : screen.body}</TeachingText>}
     </View>
     {!answered ? <View style={styles.stack}>
       <Options options={[{ value: 'left', label: 'Left of start' }, { value: 'zero', label: 'At start' }, { value: 'right', label: 'Right of start' }]}

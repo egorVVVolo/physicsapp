@@ -29,8 +29,8 @@ export function PositionTangentPractice({ screen, onNext }: { screen: LabScreen;
   return (
     <Frame footer={<MainButton {...footer} />} follow={stage === 'worked' ? 3 : stage === 'read' ? 2 : stage === 'hint' ? 1 : 0}>
       <View style={styles.stack}>
-        <Title>{screen.title}</Title>
-        <Body style={styles.reading}>{screen.body}</Body>
+        <Title>{stage === 'worked' ? 'Read the slope' : stage === 'read' ? 'Read the tangent' : screen.title}</Title>
+        {!lineShown && <Body style={styles.reading}>{screen.body}</Body>}
       </View>
       <View style={styles.stack}>
         <PositionTangentPlot mode="practice" slope={slope} onSlope={setSlope} worked={lineShown} />
@@ -44,9 +44,10 @@ export function PositionTangentPractice({ screen, onNext }: { screen: LabScreen;
             </Pressable>
           </View>
         )}
-        {stage === 'read' && <Body style={styles.detail} accessibilityLiveRegion="polite">{
-          `The line goes from ${tangentPosition(practiceTangent, 0)} m at 0 s to ${tangentPosition(practiceTangent, 3)} m at 3 s. Is that a positive or negative change?`
-        }</Body>}
+        {stage === 'read' && <View style={styles.stack} accessibilityLiveRegion="polite">
+          <Body style={styles.detail}>Use two points on the straight tangent, not on the curve.</Body>
+          <Body style={styles.detail}>Between the marks at 0 s and 3 s, does position rise or fall?</Body>
+        </View>}
         {stage === 'worked' && <TangentWorking practice />}
       </View>
     </Frame>
@@ -127,7 +128,6 @@ export function PositionTangentExam({ screen, saved, restored, onDraft, onGrade,
             <Text accessibilityRole="header" style={[styles.examTitle, { color: p.ink }]}>Exam practice</Text>
             <Text accessibilityLabel="2 marks" style={[styles.label, { color: p.muted }]}>(2)</Text>
           </View>
-          <Body style={[styles.detail, { color: p.muted }]}>The graph shows a sled’s position during a test run.</Body>
           <Prompt>{screen.prompt}</Prompt>
         </View>
       )}

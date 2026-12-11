@@ -22,13 +22,11 @@ async function check(browser, width, correct) {
     const graph = page.getByRole('img', { name: /^Position against time/ });
     await btn('Close the lesson').waitFor();
     await page.evaluate(() => document.fonts.ready);
-    // Compact phones put the prompt and the full-size graph on separate parts.
-    // Wait for the compact pager instead of focusing a graph that is about to be hidden.
-    if (width === 320) {
-      const next = page.getByTestId('phone-page-next').getByRole('button');
-      await next.waitFor();
-      await next.click();
-    }
+    const prompt = page.getByText('Set a tangent at 4 s. Calculate the sled’s velocity.', { exact: true });
+    await prompt.waitFor();
+    // Allow Frame to keep the graph on the first part when the prompt fits.
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)))));
+    if (!await graph.isVisible()) await page.getByTestId('phone-page-next').getByRole('button').click();
     await graph.waitFor();
     const triangle = graph.locator('[stroke-dasharray="4 4"]');
     const comparison = graph.locator('[stroke-dasharray="5 5"]');

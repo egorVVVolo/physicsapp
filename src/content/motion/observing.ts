@@ -35,7 +35,7 @@ export const positionGraph = {
         ['It moves 7 m in 2 s.', 'The start and finish are at the same position.', 'K-POINT-INTERVAL'],
       ], 'Its position stays at 7 m throughout the interval. The slope and the velocity are both zero.'),
     {
-      ...number('sled-tangent', 'Determine the velocity of the sled at 4 s. Show your graphical method.',
+      ...number('sled-tangent', 'Set a tangent at 4 s. Calculate the sled’s velocity.',
         examTangent.slope, 'm/s', 'A tangent at 4 s passes through (2 s, 0 m) and (6 s, 16 m). Its slope is +4 m/s.',
         'Use two well-separated points on the tangent.', 0.5),
       fig: { ...sled, tangent: { line: 'A', at: 4 } },

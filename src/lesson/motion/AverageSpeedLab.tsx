@@ -180,13 +180,17 @@ function WorkedRace({ screen, onNext }: { screen: LabScreen; onNext: () => void 
   return (
     <Frame footer={<MainButton label={detail ? screen.action : firstAction} onPress={detail ? onNext : () => setDetail(true)} />}>
       <Title>{screen.title}</Title>
-      {formula ? <AverageFormula showExamples={detail} /> : <RaceBars distances={distances} detail={detail} />}
+      {formula && !detail ? <AverageFormula /> :
+        <RaceBars distances={distances} detail={detail} showAverages={formula} />}
+      {formula && detail && <Body style={[styles.setup, { color: p.ink }]}>
+        Only A spends equal time at both speeds, so only A can use (3 + 6) ÷ 2.
+      </Body>}
       {lead ? <Body style={[styles.setup, { color: p.muted }]} accessibilityLiveRegion="polite">{lead}</Body> : null}
     </Frame>
   );
 }
 
-function RaceBars({ distances, detail }: { distances: boolean; detail: boolean }) {
+function RaceBars({ distances, detail, showAverages = false }: { distances: boolean; detail: boolean; showAverages?: boolean }) {
   const { dark, palette: p } = useTheme();
   const colors = dark
     ? { slow: '#334C74', fast: '#315F5C', label: '#F1F6FF' }
@@ -224,6 +228,9 @@ function RaceBars({ distances, detail }: { distances: boolean; detail: boolean }
                 </>
               )}
             </View>
+            {showAverages && <Text style={[styles.timeAverage, { color: p.ink }]}>
+              {run.length} m ÷ {run.total} s = {rounded(run.mean)} m/s
+            </Text>}
           </View>
         );
       })}
@@ -231,7 +238,7 @@ function RaceBars({ distances, detail }: { distances: boolean; detail: boolean }
   );
 }
 
-function AverageFormula({ showExamples }: { showExamples: boolean }) {
+function AverageFormula() {
   const { palette: p } = useTheme();
   return (
     <View style={[styles.comparison, { backgroundColor: p.paper }]}>
@@ -240,13 +247,6 @@ function AverageFormula({ showExamples }: { showExamples: boolean }) {
         <View style={[styles.fractionRule, { backgroundColor: p.select }]} />
         <Text style={[styles.fraction, { color: p.ink }]}>Total time</Text>
       </View>
-      {showExamples && [{ name: 'Cart A', run: runA }, { name: 'Cart B', run: runB }].map(({ name, run }, index) => (
-        <Rise key={name} delay={index * 120} style={[styles.substitution, { borderTopColor: p.line }]}>
-          <Text style={[styles.timeTitle, { color: p.ink }]}>{name}</Text>
-          <Text style={[styles.caption, { color: p.muted }]}>{run.length} m ÷ {run.total} s</Text>
-          <Text style={[styles.answer, { color: p.ink }]}>{rounded(run.mean)} m/s</Text>
-        </Rise>
-      ))}
     </View>
   );
 }
@@ -257,7 +257,6 @@ const styles = StyleSheet.create({
   scene: { width: '100%', aspectRatio: 360 / 224, overflow: 'hidden', borderRadius: 22 },
   cartTarget: { position: 'absolute', width: touch + 8, height: touch + 8, marginLeft: -(touch + 8) / 2,
     marginTop: -(touch + 8) / 2, borderWidth: 1, borderStyle: 'dashed', borderRadius: 16 },
-  caption: { fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 22 },
   result: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   resultCopy: { flex: 1, gap: 3 },
   resultTitle: { fontFamily: font.displaySemi, fontSize: 21, lineHeight: 26 },
@@ -273,6 +272,5 @@ const styles = StyleSheet.create({
   formula: { alignSelf: 'center', alignItems: 'center', gap: 5, paddingVertical: 8 },
   fraction: { fontFamily: font.bodyBold, fontSize: 29, lineHeight: 35, textAlign: 'center' },
   fractionRule: { height: 2, alignSelf: 'stretch' },
-  substitution: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, paddingTop: 13, borderTopWidth: 1 },
-  answer: { fontFamily: font.bodyBold, fontSize: 21, lineHeight: 26 },
+  timeAverage: { fontFamily: font.bodySemi, fontSize: 19, lineHeight: 25 },
 });
