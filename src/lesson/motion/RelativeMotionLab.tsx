@@ -58,6 +58,7 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
   const canCompare = challenge ? solvedReplay : played || compared;
   const complete = challenge ? right : compared;
   const showResults = played && !playing;
+  const cameraReading = !challenge && (playing || played || compared);
   const status = challenge
     ? right
       ? 'The passenger stays beside the lamp while the train moves east.'
@@ -65,8 +66,8 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
         ? 'The passenger still drifts east. Try walking faster towards the tail.'
         : 'The passenger drifts west of the lamp. Try walking slower.'
     : camera === 0
-      ? 'The train carries the passenger 4 m east in 1 s. The passenger walks 1 m west inside it, so the platform sees a gain of 3 m.'
-      : 'Same instant, different camera. Now the train is fixed in view and the lamp moves west.';
+      ? 'The passenger gains 3 m: 4 m with the train, 1 m back along it.'
+      : 'The train is still in this view; the lamp moves west.';
 
   function finish() {
     if (!mounted.current) return;
@@ -120,13 +121,25 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
         ? { label: 'Switch to carriage', onPress: () => moveCamera(1) }
         : { label: challenge && played ? 'Run again' : 'Play one second', onPress: run, disabled: challenge && walking === undefined };
 
+  const readings = showResults && <View style={[styles.readings, { borderColor: p.lineStrong }, !challenge && styles.cameraReadings]}
+    accessibilityLiveRegion="polite">
+    <Reading label="Passenger" value={sample.passenger.velocity} displacement={interval.passenger.change} />
+    <Reading label="Platform lamp" value={sample.lamp.velocity} displacement={interval.lamp.change} />
+    <Body style={[styles.copy, styles.result, { color: p.ink }]}>{status}</Body>
+  </View>;
+
   return <Frame footer={<MainButton {...footer} />}>
-    <View style={styles.intro}>
+    {!cameraReading && <View key="intro" style={styles.intro}>
       <Title>{screen.title}</Title>
       {!played && !compared && <Body style={[styles.copy, { color: p.muted }]}>{screen.body}</Body>}
-    </View>
-    <View style={styles.scene}>
+    </View>}
+    <View key="film" style={styles.scene}>
+      {cameraReading && <Text accessibilityRole="header" style={[styles.cameraTitle, { color: p.ink }]}>
+        {camera === 0 ? 'Platform camera' : 'Carriage camera'}
+      </Text>}
       <TrainFilm setup={setup} time={time} viewpoint={viewpoint} camera={camera} playing={playing} elapsed={played ? 1 : 0} />
+      {/* A result is a reading of this frame, not a separate page of numbers. */}
+      {!challenge && readings}
       {challenge && !solvedReplay && (
         <View style={styles.controls}>
           <Body style={styles.copy}>Walking towards the tail:</Body>
@@ -137,8 +150,8 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
       )}
       {canCompare && (challenge || compared) && (
         <View style={styles.buttons} accessibilityLabel="Camera position">
-          <ToolButton label="Platform" disabled={playing} selected={camera === 0} onPress={() => moveCamera(0)} />
-          <ToolButton label="Carriage" disabled={playing} selected={camera === 1} onPress={() => moveCamera(1)} />
+          <ToolButton label="Platform" disabled={playing} selected={camera === 0} toggle onPress={() => moveCamera(0)} />
+          <ToolButton label="Carriage" disabled={playing} selected={camera === 1} toggle onPress={() => moveCamera(1)} />
           <ToolButton label="Replay" disabled={playing} onPress={run} />
           {challenge && <ToolButton label="Change speed" disabled={playing} onPress={() => {
             time.set(0);
@@ -151,11 +164,7 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
         </View>
       )}
     </View>
-      {showResults && <View style={[styles.readings, { borderColor: p.lineStrong }]} accessibilityLiveRegion="polite">
-        <Reading label="Passenger" value={sample.passenger.velocity} displacement={interval.passenger.change} />
-        <Reading label="Platform lamp" value={sample.lamp.velocity} displacement={interval.lamp.change} />
-        <Body style={[styles.copy, styles.result, { color: p.ink }]}>{status}</Body>
-      </View>}
+    {challenge && readings}
   </Frame>;
 }
 
@@ -240,11 +249,13 @@ function useFilmTranslation(
 const styles = StyleSheet.create({
   intro: { gap: 8 },
   scene: { gap: 12 },
+  cameraTitle: { fontFamily: font.displaySemi, fontSize: 23, lineHeight: 28 },
   copy: { fontSize: 18, lineHeight: 25 },
   film: { width: '100%', aspectRatio: 360 / 174, borderRadius: radius.m, overflow: 'hidden' },
   controls: { gap: 8 },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   readings: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingVertical: 9, borderTopWidth: StyleSheet.hairlineWidth },
+  cameraReadings: { borderTopWidth: 0, paddingVertical: 0, gap: 7 },
   reading: { flexGrow: 1, flexBasis: 105 },
   measurement: { fontFamily: font.bodyBold, fontSize: 24, lineHeight: 29 },
   figureLabel: { fontFamily: font.bodyMedium, fontSize: 16 },
