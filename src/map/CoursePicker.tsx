@@ -1,107 +1,74 @@
-// The first face of Learn looks like the map it opens. The next stop is real; the other units are only a preview.
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { router } from 'expo-router';
-import { LeafLink } from '@/ui/Folio';
+// The WPH11 spread is a single map target. Planned entries remain available
+// only via the older /upcoming-units route, never in the learner's totals.
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { lessonArt } from '@/art/lessons';
-import { puckArt } from '@/art/puck';
 import { uiIcon } from '@/art/uiIcons';
-import { courses, type CourseArt, type CourseEntry } from '@/content/courses';
+import { courses, MECHANICS_ID, type CourseArt, type CourseEntry } from '@/content/courses';
 import { CONTENT_MAX } from '@/lesson/Frame';
-import { lessons } from '@/content/lessons';
-import { continueInfo } from '@/session/progress';
 import { useCourseState } from '@/session/useCourseState';
 import { useTheme } from '@/theme/ThemeContext';
-import { font, levelColors, puckTones } from '@/theme/tokens';
+import { font, levelColors, LIP, radius, touch } from '@/theme/tokens';
 import { Art } from '@/ui/Art';
-import { MainButton } from '@/ui/parts';
-import { coursePreview } from './coursePreview';
+import { SceneBox } from './CourseScene';
+import { courseTopics } from './courseTopics';
 
-export function CoursePicker({ onOpen }: { onOpen: (id: string) => void }) {
-  const { palette: p } = useTheme();
+const mechanics = courses.find(c => c.id === MECHANICS_ID && c.ready);
+const programme = 'Pearson Edexcel International A Level';
+const unit = 'Unit 1 (WPH11)';
+
+export function CoursePicker({ onOpen, onTopics }: { onOpen: () => void; onTopics: () => void }) {
+  const { palette: p, level } = useTheme();
   const insets = useSafeAreaInsets();
-  const s = useCourseState();
-  const preview = s.loaded ? coursePreview(s.finished) : undefined;
-  const nextId = preview?.next?.id;
-  const chaptersDone = nextId && s.started.has(nextId) ? Math.max(0, continueInfo(lessons[nextId], s.saved[nextId]).chapter - 1) : 0;
+  const { height, fontScale } = useWindowDimensions();
+  const short = (height - insets.top - insets.bottom) / Math.max(fontScale, 1) < 660;
+  const { loaded, finished, started } = useCourseState();
+  const { summary } = courseTopics(finished, started);
+  const [actionHeight, setActionHeight] = useState(54 + LIP);
 
   return (
-    <ScrollView bounces={false} alwaysBounceVertical={false} style={{ backgroundColor: p.page }} contentContainerStyle={[styles.content, { paddingTop: insets.top + 12 }]}>
+    <ScrollView bounces={false} alwaysBounceVertical={false} style={{ backgroundColor: p.page }}
+      contentContainerStyle={[styles.content, { paddingTop: insets.top + 12 }]}>
       <View style={styles.column}>
-        <View style={styles.header}>
-          <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]}>Courses</Text>
-          <Text style={[styles.sub, { color: p.muted }]}>Edexcel International A Level Physics</Text>
-        </View>
-        {preview && <>
-          {courses.filter(c => c.ready).map(c => (
-            <CourseSpread key={c.id} course={c} preview={preview} chaptersDone={chaptersDone} onOpen={() => onOpen(c.id)} />
-          ))}
-          <LeafLink label="Upcoming units" onPress={()=>router.push('/upcoming-units')}/>
-
+        <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]}>Learn</Text>
+        {loaded && mechanics && <>
+          <View style={[styles.spread, { paddingBottom: actionHeight }]}>
+            <SceneBox />
+            <View pointerEvents="none" style={[styles.words, short && styles.shortWords]}>
+              <Text accessibilityRole="header" aria-level={2} style={[styles.courseTitle, short && styles.shortTitle, { color: p.ink }]}>
+                {mechanics.title}
+              </Text>
+              <View>
+                <Text style={[styles.programme, { color: p.muted }]}>{programme}</Text>
+                <Text style={[styles.programme, { color: p.muted }]}>{unit}</Text>
+              </View>
+              <Text style={[styles.summary, { color: level(levelColors.motion).text }]}>{summary}</Text>
+            </View>
+            {/* One hit area, one tab stop, one button. Keep the heading, programme and
+                actual count outside the button's label so they can be read separately. */}
+            <Pressable accessibilityRole="button" accessibilityLabel="Open course map"
+              accessibilityHint={`${mechanics.title}. ${programme}, ${unit}. ${summary}.`}
+              onPress={onOpen} style={styles.map}>
+              {({ pressed }) => (
+                <View style={[styles.lip, { backgroundColor: p.primaryLip }]} onLayout={e => setActionHeight(e.nativeEvent.layout.height)}>
+                  <View style={[styles.face, { backgroundColor: p.primary, transform: [{ translateY: pressed ? LIP : 0 }] }]}>
+                    <Text style={[styles.action, { color: p.onPrimary }]} maxFontSizeMultiplier={1.3}>Open course map</Text>
+                  </View>
+                </View>
+              )}
+            </Pressable>
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Find a topic" onPress={onTopics}
+            style={({ pressed }) => [styles.link, { opacity: pressed ? 0.58 : 1 }]}>
+            <Text style={[styles.linkText, { color: p.ink }]}>Find a topic</Text>
+            <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <Art xml={uiIcon('forward')} color={p.ink} width={17} />
+            </View>
+          </Pressable>
         </>}
       </View>
     </ScrollView>
-  );
-}
-
-function CourseSpread({ course, preview, chaptersDone, onOpen }: {
-  course: CourseEntry; preview: ReturnType<typeof coursePreview>; chaptersDone: number; onOpen: () => void;
-}) {
-  const { palette: p, dark, level } = useTheme();
-  const { width, fontScale } = useWindowDimensions();
-  const compact = width < 360 || fontScale > 1.25;
-  const next = preview.next;
-  const levelId = next?.levelId ?? 'motion';
-  const color = level(levelColors[levelId]);
-  const art = next && lessonArt(next.id, dark);
-  const look = next ? 'next' : 'done';
-  const open = <MainButton label="Open course map" onPress={onOpen} tone="level" color={color} />;
-
-  return (
-    <View style={styles.spread}>
-      <View style={[styles.cover, { backgroundColor: color.soft }]}>
-        <View style={[styles.coverWords, compact && styles.compactCoverWords]}>
-          <Text style={[styles.unit, { color: color.text }]}>{course.unit}</Text>
-          <Text accessibilityRole="header" style={[styles.courseTitle, compact && styles.compactCourseTitle, { color: p.ink }]}>{course.title}</Text>
-        </View>
-        {/* The raised lesson puck is the same one the live map uses. The rail is decoration, not a second map control. */}
-        <View style={[styles.stage, compact && styles.compactStage]} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none">
-          <CourseRail color={color.text} />
-          <View style={styles.exhibit}>
-            {art && <View style={[styles.drawing, compact && styles.compactDrawing]}>
-              <Art xml={art.xml} width={Math.min(compact ? 126 : 156, Math.round((compact ? 59 : 69) * art.width / art.height))} />
-            </View>}
-            <Art xml={puckArt(look, puckTones(levelId, dark, look), { total: next ? lessons[next.id].chapters.length : 1, done: next ? chaptersDone : 1 })} width={compact ? 99 : 114} />
-          </View>
-        </View>
-      </View>
-      {/* On a small or enlarged screen the next title can take several lines; it must not push the action away. */}
-      <View style={styles.handoff}>
-        {next ? <>
-          <View style={styles.context}>
-            <Text style={[styles.next, { color: color.text }]}>Next in {next.level}</Text>
-            {preview.done > 0 && <Text style={[styles.count, { color: p.muted }]}>{preview.done} of {preview.total} lessons finished</Text>}
-          </View>
-          <Text style={[styles.lesson, { color: p.ink }]}>{next.title}</Text>
-        </> : <>
-          <Text style={[styles.next, { color: color.text }]}>Course complete</Text>
-          <Text style={[styles.lesson, { color: p.ink }]}>All {preview.total} lessons finished</Text>
-        </>}
-      </View>
-      {open}
-    </View>
-  );
-}
-
-/** A shallow cross-section of the drum; the actual current puck is placed above the rail. */
-function CourseRail({ color }: { color: string }) {
-  return (
-    <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox="0 0 366 140" preserveAspectRatio="none">
-      <Path d="M-24 125C76 125 110 81 183 81C256 81 290 125 390 125" fill="none" stroke={color} strokeWidth={1.4} strokeOpacity={0.29} />
-      <Path d="M-24 137C76 137 110 93 183 93C256 93 290 137 390 137" fill="none" stroke={color} strokeWidth={1} strokeOpacity={0.17} />
-      <Path d="M-24 125C76 125 110 81 183 81C256 81 290 125 390 125L390 150H-24Z" fill={color} opacity={0.046} />
-    </Svg>
   );
 }
 
@@ -142,30 +109,23 @@ function UnitMark({ kind, color }: { kind: CourseArt; color: string }) {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingBottom: 14 },
-  column: { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', gap: 14 },
-  header: { gap: 2 },
-  title: { fontFamily: font.display, fontSize: 30, lineHeight: 36 },
-  sub: { fontFamily: font.body, fontSize: 15, lineHeight: 20 },
-  spread: { gap: 12 },
-  cover: { borderRadius: 24, overflow: 'hidden' },
-  coverWords: { paddingHorizontal: 19, paddingTop: 16, gap: 3 },
-  compactCoverWords: { paddingHorizontal: 15 },
-  compactCourseTitle: { fontSize: 28, lineHeight: 33 },
-  unit: { fontFamily: font.bodySemi, fontSize: 13, lineHeight: 18 },
-  courseTitle: { fontFamily: font.display, fontSize: 34, lineHeight: 37, letterSpacing: -0.5 },
-  stage: { height: 128, overflow: 'hidden', justifyContent: 'flex-end', alignItems: 'center' },
-  compactStage: { height: 110 },
-  exhibit: { alignItems: 'center', paddingBottom: 0 },
-  drawing: { height: 68, alignItems: 'center', justifyContent: 'flex-end', marginBottom: -26, zIndex: 1 },
-  compactDrawing: { height: 57, marginBottom: -23 },
-  handoff: { paddingHorizontal: 3, gap: 2 },
-  context: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12, rowGap: 2 },
-  next: { fontFamily: font.bodySemi, fontSize: 14, lineHeight: 19 },
-  count: { fontFamily: font.body, fontSize: 14, lineHeight: 19 },
-  lesson: { fontFamily: font.displaySemi, fontSize: 23, lineHeight: 27 },
-  upcoming: { gap: 1 },
-  groupTitle: { fontFamily: font.displaySemi, fontSize: 18, lineHeight: 24, paddingLeft: 2, marginBottom: 5 },
+  content: { flexGrow: 1, paddingHorizontal: 20, paddingBottom: 8 },
+  column: { flexGrow: 1, width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center' },
+  title: { fontFamily: font.display, fontSize: 32, lineHeight: 38 },
+  spread: { flexGrow: 1 },
+  words: { gap: 14, paddingBottom: 24 },
+  shortWords: { gap: 8, paddingBottom: 14 },
+  courseTitle: { fontFamily: font.display, fontSize: 40, lineHeight: 44, letterSpacing: -0.8 },
+  shortTitle: { fontSize: 34, lineHeight: 38 },
+  programme: { fontFamily: font.body, fontSize: 16, lineHeight: 22 },
+  summary: { fontFamily: font.bodySemi, fontSize: 17, lineHeight: 23 },
+  map: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end' },
+  lip: { borderRadius: radius.pill, paddingBottom: LIP },
+  face: { borderRadius: radius.pill, minHeight: 54, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
+  action: { fontFamily: font.displaySemi, fontSize: 18, letterSpacing: 0.2 },
+  link: { minHeight: touch, marginTop: 6, gap: 5, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  linkText: { fontFamily: font.displaySemi, fontSize: 17, lineHeight: 24 },
+  unit: { fontFamily: font.bodySemi, fontSize: 14, lineHeight: 20 },
   soon: { flexDirection: 'row', alignItems: 'center', gap: 11, minHeight: 64, borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 8, paddingRight: 4 },
   soonArt: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   soonWords: { flex: 1, minWidth: 0, gap: 1 },

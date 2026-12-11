@@ -1,96 +1,109 @@
-// Home: what to do today, and nothing else. A greeting with the momentum chip, the next lesson standing open on the
-// page (its 3D drawing takes all the height that is left) and a quiet row with today's review. The week, the levels
-// and the exam countdown are in Me; the notebook is in Revise. The blocks rise in once per app start.
-import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+// Home always leads straight to one lesson. Questions due for review live in Practice.
+import { useCallback, useState } from 'react';
+import { AppState, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LeafLink, useLeafSize } from '@/ui/Folio';
 import { lessons } from '@/content/lessons';
-import { homePlan } from '@/home/plan';
 import { NextLesson } from '@/home/NextLesson';
 import { Greeting } from '@/home/parts';
-import { ReviewRow } from '@/home/ReviewRow';
-import { bankOf } from '@/practice/bank';
-import { nextReviewDay, pickReview } from '@/practice/memory';
-import { nextInputOf } from '@/practice/next';
-import { whenText } from '@/practice/review';
+import { homePlan, nextClockChange } from '@/home/plan';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { MomentumSheet } from '@/map/Momentum';
 import { dayKey } from '@/session/streak';
 import { useCourseState } from '@/session/useCourseState';
 import { useTheme } from '@/theme/ThemeContext';
-import { Rise } from '@/ui/motion';
+import { useLeafSize } from '@/ui/Folio';
+import { ProgressReadError } from '@/ui/ProgressReadError';
 
-let risen = false; // the blocks rise in only the first time Home is shown after the app starts
+/** Refresh even if the tab stays open across midnight or the phone sleeps. */
+function useHomeClock() {
+  const [now, setNow] = useState(() => new Date());
+  useFocusEffect(useCallback(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const refresh = () => {
+      clearTimeout(timer);
+      const date = new Date();
+      setNow(date);
+      timer = setTimeout(refresh, nextClockChange(date) - date.getTime());
+    };
+    refresh();
+    const sub = AppState.addEventListener('change', state => {
+      if (state === 'active') refresh();
+    });
+    return () => {
+      clearTimeout(timer);
+      sub.remove();
+    };
+  }, []));
+  return now;
+}
+
+function openLesson(id: string) {
+  // Motion already opens directly. On older lessons Home replaces the cover.
+  if (lessons[id].edition === 'motion') router.push(`/lesson/${id}`);
+  else router.push({ pathname: '/lesson/[id]', params: { id, from: 'home' } });
+}
 
 export default function Home() {
   const { palette: p } = useTheme();
   const insets = useSafeAreaInsets();
-  const s = useCourseState();
   const { short } = useLeafSize();
+  const { width } = useWindowDimensions();
+  // Keep the action in reach even without the former review row. Wide phones
+  // had a shorter row; leave a little less room below the button there.
+  const paddingBottom = short ? 36 : width >= 414 ? 112 : 128;
+  const [ready, setReady] = useState(false);
+  const [unavailable, setUnavailable] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const onProgressError = useCallback(() => setUnavailable(true), []);
+  const onRead = useCallback((next: boolean) => {
+    setReady(next);
+    if (next) setUnavailable(false);
+  }, []);
+  const state = useCourseState(onRead, { onProgressError, attempt });
+  const now = useHomeClock();
   const [momentum, setMomentum] = useState(false);
-  const [rise] = useState(() => !risen);
-  if (s.loaded) risen = true;
-  const now = new Date();
-  const today = dayKey(now);
-  const bank = bankOf(s.finished);
-  // what today's review would play: the due questions, or questions not practised since their lesson
-  const due = pickReview(s.memory, bank, today).length;
-  const nd = nextReviewDay(s.memory, bank, today);
-  // the memory model's one thing to do now: when it is practice, that row comes first, with its reason
-  const { lessonId: next, priority: step } = homePlan(nextInputOf({ mem: s.memory, finished: s.finished, started: s.started, lastRuns: s.lastRuns }, today), today);
-  const first =
-    step?.kind === 'review' ? { title: `Review first · ${step.items.length} ${step.items.length === 1 ? 'question' : 'questions'}`, reason: step.reason }
-    : step?.kind === 'practise' ? { title: `Practise first · ${step.items.length} ${step.items.length === 1 ? 'question' : 'questions'}`, reason: step.reason }
-    : undefined;
-  const review = (
-    <ReviewRow
-      key="review"
-      due={due}
-      minutes={Math.max(1, Math.ceil(Math.min(due, 5) * 0.6))}
-      next={nd ? whenText(nd.day, today) : null}
-      empty={s.finished.size === 0}
-      first={first}
-      onStart={() => router.push(step?.kind === 'practise' ? '/practice/next' : '/practice/review')}
-    />
-  );
-  const hero = <NextLesson key="next" lessonId={next} saved={next ? s.saved[next] : undefined} onStart={() => next && router.push(`/lesson/${next}`)} />;
-  const greet = <Greeting key="greet" now={now} streak={s.streak} onMomentum={() => setMomentum(true)}
-    review={short && !first && due > 0 ? { count: due, onPress: () => router.push('/practice/review') } : undefined} />;
-  // With limited height the daily plan gets one main action. A due review still
-  // has an entry point; a closed review needn't take space away from the drawing.
-  const lessonLink = next ? <LeafLink key="lesson-link" label="Next lesson" detail={lessons[next].title} onPress={()=>router.push(`/lesson/${next}`)}/> : null;
-  const narrowBlocks = first ? [greet, review, ...(lessonLink ? [lessonLink] : [])] : [greet, hero];
-  const blocks = short ? narrowBlocks : [greet, ...(first ? [review, hero] : [hero, review])];
-  // the open lesson stretches over the height the other blocks leave
-  const grows = (b: (typeof blocks)[number]) => (b === hero && next ? styles.grow : undefined);
 
+  // A cached snapshot may belong to the screen before the last lesson. Neither
+  // "Start" nor "Course complete" should be actionable until this focus read.
+  if (!ready && unavailable) {
+    return <ProgressReadError onRetry={() => {
+      setUnavailable(false);
+      setAttempt(n => n + 1);
+    }} />;
+  }
+  if (!ready || !state.loaded) return <View style={{ flex: 1, backgroundColor: p.page }} />;
+  const plan = homePlan(state, dayKey(now));
   return (
     <View style={{ flex: 1, backgroundColor: p.page }}>
-      <ScrollView bounces={false} alwaysBounceVertical={false} contentContainerStyle={[styles.content, { paddingTop: insets.top + (short ? 12 : 16) }]}>
-        <View style={[styles.column,short && {gap:10}]}>
-          {s.loaded &&
-            blocks.map((b, i) =>
-              rise ? (
-                <Rise key={b.key} delay={i * 90} style={grows(b)}>
-                  {b}
-                </Rise>
-              ) : (
-                <View key={b.key} style={grows(b)}>
-                  {b}
-                </View>
-              ),
-            )}
+      <ScrollView
+        bounces={false}
+        alwaysBounceVertical={false}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + (short ? 12 : 20), paddingBottom }]}
+      >
+        <View style={styles.column}>
+          <Greeting now={now} streak={state.streak} onMomentum={() => setMomentum(true)} />
+          {plan.kind === 'lesson' ? (
+            <NextLesson
+              lessonId={plan.lessonId}
+              saved={state.saved[plan.lessonId]}
+              onStart={() => openLesson(plan.lessonId)}
+            />
+          ) : (
+            <NextLesson
+              lessonId={undefined}
+              practiceAvailable={plan.practiceAvailable}
+              onStart={() => router.push(plan.practiceAvailable ? '/practice/review' : '/learn?level=motion')}
+            />
+          )}
         </View>
       </ScrollView>
-      {momentum && <MomentumSheet streak={s.streak} onClose={() => setMomentum(false)} />}
+      {momentum && <MomentumSheet streak={state.streak} now={now} onClose={() => setMomentum(false)} />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, paddingHorizontal: 20, paddingBottom: 16 },
-  column: { flexGrow: 1, width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', gap: 16 },
-  grow: { flexGrow: 1 },
+  content: { flexGrow: 1, paddingHorizontal: 20 },
+  column: { flexGrow: 1, width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', gap: 10 },
 });

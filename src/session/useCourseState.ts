@@ -32,18 +32,27 @@ const empty: CourseState = { loaded: false, finished: new Set(), registeredFinis
 let last: CourseState = empty;
 
 /** Optional stable listener distinguishes a cached tab snapshot from this visit's device read. */
-export function useCourseState(onFocusRead?: (ready: boolean) => void): CourseState {
+export function useCourseState(
+  onFocusRead?: (ready: boolean) => void,
+  { onProgressError, attempt = 0 }: { onProgressError?: () => void; attempt?: number } = {},
+): CourseState {
+  "use no memo";
+  // A retry intentionally replaces the focus callback even when all other
+  // inputs are identical. Keep its explicit dependency on the attempt.
   const [state, setState] = useState<CourseState>(last);
   useFocusEffect(
     useCallback(() => {
       let alive = true;
+      // Home's next action depends on persisted progress. Keep the tolerant
+      // browsing path on other tabs when storage is unavailable.
+      const strict = !!onProgressError;
       (async () => {
-        const [ever, streak, profile, memory] = await Promise.all([loadFinishedLessons(), loadStreak(), loadProfile(), loadMemory()]);
+        const [ever, streak, profile, memory] = await Promise.all([loadFinishedLessons(strict), loadStreak(strict), loadProfile(), loadMemory(strict)]);
         const saved: Record<string, Saved> = {};
         const lastRuns: Record<string, Run | undefined> = {};
         await Promise.all(
           readyRefs.map(async ({ r }) => {
-            const [p, runs] = await Promise.all([loadProgress(lessons[r.id]), loadRuns(r.id)]);
+            const [p, runs] = await Promise.all([loadProgress(lessons[r.id], strict), loadRuns(r.id)]);
             if (p) saved[r.id] = { index: p.state.index, finished: p.state.finished };
             lastRuns[r.id] = runs[runs.length - 1];
           }),
@@ -56,12 +65,14 @@ export function useCourseState(onFocusRead?: (ready: boolean) => void): CourseSt
         // nothing new: keep the old object, so coming back to a tab does not redraw it
         setState((now) => (sameData(now, next) ? now : next));
         onFocusRead?.(true);
-      })();
+      })().catch(() => {
+        if (alive) onProgressError?.();
+      });
       return () => {
         alive = false;
         onFocusRead?.(false);
       };
-    }, [onFocusRead]),
+    }, [onFocusRead, onProgressError, attempt]),
   );
   return state;
 }

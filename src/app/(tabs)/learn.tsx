@@ -1,52 +1,75 @@
-// Learn: first the courses, then the map of the one you open. The last course opened is remembered, so Learn comes
-// back to its map ("Learn" at the top goes back to the list). /learn?level=<id> opens the Mechanics and Materials map.
-import { useEffect, useState } from 'react';
-import { View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
-import { MECHANICS_ID, courses } from '@/content/courses';
+// Learn remembers the last map the learner opened, not a new Home course.
+// Looking through the topic index is local; only opening this map saves course/v1.
+import { useCallback, useEffect, useState } from 'react';
+import { BackHandler, Platform, View } from 'react-native';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { MECHANICS_ID } from '@/content/courses';
 import { CourseMap } from '@/map/CourseMap';
 import { CoursePicker } from '@/map/CoursePicker';
+import { TopicIndex } from '@/map/TopicIndex';
 import { loadCourseId, saveCourseId } from '@/session/storage';
 import { useTheme } from '@/theme/ThemeContext';
 import { ScreenEnter } from '@/ui/motion';
 
-type View_ = 'loading' | 'courses' | string;
+type Panel = 'loading' | 'catalog' | 'topics' | 'map';
 
 export default function Learn() {
   const { palette: p } = useTheme();
   const { level } = useLocalSearchParams<{ level?: string }>();
-  const [view, setView] = useState<View_>('loading');
-  const [moved, setMoved] = useState(false); // after the first change the screens slide; the first one is just there
+  // The static /learn HTML has no query. Match its first paint even on a deep link.
+  const [panel, setPanel] = useState<Panel>('loading');
+  const [topic, setTopic] = useState<string>();
+  const [moved, setMoved] = useState(false);
+
   useEffect(() => {
-    loadCourseId().then((id) => setView((v) => (v !== 'loading' ? v : id && courses.some((c) => c.id === id && c.ready) ? id : 'courses')));
+    loadCourseId().then(id => setPanel(current =>
+      current !== 'loading' ? current : id === MECHANICS_ID ? 'map' : 'catalog',
+    ));
   }, []);
-  // opened from a level bar elsewhere: straight to the map
   useEffect(() => {
-    if (level) setView(MECHANICS_ID);
+    // Wait for the actual route before mounting the drum. It consumes the level
+    // once; clearing the query must not unmount it or discard its selected lesson.
+    if (level) setPanel('map');
   }, [level]);
 
-  if (view === 'loading') return <View style={{ flex: 1, backgroundColor: p.page }} />;
-  if (view === 'courses') {
-    return (
-      <ScreenEnter key="courses" still={!moved} from={-16}>
-        <CoursePicker
-          onOpen={(id) => {
-            saveCourseId(id);
-            setMoved(true);
-            setView(id);
-          }}
-        />
-      </ScreenEnter>
-    );
-  }
+  const back = useCallback(() => {
+    if (level) router.setParams({ level: undefined, completed: undefined });
+    setMoved(true);
+    setPanel('catalog');
+  }, [level]);
+
+  useFocusEffect(useCallback(() => {
+    if (panel !== 'topics' && panel !== 'map') return;
+    if (Platform.OS === 'web') {
+      const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) back(); };
+      window.addEventListener('keydown', key);
+      return () => window.removeEventListener('keydown', key);
+    }
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { back(); return true; });
+    return () => sub.remove();
+  }, [back, panel]));
+
+  const openMap = (levelId?: string) => {
+    void saveCourseId(MECHANICS_ID);
+    setMoved(true);
+    if (levelId) {
+      setTopic(levelId);
+      router.setParams({ level: levelId, completed: undefined });
+    } else {
+      setPanel('map');
+    }
+  };
+
+  if (panel === 'loading') return <View style={{ flex: 1, backgroundColor: p.page }} />;
   return (
-    <ScreenEnter key={view} still={!moved}>
-      <CourseMap
-        onBack={() => {
-          setMoved(true);
-          setView('courses');
-        }}
-      />
+    <ScreenEnter key={panel} still={!moved} from={panel === 'catalog' ? -16 : 16}>
+      {panel === 'catalog' ? (
+        <CoursePicker onOpen={() => openMap()} onTopics={() => { setMoved(true); setPanel('topics'); }} />
+      ) : panel === 'topics' ? (
+        <TopicIndex selected={topic} onBrowse={setTopic} onSelect={openMap} onBack={back} />
+      ) : (
+        <CourseMap onBack={back} />
+      )}
     </ScreenEnter>
   );
 }

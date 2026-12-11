@@ -67,17 +67,16 @@ async function run(browser, wh, seed, fixture) {
       await fit(page, `${width} ${seed ? 'populated' : 'fresh'} ${path}`);
     };
     await open('/', seed ? undefined : 'Average speed');
-    if (seed) {
-      await page
-        .getByRole('button', { name: /Next lesson|Review first|Start|Continue/ })
-        .first()
-        .waitFor();
-      await fit(page, `${width} Home with due review`);
-    }
+    const immediate = page.getByRole('button', { name: /^(Start|Continue|Open practice|Open course map)$/ }).filter({visible:true});
+    await immediate.waitFor();
+    assert.equal(await immediate.count(), 1, 'Home gives one next action even when review is due');
+    assert.equal(await page.getByRole('button', { name: /Review (questions|first)|Practise first/i }).count(), 0);
+    await fit(page, `${width} Home next action`);
     await open('/learn', 'Open course map');
-    await tap(page, 'button', 'Upcoming units');
-    await page.getByText('Waves and Electricity', { exact: true }).waitFor();
-    await fit(page, 'Upcoming units');
+    await tap(page, 'button', 'Find a topic');
+    await page.getByRole('heading', { name: 'Topics' }).waitFor();
+    await fit(page, 'Compact topic index');
+    await open('/upcoming-units', 'Waves and Electricity'); // Old direct links remain valid.
     await open('/revise', 'Practice library');
     await tap(page, 'button', /^Practice library/);
     await page.getByText('Practise a level', { exact: true }).waitFor();
