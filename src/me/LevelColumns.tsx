@@ -135,7 +135,7 @@ export function LevelColumns({ counts, chosen, open, onChoose, onLabelRef }: Pro
       <Animated.View style={[styles.labelPanel, labelsAnim]} pointerEvents={expanded ? 'none' : 'auto'}
         aria-hidden={expanded} accessibilityElementsHidden={expanded} importantForAccessibility={expanded ? 'no-hide-descendants' : 'auto'}>
         <View onLayout={e => setLabelsHeight(e.nativeEvent.layout.height)}>
-          <View style={styles.labels}>
+          <View testID="me-topic-labels" style={styles.labels}>
             {visibleLabels.map(c => (
               <Pressable key={c.id} ref={node => { onLabelRef(c.id, node); }} accessibilityRole="button" accessibilityLabel={keyName(c)}
                 accessibilityState={{ expanded: false }} testID={'me-topic-label-' + c.id}

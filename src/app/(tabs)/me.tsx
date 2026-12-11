@@ -42,6 +42,7 @@ export default function Me() {
   const fresh = useFreshOverview().snapshot;
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
+  const [overviewOverflow, setOverviewOverflow] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const [rendered, setRendered] = useState<string | null>(null);
   const [view, setView] = useState<ResultsView>(overviewResults);
@@ -62,7 +63,7 @@ export default function Me() {
   const webTrail = useRef({ hashes: [] as string[], at: -1 });
   const webEntry = useRef<string | null>(null);
   const visible = picked !== null;
-  const scrollAllowed = hydrated && (fontScale > 1.24 || (height > 0 && height < 530));
+  const scrollAllowed = hydrated && (fontScale > 1.24 || (height > 0 && height < 530) || overviewOverflow);
   const compact = width < 360 || height < 660;
 
   const onMotionEnd = useCallback((next: boolean) => {
@@ -226,6 +227,28 @@ export default function Me() {
     return () => { active = false; cancelAnimationFrame(frame); };
   }, [visible]);
 
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !evidence || visible || typeof ResizeObserver === 'undefined') return;
+    const frame = document.querySelector<HTMLElement>('[data-testid="me-root"]');
+    const body = frame?.querySelector<HTMLElement>('[data-testid="me-overview-body"]');
+    const labels = body?.querySelector<HTMLElement>('[data-testid="me-topic-labels"]');
+    if (!frame || !body || !labels) return;
+    // Browser text-size overrides do not change RN Web's fontScale. Measure the
+    // real overview, and keep the no-scroll layout whenever the six labels fit.
+    const check = () => {
+      // The label panel clips its changing frame during the flight; the actual
+      // row bounds are authoritative before its next onLayout event.
+      const contentEnd = labels.getBoundingClientRect().bottom - body.getBoundingClientRect().top;
+      setOverviewOverflow(Math.max(body.scrollHeight, contentEnd) > frame.clientHeight + 2);
+    };
+    const observer = new ResizeObserver(check);
+    observer.observe(frame);
+    observer.observe(body);
+    observer.observe(labels);
+    check();
+    return () => observer.disconnect();
+  }, [evidence, scrollAllowed, visible]);
+
   const courseFold = useAnimatedStyle(() => {
     const k = open.get();
     return { height: courseHeight > 0 ? courseHeight * Math.max(0, 1-k/.4) : undefined, opacity: Math.max(0, 1-k/.4) };
@@ -257,7 +280,7 @@ export default function Me() {
   const exerciseCount = offer?.count;
   const now = new Date();
   const overview = (
-    <View style={[styles.column, { paddingTop: safe.top + 10 }]}>
+    <View testID="me-overview-body" style={[styles.column, { paddingTop: safe.top + 10 }]}>
       <View style={styles.header}>
         {visible && <Pressable ref={backRef} testID="me-topic-back" accessibilityRole="button"
           accessibilityLabel={view.kind === 'summary' ? 'Close level' : 'Back to lesson results'} onPress={back} style={styles.back}>
@@ -302,8 +325,8 @@ export default function Me() {
     </View>
   );
   return (
-    <View style={[styles.root, { backgroundColor: p.page }]}>
-      {scrollAllowed ? <ScrollView bounces={false} contentContainerStyle={styles.fill}>{overview}</ScrollView> : overview}
+    <View testID="me-root" style={[styles.root, { backgroundColor: p.page }]}>
+      {scrollAllowed ? <ScrollView testID="me-overflow-scroll" bounces={false} contentContainerStyle={styles.fill}>{overview}</ScrollView> : overview}
       {streak && <MomentumSheet streak={readyState.streak} now={now} onClose={() => setStreak(false)} />}
     </View>
   );
