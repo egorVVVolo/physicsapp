@@ -87,17 +87,22 @@ async function run(browser, width, height, colorScheme) {
     await inspect('signed');
     await answer(items[0], false);
     await inspect('miss');
+    const advance = await button('Next question').boundingBox();
+    const retry = await button('Try again').boundingBox();
+    assert.ok(advance && retry && advance.width >= 44 && advance.height >= 44 &&
+      advance.x + advance.width < retry.x && retry.x + retry.width <= width,
+      'The question advance action is a separate touch target from retry and part navigation');
     assert.ok(!(await page.locator('body').innerText()).includes(items[0].screen.why));
     await press('Why?'); await button('Back to answer').waitFor();
     await inspect('why'); await press('Back to answer');
-    await press('Try again'); await answer(items[0], true); await press('Next');
+    await press('Try again'); await answer(items[0], true); await press('Next question');
     const input = role('textbox', 'Value and unit');
     await (await find(input)).fill('12'); await press('Check');
     await page.getByRole('alert').and(here).filter({hasText: /unit|Use |number/i}).waitFor();
     assert.equal((await state()).active.attempts[1].checks, 0);
     await press('Back'); await press('Continue practice');
     assert.equal(await (await find(input)).inputValue(), '12');
-    await press('Hint'); await answer(items[1], true); await press('Next');
+    await press('Hint'); await answer(items[1], true); await press('Next question');
     await answer(items[2], true); await press('Why?'); await press('Back to answer'); await press('See result');
     await role('heading', '1 of 3 on your own').waitFor();
     await inspect('receipt');
@@ -106,7 +111,7 @@ async function run(browser, width, height, colorScheme) {
     await page.goto(new URL('/practice/fresh?courseId=mechanics-materials&skillId=average-speed&count=3',origin).href);
     await page.waitForURL(/sessionId=/);
     const item = freshItem((await state()).active.itemIds[0]);
-    await answer(item, false); await press('Try again'); await answer(item, true); await press('Next');
+    await answer(item, false); await press('Try again'); await answer(item, true); await press('Next question');
     await press('Finish now'); await press('End set');
     await role('heading','1 of 3 checked').waitFor();
     const partial = (await state()).history[0];

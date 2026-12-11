@@ -8,11 +8,12 @@ type Overview = { kind: 'loading' } | { kind: 'error' } | {
 };
 
 /** Never render a cached offer as current while the route refreshes. */
-export function useFreshOverview() {
+export function useFreshOverview(enabled = true) {
   'use no memo';
   const [snapshot, setSnapshot] = useState<Overview>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
   useFocusEffect(useCallback(() => {
+    if (!enabled) return;
     let alive = true;
     setSnapshot({ kind: 'loading' });
     Promise.all([freshPractice.load(), freshPractice.registeredFinished()]).then(
@@ -20,6 +21,6 @@ export function useFreshOverview() {
       () => { if (alive) setSnapshot({ kind: 'error' }); },
     );
     return () => { alive = false; };
-  }, [attempt]));
+  }, [attempt, enabled]));
   return { snapshot, refresh: () => setAttempt(n => n + 1) };
 }

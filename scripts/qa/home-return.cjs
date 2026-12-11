@@ -6,6 +6,8 @@ const { readyRefs } = require('../../src/session/progress.ts');
 const { itemsOf } = require('../../src/session/logic.ts');
 const { emptyMemory, recordAnswers } = require('../../src/practice/memory.ts');
 const { bankOf } = require('../../src/practice/bank.ts');
+const { freshBank } = require('../../src/practice/fresh-bank.ts');
+const { FRESH_KEY } = require('../../src/practice/fresh-state.ts');
 const origin = new URL(process.argv[2] || 'http://127.0.0.1:8240');
 assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname));
 
@@ -14,6 +16,7 @@ function draft(id, index) {
   return { v: 2, lessonId: id, revision: lessons[id].progressRevision, updatedAt: Date.now(),
     state: { index, finished: false, outcomes: {}, picks: {}, wrong: {} } };
 }
+
 function reviewed(ids, day) {
   const answers = bankOf(ids).map(it => ({ key: it.key, outcome: 'independent' }));
   return recordAnswers(recordAnswers(emptyMemory(), answers, [], '2026-11-01'), answers, [], day);
@@ -114,10 +117,10 @@ async function run(browser, width, height, colorScheme, reducedMotion) {
     await fit('complete, set available', btn('Open practice'));
     await shot('complete');
     await btn('Open practice').tap();
-    await page.waitForURL(/\/practice\/review/);
-    await line('1 of 5').waitFor();
+    await page.waitForURL(/\/revise/);
+    await btn('Start 3 questions').waitFor();
 
-    await seed({ 'finished/v1': all, 'memory/v1': reviewed(all, '2026-12-11') });
+    await seed({ 'finished/v1': all, [FRESH_KEY]: { v: 1, active: null, history: [], seenFamilyIds: freshBank.map(item => item.familyId) } });
     await line('Course complete').waitFor();
     await fit('complete, no set', btn('Open course map'));
     await btn('Open course map').tap();

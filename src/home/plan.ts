@@ -1,23 +1,17 @@
 import type { Lesson } from '../content/types.ts';
-import { bankOf } from '../practice/bank.ts';
-import { pickReview } from '../practice/memory.ts';
-import { practiceLessonIds } from '../practice/mock-set.ts';
 import { continueInfo, nextLessonId, readyRefs, type Saved } from '../session/progress.ts';
 import type { CourseState } from '../session/useCourseState.ts';
 
-type HomeState = Pick<CourseState, 'started' | 'finished' | 'registeredFinished' | 'memory'>;
+type HomeState = Pick<CourseState, 'started' | 'finished'>;
 
 /** Only call once this visit's device read is ready. A viewed cover is not in started. */
-export function homePlan(state: HomeState, today: string) {
+export function homePlan(state: HomeState) {
   const { started, finished } = state;
   const draft = readyRefs.find(({ r }) => started.has(r.id) && !finished.has(r.id));
   const lessonId = draft?.r.id ?? nextLessonId(finished);
   if (lessonId) return { kind: 'lesson' as const, lessonId };
 
-  // Practice reads registered finishes, not inferred lesson completions. A web tab
-  // checkpoint is only resumable on reload of that set, never on entry from Home.
-  const bank = bankOf(practiceLessonIds(state.registeredFinished));
-  return { kind: 'complete' as const, practiceAvailable: pickReview(state.memory, bank, today).length > 0 };
+  return { kind: 'complete' as const };
 }
 
 export function lessonPosition(lesson: Lesson, saved: Saved | undefined) {

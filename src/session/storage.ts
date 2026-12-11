@@ -140,11 +140,18 @@ const runsKey = (lessonId: string) => `runs/v1/${lessonId}`;
 const RUNS_KEPT = 5;
 
 /** The lesson's finished runs, newest last. */
-export async function loadRuns(lessonId: string): Promise<Run[]> {
+export async function loadRuns(lessonId: string, strictRead = false): Promise<Run[]> {
+  let json: string | null;
   try {
-    const raw: unknown = JSON.parse((await AsyncStorage.getItem(runsKey(lessonId))) ?? '[]');
+    json = await AsyncStorage.getItem(runsKey(lessonId));
+  } catch (error) {
+    if (strictRead) throw error;
+    return [];
+  }
+  try {
+    const raw: unknown = JSON.parse(json ?? '[]');
     if (!Array.isArray(raw)) return [];
-    // runs saved before exam cards have no marks
+    // An individually malformed historical record cannot support a score.
     return raw.filter((r): r is Run => typeof r === 'object' && r !== null && typeof r.at === 'number' && typeof r.ms === 'number').map((r) => ({ ...r, marks: r.marks ?? {} }));
   } catch {
     return [];

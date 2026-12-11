@@ -224,7 +224,7 @@ function Question({ item, attempt, last, send, saving }: {
     send({ type: 'check', draft, correct: result });
   }
   const next = () => send({type: 'next'});
-  const nextLabel = last ? 'See result' : 'Next';
+  const nextLabel = last ? 'See result' : 'Next question';
   const empty = screen.kind === 'response' ? !draft.value?.trim() : !draft.choice;
   const cue = checked ? correct ? item.feedback : freshFeedback(item, draft.choice ?? submittedNumber(draft.value ?? '')) : '';
   const row = screen.kind === 'choice' && screen.options.length === 2 && screen.options.every(o => o.label.length <= 13);

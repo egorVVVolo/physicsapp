@@ -9,7 +9,8 @@ import { Greeting } from '@/home/parts';
 import { homePlan, nextClockChange } from '@/home/plan';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { MomentumSheet } from '@/map/Momentum';
-import { dayKey } from '@/session/streak';
+import { FRESH_COURSE_ID, freshOffer } from '@/practice/fresh-bank';
+import { useFreshOverview } from '@/practice/useFreshOverview';
 import { useCourseState } from '@/session/useCourseState';
 import { useTheme } from '@/theme/ThemeContext';
 import { useLeafSize } from '@/ui/Folio';
@@ -63,6 +64,9 @@ export default function Home() {
   const state = useCourseState(onRead, { onProgressError, attempt });
   const now = useHomeClock();
   const [momentum, setMomentum] = useState(false);
+  const plan = homePlan(state);
+  const complete = ready && plan.kind === 'complete';
+  const { snapshot, refresh } = useFreshOverview(complete);
 
   // A cached snapshot may belong to the screen before the last lesson. Neither
   // "Start" nor "Course complete" should be actionable until this focus read.
@@ -73,7 +77,11 @@ export default function Home() {
     }} />;
   }
   if (!ready || !state.loaded) return <View style={{ flex: 1, backgroundColor: p.page }} />;
-  const plan = homePlan(state, dayKey(now));
+  if (complete && snapshot.kind === 'loading') return <View style={{ flex: 1, backgroundColor: p.page }} />;
+  if (complete && snapshot.kind === 'error') return <ProgressReadError onRetry={refresh} />;
+  const practiceAvailable = complete && snapshot.kind === 'ready'
+    && (!!snapshot.fresh.active || !!freshOffer({ courseId: FRESH_COURSE_ID,
+      registeredFinished: snapshot.registeredFinished, seenFamilyIds: snapshot.fresh.seenFamilyIds }));
   return (
     <View style={{ flex: 1, backgroundColor: p.page }}>
       <ScrollView
@@ -92,8 +100,8 @@ export default function Home() {
           ) : (
             <NextLesson
               lessonId={undefined}
-              practiceAvailable={plan.practiceAvailable}
-              onStart={() => router.push(plan.practiceAvailable ? '/practice/review' : '/learn?level=motion')}
+              practiceAvailable={practiceAvailable}
+              onStart={() => router.navigate(practiceAvailable ? '/revise' : '/learn?level=motion')}
             />
           )}
         </View>
