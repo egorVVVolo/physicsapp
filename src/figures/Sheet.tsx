@@ -192,7 +192,10 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
     fig.kind === 'platform' || fig.kind === 'kinetic' || fig.kind === 'cliff' ||
     fig.kind === 'slide' || fig.kind === 'ride' || fig.kind === 'winch'
   );
-  const labControls = fig.kind === 'collide' || fig.kind === 'wall' || fig.kind === 'spanner' || energyControls;
+  // The return trace and launcher have adjacent replay and pause actions.
+  // Keep the tap areas separate without changing a static drawing or reminder.
+  const materialsControls = animates && !still && (fig.kind === 'material' || fig.kind === 'launcher');
+  const labControls = fig.kind === 'collide' || fig.kind === 'wall' || fig.kind === 'spanner' || energyControls || materialsControls;
   const motionGraph = fig.kind === 'graph' && fig.colors === 'motion-lab';
   const diagramDescription = !tap && live === undefined
     ? fig.kind === 'tow' ? describeTow(fig) : motionGraph ? describeMotionGraph(fig) : fig.kind === 'materialSpecimen' ? specimenDescription(fig)
