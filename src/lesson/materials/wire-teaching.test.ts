@@ -46,7 +46,14 @@ test('explanations separate signed machine work from returned work and length fr
     for (let i=0; i<take; i++) d = applyWire(d, 'take');
     d = applyWire(d, 'answer');
     assert.equal(wireReadings(d).length, take + 1);
-    const setWhy = worked(confirm(d, set));
+    const setAnswer = confirm(d, set);
+    const setWhy = worked(setAnswer);
+    if (d.id === 'U') {
+      const shown = applyWire(confirm(d, '0.40'), 'show');
+      for (const response of [setAnswer, shown]) {
+        assert.match(wireReview(response) ?? '', /Residual extension: \*\*0\.00 mm\*\*\. The dial returns to 0\.40 mm\./);
+      }
+    }
     assert.match(setWhy, d.id === 'T' ? /0\.80 − 0\.20 = 0\.60 mm/ : /0\.40 − 0\.40 = 0\.00 mm/);
     assert.doesNotMatch(setWhy, /19\.6|15\.4|14\.8/);
     d = pass(d, set);

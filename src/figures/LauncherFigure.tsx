@@ -228,11 +228,14 @@ function Panel({ fig, x }: { fig: LauncherFig; x: number }) {
     );
   }
   const cm = x * 100;
-  const summary = `Force against compression: ${sig(F, 2)} N at ${fixed(cm, 1)} cm. Energy ${hidden ? 'unknown' : J(E)}.`;
+  // At 400 N/m the half-centimetre slider gives exact multiples of 5 mJ.
+  // Show those rather than rounding decimal ties differently in binary.
+  const energy = fig.inner === undefined && fig.k === 400 ? `${fixed(E, 3)} J` : J(E);
+  const summary = `Force against compression: ${sig(F, 2)} N at ${fixed(cm, 1)} cm. Energy ${hidden ? 'unknown' : energy}.`;
   return (
     <Group {...instrumentLabel(Platform.OS, summary)}>
       <MonoLabel x={PR} y={18} text={`Δx ${fixed(cm, 1)} cm · F ${sig(F, 2)} N`} color={p.ink} size={14} anchor="end" />
-      <MonoLabel x={PR} y={41} text={`E = ½FΔx = ${hidden ? '?' : J(E)}`} color={p.ink} size={14} anchor="end" />
+      <MonoLabel x={PR} y={41} text={`E = ½FΔx = ${hidden ? '?' : energy}`} color={p.ink} size={14} anchor="end" />
       {axes}
       {F > 0 && <Polygon points={tri(cm, F)} fill={soft.A.fill} opacity={0.85} />}
       {fig.inner !== undefined && <Polygon points={tri(fig.inner * 100, fig.k * fig.inner)} fill="none" stroke={p.ink} strokeWidth={stroke.thin} strokeDasharray="3 2" />}

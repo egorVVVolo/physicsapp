@@ -1,6 +1,6 @@
 // Practice hashes the complete authored screen, including punctuation. Show the
 // revised wording before shuffling, never in the saved bank, scorer or checkpoint.
-import type { ExamPart, Screen, WireFig } from './types.ts';
+import type { ExamPart, PlotFig, Screen, WireFig } from './types.ts';
 import { keepUnitsIn } from './units.ts';
 
 // Use the very same cue on the question and beside the chips: on a phone they
@@ -391,6 +391,29 @@ function examCopy(key: string, part: ExamPart, edit?: PartCopy): ExamPart {
   return { ...part, text, why: edit.why, build: { ...part.build, chips: revise(part.build.chips, edit.chips) } };
 }
 
+// Read the trace, not its interpretation. Keep the same plotted points
+// for sighted and non-visual readers, including the unnumbered sketches.
+function plotDescription(key: string, fig: PlotFig) {
+  const end = fig.points.at(-1)!;
+  if (key === 'hooke/lines') {
+    return `Force against extension. A straight line from the origin to ${end.x} centimetres at ${end.y} newtons.`;
+  }
+  if (key === 'material-graphs/brittle') {
+    const trace = fig.points.length === 2 ? 'A steep straight line rises from the origin and stops.'
+      : fig.points.some(p => p.y > end.y) ? 'The line rises steeply, bends to a peak, then falls slightly.'
+      : 'The line bends early and keeps rising more gently across the graph.';
+    return 'Stress against strain, not to scale. ' + trace;
+  }
+  if (key === 'material-graphs/unloading') {
+    const peak = fig.points.reduce((highest, p) => p.y > highest.y ? p : highest);
+    const trace = end.x === 0 ? 'It retraces both segments to the origin.'
+      : end.x === peak.x ? `It falls vertically to zero stress at ${end.x} thousandths.`
+      : `It slopes down and left to zero stress at about ${end.x.toFixed(1)} thousandths.`;
+    return `Stress in megapascals against strain. The line rises steeply, then more gently to a strain of ${peak.x} thousandths. ${trace}`;
+  }
+}
+
+
 const cache = new WeakMap<Screen, { key: string; visible: Screen }>();
 const instrument: Record<string, string> = {
   hooke: 'spring', young: 'wire', 'material-graphs': 'material', 'strain-energy': 'launcher',
@@ -426,7 +449,13 @@ export function materialsDisplay<T extends Screen>(lessonId: string, screen: T):
     }
     if (edit.kind === 'choice' && visible.kind === 'choice') visible.options = revise(visible.options, edit.options);
     if (edit.kind === 'tapFig' && visible.kind === 'tapFig') visible.instruction = edit.instruction;
-    if (edit.kind === 'graphPick' && visible.kind === 'graphPick') visible.graphs = revise(visible.graphs, edit.graphs);
+    if (edit.kind === 'graphPick' && visible.kind === 'graphPick') {
+      visible.graphs = revise(visible.graphs, edit.graphs).map(g => {
+        if (g.fig.kind !== 'plot') return g;
+        const description = plotDescription(key, g.fig);
+        return description ? { ...g, fig: { ...g.fig, description } } : g;
+      });
+    }
     if (edit.kind === 'spotError' && visible.kind === 'spotError') visible.lines = revise(visible.lines, edit.lines);
     if (edit.kind === 'order' && visible.kind === 'order') {
       visible.steps = revise(visible.steps, edit.steps);

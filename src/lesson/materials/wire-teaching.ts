@@ -63,7 +63,7 @@ export function wireReview(d: WireDraft): string | undefined {
     case 'decision': return 'The wire has stopped stretching proportionally. We still need to see it at zero force.';
     case 'set': {
       const { set } = wireReturn(load, unloadWire(d.id));
-      return set === 0 ? '**0.00 mm** on this dial. The original and final readings coincide.'
+      return set === 0 ? `Residual extension: **0.00 mm**. The dial returns to ${load.points[0][0].toFixed(2)} mm.`
         : `**${set.toFixed(2)} mm** remains. The dial did not start at zero.`;
     }
     case 'wout': {

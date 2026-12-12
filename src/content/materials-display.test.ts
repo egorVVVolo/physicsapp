@@ -9,7 +9,7 @@ import { firstWrongRow } from '../session/order.ts';
 import { revealed } from '../session/reveal.ts';
 import { lessons } from './lessons.ts';
 import { materialsDisplay, materialsUnitCue } from './materials-display.ts';
-import { questionIds, type BuildScreen, type Lesson, type Screen } from './types.ts';
+import { questionIds, type BuildScreen, type Fig, type Lesson, type Screen } from './types.ts';
 
 const ids = ['hooke', 'young', 'material-graphs', 'strain-energy'];
 const plain = (s: string) => s.replaceAll('\u00a0', ' ').replaceAll('**', '');
@@ -210,6 +210,39 @@ test('Series, parallel and the midpoint have distinct evidence', () => {
   assert.match(view('hooke', 'side-by-side', 'examCard').context, /horizontal/i);
 });
 
+test('All nine graph choices describe the plotted evidence without identifying the answer', () => {
+  const cases = [
+    ['hooke', 'lines', [/12 centimetres.*3 newtons/, /12 centimetres.*6 newtons/, /6 centimetres.*6 newtons/]],
+    ['material-graphs', 'brittle', [/peak.*falls/, /straight.*stops/, /bends.*rising/]],
+    ['material-graphs', 'unloading', [/retraces.*origin/, /vertically.*3\.5/, /down and left.*1\.7/]],
+  ] as const;
+  const spoken = new Set<string>();
+  for (const [lesson, id, descriptions] of cases) {
+    const source = raw(lesson, id);
+    assert.ok(source.kind === 'graphPick');
+    const before = structuredClone(source);
+    const shown = view(lesson, id, 'graphPick');
+    for (const [i, graph] of shown.graphs.entries()) {
+      const original: Fig = source.graphs[i].fig;
+      assert.ok(original.kind === 'plot' && graph.fig.kind === 'plot');
+      const { description, ...geometry } = graph.fig;
+      assert.ok(description);
+      assert.match(description, descriptions[i]);
+      if (id === 'unloading') assert.match(description, /megapascals.*strain of 3\.5 thousandths/);
+      assert.doesNotMatch(description, /correct|answer|stiff|brittle|ductile|plastic|elastic|permanent|recover/i);
+      assert.deepEqual(geometry, original);
+      assert.equal(graph.fig.points, original.points);
+      assert.notEqual(graph.fig, original);
+      spoken.add(description);
+    }
+    assert.deepEqual(source, before);
+    const salted = { ...source, id: id + '|review' };
+    assert.equal(materialsDisplay(lesson, salted), salted);
+  }
+  assert.equal(spoken.size, 9);
+});
+
+
 test('A tensile peak need not be fracture, and a loading bend alone is not evidence of permanent strain', () => {
   const uts = view('material-graphs', 'uts', 'tapFig');
   assert.match(uts.prompt, /force.*largest/i);
@@ -287,7 +320,13 @@ test('Every grade, chip, model and tag is immutable; only wire A changes the dis
       const displayed = materialsDisplay(id, s);
       assert.equal(materialsDisplay(id, s), displayed);
       assert.equal(materialsDisplay(id, displayed), displayed);
-      const contract = (data: Screen) => JSON.stringify(data, (key, value) => {
+      // Ignore only the spoken caption added to each of the nine displayed
+      // plot objects. All authored data and every coordinate still compare.
+      const described = displayed.kind === 'graphPick' &&
+        ['hooke/lines', 'material-graphs/brittle', 'material-graphs/unloading'].includes(id + '/' + s.id)
+        ? new Set<unknown>(displayed.graphs.map(g => g.fig)) : undefined;
+      const contract = (data: Screen) => JSON.stringify(data, function (this: unknown, key, value) {
+        if (key === 'description' && described?.has(this)) return undefined;
         if (['prompt', 'why', 'hint', 'fix', 'instruction', 'text', 'context'].includes(key)) return undefined;
         if (id === 'young' && s.id === 'young' && key === 'rows') return undefined;
         if (key === 'label' && value === 'σ = F ÷ (πd²)') return 'σ = F ÷ πd²';

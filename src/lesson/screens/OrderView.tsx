@@ -1,5 +1,5 @@
 // Order: tap the statements into numbered rows, in the right sequence. Tapping a filled row sends its statement back.
-// Check: the first wrong row and every row after it turn red and shake, with the hint; Try again sends only those back.
+// Check locates the first misplaced row. Try again sends that row and the remaining sequence back.
 // Right: the rows turn green one by one from the top, then the sheet. Tries: two in the story, one in the Skill check.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -125,15 +125,24 @@ export function OrderView({ screen, figN, phase, onOutcome, onWrong, onNext, onC
     }
   }
 
-  if (status === 'retry' && verdict && width <= 520 && height <= 680 &&
-      screen.fig?.kind === 'wire' && screen.id.split('|', 1)[0] === 'cp2') {
-    verdict = { ...verdict, text: 'Which span will you sample for diameter?' };
+  const task = screen.id.split('|', 1)[0];
+  const wireOrder = task === 'cp2' && screen.fig?.kind === 'wire';
+  const launchOrder = task === 'chain' && screen.fig?.kind === 'launcher';
+  const materialsOrder = wireOrder || launchOrder;
+  if (status === 'retry' && verdict && materialsOrder) {
+    if (wrongFrom === 1) {
+      verdict = { ...verdict, text: wireOrder ? 'How will you find the original area?' : 'What starts the ball moving?' };
+    } else if (wrongFrom === 2) {
+      verdict = { ...verdict, text: wireOrder
+        ? 'What readings do you need to fit a line?' : 'What must you know before calculating speed?' };
+    } else if (wireOrder && width <= 520 && height <= 680) {
+      verdict = { ...verdict, text: 'Which span will you sample for diameter?' };
+    }
   }
 
   // A full launcher above the checked footer must still fit a short phone.
   // Keep the order and speed concealed on a retry; Why retains all the working.
-  const shortChain = locked && width <= 520 && height <= 680 &&
-    screen.fig?.kind === 'launcher' && screen.id.split('|', 1)[0] === 'chain';
+  const shortChain = locked && width <= 520 && height <= 680 && launchOrder;
   if (shortChain && verdict) verdict = { ...verdict, text: undefined,
     lead: status === 'right' ? 'Elastic energy becomes kinetic.' : 'Shown: elastic → kinetic.' };
 
@@ -141,10 +150,18 @@ export function OrderView({ screen, figN, phase, onOutcome, onWrong, onNext, onC
   const shownRows = status === 'revealed' && settled ? screen.steps.map((s) => s.id) : rows;
   const rowState = (i: number): RowState => {
     if (status === 'right') return 'right';
-    if (status === 'revealed') return settled ? (i >= wrongFrom ? 'shown' : 'right') : i >= wrongFrom ? 'wrong' : 'filled';
-    if (status === 'retry' && wrongFrom >= 0 && i >= wrongFrom) return 'wrong';
+    // Retrying clears the suffix, but the only demonstrated error is at
+    // wrongFrom. Later rows can already be in their correct positions.
+    const rejected = materialsOrder ? i === wrongFrom : i >= wrongFrom;
+    if (status === 'revealed') return settled ? (i >= wrongFrom ? 'shown' : 'right') : rejected ? 'wrong' : 'filled';
+    if (status === 'retry' && wrongFrom >= 0 && rejected) return 'wrong';
     return rows[i] === null ? 'empty' : 'filled';
   };
+
+  const reviewNote = !materialsOrder || status === 'answering' ? undefined
+    : status === 'right' ? 'Your order is correct.'
+    : status === 'revealed' && settled ? 'Correct order shown.'
+    : wrongFrom >= 0 ? 'The first misplaced row is marked.' : 'Try the order again.';
 
   return (
     <Frame figFirst={shortChain}
@@ -153,9 +170,9 @@ export function OrderView({ screen, figN, phase, onOutcome, onWrong, onNext, onC
       answerFooter={verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
     >
       <Prompt>{screen.prompt}</Prompt>
-      <Instruction>{phone && status === 'answering'
+      <Instruction>{reviewNote ?? (phone && status === 'answering'
         ? orderInstruction(rows)
-        : 'Tap the statements in order. Tap a row to send it back.'}</Instruction>
+        : 'Tap the statements in order. Tap a row to send it back.')}</Instruction>
       {shownRows.map((id, i) => phone && status === 'answering' && !id ? null : (
         <Row key={'slot-' + i} n={i + 1} text={id ? text(id) : null} itemKey={id ?? ''} state={rowState(i)}
           greenDelay={reduced ? 0 : i * motion.stagger} disabled={status !== 'answering'} onPress={() => tapRow(i)} />
