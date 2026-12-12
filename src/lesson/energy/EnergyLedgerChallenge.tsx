@@ -285,7 +285,9 @@ const s = StyleSheet.create({
   link: { minHeight: touch, minWidth: touch, justifyContent: 'center', maxWidth: '100%' },
   linkText: { fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 22, textDecorationLine: 'underline' },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  option: { flex: 1, minHeight: touch, minWidth: 48, borderWidth: 1, borderRadius: radius.s, alignItems: 'center',
+  // Give “Equal output” the space a short label like “Finish” doesn't need.
+  // At larger text settings the controls can form a second row.
+  option: { flexGrow: 1, minHeight: touch, minWidth: 48, borderWidth: 1, borderRadius: radius.s, alignItems: 'center',
     justifyContent: 'center', paddingHorizontal: 3, paddingVertical: 6 },
   choice: { fontFamily: font.bodySemi, fontSize: 16, lineHeight: 21, textAlign: 'center' },
   indicator: { height: 3, width: 18, borderRadius: 2, position: 'absolute', bottom: 3 },
