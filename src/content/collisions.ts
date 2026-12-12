@@ -433,6 +433,12 @@ export const collisions: Lesson = {
       ],
     },
   ],
+  challenge: {
+    id: 'missing-gate', kind: 'challenge',
+    prompt: 'The missing reading',
+    hint: 'Compare the first and last edges. How far does the flag move while the beam is blocked?',
+    solution: 'B pushes A left. A pushes B right. The forces are equally strong at every instant, but they act on different gliders.',
+  },
   youCanNow: [
     'State when momentum is conserved',
     'Find the velocity of bodies that stick after a collision',

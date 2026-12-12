@@ -29,6 +29,7 @@ import { MotionReadingPages } from './motion/MotionReadingPages';
 import { motionReading } from '@/content/motion/phone-reading';
 import { LabView } from './motion/LabView';
 import { ContactPairChallenge } from './forces/ContactPairChallenge';
+import { MissingGateChallenge } from './momentum/MissingGateChallenge';
 import { ForceDirectionChallenge } from './forces/ForceDirectionChallenge';
 import { AverageSpeedLab } from './motion/AverageSpeedLab';
 import { AverageSpeedPaper } from './motion/AverageSpeedPractice';
@@ -211,6 +212,8 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
     if (s.kind === 'challenge') {
       if (lesson.id === 'f-ma' && s.id === 'force-direction') {
         body = <ForceDirectionChallenge screen={s} saved={state.picks[s.id]} onDraft={draft => change(st => recordPick(st, s.id, draft))} onNext={go} />;
+      } else if (lesson.id === 'collisions' && s.id === 'missing-gate') {
+        body = <MissingGateChallenge screen={s} saved={state.picks[s.id]} onDraft={draft => change(st => recordPick(st, s.id, draft))} onNext={go} />;
       } else if (lesson.id === 'normal-reaction' && s.id === 'contact-pair') {
         body = <ContactPairChallenge screen={s} saved={state.picks[s.id]} onDraft={draft => change(st => recordPick(st, s.id, draft))} onNext={go} />;
       } else if (lesson.id === 'measuring-g' && s.id === 'challenge') {
