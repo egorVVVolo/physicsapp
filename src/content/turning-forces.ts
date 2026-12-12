@@ -111,7 +111,7 @@ export const turningForces: Lesson = {
     {
       id: 'tom',
       kind: 'choice',
-      prompt: `Moment is force × distance from the pivot. Tom pulls with ${F}${NB}N at right angles, ${Math.round(TOM.r * 100)}${NB}cm from the nut. What is his moment?`,
+      prompt: `Tom pulls at right angles with ${F}${NB}N, ${Math.round(TOM.r * 100)}${NB}cm from the nut. Find his moment: force × perpendicular distance.`,
       fig: nut({ pulls: [{ who: 'TOM', ...TOM }], perp: 'afterCheck', moment: 'afterCheck', play: 'afterCheck' }),
       options: [
         { id: 'cm', label: Nm(X.tom.cm, 0), hint: '20 cm is 0.20 m. Put distances in metres for N m.' },
@@ -133,11 +133,12 @@ export const turningForces: Lesson = {
     {
       id: 'line',
       kind: 'text',
+      fig: nut({ pulls: [{ who: 'PRIYA', ...PRIYA }], perp: 'shown' }),
       body: [
         'Priya pulls at an angle. Extend her arrow both ways: that straight line is the force’s **line of action**.',
-        'Measure from the pivot to that line at 90°. This **perpendicular distance** is the lever arm.',
+        'The lever arm x runs from the nut to that line at 90°. It is shorter than the distance r to her hand.',
       ],
-      card: { term: 'Moment of a force', text: 'Moment = Fx, where x is the perpendicular distance from the pivot to the line of action of the force.' },
+      card: { term: 'Moment of a force', text: 'M = Fx. Measure x perpendicular to the line of action.' },
     },
     {
       id: 'angle',
@@ -171,15 +172,15 @@ export const turningForces: Lesson = {
     {
       id: 'pole-error',
       kind: 'spotError',
-      prompt: `The pole is ${m(POLE.L, 1)} long, ${POLE.angle}° above the horizontal. Maya works out the moment of the sign. One line is wrong. Which?`,
+      prompt: `A ${m(POLE.L, 1)} pole extends right from a wall at ${POLE.angle}° above horizontal. A ${POLE.W}${NB}N sign hangs at its tip. Where does Maya first go wrong finding the moment about the fixing?`,
       fig: pole({}),
       lines: [
         { id: 'w', text: `The ${POLE.W}${NB}N weight acts straight down.`, hint: 'That line is right: the sign hangs straight down.' },
-        { id: 'x', text: `x = length of the pole = ${m(POLE.L, 1)}`, wrong: true, fix: `x = ${fixed(POLE.L, 1)} cos ${POLE.angle}° = ${m(poleX)}, horizontal` },
+        { id: 'x', text: `x = length of the pole = ${m(POLE.L, 1)}`, wrong: true, fix: `x = ${fixed(POLE.L, 1)} cos ${POLE.angle}° ≈ ${m(poleX)}, horizontal` },
         { id: 'm', text: `Moment = Fx = ${POLE.W} × ${fixed(POLE.L, 1)} = ${Nm(X.pole.along, 0)}`, hint: 'This follows from the line above. Check the x put in.' },
         { id: 'end', text: `So the sign turns the pole ${Nm(X.pole.along, 0)} clockwise.`, hint: 'This repeats the line above. Look further up for the slip.' },
       ],
-      why: `The weight is vertical, so x is horizontal: ${fixed(POLE.L, 1)} cos ${POLE.angle}° = ${m(poleX)}, and the moment is ${Nm(X.pole.right)}, not ${Nm(X.pole.along, 0)}.`,
+      why: `The weight is vertical, so x is horizontal. Keep the full projection: ${POLE.W} × (${fixed(POLE.L, 1)} cos ${POLE.angle}°) ≈ ${Nm(X.pole.right)} clockwise.`,
     },
     {
       id: 'sense',
@@ -229,7 +230,7 @@ export const turningForces: Lesson = {
     {
       id: 'transfer',
       kind: 'sort',
-      prompt: 'You push a heavy door to open it. What does each change do to the moment about the hinges?',
+      prompt: 'Start with a horizontal push square on to a door. Change one thing at a time. What happens to the moment about the hinges?',
       bins: [
         { id: 'more', label: 'Bigger moment' },
         { id: 'less', label: 'Smaller moment' },
@@ -247,7 +248,7 @@ export const turningForces: Lesson = {
     {
       id: 'pedal',
       kind: 'build',
-      prompt: `A bicycle crank ${m(PEDAL.r)} long points ${PEDAL.below}° below the horizontal. The foot pushes straight down with ${PEDAL.F}${NB}N. Build the moment about the axle.`,
+      prompt: `A ${m(PEDAL.r)} crank points right, ${PEDAL.below}° below horizontal. A foot pushes straight down on the pedal with ${PEDAL.F}${NB}N. Build the moment about the axle.`,
       equation: 'M = {F} × {x}',
       boxes: { F: 'force', x: 'horizontal' },
       chips: [
@@ -258,12 +259,12 @@ export const turningForces: Lesson = {
         { id: 'along', label: `${fixed(PEDAL.F * Math.sin(PEDAL.below * RAD), 0)}${NB}N`, hint: 'That is the part of the push along the crank. It has no moment about the axle.' },
       ],
       result: { symbol: 'M', value: X.pedal.right, unit: 'N m' },
-      why: `The push is vertical, so x is horizontal: ${fixed(PEDAL.r, 2)} × cos ${PEDAL.below}° = ${m(pedalX, 3)}. Moment = ${PEDAL.F} × ${fixed(pedalX, 3)} = ${Nm(X.pedal.right)}.`,
+      why: `The push is vertical, so x is horizontal: ${fixed(PEDAL.r, 2)} × cos ${PEDAL.below}° = ${m(pedalX, 3)}. A downward push on the right turns clockwise: ${PEDAL.F} × ${fixed(pedalX, 3)} = ${Nm(X.pedal.right)}.`,
     },
     {
       id: 'wheel',
       kind: 'spotError',
-      prompt: `A steering wheel is ${m(WHEEL.across)} across. The left hand pushes up, the right hand down, ${WHEEL.F}${NB}N each. Joel's working has one mistake. Which line?`,
+      prompt: `A steering wheel is ${m(WHEEL.across)} across. Joel pushes up at the far left and down at the far right, ${WHEEL.F}${NB}N each. Which line is wrong?`,
       lines: [
         { id: 'r', text: `Each hand is ${m(WHEEL.across / 2)} from the centre.`, hint: 'That is right: half of the 0.36 m across.' },
         { id: 'one', text: `Each hand's moment = ${WHEEL.F} × ${fixed(WHEEL.across / 2, 2)} = ${Nm(X.wheel.one)}.`, hint: 'That is right for one hand on its own.' },
@@ -274,14 +275,14 @@ export const turningForces: Lesson = {
     {
       id: 'slide',
       kind: 'choice',
-      prompt: 'Which change leaves the moment of a force about a pivot exactly the same?',
+      prompt: 'Which change always preserves both the size and the turning sense of a moment about a fixed pivot?',
       options: [
         { id: 'angle', label: 'Turning the force to a new angle at the same point' },
         { id: 'nearer', label: 'Moving the force nearer the pivot, in the same direction' },
         { id: 'right', label: 'Sliding the force along its own line of action', correct: true },
         { id: 'other', label: 'Moving it to the same distance on the other side of the pivot' },
       ],
-      why: 'Sliding a force along its line of action keeps x, so F × x stays the same. On the other side the size is the same, but the sense flips.',
+      why: 'Slide the same force along its own line. The perpendicular distance and the sense of turn both stay the same, even if your hand moves closer to the pivot.',
     },
     {
       id: 'bolt',
@@ -291,23 +292,23 @@ export const turningForces: Lesson = {
         {
           id: 'a',
           command: 'Calculate',
-          text: 'how far from the bolt she must push.',
+          text: 'the distance r along the handle from the bolt to her hand.',
           marks: 2,
           kind: 'build',
           build: {
-            equation: 'x = {M} ÷ ({F} × sin {θ})',
+            equation: 'r = {M} ÷ ({F} × sin {θ})',
             boxes: { M: 'moment', F: 'force', 'θ': 'angle' },
             chips: [
               { id: 'moment', label: `${BOLT.M}${NB}N${NB}m` },
               { id: 'force', label: `${BOLT.F}${NB}N` },
               { id: 'angle', label: `${BOLT.angle}°` },
               { id: 'other', label: `${90 - BOLT.angle}°`, hint: 'The angle is measured to the handle: 60°, not its complement.' },
-              { id: 'comp', label: `${fixed(X.bolt.turning, 0)}${NB}N`, hint: 'That is F sin θ already. The equation applies sin itself.' },
+              { id: 'comp', label: `${fixed(X.bolt.turning, 0)}${NB}N`, hint: 'That is the rounded value of F sin θ. The equation already applies sin θ.' },
               { id: 'msin', label: `${fixed(BOLT.M * Math.sin(BOLT.angle * RAD), 1)}${NB}N${NB}m`, hint: 'That is M × sin θ. The sin belongs to the force, not the moment.' },
             ],
-            result: { symbol: 'x', value: X.bolt.right, unit: 'm' },
+            result: { symbol: 'r', value: X.bolt.right, unit: 'm' },
           },
-          why: `Only F sin ${BOLT.angle}° = ${fixed(X.bolt.turning, 0)} N turns the bolt, so x = ${BOLT.M} ÷ ${fixed(X.bolt.turning, 0)} = ${m(X.bolt.right, 3)}. One mark for F sin θ, one for x.`,
+          why: `The perpendicular arm is x = ${BOLT.M} ÷ ${BOLT.F} = ${m(X.bolt.ignored, 3)}. Along the handle, x = r sin ${BOLT.angle}°, so r = ${BOLT.M} ÷ (${BOLT.F} × sin ${BOLT.angle}°) ≈ ${m(X.bolt.right, 3)}.`,
         },
         {
           id: 'b',
@@ -317,9 +318,9 @@ export const turningForces: Lesson = {
           kind: 'order',
           steps: [
             { id: 'part', text: `Only the part of the push across the handle turns the bolt: F sin ${BOLT.angle}°.` },
-            { id: 'less', text: `That is ${fixed(X.bolt.turning, 0)} N, less than the full ${BOLT.F} N.` },
-            { id: 'same', text: `The moment needed is still ${BOLT.M} N m.` },
-            { id: 'far', text: `So the distance must be bigger: ${m(X.bolt.right, 3)}, not ${m(X.bolt.ignored)}.` },
+            { id: 'less', text: `That component is about ${fixed(X.bolt.turning, 0)} N, less than the full ${BOLT.F} N.` },
+            { id: 'same', text: `Even with that smaller component, she still needs a moment of ${BOLT.M} N m.` },
+            { id: 'far', text: `So she must push further out: about ${m(X.bolt.right, 3)} instead of ${m(X.bolt.ignored, 3)}.` },
           ],
           why: `At 90° the whole ${BOLT.F} N turns the bolt and ${m(X.bolt.ignored)} is enough. Tilted, a smaller part turns it, so the push must be further out.`,
         },

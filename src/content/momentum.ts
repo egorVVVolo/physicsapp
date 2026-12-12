@@ -1,6 +1,6 @@
 // Lesson "Momentum" — p = mv (WPH11 point 13), a vector with a sign, the change in momentum and the total momentum.
 // The puzzle: two 0.80 kg trolleys hit a wall at 1.5 m s⁻¹. A bounces back at 1.0 m s⁻¹, B stops dead. Which has the
-// bigger change in momentum? A, by a lot: −2.00 against −1.20 kg m s⁻¹. Towards the wall is positive.
+// larger |Δp|? A: its signed change is −2.00, B's −1.20 kg m s⁻¹. Towards the wall is positive.
 // Every number below comes from src/physics; wrong options are named mistakes, recomputed by the test.
 import { G } from '../physics/kinematics.ts';
 import { momentum, momentumChange, totalMomentum } from '../physics/momentum.ts';
@@ -114,7 +114,7 @@ export const momentumLesson: Lesson = {
     {
       id: 'hook',
       kind: 'predict',
-      prompt: `A bounces back at ${ms(BACK)}. B stops dead. Which trolley has the bigger change in momentum?`,
+      prompt: `A bounces back at ${ms(BACK)}. B stops. Whose change in momentum is larger in magnitude?`,
       fig: wall({ trolleys: ['A', 'B'], play: true }),
       options: [
         { id: 'A', label: 'Trolley A, which bounces back', correct: true },
@@ -149,7 +149,7 @@ export const momentumLesson: Lesson = {
     {
       id: 'heavy-fast',
       kind: 'choice',
-      prompt: `Which has more momentum: a ${fixed(CRICKET.m, 2)} kg cricket ball at ${CRICKET.v} m s⁻¹, or a ${fixed(BOWLING.m, 1)} kg bowling ball rolling at ${fixed(BOWLING.v, 1)} m s⁻¹?`,
+      prompt: `Both balls move right. Which has more momentum: a ${fixed(CRICKET.m, 2)} kg cricket ball at ${CRICKET.v} m s⁻¹ or a ${fixed(BOWLING.m, 1)} kg bowling ball at ${fixed(BOWLING.v, 1)} m s⁻¹?`,
       fig: balls,
       options: [
         { id: 'cricket', label: 'The cricket ball', hint: 'Fast, but very light. Multiply each mass by its speed.' },
@@ -161,16 +161,17 @@ export const momentumLesson: Lesson = {
     {
       id: 'change',
       kind: 'text',
+      fig: wall({ at: 'after' }),
       body: [
-        "Choose a positive direction: here **towards the wall is +**. A's bounce reverses its velocity, so its momentum turns negative.",
-        'The **change in momentum** is final momentum minus initial momentum, each with its sign.',
+        `Take **towards the wall as positive**. A now moves away at ${ms(BACK)}, so its velocity is ${vel(-BACK)}.`,
+        'Momentum changes sign too. Subtract the initial momentum from the final one, keeping both signs.',
       ],
-      card: { term: 'Change in momentum', text: 'Δp = mv − mu: final momentum minus initial momentum, each with its sign.' },
+      card: { term: 'Change in momentum', text: 'Δp = mv − mu, in kg m s⁻¹.' },
     },
     {
       id: 'stop-build',
       kind: 'build',
-      prompt: `Trolley B hits the wall at ${ms(U)} and stops dead. Towards the wall is positive. Build its change in momentum.`,
+      prompt: `Trolley B (${fixed(M, 2)} kg) hits the wall at ${ms(U)} and stops. Towards the wall is positive. Build its change in momentum.`,
       fig: wall({ trolleys: ['B'], at: 'after', ledger: 'afterCheck' }),
       choose: {
         prompt: 'Final momentum minus initial momentum. Which equation is that?',
@@ -191,16 +192,17 @@ export const momentumLesson: Lesson = {
         { id: 'both', label: `${fixed(2 * M, 2)}${NB}kg`, hint: 'That is both trolleys together. Only B is in this sum.' },
       ],
       result: { symbol: 'Δp', value: dpB, unit: 'kg m s⁻¹' },
-      why: `Δp = ${fixed(M, 2)} × (0 − (+${fixed(U, 1)})) = ${sgn(dpB)}. The change points away from the wall: the wall pushed B back.`,
+      why: `B stops, so its final momentum is zero. Δp = ${fixed(M, 2)} × (0 − (+${fixed(U, 1)})) = ${sgn(dpB)}. The change points away from the wall even though B never moves backwards.`,
     },
     {
       id: 'total',
       kind: 'text',
+      fig: { kind: 'bodies', header: 'right is +', shared: true, bodies: headOn.bodies },
       body: [
-        'Several bodies have a **total momentum**: add each momentum with its sign.',
-        'Momenta that point opposite ways partly cancel, like velocities do.',
+        'Now take **right as positive**. A moves right, so its momentum is positive. C moves left, so its momentum is negative.',
+        'Add the two signed momenta. Keep each mass with its own velocity.',
       ],
-      card: { term: 'Total momentum', text: 'The sum of the momentum of every body, each with its sign. Opposite momenta can cancel.' },
+      card: { term: 'Total momentum', text: 'For two bodies, Σp = m₁v₁ + m₂v₂.' },
     },
     {
       id: 'head-on',
@@ -227,38 +229,38 @@ export const momentumLesson: Lesson = {
       fig: wall({ p: 'shown', ledger: 'shown', play: true }),
       slider: { min: 0, max: U, step: 0.1, tick: 0.5, label: 'Bounce speed', unit: 'm s⁻¹', symbol: 'v', dp: 1, start: 0 },
       question: {
-        prompt: 'Which landing changes the momentum the most?',
+        prompt: 'When is the magnitude of Δp greatest?',
         options: [
           { id: 'stop', label: 'Stopping dead', hint: 'Set the slider to 0, then to 1.5, and compare Δp.' },
           { id: 'right', label: 'Bouncing back as fast as it came', correct: true },
           { id: 'same', label: 'They all change it the same', hint: 'Watch the Δp arrow as you drag: its length changes.' },
         ],
-        right: `Right: ${sgn(X.explore.full)} for a full bounce, twice the ${sgn(X.explore.stop)} of a dead stop.`,
+        right: `A full bounce gives Δp = ${sgn(X.explore.full)}. Its magnitude is twice that of a stop (${kgms(Math.abs(X.explore.stop))}).`,
       },
     },
     {
       id: 'hook-again',
       kind: 'estimate',
       revisitOf: 'hook',
-      prompt: `Back to the puzzle. A hits at ${ms(U)} and bounces back at ${ms(BACK)}. Drag to A's change in momentum.`,
+      prompt: `Back to the puzzle. A hits at ${ms(U)} and rebounds at ${ms(BACK)}. Towards the wall is positive. Set A’s signed Δp.`,
       fig: wall({ at: 'after' }),
       after: wall({ at: 'after', ledger: 'shown' }),
       scale: { min: -3, max: 1, step: 0.1, tick: 1, unit: 'kg m s⁻¹', symbol: 'Δp', dp: 1, label: "Change in A's momentum" },
       answer: dpA,
       tolerance: 0.2,
-      why: `Δp = (${signed(pBack, 2)}) − (+${fixed(p0, 2)}) = ${sgn(dpA)}, bigger than B's ${sgn(dpB)}. The wall stops A, then pushes it back.`,
+      why: `The wall stops A, then pushes it back. Δp = (${signed(pBack, 2)}) − (+${fixed(p0, 2)}) = ${sgn(dpA)}. Compare magnitudes: ${fixed(Math.abs(dpA), 2)} for A, ${fixed(Math.abs(dpB), 2)} for B.`,
     },
     {
       id: 'dropped-sign',
       kind: 'spotError',
-      prompt: "Ravi works out A's change in momentum. His working has one mistake. Which line?",
+      prompt: `A (${fixed(M, 2)} kg) hits the wall at ${ms(U)} and rebounds at ${ms(BACK)}. Where does Ravi first go wrong?`,
       lines: [
         { id: 'u', text: `Towards the wall is +, so u = ${vel(U)}.`, hint: 'A rolled towards the wall: that line is right.' },
-        { id: 'v', text: `After the bounce A moves at ${vel(BACK).replace('+', '')}.`, wrong: true, fix: `It moves away from the wall: v = ${vel(-BACK)}.` },
+        { id: 'v', text: `After the bounce, v = ${vel(BACK)}.`, wrong: true, fix: `A moves away from the wall: v = ${vel(-BACK)}.` },
         { id: 'calc', text: `Δp = ${fixed(M, 2)} × (${fixed(BACK, 1)} − ${fixed(U, 1)}) = ${sgn(X.bounce.sizes)}`, hint: 'This follows from the line above. Check the number put in for v.' },
         { id: 'end', text: `So A's momentum changes by ${sgn(X.bounce.sizes)}.`, hint: 'This only repeats the line above. Look further up for the slip.' },
       ],
-      why: `With v = ${signed(-BACK, 1)} the change is ${sgn(dpA)}. With the sign dropped, ${sgn(X.bounce.sizes)} makes the bounce look gentler than B's dead stop.`,
+      why: `A reverses, so the two momenta have opposite signs. Δp = (${signed(pBack, 2)}) − (+${fixed(p0, 2)}) = ${sgn(dpA)}. A change of ${sgn(X.bounce.sizes)} would leave A moving towards the wall.`,
     },
   ],
   skillCheck: [
@@ -282,13 +284,13 @@ export const momentumLesson: Lesson = {
     {
       id: 'drop-error',
       kind: 'spotError',
-      prompt: `A ${fixed(DROP.m, 2)} kg ball is dropped from rest and falls for ${fixed(DROP.t, 1)} s. Which line of this working is wrong?`,
+      prompt: `A ${fixed(DROP.m, 2)} kg ball falls from rest for ${fixed(DROP.t, 1)} s. Ignore air resistance. Take down as positive. Which line is wrong?`,
       lines: [
         { id: 'data', text: `u = 0, a = ${G} m s⁻², t = ${fixed(DROP.t, 1)} s, m = ${fixed(DROP.m, 2)} kg`, hint: 'That line only copies the data.' },
-        { id: 'v', text: `v = u + at = 0 + ${G} × ${fixed(DROP.t, 1)} = ${ms(X.drop.v, 1)}`, hint: 'That is right: the speed just before it lands.' },
-        { id: 'p', text: `p = m × t = ${fixed(DROP.m, 2)} × ${fixed(DROP.t, 1)} = ${kgms(X.drop.mt)}`, wrong: true, fix: `p = m × v = ${fixed(DROP.m, 2)} × ${fixed(X.drop.v, 1)} = ${kgms(X.drop.right)}` },
+        { id: 'v', text: `v = u + at = 0 + ${G} × ${fixed(DROP.t, 1)} = ${ms(X.drop.v, 3)}`, hint: 'This is the velocity after 1.2 s. Which quantity goes with mass to give momentum?' },
+        { id: 'p', text: `p = m × t = ${fixed(DROP.m, 2)} × ${fixed(DROP.t, 1)} = ${kgms(X.drop.mt)}`, wrong: true, fix: `p = m × v = ${fixed(DROP.m, 2)} × ${fixed(X.drop.v, 3)} ≈ ${kgms(X.drop.right)}` },
       ],
-      why: `Momentum is mass times velocity, not mass times time. The ball lands at ${ms(X.drop.v, 1)}, so p = ${kgms(X.drop.right)}, downward.`,
+      why: `Mass times time gives kg s, not kg m s⁻¹. Multiply by the unrounded velocity, ${ms(X.drop.v, 3)}, to get p ≈ ${kgms(X.drop.right)} downwards.`,
     },
     {
       id: 'tennis',
@@ -300,7 +302,7 @@ export const momentumLesson: Lesson = {
         { id: 'right', label: `${kgms(X.tennis.right)} away from the wall`, correct: true },
         { id: 'toward', label: `${kgms(X.tennis.right)} towards the wall` },
       ],
-      why: `Towards the wall +: Δp = ${fixed(TENNIS.m, 3)} × (−${TENNIS.v}) − ${fixed(TENNIS.m, 3)} × ${TENNIS.u} = −${fixed(X.tennis.right, 2)}: ${kgms(X.tennis.right)}, away from the wall.`,
+      why: `Take towards the wall as positive. Δp = ${fixed(TENNIS.m, 3)} × (−${TENNIS.v} − ${TENNIS.u}) = ${sgn(-X.tennis.right, 3)}. That’s about ${kgms(X.tennis.right)} away from the wall.`,
     },
     {
       id: 'rebound',
@@ -326,12 +328,12 @@ export const momentumLesson: Lesson = {
             ],
             result: { symbol: 'Δp', value: X.rebound.right, unit: 'kg m s⁻¹' },
           },
-          why: `Δp = ${fixed(REBOUND.m, 2)} × (−${fixed(REBOUND.back, 1)} − ${fixed(REBOUND.u, 1)}) = ${sgn(X.rebound.right)}. One mark for the signs, one for the answer.`,
+          why: `The trolley rebounds, so its final velocity is negative. Δp = ${fixed(REBOUND.m, 2)} × (−${fixed(REBOUND.back, 1)} − ${fixed(REBOUND.u, 1)}) = ${sgn(X.rebound.right)}.`,
         },
         {
           id: 'b',
           command: 'Explain',
-          text: 'why the change is bigger than its momentum before the hit.',
+          text: 'why |Δp| exceeds the initial momentum magnitude. Start with the incoming trolley.',
           marks: 2,
           kind: 'order',
           steps: [
@@ -353,10 +355,10 @@ export const momentumLesson: Lesson = {
   ],
   recap: {
     fig: wall({ trolleys: ['A', 'B'], at: 'after', ledger: 'shown' }),
-    text: `A bounce changes momentum more than a dead stop: ${sgn(dpA)} against ${sgn(dpB)}.`,
+    text: `A reverses, B stops. Their signed changes are ${signed(dpA, 2)} and ${sgn(dpB)}. A has the larger |Δp|.`,
   },
   card: {
     formula: 'p = mv',
-    idea: 'Momentum is mass times velocity, a vector: a bounce changes it more than a dead stop.',
+    idea: 'Momentum is a vector. From the same initial momentum, a rebound gives a larger |Δp| than a stop.',
   },
 };

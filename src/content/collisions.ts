@@ -21,13 +21,13 @@ export const B = { m: 0.8 }; // at rest
 export const C = { m: 1.2, u: -1.0 };
 export const D = { m: 0.4, u: -1.5 };
 export const MASS_RANGE: [number, number] = [0.2, 2.4]; // kg, B's mass on the explore slider
-export const APART = { vA: -0.9 }; // A after the spring pushes A and C apart from rest
+export const APART = { vA: -0.9 }; // assessed release, not the worked example
 export const BOUNCE = { vA: -0.3 }; // A after it bounces off C (at rest)
 export const WAGONS = { m1: 25000, u: 3.0, m2: 15000 }; // kg, m s⁻¹, kg at rest
 export const ASTRONAUT = { m: 80, wrench: 2.0, v: 6.0 }; // kg, kg, m s⁻¹
 export const GLIDERS = { m1: 2.0, u1: 3.0, m2: 1.0, u2: -2.0, v2: 2.0 }; // right positive
 /** The two snapshots carry the givens in the lesson; standalone questions retain the full prompt. */
-export const GLIDERS_WITH_SKETCH = 'One line in Dev’s working is wrong.';
+export const GLIDERS_WITH_SKETCH = 'Where does Dev first go wrong?';
 
 const UNIT_P = `${NB}kg${NB}m${NB}s⁻¹`;
 const pA = momentum(A.m, A.u);
@@ -125,10 +125,14 @@ export const STICK_GRAPHS = {
   grows: { vA: vStick, vB: A.u },
 };
 
+// A gentler release for the story. Keep both the observed velocities and the worked
+// momenta separate from the later assessment, which uses the same trolleys.
+const recoilA = -0.60;
+const recoilC = velocityAfter(A.m, 0, C.m, 0, recoilA);
 const springFig = (over: Partial<CollideFig>): CollideFig => ({
   kind: 'collide',
   header: 'spring between A and C · + →',
-  bodies: [body('A', A.m, 0, APART.vA), body('C', C.m, 0, vApart)],
+  bodies: [body('A', A.m, 0, recoilA), body('C', C.m, 0, recoilC)],
   join: 'apart',
   ...over,
 });
@@ -157,7 +161,7 @@ export const collisions: Lesson = {
       id: 'intro',
       kind: 'intro',
       title: 'Collisions',
-      body: `Trolley A rolls right at ${ms(A.u, 1)}. Trolley C, heavier but slower, rolls left at ${ms(-C.u, 1)}. Putty on A's front.`,
+      body: `On a smooth, level track, A rolls right at ${ms(A.u, 1)}. The heavier C rolls left at ${ms(-C.u, 1)}. A has putty on its front.`,
       fig: puzzle({}),
     },
     {
@@ -176,7 +180,7 @@ export const collisions: Lesson = {
     {
       id: 'stick',
       kind: 'estimate',
-      prompt: `A (${fixed(A.m, 2)} kg) hits B (${fixed(B.m, 2)} kg), which is at rest, at ${ms(A.u, 1)}. They stick. Drag to the speed they move off at.`,
+      prompt: `A (${fixed(A.m, 2)} kg) rolls right at ${ms(A.u, 1)} and hits B (${fixed(B.m, 2)} kg) at rest. They stick. Estimate their speed together.`,
       fig: { ...stickFig, play: 'approach', ledger: undefined },
       after: { ...stickFig, play: true, ledger: 'shown' },
       scale: { min: 0, max: 2, step: 0.05, tick: 0.5, unit: 'm s⁻¹', symbol: 'v', dp: 2, label: 'Speed of A and B together' },
@@ -188,10 +192,11 @@ export const collisions: Lesson = {
       id: 'conserved',
       kind: 'text',
       body: [
-        'During contact, each trolley pushes on the other. The forces are **equal and opposite**, and act for the same time.',
-        'One trolley gains the momentum the other loses. On the smooth, level track no external force changes their **total momentum**.',
+        'Take A and B together, with right positive. On this smooth, level track the net external force along the track is zero.',
+        'B pushes A left. A pushes B right. At every instant these forces are **equal and opposite**, on different trolleys.',
+        'By F = ma, over the same contact time their changes in mv cancel. With unequal masses, their changes in velocity differ in size.',
       ],
-      card: { term: 'Conservation of momentum', text: 'If external forces balance, total momentum before = total momentum after.' },
+      card: { term: 'Conservation of momentum', text: 'If external forces balance, the pair’s total momentum stays constant, not each trolley’s.' },
     },
     {
       id: 'stick-graph',
@@ -224,36 +229,39 @@ export const collisions: Lesson = {
       id: 'method',
       kind: 'text',
       body: [
-        'Choose a **positive direction** first. Add the momenta before, each with its sign: a body moving the other way has a negative momentum.',
-        'The total after is the same. Write it out with the one unknown velocity, and solve.',
+        'Choose a **positive direction**. If the net external force along the track is zero, the signed totals before and after must match.',
+        'If the bodies stick, use one final velocity. If they separate, keep two final velocities.',
       ],
-      card: { term: 'Using it', text: 'm₁u₁ + m₂u₂ = m₁v₁ + m₂v₂, with every velocity signed. Bodies that stick share one v.' },
+      card: { term: 'Signed totals', text: 'm₁u₁ + m₂u₂ = m₁v₁ + m₂v₂. Here u is before, v is after.' },
     },
     {
       id: 'apart',
       kind: 'text',
-      body: ['At rest, bodies can push apart: a spring, a jump. Their total momentum starts at zero.'],
+      body: [
+        'A and C start at rest with a compressed spring between them. Take both trolleys and the spring as one **system**.',
+        'The spring pushes A left. The matching reaction is A pushing the spring right, not the force on C.',
+      ],
       fig: springFig({ play: 'approach' }),
     },
     {
       id: 'recoil',
       kind: 'order',
-      prompt: `A spring pushes A and C apart from rest. Why do they move off in opposite directions? Put the reasoning in order.`,
+      prompt: 'A spring of negligible mass pushes A and C apart on a smooth, level track. Explain the different speeds, starting from rest.',
       fig: springFig({ play: 'afterCheck', ledger: 'afterCheck' }),
       steps: [
-        { id: 'rest', text: 'Before the push both trolleys are at rest: the total momentum is zero.' },
-        { id: 'forces', text: 'The spring pushes each with a force of the same size, for the same time.' },
-        { id: 'equal', text: 'So A gains as much momentum one way as C gains the other way.' },
-        { id: 'zero', text: 'The total is still zero: the two momenta are equal and opposite.' },
-        { id: 'fast', text: 'The lighter trolley has less mass, so it moves off faster.' },
+        { id: 'rest', text: 'Both trolleys and the spring start at rest. Total momentum is zero.' },
+        { id: 'forces', text: 'The spring’s pushes are internal. No net external force acts along the track.' },
+        { id: 'equal', text: 'So the total momentum after the push must equal the total before.' },
+        { id: 'zero', text: 'The spring carries negligible momentum, so the two trolley momenta add to zero.' },
+        { id: 'fast', text: 'For equal and opposite momenta, the lighter trolley must move faster.' },
       ],
       hint: 'Start from the total before, then the forces, then the two momenta.',
-      why: `A: ${fixed(A.m, 2)} × (${signed(APART.vA, 2)}) = ${signed(momentum(A.m, APART.vA), 2)}. C: ${fixed(C.m, 2)} × ${fixed(vApart, 2)} = +${fixed(momentum(C.m, vApart), 2)}. Equal and opposite.`,
+      why: `The lighter A leaves faster, but the momenta cancel. A: ${fixed(A.m, 2)} × (${signed(recoilA, 2)}) = ${signed(momentum(A.m, recoilA), 2)}${UNIT_P}. C: ${fixed(C.m, 2)} × ${fixed(recoilC, 2)} = ${signed(momentum(C.m, recoilC), 2)}${UNIT_P}.`,
     },
     {
       id: 'bounce',
       kind: 'choice',
-      prompt: `Now A has a spring buffer. It hits C, at rest, at ${ms(A.u, 1)} and bounces back at ${ms(-BOUNCE.vA)}. What is C's velocity?`,
+      prompt: `A (${fixed(A.m, 2)} kg) moves right at ${ms(A.u, 1)} and hits C (${fixed(C.m, 2)} kg) at rest on a smooth, level track. A rebounds at ${ms(-BOUNCE.vA)}. Find C’s velocity.`,
       fig: {
         kind: 'collide',
         header: 'spring buffer on A · + →',
@@ -275,7 +283,8 @@ export const collisions: Lesson = {
       kind: 'text',
       body: [
         'Add the forces from outside the chosen group of bodies. If this **resultant external force** is zero, the group’s total momentum stays constant.',
-        'The change in total momentum over an interval equals the net external impulse. A freely falling ball gains downward momentum because its weight is unbalanced.',
+        'The change in total momentum equals the net external impulse: the combined effect of outside forces over that time.',
+        'Take a falling ball alone. Earth’s pull is external, so the ball gains downward momentum in free fall.',
       ],
       card: { term: 'External force', text: 'A force from outside the chosen group of bodies. Only the resultant external force changes the group’s total momentum.' },
     },
@@ -298,13 +307,13 @@ export const collisions: Lesson = {
     {
       id: 'head-on',
       kind: 'build',
-      prompt: `A (${fixed(A.m, 2)} kg) rolls right at ${ms(A.u, 1)}. D (${fixed(D.m, 2)} kg) rolls left at ${ms(-D.u, 1)}. They stick. Build their velocity after.`,
+      prompt: `On a smooth, level track, A (${fixed(A.m, 2)} kg) rolls right at ${ms(A.u, 1)} and D (${fixed(D.m, 2)} kg) left at ${ms(-D.u, 1)}. They stick. Find their velocity. Right is positive.`,
       fig: headOnFig,
       choose: {
         prompt: 'They stick, so they share one velocity after. Which equation gives it?',
         options: [
           { id: 'right', label: 'v = (m₁u₁ + m₂u₂) ÷ (m₁ + m₂)', correct: true },
-          { id: 'average', label: 'v = (u₁ + u₂) ÷ 2', hint: 'That averages the speeds and ignores the masses. Use the momenta.' },
+          { id: 'average', label: 'v = (u₁ + u₂) ÷ 2', hint: 'That averages the velocities. The masses differ, so use the momenta.' },
           { id: 'one', label: 'v = (m₁u₁ + m₂u₂) ÷ m₁', hint: 'Both trolleys move off together: divide by the total mass.' },
         ],
       },
@@ -329,7 +338,7 @@ export const collisions: Lesson = {
       prompt: `Back to the puzzle. A (${fixed(A.m, 2)} kg) at ${signed(A.u, 1)} m s⁻¹ and C (${fixed(C.m, 2)} kg) at ${signed(C.u, 1)} m s⁻¹ stick. What is their velocity after?`,
       fig: puzzle({ play: 'afterCheck', ledger: 'afterCheck' }),
       options: [
-        { id: 'averaged', label: way(X.puzzle.averaged), hint: 'That averages the speeds and ignores the masses. Use the momenta.' },
+        { id: 'averaged', label: way(X.puzzle.averaged), hint: 'That averages signed velocities as if the masses were equal. Compare the momenta.' },
         { id: 'right', label: 'Zero: they stop dead', correct: true },
         { id: 'sizes', label: way(X.puzzle.sizes), hint: "C moves left: its momentum is negative, −1.20." },
       ],
@@ -340,7 +349,7 @@ export const collisions: Lesson = {
     {
       id: 'wagons',
       kind: 'build',
-      prompt: `A 25${NB}000 kg railway wagon moving at ${ms(WAGONS.u, 1)} hits a 15${NB}000 kg wagon at rest. They couple together. Build their velocity after.`,
+      prompt: `On a smooth, level track, a 25${NB}000 kg wagon rolls right at ${ms(WAGONS.u, 1)} and couples to a stationary 15${NB}000 kg wagon. Right is positive. Find their final velocity.`,
       equation: 'v = ({m₁} × {u}) ÷ {M}',
       boxes: { 'm₁': 'moving', u: 'speed', M: 'total' },
       chips: [
@@ -351,12 +360,12 @@ export const collisions: Lesson = {
         { id: 'half', label: vel(X.wagons.half), hint: 'Half the speed is only right for equal masses. Put in the speed before.' },
       ],
       result: { symbol: 'v', value: X.wagons.right, unit: 'm s⁻¹' },
-      why: `25${NB}000 × ${fixed(WAGONS.u, 1)} = (25${NB}000 + 15${NB}000) v, so v = 75${NB}000 / 40${NB}000 = ${ms(X.wagons.right)}.`,
+      why: `Both wagons move together. 25${NB}000 × ${fixed(WAGONS.u, 1)} = (25${NB}000 + 15${NB}000) v, so v = ${signed(X.wagons.right, 3)} ≈ ${vel(X.wagons.right, 2)}, to the right.`,
     },
     {
       id: 'gliders',
       kind: 'spotError',
-      prompt: `Air track: P (${fixed(GLIDERS.m1, 1)} kg) goes right at ${ms(GLIDERS.u1, 1)}, Q (${fixed(GLIDERS.m2, 1)} kg) left at ${ms(-GLIDERS.u2, 1)}. Q rebounds right at ${ms(GLIDERS.v2, 1)}. Dev's working has one mistake. Which line?`,
+      prompt: `On a level air track P (${fixed(GLIDERS.m1, 1)} kg) goes right at ${ms(GLIDERS.u1, 1)}, Q (${fixed(GLIDERS.m2, 1)} kg) left at ${ms(-GLIDERS.u2, 1)}. Q rebounds right at ${ms(GLIDERS.v2, 1)}. ${GLIDERS_WITH_SKETCH}`,
       lines: [
         { id: 'signs', text: `Right is +: P is ${fixed(GLIDERS.m1, 1)} kg at +${fixed(GLIDERS.u1, 1)}, Q is ${fixed(GLIDERS.m2, 1)} kg at ${signed(GLIDERS.u2, 1)}.`, hint: 'That line only sets the signs, and they are right.' },
         {
@@ -385,7 +394,7 @@ export const collisions: Lesson = {
     {
       id: 'release',
       kind: 'examCard',
-      context: `Two trolleys, ${fixed(A.m, 2)} kg (A) and ${fixed(C.m, 2)} kg (C), rest together with a compressed spring between them. When released, A moves left at ${ms(-APART.vA)}. Right is positive.`,
+      context: `A (${fixed(A.m, 2)} kg) and C (${fixed(C.m, 2)} kg) rest on a smooth, level track. A compressed spring of negligible mass pushes them apart. A leaves at ${ms(-APART.vA)} to the left. Right is positive.`,
       parts: [
         {
           id: 'a',
@@ -405,7 +414,7 @@ export const collisions: Lesson = {
             ],
             result: { symbol: 'v', value: vApart, unit: 'm s⁻¹' },
           },
-          why: `Total 0 before, so 0 after: ${fixed(A.m, 2)} × (${signed(APART.vA, 2)}) + ${fixed(C.m, 2)} v = 0, so v = +${fixed(vApart, 2)} m s⁻¹. One mark for the sign, one for the value.`,
+          why: `C gains momentum opposite to A’s. Divide by C’s mass: v = −${fixed(A.m, 2)} × (${signed(APART.vA, 2)}) ÷ ${fixed(C.m, 2)} = ${vel(vApart, 2)}.`,
         },
         {
           id: 'b',
@@ -419,7 +428,7 @@ export const collisions: Lesson = {
             { id: 'left', label: `${kgms(-momentum(A.m, APART.vA))} to the left` },
             { id: 'both', label: `${kgms(momentum(C.m, vApart) - momentum(A.m, APART.vA))} to the right` },
           ],
-          why: 'The spring is an internal force and they started at rest, so the total stays zero: +0.72 and −0.72 cancel.',
+          why: `The spring’s pushes are internal to A, C and the spring. No net external force acts along the track, so the total stays zero. The spring carries negligible momentum: ${signed(momentum(A.m, APART.vA), 2)} and ${signed(momentum(C.m, vApart), 2)}${UNIT_P} cancel.`,
         },
       ],
     },
@@ -432,10 +441,10 @@ export const collisions: Lesson = {
   ],
   recap: {
     fig: puzzle({ play: undefined, at: 'after', ledger: 'shown' }),
-    text: 'Two moving trolleys, total momentum zero: they stop dead.',
+    text: 'No net external force acts along the track. The total stays zero, so the joined trolleys stop.',
   },
   card: {
     formula: 'Σp before = Σp after',
-    idea: 'The total momentum before and after a collision is the same when the net external impulse is zero.',
+    idea: 'With no net external force along the track, the pair’s total momentum along it stays constant.',
   },
 };
