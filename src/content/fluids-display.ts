@@ -17,7 +17,7 @@ type Steps = Record<string, { text: string }>;
 type PartCopy = { text?: string; why: string; steps?: Steps };
 type Copy =
   | { kind: 'examCard'; parts: Record<string, PartCopy> }
-  | ({ prompt?: string; why: string } & (
+  | ({ prompt?: string; why?: string } & (
     | { kind: 'choice' | 'tapFig'; options?: Labels }
     | { kind: 'build'; chips?: Record<string, { hint: string }> }
     | { kind: 'graphPick'; graphs: Record<string, { hint: string }> }
@@ -118,7 +118,7 @@ const copy: Record<string, Copy> = keepUnitsIn({
       shrinks: { text: 'The resultant W − U − F shrinks. Acceleration falls, but speed still rises.' },
       steady: { text: 'At balance, W = U + F. The ball falls at terminal speed.' },
     },
-    hint: 'At release, which forces act even though the ball is not moving yet?',
+    hint: 'Which forces act at release?',
     why: `As drag grows, acceleration drops. At terminal speed the ball has zero resultant force, not zero speed. Upthrust helps support it, so F = W − U ≈ ${sci(V.balance.F)} N.`,
   },
   'viscosity/vt-graph': {
@@ -158,6 +158,14 @@ const copy: Record<string, Copy> = keepUnitsIn({
       cmAsM: { hint: 'That relabels centimetres as metres. Convert the distance first.' },
     },
     why: `Use the ball’s centre at both bands. In SI, r = ${fixed(BALLS.small, 4)} m and v = ${fixed(LAB.gap, 3)} ÷ ${fixed(LAB.time, 2)} ≈ ${sig(V.lab.vLab)} m s⁻¹. That’s ${sig(V.lab.vLab * 100)} cm s⁻¹; ${sig(V.lab.vLab * 100)} m s⁻¹ is 100 times too fast. At balance F = W − U ≈ ${sci(V.lab.F)} N. So η = F ÷ (6πrv) ≈ ${sig(V.lab.right)} Pa s.`,
+  },
+  'viscosity/hook-again': {
+    kind: 'choice',
+    options: {
+      same: { hint: 'At fixed v, drag doubles. Does weight also double?' },
+      twice: { hint: 'Twice r, twice v: how much drag? Would that balance W − U?' },
+      eight: { hint: 'In 6πηrv, does only v change?' },
+    },
   },
   'viscosity/castor': {
     kind: 'build',
@@ -236,7 +244,7 @@ export function fluidsDisplay<T extends Screen>(lessonId: string, screen: T): T 
   }
   const visible = { ...screen };
   if (edit.prompt && 'prompt' in visible) visible.prompt = edit.prompt;
-  if ('why' in visible) visible.why = edit.why;
+  if ('why' in visible && edit.why !== undefined) visible.why = edit.why;
   if ('options' in edit && (visible.kind === 'choice' || visible.kind === 'tapFig')) {
     visible.options = rows(visible.options, edit.options);
   }
