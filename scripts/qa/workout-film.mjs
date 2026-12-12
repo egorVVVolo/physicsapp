@@ -32,7 +32,7 @@ try {
       page.setDefaultTimeout(7500);
       const button = name => page.getByRole('button', { name, exact: true }).and(page.locator(':not([inert], [inert] *)'));
       const readState = () => page.evaluate(k => JSON.parse(localStorage.getItem(k)).state, key);
-      const heading = page.getByRole('heading', { name: /released without a push.*trolley camera.*camera fixed to the ground/i });
+      const heading = page.getByRole('heading', { name: /released without a push.*trolley camera.*ground camera/i });
       const input = page.getByRole('textbox', { name: 'Your explanation' });
       const compare = button('Compare with mark point');
       const criterion = page.getByText(rubric);

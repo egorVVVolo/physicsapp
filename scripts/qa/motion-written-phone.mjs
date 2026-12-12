@@ -9,6 +9,7 @@ const browser = await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHR
 const cases = [
   ['measuring-g','systematic','Each time includes the same 30 ms, so the mean also includes 30 ms.'],
   ['another-seat','frame-sign','The lamp is at rest on the platform. Subtract the eastbound train velocity; negative means west.'],
+  ['motion-workout','film','The ball has no horizontal velocity relative to the trolley. It keeps moving horizontally relative to the ground.'],
 ];
 try {
   for (const [width,height,colorScheme] of [[320,568,'dark'],[390,844,'light']]) for (const [id,screenId,answer] of cases) {
