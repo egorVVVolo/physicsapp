@@ -594,7 +594,7 @@ export type SpannerFig = {
   perp?: 'shown' | 'afterCheck';
   /** The turning arc around the nut with the moment: its value, "M = ?", or "M = ?" until answered. */
   moment?: 'shown' | 'unknown' | 'afterCheck';
-  /** Played: each spanner turns the nut 30° and back, again and again; the bigger moment turns it faster. */
+  /** Played: trace the perpendicular arm on the stationary spanner; a moment is not an angular speed. */
   play?: true | 'afterCheck';
 };
 export type SpannerPull = { who: 'PRIYA' | 'TOM'; r: number; angle: number };

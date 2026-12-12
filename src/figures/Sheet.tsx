@@ -6,7 +6,7 @@ import { LessonRadio } from '@/ui/LessonRadio';
 import Svg, { Path, Rect } from 'react-native-svg';
 import type { Fig } from '@/content/types';
 import { CleanTheme, useTheme } from '@/theme/ThemeContext';
-import { font, motion, radius } from '@/theme/tokens';
+import { font, motion, radius, touch } from '@/theme/tokens';
 import { useReducedMotionPref } from '@/ui/parts';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { fixed } from '@/physics/format';
@@ -49,7 +49,7 @@ import { SPANNER_VB, SpannerFigure, spannerParams, spannerPlays } from './Spanne
 import { POLE_VB, PoleFigure, poleParams, poleTargets } from './PoleFigure';
 import { BAR_VB, BarFigure, barParams, barPlays } from './BarFigure';
 import { TOW_VB, TowFigure, describeTow } from './TowFigure';
-import { BEAM_VB, BeamFigure, beamTargets } from './BeamFigure';
+import { beamViewBox, BeamFigure, beamTargets } from './BeamFigure';
 import { BROOM_VB, BroomFigure, broomParams } from './BroomFigure';
 import { PLATFORM_VB, PlatformFigure, platformParams, platformPlays } from './PlatformFigure';
 import { RAMP_VB, RampFigure, rampParams } from './RampFigure';
@@ -162,7 +162,7 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
   // the first figure of each kind in a lesson draws itself; the pen starts once the sheet knows its size
   const first = useFirstShow(fig.kind);
   const clock = useDrawIn(!still && first && width > 0 && DRAWS_ITSELF.includes(fig.kind));
-  const vb = { tow: TOW_VB, materialSpecimen: SPECIMEN_VB, lift: LIFT_VB, pairs: PAIRS_VB, vt: VT_VB, scales: SCALES_VB, liftPair: LIFT_PAIR_VB, throw: THROW_VB, throwVt: THROW_VT_VB, fallGraph: FALL_VB, road: ROAD_VB, brakeVt: BRAKE_VT_VB, equations: EQUATIONS_VB, graph: GRAPH_VB, chase: CHASE_VB, track: TRACK_VB, vectors: VECTORS_VB, sledge: SLEDGE_VB, hill: HILL_VB, resolve: RESOLVE_VB, bench: BENCH_VB, kick: KICK_VB, crate: CRATE_VB, ladder: LADDER_VB, particle: PARTICLE_VB, pulley: PULLEY_VB, fall: AIR_FALL_VB, fallVt: FALL_VT_VB, plot: fig.kind === 'plot' && fig.measured ? MEASURED_PLOT_VB : PLOT_VB, wall: WALL_VB, bodies: BODIES_VB, collide: COLLIDE_VB, spanner: SPANNER_VB, pole: POLE_VB, bar: BAR_VB, beam: BEAM_VB, broom: BROOM_VB, platform: PLATFORM_VB, ramp: RAMP_VB, kinetic: KINETIC_VB, height: HEIGHT_VB, cliff: CLIFF_VB, slide: SLIDE_VB, ride: RIDE_VB, winch: WINCH_VB, tank: TANK_VB, dunk: DUNK_VB, tube: TUBE_VB, flow: FLOW_VB, spring: SPRING_VB, wire: WIRE_VB, material: MATERIAL_VB, launcher: LAUNCHER_VB }[fig.kind];
+  const vb = { tow: TOW_VB, materialSpecimen: SPECIMEN_VB, lift: LIFT_VB, pairs: PAIRS_VB, vt: VT_VB, scales: SCALES_VB, liftPair: LIFT_PAIR_VB, throw: THROW_VB, throwVt: THROW_VT_VB, fallGraph: FALL_VB, road: ROAD_VB, brakeVt: BRAKE_VT_VB, equations: EQUATIONS_VB, graph: GRAPH_VB, chase: CHASE_VB, track: TRACK_VB, vectors: VECTORS_VB, sledge: SLEDGE_VB, hill: HILL_VB, resolve: RESOLVE_VB, bench: BENCH_VB, kick: KICK_VB, crate: CRATE_VB, ladder: LADDER_VB, particle: PARTICLE_VB, pulley: PULLEY_VB, fall: AIR_FALL_VB, fallVt: FALL_VT_VB, plot: fig.kind === 'plot' && fig.measured ? MEASURED_PLOT_VB : PLOT_VB, wall: WALL_VB, bodies: BODIES_VB, collide: COLLIDE_VB, spanner: SPANNER_VB, pole: POLE_VB, bar: BAR_VB, beam: beamViewBox(fig), broom: BROOM_VB, platform: PLATFORM_VB, ramp: RAMP_VB, kinetic: KINETIC_VB, height: HEIGHT_VB, cliff: CLIFF_VB, slide: SLIDE_VB, ride: RIDE_VB, winch: WINCH_VB, tank: TANK_VB, dunk: DUNK_VB, tube: TUBE_VB, flow: FLOW_VB, spring: SPRING_VB, wire: WIRE_VB, material: MATERIAL_VB, launcher: LAUNCHER_VB }[fig.kind];
   const aNow = fig.kind === 'lift' ? (live ?? fig.a) : 0;
   // a lift with nothing drawn beside it stands in the middle; kept from the screen before, it glides aside to make room
   const shift = useTween(fig.kind === 'lift' ? liftShiftX(fig) : 0, prev?.kind === 'lift' ? liftShiftX(prev) : undefined, motion.screen);
@@ -186,6 +186,7 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
   const targets = !tap ? [] : fig.kind === 'lift' ? liftTargets(fig) : fig.kind === 'pairs' ? pairsTargets() : fig.kind === 'vt' ? vtTargets(fig) : fig.kind === 'throw' ? throwTargets(fig) : fig.kind === 'equations' ? equationsTargets(fig) : fig.kind === 'graph' ? graphTargets(fig) : fig.kind === 'sledge' ? sledgeTargets(fig, live) : fig.kind === 'ladder' ? ladderTargets(fig) : fig.kind === 'pole' ? poleTargets(fig) : fig.kind === 'beam' ? beamTargets(fig) : fig.kind === 'flow' ? flowTargets() : fig.kind === 'spring' ? springTargets(fig) : fig.kind === 'material' ? materialTargets(fig) : [];
   const params = caption ?? paramsOf(fig, aNow, live);
   const story = STORY.includes(fig.kind);
+  const labControls = fig.kind === 'collide' || fig.kind === 'wall' || fig.kind === 'spanner';
   const motionGraph = fig.kind === 'graph' && fig.colors === 'motion-lab';
   const diagramDescription = !tap && live === undefined
     ? fig.kind === 'tow' ? describeTow(fig) : motionGraph ? describeMotionGraph(fig) : fig.kind === 'materialSpecimen' ? specimenDescription(fig)
@@ -197,7 +198,7 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
     <SheetVisible.Provider value={inView}>
     <View style={[styles.sheet, { backgroundColor: p.paper, borderColor: soft.border }, styles.cleanSheet, story && { backgroundColor: p.page, borderColor: p.page }, !compact && styles.wideSheet, phone && !compact && styles.phoneSheet, phone && fig.kind === 'pairs' && styles.pairsSheet]}>
       {puzzle?.solved && !compact && <PuzzleSolved color={puzzle.color} reduced={reduced} />}
-      {(!motionGraph || Boolean(params)) && <View style={styles.head}>
+      {(!motionGraph || Boolean(params)) && <View style={[styles.head, labControls && styles.labHead]}>
         {story || motionGraph ? null : <Text style={[styles.fig, { color: p.label }]}>FIG. {n}</Text>}
         <Text style={[styles.params, (story || motionGraph) && styles.storyParams, { color: p.label }]}>
           {params}
@@ -210,8 +211,8 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
               setReplays((n) => n + 1);
               setPlaying(true);
             }}
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 6 }}
-            style={[styles.play, { borderColor: p.paperLine }]}
+            hitSlop={labControls ? undefined : { top: 12, bottom: 12, left: 12, right: 6 }}
+            style={[styles.play, labControls && styles.labPlay, { borderColor: p.paperLine }]}
           >
             <Svg width={14} height={14} viewBox="0 0 24 24">
               <Path d="M5.5,12 A6.5,6.5 0 1 0 8,7 M4.5,4.5 V8.5 H8.5" fill="none" stroke={p.label} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
@@ -223,8 +224,8 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
             accessibilityRole="button"
             accessibilityLabel={playing ? 'Pause the animation' : 'Play the animation'}
             onPress={() => setPlaying((x) => !x)}
-            hitSlop={{ top: 12, bottom: 12, left: replayable ? 6 : 12, right: 12 }}
-            style={[styles.play, { borderColor: p.paperLine }]}
+            hitSlop={labControls ? undefined : { top: 12, bottom: 12, left: replayable ? 6 : 12, right: 12 }}
+            style={[styles.play, labControls && styles.labPlay, { borderColor: p.paperLine }]}
           >
             <Svg width={12} height={12} viewBox="0 0 12 12">
               {playing ? (
@@ -285,13 +286,13 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
               {fig.kind === 'fallVt' && <FallVtFigure fig={fig} clock={clock} />}
               {fig.kind === 'materialSpecimen' && <MaterialSpecimenFigure fig={fig} />}
               {fig.kind === 'plot' && <PlotFigure fig={fig} clock={clock} />}
-              {fig.kind === 'wall' && <WallFigure fig={fig} live={live} playing={run} clock={clock} />}
+              {fig.kind === 'wall' && <WallFigure fig={fig} live={live} playing={run} still={still || reduced} clock={clock} />}
               {fig.kind === 'bodies' && <BodiesFigure fig={fig} clock={clock} />}
-              {fig.kind === 'collide' && <CollideFigure fig={fig} live={live} playing={run} clock={clock} />}
+              {fig.kind === 'collide' && <CollideFigure fig={fig} live={live} playing={run} still={still || reduced} clock={clock} />}
               {fig.kind === 'spanner' && <SpannerFigure fig={fig} live={live} playing={run} clock={clock} />}
               {fig.kind === 'pole' && <PoleFigure fig={fig} tap={tap} clock={clock} />}
               {fig.kind === 'bar' && <BarFigure fig={fig} playing={run} clock={clock} />}
-              {fig.kind === 'beam' && <BeamFigure fig={fig} live={live} tap={tap} clock={clock} />}
+              {fig.kind === 'beam' && <BeamFigure fig={fig} live={live} tap={tap} still={still || reduced} clock={clock} />}
               {fig.kind === 'broom' && <BroomFigure fig={fig} clock={clock} />}
               {fig.kind === 'platform' && <PlatformFigure fig={fig} live={live} playing={run} clock={clock} />}
               {fig.kind === 'ramp' && <RampFigure fig={fig} live={live} clock={clock} />}
@@ -478,5 +479,7 @@ const styles = StyleSheet.create({
   // in a story figure the given values read like a textbook's caption, not a drawing's title block
   storyParams: { textAlign: 'left' },
   body: { alignSelf: 'stretch', marginTop: 4 },
+  labHead: { gap: 6, alignItems: 'center' },
+  labPlay: { width: touch, height: touch, borderRadius: touch / 2, marginVertical: 0 },
   play: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginVertical: -6 },
 });
