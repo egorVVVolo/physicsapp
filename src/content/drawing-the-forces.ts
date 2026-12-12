@@ -13,6 +13,7 @@ const NB = '\u00A0';
 export const n0 = (x: number): string => `${fixed(x, 0)}${NB}N`;
 /** "60.0 N": a force to 0.1 N. */
 export const n1 = (x: number): string => `${fixed(x, 1)}${NB}N`;
+const n2 = (x: number): string => `${fixed(x, 2)}${NB}N`;
 const RAD = Math.PI / 180;
 
 // The story and the numbers of each question.
@@ -71,8 +72,6 @@ export const ANSWERS = {
 const crate = (over: Partial<CrateFig>): CrateFig => ({ kind: 'crate', m: M, by: 'rope', force: PULL, angle: ANGLE, forces: [], ...over });
 const ALL: CrateFig['forces'] = ['W', 'N', 'F', 'T'];
 const ladder = (over: Partial<LadderFig>): LadderFig => ({ kind: 'ladder', m: LADDER.m, angle: LADDER.angle, forces: ['W'], values: true, ...over });
-/** How the ladder figure writes a force: 1 decimal below 100 N, whole newtons above. */
-const ln = (x: number) => (x < 100 ? n1(x) : n0(x));
 
 const X = ANSWERS;
 const N = X.normal;
@@ -188,12 +187,12 @@ export const drawingTheForces: Lesson = {
         { id: 'right', label: 'The same size, towards the wall', correct: true },
         { id: 'weight', label: 'Equal to the weight, towards the wall', hint: "That's the weight. It is balanced by N, up and down." },
       ],
-      why: 'The only horizontal forces are the wall’s push and friction at the foot. For a stationary ladder they must be equal and opposite. The vertical forces balance separately.',
+      why: 'Static friction stops the foot from slipping away from the wall. It acts towards the wall and balances the wall’s horizontal push. Both forces act on the ladder.',
     },
     {
       id: 'friction',
       kind: 'choice',
-      prompt: 'The crate moves at a steady speed. How big is the friction force on it?',
+      prompt: 'The crate slides straight ahead at a steady speed. How big is the friction force on it?',
       fig: crate({ forces: ALL, values: true, split: true, ask: [{ force: 'N', answer: 'unknown' }, { force: 'F', answer: 'afterCheck' }] }),
       options: [
         { id: 'whole', label: n0(X.friction.whole), hint: "That's the whole pull. Only its forward part acts along the floor." },
@@ -201,7 +200,7 @@ export const drawingTheForces: Lesson = {
         { id: 'sin', label: n1(X.friction.sin), hint: "That's the upward part. Friction balances the forward part." },
         { id: 'zero', label: n0(0), hint: 'It slides on the floor, so friction acts. Moving does not remove it.' },
       ],
-      why: `Side to side the forces balance, so F equals the forward part of the pull: ${PULL} cos ${ANGLE}° = ${n0(X.friction.right)}.`,
+      why: `The horizontal forces balance, so friction equals the forward part of the pull: F = ${n0(PULL)} × cos ${ANGLE}° ≈ ${n0(X.friction.right)}.`,
     },
     {
       id: 'normal',
@@ -324,7 +323,7 @@ export const drawingTheForces: Lesson = {
         {
           id: 'a',
           command: 'State',
-          text: 'the direction of the push of the wall on the ladder.',
+          text: 'which way the wall pushes.',
           marks: 1,
           kind: 'choice',
           options: [
@@ -345,15 +344,15 @@ export const drawingTheForces: Lesson = {
             equation: 'F = {W} ÷ (2 × tan {θ})',
             boxes: { W: 'weight', θ: 'angle' },
             chips: [
-              { id: 'weight', label: n0(X.ladder.weight) },
+              { id: 'weight', label: n2(X.ladder.weight) },
               { id: 'angle', label: `${LADDER.angle}°` },
               { id: 'other', label: `${90 - LADDER.angle}°`, hint: 'That is the angle from the wall. θ is measured from the floor.' },
               { id: 'mass', label: `${LADDER.m} kg`, hint: 'That is the mass. The equation needs the weight in newtons.' },
-              { id: 'half', label: n0(X.ladder.weight / 2), hint: 'That is W ÷ 2 already. The 2 is in the equation.' },
+              { id: 'half', label: n2(X.ladder.weight / 2), hint: 'That is W ÷ 2 already. The 2 is in the equation.' },
             ],
             result: { symbol: 'F', value: X.ladder.friction, unit: 'N' },
           },
-          why: `Moments about the foot give the wall's push S = W ÷ (2 tan ${LADDER.angle}°) = ${ln(X.ladder.wall)}. Sideways F = S: ${ln(X.ladder.friction)}. The wall’s push and friction have equal magnitudes because the horizontal forces balance.`,
+          why: `W = ${LADDER.m} × ${G} = ${n2(X.ladder.weight)}. Keep that value: S = ${n2(X.ladder.weight)} ÷ (2 tan ${LADDER.angle}°) ≈ ${n1(X.ladder.wall)}. Friction balances the wall’s push, so it has the same size and acts towards the wall.`,
         },
       ],
     },

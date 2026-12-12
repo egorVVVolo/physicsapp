@@ -7,8 +7,11 @@
 import { useMemo, type ReactNode } from 'react';
 import { Circle, G as Group, Line, Path } from 'react-native-svg';
 import { dragConstantFor, fallFromRest, skydiveSamples, terminalVelocity, type Skydive } from '@/physics/drag';
+import { G } from '@/physics/kinematics';
+import { weight } from '@/physics/dynamics';
 import { fixed } from '@/physics/format';
 import type { FallFig } from '@/content/types';
+import { useReducedMotionPref } from '@/ui/parts';
 import { useTheme } from '@/theme/ThemeContext';
 import { stroke } from '@/theme/tokens';
 import { STILL, useLoopTime, type DrawClock } from './anim';
@@ -63,10 +66,10 @@ export function fallParams(fig: FallFig, t?: number): string {
     if (t !== undefined) {
       const table = skydiveSamples(skydiveOf(fig), fig.tEnd, STEP);
       const st = sample(table, t);
-      const a = 9.81 * (1 - st.dOverW);
+      const a = G * (1 - st.dOverW);
       return `v ${fixed(st.v, 1)} m s⁻¹ · a ${fixed(a, 2)} m s⁻²`;
     }
-    return `skydiver ${fig.body.skydiver.m} kg, W = ${fixed(fig.body.skydiver.m * 9.81, 0)} N`;
+    return `skydiver ${fig.body.skydiver.m} kg, W = ${fixed(weight(fig.body.skydiver.m), 1)} N`;
   }
   return fig.body.cases.length > 1 ? 'paper cake cases, same shape' : 'paper cake case, still air';
 }
@@ -81,8 +84,12 @@ export function FallFigure({ fig, live, playing, clock = STILL }: Props) {
   const sd = skydiveOf(fig);
   const table = useMemo(() => (sky ? skydiveSamples(skydiveOf(fig), fig.tEnd, STEP) : []), [sky, fig]);
   const speedup = sky ? SKY_SPEEDUP : 1;
-  const loop = useLoopTime(playing && fig.play === true && live === undefined, fig.tEnd / speedup, `${fig.tEnd}`, 1.0);
-  const t = live ?? (fig.play === true ? loop * speedup : stillTime(fig));
+  // A paused clip keeps its own time. Reduced motion instead shows the authored still
+  // (the steady speed in the paper-case intro and recap), not a frozen release at 0.
+  const reduced = useReducedMotionPref();
+  const clip = fig.play === true && !reduced && live === undefined;
+  const loop = useLoopTime(playing && clip, fig.tEnd / speedup, `${fig.tEnd}`, 1.0);
+  const t = live ?? (clip ? loop * speedup : stillTime(fig));
 
   // the lanes: where each body is drawn, and its state now
   const lanes: { x: number; n: number; vt: number; st: State }[] = sky
@@ -151,7 +158,7 @@ export function FallFigure({ fig, live, playing, clock = STILL }: Props) {
               </Group>
             );
           })}
-          {sky && fig.play === true && live === undefined && <MonoLabel x={12} y={222} text={`× ${SKY_SPEEDUP} speed`} color={p.label} size={8} anchor="start" />}
+          {sky && clip && <MonoLabel x={12} y={222} text={`× ${SKY_SPEEDUP} speed`} color={p.label} size={8} anchor="start" />}
         </Group>,
       )}
     </Group>

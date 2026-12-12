@@ -27,6 +27,7 @@ export const MARS = { m: 2.0, reading: 7.42, lift: 10.0 }; // kg, N, N
 export const CAR = { m: 1500, v: 24.0, t: 15.0, resist: 600 }; // kg, m s⁻¹, s, N
 
 const W = weight(M);
+const moonW = weight(M, MOON_G);
 const sum1 = PULL - FRICTION;
 const sum2 = PULL2 - FRICTION;
 const labA = connectedAcceleration(LAB.trolley, LAB.hanging);
@@ -34,6 +35,7 @@ const labT = stringTension(LAB.trolley, LAB.hanging);
 const labW = weight(LAB.hanging);
 const towA = acceleration(TOW.drive, TOW.car + TOW.trailer);
 const rocketW = weight(ROCKET.m);
+const rocketNet = ROCKET.thrust - rocketW;
 const marsG = fieldStrength(MARS.reading, MARS.m);
 const carA = CAR.v / CAR.t;
 
@@ -47,7 +49,7 @@ export const ANSWERS = {
   /** The puzzle: 300 N. */
   second: { right: acceleration(sum2, M), doubled: 2 * acceleration(sum1, M), pullOnly: acceleration(PULL2, M), same: acceleration(sum1, M) },
   /** On the Moon, the same crate on smooth ice with a resultant of 50 N. */
-  moon: { right: acceleration(sum1, M), smallerMass: acceleration(sum1, (M * MOON_G) / G), byMoonWeight: acceleration(sum1, weight(M, MOON_G)) },
+  moon: { right: acceleration(sum1, M), smallerMass: acceleration(sum1, moonW / G), byMoonWeight: acceleration(sum1, moonW) },
   lab: {
     a: { right: labA, trolleyOnly: acceleration(labW, LAB.trolley), free: G, byWeight: acceleration(labW, weight(LAB.trolley + LAB.hanging)) },
     T: { right: labT, weight: labW, ma: LAB.hanging * labA, sum: labW + LAB.hanging * labA },
@@ -55,7 +57,7 @@ export const ANSWERS = {
     tLand: Math.sqrt((2 * LAB.drop) / labA),
   },
   tow: { a: towA, total: TOW.car + TOW.trailer, right: TOW.trailer * towA, whole: TOW.drive, ratio: (TOW.drive * TOW.trailer) / TOW.car, car: TOW.car * towA },
-  rocket: { right: acceleration(ROCKET.thrust - rocketW, ROCKET.m), noWeight: acceleration(ROCKET.thrust, ROCKET.m), added: acceleration(ROCKET.thrust + rocketW, ROCKET.m), byWeight: acceleration(ROCKET.thrust - rocketW, rocketW) },
+  rocket: { right: acceleration(rocketNet, ROCKET.m), noWeight: acceleration(ROCKET.thrust, ROCKET.m), added: acceleration(ROCKET.thrust + rocketW, ROCKET.m), byWeight: acceleration(rocketNet, rocketW) },
   mars: {
     g: marsG,
     right: acceleration(MARS.lift - MARS.reading, MARS.m),
@@ -112,7 +114,7 @@ export const forceAndAcceleration: Lesson = {
       id: 'hook',
       kind: 'predict',
       prompt: `Rose pulls twice as hard, ${PULL2} N. Friction stays ${FRICTION} N. What happens to the crate's acceleration?`,
-      fig: crate({ play: true }),
+      fig: crate({ force: PULL2 }),
       options: [
         { id: 'twice', label: 'It doubles' },
         { id: 'more', label: 'It more than doubles', correct: true },
@@ -160,13 +162,16 @@ export const forceAndAcceleration: Lesson = {
     {
       id: 'lab',
       kind: 'text',
-      body: [`A falling ${fixed(LAB.hanging, 2)} kg mass pulls a ${fixed(LAB.trolley, 2)} kg trolley along a **smooth** bench.`],
+      body: [
+        `A falling ${fixed(LAB.hanging, 2)} kg mass pulls a ${fixed(LAB.trolley, 2)} kg trolley along a smooth, level bench.`,
+        'The light, taut string runs over a smooth, light pulley. It is **inextensible**: each centimetre the mass falls pulls the trolley one centimetre.',
+      ],
       fig: lab({ play: true }),
     },
     {
       id: 'lab-a',
       kind: 'choice',
-      prompt: `The hanging mass weighs ${n(labW, 2)}. What is the acceleration of the trolley and the mass?`,
+      prompt: `The hanging mass weighs ${n(labW, 3)}. While the string is taut, what is the magnitude of each body’s acceleration?`,
       fig: lab({ accel: 'afterCheck' }),
       options: [
         { id: 'trolley-only', label: ms2(X.lab.a.trolleyOnly), hint: 'The weight has to speed up the hanging mass too, not just the trolley.' },
@@ -174,14 +179,21 @@ export const forceAndAcceleration: Lesson = {
         { id: 'right', label: ms2(X.lab.a.right), correct: true },
         { id: 'by-weight', label: ms2(X.lab.a.byWeight, 3), hint: 'You divided by a weight. Divide by the total mass, in kg.' },
       ],
-      why: `The weight ${n(labW, 2)} accelerates both bodies, ${fixed(LAB.trolley + LAB.hanging, 2)} kg in all: a = ${n(labW, 2)} / ${fixed(LAB.trolley + LAB.hanging, 2)} kg = ${ms2(labA)}.`,
+      why: `The trolley accelerates horizontally and the mass downwards. Their acceleration magnitudes match. Along the string, the tensions cancel when we add the two equations: a = ${n(labW, 3)} ÷ ${fixed(LAB.trolley + LAB.hanging, 2)} kg ≈ ${ms2(labA)}.`,
     },
     {
       id: 'mass',
       kind: 'text',
+      fig: {
+        kind: 'particle', header: `${M} kg crate at rest on the Moon`, scale: 1,
+        forces: [
+          { angle: 90, size: moonW, text: `N = ${n(moonW, 1)}` },
+          { angle: 270, size: moonW, text: `W = ${n(moonW, 1)}` },
+        ],
+      },
       body: [
-        '**Mass**, in kg, tells you how hard a body is to accelerate. **Weight** is a force, in N: the pull of gravity, W = mg.',
-        `Take the crate to the Moon: its weight falls from ${n(W)} to ${n(weight(M, MOON_G))}, but its mass stays ${M} kg.`,
+        `Take Rose’s crate to the Moon. Its **weight**, W = mg, falls from ${n(W, 1)} to ${n(moonW, 1)}. Its **mass** stays ${M} kg.`,
+        `If a ${n(sum1)} horizontal resultant now acts, a = ${sum1} ÷ ${M} = ${ms2(A1.right)}, just as on Earth. Mass sets how hard it is to accelerate the crate.`,
       ],
       card: { term: 'Gravitational field strength', text: `g = F / m, the force of gravity on each kilogram: ${G} N kg⁻¹ on Earth, ${MOON_G} N kg⁻¹ on the Moon.` },
     },
@@ -260,13 +272,13 @@ export const forceAndAcceleration: Lesson = {
       boxes: { thrust: 'thrust', weight: 'weight', mass: 'mass' },
       chips: [
         { id: 'thrust', label: n(ROCKET.thrust, 1) },
-        { id: 'weight', label: n(rocketW, 2) },
+        { id: 'weight', label: n(rocketW, 3) },
         { id: 'mass', label: `${fixed(ROCKET.m, 2)}${NB}kg` },
-        { id: 'sum', label: n(ROCKET.thrust + rocketW, 1), hint: 'The weight pulls down while the thrust pushes up: take it away.' },
-        { id: 'half', label: `${fixed(rocketW, 2)}${NB}kg`, hint: 'That is the weight in newtons, not a mass. The mass is 0.50 kg.' },
+        { id: 'sum', label: n(ROCKET.thrust + rocketW, 3), hint: 'The weight pulls down while the thrust pushes up: take it away.' },
+        { id: 'half', label: `${fixed(rocketW, 3)}${NB}kg`, hint: 'That is the weight in newtons, not a mass. The mass is 0.50 kg.' },
       ],
       result: { symbol: 'a', value: X.rocket.right, unit: 'm s⁻²' },
-      why: `ΣF = thrust − weight = ${fixed(ROCKET.thrust, 1)} − ${n(rocketW, 2)} = ${n(ROCKET.thrust - rocketW, 2)}, so a = ${fixed(ROCKET.thrust - rocketW, 2)} / ${fixed(ROCKET.m, 2)} = ${ms2(X.rocket.right)}.`,
+      why: `With up positive, ΣF = thrust − weight = ${n(ROCKET.thrust, 1)} − ${n(rocketW, 3)} = ${n(rocketNet, 3)}. Keep all the digits: a = ${n(rocketNet, 3)} ÷ ${fixed(ROCKET.m, 2)} kg = ${ms2(X.rocket.right)} upward.`,
     },
     {
       id: 'book-graph',

@@ -148,7 +148,13 @@ export function LadderFigure({ fig, tap, clock = STILL }: { fig: LadderFig; tap?
         PEN.labels,
         <Group>
           {has('W') && <ForceLetter x={cg[0] + 8} y={cg[1] + f.W * KL * 0.4} text="W" color={p.force} size={14} anchor="start" />}
-          {has('W') && fig.values && <MonoLabel x={cg[0] + 7} y={cg[1] + f.W * KL * 0.4 + step9 + 3} text={value(f.W)} color={p.ink} size={9} anchor="start" />}
+          {/* The full weight is an input to the calculation. The gap between W and the wall is too narrow for it. */}
+          {has('W') && fig.values && (
+            <Group>
+              <Path d={`M${foot[0] - 4},${cg[1]} H${cg[0] - 10}`} stroke={p.label} strokeWidth={stroke.thin} />
+              <MonoLabel x={foot[0] - 10} y={cg[1] + 4} text={`W = ${fixed(f.W, 2)} N`} color={p.ink} size={10} anchor="end" />
+            </Group>
+          )}
           {has('S') && <ForceLetter x={sTip[0] + 4} y={contact[1] - 8} text="S" color={p.force} size={14} />}
           {has('S') && fig.values && <MonoLabel x={sTip[0] - 6} y={contact[1] + 3} text={value(f.S)} color={p.ink} size={9} anchor="end" />}
           {has('N') && <ForceLetter x={foot[0] - 8} y={nTip[1] + 11} text="N" color={p.force} size={14} anchor="end" />}
