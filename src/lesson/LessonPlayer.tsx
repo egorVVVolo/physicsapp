@@ -346,13 +346,13 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
           const checked = { ...st, estimateChecks: { ...st.estimateChecks, [s.id]: guess } };
           return score(outcome === 'independent' ? checked : recordWrong(checked, s.id, String(guess)), s.id, outcome);
         })} />;
-      if (s.kind === 'graphPick') body = <GraphPickView screen={s} {...graded}
+      if (s.kind === 'graphPick') body = <GraphPickView graphKey={`${lesson.id}/${s.id}`} screen={s} {...graded}
         restoredMisses={state.wrong[s.id]} restoredOutcome={state.outcomes[s.id]} />;
     }
     if (s.kind === 'choice' || s.kind === 'tapFig') {
       const earlier = s.kind === 'choice' && s.revisitOf ? lesson.story.find((x) => x.id === s.revisitOf) : undefined;
       const earlierPick = earlier?.kind === 'predict' ? earlier.options.find((o) => o.id === state.picks[earlier.id]) : undefined;
-      body = <QuestionView screen={s} figN={n} phase={item.phase} earlierPick={earlierPick} restoredMisses={state.wrong[s.id]} restoredOutcome={state.outcomes[s.id]} onOutcome={o => grade(s.id,o)} onWrong={(o) => change((st) => recordWrong(st, s.id, o))} onNext={go} />;
+      body = <QuestionView questionKey={`${lesson.id}/${s.id}`} screen={s} figN={n} phase={item.phase} earlierPick={earlierPick} restoredMisses={state.wrong[s.id]} restoredOutcome={state.outcomes[s.id]} onOutcome={o => grade(s.id,o)} onWrong={(o) => change((st) => recordWrong(st, s.id, o))} onNext={go} />;
     }
   }
 

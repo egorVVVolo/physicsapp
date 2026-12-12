@@ -18,9 +18,10 @@ import { asAnswerSentence } from '@/ui/answer-explanation';
 import { feedback } from '@/ui/feedback';
 import { useRightSound } from '../puzzle';
 import { Frame } from '../Frame';
-import { Instruction, Prompt } from '../text';
+import { Body, Instruction, Prompt } from '../text';
 
 type Props = {
+  questionKey?: string;
   screen: OptionQuestion;
   figN: number;
   phase: Phase;
@@ -37,7 +38,7 @@ type Props = {
 
 type Status = 'answering' | 'retry' | 'right' | 'revealed';
 
-export function QuestionView({ screen, figN, phase, earlierPick, diagram, restoredMisses, restoredOutcome, onOutcome, onWrong, onNext }: Props) {
+export function QuestionView({ screen, questionKey, figN, phase, earlierPick, diagram, restoredMisses, restoredOutcome, onOutcome, onWrong, onNext }: Props) {
   const { palette: p } = useTheme();
   const { width, height } = useWindowDimensions();
   const [initial] = useState(() => resumeQuestion(screen.options, restoredMisses, restoredOutcome, phase));
@@ -113,6 +114,13 @@ export function QuestionView({ screen, figN, phase, earlierPick, diagram, restor
     if ((status === 'retry' || status === 'revealed') && sel && sel !== right.id) tapMarks[sel] = 'wrong';
   }
   const picked = screen.options.find((o) => o.id === sel);
+  if (locked && verdict && width <= 520 && height <= 680 && questionKey === 'collisions/falling') {
+    return <Frame key="falling-review" center footer={<VerdictFooter
+      verdict={{ ...verdict, text: undefined }} button={sheetButton} />}>
+      {status === 'revealed' && picked && <Body>{`**Your answer:** ${picked.label}`}</Body>}
+      <Body>{`**Correct answer:** ${right.label}`}</Body>
+    </Frame>;
+  }
   const fig = screen.fig && (
     <Sheet
       fig={locked ? revealed(screen.fig) : screen.fig}

@@ -101,7 +101,7 @@ export function PracticePlayer({ items, salt, protectChecked, restored, onCheckp
   const graded = { figN: index + 1, phase: 'check' as const, onOutcome: (o: Outcome) => record(item.key, o), onWrong: wrong, onNext: next };
   const is = (lesson: string, screen: string) => item.lessonId === lesson && item.screen.id === screen;
   let body = null;
-  if (s.kind === 'choice' || s.kind === 'tapFig') body = <QuestionView screen={s} {...graded} />;
+  if (s.kind === 'choice' || s.kind === 'tapFig') body = <QuestionView questionKey={item.key} screen={s} {...graded} />;
   if (s.kind === 'response') {
     const TwoMarkCheck = is('position-graph', 'sled-tangent') ? PositionTangentExam
       : is('motion-workout', 'same-speed-or-place') ? WorkoutCatchCheck
@@ -131,7 +131,7 @@ export function PracticePlayer({ items, salt, protectChecked, restored, onCheckp
   if (s.kind === 'spotError') body = <SpotErrorView spotKey={item.key} screen={s} {...graded}
     diagram={is('position-graph', 'same-height-log') ? <PositionPlot trace={inspectionTrace} /> : undefined} />;
   if (s.kind === 'sort') body = <SortView screen={s} {...graded} />;
-  if (s.kind === 'graphPick') body = <GraphPickView screen={s} {...graded} />;
+  if (s.kind === 'graphPick') body = <GraphPickView graphKey={item.key} screen={s} {...graded} />;
   if (s.kind === 'estimate') body = <EstimateView screen={s} {...graded} />;
   if (s.kind === 'examCard')
     body = (

@@ -153,6 +153,8 @@ export type GraphFig = {
   lines: { id: string; trip: Trip; until?: number }[];
   tMax: number;
   tTick: number;
+  /** Presentation only: keep the time title clear of a crowded last tick. */
+  timeTitleAtOrigin?: true;
   yMin?: number; // defaults to 0
   yMax: number;
   yTick: number;

@@ -20,7 +20,7 @@ import { useRightSound } from '../puzzle';
 import { Shake, useReducedMotionPref } from '@/ui/motion';
 import { MainButton, Mark, OptionCard, OptionList, VerdictFooter, type CardState, type Verdict } from '@/ui/parts';
 import { Frame } from '../Frame';
-import { Instruction, Prompt } from '../text';
+import { Body, Instruction, Prompt } from '../text';
 
 type Props = {
   screen: BuildScreen;
@@ -43,6 +43,12 @@ type Props = {
 );
 
 const EQUATION_CONFIRMED = 'Equation is correct. Put the values in.';
+const shortReviews = new Map([
+  ['momentum/skaters', 'West counts as negative. The eastward momentum is slightly larger.'],
+  ['collisions/head-on', 'The trolleys stick. Divide their total momentum by their combined mass.'],
+  ['balance/box', 'Sana and the box both turn the plank anticlockwise. Bruno balances their combined moment.'],
+  ['balance/painter', 'Take moments about the left trestle. Its own push has no turning effect there.'],
+]);
 
 /** The result as written: "600 J" (sig figs, a non-breaking space before the unit). */
 export function resultText(r: BuildScreen['result']): string {
@@ -194,6 +200,13 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
     // reason beside it and reserve the complete derivation for Why.
     verdict = { ...verdict, text: undefined, lead: 'Slowing down: a points up.' };
   }
+  // The full-size diagram and a checked equation each need the height taken by
+  // a multi-line verdict on a short phone. Replace the disabled value bank with
+  // a measured answer and reason. Keep the actual substitutions one part back,
+  // all original hints on retries, and the complete derivation behind Why.
+  const reason = width <= 520 && height <= 680 && !compact && alternate && buildKey
+    ? shortReviews.get(buildKey) : undefined;
+  const review = reason && verdict ? locked && verdict.tone !== 'neutral' ? reason : verdict.text : undefined;
   const footer =
     stage === 'choose' ? (
       <MainButton label="Check" onPress={checkEquation} disabled={!pick || equation !== 'choosing'} />
@@ -212,7 +225,9 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
         ? <Instruction>On the rider: N up, W down.</Instruction>
         : screen.fig && <Sheet fig={locked ? revealed(screen.fig) : screen.fig} n={figN} />)}
       footer={footer}
-      answerFooter={verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
+      answerFooter={verdict ? <VerdictFooter verdict={review ? { ...verdict, text: undefined } : verdict}
+        previewWhy={!review} button={button} /> : null}
+      follow={review ? 1 : undefined}
       // A learner needs time to read the diagram. Follow only once they place a value;
       // screens without a diagram keep their ordinary first-arrival behavior.
       endInView={standaloneFill ? (used.size > 0 ? 2 : 1) : undefined}
@@ -226,7 +241,9 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
       }} /> : undefined}
     >
       {question ?? <Prompt>{screen.prompt}</Prompt>}
-      {stage === 'choose' && screen.choose ? (
+      {stage === 'choose' && screen.choose ? review ? (
+        <Body>{`You chose **${screen.choose.options.find(o => o.id === pick)?.label}**.`}</Body>
+      ) : (
         <View style={styles.block}>
           <Text style={[styles.sub, { color: p.ink }]}>{screen.choose.prompt}</Text>
           <OptionList>
@@ -245,13 +262,17 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
           </OptionList>
         </View>
       ) : null}
-      {stage === 'fill' && explain && !closedLiftValues && (!onPaper || !locked) ? (
+      {stage === 'fill' && explain && !review && !closedLiftValues && (!onPaper || !locked) ? (
         <Instruction>{compact ? 'Tap values to fill the boxes.' : 'Tap a value to put it in the next empty box. Tap a box to empty it.'}</Instruction>
       ) : null}
       {stage === 'fill' ? (
-        <EquationBoard build={screen} filled={filled} boxState={boxState} disabled={status !== 'answering'} onTapBox={tapBox} count={locked ? count : null} compact={compact} />
+        <EquationBoard build={screen} filled={filled} boxState={boxState} disabled={status !== 'answering'} onTapBox={tapBox} count={locked && !review ? count : null} compact={compact || !!review} />
       ) : null}
-      {stage === 'fill' && !closedLiftValues && (!onPaper || !locked) ? <ChipRow rowRef={values} chips={screen.chips} boxes={screen.boxes} alternate={alternate} order={screen.id} used={used} dim={locked} disabled={status !== 'answering'} onTap={tapChip} compact={compact} /> : null}
+      {review ? <View key="review" style={styles.block} accessibilityLiveRegion="polite">
+        {locked && <Text style={[styles.result, { color: p.ink }]}>{result}</Text>}
+        <Body>{review}</Body>
+      </View> : stage === 'fill' && !closedLiftValues && (!onPaper || !locked)
+        ? <ChipRow rowRef={values} chips={screen.chips} boxes={screen.boxes} alternate={alternate} order={screen.id} used={used} dim={locked} disabled={status !== 'answering'} onTap={tapChip} compact={compact} /> : null}
     </Frame>
   );
 }

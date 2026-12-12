@@ -90,13 +90,14 @@ export function SpotErrorView({
   // These long notebooks otherwise push the correction below the fold on a short phone.
   // Show the actual slip next to the fix (not the incorrect calculations that follow it).
   // Before the last try the pupil sees only their own selection and its original hint.
-  const notebook = spotKey === 'momentum/dropped-sign' || spotKey === 'momentum/drop-error' || spotKey === 'moments/pole-error';
+  const notebook = spotKey === 'momentum/dropped-sign' || spotKey === 'momentum/drop-error'
+    || spotKey === 'moments/pole-error' || spotKey === 'collisions/gliders';
   if (notebook && verdict) {
     const line = locked ? wrongLine : screen.lines.find(l => l.id === sel)!;
     const label = `Line ${screen.lines.indexOf(line) + 1}`;
     return <Frame key="review" center footer={<VerdictFooter button={button} previewWhy={false}
       verdict={{ ...verdict, text: undefined }}
-      explanation={locked && screen.fig && <Sheet fig={revealed(screen.fig)} n={figN} />} />}>
+      explanation={locked && (diagram ?? (screen.fig && <Sheet fig={revealed(screen.fig)} n={figN} />))} />}>
       <View style={styles.heading}>
         <Instruction>{locked ? `${label} · first mistake` : `${label} · your choice`}</Instruction>
         <Body style={locked && { textDecorationLine: 'line-through', textDecorationColor: p.bad, color: p.badText }}>{line.text}</Body>
