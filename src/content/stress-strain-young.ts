@@ -76,13 +76,13 @@ export const stressStrainYoung: Lesson = {
       id: 'intro',
       kind: 'intro',
       title: 'Stress, strain, Young modulus',
-      body: 'Two steel wires hang side by side, each carrying a 60 N weight. B is twice as long as A, and twice as wide.',
+      body: 'Two wires of the same steel each carry 60 N. Before loading, B has twice A’s length and twice its diameter.',
       fig: wireFig({ rows: ['L', 'd'], stretch: 'hidden' }),
     },
     {
       id: 'hook',
       kind: 'predict',
-      prompt: 'Compared with wire A, how far does wire B stretch under the same 60 N?',
+      prompt: 'Both wires stay in the proportional range. How far does B stretch compared with A?',
       fig: wireFig({ panel: 'section', stretch: 'afterCheck' }),
       options: [
         { id: 'quarter', label: 'A quarter as far' },
@@ -110,10 +110,10 @@ export const stressStrainYoung: Lesson = {
       id: 'law',
       kind: 'text',
       body: [
-        'What matters is the force on each square metre of the cross-section: the **stress**, σ = F ÷ A, in pascals (Pa).',
-        'And the stretch of each metre of wire: the **strain**, ε = Δx ÷ L. A ratio, so it has no unit.',
+        'Spread the pull over the original cross-sectional area A. The **tensile stress** is σ = F ÷ A. One pascal (Pa) is one newton per square metre.',
+        'Compare the extension with the original length L between your marks. This **tensile strain** is ε = Δx ÷ L. The length units cancel.',
       ],
-      card: { term: 'Stress and strain', text: 'Stress σ = F ÷ A, in Pa. Strain ε = Δx ÷ L, with no unit.' },
+      card: { term: 'Reading stress', text: '1 N/mm² = 1\u00a0MPa = 10⁶ Pa. For larger values, 1\u00a0GPa = 10⁹ Pa.' },
     },
     {
       id: 'stress',
@@ -143,7 +143,7 @@ export const stressStrainYoung: Lesson = {
     {
       id: 'graph',
       kind: 'explore',
-      instruction: 'Drag the slider to change the load. Watch the point on the graph.',
+      instruction: 'Drag down to 30 N, then back to 60 N. Read both axis labels before you name the slope.',
       fig: wireFig({ wires: [WA], panel: 'graph' }),
       slider: { min: 0, max: EXPLORE.max, step: 10, tick: 10, label: 'Load on the wire', unit: 'N', symbol: 'F', dp: 0, start: LOAD },
       question: {
@@ -153,17 +153,19 @@ export const stressStrainYoung: Lesson = {
           { id: 'k', label: 'The stiffness k of the wire', hint: 'k is the gradient of force against extension. This graph is stress against strain.' },
           { id: 'strain', label: 'The strain', hint: 'The strain is read along the bottom axis.' },
         ],
-        right: 'Right: gradient = σ ÷ ε, the Young modulus E. A steeper line is a stiffer material.',
+        right: 'Here the gradient is stress per unit strain: E in Pa. Force per metre of extension would give the wire’s stiffness k instead.',
       },
     },
     {
       id: 'material',
       kind: 'text',
       body: [
-        'On the straight part of a tensile stress–strain graph, **Young modulus** E = σ ÷ ε, in pascals.',
-        'Cut a wire shorter and its stiffness k increases. Its Young modulus stays the same: E describes the material, not the wire’s dimensions.',
+        'The **Young modulus** E is the initial stress–strain slope. Only on the proportional line through the origin can you read it as σ ÷ ε.',
+        'A short solid block (L = 20.0 mm, A = 50.0 mm²) shortens by 0.040 mm at 150 N in its linear range. Taking compression as positive, what are the (Δx, F) and (ε, σ) points?',
+        '(0.040 mm, 150 N) becomes (0.0020, 3.00\u00a0MPa). Strain is 0.040 ÷ 20.0. Stress is 150 ÷ 50.0 in N/mm². So E = 1.5\u00a0GPa. What if only the area doubles?',
+        'At the same force, twice the area halves the stress. The block shortens only 0.020 mm. The force–compression line gets steeper: k doubles but E stays the same.',
       ],
-      card: { term: 'Young modulus', text: 'E = stress ÷ strain, in Pa. A property of the material, not of one wire.' },
+      card: { term: 'Young modulus', text: 'In the proportional range, E = (F ÷ A) ÷ (Δx ÷ L) = kL ÷ A. The dimensions affect k, not E.' },
     },
     {
       id: 'young',
@@ -357,10 +359,10 @@ export const stressStrainYoung: Lesson = {
   ],
   recap: {
     fig: wireFig({ rows: ['L', 'A', 'stress', 'ext'] }),
-    text: `Same steel, same 60 N: A stretches ${MM(dxA)}, B ${MM(dxB)}. Longer stretches more, wider stretches less, and E is ${PA(E_STEEL)} for both.`,
+    text: `Same steel, same 60 N: B has twice the length but four times the area. A stretches ≈${fixed(dxA * 1e3, 3)} mm and B ≈${fixed(dxB * 1e3, 3)} mm.`,
   },
   card: {
     formula: 'E = σ ÷ ε',
-    idea: 'Stress is force per area, strain is extension per length. Their ratio E belongs to the material, not the wire.',
+    idea: 'On the initial line through the origin, stress ÷ strain gives E. Use the original area and length.',
   },
 };

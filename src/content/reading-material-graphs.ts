@@ -106,13 +106,13 @@ export const readingMaterialGraphs: Lesson = {
       id: 'intro',
       kind: 'intro',
       title: 'Reading material graphs',
-      body: 'A copper wire is stretched until its stress is 240 MPa and its strain 5.0 × 10⁻³. Then the load is taken off.',
+      body: 'A copper wire reaches 240\u00a0MPa at a strain of 5.0 × 10⁻³. This simplified loading graph has two slopes. Now take the load off.',
       fig: loop(),
     },
     {
       id: 'hook',
       kind: 'predict',
-      prompt: 'After the load is taken off, how much of the strain is left in the wire?',
+      prompt: 'Make a prediction before we see the return path. How much strain will be left?',
       fig: loop({ unload: 'afterCheck', play: 'afterCheck' }),
       options: [
         { id: 'none', label: 'None: it returns to its original length' },
@@ -145,15 +145,18 @@ export const readingMaterialGraphs: Lesson = {
       id: 'elastic',
       kind: 'text',
       body: [
-        'Unload the specimen. If it returns to its original length, the deformation was **elastic**. A permanent extension is **plastic**.',
-        'From P, the **limit of proportionality**, to E the curve bends but still recovers on unloading. Permanent strain begins beyond E, the **elastic limit**.',
+        'Unload the specimen and let it settle. A full return to the original length shows **elastic** deformation. A permanent change is **plastic**.',
+        'A bend in the loading graph tells you the slope has changed. To locate the **elastic limit**, unload from different points and check for a lasting change.',
       ],
       card: { term: 'Elastic and plastic', text: 'Elastic: springs back completely. Plastic: some strain is permanent. The elastic limit is the boundary.' },
     },
     {
       id: 'points',
       kind: 'text',
-      body: ['P proportionality limit, E elastic limit, Y yield, U ultimate tensile stress, B break.'],
+      body: [
+        'In this specimen, between P and E equal force steps give unequal extensions. Yet the wire still recovers fully when unloaded.',
+        'At yield (Y), plastic strain grows rapidly for little extra stress. Some materials have no sharp yield point.',
+      ],
       fig: sketch(),
     },
     {
@@ -190,8 +193,8 @@ export const readingMaterialGraphs: Lesson = {
       id: 'ductile',
       kind: 'text',
       body: [
-        '**Ductile** materials, like copper, stretch a long way past the elastic limit before they break: they can be drawn into wire.',
-        'Glass is **brittle**: it breaks with little plastic strain. That tells you how it fails, not how much stress it can take.',
+        'A **ductile** sample can keep a large permanent stretch before it breaks. A **brittle** one fractures with little plastic strain. Either can be strong.',
+        'A short block in compression can fracture without forming a narrow neck. Read the stress at failure, even if the peak came earlier.',
       ],
       card: { term: 'Ductile and brittle', text: 'Ductile: a long plastic region. Brittle: breaks with almost none.' },
     },
@@ -221,17 +224,17 @@ export const readingMaterialGraphs: Lesson = {
     {
       id: 'release',
       kind: 'explore',
-      instruction: 'Drag the slider to choose how far the wire is stretched, then see it released.',
+      instruction: 'Drag to 1.0, then 4.0 on the × 10⁻³ scale. Where does each return line reach zero stress?',
       fig: loop({ unload: true }),
       slider: { min: 0, max: EXPLORE.max, step: 0.5, tick: 1, label: 'Strain reached before release', unit: '× 10⁻³', symbol: 'ε', dp: 1, start: 3 },
       question: {
-        prompt: 'Released from beyond the elastic limit, how does the wire come back?',
+        prompt: 'After the larger stretch, which path does this model follow on release?',
         options: [
           { id: 'right', label: 'Along a line parallel to the straight part', correct: true },
           { id: 'retrace', label: 'Back along the same curve', hint: 'Then no strain would be permanent. The curve is not retraced.' },
           { id: 'vertical', label: 'Straight down: the strain stays the same', hint: 'The stress and the strain both fall: the elastic part springs back.' },
         ],
-        right: 'Right: the unloading line is parallel to the straight part, with slope E. Only σ ÷ E springs back.',
+        right: 'From 1.0 × 10⁻³ the wire returns to zero strain. From 4.0 × 10⁻³ it follows a parallel line but stops short. Read what remains at zero stress.',
       },
     },
     {
@@ -369,7 +372,7 @@ export const readingMaterialGraphs: Lesson = {
     text: `Stretched to ${EPS(WIRE.reach)}, the wire comes back along a parallel line: ${EPS(back)} springs back and ${EPS(perm)} stays.`,
   },
   card: {
-    formula: 'unloading ∥ loading',
-    idea: 'Past the elastic limit a wire unloads along a parallel line: some strain stays, permanently.',
+    formula: 'ε left = ε peak − ε back',
+    idea: 'Read strain at zero stress after unloading. A bend in the loading plot alone cannot show permanent strain.',
   },
 };
