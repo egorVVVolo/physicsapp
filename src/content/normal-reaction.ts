@@ -336,6 +336,12 @@ export const normalReaction: Lesson = {
       ],
     },
   ],
+  challenge: {
+    id: 'contact-pair', kind: 'challenge',
+    prompt: 'Whose force is it?',
+    hint: 'Check which cart the hand actually touches.',
+    solution: 'The carts push each other equally in opposite directions. Each push acts on a different cart. They cancel only in the force sum for A + B.',
+  },
   youCanNow: [
     'Explain why scales in a lift show more or less than at home',
     'Use N = m(g + a) with up as positive',
