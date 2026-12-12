@@ -46,7 +46,8 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
   const originalKnown = !saved.result || saved.guess !== undefined;
   const shortReview = checked && width <= 520 && height <= 680 &&
     (estimateKey === 'ke-gpe/ratio' || estimateKey === 'power/at-12' || estimateKey === 'conservation/sea-speed'
-      || estimateKey === 'density-upthrust/level');
+      || estimateKey === 'density-upthrust/level'
+      || estimateKey === 'hooke/half' || estimateKey === 'material-graphs/left-strain' || estimateKey === 'strain-energy/times');
   const showEvidence = shortReview || (checked && screen.showEvidenceAfterCheck === true);
 
   const said = withUnit(fixed(guess, sc.dp), sc.unit);
@@ -79,7 +80,12 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
   // Keep the measured diagram, guess and true value at full size. The
   // complete derivation moves behind Why rather than covering the landing.
   if (shortReview && verdict) {
-    verdict = { ...verdict, text: originalKnown ? `You: ${said} · ${sc.symbol} = ${truth}` : `${sc.symbol} = ${truth}` };
+    // Label the common scale once, just as on the graph. Repeating it on
+    // both numbers hides the bottom axis under the animated 44 pt controls.
+    const strain = estimateKey === 'material-graphs/left-strain' && originalKnown;
+    const comparison = strain ? `ε / 10⁻³: you ${fixed(guess, sc.dp)}, actual ${sig(screen.answer, 3)}`
+      : originalKnown ? `You: ${said} · ${sc.symbol} = ${truth}` : `${sc.symbol} = ${truth}`;
+    verdict = { ...verdict, text: comparison };
   }
 
   return (

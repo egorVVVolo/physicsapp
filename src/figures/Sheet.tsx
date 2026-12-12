@@ -184,7 +184,8 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
   const oncePlays = (fig.kind === 'vectors' || fig.kind === 'resolve' || fig.kind === 'broom') && fig.play === true;
   const replayable = !reduced && !still && ((animates && !NO_REPLAY.includes(fig.kind)) || oncePlays);
   const targets = !tap ? [] : fig.kind === 'lift' ? liftTargets(fig) : fig.kind === 'pairs' ? pairsTargets() : fig.kind === 'vt' ? vtTargets(fig) : fig.kind === 'throw' ? throwTargets(fig) : fig.kind === 'equations' ? equationsTargets(fig) : fig.kind === 'graph' ? graphTargets(fig) : fig.kind === 'sledge' ? sledgeTargets(fig, live) : fig.kind === 'ladder' ? ladderTargets(fig) : fig.kind === 'pole' ? poleTargets(fig) : fig.kind === 'beam' ? beamTargets(fig) : fig.kind === 'flow' ? flowTargets() : fig.kind === 'spring' ? springTargets(fig) : fig.kind === 'material' ? materialTargets(fig) : [];
-  const targetDisabled = (id: string) => fig.kind === 'flow' && tap?.marks?.[id] === 'wrong' ? true : tap?.disabled;
+  const rejectMarked = fig.kind === 'flow' || (fig.kind === 'material' && fig.view === 'sketch' && fig.targets);
+  const targetDisabled = (id: string) => rejectMarked && tap?.marks?.[id] === 'wrong' ? true : tap?.disabled;
   const params = caption ?? paramsOf(fig, aNow, live);
   const story = STORY.includes(fig.kind);
   // On moving Energy drawings a small hitSlop can put Replay inside the
@@ -208,7 +209,7 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
   return (
     <SheetVisible.Provider value={inView}>
     <View style={[styles.sheet, { backgroundColor: p.paper, borderColor: soft.border }, styles.cleanSheet, story && { backgroundColor: p.page, borderColor: p.page }, !compact && styles.wideSheet, phone && !compact && styles.phoneSheet, phone && fig.kind === 'pairs' && styles.pairsSheet,
-      fluidsControls && screenW <= 520 && screenH <= 680 && styles.shortFluidSheet]}>
+      (fluidsControls || materialsControls) && screenW <= 520 && screenH <= 680 && styles.shortLabSheet]}>
       {puzzle?.solved && !compact && <PuzzleSolved color={puzzle.color} reduced={reduced} />}
       {(!motionGraph || Boolean(params)) && <View style={[styles.head, labControls && styles.labHead]}>
         {story || motionGraph ? null : <Text style={[styles.fig, { color: p.label }]}>FIG. {n}</Text>}
@@ -483,7 +484,7 @@ const styles = StyleSheet.create({
   phoneSheet: { paddingHorizontal: 6 },
   pairsSheet: { paddingTop: 6, paddingBottom: 4 },
   // Keep the 44 pt controls and the drawing intact above a checked footer.
-  shortFluidSheet: { paddingBottom: 4 },
+  shortLabSheet: { paddingBottom: 4 },
   chip: { position: 'absolute', top: -11, left: 14, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4, zIndex: 2 },
   chipText: { fontFamily: font.monoBold, fontSize: 11, letterSpacing: 1, color: '#FFFFFF' },
   sheet: { borderWidth: 1, borderRadius: radius.m, paddingTop: 10, paddingBottom: 8, paddingHorizontal: 10, alignSelf: 'stretch' },

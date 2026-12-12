@@ -55,12 +55,14 @@ export function GraphPickView({ screen, graphKey, figN, phase, restoredMisses, r
   // Keep the full-size trace and identify it in the caption instead. During a
   // retry, shown is still the learner’s choice, never the answer.
   const shortReview = width <= 520 && height <= 680 && status !== 'answering';
+  const materialsPlot = graphKey === 'hooke/lines' || graphKey === 'material-graphs/brittle'
+    || graphKey === 'material-graphs/unloading';
   const review = shortReview && (
     (shown.fig.kind === 'fallVt' && (screen.id === 'chute-graph' || screen.id === 'tuck'))
-    || (shown.fig.kind === 'plot' && (graphKey === 'ke-gpe/ek-graph' || graphKey === 'power/p-graph' || graphKey === 'viscosity/vt-graph'))
+    || (shown.fig.kind === 'plot' && (graphKey === 'ke-gpe/ek-graph' || graphKey === 'power/p-graph' || graphKey === 'viscosity/vt-graph' || materialsPlot))
   ) ? shown.fig : null;
   const suffix = review?.kind === 'fallVt' ? ` · ${screen.id === 'tuck' ? 'tuck' : 'chute'} at ${review.chute.open} s`
-    : graphKey === 'viscosity/vt-graph' && locked && sel && sel !== shownId ? ` · You: ${sel}` : '';
+    : (graphKey === 'viscosity/vt-graph' || materialsPlot) && locked && sel && sel !== shownId ? ` · You: ${sel}` : '';
 
   // Keep the title away from the 0.6 s tick in all three views, without
   // changing the stored question or its Practice checkpoint fingerprint.
@@ -137,6 +139,19 @@ export function GraphPickView({ screen, graphKey, figN, phase, restoredMisses, r
     };
   }
   if (status === 'revealed') verdict = { tone: 'bad', title: 'Not quite', text: `It is graph ${right.id}.`, why: screen.why };
+
+  if (materialsPlot && shortReview && verdict) {
+    if (locked) {
+      // The caption identifies the answer and any different selection.
+      // Keep the entire argument, including its first line, behind Why.
+      const lead = graphKey === 'hooke/lines' ? 'Half a spring is twice as stiff.'
+        : graphKey === 'material-graphs/brittle' ? 'There is little plastic strain.'
+        : 'Part of the strain remains.';
+      verdict = { ...verdict, text: undefined, lead };
+    } else if (graphKey === 'material-graphs/brittle' && sel === 'C') {
+      verdict = { ...verdict, text: 'Slope measures stiffness. What stays after unloading?' };
+    }
+  }
 
   if (stickReview && locked && verdict) {
     verdict = { ...verdict, text: undefined, lead: 'They stick: one final velocity.' };

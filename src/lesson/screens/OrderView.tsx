@@ -125,6 +125,11 @@ export function OrderView({ screen, figN, phase, onOutcome, onWrong, onNext, onC
     }
   }
 
+  if (status === 'retry' && verdict && width <= 520 && height <= 680 &&
+      screen.fig?.kind === 'wire' && screen.id.split('|', 1)[0] === 'cp2') {
+    verdict = { ...verdict, text: 'Which span will you sample for diameter?' };
+  }
+
   // A full launcher above the checked footer must still fit a short phone.
   // Keep the order and speed concealed on a retry; Why retains all the working.
   const shortChain = locked && width <= 520 && height <= 680 &&

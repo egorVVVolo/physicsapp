@@ -56,6 +56,9 @@ const shortReviews = new Map([
 // These ordinary boards need the same measured feedback layout on short
 // phones, but have no interchangeable momentum or moment terms.
 const ordinaryReviews = new Map([
+  ['young/gradient', 'Use distant points on the fitted line. Convert the gradient from N/mm to N/m.'],
+  ['young/hook-again', 'Doubling the length doubles the stretch. Four times the area divides it by four.'],
+  ['strain-energy/hook-again', 'Twice the compression and twice the force give four times the area.'],
   ['density-upthrust/weigh', 'Upthrust equals the weight of the water displaced. The meter supplies the rest: T = W − U.'],
   ['viscosity/castor', 'Use radius = half the diameter. Subtract the oil density to account for upthrust.'],
   ['viscosity/lab', 'At steady speed, drag and upthrust balance weight. Use F = W − U with r in m and v in m s⁻¹.'],
@@ -225,13 +228,30 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
     // reason beside it and reserve the complete derivation for Why.
     verdict = { ...verdict, text: undefined, lead: 'Slowing down: a points up.' };
   }
+  const shortBoard = width <= 520 && height <= 680 && !compact;
+  const unitEquation = buildKey === 'hooke/stiffness' || buildKey === 'young/stress' || buildKey === 'strain-energy/energy';
+  if (shortBoard && (unitEquation || buildKey === 'hooke/hook-again') && status === 'retry' && verdict && placement) {
+    const divisor = buildKey === 'young/stress' ? 1000 : 100;
+    verdict = { ...verdict, text: placement === 'metres'
+      ? `Right length. For metres, divide by ${divisor}.`
+      : 'Match quantities first. Then convert to metres.' };
+  }
+  // The straight unloading line is now visible. Keep it above the checked
+  // footer and leave the subtraction and length calculation in Why.
+  const seeReturn = shortBoard && locked && buildKey === 'material-graphs/hook-again';
+  if (seeReturn && verdict) {
+    verdict = { ...verdict, text: undefined, lead: 'Recovered strain = σ ÷ E.' };
+  }
   // The full-size diagram and a checked equation each need the height taken by
   // a multi-line verdict on a short phone. Replace the disabled value bank with
   // a measured answer and reason. Keep the actual substitutions one part back,
   // all original hints on retries, and the complete derivation behind Why.
-  const reason = width <= 520 && height <= 680 && !compact && buildKey
-    ? (alternate ? shortReviews : ordinaryReviews).get(buildKey) : undefined;
-  const review = reason && verdict ? locked && verdict.tone !== 'neutral' ? reason : verdict.text : undefined;
+  const reason = shortBoard && buildKey ? (alternate ? shortReviews : ordinaryReviews).get(buildKey) : undefined;
+  // The three disabled equations can also exceed a whole short page.
+  // Show the actual choice and original hint; Retry restores every option.
+  const equationReview = shortBoard && stage === 'choose' && unitEquation;
+  const review = (reason || equationReview) && verdict
+    ? locked && verdict.tone !== 'neutral' ? reason : verdict.text : undefined;
   const cue = rightEq && status === 'answering' && stage === 'fill'
     ? equation === 'confirmed' ? confirmedCue : shownCue : undefined;
   const footer =
@@ -254,7 +274,7 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
       footer={footer}
       answerFooter={verdict ? <VerdictFooter verdict={review ? { ...verdict, text: undefined } : verdict}
         previewWhy={!review} button={button} /> : null}
-      figFirst={!!review && locked && buildKey === 'density-upthrust/hook-again'}
+      figFirst={seeReturn || (!!review && locked && buildKey === 'density-upthrust/hook-again')}
       follow={review ? 1 : undefined}
       // A learner needs time to read the diagram. Follow only once they place a value;
       // screens without a diagram keep their ordinary first-arrival behavior.

@@ -47,6 +47,12 @@ const energyReviews = new Set([
   'power/per-second', 'power/lift-power',
 ]);
 
+const materialsReviews = new Set([
+  'hooke/pull', 'hooke/coils', 'young/strain', 'young/long-thin', 'young/halved',
+  'material-graphs/load', 'material-graphs/describe',
+  'strain-energy/curve', 'strain-energy/softer', 'strain-energy/band',
+]);
+
 export function QuestionView({ screen, questionKey, figN, phase, earlierPick, diagram, restoredMisses, restoredOutcome, onOutcome, onWrong, onNext }: Props) {
   const { palette: p } = useTheme();
   const { width, height } = useWindowDimensions();
@@ -98,6 +104,15 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
     if (line) verdict = status === 'retry' ? { ...verdict, text: line } : { ...verdict, text: undefined, lead: line };
   }
 
+  // Keep the five measured points in view. No new point is identified as
+  // right while the pupil can still revise their choice.
+  if (shortPhone && verdict && status === 'retry' && questionKey === 'material-graphs/elastic-limit') {
+    const clue = sel === 'P' ? 'P marks the proportional limit.'
+      : sel === 'Y' ? 'Yield is past the elastic limit.'
+      : sel === 'U' ? 'At peak stress the wire has yielded.' : undefined;
+    if (clue) verdict = { ...verdict, text: clue };
+  }
+
   const pulleyReview = verdict && width <= 520 && height <= 680 && screen.kind === 'choice'
     && screen.id.split('|', 1)[0] === 'lab-a' && screen.fig?.kind === 'pulley';
   if (pulleyReview && verdict && locked) {
@@ -126,20 +141,23 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
 
   const tapMarks: Record<string, 'right' | 'wrong'> = {};
   if (screen.kind === 'tapFig') {
-    // On a Flow retry the rejected panel still cannot be picked. Keep its
-    // checked error visible without marking the untried panel as correct.
-    if (questionKey === 'viscosity/flowTap' && status === 'answering') {
+    // On a retry the rejected target still cannot be picked. Keep its
+    // checked error visible without identifying any untried target as correct.
+    const retainRejections = questionKey === 'viscosity/flowTap'
+      || questionKey === 'material-graphs/elastic-limit' || questionKey === 'material-graphs/uts';
+    if (retainRejections && status === 'answering') {
       for (const id of wrong) if (id !== right.id) tapMarks[id] = 'wrong';
     }
     if (locked) tapMarks[right.id] = 'right';
     if ((status === 'retry' || status === 'revealed') && sel && sel !== right.id) tapMarks[sel] = 'wrong';
   }
   const picked = screen.options.find((o) => o.id === sel);
-  if (verdict && width <= 520 && height <= 680 && screen.kind === 'choice' && questionKey && energyReviews.has(questionKey)) {
+  const materialReview = !!questionKey && materialsReviews.has(questionKey);
+  if (verdict && shortPhone && screen.kind === 'choice' && questionKey && (energyReviews.has(questionKey) || materialReview)) {
     // Keep the actual selection and the original hint on the first miss.
     // Only a final answer unlocks the correct label and worked explanation.
     // Offset Sheet's −12 margin inside the modal's narrower content column.
-    return <Frame key="energy-review" center footer={<VerdictFooter
+    return <Frame key={materialReview ? "materials-review" : "energy-review"} center footer={<VerdictFooter previewWhy={!materialReview}
       verdict={locked ? { ...verdict, text: undefined } : verdict} button={sheetButton}
       explanation={locked && screen.fig ? <View style={{ paddingHorizontal: 12 }}>
         <Sheet fig={revealed(screen.fig)} n={figN} />

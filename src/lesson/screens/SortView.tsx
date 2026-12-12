@@ -37,7 +37,8 @@ export function SortView({ screen, sortKey, figN, phase, diagram, restored, hist
   const { palette: p } = useTheme();
   const { width, height } = useWindowDimensions();
   const short = width <= 520 && height < 700;
-  const energy = sortKey === 'conservation/stores' || sortKey === 'work/work-sort';
+  const materialSort = sortKey === 'material-graphs/elastic-sort';
+  const followMiss = sortKey === 'conservation/stores' || sortKey === 'work/work-sort' || materialSort;
   const reduced = useReducedMotionPref();
   const tries = phase === 'check' ? 1 : STORY_TRIES;
   const pool = useMemo(() => shuffled(screen.items, screen.id), [screen]);
@@ -48,7 +49,7 @@ export function SortView({ screen, sortKey, figN, phase, diagram, restored, hist
   // The saved miss uses an item ID, not its shuffled position. Keep the
   // selected clue and its hint together after reloading or tapping Retry.
   const indexOfMiss = (id: string) => Math.max(0, pool.findIndex(item => item.id === id));
-  const [focus, setFocus] = useState(() => energy && initial.wrong.length ? indexOfMiss(initial.wrong[0]) : 0);
+  const [focus, setFocus] = useState(() => followMiss && initial.wrong.length ? indexOfMiss(initial.wrong[0]) : 0);
   const [sel, setSel] = useState<string | null>(null);
   const [order, setOrder] = useState<string[]>(() => screen.items.filter(it => initial.placed[it.id] !== null).map(it => it.id));
   const [status, setStatus] = useState<Status>(initial.status);
@@ -108,7 +109,7 @@ export function SortView({ screen, sortKey, figN, phase, diagram, restored, hist
     const m = misses + 1;
     setMisses(m);
     setWrong(w);
-    const firstItem = energy ? indexOfMiss(w[0]) : pool.findIndex(item => w.includes(item.id));
+    const firstItem = followMiss ? indexOfMiss(w[0]) : pool.findIndex(item => w.includes(item.id));
     if (firstItem >= 0) setFocus(firstItem);
     if (m >= tries) {
       persist(null, w, outcomeOf(m, phase));
@@ -119,6 +120,9 @@ export function SortView({ screen, sortKey, figN, phase, diagram, restored, hist
     }
   };
 
+  // Six clues in one bin fit before Check but not above the verdict, even
+  // on a tall phone. Review one named clue at a time; Retry restores the bins.
+  const oneByOne = short || (materialSort && width <= 520 && (status === 'retry' || (settled && locked)));
   const firstWrong = screen.items.find((it) => it.id === wrong[0]);
   let verdict: Verdict | null = null;
   let button = { label: 'Continue', onPress: () => {
@@ -130,14 +134,14 @@ export function SortView({ screen, sortKey, figN, phase, diagram, restored, hist
   } };
   if (status === 'retry') {
     verdict = { tone: 'bad', title: 'Not quite', text: firstWrong?.hint ?? `${wrong.length === 1 ? 'One item is' : `${wrong.length} items are`} in the wrong place.` };
-    if (energy && short) {
+    if (followMiss && oneByOne) {
       const current = pool[focus];
       verdict.text = wrong.includes(current.id) ? current.hint ?? 'Check this choice.' : 'Try again to revisit the missed clue.';
     }
     button = {
       label: 'Try again',
       onPress: () => {
-        if (energy && wrong.length) setFocus(indexOfMiss(wrong[0]));
+        if (followMiss && wrong.length) setFocus(indexOfMiss(wrong[0]));
         setPlaced(Object.fromEntries(screen.items.map((it) => [it.id, wrong.includes(it.id) ? null : placed[it.id]])));
         setWrong([]);
         acceptingCheck.current = true;
@@ -160,7 +164,7 @@ export function SortView({ screen, sortKey, figN, phase, diagram, restored, hist
   // In short-screen feedback the disabled category stack would cover the
   // final row. Keep the clue and actual pick; only show a solution once locked.
   const fluidsReview = locked && height <= 680 && (sortKey === 'density-upthrust/forces' || sortKey === 'viscosity/stokes-sort');
-  const receipt = (energy || fluidsReview) && short && !!verdict && !!item;
+  const receipt = (followMiss || fluidsReview) && oneByOne && !!verdict && !!item;
   const picked = receipt && screen.bins.find(bin => bin.id === placed[item.id]);
   const answer = receipt && locked ? screen.bins.find(bin => bin.id === item.bin) : undefined;
   function assign(bin: string) {
@@ -183,7 +187,7 @@ export function SortView({ screen, sortKey, figN, phase, diagram, restored, hist
       answerFooter={verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
     >
       {!receipt && <Prompt>{screen.prompt}</Prompt>}
-      {short && item ? <View key="sort-card" style={styles.shortCard}>
+      {oneByOne && item ? <View key="sort-card" style={styles.shortCard}>
         <View style={styles.shortNav}>
           <Pressable accessibilityRole="button" accessibilityLabel="Previous item"
             accessibilityState={{ disabled: focus === 0 }} disabled={focus === 0}

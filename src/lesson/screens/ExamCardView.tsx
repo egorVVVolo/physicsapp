@@ -45,6 +45,9 @@ type Props = {
 type Checked = { metres?: boolean; got: number; ok: boolean; wrongBoxes: string[]; wrongFrom: number };
 
 const LETTERS = 'abcdef';
+const materialCards = new Set([
+  'hooke/side-by-side', 'young/steel-wire', 'material-graphs/copper-wire', 'strain-energy/ball-up',
+]);
 
 /** Marks for a build part: one lost for each wrong box, never below zero. */
 export const buildMarks = (marks: number, wrongBoxes: number) => Math.max(0, marks - wrongBoxes);
@@ -256,7 +259,8 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
         {screen.context}
       </Text>
       {screen.parts.slice(0, at).map((x, i) => (
-        <FoldedPart key={x.id} letter={LETTERS[i]} part={x} got={scores[i]} />
+        <FoldedPart key={x.id} letter={LETTERS[i]} part={x} got={scores[i]}
+          readPrompt={!!cardKey && materialCards.has(cardKey)} />
       ))}
       {!complete && <>
         <PartHead letter={LETTERS[at]} part={part} />
@@ -287,11 +291,13 @@ function PartHead({ letter, part }: { letter: string; part: ExamPart }) {
 }
 
 /** An answered part, folded into one line with what it scored. */
-function FoldedPart({ letter, part, got }: { letter: string; part: ExamPart; got: number }) {
+function FoldedPart({ letter, part, got, readPrompt }: { letter: string; part: ExamPart; got: number; readPrompt: boolean }) {
   const { palette: p } = useTheme();
   const full = got === part.marks;
+  const score = `Part ${letter}: ${got} of ${part.marks} marks.`;
   return (
-    <View style={[styles.folded, { borderColor: p.line }]} accessible accessibilityLabel={`Part ${letter}: ${got} of ${part.marks} marks.`}>
+    <View style={[styles.folded, { borderColor: p.line }]} accessible
+      accessibilityLabel={readPrompt ? `${score} ${part.command} ${part.text}` : score}>
       <Text style={[styles.foldedText, { color: p.muted }]} numberOfLines={1}>
         <Text style={styles.bold}>{`(${letter}) ${part.command}`}</Text>
         {` ${part.text}`}
