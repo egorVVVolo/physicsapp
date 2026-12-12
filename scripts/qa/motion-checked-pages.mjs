@@ -10,6 +10,7 @@ const origin = new URL(process.argv[2] || 'http://127.0.0.1:8648');
 assert.ok(['localhost','127.0.0.1','[::1]'].includes(origin.hostname), 'use a disposable local browser');
 const suites = {
   root: [
+    ['average-speed','photo-speed-si','1.2 m/s',['0.6 m/s','1.6 m/s','2.4 m/s','1.2 m','8 m/s'], 'img'],
     ['transfer','rail-tangent','-2 m/s',['-1.25 m/s','0 m/s','2 m/s','8 m/s'], 'img'],
     ['transfer','fit-with-offset','8.5 m/s²',['4.25 m/s²','9.81 m/s²','11 m/s²']],
     ['motion-workout','cp1-raw-g','9.75 m/s²',['7.8 m/s²','4.9 m/s²','12 m/s²'], 'table'],
