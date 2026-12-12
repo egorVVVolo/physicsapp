@@ -102,7 +102,8 @@ async function run(browser, width, height, legacy) {
     }
     await button('Continue · Skill check').tap(); await settle();
     for (const value of ['0.80 kg', '−0.90 m s⁻¹', '1.20 kg']) await act(value);
-    await act('Check'); await act('Next part'); await tap(radio('Zero')); await act('Check');
+    await act('Check'); await page.getByTestId('answer-feedback-panel').waitFor();
+    await act('Next part'); await tap(radio('Zero')); await act('Check');
     await button('Continue').waitFor(); await act('Continue');
     const before = await state();
     assert.equal(before.index, 19); assert.equal(before.finished, false);
@@ -121,11 +122,16 @@ async function run(browser, width, height, legacy) {
     await field.fill('0,60'); await act('Check');
     const miss = await record();
     assert.match(miss, /sealed.*You predicted/); assert.doesNotMatch(miss, /40 milliseconds|1\.2/);
+    await find(page.getByRole('heading', { name: /Not quite/ }));
+    assert.match(await body.innerText(), /0,60\u00a0m\/s/);
     await restore(); assert.equal(await record(), miss);
     await act('Try again'); await find(field); assert.equal(await field.inputValue(), '0,60');
     await field.fill('1.2'); await act('Check');
     const open = await record(); assert.match(open, /After, right, 40 milliseconds/);
-    await act('Compare totals'); await act('Why?'); await restore(); await act('Back to totals');
+    await act('Compare totals'); await act('Why?'); await restore();
+    await find(page.getByRole('math', { name: /48 millimetres divided by 40 milliseconds/ }));
+    assert.match(await body.innerText(), /Check against the recording/);
+    await act('Back to totals');
     await act('Back to record'); assert.match(await record(), /After, right, 40 milliseconds/);
     await act('Compare totals'); await act('Force check');
     await tap(radio('Force on A: Left')); await tap(radio('Force on B: Right'));

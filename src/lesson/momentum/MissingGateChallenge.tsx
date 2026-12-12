@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { ChallengeScreen } from '@/content/types';
+import { keepUnits } from '@/content/units';
 import { fixed, signed } from '@/physics/format';
 import { momentum } from '@/physics/momentum';
 import {
@@ -27,7 +28,7 @@ type Send = (action: GateAction) => void;
 const number = (v: number) => signed(v, 2);
 const mass = (m: number) => fixed(m, 2);
 const unit = 'kg m s⁻¹';
-const withUnit = (raw: string) => raw.trim().replace(/^-/, '−') + (raw.includes('m') ? '' : ' m/s');
+const withUnit = (raw: string) => keepUnits(raw.trim().replace(/^-/, '−') + (raw.includes('m') ? '' : ' m/s'));
 
 function Link({ label, press }: { label: string; press: () => void }) {
   const { palette: p } = useTheme();
@@ -129,8 +130,10 @@ function working(id: GateId) {
     <Prompt>Divide by B’s mass</Prompt>
     <MathDisplay compact expression={[[variable('v', 'B'), '=', fraction(number(pB), mass(run.bKg))], ['= ' + number(vB) + ' m/s']]}
       spoken={`B’s momentum ${number(pB)} divided by its mass ${mass(run.bKg)} gives ${number(vB)} metres per second.`} />
-    <Body>{`Check against the recording. B moves ${afterB.dir} and blocks the beam for ${afterB.ms} ms.`}</Body>
-    <Timing length={run.flagMm} reading={afterB} />
+    <View style={s.group}>
+      <Body>{`Check against the recording. B moves ${afterB.dir} and blocks the beam for ${afterB.ms} ms.`}</Body>
+      <Timing length={run.flagMm} reading={afterB} />
+    </View>
   </>;
 }
 
