@@ -15,7 +15,7 @@ import { FLUIDS_LAB_FILL_CUE, fluidsDisplay } from '@/content/fluids-display';
 import { FALL_WITH_SKETCH } from '@/content/viscous-drag';
 import { POLE_WITH_SKETCH } from '@/content/drawing-the-forces';
 import { TRESTLE_WITH_SKETCH } from '@/content/keeping-balance';
-import { puzzleQuestionId } from '@/session/puzzle';
+import { puzzleMoment } from '@/session/puzzle';
 import { carriedFig, chapterOf, examScores, figNumbers, figOf, itemsOf, next, progressOf, recordMarks, recordOutcome, recordPick, recordSortCheck, recordWrong, type LessonState, type Outcome } from '@/session/logic';
 import { LessonFigs, SharedSheet, type FigMemory, type SharedFig } from '@/figures/anim';
 import { useTheme } from '@/theme/ThemeContext';
@@ -120,7 +120,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
   };
   const grade = (id: string, outcome: Outcome) => change(st => score(st, id, outcome));
   // the puzzle's answer moment: plays once per lesson, on the screen of the question that solves the puzzle
-  const puzzleId = puzzleQuestionId(lesson);
+  const puzzleId = puzzleMoment(lesson)?.id;
   const [puzzlePlayed] = useState({ done: false });
   const [solvedAt, setSolvedAt] = useState<number | null>(null);
   const puzzle = useMemo<PuzzleMoment | null>(

@@ -4,6 +4,7 @@ import { energyDisplay } from '../content/energy-display.ts';
 import { materialsDisplay, materialsUnitCue } from '../content/materials-display.ts';
 import { isQuestion, type ExamPart, type Lesson, type Screen } from '../content/types.ts';
 import { fluidsDisplay } from '../content/fluids-display.ts';
+import { puzzleMoment } from './puzzle.ts';
 import { restoreBuild } from './build.ts';
 import { chapterOf, screenOutcome, STORY_TRIES, type LessonState, type Outcome } from './logic.ts';
 
@@ -203,10 +204,7 @@ export function predictionMarks(lesson: Lesson, state: LessonState): boolean[] |
   const prediction = predictionOf(lesson, state);
   if (!prediction) return null;
   if (prediction.right) return [true];
-  const opening = lesson.story.find(s => s.kind === 'predict');
-  const linked = opening && lesson.story.find(s => 'revisitOf' in s && s.revisitOf === opening.id);
-  // Older lessons usually began the last chapter with the graded return to the puzzle.
-  const revisit = linked ?? lesson.story.find(s => s.id === lesson.chapters[2]?.from && isQuestion(s));
+  const revisit = puzzleMoment(lesson);
   const outcome = revisit ? screenOutcome(state, revisit) : undefined;
   if (outcome === undefined) return [false];
   // An estimate has one try; assisted here means outside the tolerance, not solved after a hint.
