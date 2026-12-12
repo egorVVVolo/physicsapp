@@ -21,6 +21,10 @@ const cases = [
     answer: '5 m/s', ok: false },
   { width: 320, height: 568, colorScheme: 'dark', lessonId: 'motion-workout', id: 'inspection',
     answer: '5 m/s', ok: false, earnedCard: 'average-speed', cardLabel: 'Review average speed' },
+  { width: 320, height: 568, colorScheme: 'dark', lessonId: 'measuring-g', id: 'fit',
+    answer: '9.8 m/s²', ok: true, mode: 'transfer-fit-with-offset', fresh: '9.8 m/s²', freshOk: false },
+  { width: 390, height: 844, colorScheme: 'light', lessonId: 'motion-workout', id: 'drop-data',
+    answer: '9.8 m/s²', ok: true, mode: 'transfer-fit-with-offset', fresh: '8.5 m/s²', freshOk: true },
   { width: 390, height: 844, colorScheme: 'light', lessonId: 'constant-acceleration', id: 'without-time',
     answer: '24 m', ok: true, mode: 'transfer-two-stage-braking', fresh: '54 m', freshOk: false },
   { width: 320, height: 568, colorScheme: 'dark', lessonId: 'constant-acceleration', id: 'without-time',
@@ -86,7 +90,8 @@ try {
       }
       assert.fail('control was not reachable after measured pagination');
     }
-    async function solve(value, correct, staged = false) {
+    async function solve(value, correct, variant) {
+      const staged = variant === 'transfer-two-stage-braking';
       await button('Leave the practice').waitFor();
       await page.getByRole('progressbar', { name: 'Question 1 of 1' }).waitFor();
       assert.equal(await button('Why?').count(), 0, 'no explanation before committing an answer');
@@ -114,6 +119,17 @@ try {
         const explanation = page.getByTestId('answer-explanation');
         await explanation.getByText(/56\s*m/).first().waitFor();
         await explanation.getByText(/66\s*m/).waitFor();
+        await explanation.getByRole('button', { name: 'Hide explanation' }).tap();
+      }
+      if (variant === 'transfer-fit-with-offset') {
+        const verdict = page.getByTestId('answer-feedback-panel');
+        if (!correct) {
+          await verdict.getByText(/actual fit gives/).waitFor();
+          assert.doesNotMatch(await verdict.innerText(), /8[.,]5 m/);
+        }
+        await verdict.getByRole('button', { name: 'Why?', exact: true }).tap();
+        const explanation = page.getByTestId('answer-explanation');
+        await explanation.getByText(/4.25 m\/s².*8.5 m\/s²/).waitFor();
         await explanation.getByRole('button', { name: 'Hide explanation' }).tap();
       }
       await visit(button('Continue')); await button('Continue').tap();
@@ -151,7 +167,7 @@ try {
         await follow.tap();
         await page.waitForURL(new RegExp(`/practice/${mode}$`));
         await visit(page.getByText(shown.screen.prompt, { exact: true }));
-        await solve(fresh, freshOk, mode === 'transfer-two-stage-braking');
+        await solve(fresh, freshOk, mode);
         assert.equal(await follow.count(), 0, 'one optional problem only');
         assert.equal(await page.getByText(/lesson score and review schedule are unchanged/).count(), 1);
         assert.deepEqual(await get('memory/v1', 'streak/v1', 'finished/v1', progressKey, runKey), recorded);

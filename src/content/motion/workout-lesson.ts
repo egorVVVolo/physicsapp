@@ -13,6 +13,10 @@ const secondFitHeight = (workoutDrop.originGradient * secondFitCoordinate).toFix
 const firstDropReading = workoutDrop.readings[0];
 const lastDropReading = workoutDrop.readings[workoutDrop.readings.length - 1];
 const twiceRawTimeSlope = 2 * gradient(firstDropReading.time, firstDropReading.height, lastDropReading.time, lastDropReading.height);
+const suppliedDropGradient = gradient(.05, .246, .25, 1.226);
+const beaconComponents = components(beaconReading.distance, beaconReading.westOfNorth);
+const beaconWrongComponent = 'That magnitude belongs to the north component. The question asks for the east–west component.';
+
 
 const { launch: clearanceLaunch, distance: wallDistance, height: wallHeight } = workoutWall;
 const wallTime = rate(wallDistance, clearanceLaunch.u);
@@ -45,14 +49,23 @@ export const workout = {
       'Which constant-acceleration equation connects the two speeds and displacement without time?'),
       missCues: [{ value: 4, cue: 'Check the factor multiplying acceleration and displacement in v² − u² = 2aΔx.' }] },
     { ...number('beacon', 'Find the signed east–west displacement component in metres. Take east as positive.',
-      -components(beaconReading.distance, beaconReading.westOfNorth).across, 'm',
+      -beaconComponents.across, 'm',
       'The east component is negative. Its magnitude is 20 sin 30° = 10 m.', 'Which axis is the marked angle measured from?'),
-      evidence: 'beacon-bearing' },
-    number('drop-data',
+      evidence: 'beacon-bearing',
+      feedback: 'The marked bearing starts from north; the east–west component is opposite the marked angle and points west.',
+      missCues: [
+        { value: beaconComponents.across, cue: 'The magnitude is right, but west is negative on the stated axis.' },
+        { value: -beaconComponents.along, cue: beaconWrongComponent },
+        { value: beaconComponents.along, cue: beaconWrongComponent },
+      ] },
+    { ...number('drop-data',
       'A ball is released from rest. The drop rig gives (t², h) readings (0.05 s², 0.246 m) and (0.25 s², 1.226 m). Estimate g in m/s² from the gradient.',
-      gFromGradient(gradient(.05,.246,.25,1.226)), 'm/s²',
+      gFromGradient(suppliedDropGradient), 'm/s²',
       'For release from rest, h = ½gt². The gradient Δh/Δ(t²) = 0.980/0.20 = 4.9 m/s², so g = 2 × 4.9 = 9.8 m/s².',
       'Inspect the horizontal quantity.'),
+      feedback: 'The gradient has the units of g, but the drop equation makes it half of g.',
+      missCues: [{ value: suppliedDropGradient, cue: 'That matches the gradient, which is half of g. Look for the factor in front of gt².' }],
+    },
     explain('film',
       'A ball is released without a push from a trolley moving in a straight line at constant speed. Why does it fall straight down in the trolley camera but curve in a camera fixed to the ground? Ignore air resistance.',
       'I explained both views: zero horizontal velocity relative to the trolley, but the ball keeps its horizontal velocity while falling relative to the ground.',

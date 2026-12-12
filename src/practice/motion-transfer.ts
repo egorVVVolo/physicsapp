@@ -39,11 +39,19 @@ const variants: readonly Transfer[] = [
     id: 'fit-with-offset',
     lessonId: 'measuring-g',
     sources: { 'measuring-g': ['fit'], 'motion-workout': ['drop-data', 'cp1-raw-g'] },
-    screen: number('fresh-fit-with-offset',
-      'A drop-height versus time-squared best-fit line for a ball released from rest passes through (0.10 s², 0.57 m) and (0.30 s², 1.55 m). The line does not pass through zero. Estimate g from its gradient in m/s².',
-      2 * gradient(.10, .57, .30, 1.55), 'm/s²',
-      'Use differences, not height divided by time squared at one point: (1.55 − 0.57) ÷ (0.30 − 0.10) = 4.9 m/s². The intercept does not change the slope. Double the slope to estimate g = 9.8 m/s².',
-      'Find rise over run between the two supplied points.', .05),
+    screen: {
+      ...number('fresh-fit-with-offset',
+        'A ball is released from rest. The fitted line on a plot of measured drop height against time squared passes through (0.10 s², 0.80 m) and (0.30 s², 1.65 m), not through the origin. What value of g does this fit give? Give your answer in m/s².',
+        2 * gradient(.10, .80, .30, 1.65), 'm/s²',
+        'The height rises by 1.65 − 0.80 = 0.85 m over 0.30 − 0.10 = 0.20 s². The gradient is 4.25 m/s². In h = ½gt² the gradient represents g/2, so this fit gives g = 8.5 m/s². This is the experiment’s estimate, not the accepted value on Earth.',
+        'Use the change between the two fitted points, not the coordinates of just one.', .05),
+      missCues: [
+        { value: 9.8, cue: 'That is close to the familiar value on Earth. This question asks what the actual fit gives.' },
+        { value: gradient(.10, .80, .30, 1.65), cue: 'That is the gradient. Which part of the free-fall equation makes it half of g?' },
+        { value: 2 * 1.65 / .30, cue: 'That uses the height and time squared from one point. The line has an offset, so take differences between two points.' },
+        { value: 2 * .80 / .10, cue: 'That uses the height and time squared from one point. The line has an offset, so take differences between two points.' },
+      ],
+    },
   },
   {
     id: 'horizontal-speed',
@@ -110,6 +118,7 @@ export function transferForRun(lessonId: string, outcomes: Readonly<Record<strin
 const retrySources = new Set([
   'motion-workout/inspection', 'motion-workout/encoder', 'motion-workout/runway-clearance',
   'constant-acceleration/without-time', 'constant-acceleration/gate',
+  'measuring-g/fit', 'motion-workout/drop-data', 'motion-workout/cp1-raw-g',
 ]);
 
 export function transferModeForRetry(lessonId: string, screenId: string, outcome?: Outcome) {

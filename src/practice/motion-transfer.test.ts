@@ -13,7 +13,7 @@ test('a specific assessed difficulty selects a fresh task without borrowing answ
 });
 
 test('each transfer route has one new deterministic question and an honest numerical key', () => {
-  const keys = [3, 1, 9.8, 5, 8, 2/3, 66];
+  const keys = [3, 1, 8.5, 5, 8, 2/3, 66];
   assert.equal(transferModes.length, keys.length);
   for (const [i, mode] of transferModes.entries()) {
     const item = motionTransfer(mode);
@@ -38,10 +38,11 @@ test('only an independent retry of an exact, matched item offers its transfer', 
   }
   assert.equal(transferModeForRetry('motion-workout', 'same-speed-or-place', 'independent'), undefined);
   assert.equal(transferModeForRetry('velocity-graph', 'greenhouse-cart.displacement', 'independent'), undefined);
-  // A correct number which is already the expected Earth gravity is not a discriminating transfer check.
-  assert.equal(transferModeForRetry('measuring-g', 'fit', 'independent'), undefined);
-  assert.equal(transferModeForRetry('motion-workout', 'drop-data', 'independent'), undefined);
-  assert.equal(transferModeForRetry('motion-workout', 'cp1-raw-g', 'independent'), undefined);
+  for (const [lessonId, id] of [['measuring-g','fit'], ['motion-workout','drop-data'], ['motion-workout','cp1-raw-g']]) {
+    assert.equal(transferModeForRetry(lessonId, id, 'independent'), 'transfer-fit-with-offset');
+    assert.equal(transferModeForRetry(lessonId, id, 'revealed'), undefined);
+    assert.equal(transferModeForRetry(lessonId, id, 'assisted'), undefined);
+  }
 });
 
 test('retry transfers are different authored questions with independently distinguishable answer keys', () => {
@@ -127,4 +128,21 @@ test('the staged stop preserves the speed at the switch and adds two distances w
   assert.doesNotMatch(q.prompt + q.hint + (q.feedback ?? ''), /\b66\b|\b56 m\b|\b10 m\b/);
   assert.match(q.why, /10 m\/s[\s\S]*56 m[\s\S]*2 s[\s\S]*10 m[\s\S]*66 m/);
   assert.ok(!bankOf(['constant-acceleration']).some(item => item.screen.id === q.id));
+});
+
+test('calibration transfer rejects recalled Earth gravity, slope alone and dividing by one coordinate', () => {
+  const q = motionTransfer('transfer-fit-with-offset')?.screen;
+  assert.ok(q && 'value' in q.answer);
+  assert.match(q.prompt, /0.10 s², 0.80 m.*0.30 s², 1.65 m/);
+  assert.ok(checkMeasurement('8.5 m/s²', q.answer));
+  for (const [entry, cue] of [
+    ['9.8 m/s²', /familiar value.*actual fit/i],
+    ['4.25 m/s²', /gradient.*half/i],
+    ['11 m/s²', /one point.*offset/i],
+  ] as const) {
+    assert.equal(checkMeasurement(entry, q.answer), false);
+    assert.match(responseMissCue(q, entry) ?? '', cue);
+  }
+  assert.doesNotMatch([q.prompt, q.hint, ...(q.missCues ?? []).map(c => c.cue)].join(' '), /8[.,]5/);
+  assert.match(q.why, /4.25 m\/s².*8.5 m\/s²/);
 });
