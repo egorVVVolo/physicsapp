@@ -75,7 +75,7 @@ export const elasticStrainEnergy: Lesson = {
       id: 'intro',
       kind: 'intro',
       title: 'Elastic strain energy',
-      body: 'A toy launcher: a 12 N push squashes its spring 3.0 cm. Let go, and the spring fires a 20 g ball.',
+      body: 'A 12 N push compresses an ideal spring by 3.0 cm. On release it sets a 20 g ball moving. Assume negligible energy losses.',
       fig: launcher({ rows: ['x', 'F'] }),
     },
     {
@@ -121,35 +121,35 @@ export const elasticStrainEnergy: Lesson = {
       id: 'work',
       kind: 'text',
       body: [
-        'Compress the spring and your hand does work on it. Release it and that **elastic strain energy** can set an object moving.',
-        'The push grows from zero to F. Under a straight force–compression line the area is a triangle, so the stored energy is ½FΔx.',
+        'The area under a force–compression graph measures the work done on the spring. Our ideal spring returns all that work as it expands.',
+        'Its straight line starts at zero force. The average push is half the final force, so the triangle gives **elastic strain energy** ½FΔx.',
       ],
       card: { term: 'Elastic strain energy', text: 'E = ½FΔx: the area under the force–extension graph, while Hooke’s law holds.' },
     },
     {
       id: 'graph',
       kind: 'explore',
-      instruction: 'Drag the slider to squash the spring. Watch the shaded triangle.',
+      instruction: 'Drag from 3 cm to 4 cm, then to 5 cm. Watch the area added each time.',
       fig: launcher({ panel: 'graph' }),
       slider: { min: 0, max: EXPLORE.max, step: 0.5, tick: 1, label: 'Squash of the spring', unit: 'cm', symbol: 'Δx', dp: 1, start: 3 },
       question: {
-        prompt: 'When the squash doubles, what happens to the shaded triangle?',
+        prompt: 'Which 1 cm step takes more work?',
         options: [
-          { id: 'right', label: 'It has 4 times the area: twice as wide and twice as tall', correct: true },
-          { id: 'twice', label: 'It doubles: twice as wide', hint: 'The push doubles too, so the triangle is twice as tall as well.' },
-          { id: 'same', label: 'It stays the same', hint: 'Watch the triangle grow as the squash grows.' },
+          { id: 'right', label: 'From 4 to 5 cm', correct: true },
+          { id: 'twice', label: 'From 3 to 4 cm', hint: 'Compare the height of each strip, not just its width.' },
+          { id: 'same', label: 'They take equal work', hint: 'The distance is the same. What about the force?' },
         ],
-        right: 'Right: the area is ½FΔx, and F grows with Δx. Twice the squash, 4 times the energy.',
+        right: 'Each strip is 1 cm wide. The second has a larger average force, so it adds more area and takes more work.',
       },
     },
     {
       id: 'formula',
       kind: 'text',
       body: [
-        'With Hooke’s law, F = kΔx, so the energy is **½kΔx²**. It grows with the square of the squash.',
-        'The same holds for stretching: a spring or a wire stretched by Δx stores ½FΔx, up to the limit of proportionality.',
+        'For this spring, substitute F = kΔx into the triangle area ½FΔx. One Δx sets the width, the other sets the height. The result is **½kΔx²**.',
+        'If the loading graph bends, estimate the work with narrow strips. For each strip multiply the mean of its two end forces by its width. Then add the areas.',
       ],
-      card: { term: 'Energy in a spring', text: 'For a Hookean spring, E = ½kΔx². Double the extension to store four times as much energy.' },
+      card: { term: 'Work and energy', text: 'Loading area: work done on the sample. Unloading area: work returned by it. The two can differ.' },
     },
     {
       id: 'curve',
@@ -323,8 +323,15 @@ export const elasticStrainEnergy: Lesson = {
       ],
     },
   ],
+  challenge: {
+    kind: 'challenge',
+    id: 'wire-test',
+    prompt: 'A wire’s loading graph bends. How much work goes in, and how much comes back?',
+    hint: 'Use changes in dial reading. Compare each pair of neighbouring readings.',
+    solution: 'Add the trapezoid areas for each path. Compare the two zero-force readings to test for a lasting change in length.',
+  },
   youCanNow: [
-    'Find the energy stored as the area under a force–extension graph',
+    'Use a force–extension graph to estimate the work done on a sample',
     'Use ½FΔx and ½kΔx²',
     'Turn stored energy into a launch speed or a height',
   ],
@@ -334,6 +341,6 @@ export const elasticStrainEnergy: Lesson = {
   },
   card: {
     formula: 'E = ½FΔx',
-    idea: 'For a Hookean spring, the area under the loading line is stored energy. Double the extension to store four times as much.',
+    idea: 'An ideal Hookean spring returns the full loading area. For a real sample, check the unloading path.',
   },
 };

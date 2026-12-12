@@ -85,13 +85,13 @@ export const hookesLaw: Lesson = {
       id: 'intro',
       kind: 'intro',
       title: "Hooke's law",
-      body: 'A spring hangs beside a ruler. A 3.0 N weight stretches it from 10.0 cm long to 16.0 cm.',
+      body: 'A uniform spring hangs at rest. Ignore its own weight. A 3.0 N load changes its length from 10.0 cm to 16.0 cm.',
       fig: pairFig(),
     },
     {
       id: 'hook',
       kind: 'predict',
-      prompt: 'Lena cuts the spring in half and hangs the same 3.0 N weight on one half. How far does the half stretch?',
+      prompt: 'Lena cuts the spring in half. The coils stay the same size. How far will one half stretch under the same 3.0 N load?',
       fig: spring({ springs: [whole({ name: 'WHOLE' }), half({ hung: 'afterCheck' })], rows: ['load', 'ext'] }),
       options: [
         { id: 'quarter', label: '1.5 cm' },
@@ -132,15 +132,15 @@ export const hookesLaw: Lesson = {
       id: 'law',
       kind: 'text',
       body: [
-        '**Extension** Δx is the spring’s loaded length minus its unloaded length.',
-        'Up to the **limit of proportionality**, each extra newton stretches the spring by the same amount.',
+        '**Extension** Δx is the change from the unloaded length. Our ideal spring starts with no tension.',
+        'Each extra newton adds the same extension up to the **limit of proportionality**. Beyond it, one value of k no longer fits.',
       ],
       card: { term: "Hooke's law", text: 'ΔF = kΔx. The spring’s stiffness k is measured in N m⁻¹.' },
     },
     {
       id: 'graph',
       kind: 'explore',
-      instruction: 'Drag the slider to change the load. Watch the point on the graph.',
+      instruction: 'Drag from 3.0 N to 6.0 N. Compare the extra force with the extra stretch.',
       fig: spring({ springs: [whole({ name: 'SPRING' })], panel: 'graph' }),
       slider: { min: 0, max: EXPLORE.max, step: 0.5, tick: 1, label: 'Load on the spring', unit: 'N', symbol: 'F', dp: 1, start: SPRING.W },
       question: {
@@ -150,7 +150,7 @@ export const hookesLaw: Lesson = {
           { id: 'ext', label: 'The extension', hint: 'The extension is read along the bottom axis.' },
           { id: 'length', label: 'The length of the spring', hint: 'The graph shows the extension, not the length.' },
         ],
-        right: `Right: gradient = ΔF ÷ Δx = 6.0 N ÷ 0.120 m = ${NM(k)}. A steeper line is a stiffer spring.`,
+        right: `The extra 3.0 N gives 6.0 cm more stretch. The gradient is k = 3.0 N ÷ 0.060 m = ${NM(k)}. A steeper line means a stiffer spring.`,
       },
     },
     {
@@ -182,8 +182,8 @@ export const hookesLaw: Lesson = {
       id: 'object',
       kind: 'text',
       body: [
-        'Halving the spring changed k without changing its material. Stiffness belongs to the **object**; stress and strain let us compare materials.',
-        'For a spring that still obeys Hooke’s law when compressed, Δx is the **compression**: how much shorter the spring gets.',
+        'The coils still carry the same pull. With fewer coils free to stretch, what happens to the spring’s stiffness k?',
+        'The same law can apply when you push. Use the amount of shortening as a positive **compression**, not the length left.',
       ],
     },
     {
@@ -335,6 +335,6 @@ export const hookesLaw: Lesson = {
   },
   card: {
     formula: 'ΔF = kΔx',
-    idea: 'Force grows in step with extension, up to a limit. k belongs to the object: half a spring is twice as stiff.',
+    idea: 'In the proportional range, k belongs to the object. Halving an ideal uniform spring doubles k.',
   },
 };
