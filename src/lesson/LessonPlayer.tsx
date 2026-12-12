@@ -296,7 +296,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
       if (s.kind === 'build') {
         const poleCheck = lesson.id === 'free-body' && s.id === 'pole';
         const part = s.id === 'yard-distance' ? 'a' : s.id === 'yard-velocity' ? 'b' : null;
-        body = <BuildView screen={poleCheck ? { ...s, prompt: POLE_WITH_SKETCH } : s} figN={n} phase={item.phase} onNext={go} explain={firstBuild}
+        body = <BuildView buildKey={`${lesson.id}/${s.id}`} screen={poleCheck ? { ...s, prompt: POLE_WITH_SKETCH } : s} figN={n} phase={item.phase} onNext={go} explain={firstBuild}
           diagram={poleCheck ? <PoleCheckSketch /> : undefined}
           question={part ? <DisplacementPaper prompt={s.prompt} part={part} />
             : lesson.id === 'moments' && s.id === 'pedal' ? <PedalPaper prompt={PEDAL_WITH_SKETCH} /> : undefined}

@@ -11,6 +11,7 @@ import { fixed, sig } from '@/physics/format';
 import { allFilled, checkBuild, emptyBox, fillBox, firstHint, parseEquation, restoreBuild, solvedFilled, writeBuildDraft, type BuildDraft, type Filled } from '@/session/build';
 import { outcomeOf, STORY_TRIES, type Outcome, type Phase } from '@/session/logic';
 import { revealed } from '@/session/reveal';
+import { alternateMomentumBoxes, matchingMomentumBuild } from '@/session/momentum-build-orders';
 import { shuffled, shuffledChips } from '@/session/shuffle';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, LIP, motion, radius, touch } from '@/theme/tokens';
@@ -23,6 +24,8 @@ import { Instruction, Prompt } from '../text';
 
 type Props = {
   screen: BuildScreen;
+  /** Stable lesson/question id. Practice adds a date to screen.id for display order only. */
+  buildKey?: string;
   figN: number;
   phase: Phase;
   onNext: () => void;
@@ -46,7 +49,7 @@ export function resultText(r: BuildScreen['result']): string {
   return `${sig(r.value, r.sf ?? 3)} ${r.unit}`;
 }
 
-export function BuildView({ screen, figN, phase, onProgress, onOutcome, onWrong, onNext, explain = false, question, diagram, restored, saved, historicalMisses }: Props) {
+export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome, onWrong, onNext, explain = false, question, diagram, restored, saved, historicalMisses }: Props) {
   const playRight = useRightSound(screen.id);
   const { palette: p } = useTheme();
   const reduced = useReducedMotionPref();
@@ -55,13 +58,15 @@ export function BuildView({ screen, figN, phase, onProgress, onOutcome, onWrong,
   const options = useMemo(() => (screen.choose ? shuffled(screen.choose.options, screen.id) : []), [screen]);
   const rightEq = screen.choose?.options.find((o) => o.correct);
 
-  const [draft, setDraft] = useState(() => restoreBuild(screen, tries, saved, historicalMisses, restored));
+  const [draft, setDraft] = useState(() => restoreBuild(screen, tries, saved, historicalMisses, restored, buildKey));
   const { equation, equationMisses, boxMisses, status } = draft;
   const stage = equation === 'confirmed' || equation === 'shown' ? 'fill' : 'choose';
   const [pick, setPick] = useState<string | null>(() => equation === 'retry' || equation === 'reveal' ? equationMisses.at(-1) ?? null : null);
   const [active, setActive] = useState<string | null>(null); // a box tapped first: the next chip goes there
-  const filled = status === 'revealed' ? solvedFilled(screen) : draft.filled;
-  const wrongBoxes = (status === 'retry' || status === 'revealed') ? checkBuild(screen, draft.filled).wrongBoxes : [];
+  const alternate = useMemo(() => alternateMomentumBoxes(buildKey, screen), [buildKey, screen]);
+  const target = matchingMomentumBuild(buildKey, screen, draft.filled);
+  const filled = status === 'revealed' ? solvedFilled(target) : draft.filled;
+  const wrongBoxes = (status === 'retry' || status === 'revealed') ? checkBuild(target, draft.filled).wrongBoxes : [];
   const locked = status === 'right' || status === 'revealed';
   const onPaper = Boolean(question);
   const compact = onPaper || Boolean(diagram);
@@ -71,7 +76,7 @@ export function BuildView({ screen, figN, phase, onProgress, onOutcome, onWrong,
 
   const persist = (next: BuildDraft, wrong: string[] = [], outcome?: Outcome) => {
     setDraft(next);
-    if (onProgress) onProgress(writeBuildDraft(next), wrong, outcome);
+    if (onProgress) onProgress(writeBuildDraft(next, alternate ? buildKey : undefined), wrong, outcome);
     else {
       wrong.forEach(onWrong);
       if (outcome) onOutcome(outcome);
@@ -95,7 +100,7 @@ export function BuildView({ screen, figN, phase, onProgress, onOutcome, onWrong,
 
   const checkBoxes = () => {
     if (status !== 'answering' || !allFilled(filled)) return;
-    const res = checkBuild(screen, filled);
+    const res = checkBuild(target, filled);
     if (res.ok) {
       playRight();
       const hadHelp = equationMisses.length > 0 || boxMisses > 0 || Boolean(historicalMisses?.length);
@@ -144,7 +149,7 @@ export function BuildView({ screen, figN, phase, onProgress, onOutcome, onWrong,
     verdict = { tone: 'bad', title: 'Not quite', text: `The equation is ${rightEq?.label}. Now put the values in.` };
     button = { label: 'Continue', onPress: () => persist({ ...draft, equation: 'shown' }) };
   } else if (status === 'retry') {
-    verdict = { tone: 'bad', title: 'Not quite', text: firstHint(screen, filled) ?? 'Look at the marked boxes again.' };
+    verdict = { tone: 'bad', title: 'Not quite', text: firstHint(target, filled) ?? 'Look at the marked boxes again.' };
     button = {
       label: 'Try again',
       onPress: () => {
@@ -154,6 +159,8 @@ export function BuildView({ screen, figN, phase, onProgress, onOutcome, onWrong,
       },
     };
   } else if (count >= 1 && status === 'right') verdict = { tone: 'ok', title: scored ? `Correct · ${fullCredit ? '1/1' : '0/1'}` : 'Correct!', why: screen.why };
+  else if (count >= 1 && status === 'revealed' && target !== screen && !wrongBoxes.length)
+    verdict = { tone: 'neutral', title: 'This order is valid', text: 'Your earlier score is unchanged.', why: screen.why };
   else if (count >= 1 && status === 'revealed') verdict = { tone: 'bad', title: scored ? 'Not correct · 0/1' : 'Not quite', text: onPaper ? undefined : `The answer is ${result}.`, why: screen.why };
 
   const eqState = (id: string): CardState => {
@@ -244,7 +251,7 @@ export function BuildView({ screen, figN, phase, onProgress, onOutcome, onWrong,
       {stage === 'fill' ? (
         <EquationBoard build={screen} filled={filled} boxState={boxState} disabled={status !== 'answering'} onTapBox={tapBox} count={locked ? count : null} compact={compact} />
       ) : null}
-      {stage === 'fill' && !closedLiftValues && (!onPaper || !locked) ? <ChipRow rowRef={values} chips={screen.chips} boxes={screen.boxes} order={screen.id} used={used} dim={locked} disabled={status !== 'answering'} onTap={tapChip} compact={compact} /> : null}
+      {stage === 'fill' && !closedLiftValues && (!onPaper || !locked) ? <ChipRow rowRef={values} chips={screen.chips} boxes={screen.boxes} alternate={alternate} order={screen.id} used={used} dim={locked} disabled={status !== 'answering'} onTap={tapChip} compact={compact} /> : null}
     </Frame>
   );
 }
@@ -304,8 +311,8 @@ export function EquationBoard({ build, boxLabels, filled, boxState, disabled, on
 }
 
 /** The values to place, in a wrapping row. */
-export function ChipRow({ rowRef, chips, boxes, order, used, dim, disabled, onTap, compact = false }: { rowRef?: Ref<ComponentRef<typeof View>>; chips: BuildScreen['chips']; boxes: BuildScreen['boxes']; /** The key the chips are shuffled by (the step's id). */ order: string; used: Set<string>; dim: boolean; disabled: boolean; onTap: (chipId: string) => void; compact?: boolean }) {
-  const shown = useMemo(() => shuffledChips(chips, boxes, order), [chips, boxes, order]);
+export function ChipRow({ rowRef, chips, boxes, alternate, order, used, dim, disabled, onTap, compact = false }: { rowRef?: Ref<ComponentRef<typeof View>>; chips: BuildScreen['chips']; boxes: BuildScreen['boxes']; alternate?: BuildScreen['boxes']; /** The key the chips are shuffled by (the step's id). */ order: string; used: Set<string>; dim: boolean; disabled: boolean; onTap: (chipId: string) => void; compact?: boolean }) {
+  const shown = useMemo(() => shuffledChips(chips, boxes, order, alternate), [chips, boxes, order, alternate]);
   return (
     <View ref={rowRef} style={[styles.chips, compact && styles.compactGap]} accessibilityLabel="Values">
       {shown.map((c) => (

@@ -124,7 +124,7 @@ export function PracticePlayer({ items, salt, protectChecked, restored, onCheckp
     const part = is('distance-direction', 'yard-distance') ? 'a'
       : is('distance-direction', 'yard-velocity') ? 'b'
       : undefined;
-    body = <BuildView screen={s} {...graded}
+    body = <BuildView buildKey={item.key} screen={s} {...graded}
       question={part ? <DisplacementPaper prompt={s.prompt} part={part} /> : undefined} />;
   }
   if (s.kind === 'order') body = <OrderView screen={s} {...graded} />;

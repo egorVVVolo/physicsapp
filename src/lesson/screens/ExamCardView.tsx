@@ -10,6 +10,7 @@ import { allFilled, checkBuild, emptyBox, fillBox, solvedFilled, type Filled } f
 import { examBoxRule, matchingExamBuild } from '@/session/exam-build';
 import type { Outcome } from '@/session/logic';
 import { firstWrongRow } from '@/session/order';
+import { alternateMomentumBoxes } from '@/session/momentum-build-orders';
 import { examFigure } from '@/session/reveal';
 import { shuffled } from '@/session/shuffle';
 import { useTheme } from '@/theme/ThemeContext';
@@ -163,6 +164,7 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
         <ChipRow
           chips={part.build.chips}
           boxes={part.build.boxes}
+          alternate={alternateMomentumBoxes(cardKey && cardKey + '.' + part.id, part.build)}
           order={`${screen.id}.${part.id}`}
           used={used}
           dim={checked !== null}
