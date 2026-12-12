@@ -3,7 +3,7 @@
 // into one line with their marks ("2/2"). Every part has one try. A wrong answer shows the right one and scores
 // 0 (a build part keeps a mark for each right box), then the next part opens. Each part is its own question.
 import { useMemo, useState, type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { ExamCardScreen, ExamPart } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
 import { allFilled, checkBuild, emptyBox, fillBox, solvedFilled, type Filled } from '@/session/build';
@@ -49,6 +49,7 @@ export const buildMarks = (marks: number, wrongBoxes: number) => Math.max(0, mar
 export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScores = [], onPart, onWrong, onNext }: Props) {
   const { palette: p } = useTheme();
   const phone = useReadingPages();
+  const { width, height } = useWindowDimensions();
   const reduced = useReducedMotionPref();
   const [at, setAt] = useState(restoredScores.length);
   const [scores, setScores] = useState(restoredScores); // marks got in each answered part
@@ -137,6 +138,8 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
       </OptionList>
     );
   } else if (part.kind === 'build') {
+    const freewheelReview = checked !== null && cardKey === 'conservation/freewheel' && part.id === 'a'
+      && width <= 520 && height <= 680;
     const boxState = (b: string): BoxState => {
       if (checked) return checked.wrongBoxes.includes(b) ? 'shown' : 'right';
       if (active === b) return 'active';
@@ -159,7 +162,7 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
             } else setActive(active === b ? null : b);
           }}
           count={checked ? count : null}
-          compact={Boolean(paperFigure)}
+          compact={Boolean(paperFigure) || freewheelReview}
         />
         <ChipRow
           chips={part.build.chips}

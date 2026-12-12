@@ -333,7 +333,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
       }
       if (s.kind === 'sort') {
         const trestleCheck = lesson.id === 'balance' && s.id === 'moment-about';
-        body = <SortView screen={trestleCheck ? { ...s, prompt: TRESTLE_WITH_SKETCH } : s} {...graded}
+        body = <SortView sortKey={`${lesson.id}/${s.id}`} screen={trestleCheck ? { ...s, prompt: TRESTLE_WITH_SKETCH } : s} {...graded}
           diagram={trestleCheck ? <TrestleCheckSketch /> : undefined}
           savedCheck={state.sortChecks?.[s.id]} historicalMisses={state.wrong[s.id]} restored={state.outcomes[s.id]}
           onChecked={(checkpoint, wrongIds, outcome) => change(st => {
@@ -343,7 +343,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
             return outcome ? score(recorded, s.id, outcome) : recorded;
           })} />;
       }
-      if (s.kind === 'estimate') body = <EstimateView screen={s} {...graded}
+      if (s.kind === 'estimate') body = <EstimateView estimateKey={`${lesson.id}/${s.id}`} screen={s} {...graded}
         restoredGuess={state.estimateChecks?.[s.id]} restoredMisses={state.wrong[s.id]} restoredOutcome={state.outcomes[s.id]}
         onChecked={(guess, outcome) => change(st => {
           if (st.outcomes[s.id] !== undefined) return st;

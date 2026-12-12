@@ -132,9 +132,9 @@ export function PracticePlayer({ items, salt, protectChecked, restored, onCheckp
   if (s.kind === 'order') body = <OrderView screen={s} {...graded} />;
   if (s.kind === 'spotError') body = <SpotErrorView spotKey={item.key} screen={s} {...graded}
     diagram={is('position-graph', 'same-height-log') ? <PositionPlot trace={inspectionTrace} /> : undefined} />;
-  if (s.kind === 'sort') body = <SortView screen={s} {...graded} />;
+  if (s.kind === 'sort') body = <SortView sortKey={item.key} screen={s} {...graded} />;
   if (s.kind === 'graphPick') body = <GraphPickView graphKey={item.key} screen={s} {...graded} />;
-  if (s.kind === 'estimate') body = <EstimateView screen={s} {...graded} />;
+  if (s.kind === 'estimate') body = <EstimateView estimateKey={item.key} screen={s} {...graded} />;
   if (s.kind === 'examCard')
     body = (
       <ExamCardView

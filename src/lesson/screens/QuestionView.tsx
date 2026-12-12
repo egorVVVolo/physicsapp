@@ -38,6 +38,14 @@ type Props = {
 
 type Status = 'answering' | 'retry' | 'right' | 'revealed';
 
+// On these short-phone reviews the disabled option stack is taller than
+// a whole page. Use the authored key (Practice salts the local screen ID).
+const energyReviews = new Set([
+  'work/mover', 'work/transfer', 'work/joule', 'ke-gpe/ke10', 'ke-gpe/van',
+  'ke-gpe/half-speed', 'conservation/drop', 'conservation/ramps',
+  'power/per-second', 'power/lift-power',
+]);
+
 export function QuestionView({ screen, questionKey, figN, phase, earlierPick, diagram, restoredMisses, restoredOutcome, onOutcome, onWrong, onNext }: Props) {
   const { palette: p } = useTheme();
   const { width, height } = useWindowDimensions();
@@ -114,6 +122,16 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
     if ((status === 'retry' || status === 'revealed') && sel && sel !== right.id) tapMarks[sel] = 'wrong';
   }
   const picked = screen.options.find((o) => o.id === sel);
+  if (verdict && width <= 520 && height <= 680 && screen.kind === 'choice' && questionKey && energyReviews.has(questionKey)) {
+    // Keep the actual selection and the original hint on the first miss.
+    // Only a final answer unlocks the correct label and worked explanation.
+    return <Frame key="energy-review" center footer={<VerdictFooter
+      verdict={locked ? { ...verdict, text: undefined } : verdict} button={sheetButton}
+      explanation={locked && screen.fig ? <Sheet fig={revealed(screen.fig)} n={figN} /> : undefined} />}>
+      {picked && picked.id !== right.id && <Body>{`**Your answer:** ${picked.label}`}</Body>}
+      {locked && <Body>{`**Correct answer:** ${right.label}`}</Body>}
+    </Frame>;
+  }
   if (locked && verdict && width <= 520 && height <= 680 && questionKey === 'collisions/falling') {
     return <Frame key="falling-review" center footer={<VerdictFooter
       verdict={{ ...verdict, text: undefined }} button={sheetButton} />}>

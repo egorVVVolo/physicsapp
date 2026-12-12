@@ -15,6 +15,7 @@ import { MathDisplay } from '../MathDisplay';
 import { Body, Prompt } from '../text';
 import { CrateLedgerFigure } from './CrateLedgerFigure';
 import { DriveRaceFigure } from './DriveRaceFigure';
+import { energyExit } from './energy-exit';
 import {
   applyEnergy, assessEnergy, energyResult, entryLimit, isPair, parseEnergyDraft, readPercent, writeEnergyDraft,
   type EnergyAction, type EnergyDraft,
@@ -250,16 +251,15 @@ export function EnergyLedgerChallenge({ screen, saved, onDraft, onNext }: {
 }) {
   const [d, setDraft] = useState(() => parseEnergyDraft(saved));
   const latest = useRef(d);
-  const leaving = useRef(false);
+  const [exit] = useState(energyExit);
+  useEffect(() => () => exit.cancel(), [exit]);
 
   function finish() {
-    if (leaving.current) return;
-    leaving.current = true;
-    onNext();
+    exit.finish(onNext);
   }
 
   function send(action: EnergyAction) {
-    if (leaving.current) return;
+    if (exit.pending) return;
     const next = applyEnergy(latest.current, action);
     if (next === latest.current) return;
     latest.current = next;

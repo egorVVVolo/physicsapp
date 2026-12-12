@@ -223,7 +223,7 @@ export const powerAndEfficiency: Lesson = {
         { id: 'far', text: 'With the forces balanced, she travels twice as far each second.' },
         { id: 'eight', text: 'So the work against drag per second rises by a factor of 4 × 2 = 8.' },
       ],
-      hint: 'Steady speed rules out acceleration. What force must the drive balance?',
+      hint: 'At steady speed, what balances drag?',
       why: 'D = kv² and F = D, so P = Fv = kv³. Doubling v multiplies the power by 2³ = 8.',
     },
     {

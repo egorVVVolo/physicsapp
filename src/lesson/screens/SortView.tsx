@@ -21,6 +21,7 @@ import { Body, Instruction, Prompt } from '../text';
 
 type Props = {
   screen: SortScreen; figN: number; phase: Phase; diagram?: ReactNode;
+  sortKey?: string;
   restored?: Outcome; historicalMisses?: readonly string[]; savedCheck?: SortCheck;
   onChecked?: (checkpoint: SortCheck | null, wrongIds: readonly string[], outcome?: Outcome) => void;
   onOutcome: (o: Outcome) => void; onWrong: (id: string) => void; onNext: () => void;
@@ -31,11 +32,12 @@ type ItemState = 'placed' | 'wrong' | 'right' | 'shown';
 /** How long the red, shaking items stay before the answer is shown (ms). */
 const SHOW_WRONG = 700;
 
-export function SortView({ screen, figN, phase, diagram, restored, historicalMisses, savedCheck, onChecked, onOutcome, onWrong, onNext }: Props) {
+export function SortView({ screen, sortKey, figN, phase, diagram, restored, historicalMisses, savedCheck, onChecked, onOutcome, onWrong, onNext }: Props) {
   const playRight = useRightSound(screen.id);
   const { palette: p } = useTheme();
   const { width, height } = useWindowDimensions();
   const short = width <= 520 && height < 700;
+  const energy = sortKey === 'conservation/stores' || sortKey === 'work/work-sort';
   const reduced = useReducedMotionPref();
   const tries = phase === 'check' ? 1 : STORY_TRIES;
   const pool = useMemo(() => shuffled(screen.items, screen.id), [screen]);
@@ -43,7 +45,10 @@ export function SortView({ screen, figN, phase, diagram, restored, historicalMis
   const acceptingCheck = useRef(initial.status === 'answering');
   const pendingReveal = useRef(initial.recoverReveal === true);
   const [placed, setPlaced] = useState<Placed>(initial.placed);
-  const [focus, setFocus] = useState(0);
+  // The saved miss uses an item ID, not its shuffled position. Keep the
+  // selected clue and its hint together after reloading or tapping Retry.
+  const indexOfMiss = (id: string) => Math.max(0, pool.findIndex(item => item.id === id));
+  const [focus, setFocus] = useState(() => energy && initial.wrong.length ? indexOfMiss(initial.wrong[0]) : 0);
   const [sel, setSel] = useState<string | null>(null);
   const [order, setOrder] = useState<string[]>(() => screen.items.filter(it => initial.placed[it.id] !== null).map(it => it.id));
   const [status, setStatus] = useState<Status>(initial.status);
@@ -103,7 +108,7 @@ export function SortView({ screen, figN, phase, diagram, restored, historicalMis
     const m = misses + 1;
     setMisses(m);
     setWrong(w);
-    const firstItem = pool.findIndex(item => w.includes(item.id));
+    const firstItem = energy ? indexOfMiss(w[0]) : pool.findIndex(item => w.includes(item.id));
     if (firstItem >= 0) setFocus(firstItem);
     if (m >= tries) {
       persist(null, w, outcomeOf(m, phase));
@@ -125,9 +130,14 @@ export function SortView({ screen, figN, phase, diagram, restored, historicalMis
   } };
   if (status === 'retry') {
     verdict = { tone: 'bad', title: 'Not quite', text: firstWrong?.hint ?? `${wrong.length === 1 ? 'One item is' : `${wrong.length} items are`} in the wrong place.` };
+    if (energy && short) {
+      const current = pool[focus];
+      verdict.text = wrong.includes(current.id) ? current.hint ?? 'Check this choice.' : 'Try again to revisit the missed clue.';
+    }
     button = {
       label: 'Try again',
       onPress: () => {
+        if (energy && wrong.length) setFocus(indexOfMiss(wrong[0]));
         setPlaced(Object.fromEntries(screen.items.map((it) => [it.id, wrong.includes(it.id) ? null : placed[it.id]])));
         setWrong([]);
         acceptingCheck.current = true;
@@ -147,6 +157,11 @@ export function SortView({ screen, figN, phase, diagram, restored, historicalMis
   };
 
   const item = pool[focus];
+  // In short-screen feedback the disabled category stack would cover the
+  // final row. Keep the clue and actual pick; only show a solution once locked.
+  const receipt = energy && short && !!verdict && !!item;
+  const picked = receipt && screen.bins.find(bin => bin.id === placed[item.id]);
+  const answer = receipt && locked ? screen.bins.find(bin => bin.id === item.bin) : undefined;
   function assign(bin: string) {
     if (!item || status !== 'answering') return;
     feedback.pick();
@@ -166,7 +181,7 @@ export function SortView({ screen, figN, phase, diagram, restored, historicalMis
       footer={<MainButton label="Check" onPress={check} disabled={!allPlaced || status !== 'answering'} />}
       answerFooter={verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
     >
-      <Prompt>{screen.prompt}</Prompt>
+      {!receipt && <Prompt>{screen.prompt}</Prompt>}
       {short && item ? <View key="sort-card" style={styles.shortCard}>
         <View style={styles.shortNav}>
           <Pressable accessibilityRole="button" accessibilityLabel="Previous item"
@@ -184,7 +199,7 @@ export function SortView({ screen, figN, phase, diagram, restored, historicalMis
           </Pressable>
         </View>
         <Body testID="phone-sort-item">{item.label}</Body>
-        <View accessibilityRole="radiogroup" accessibilityLabel="Choose a category" style={{ gap: 8 }}>
+        {!receipt && <View accessibilityRole="radiogroup" accessibilityLabel="Choose a category" style={{ gap: 8 }}>
           {screen.bins.map(bin => {
             const chosen = shown[item.id] === bin.id;
             const say = chosen && status !== 'answering'
@@ -198,7 +213,7 @@ export function SortView({ screen, figN, phase, diagram, restored, historicalMis
                 color={stateOf(item.id) === 'wrong' ? p.badText : p.okText} />}
             </Pressable>;
           })}
-        </View>
+        </View>}
       </View> : <>
       <Instruction>Tap an item, then a box title. Tap a placed item to take it back.</Instruction>
       <View style={styles.bins}>
@@ -250,6 +265,8 @@ export function SortView({ screen, figN, phase, diagram, restored, historicalMis
         </View>
       )}
       </>}
+      {picked && picked.id !== answer?.id && <Body>{`Your choice: **${picked.label}**`}</Body>}
+      {answer && <Body>{`Correct category: **${answer.label}**`}</Body>}
     </Frame>
   );
 }
