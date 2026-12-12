@@ -13,7 +13,7 @@ const lesson = lessons['strain-energy'];
 const old: LessonState = {
   ...startState, index: 16, activeMs: 3000, lastAt: 100,
   outcomes: { stretch: 'independent', 'wire-error': 'revealed', band: 'independent', 'ball-up.a': 'assisted', 'ball-up.b': 'independent' },
-  marks: { 'ball-up.a': [1,2], 'ball-up.b': [1,1] },
+  marks: { 'ball-up.a': [1,2], 'ball-up.b': [2,2] },
   picks: { hook: 'twice' }, wrong: { 'ball-up.a': ['cm'] },
 };
 const restore = (state: LessonState) => parseProgress(JSON.stringify({ v: 2, lessonId: lesson.id, state }), lesson)?.state;
@@ -29,6 +29,10 @@ test('only the last lesson appends a live 17, not a sixth key, grade, or compuls
   assert.equal(lesson.challenge?.id, 'wire-test');
   assert.deepEqual(itemsOf(lesson)[17], { kind:'screen', phase:'story', screen:lesson.challenge });
   assert.equal(restore({...old, index:17, finished:true})?.finished, true);
+  const exam = lesson.skillCheck.at(-1);
+  assert.ok(exam?.kind === 'examCard');
+  assert.deepEqual(exam.parts.map(part => old.marks?.[exam.id + '.' + part.id]?.[1]), exam.parts.map(part => part.marks));
+  assert.deepEqual(skillCheckScore(lesson, old), { earned: 5, available: 7, partial: 1 });
   const optional = next(old, lesson, 100);
   assert.equal(optional.index, 17);
   assert.equal(optional.finished, false);
