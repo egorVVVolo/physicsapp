@@ -5,6 +5,7 @@ import { EvidenceComparison } from '@/lesson/motion/EvidenceComparison';
 import { MotionEvidenceFigure } from '@/lesson/motion/MotionEvidenceFigure';
 import { useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { shortFluidsChoice } from '@/content/fluids-display';
 import type { Fig, Option, OptionQuestion } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
 import { resumeQuestion } from '@/session/question-resume';
@@ -90,6 +91,13 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
   if (status === 'retry') verdict = { tone: 'bad', title: 'Not quite', text: screen.options.find((o) => o.id === sel)?.hint ?? 'Look again and try once more.' };
   if (status === 'revealed') verdict = { tone: 'bad', title: 'Not quite', text: asAnswerSentence(`The answer is: ${right.label}`), why: screen.why };
 
+  const shortPhone = width <= 520 && height <= 680;
+  const shortFlow = shortPhone && screen.kind === 'tapFig' && questionKey === 'viscosity/flowTap';
+  if (shortPhone && verdict && status !== 'answering') {
+    const line = shortFluidsChoice(questionKey, status === 'revealed' ? { status, label: right.label } : { status });
+    if (line) verdict = status === 'retry' ? { ...verdict, text: line } : { ...verdict, text: undefined, lead: line };
+  }
+
   const pulleyReview = verdict && width <= 520 && height <= 680 && screen.kind === 'choice'
     && screen.id.split('|', 1)[0] === 'lab-a' && screen.fig?.kind === 'pulley';
   if (pulleyReview && verdict && locked) {
@@ -118,6 +126,11 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
 
   const tapMarks: Record<string, 'right' | 'wrong'> = {};
   if (screen.kind === 'tapFig') {
+    // On a Flow retry the rejected panel still cannot be picked. Keep its
+    // checked error visible without marking the untried panel as correct.
+    if (questionKey === 'viscosity/flowTap' && status === 'answering') {
+      for (const id of wrong) if (id !== right.id) tapMarks[id] = 'wrong';
+    }
     if (locked) tapMarks[right.id] = 'right';
     if ((status === 'retry' || status === 'revealed') && sel && sel !== right.id) tapMarks[sel] = 'wrong';
   }
@@ -165,6 +178,7 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
 
   return (
     <Frame
+      scrollToTop={shortFlow && status === 'answering' && wrong.length > 0 ? wrong.length : undefined}
       fig={locked && screen.kind === 'choice' && screen.checkedEvidence && fig
         ? <EvidenceComparison id={screen.checkedEvidence} original={fig} /> : fig}
       figFirst={revealsAfterCheck(screen.fig) || (screen.kind === 'choice' && !!screen.checkedEvidence)}

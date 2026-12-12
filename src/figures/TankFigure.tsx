@@ -5,24 +5,26 @@
 // bottom; every frame the level is solved from the volume under the surface, so it falls by the model.
 // On the explore screen the slider sets the block's density: the same mass, so its size follows V = m ÷ ρ; the level
 // while it was on board is dashed and the fall is written. The recap shows two tanks side by side.
+import { useContext, useState } from 'react';
+import { Platform } from 'react-native';
 import { G as Group, Line, Path, Rect } from 'react-native-svg';
-import { floatingDisplacement, RHO_WATER, volumeOf } from '@/physics/fluids';
 import { fixed, sig } from '@/physics/format';
 import type { TankFig } from '@/content/types';
 import { useTheme } from '@/theme/ThemeContext';
 import { stroke } from '@/theme/tokens';
 import { useReducedMotionPref } from '@/ui/parts';
 import { phaseOf, STILL, useLoopTime, type DrawClock } from './anim';
-import { Hatch, MonoLabel } from './draw';
-import { Dim, Ruler, stage, type RulerTick, Rows } from './kit';
+import { Hatch, MonoLabel, SheetMinText } from './draw';
+import { Dim, Ruler, stage, type RulerTick } from './kit';
+import { diagramLabel, HULL, levelOf, tankNumbers } from './fluids-layout';
+
+export { tankNumbers } from './fluids-layout';
 
 export const TANK_VB = { w: 340, h: 230 };
 
 const PEN = { ground: [0, 0.25], tank: [0.1, 0.5], water: [0.35, 0.65], boat: [0.5, 0.8], labels: [0.75, 0.98] } as const;
 const FLOOR = 204; // the tank's inside bottom
 const TANK_H = 20; // cm
-const HULL = { len: 14, foot: 168, h: 8 }; // the pontoon: length cm, footprint cm², height cm
-const BLOCK0 = { w: 5, h: 4, V: 100 }; // the steel block: width and height cm at 100 cm³
 const DROP = { lift: [0.3, 0.6], fall: [0.95, 1.1], end: 2.05 } as const; // s: lifted off the deck, then into the water
 const HOLD = 1.8;
 
@@ -30,31 +32,7 @@ const HOLD = 1.8;
 type Spot = 'deck' | { x: number; y: number };
 type State = { carried: number; block: Spot }; // carried: 0 to 1, how much of the block's weight the boat holds
 
-/** Water, block and boat in cm, from the figure's numbers (the block's density from the slider, if any). */
-export function tankNumbers(fig: TankFig, live?: number) {
-  const rho = live ?? fig.block.rho;
-  const V = volumeOf(fig.block.m, rho) * 1e6; // cm³
-  const k = Math.cbrt(V / BLOCK0.V);
-  const area = fig.area * 1e4; // cm²
-  const water = fig.water * 1e6; // cm³
-  const boatOnly = floatingDisplacement(fig.boat, RHO_WATER) * 1e6;
-  const withBlock = floatingDisplacement(fig.boat + fig.block.m, RHO_WATER) * 1e6;
-  const width = Math.sqrt(area / 0.8); // the tank is 25 cm × 20 cm for 500 cm²: 5 : 4
-  const bw = BLOCK0.w * k;
-  return { rho, V, bw, bh: BLOCK0.h * k, area, water, boatOnly, withBlock, width, boatX: width * 0.34, floorX: width - 2.5 - bw / 2, onBoard: (water + withBlock) / area, onBottom: (water + boatOnly + V) / area };
-}
 type Num = ReturnType<typeof tankNumbers>;
-
-/** The level (cm) with the boat carrying `carried` of the block and the block's bottom at `yb` cm above the floor. */
-function levelOf(n: Num, carried: number, yb: number): number {
-  const base = n.water + n.boatOnly + carried * (n.withBlock - n.boatOnly);
-  const ab = n.V / n.bh; // the block's footprint, cm²
-  const dry = base / n.area;
-  if (dry <= yb) return dry;
-  const wet = (base + n.V) / n.area;
-  if (wet - yb >= n.bh) return wet;
-  return (base - ab * yb) / (n.area - ab); // partly under: (base + ab(L − yb)) ÷ area = L
-}
 
 /** The boat's draft (cm) and the height of its deck above the floor (cm) for a level L. */
 function boatAt(n: Num, carried: number, L: number) {
@@ -65,7 +43,7 @@ function boatAt(n: Num, carried: number, L: number) {
 export const tankPlays = (fig: TankFig): boolean => fig.drop === true;
 
 export function tankParams(fig: TankFig, live?: number): string {
-  if (fig.compare) return `base ${fig.area} m², block ${fig.block.m} kg`;
+  if (fig.compare) return 'Water displaced due to the block';
   if (live !== undefined) return `block ${fig.block.m} kg, boat ${fixed(fig.boat, 2)} kg`;
   return `steel ${fig.block.m} kg, ${fig.block.rho} kg m⁻³`;
 }
@@ -75,33 +53,46 @@ type Props = { fig: TankFig; live?: number; playing: boolean; clock?: DrawClock 
 export function TankFigure({ fig, live, playing, clock = STILL }: Props) {
   const reduced = useReducedMotionPref();
   const n = tankNumbers(fig, live);
-  const plays = tankPlays(fig) && !reduced;
-  const t = useLoopTime(plays && playing && !clock.on, DROP.end, fig.drop, HOLD);
+  const compact = useContext(SheetMinText) > 0;
+  const [startedStill] = useState(!playing);
+  const t = useLoopTime(tankPlays(fig) && !reduced && playing && !clock.on, DROP.end, fig.drop, HOLD);
+  const resting = { carried: 0, block: { x: n.floorX, y: n.blockY } };
   if (fig.compare) {
     const k = 5.4;
+    const onBoard = `${sig(n.withBlock - n.boatOnly)} cm³`;
+    const inWater = `${sig(n.V)} cm³`;
+    const title = n.neutral ? 'Suspended' : 'On the bottom';
+    const label = `Water displaced due to the block: on board, ${onBoard}, level ${fixed(n.onBoard, 2)} cm. ${title}, ${inWater}, level ${fixed(n.onBottom, 2)} cm.`;
     return (
-      <Group>
-        <TankScene n={n} k={k} x0={22} state={{ carried: 1, block: 'deck' }} clock={clock} title="On board" note={`${sig(n.withBlock - n.boatOnly)} cm³ for the block`} />
-        <TankScene n={n} k={k} x0={190} state={{ carried: 0, block: { x: n.floorX, y: 0 } }} clock={clock} title="On the bottom" note={`${sig(n.V)} cm³ for the block`} levels />
+      <Group {...diagramLabel(Platform.OS, label)}>
+        <TankScene n={n} k={k} x0={18} state={{ carried: 1, block: 'deck' }} clock={clock} title="On board" note={onBoard} />
+        <TankScene n={n} k={k} x0={184} state={resting} clock={clock} title={title} note={inWater} levels />
       </Group>
     );
   }
-  // the drop: lifted off the deck (the boat lets go of its weight and rises), then over the side and down to the floor
-  let state: State = fig.at === 'bottom' ? { carried: 0, block: { x: n.floorX, y: 0 } } : { carried: 1, block: 'deck' };
-  const dropped = fig.drop === true && (reduced || t >= DROP.end - 0.01);
-  if (dropped) state = { carried: 0, block: { x: n.floorX, y: 0 } };
-  else if (fig.drop === true && t > DROP.lift[0]) {
+  // A static gallery or reminder shows the settled level. A user pause holds the current frame.
+  const still = reduced || compact || (startedStill && !playing && t === 0);
+  const dropped = fig.drop === true && (still || t >= DROP.end);
+  let state: State = fig.at === 'bottom' || dropped ? resting : { carried: 1, block: 'deck' };
+  if (fig.drop === true && !dropped && t > DROP.lift[0]) {
     const lift = phaseOf(t, DROP.lift[0], DROP.lift[1]);
     const start = boatAt(n, 1, n.onBoard).deck;
     const up = { x: n.boatX + 1.2 + (n.floorX - n.boatX - 1.2) * lift, y: start + 6 * lift };
-    // through the air and the water at a steady, eased pace
     const k = Math.max(0, Math.min(1, (t - DROP.fall[0]) / DROP.fall[1]));
     state = { carried: 1 - lift, block: { x: up.x, y: up.y * (1 - k * k * (3 - 2 * k)) } };
   }
+  const level = levelOf(n, state.carried, state.block === 'deck' ? Infinity : state.block.y);
+  const status = state.block === 'deck' ? 'On board' : state.carried > 0 ? 'Lifting' : state.block.y >= level ? 'In the air' : 'Sinking';
+  const levels = fig.levels || dropped;
+  const { title, rows } = readings(fig, n, levels, level, status);
+  const values = rows.map(([key, val]) => `${key}: ${val.startsWith('?') ? 'hidden' : val}`).join('. ');
+  const setup = levels ? (n.neutral ? 'Block suspended under water.' : 'Block resting on the bottom.')
+    : state.block === 'deck' ? 'Floating boat and block.' : 'The boat floats. Block:';
+  const label = `${setup} ${title}. ${values}.`;
   return (
-    <Group>
-      <TankScene n={n} k={7} x0={34} state={state} clock={clock} levels={fig.levels || dropped} ruler />
-      {stage(clock, PEN.labels, <Panel fig={fig} n={n} dropped={dropped} level={levelOf(n, state.carried, state.block === 'deck' ? Infinity : state.block.y)} />)}
+    <Group {...diagramLabel(Platform.OS, label)}>
+      <TankScene n={n} k={7} x0={41} state={state} clock={clock} levels={levels} ruler />
+      {stage(clock, PEN.labels, <Panel title={title} rows={rows} />)}
     </Group>
   );
 }
@@ -121,25 +112,26 @@ function TankScene({ n, k, x0, state, clock, levels, ruler, title, note }: { n: 
   const by = deck ? boat.deck : (state.block as { y: number }).y;
   const hull = hullPath(X(n.boatX), Y(hullBottom), HULL.len * k, HULL.h * k);
   const oldLevel = n.onBoard;
+  const sameLevel = levels && Math.abs(oldLevel - L) < 1e-8;
   return (
     <Group>
       {stage(clock, PEN.ground, <Hatch x1={x0 - 12} x2={x0 + w + 12} y={FLOOR + 4} color={p.draw} clock={clock} from={PEN.ground[0]} to={PEN.ground[1]} />)}
       {stage(clock, PEN.water, <Rect x={x0} y={Y(L)} width={w} height={FLOOR - Y(L)} fill={m.water} />)}
       {stage(clock, PEN.boat, <Block x={X(bx)} yb={Y(by)} w={n.bw * k} h={n.bh * k} />)}
-      {stage(clock, 
+      {stage(clock,
         PEN.boat,
         <Group>
           <Path d={hull} fill={soft.A.fill} stroke={soft.A.edge} strokeWidth={2} strokeLinejoin="round" />
         </Group>,
       )}
       {/* the water's surface over the boat and the block, then the glass */}
-      {stage(clock, 
+      {!sameLevel && stage(clock,
         PEN.water,
         <Group>
           <Line x1={x0} y1={Y(L)} x2={x0 + w} y2={Y(L)} stroke={p.draw} strokeWidth={stroke.thin} />
         </Group>,
       )}
-      {stage(clock, 
+      {stage(clock,
         PEN.tank,
         <Group>
           <Path d={`M${x0 - 2},${top} V${FLOOR + 2} H${x0 + w + 2} V${top}`} stroke={p.draw} strokeWidth={stroke.force} fill="none" strokeLinejoin="round" />
@@ -147,7 +139,7 @@ function TankScene({ n, k, x0, state, clock, levels, ruler, title, note }: { n: 
         </Group>,
       )}
       {levels &&
-        stage(clock, 
+        stage(clock,
           PEN.labels,
           <Group>
             <Line x1={x0 - 2} y1={Y(oldLevel)} x2={x0 + w + 2} y2={Y(oldLevel)} stroke={p.ink} strokeWidth={stroke.thin} strokeDasharray="5 3" />
@@ -155,12 +147,12 @@ function TankScene({ n, k, x0, state, clock, levels, ruler, title, note }: { n: 
           </Group>,
         )}
       {title &&
-        stage(clock, 
+        stage(clock,
           PEN.labels,
           <Group>
-            <MonoLabel x={x0 + w / 2} y={top - 26} text={title} color={p.label} size={8.5} />
-            <MonoLabel x={x0 + w / 2} y={top - 12} text={note ?? ''} color={p.ink} size={9} />
-            <MonoLabel x={x0 + w / 2} y={FLOOR + 22} text={`level ${fixed(L, 2)} cm`} color={p.ink} size={9} />
+            <MonoLabel x={x0 + w / 2} y={top - 53} text={title} color={p.label} size={16} />
+            <MonoLabel x={x0 + w / 2} y={top - 29} text={note ?? ''} color={p.ink} size={17} />
+            <MonoLabel x={x0 + w / 2} y={FLOOR + 18} text={`Level ${fixed(L, 2)} cm`} color={p.ink} size={16} />
           </Group>,
         )}
     </Group>
@@ -186,37 +178,56 @@ function TankRuler({ x, k }: { x: number; k: number }) {
   const ticks: RulerTick[] = [];
   for (let c = 0; c <= TANK_H; c++) ticks.push({ at: FLOOR - c * k, len: c % 5 === 0 ? 6 : 3, label: c % 10 === 0 ? String(c) : undefined });
   return (
-    <Ruler axis="y" at={x} from={FLOOR} to={FLOOR - TANK_H * k} line={false} ticks={ticks} side={-1} labelAt={-8} labelDy={3} labelSize={7} labelAnchor="end" tickColor={p.label} tickWidth={0.9}>
-      <MonoLabel x={x - 8} y={FLOOR - TANK_H * k - 15} text="cm" color={p.label} size={7} anchor="end" />
+    <Ruler axis="y" at={x} from={FLOOR} to={FLOOR - TANK_H * k} line={false} ticks={ticks} side={-1} labelAt={-8} labelDy={3} labelSize={16} labelAnchor="end" tickColor={p.label} tickWidth={0.9}>
+      <MonoLabel x={x - 8} y={FLOOR - TANK_H * k - 21} text="cm" color={p.label} size={16} anchor="end" />
     </Ruler>
   );
 }
 
-/** The numbers beside the tank: what the boat displaces, or the two levels. */
-function Panel({ fig, n, dropped, level }: { fig: TankFig; n: Num; dropped: boolean; level: number }) {
-  const { palette: p } = useTheme();
-  const x = 226;
-  const right = 334;
-  const rows: [string, string, boolean?][] = [];
+type Reading = [string, string, ('dashed' | 'solid')?];
+
+function readings(fig: TankFig, n: Num, levels: boolean, level: number, status: string): { title: string; rows: Reading[] } {
   if (fig.pushed) {
-    rows.push(['boat', `${sig(n.boatOnly)} cm³`]);
-    rows.push(['block', fig.pushed === 'shown' ? `${sig(n.withBlock - n.boatOnly)} cm³` : '? cm³', true]);
-    rows.push(['total', fig.pushed === 'shown' ? `${sig(n.withBlock)} cm³` : '?']);
-  } else if (fig.levels || dropped) {
-    rows.push(['before', `${fixed(n.onBoard, 2)} cm`]);
-    rows.push(['after', `${fixed(n.onBottom, 2)} cm`]);
-    rows.push(['fall', `${fixed(n.onBoard - n.onBottom, 2)} cm`, true]);
-    if (fig.levels) rows.push(['block', `${sig(n.V)} cm³`]);
-  } else {
-    rows.push(['level', `${fixed(level, 2)} cm`]);
-    rows.push(['boat', `${fixed(fig.boat, 2)} kg`]);
-    rows.push(['base', `${sig(n.area)} cm²`]);
+    const shown = fig.pushed === 'shown';
+    return { title: 'Displaced', rows: [
+      ['Boat', `${sig(n.boatOnly)} cm³`],
+      ['Block adds', shown ? `${sig(n.withBlock - n.boatOnly)} cm³` : '? cm³'],
+      ['Total', shown ? `${sig(n.withBlock)} cm³` : '? cm³'],
+    ] };
   }
-  const title = fig.pushed ? 'Displaced' : fig.levels || dropped ? 'Level' : 'Tank';
+  if (levels) {
+    const rows: Reading[] = [
+      ['Before', `${fixed(n.onBoard, 2)} cm`, 'dashed'],
+      ['After', `${fixed(n.onBottom, 2)} cm`, 'solid'],
+      ['Fall', `${fixed(n.onBoard - n.onBottom, 2)} cm`],
+    ];
+    if (fig.levels) rows.push(['Block', `${sig(n.V)} cm³`]);
+    return { title: n.neutral ? 'Neutral' : 'On bottom', rows };
+  }
+  return { title: status, rows: [
+    ['Level', `${fixed(level, 2)} cm`],
+    ['Boat', `${fixed(fig.boat, 2)} kg`],
+    ['Base', `${sig(n.area)} cm²`],
+  ] };
+}
+
+function Panel({ title, rows }: ReturnType<typeof readings>) {
+  const { palette: p } = useTheme();
+  const x = 237;
+  const four = rows.length === 4;
   return (
     <Group>
-      <MonoLabel x={x} y={58} text={title} color={p.label} size={9} anchor="start" />
-      <Rows rows={rows.map(([k, val, strong]) => [k, val, undefined, strong])} x={x} right={right} y0={84} step={26} />
+      <MonoLabel x={x} y={four ? 19 : 29} text={title} color={p.ink} size={17} anchor="start" />
+      {rows.map(([name, value, sample], i) => {
+        const y = four ? 46 + i * 49 : 64 + i * 58;
+        return (
+          <Group key={name}>
+            <MonoLabel x={x} y={y} text={name} color={p.label} size={16} anchor="start" />
+            {sample && <Line x1={306} y1={y - 5} x2={333} y2={y - 5} stroke={p.ink} strokeWidth={stroke.thin} strokeDasharray={sample === 'dashed' ? '5 3' : undefined} />}
+            <MonoLabel x={x} y={y + 22} text={value} color={p.ink} size={16} anchor="start" />
+          </Group>
+        );
+      })}
     </Group>
   );
 }

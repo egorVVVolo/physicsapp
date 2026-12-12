@@ -44,9 +44,10 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
   const recover = useRef(saved.pendingGrade);
   const checked = result !== undefined;
   const originalKnown = !saved.result || saved.guess !== undefined;
-  const energyReview = checked && width <= 520 && height <= 680 &&
-    (estimateKey === 'ke-gpe/ratio' || estimateKey === 'power/at-12' || estimateKey === 'conservation/sea-speed');
-  const showEvidence = energyReview || (checked && screen.showEvidenceAfterCheck === true);
+  const shortReview = checked && width <= 520 && height <= 680 &&
+    (estimateKey === 'ke-gpe/ratio' || estimateKey === 'power/at-12' || estimateKey === 'conservation/sea-speed'
+      || estimateKey === 'density-upthrust/level');
+  const showEvidence = shortReview || (checked && screen.showEvidenceAfterCheck === true);
 
   const said = withUnit(fixed(guess, sc.dp), sc.unit);
   const truth = withUnit(sig(screen.answer, 3), sc.unit);
@@ -77,7 +78,7 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
 
   // Keep the measured diagram, guess and true value at full size. The
   // complete derivation moves behind Why rather than covering the landing.
-  if (energyReview && verdict) {
+  if (shortReview && verdict) {
     verdict = { ...verdict, text: originalKnown ? `You: ${said} · ${sc.symbol} = ${truth}` : `${sc.symbol} = ${truth}` };
   }
 
@@ -86,7 +87,7 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
       fig={<Sheet fig={checked ? screen.after : screen.fig} n={figN} />}
       figFirst={showEvidence}
       footer={<MainButton label="Check" onPress={check} disabled={!moved || checked} />}
-      answerFooter={verdict ? <VerdictFooter verdict={verdict} previewWhy={!energyReview} button={{ label: 'Continue', onPress: continueAfterFeedback }} /> : null}
+      answerFooter={verdict ? <VerdictFooter verdict={verdict} previewWhy={!shortReview} button={{ label: 'Continue', onPress: continueAfterFeedback }} /> : null}
     >
       {!showEvidence && <Prompt key="estimate-question">{screen.prompt}</Prompt>}
       {!showEvidence && originalKnown && <Instruction key="estimate-instruction">Drag the slider to your estimate, then Check.</Instruction>}

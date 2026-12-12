@@ -33,6 +33,8 @@ type Props = {
   onNext: () => void;
   /** The first build of the story or of the Skill check: only it explains how the boxes are filled. */
   explain?: boolean;
+  /** A question-specific convention that must stay beside the values on paged phones. */
+  fillCue?: string;
   question?: ReactNode;
   diagram?: ReactNode;
   restored?: Outcome;
@@ -51,9 +53,13 @@ const shortReviews = new Map([
   ['balance/box', 'Sana and the box both turn the plank anticlockwise. Bruno balances their combined moment.'],
   ['balance/painter', 'Take moments about the left trestle. Its own push has no turning effect there.'],
 ]);
-// These four ordinary boards need the same measured feedback layout on
-// short phones, but have no interchangeable momentum or moment terms.
-const energyReviews = new Map([
+// These ordinary boards need the same measured feedback layout on short
+// phones, but have no interchangeable momentum or moment terms.
+const ordinaryReviews = new Map([
+  ['density-upthrust/weigh', 'Upthrust equals the weight of the water displaced. The meter supplies the rest: T = W − U.'],
+  ['viscosity/castor', 'Use radius = half the diameter. Subtract the oil density to account for upthrust.'],
+  ['viscosity/lab', 'At steady speed, drag and upthrust balance weight. Use F = W − U with r in m and v in m s⁻¹.'],
+  ['density-upthrust/hook-again', 'The boat displaces extra water to support the load. Once sunk, the block displaces only its own volume.'],
   ['conservation/slide', 'Some of the lost GPE becomes kinetic energy. Friction transfers the rest by heating.'],
   ['conservation/hook-again', 'The launch speeds and vertical drops match. The launch angles do not change the final speeds.'],
   ['power/winch', 'The useful power is the bricks’ gain in GPE per second, not the electrical input power.'],
@@ -65,7 +71,7 @@ export function resultText(r: BuildScreen['result']): string {
   return `${sig(r.value, r.sf ?? 3)} ${r.unit}`;
 }
 
-export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome, onWrong, onNext, explain = false, question, diagram, restored, saved, historicalMisses }: Props) {
+export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome, onWrong, onNext, explain = false, fillCue, question, diagram, restored, saved, historicalMisses }: Props) {
   const playRight = useRightSound(screen.id);
   const { palette: p } = useTheme();
   const reduced = useReducedMotionPref();
@@ -73,6 +79,8 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
   const tries = phase === 'check' ? 1 : STORY_TRIES;
   const options = useMemo(() => (screen.choose ? shuffled(screen.choose.options, screen.id) : []), [screen]);
   const rightEq = screen.choose?.options.find((o) => o.correct);
+  const confirmedCue = fillCue ? `Equation correct. ${fillCue}` : EQUATION_CONFIRMED;
+  const shownCue = fillCue ? `Equation shown. ${fillCue}` : undefined;
 
   const [draft, setDraft] = useState(() => restoreBuild(screen, tries, saved, historicalMisses, restored, buildKey));
   const { equation, equationMisses, boxMisses, status } = draft;
@@ -106,7 +114,7 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
     if (pick === rightEq.id) {
       feedback.right();
       persist({ ...draft, equation: 'confirmed' });
-      if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(EQUATION_CONFIRMED);
+      if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(confirmedCue);
       return;
     }
     feedback.wrong();
@@ -165,7 +173,10 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
     };
   } else if (equation === 'reveal') {
     verdict = { tone: 'bad', title: 'Not quite', text: `The equation is ${rightEq?.label}. Now put the values in.` };
-    button = { label: 'Continue', onPress: () => persist({ ...draft, equation: 'shown' }) };
+    button = { label: 'Continue', onPress: () => {
+      persist({ ...draft, equation: 'shown' });
+      if (Platform.OS === 'ios' && shownCue) AccessibilityInfo.announceForAccessibility(shownCue);
+    } };
   } else if (status === 'retry') {
     verdict = { tone: 'bad', title: 'Not quite', text: placement === 'misplaced'
       ? 'Match each value to its quantity before converting the length.' : firstHint(target, filled) ?? 'Look at the marked boxes again.' };
@@ -219,15 +230,17 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
   // a measured answer and reason. Keep the actual substitutions one part back,
   // all original hints on retries, and the complete derivation behind Why.
   const reason = width <= 520 && height <= 680 && !compact && buildKey
-    ? (alternate ? shortReviews : energyReviews).get(buildKey) : undefined;
+    ? (alternate ? shortReviews : ordinaryReviews).get(buildKey) : undefined;
   const review = reason && verdict ? locked && verdict.tone !== 'neutral' ? reason : verdict.text : undefined;
+  const cue = rightEq && status === 'answering' && stage === 'fill'
+    ? equation === 'confirmed' ? confirmedCue : shownCue : undefined;
   const footer =
     stage === 'choose' ? (
       <MainButton label="Check" onPress={checkEquation} disabled={!pick || equation !== 'choosing'} />
     ) : (
       <View style={styles.fillFooter}>
-        {rightEq && equation === 'confirmed' && status === 'answering' && (
-          <Text accessibilityLiveRegion="polite" style={[styles.equationConfirmed, { color: p.okText }]}>{EQUATION_CONFIRMED}</Text>
+        {cue && (
+          <Text accessibilityLiveRegion="polite" style={[styles.equationConfirmed, { color: equation === 'confirmed' ? p.okText : p.ink }]}>{cue}</Text>
         )}
         <MainButton label="Check" onPress={checkBoxes} disabled={!allFilled(filled) || status !== 'answering'} />
       </View>
@@ -241,6 +254,7 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
       footer={footer}
       answerFooter={verdict ? <VerdictFooter verdict={review ? { ...verdict, text: undefined } : verdict}
         previewWhy={!review} button={button} /> : null}
+      figFirst={!!review && locked && buildKey === 'density-upthrust/hook-again'}
       follow={review ? 1 : undefined}
       // A learner needs time to read the diagram. Follow only once they place a value;
       // screens without a diagram keep their ordinary first-arrival behavior.

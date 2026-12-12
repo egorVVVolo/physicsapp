@@ -113,6 +113,18 @@ export function OrderView({ screen, figN, phase, onOutcome, onWrong, onNext, onC
   } else if (settled && status === 'right') verdict = { tone: 'ok', title: 'Correct!', why: screen.why };
   else if (settled && status === 'revealed') verdict = { tone: 'bad', title: 'Not quite', text: 'Here is the right order.', why: screen.why };
 
+  // The corrected rows are already shown. Keep the force diagram in view
+  // and leave all of the reasoning in Why, even in a salted Practice item.
+  if (status === 'revealed' && verdict && width <= 520 && height <= 680) {
+    const key = screen.id.split('|', 1)[0];
+    if (key === 'terminal' && screen.fig?.kind === 'tube') {
+      verdict = { ...verdict, text: undefined, lead: 'Drag grows as speed rises.' };
+    }
+    if (key === 'pushed' && screen.fig?.kind === 'tank') {
+      verdict = { ...verdict, text: undefined, lead: 'The load needs extra upthrust.' };
+    }
+  }
+
   // A full launcher above the checked footer must still fit a short phone.
   // Keep the order and speed concealed on a retry; Why retains all the working.
   const shortChain = locked && width <= 520 && height <= 680 &&

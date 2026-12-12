@@ -144,3 +144,24 @@ test('the lesson is on the map and playable', () => {
   assert.ok(ref?.ready);
   assert.deepEqual(ref?.spec, L.spec);
 });
+
+test('depth trials reset the overflow; only complete immersion makes upthrust independent of depth', () => {
+  const trial = L.story.find(s => s.id === 'deeper');
+  assert.ok(trial?.kind === 'explore');
+  assert.match(trial.instruction, /spout/i);
+  assert.match(trial.question.right, /fully (under|submerged)/i);
+  assert.match(trial.question.right, /100 cm³/);
+  assert.match(trial.question.right, /pressure.*(both|top).*?(faces|bottom)/i);
+  assert.doesNotMatch(trial.question.right, /at any depth/);
+});
+
+test('the tank comparison cancels the same boat; matching water density does not imply a fall to the floor', () => {
+  const level = L.story.find(s => s.id === 'level');
+  const denser = L.story.find(s => s.id === 'denser');
+  assert.ok(level?.kind === 'estimate' && denser?.kind === 'explore');
+  assert.doesNotMatch(level.prompt, /1[.]36|680/);
+  assert.match(level.why, /boat.*(same|unchanged|cancels)/i);
+  assert.match(denser.instruction, /(keep|fix|stays|hold).*0[.]78 kg/i);
+  assert.match(denser.question.right, /neutrally buoyant|suspended/i);
+  for (const option of denser.question.options) assert.doesNotMatch(option.hint ?? '', /bottom|floor/);
+});

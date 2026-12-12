@@ -3,7 +3,9 @@
 import { energyDisplay } from '../content/energy-display.ts';
 import { materialsDisplay, materialsUnitCue } from '../content/materials-display.ts';
 import { isQuestion, type ExamPart, type Lesson, type Screen } from '../content/types.ts';
-import { chapterOf, screenOutcome, type LessonState, type Outcome } from './logic.ts';
+import { fluidsDisplay } from '../content/fluids-display.ts';
+import { restoreBuild } from './build.ts';
+import { chapterOf, screenOutcome, STORY_TRIES, type LessonState, type Outcome } from './logic.ts';
 
 /** What a wrong pick was, in words, and the hint the lesson gave for it (if it has one of its own). */
 export type Picked = { text: string; hint?: string };
@@ -81,7 +83,7 @@ function partPicker(key: string, part: ExamPart): (id: string) => Picked {
 export function entriesOf(lesson: Lesson): Entry[] {
   const out: Entry[] = [];
   const add = (raw: Screen, phase: 'story' | 'check', chapter: number | null) => {
-    const s = materialsDisplay(lesson.id, energyDisplay(lesson.id, raw));
+    const s = materialsDisplay(lesson.id, fluidsDisplay(lesson.id, energyDisplay(lesson.id, raw)));
     if (s.kind === 'examCard') {
       for (const part of s.parts) {
         const id = s.id + '.' + part.id;
@@ -160,12 +162,27 @@ export function shorten(text: string, n = 80): string {
 /** A question that was not right first time, with what was picked and why it was wrong. */
 export type Tripped = { id: string; prompt: string; picked: string | null; note: string };
 
+function firstPick(lesson: Lesson, state: LessonState, entry: Entry, first: string): Picked | null {
+  // These two old IDs each name both an equation and a value. Equations come first;
+  // only a validated draft can tell us whether the learner missed one. Don't pass
+  // historical misses to restoreBuild: it would infer an equation from the same ID.
+  const shared = (lesson.id === 'viscosity' && entry.id === 'lab' && first === 'diameter')
+    || (lesson.id === 'density-upthrust' && entry.id === 'weigh' && first === 'steel');
+  if (!shared) return entry.picked(first);
+  const screen = lesson.story.find(s => s.id === entry.id);
+  if (screen?.kind !== 'build') return null;
+  const draft = restoreBuild(screen, STORY_TRIES, state.picks[entry.id]);
+  if (draft.equationMisses[0] === first) return entry.picked(first);
+  if (draft.equationMisses.length || !draft.boxMisses) return null;
+  return optionPick(fluidsDisplay(lesson.id, screen).chips)(first);
+}
+
 export function trippedUp(lesson: Lesson, state: LessonState): Tripped[] {
   const out: Tripped[] = [];
   for (const e of entriesOf(lesson)) {
     if (outcomeFor(state, e.id) === 'independent') continue;
     const first = state.wrong[e.id]?.[0];
-    const p = first === undefined ? null : e.picked(first);
+    const p = first === undefined ? null : firstPick(lesson, state, e, first);
     out.push({ id: e.id, prompt: shorten(e.prompt), picked: p ? shorten(p.text, 90) : null, note: p?.hint ?? e.why });
   }
   return out;
