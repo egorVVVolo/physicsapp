@@ -138,7 +138,7 @@ test('reject impossible, uncommitted, cross-problem and oversized saves without 
   ]) assert.deepEqual(parseEnergyDraft(JSON.stringify({ v: 1, ...done, ...patch })), start, JSON.stringify(patch));
 });
 
-test('all four lessons of the challenge round-trip across a reveal, a follow-up check and a timer change', () => {
+test('all four rounds of the challenge round-trip across a reveal, a follow-up check and a snapshot change', () => {
   const carrier = step(lift('90'), 'show', 'extra');
   const second = step(carrier, { a: '70' }, 'check', 'compare');
   const pumps = step(second, { a: '10' }, { b: '20' }, { faster: 'A' }, 'check', 'show', 'extra');

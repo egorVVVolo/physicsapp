@@ -50,4 +50,8 @@ test('a passive complete run must be finite and cannot invent energy', () => {
   }
   assert.throws(() => solveLoad({ ...loads.lift, supportJ: 2200 }), RangeError);
   assert.throws(() => solvePair({ ...pairs.drives, a: { usefulW: 900, seconds: 5 } }), RangeError);
+  assert.throws(() => solvePair({ ...pairs.drives, a: { usefulW: 1, seconds: Number.MIN_VALUE } }), RangeError);
+  const huge = solveLoad({ inputJ: 1e307, supportJ: 5e306, dissipatedJ: 0 });
+  assert.equal(huge.percent, 50);
+  assert.equal(huge.includingSupport, 100);
 });

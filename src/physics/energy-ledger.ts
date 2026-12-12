@@ -16,7 +16,12 @@ export type Pair = keyof typeof pairs;
 type Motor = { usefulW: number; seconds: number };
 const positive = (n: number) => Number.isFinite(n) && n > 0;
 const greater = (a: number, b: number) => a > b ? 'A' : b > a ? 'B' : 'tie';
-const percentOf = (usefulJ: number, inputJ: number) => efficiency(100 * usefulJ, inputJ);
+function percentOf(usefulJ: number, inputJ: number) {
+  const share = efficiency(usefulJ, inputJ);
+  // Keep exact whole percentages (e.g. 2240/4000 × 100) without rounding other results.
+  const whole = Math.round(share * 100);
+  return whole / 100 === share ? whole : share * 100;
+}
 
 /** Raising the tray or accelerating the carrier stores energy, but is not the useful job here. */
 export function solveLoad({ inputJ, supportJ, dissipatedJ }: { inputJ: number; supportJ: number; dissipatedJ: number }) {
@@ -31,9 +36,10 @@ export function solvePair(run: { inputJ: number; a: Motor; b: Motor }) {
   const { inputJ } = run;
   function lane({ usefulW, seconds }: Motor) {
     const usefulJ = usefulW * seconds;
-    if (![inputJ, usefulW, seconds].every(positive) || usefulJ > inputJ)
+    const inputW = power(inputJ, seconds);
+    if (![inputJ, usefulW, seconds, usefulJ, inputW].every(positive) || usefulJ > inputJ)
       throw new RangeError('Impossible drive run');
-    return { usefulJ, percent: percentOf(usefulJ, inputJ), inputW: power(inputJ, seconds) };
+    return { usefulJ, percent: percentOf(usefulJ, inputJ), inputW };
   }
   const a = lane(run.a);
   const b = lane(run.b);
