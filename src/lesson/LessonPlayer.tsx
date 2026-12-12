@@ -6,6 +6,7 @@ import { BackHandler, Platform, Pressable, StyleSheet, Text, View, type GestureR
 import { useIsFocused } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Fig, Lesson } from '@/content/types';
+import { energyDisplay } from '@/content/energy-display';
 import { GLIDERS_WITH_SKETCH } from '@/content/collisions';
 import { REBOUND_WITH_SKETCH } from '@/content/momentum';
 import { PEDAL_WITH_SKETCH, WHEEL_WITH_SKETCH } from '@/content/turning-forces';
@@ -29,6 +30,7 @@ import { MotionReadingPages } from './motion/MotionReadingPages';
 import { motionReading } from '@/content/motion/phone-reading';
 import { LabView } from './motion/LabView';
 import { ContactPairChallenge } from './forces/ContactPairChallenge';
+import { EnergyLedgerChallenge } from './energy/EnergyLedgerChallenge';
 import { ForceDirectionChallenge } from './forces/ForceDirectionChallenge';
 import { AverageSpeedLab } from './motion/AverageSpeedLab';
 import { AverageSpeedPaper } from './motion/AverageSpeedPractice';
@@ -185,7 +187,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
 
   let body = null;
   if (item && item.kind !== 'checkIntro') {
-    const s = item.screen;
+    const s = energyDisplay(lesson.id, item.screen);
     const n = figs[s.id] ?? 0;
     if (s.kind === 'lab') {
       if (lesson.id === 'average-speed') body = <AverageSpeedLab screen={s} onNext={go} />;
@@ -213,6 +215,8 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
         body = <ForceDirectionChallenge screen={s} saved={state.picks[s.id]} onDraft={draft => change(st => recordPick(st, s.id, draft))} onNext={go} />;
       } else if (lesson.id === 'normal-reaction' && s.id === 'contact-pair') {
         body = <ContactPairChallenge screen={s} saved={state.picks[s.id]} onDraft={draft => change(st => recordPick(st, s.id, draft))} onNext={go} />;
+      } else if (lesson.id === 'power' && s.id === 'energy-ledger') {
+        body = <EnergyLedgerChallenge screen={s} saved={state.picks[s.id]} onDraft={draft => change(st => recordPick(st, s.id, draft))} onNext={go} />;
       } else if (lesson.id === 'measuring-g' && s.id === 'challenge') {
         body = <DropClockChallenge screen={s} onNext={go} />;
       } else if (lesson.id === 'average-speed') {
