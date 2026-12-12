@@ -26,13 +26,48 @@ const saved = { v: 2, lessonId: lesson.id, revision: lesson.progressRevision,
         const button = name => p.getByRole('button',{name,exact:true});
         await button('Try the other split').tap();
         await button('Remove time').tap();
+        const verify = button('Check change');
+        const noScroll = async () => {
+          await p.waitForFunction(() => {
+            const node = document.querySelector('[data-testid=phone-page-body]');
+            return node?.clientHeight > 0 && node.scrollHeight <= node.clientHeight+1
+              && !document.querySelector('[data-testid=phone-page-fallback]') && document.documentElement.scrollWidth <= innerWidth;
+          });
+          assert.equal(await p.getByTestId('phone-page-next').isVisible(), false);
+        };
+        await verify.waitFor();
+        const arrows = p.getByRole('img',{name:/start.*8.*end.*2.*forwards/i});
+        assert.ok(await arrows.isVisible());
+        assert.equal(await p.getByRole('img',{name:/change.*−6 m\/s/i}).count(),0);
+        if (process.env.QA_SHOTS) await p.screenshot({path:process.env.QA_SHOTS+'/'+width+'-signed-prompt.png'});
+        assert.equal(await verify.isEnabled(), false);
+        assert.equal(await p.getByRole('math',{name:/Final velocity squared equals initial/}).count(),0);
+        await noScroll();
+        for (const label of ['+6 m/s', '−6 m/s', '+10 m/s']) {
+          const box = await button(label).boundingBox();
+          assert.ok(box && box.height>=44 && box.y + box.height <= height, label);
+        }
+        if (width === 320) {
+          await button('+6 m/s').tap(); await verify.tap();
+          await p.getByText(/slowing.*sign/i).waitFor(); await noScroll();
+          await button('+10 m/s').tap(); await verify.tap();
+          await p.getByText(/sum.*change/i).waitFor(); await noScroll();
+          assert.equal(await button('Try it yourself').count(),0);
+        }
+        await button('−6 m/s').tap(); await verify.tap();
+        await p.getByText(/2 − 8 = −6\s+m\/s/).waitFor(); await noScroll();
+        assert.ok(await p.getByRole('img',{name:/change.*−6 m\/s/i}).isVisible());
+        if (process.env.QA_SHOTS) await p.screenshot({path:process.env.QA_SHOTS+'/'+width+'-signed-change.png'});
+        await button('Use the change').tap();
         const title = p.getByRole('heading',{name:'Without time'});
         await title.waitFor();
         const derivation = p.getByRole('math',{name:/twice acceleration times displacement equals/i});
         const finish = p.getByRole('math',{name:/Final velocity squared equals initial/});
         const example = p.getByRole('math',{name:/eight metres forwards/});
         await derivation.waitFor(); await finish.waitFor(); await example.waitFor();
-        await p.getByText('Multiply by 2a. Substitute v − u for at.',{exact:true}).waitFor();
+        assert.ok(await p.getByText(/trapezium.*2a.*at = v − u/i).isVisible());
+        assert.match(await p.getByText(/^Scooter:/).textContent(), /−2\u00a0m\/s²/);
+        if (process.env.QA_SHOTS) await p.screenshot({path:process.env.QA_SHOTS+'/'+width+'-signed-eliminate.png'});
         await p.getByTestId('phone-page-next').waitFor({state:'hidden',timeout:3000});
         const forward = button('Try it yourself'), back = button('Previous step'), fb=await forward.boundingBox();
         assert.ok(fb && fb.height>=44 && fb.y+fb.height<=height);
@@ -52,7 +87,7 @@ const saved = { v: 2, lessonId: lesson.id, revision: lesson.progressRevision,
         await p.waitForFunction(({key,index}) => JSON.parse(localStorage.getItem(key)).state.index === index+1,{key,index});
         assert.deepEqual((await state()).outcomes,{});
         assert.deepEqual(errors,[]);
-        console.log('PASS',width,'all three formulas, previous step, no overflow, no saved attempt changed by the explanation');
+        console.log('PASS',width,'signed change, all three formulas, previous step, no overflow, no saved attempt changed by the explanation');
       } finally { await p.close(); }
     }
   } finally { await b.close(); }

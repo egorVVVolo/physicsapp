@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { frameInterval, frameSample, observerTransfer, trainExample } from './relative-motion.ts';
+import { frameInterval, frameSample, observerTransfer, passingFrame, trainExample, trainPass } from './relative-motion.ts';
 
 test('the same two-second observation has frame-specific positions and signed velocities', () => {
   assert.deepEqual(frameSample(2, 'platform'), {
@@ -54,4 +54,15 @@ test('the same one-second comparison gives signed start-to-end displacements in 
   assert.deepEqual(view('carriage').lamp, { start: 8, end: 4, change: -4 });
   const held = { ...trainExample, lampStart: trainExample.passengerStart, passengerRelativeVelocity: -4 };
   assert.deepEqual(frameInterval('platform', 1, held).passenger, { start: 2, end: 2, change: 0 });
+});
+
+test('the pass begins beside the front and ends at the rear while both move east', () => {
+  const start = passingFrame(0);
+  const end = passingFrame(trainPass.duration);
+  assert.deepEqual(start, { rear: -60, front: 0, cyclist: 0 });
+  assert.deepEqual(end, { rear: 30, front: 90, cyclist: 30 });
+  assert.equal(trainPass.duration, 6);
+  assert.equal(end.front - end.rear, trainPass.length);
+  assert.equal(end.front - end.cyclist, trainPass.length);
+  assert.ok(passingFrame(4).rear < passingFrame(4).cyclist, 'a moving cyclist is not a fixed post');
 });

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dropClockWindow } from './drop-clock-window.ts';
+import { dropClockWindow, lightGateWindow } from './drop-clock-window.ts';
 
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-10, a + ' vs ' + b);
 const run = { height: 1.8, gravity: 10 };
@@ -24,4 +24,17 @@ test('the same model explains a release trigger and rejects an interval that mis
   const t = dropClockWindow(run, 0);
   near(t.initialSpeed, 0); near(t.timedDistance, run.height); near(t.timedHeightEstimate, run.gravity);
   for (const delay of [-0.1, 0.6, 0.61, NaN]) assert.throws(() => dropClockWindow(run, delay), RangeError);
+});
+
+test('a card moves its own length, not its release height, while the beam is broken', () => {
+  const gate = lightGateWindow(run, 0.122);
+  near(gate.entrySpeed,6);
+  near(gate.exitSpeed,6.2);
+  near(gate.blocked,0.020);
+  near(gate.meanSpeed,6.1);
+  near(gate.meanSpeed * gate.blocked,0.122);
+  const shorter = lightGateWindow(run,0.061);
+  near(shorter.entrySpeed,gate.entrySpeed);
+  assert.ok(shorter.blocked < gate.blocked && shorter.meanSpeed < gate.meanSpeed);
+  for (const length of [-.01,0,Infinity,NaN]) assert.throws(() => lightGateWindow(run,length),RangeError);
 });

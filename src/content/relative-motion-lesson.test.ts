@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { responseMissCue } from '../session/measurement.ts';
 import { anotherSeat } from './motion/modelling.ts';
 import { frameSample, observerTransfer } from '../physics/relative-motion.ts';
 import { itemsOf, parseProgress, startState } from '../session/logic.ts';
@@ -42,4 +43,29 @@ test('the assessed quantities retain their units and the inverse transfer has th
   const inverse = anotherSeat.story.at(-1);
   assert.ok(inverse?.kind === 'challenge');
   assert.ok(inverse.solution.includes('−' + Math.abs(observerTransfer.bodyPlatformVelocity) + ' m/s'));
+});
+
+test('the first camera asks for a prediction; marked passes separate frame, sign and unit errors', () => {
+  const opening = anotherSeat.story[0];
+  assert.ok(opening.kind === 'lab');
+  assert.doesNotMatch(opening.body, /west|backwards|back along/i);
+  const ferry = anotherSeat.story.find(screen => screen.id === 'base');
+  const [camera, pass, explain] = anotherSeat.skillCheck;
+  assert.ok(ferry?.kind === 'response' && camera.kind === 'response' && pass.kind === 'response' && explain.kind === 'response');
+  assert.match(explain.prompt, /signed velocities/);
+  for (const [screen, wrong, clue, right] of [
+    [ferry,'7 m/s',/opposite signs/,'+3 m/s'],
+    [ferry,'−2 m/s',/view from the deck/,'3 m/s'],
+    [ferry,'-3 m/s',/direction/,'3 m/s'],
+    [camera,'18 m/s',/station/,'6 m/s'],
+    [camera,'30 m/s',/difference/,'6 m/s'],
+    [camera,'−6 m/s',/behind/,'6 m/s'],
+    [pass,'4 s',/fixed post/,'6 s'],
+    [pass,'3 s',/head-on/,'6 s'],
+    [pass,'10 s',/relative speed/,'6 s'],
+  ] as const) {
+    assert.match(responseMissCue(screen,wrong) ?? '',clue);
+    assert.equal(responseMissCue(screen,right),undefined);
+    assert.match(responseMissCue(screen,'4 m') ?? '',/unit/);
+  }
 });

@@ -75,7 +75,7 @@ try {
       await learn.waitFor(); await btn('Skip the opening animation').waitFor({state:'hidden',timeout:11000}); await learn.click();
       if(await btn('Open course map').isVisible()) await btn('Open course map').click();
       await page.waitForURL(/\/learn(?:\?|$)/);
-      await page.getByRole('heading',{name:'Constant acceleration',exact:true}).waitFor();
+      await page.getByRole('button',{name:/^Constant acceleration, /,pressed:true}).waitFor();
       const resume = await page.waitForFunction(() => Array.from(document.querySelectorAll('button,[role=button]')).find(el=>{
         if(el.textContent.trim()!=='Continue' || el.closest('[inert]')) return false;
         const r=el.getBoundingClientRect();return r.width>0&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));

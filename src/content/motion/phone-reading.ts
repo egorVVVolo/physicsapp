@@ -22,10 +22,10 @@ const signed = (n: number) => n > 0 ? '+' + n : String(n).replace('-', '−');
 const cameras: ReadingPair = [
   { title: 'Platform camera', figure: 'platform',
     description: `Two frames, one second apart. The passenger moves from ${platform.passenger.start} m to ${platform.passenger.end} m on the platform ruler. The train moves ${moving} m east.`,
-    body: `The train moves ${moving} m east in one second. Walking west inside it, the passenger moves only ${passenger} m east past the lamp.` },
+    body: `In one second the train moves ${moving} m east. The passenger walks ${Math.abs(carriage.passenger.change)} m west along it, so the platform camera sees ${moving} − ${Math.abs(carriage.passenger.change)} = ${passenger} m east.` },
   { title: 'Carriage camera', figure: 'carriage',
     description: `Same instant, same eastward axis. On the carriage ruler the passenger moves from ${carriage.passenger.start} to ${carriage.passenger.end} m, and the platform lamp from ${carriage.lamp.start} to ${carriage.lamp.end} m.`,
-    body: `Subtract the camera’s motion from each reading. For the lamp: 0 − ${moving} = ${signed(carriage.lamp.change)} m.`,
+    body: `Subtract the train’s displacement. Lamp: 0 − ${moving} = ${signed(carriage.lamp.change)} m in 1 s.`,
     formula: { label: 'Passenger displacement', expression: [['+' + passenger, '−', String(moving), '=', signed(carriage.passenger.change) + ' m']],
       spoken: `Passenger displacement relative to the train: plus ${passenger} metres minus ${moving} metres equals minus ${Math.abs(carriage.passenger.change)} metre.` } },
 ];
