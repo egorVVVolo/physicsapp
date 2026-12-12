@@ -48,8 +48,9 @@ const variants: readonly Transfer[] = [
       ...number('fresh-fit-with-offset',
         'A ball is released from rest. The fitted line on a plot of measured drop height against time squared passes through (0.10 s², 0.80 m) and (0.30 s², 1.65 m), not through the origin. What value of g does this fit give? Give your answer in m/s².',
         2 * gradient(.10, .80, .30, 1.65), 'm/s²',
-        'The height rises by 1.65 − 0.80 = 0.85 m over 0.30 − 0.10 = 0.20 s². The gradient is 4.25 m/s². In h = ½gt² the gradient represents g/2, so this fit gives g = 8.5 m/s². This is the experiment’s estimate, not the accepted value on Earth.',
+        'Subtracting heights cancels any constant height offset. The height rises by 1.65 − 0.80 = 0.85 m over 0.30 − 0.10 = 0.20 s². The gradient is 4.25 m/s². In h = ½gt² the gradient represents g/2, so this fit gives g = 8.5 m/s². This is the experiment’s estimate, not the accepted value on Earth.',
         'Use the change between the two fitted points, not the coordinates of just one.', .05),
+      feedback: 'The two-point gradient is half of g. A constant height offset does not change it.',
       missCues: [
         { value: 9.8, cue: 'That is close to the familiar value on Earth. This question asks what the actual fit gives.' },
         { value: gradient(.10, .80, .30, 1.65), cue: 'That is the gradient. Which part of the free-fall equation makes it half of g?' },
@@ -113,7 +114,7 @@ const variants: readonly Transfer[] = [
     sources: { 'position-graph': ['sled-tangent'] },
     screen: {
       ...number('fresh-rail-tangent',
-        'A camera runs along a rail. East is positive. Find its velocity at 4 s in m/s. The straight line touches the curve there and passes through (2 s, +4 m) and (6 s, −4 m).',
+        'A camera runs along a rail. East is positive. Find its velocity at 4 s in m/s. The tangent at 4 s passes through (2 s, +4 m) and (6 s, −4 m).',
         tripVelocity(4, railTrip), 'm/s',
         'At 4 s the camera passes its starting point heading west. The tangent falls from +4 m to −4 m over 6 − 2 = 4 s. Its gradient is (−4 − 4) ÷ 4 = −2 m/s.',
         'Which line gives the direction of the curve at just one instant?'),
