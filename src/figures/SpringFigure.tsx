@@ -6,30 +6,31 @@
 // with no load and loaded), or a force–extension graph traced by the explore's point (the slider = the load).
 // `view: 'lines'`: only a large force–extension graph, one line per stiffness; the letters at the line ends are tap targets.
 import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import { Circle, G as Group, Line, Path, Rect } from 'react-native-svg';
-import { fixed, sig } from '@/physics/format';
-import { bobOmega, bobStep, cutStiffness, extensionFor, type Bob } from '@/physics/springs';
+import { fixed } from '@/physics/format';
+import { bobOmega, bobStep, type Bob } from '@/physics/springs';
 import type { SpringFig, SpringHang } from '@/content/types';
 import { useTheme } from '@/theme/ThemeContext';
 import { stroke } from '@/theme/tokens';
 import { useReducedMotionPref } from '@/ui/parts';
 import { STILL, useFrame, type DrawClock } from './anim';
-import { DrawnFade, ForceArrow, ForceLetter, Hatch, MonoLabel } from './draw';
+import { DrawnFade, ForceArrow, Hatch, MonoLabel } from './draw';
 import type { TapProps, TapTarget } from './Sheet';
-import { stage, TapBoxes, Rows } from './kit';
+import { stage, TapBoxes } from './kit';
+import { instrumentLabel, springColumns, stand } from './materials-readings';
 
 export const SPRING_VB = { w: 340, h: 230 };
 
 const PEN = { ground: [0, 0.25], stand: [0.1, 0.45], springs: [0.35, 0.7], labels: [0.65, 0.98] } as const;
-const BENCH = 214;
-const BAR = 18; // the stand's arm
-const TOP = 25; // the top of every spring
-const K = 7; // viewBox units per cm
+const BENCH = stand.bench;
+const BAR = 24; // the stand's arm
+const TOP = stand.top; // the top of every spring
+const K = stand.cm; // viewBox units per cm
 const COILS = 14; // coils in the whole spring
-const BLOCK = { w: 42, h: 20, hook: 6 }; // wide enough for its load written on it
+const BLOCK = { w: 56, h: stand.weightHeight, hook: stand.hook }; // wide enough for its load written on it
 const KF = 10; // viewBox units per newton (T and W)
-const ZETA = 0.1;
-const PX = 196; // the panel's left edge
+const PX = 194; // the panel's left edge
 const PR = 334; // … and right edge
 
 const Y = (cm: number) => TOP + cm * K;
@@ -38,15 +39,37 @@ const title = (name: string) => name.charAt(0) + name.slice(1).toLowerCase();
 
 export function springParams(fig: SpringFig): string {
   if (fig.view === 'lines') return 'force against extension';
-  return `no load: ${fixed(fig.L0 * 100, 1)} cm`;
+  const whole = fig.springs.some((s) => s.part !== 1);
+  return `${whole ? 'whole unloaded' : 'no load'}: ${fixed(fig.L0 * 100, 1)} cm`;
 }
 
-/** The stiffness and the resting extension (m) of each spring: its load ÷ k when hung, none when not. */
-function springNumbers(fig: SpringFig, s: SpringHang, live?: number) {
-  const k = cutStiffness(fig.k, s.part);
-  const load = live ?? s.load;
-  const hung = s.hung === true && load > 0;
-  return { k, load, hung, rest: hung ? extensionFor(load, k) : 0, L0: fig.L0 * s.part };
+type Reading = ReturnType<typeof springColumns>[number];
+const rowLabels = { load: 'Load / N', length: 'Length / cm', ext: 'Δx / cm', k: 'k (N m⁻¹)' };
+const spoken = { load: ['load', 'N'], length: ['length', 'cm'], ext: ['extension', 'cm'], k: ['stiffness', 'newtons per metre'] };
+
+function springSummary(fig: SpringFig, nums: Reading[]) {
+  if (fig.panel === 'graph') {
+    const n = nums[0];
+    return `Force against extension at rest. ${n.values.load} N, ${n.values.ext} cm.`;
+  }
+  if (fig.panel === 'halves') {
+    const n = nums[0];
+    const half = fig.ask?.row === 'half' ? 'unknown' : `${fixed(n.rest * 50, 1)} cm`;
+    return `Ruler in cm. Applied load increases from 0 to ${n.values.load} N. Mark: ${fixed(n.L0 * 50, 1)} to ${fixed((n.L0 + n.rest) * 50, 1)}. End: ${fixed(n.L0 * 100, 1)} to ${n.values.length}. Lower half extension: ${half}.`;
+  }
+  return nums.map((n, i) => {
+    const s = fig.springs[i];
+    const facts = [(nums.length === 2 ? (i === 0 ? 'A: ' : 'B: ') : '') + title(s.name)];
+    if (!n.hung && n.weight > 0) facts.push(`${fixed(n.weight, 1)} N weight on bench`);
+    for (const row of fig.rows ?? ['load', 'length']) {
+      const [name, unit] = spoken[row];
+      const v = n.values[row];
+      facts.push(`${name} ${v === '?' ? 'unknown' : v === '—' ? 'not measured' : v + ' ' + unit}`);
+    }
+    if (s.mark) facts.push('mark on middle coil');
+    if (s.pull && n.hung) facts.push(`downward weight ${n.values.load} N, upward tension ${s.pull === 'shown' ? n.values.load + ' N' : 'unknown'}`);
+    return facts.join(', ') + '.';
+  }).join(' ');
 }
 
 /** Each spring's extension now: it follows its resting extension like a load on a spring, bobbing and settling. */
@@ -67,7 +90,7 @@ function useBobs(targets: number[], omegas: number[], running: boolean): number[
   useFrame(
     !still,
     (dt) => {
-      state.bobs = targets.map((x, i) => bobStep(state.bobs[i] ?? { x, v: 0 }, x, omegas[i], ZETA, dt));
+      state.bobs = targets.map((x, i) => bobStep(state.bobs[i] ?? { x, v: 0 }, x, omegas[i], stand.damping, dt));
       setXs(state.bobs.map((b) => b.x));
       const calm = state.bobs.every((b, i) => Math.abs(b.x - targets[i]) < 1e-5 && Math.abs(b.v) < 1e-4);
       state.calm = calm ? state.calm + 1 : 0;
@@ -87,19 +110,19 @@ export function SpringFigure({ fig, live, playing, tap, clock = STILL }: Props) 
 
 function Hanging({ fig, live, playing, clock }: { fig: SpringFig; live?: number; playing: boolean; clock: DrawClock }) {
   const { palette: p, soft } = useTheme();
-  const nums = fig.springs.map((s) => springNumbers(fig, s, live));
+  const nums = springColumns(fig, live);
   const xs = useBobs(
     nums.map((n) => n.rest),
     nums.map((n) => bobOmega(n.k, Math.max(0.5, n.load))),
     playing && !clock.on,
   );
-  const lanes = fig.springs.length === 1 ? [104] : [92, 150];
+  const lanes = fig.springs.length === 1 ? [120] : [94, 156];
   const ticks: string[] = [];
-  for (let cm = 0; cm <= 22; cm++) ticks.push(`M54,${Y(cm)} h${cm % 5 === 0 ? -5 : -3}`);
+  for (let cm = 0; cm <= 22; cm++) ticks.push(`M62,${Y(cm)} h${cm % 5 === 0 ? -5 : -3}`);
   const armEnd = lanes[lanes.length - 1] + 16;
 
   return (
-    <Group>
+    <Group {...instrumentLabel(Platform.OS, springSummary(fig, nums))}>
       {stage(clock, PEN.ground, <Hatch x1={8} x2={186} y={BENCH} color={p.draw} clock={clock} from={PEN.ground[0]} to={PEN.ground[1]} />)}
 
       {stage(clock, 
@@ -110,12 +133,12 @@ function Hanging({ fig, live, playing, clock }: { fig: SpringFig; live?: number;
           <Line x1={18} y1={BENCH - 6} x2={18} y2={4} stroke={p.draw} strokeWidth={stroke.force} />
           <Rect x={13} y={BAR - 5} width={10} height={10} rx={2} fill={soft.metal.fill} stroke={p.draw} strokeWidth={stroke.thin} />
           <Line x1={23} y1={BAR} x2={armEnd} y2={BAR} stroke={p.draw} strokeWidth={stroke.force} />
-          <Rect x={27} y={TOP - 4} width={27} height={22 * K + 8} fill={p.paper} stroke={p.draw} strokeWidth={stroke.thin} />
+          <Rect x={28} y={TOP - 11} width={34} height={22 * K + 16} fill={p.paper} stroke={p.draw} strokeWidth={stroke.thin} />
           <Path d={ticks.join(' ')} stroke={p.label} strokeWidth={stroke.hair} />
           {[0, 5, 10, 15, 20].map((cm) => (
-            <MonoLabel key={cm} x={39} y={Y(cm) + 4} text={`${cm}`} color={p.label} size={7} />
+            <MonoLabel key={cm} x={42} y={Y(cm) + 5} text={`${cm}`} color={p.label} size={14} />
           ))}
-          <MonoLabel x={41} y={Y(22) + 16} text="cm" color={p.label} size={7.5} />
+          <MonoLabel x={45} y={Y(22) + 24} text="cm" color={p.label} size={14} />
         </Group>,
       )}
 
@@ -123,18 +146,18 @@ function Hanging({ fig, live, playing, clock }: { fig: SpringFig; live?: number;
         PEN.springs,
         <Group>
           {fig.springs.map((s, i) => (
-            <OneSpring key={i} tone={i === 0 ? 'A' : 'B'} s={s} cx={lanes[i]} n={nums[i]} x={xs[i]} live={live} />
+            <OneSpring key={i} tone={i === 0 ? 'A' : 'B'} s={s} cx={lanes[i]} n={nums[i]} x={nums[i].hung ? (xs[i] ?? nums[i].rest) : 0} pair={lanes.length > 1} />
           ))}
         </Group>,
       )}
 
-      {stage(clock, PEN.labels, <Panel fig={fig} nums={nums} live={live} />)}
+      {stage(clock, PEN.labels, <Panel fig={fig} nums={nums} />)}
     </Group>
   );
 }
 
 /** A spring from the arm, its coils stretched to its length now, and its weight (hung, or on the bench under it). */
-function OneSpring({ s, cx, n, x, live, tone }: { tone: 'A' | 'B'; s: SpringHang; cx: number; n: ReturnType<typeof springNumbers>; x: number; live?: number }) {
+function OneSpring({ s, cx, n, x, pair, tone }: { tone: 'A' | 'B'; s: SpringHang; cx: number; n: Reading; x: number; pair: boolean }) {
   const { palette: p, soft } = useTheme();
   const L = (n.L0 + x) * 100; // cm, now
   const bottom = Y(L);
@@ -148,12 +171,12 @@ function OneSpring({ s, cx, n, x, live, tone }: { tone: 'A' | 'B'; s: SpringHang
     front.push(`M${cx - 7},${y0} L${cx + 7},${y0 + pitch / 2}`);
     back.push(`M${cx + 7},${y0 + pitch / 2} L${cx - 7},${y0 + pitch}`);
   }
-  const showBlock = n.load > 0;
+  const showBlock = n.weight > 0;
   const blockTop = n.hung ? bottom + BLOCK.hook : BENCH - BLOCK.h;
   const markY = Y(n.L0 * 50 + x * 50); // the middle coil: half the spring, half the extension
   const naturalEnd = Y(n.L0 * 100);
   const naturalMark = Y(n.L0 * 50);
-  const loadText = `${fixed(live ?? s.load, 1)} N`;
+  const loadText = `${fixed(n.weight, 1)} N`;
   const pullShown = s.pull === 'shown';
   const W = n.load;
   return (
@@ -169,14 +192,15 @@ function OneSpring({ s, cx, n, x, live, tone }: { tone: 'A' | 'B'; s: SpringHang
       {s.mark && (
         <Group>
           <Rect x={cx - 9} y={markY - 2} width={18} height={4} rx={1} fill={p.ink} />
-          <MonoLabel x={cx - 18} y={markY + 3} text="mark" color={p.ink} size={7} anchor="end" />
+          <MonoLabel x={cx - 13} y={markY + 5} text="mark" color={p.ink} size={14} anchor="end" />
         </Group>
       )}
       {showBlock && (
         <Group>
+          {!n.hung && <MonoLabel x={cx - 8} y={blockTop - 7} text="On bench" color={p.label} size={14} />}
           {n.hung && <Line x1={cx} y1={bottom + 4} x2={cx} y2={blockTop} stroke={p.draw} strokeWidth={stroke.thin} />}
           <Rect x={cx - BLOCK.w / 2} y={blockTop} width={BLOCK.w} height={BLOCK.h} rx={5} fill={soft[tone].fill} stroke={soft[tone].edge} strokeWidth={2} />
-          {!(s.pull && n.hung) && <MonoLabel x={cx} y={blockTop + 13.5} text={loadText} color={p.ink} size={8.5} />}
+          {!(s.pull && n.hung) && <MonoLabel x={cx} y={blockTop + 17} text={loadText} color={p.ink} size={14} />}
         </Group>
       )}
       {s.pull && n.hung && (
@@ -188,107 +212,88 @@ function OneSpring({ s, cx, n, x, live, tone }: { tone: 'A' | 'B'; s: SpringHang
             <ForceArrow x1={cx} y1={markY} x2={cx} y2={markY - 18} color={p.force} width={2} dashed />
           )}
           <Circle cx={cx} cy={markY} r={2.6} fill={p.force} />
-          <ForceLetter x={cx + 12} y={markY - (pullShown ? (W * KF) / 2 : 9) + 4} text={pullShown ? `T = ${fixed(W, 1)} N` : 'T ?'} color={p.forceText} size={11} anchor="start" />
+          <MonoLabel x={cx + 12} y={markY - (pullShown ? (W * KF) / 2 : 9) + 4} text={pullShown ? `T = ${fixed(W, 1)} N` : 'T ?'} color={p.forceText} size={14} anchor="start" />
           <ForceArrow x1={cx} y1={blockTop + BLOCK.h / 2} x2={cx} y2={blockTop + BLOCK.h / 2 + W * KF} color={p.force} width={3} />
-          <ForceLetter x={cx + 12} y={blockTop + BLOCK.h / 2 + (W * KF) / 2 + 12} text={`W = ${fixed(W, 1)} N`} color={p.forceText} size={11} anchor="start" />
+          <MonoLabel x={cx + 12} y={blockTop + BLOCK.h / 2 + (W * KF) / 2 + 12} text={`W = ${fixed(W, 1)} N`} color={p.forceText} size={14} anchor="start" />
         </Group>
       )}
-      <MonoLabel x={cx} y={BAR - 4} text={title(s.name)} color={p.label} size={7} />
+      {pair && <MonoLabel x={cx} y={BAR - 6} text={tone} color={p.ink} size={15} />}
     </Group>
   );
 }
 
 /** The numbers on the right: readings, the halves, or the force–extension graph. */
-function Panel({ fig, nums, live }: { fig: SpringFig; nums: ReturnType<typeof springNumbers>[]; live?: number }) {
+function Panel({ fig, nums }: { fig: SpringFig; nums: Reading[] }) {
   const { palette: p } = useTheme();
-  if (fig.panel === 'graph') return <TraceGraph fig={fig} n={nums[0]} live={live} />;
-  const hidden = (row: string, col: number) => fig.ask && fig.ask.row === row && fig.ask.col === col;
-  if (fig.panel === 'halves') {
-    const n = nums[0];
-    const L0 = n.L0 * 100;
-    const ext = n.rest * 100;
-    const rows: [string, string][] = [
-      ['mark', `${fixed(L0 / 2, 1)} → ${fixed((L0 + ext) / 2, 1)}`],
-      ['end', `${fixed(L0, 1)} → ${fixed(L0 + ext, 1)}`],
-    ];
-    return (
-      <Group>
-        <MonoLabel x={PX} y={34} text="On the ruler, cm" color={p.label} size={8} anchor="start" />
-        <MonoLabel x={PR} y={50} text={`0 N → ${fixed(n.load, 1)} N`} color={p.label} size={8} anchor="end" />
-        {rows.map(([k, v], i) => (
-          <Group key={k}>
-            <MonoLabel x={PX} y={74 + i * 26} text={k} color={p.label} size={8.5} anchor="start" />
-            <MonoLabel x={PR} y={74 + i * 26} text={v} color={p.ink} size={10} anchor="end" />
-            <Line x1={PX} y1={81 + i * 26} x2={PR} y2={81 + i * 26} stroke={p.paperLine} strokeWidth={stroke.hair} />
-          </Group>
-        ))}
-        <MonoLabel x={PX} y={136} text="bottom half Δx" color={p.label} size={8.5} anchor="start" />
-        <MonoLabel x={PR} y={136} text={hidden('half', 0) ? '? cm' : `${fixed(ext / 2, 1)} cm`} color={p.ink} size={10} anchor="end" />
-        <Line x1={PX} y1={143} x2={PR} y2={143} stroke={p.paperLine} strokeWidth={stroke.hair} />
-      </Group>
-    );
-  }
-  const rows = fig.rows ?? ['load', 'length'];
-  const cols = fig.springs.length === 1 ? [PR] : [266, PR];
-  const two = fig.springs.length > 1;
-  const names = { load: 'load', length: 'length', ext: 'Δx', k: two ? 'k, N m⁻¹' : 'k' } as const;
-  const value = (row: (typeof rows)[number], i: number): string => {
-    const s = fig.springs[i];
-    const n = nums[i];
-    if (row === 'load') return `${fixed(n.load, 1)} N`;
-    if (hidden(row, i) || (s.hung === 'afterCheck' && n.load > 0)) return '?';
-    if (row === 'length') return `${fixed((n.L0 + n.rest) * 100, 1)} cm`;
-    if (row === 'ext') return `${fixed(n.rest * 100, 1)} cm`;
-    if (n.load === 0) return '—'; // with no load there is nothing to measure k from
-    return two ? sig(n.k) : `${sig(n.k)} N m⁻¹`;
-  };
+  const n = nums[0];
+  if (fig.panel === 'graph') return <TraceGraph n={n} />;
+  const two = nums.length === 2;
+  const halves = fig.panel === 'halves';
+  const x = fig.springs[0].pull ? 216 : PX;
+  const cols = two ? [225, 302] : [PR];
+  const rows = halves ? [
+    { label: 'Mark', values: [`${fixed(n.L0 * 50, 1)} → ${fixed((n.L0 + n.rest) * 50, 1)}`] },
+    { label: 'End', values: [`${fixed(n.L0 * 100, 1)} → ${n.values.length}`] },
+    { label: 'Lower half Δx', values: [fig.ask?.row === 'half' ? '? cm' : `${fixed(n.rest * 50, 1)} cm`] },
+  ] : (fig.rows ?? ['load', 'length']).map((id) => ({ label: rowLabels[id], values: nums.map((col) => col.values[id]) }));
+
   return (
     <Group>
-      {fig.springs.map((s, i) => (
-        <MonoLabel key={i} x={cols[i]} y={37} text={title(s.name)} color={p.label} size={8} anchor="end" />
-      ))}
-      {/* one spring: name and value side by side; two springs: the name on its own line, the two values under it */}
-      {!two && <Rows rows={rows.map((row) => [names[row], value(row, 0)] as [string, string])} x={PX} right={PR} y0={62} step={26} />}
-      {two &&
-        rows.map((row, r) => (
-          <Group key={row}>
-            <MonoLabel x={PX} y={56 + r * 32} text={names[row]} color={p.label} size={8.5} anchor="start" />
-            {fig.springs.map((_, i) => (
-              <MonoLabel key={i} x={cols[i]} y={70 + r * 32} text={value(row, i)} color={p.ink} size={9} anchor="end" />
+      {two ? fig.springs.map((s, i) => (
+        <Group key={i}>
+          <MonoLabel x={cols[i]} y={18} text={i === 0 ? 'A' : 'B'} color={p.ink} size={15} />
+          <MonoLabel x={cols[i]} y={41} text={title(s.name)} color={p.label} size={14} />
+        </Group>
+      )) : halves ? (
+        <Group>
+          <MonoLabel x={x} y={18} text="Ruler / cm" color={p.ink} size={15} anchor="start" />
+          <MonoLabel x={PR} y={41} text={`0 → ${n.values.load} N`} color={p.label} size={14} anchor="end" />
+        </Group>
+      ) : (
+        <MonoLabel x={x} y={41} text={n.hung ? 'At rest' : 'Before loading'} color={p.ink} size={15} anchor="start" />
+      )}
+      {rows.map(({ label, values }, i) => {
+        const y = 69 + i * 54;
+        return (
+          <Group key={label}>
+            <MonoLabel x={x} y={y} text={label} color={p.label} size={14} anchor="start" />
+            {values.map((v, j) => (
+              <MonoLabel key={j} x={cols[j]} y={y + 23} text={v} color={p.ink} size={15} anchor={two ? 'middle' : 'end'} />
             ))}
-            <Line x1={PX} y1={75 + r * 32} x2={PR} y2={75 + r * 32} stroke={p.paperLine} strokeWidth={stroke.hair} />
+            <Line x1={x} y1={y + 30} x2={PR} y2={y + 30} stroke={p.paperLine} strokeWidth={stroke.hair} />
           </Group>
-        ))}
+        );
+      })}
     </Group>
   );
 }
 
 /** The explore's graph: force up, extension along; the point at the load now, the line traced from the origin. */
-function TraceGraph({ fig, n, live }: { fig: SpringFig; n: ReturnType<typeof springNumbers>; live?: number }) {
+function TraceGraph({ n }: { n: Reading }) {
   const { palette: p, soft } = useTheme();
-  const box = { x1: 214, x2: 330, y1: 46, y2: 180 };
+  const box = { x1: 206, x2: 324, y1: 60, y2: 173 };
   const fMax = 6;
   const xMax = (fMax / n.k) * 100; // cm at the top of the force axis
   const gx = (cm: number) => box.x1 + (cm / xMax) * (box.x2 - box.x1);
   const gy = (F: number) => box.y2 - (F / fMax) * (box.y2 - box.y1);
-  const F = live ?? n.load;
+  const F = n.load;
   const ext = n.rest * 100;
   const grid: string[] = [];
   for (let f = 1; f <= fMax; f++) grid.push(`M${box.x1},${gy(f)} H${box.x2}`);
   for (let c = 2; c <= xMax + 0.01; c += 2) grid.push(`M${gx(c)},${box.y1} V${box.y2}`);
   return (
     <Group>
-      <MonoLabel x={PR} y={18} text={`F ${fixed(F, 1)} N · Δx ${fixed(ext, 1)} cm`} color={p.ink} size={8.5} anchor="end" />
+      <MonoLabel x={PR} y={18} text={`At rest: Δx ${n.values.ext} cm`} color={p.ink} size={14} anchor="end" />
       <Path d={grid.join(' ')} stroke={p.paperLine} strokeWidth={stroke.hair} />
       <Path d={`M${box.x1},${box.y1 - 6} V${box.y2} H${box.x2 + 4}`} stroke={p.draw} strokeWidth={stroke.thin} fill="none" />
-      {[0, 2, 4, 6].map((f) => (
-        <MonoLabel key={f} x={box.x1 - 5} y={gy(f) + 3} text={`${f}`} color={p.label} size={7.5} anchor="end" />
+      {[2, 4, 6].map((f) => (
+        <MonoLabel key={f} x={box.x1 - 5} y={gy(f) + 3} text={`${f}`} color={p.label} size={14} anchor="end" />
       ))}
       {[0, 4, 8, 12].filter((c) => c <= xMax + 0.01).map((c) => (
-        <MonoLabel key={c} x={gx(c)} y={box.y2 + 12} text={`${c}`} color={p.label} size={7.5} />
+        <MonoLabel key={c} x={gx(c)} y={box.y2 + 21} text={`${c}`} color={p.label} size={14} />
       ))}
-      <MonoLabel x={box.x1 - 4} y={box.y1 - 9} text="F / N" color={p.label} size={7.5} anchor="start" />
-      <MonoLabel x={box.x2} y={box.y2 + 26} text="Δx / cm" color={p.label} size={7.5} anchor="end" />
+      <MonoLabel x={box.x1 + 2} y={box.y1 - 15} text="F / N" color={p.label} size={14} anchor="start" />
+      <MonoLabel x={box.x2} y={box.y2 + 45} text="Δx / cm" color={p.label} size={14} anchor="end" />
       {F > 0 && <Line x1={gx(0)} y1={gy(0)} x2={gx(ext)} y2={gy(F)} stroke={soft.A.edge} strokeWidth={stroke.force} />}
       <Circle cx={gx(ext)} cy={gy(F)} r={4} fill={p.paper} stroke={p.ink} strokeWidth={stroke.body} />
     </Group>
@@ -329,7 +334,7 @@ function LinesGraph({ fig, tap, clock }: { fig: SpringFig; tap?: TapProps; clock
       <DrawnFade clock={clock} from={0} to={0.4}>
         <Path d={grid.join(' ')} stroke={p.paperLine} strokeWidth={stroke.hair} />
         <Path d={`M${LG.x1},${LG.y1 - 4} V${LG.y2} H${LG.x2 + 4}`} stroke={p.draw} strokeWidth={stroke.thin} fill="none" />
-        {[0, 2, 4, 6].map((f) => (
+        {[2, 4, 6].map((f) => (
           <MonoLabel key={f} x={LG.x1 - 6} y={ly(f) + 3} text={`${f}`} color={p.label} size={8} anchor="end" />
         ))}
         {[0, 4, 8, 12].map((c) => (

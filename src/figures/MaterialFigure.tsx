@@ -4,16 +4,18 @@
 // part that springs back and the permanent strain left, and their values written in.
 // view 'sketch': the whole curve of a ductile metal, not to scale, with the points P E Y U B: a legend names them,
 // or, as tap targets, they stay unnamed. view 'compare': three sketched curves A B C, tap targets.
+import { useState } from 'react';
+import { Platform } from 'react-native';
 import { DUCTILE, materialPointIds, materialPointTargets, pointBadge, sketchFrame as SB, sketchGeometry, type MaterialPoint } from './material-points';
 import { Circle, G as Group, Path } from 'react-native-svg';
-import { fixed, sci } from '@/physics/format';
-import { COPPER, loadingStress, permanentStrain } from '@/physics/materials';
+import { fixed } from '@/physics/format';
+import { COPPER, loadingStress } from '@/physics/materials';
 import type { MaterialFig } from '@/content/types';
 import { useTheme } from '@/theme/ThemeContext';
 import { stroke } from '@/theme/tokens';
-import { STILL, useLoopTime, type DrawClock } from './anim';
-import { useReducedMotionPref } from '@/ui/parts';
-import { MonoLabel, useLineStep } from './draw';
+import { STILL, useOnceTime, type DrawClock } from './anim';
+import { copperReading, instrumentLabel } from './materials-readings';
+import { MonoLabel } from './draw';
 import type { TapProps, TapTarget } from './Sheet';
 import { stage, TapBoxes } from './kit';
 
@@ -22,7 +24,7 @@ export const MATERIAL_VB = { w: 340, h: 230 };
 const PEN = { axes: [0, 0.3], curves: [0.25, 0.8], labels: [0.7, 0.98] } as const;
 
 export function materialParams(fig: MaterialFig): string {
-  if (fig.view === 'loop') return `copper wire · E = ${sci(fig.E)} Pa`;
+  if (fig.view === 'loop') return `Copper: E\u00a0${fig.E / 1e9}\u00a0GPa`;
   if (fig.view === 'sketch') return 'a sketch, not to scale';
   return 'sketches, not to scale';
 }
@@ -33,21 +35,20 @@ type Props = { fig: MaterialFig; live?: number; tap?: TapProps; playing?: boolea
 export const materialPlays = (fig: MaterialFig, live?: number): boolean => fig.view === 'loop' && fig.play === true && fig.unload === true && live === undefined;
 
 export function MaterialFigure({ fig, live, tap, playing = false, clock = STILL }: Props) {
-  if (fig.view === 'loop') return <Loop fig={fig} live={live} playing={playing} clock={clock} />;
+  if (fig.view === 'loop') return <Loop key={materialPlays(fig, live) ? `clip-${fig.reach}` : 'plot'} fig={fig} live={live} playing={playing} clock={clock} />;
   return <Sketch fig={fig} tap={tap} clock={clock} />;
 }
 
 
 // ── view: 'loop' ──
 
-const LB = { x1: 56, x2: 318, y1: 22, y2: 166, eMax: 6, sMax: 300 };
+const LB = { x1: 52, x2: 318, y1: 56, y2: 155, eMax: 6, sMax: 300 };
 const lx = (e: number) => LB.x1 + (e / LB.eMax) * (LB.x2 - LB.x1); // e in 10⁻³
 const ly = (mpa: number) => LB.y2 - (mpa / LB.sMax) * (LB.y2 - LB.y1);
 
 /** Played: the load goes on (up the curve), then comes off (down the unloading line); the trail stays. */
 const LOAD_S = 1.8;
 const UNLOAD_S = 1.0;
-const HOLD_S = 1.6;
 const START_S = 0.4;
 
 /** The first `share` (0…1) of a polyline, by length: the points up to there, and the last one is where the pen is. */
@@ -71,18 +72,19 @@ const pathOf = (pts: [number, number][]) => 'M' + pts.map((q) => `${q[0]},${q[1]
 
 function Loop({ fig, live, playing, clock }: { fig: MaterialFig; live?: number; playing: boolean; clock: DrawClock }) {
   const { palette: p, soft } = useTheme();
-  const reduced = useReducedMotionPref();
   const plays = materialPlays(fig, live);
-  const t = useLoopTime(plays && playing && !reduced, START_S + LOAD_S + UNLOAD_S + HOLD_S, fig, 0);
-  const loadShare = !plays || reduced ? 1 : Math.min(1, Math.max(0, (t - START_S) / LOAD_S));
-  const unloadShare = !plays || reduced ? 1 : Math.min(1, Math.max(0, (t - START_S - LOAD_S) / UNLOAD_S));
-  const reach = live ?? fig.reach ?? 5; // 10⁻³
-  const unloading = live !== undefined || fig.unload === true;
+  // A static reminder shows the settled intercept. On a playing sheet the
+  // result stays put for reading until Replay; Pause freezes the actual point.
+  const [still] = useState(!playing);
+  const duration = START_S + LOAD_S + UNLOAD_S;
+  const elapsed = useOnceTime(duration, plays && playing && !clock.on, !plays || still);
+  const t = plays ? elapsed : duration;
+  const loadShare = Math.min(1, Math.max(0, (t - START_S) / LOAD_S));
+  const unloadShare = Math.min(1, Math.max(0, (t - START_S - LOAD_S) / UNLOAD_S));
+  const { reach, stress: sReach, release } = copperReading(fig, live);
   const yieldE = COPPER.yieldStrain * 1e3;
-  const sigmaAt = (e: number) => loadingStress(e * 1e-3, fig.E) / 1e6; // MPa
-  const sReach = sigmaAt(reach);
-  const perm = permanentStrain(reach * 1e-3, fig.E) * 1e3; // 10⁻³
-  const back = reach - perm;
+  const sigmaAt = (e: number) => loadingStress(e * 1e-3, fig.E) / 1e6;
+  const perm = release?.permanent ?? 0;
   const grid: string[] = [];
   for (let s = 100; s <= LB.sMax; s += 100) grid.push(`M${LB.x1},${ly(s)} H${LB.x2}`);
   for (let e = 1; e <= LB.eMax; e++) grid.push(`M${lx(e)},${LB.y1} V${LB.y2}`);
@@ -93,24 +95,31 @@ function Loop({ fig, live, playing, clock }: { fig: MaterialFig; live?: number; 
   const load = pathOf(loaded);
   const unloaded = partOf([[lx(reach), ly(sReach)], [lx(perm), ly(0)]], unloadShare);
   const pen = unloadShare > 0 ? unloaded[unloaded.length - 1] : loaded[loaded.length - 1]; // where the wire's state is now
-  const done = unloadShare >= 1;
-  const bracket = (e1: number, e2: number) => `M${lx(e1)},${LB.y2 + 28} V${LB.y2 + 33} H${lx(e2)} V${LB.y2 + 28}`;
+  const done = t >= duration;
+  const result = done ? release : undefined;
+  const returnNote = reach === 0 ? 'No stretch' : perm === 0 ? 'Back on same line' : 'Unloading';
+  const bracket = (e1: number, e2: number) => `M${lx(e1)},${LB.y2 + 31} v6 H${lx(e2)} v-6`;
+  const format = (e: number) => e === 0 ? '0' : `${fixed(e, 1)} × 10⁻³`;
+  const summary = [
+    `Stress in MPa against strain in thousandths. At strain ${format(reach)}, stress reaches ${fixed(sReach, 1)} MPa.`,
+    result && `${returnNote}. Permanent strain ${format(perm)}. Recovered strain ${format(result.recovered)}.`,
+  ].filter(Boolean).join(' ');
   return (
-    <Group>
+    <Group {...instrumentLabel(Platform.OS, summary)}>
       {stage(
         clock,
         PEN.axes,
         <Group>
           <Path d={grid.join(' ')} stroke={p.paperLine} strokeWidth={stroke.hair} />
           <Path d={`M${LB.x1},${LB.y1 - 6} V${LB.y2} H${LB.x2 + 4}`} stroke={p.draw} strokeWidth={stroke.thin} fill="none" />
-          {[0, 100, 200, 300].map((s) => (
-            <MonoLabel key={s} x={LB.x1 - 5} y={ly(s) + 3} text={`${s}`} color={p.label} size={7.5} anchor="end" />
+          {[100, 200, 300].map((s) => (
+            <MonoLabel key={s} x={LB.x1 - 5} y={ly(s) + 3} text={`${s}`} color={p.label} size={14} anchor="end" />
           ))}
           {[0, 1, 2, 3, 4, 5, 6].map((e) => (
-            <MonoLabel key={e} x={lx(e)} y={LB.y2 + 12} text={`${e}`} color={p.label} size={7.5} />
+            <MonoLabel key={e} x={lx(e)} y={LB.y2 + 21} text={`${e}`} color={p.label} size={14} />
           ))}
-          <MonoLabel x={LB.x1 - 4} y={LB.y1 - 9} text="σ / MPa" color={p.label} size={7.5} anchor="start" />
-          <MonoLabel x={LB.x2} y={LB.y2 + 29} text="ε / 10⁻³" color={p.label} size={7.5} anchor="end" />
+          <MonoLabel x={8} y={LB.y1 - 20} text="σ / MPa" color={p.label} size={14} anchor="start" />
+          <MonoLabel x={LB.x2} y={LB.y2 + 63} text="ε / 10⁻³" color={p.label} size={14} anchor="end" />
         </Group>,
       )}
       {stage(
@@ -118,11 +127,12 @@ function Loop({ fig, live, playing, clock }: { fig: MaterialFig; live?: number; 
         PEN.curves,
         <Group>
           <Path d={load} stroke={soft.A.edge} strokeWidth={stroke.force} fill="none" strokeLinejoin="round" />
-          {unloading && perm > 0.001 && (
+          {release && reach > 0 && (
             <Group>
-              {unloadShare > 0 && <Path d={pathOf(unloaded)} stroke={soft.A.edge} strokeWidth={stroke.force} strokeDasharray="5 4" fill="none" />}
-              {done && <Circle cx={lx(perm)} cy={ly(0)} r={3} fill={p.ink} />}
-              {done && <Path d={bracket(0, perm) + ' ' + bracket(perm, reach)} stroke={p.label} strokeWidth={stroke.thin} fill="none" />}
+              {unloadShare > 0 && <Path d={pathOf(unloaded)} stroke={soft.B.edge} strokeWidth={stroke.force} strokeDasharray="5 4" fill="none" />}
+              {done && <Circle cx={lx(perm)} cy={ly(0)} r={4} fill={p.ink} />}
+              {done && perm > 0 && <Path d={bracket(0, perm)} stroke={p.ink} strokeWidth={stroke.body} fill="none" />}
+              {done && <Path d={bracket(perm, reach)} stroke={soft.B.edge} strokeWidth={stroke.body} fill="none" />}
             </Group>
           )}
           {(!plays || loadShare >= 1) && <Circle cx={lx(reach)} cy={ly(sReach)} r={4} fill={p.paper} stroke={p.ink} strokeWidth={stroke.body} />}
@@ -133,10 +143,14 @@ function Loop({ fig, live, playing, clock }: { fig: MaterialFig; live?: number; 
         clock,
         PEN.labels,
         <Group>
-          {unloading && done && (
+          {result && (
             <Group>
-              <MonoLabel x={LB.x2} y={LB.y1 + 8} text={perm > 0.001 ? `permanent ${fixed(perm, 1)} × 10⁻³` : 'permanent 0'} color={p.ink} size={8.5} anchor="end" />
-              <MonoLabel x={LB.x2} y={LB.y1 + 22} text={perm > 0.001 ? `springs back ${fixed(back, 1)} × 10⁻³` : 'springs back fully'} color={p.label} size={8.5} anchor="end" />
+              <MonoLabel x={142} y={18} text="Permanent" color={p.label} size={14} />
+              <MonoLabel x={142} y={41} text={format(perm)} color={p.ink} size={15} />
+              <MonoLabel x={271} y={18} text="Recovered" color={p.label} size={14} />
+              <MonoLabel x={271} y={41} text={format(result.recovered)} color={p.ink} size={15} />
+              {reach > 0 && <Path d={`M11,${LB.y2 + 58} h29`} stroke={soft.B.edge} strokeWidth={stroke.force} strokeDasharray="5 4" />}
+              <MonoLabel x={LB.x1} y={LB.y2 + 63} text={returnNote} color={p.label} size={14} anchor="start" />
             </Group>
           )}
         </Group>,
@@ -189,12 +203,15 @@ const LEGEND: [string, string, string?][] = [
   ['E', 'elastic limit'],
   ['Y', 'yield point'],
   ['U', 'ultimate', 'tensile stress'],
-  ['B', 'breaking point'],
+  ['B', 'breaking', 'point'],
 ];
 
 function Sketch({ fig, tap, clock }: { fig: MaterialFig; tap?: TapProps; clock: DrawClock }) {
   const { palette: p, soft } = useTheme();
-  const step = useLineStep(7.5); // the legend's two-line names
+  const sketch = fig.view === 'sketch';
+  const description = fig.targets
+    ? 'Sketch of stress against strain. Select a labelled point.'
+    : 'Sketch of stress against strain. ' + LEGEND.map(([id, a, b]) => [id, a, b].filter(Boolean).join(' ')).join('. ');
   const { x2, X, Y } = geometry(fig);
   const c = badges(fig);
   const d = DUCTILE;
@@ -205,14 +222,14 @@ function Sketch({ fig, tap, clock }: { fig: MaterialFig; tap?: TapProps; clock: 
   const poly = (pts: readonly (readonly [number, number])[]) => 'M' + pts.map(([u, v]) => `${X(u)},${Y(v)}`).join(' L');
   const cross = (u: number, v: number) => `M${X(u) - 4},${Y(v) - 4} l8,8 m0,-8 l-8,8`;
   return (
-    <Group>
+    <Group {...(sketch ? instrumentLabel(Platform.OS, description) : {})}>
       {stage(
         clock,
         PEN.axes,
         <Group>
           <Path d={`M${SB.x1},${SB.y1 - 8} V${SB.y2} H${x2 + 4}`} stroke={p.draw} strokeWidth={stroke.thin} fill="none" />
-          <MonoLabel x={SB.x1 + 6} y={SB.y1 - 8} text="stress" color={p.label} size={8} anchor="start" />
-          <MonoLabel x={x2} y={SB.y2 + 14} text="strain" color={p.label} size={8} anchor="end" />
+          <MonoLabel x={SB.x1 + 6} y={sketch ? 18 : SB.y1 - 8} text="stress" color={p.label} size={sketch ? 14 : 8} anchor="start" />
+          <MonoLabel x={x2} y={SB.y2 + (sketch ? 22 : 14)} text="strain" color={p.label} size={sketch ? 14 : 8} anchor="end" />
         </Group>,
       )}
       {tap && fig.view !== 'sketch' && <TapBoxes targets={materialTargets(fig)} tap={tap} />}
@@ -248,7 +265,7 @@ function Sketch({ fig, tap, clock }: { fig: MaterialFig; tap?: TapProps; clock: 
         <Group>
           {Object.entries(c).map(([id, q]) => {
             const picking = fig.view === 'sketch' && fig.targets;
-            const source = picking ? d[id as MaterialPoint] : undefined;
+            const source = sketch ? d[id as MaterialPoint] : undefined;
             const marked = tap?.marks?.[id];
             const selected = tap?.selected === id;
             const fill = !picking ? p.paper : marked === 'right' ? p.okBg : marked === 'wrong' ? p.badBg : selected ? p.selectBg : p.paper;
@@ -256,20 +273,23 @@ function Sketch({ fig, tap, clock }: { fig: MaterialFig; tap?: TapProps; clock: 
             return <Group key={id}>
               {source && <Path d={`M${q.x},${q.y} L${X(source.x)},${Y(source.y)}`} stroke={p.label} strokeWidth={stroke.thin} fill="none" />}
               {picking && (selected || marked) && <Circle cx={q.x} cy={q.y} r={16} stroke={edge} strokeWidth={2} fill="none" />}
-              <Circle cx={q.x} cy={q.y} r={picking ? 12 : 8} fill={fill} stroke={edge} strokeWidth={picking ? 1.8 : stroke.thin} />
-              <MonoLabel x={q.x} y={q.y + (picking ? 4 : 3.3)} text={id} color={p.ink} size={picking ? 12 : 9.5} />
+              <Circle cx={q.x} cy={q.y} r={picking ? 12 : sketch ? 10 : 8} fill={fill} stroke={edge} strokeWidth={picking ? 1.8 : stroke.thin} />
+              <MonoLabel x={q.x} y={q.y + (sketch ? 5 : 3.3)} text={id} color={p.ink} size={sketch ? 14 : 9.5} />
             </Group>;
           })}
           {fig.view === 'sketch' && !fig.targets && (
             <Group>
-              {LEGEND.map(([id, a, b], i) => (
-                <Group key={id}>
-                  <Circle cx={214} cy={46 + i * 34} r={7} fill={p.paper} stroke={p.ink} strokeWidth={stroke.thin} />
-                  <MonoLabel x={214} y={49 + i * 34} text={id} color={p.ink} size={8.5} />
-                  <MonoLabel x={226} y={(b ? 49 - step / 2 : 49) + i * 34} text={a} color={p.label} size={7.5} anchor="start" />
-                  {b && <MonoLabel x={226} y={49 + step / 2 + i * 34} text={b} color={p.label} size={7.5} anchor="start" />}
-                </Group>
-              ))}
+              {LEGEND.map(([id, a, b], i) => {
+                const y = [29, 82, 112, 142, 194][i];
+                return (
+                  <Group key={id}>
+                    <Circle cx={214} cy={y - 5} r={10} fill={p.paper} stroke={p.ink} strokeWidth={stroke.thin} />
+                    <MonoLabel x={214} y={y} text={id} color={p.ink} size={14} />
+                    <MonoLabel x={230} y={y} text={a} color={p.label} size={14} anchor="start" />
+                    {b && <MonoLabel x={id === 'B' ? 230 : 205} y={y + 24} text={b} color={p.label} size={14} anchor="start" />}
+                  </Group>
+                );
+              })}
             </Group>
           )}
         </Group>,

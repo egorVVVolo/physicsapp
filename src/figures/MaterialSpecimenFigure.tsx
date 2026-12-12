@@ -2,12 +2,14 @@ import { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import type { MaterialSpecimen } from '@/content/types';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
+import { useMonoSize } from './draw';
 
 export const SPECIMEN_VB = { w: 340, h: 142 };
 
 function Label({ x, y, text, small = false, centered = false }: { x: number; y: number; text: string; small?: boolean; centered?: boolean }) {
   const { palette: p } = useTheme();
-  return <SvgText x={x} y={y} textAnchor={centered ? 'middle' : 'start'} fontFamily={small ? font.body : font.bodySemi} fontSize={small ? 13 : 16} fill={small ? p.muted : p.ink}>{text}</SvgText>;
+  const size = useMonoSize(small ? 14 : 16);
+  return <SvgText x={x} y={y} textAnchor={centered ? 'middle' : 'start'} fontFamily={small ? font.body : font.bodySemi} fontSize={size} fill={small ? p.muted : p.ink}>{text}</SvgText>;
 }
 
 // Both ends of the bar are fixed to identical springs; the one weight is attached at their midpoint.
@@ -25,7 +27,7 @@ export function MaterialSpecimenFigure({ fig }: { fig: MaterialSpecimen }) {
     <Line x1={122} y1={84} x2={122} y2={100} stroke={p.draw} strokeWidth={2}/>
     <Rect x={93} y={100} width={58} height={29} rx={4} fill={soft.A.fill} stroke={soft.A.edge} strokeWidth={2}/>
     <Label x={122} y={120} centered text={`${fig.totalLoad.toFixed(1)} N`}/>
-    <Label x={213} y={49} small text="Each half"/><Label x={213} y={70} text={`${Number(fig.halfStiffness.toPrecision(3))} N m⁻¹`}/>
+    <Label x={213} y={49} small text="Each half"/><Label x={213} y={75} text={`${Number(fig.halfStiffness.toPrecision(3))} N m⁻¹`}/>
   </G>;
 
   if (fig.view === 'cut-wire') return <G>
