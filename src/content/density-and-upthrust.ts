@@ -101,8 +101,8 @@ export const densityAndUpthrust: Lesson = {
       id: 'density',
       kind: 'text',
       body: [
-        '**Density** is mass per unit volume: ρ = m ÷ V, in kg m⁻³. Water is 1000 kg m⁻³, steel about 7800 kg m⁻³.',
-        'Watch the units: 1 g cm⁻³ = 1000 kg m⁻³, and 1 cm³ = 10⁻⁶ m³. Work in kg and m³.',
+        '**Density** is mass per unit volume: ρ = m ÷ V. A 1 cm³ cube of steel has a mass of about 7.8 g. The same volume of water has a mass of 1 g.',
+        'Convert all three sides: 1 cm³ = (0.01 m)³ = 10⁻⁶ m³. So 1 g cm⁻³ = 1000 kg m⁻³.',
       ],
       card: { term: 'Density', text: 'ρ = m ÷ V: mass per unit volume, in kg m⁻³. Water: 1000 kg m⁻³.' },
     },
@@ -110,7 +110,7 @@ export const densityAndUpthrust: Lesson = {
       id: 'upthrust',
       kind: 'text',
       body: [
-        'Water pressure is greater at the bottom of the block. The upward push there exceeds the downward push on top. The difference is **upthrust**.',
+        'Water pressure is higher at the bottom of the block than at the top. The sideways pushes cancel, leaving a net upward push: **upthrust**.',
         '**Upthrust equals the weight of fluid displaced.** In U = ρVg, use the fluid’s density and only the submerged volume.',
       ],
       card: { term: 'Upthrust', text: 'The upward push of a fluid: the weight of the fluid displaced. U = ρVg, with ρ the fluid’s density.' },
@@ -144,7 +144,7 @@ export const densityAndUpthrust: Lesson = {
     {
       id: 'deeper',
       kind: 'explore',
-      instruction: 'Drag the slider to lower the block into the can. Watch the reading and the water in the cylinder.',
+      instruction: 'Drag to change depth. Each trial starts with water at the spout. Compare the overflow and the meter reading.',
       fig: dunk({ forces: true, reading: 'shown', overflow: 'shown', inAir: true }),
       slider: { min: DEPTH.min, max: DEPTH.max, step: 0.5, tick: 1, label: 'Depth of the block’s bottom', unit: 'cm', symbol: 'd', dp: 1, start: DEPTH.start },
       question: {
@@ -154,7 +154,7 @@ export const densityAndUpthrust: Lesson = {
           { id: 'right', label: `It stays at ${N(X.weigh.reading)}`, correct: true },
           { id: 'rises', label: 'It rises back towards the weight in air', hint: 'The block still displaces its whole volume, so the upthrust stays.' },
         ],
-        right: `Right: the block displaces ${CM3(V)} at any depth, so the upthrust stays ${N(U)}. Only the part under the surface counts.`,
+        right: `Once fully submerged, the block displaces ${CM3(V)}. Go deeper: pressure rises equally at the top and bottom, so upthrust stays at ${N(U)}.`,
       },
     },
     {
@@ -162,7 +162,7 @@ export const densityAndUpthrust: Lesson = {
       kind: 'text',
       body: [
         'A boat floats at rest when upthrust balances its weight. The displaced water weighs as much as the loaded boat.',
-        'Add a load: the boat settles lower. More of its hull is under water, so it displaces more water and the upthrust increases.',
+        'Add a load and weight exceeds upthrust. The boat settles lower, displacing more water until upthrust balances the new weight.',
       ],
     },
     {
@@ -207,7 +207,7 @@ export const densityAndUpthrust: Lesson = {
       scale: { min: 0, max: 4, step: 0.1, tick: 1, unit: 'cm', symbol: 'Δh', dp: 1, label: 'Fall of the water level' },
       answer: X.puzzle.right * 100,
       tolerance: 0.2,
-      why: `The block displaces less water on the bottom. On board: ${CM3(onBoard)}. On the bottom: ${CM3(V)}. The difference is ${sig((onBoard - V) * 1e6)} cm³ across ${TANK.area * 1e4} cm². Divide volume by area to get ${CM(X.puzzle.right)}.`,
+      why: `The boat’s own weight is unchanged. The load accounts for ${CM3(onBoard)} on board but only ${CM3(V)} on the bottom. That’s ${sig((onBoard - V) * 1e6)} cm³ across ${TANK.area * 1e4} cm². Divide volume by area: a ${CM(X.puzzle.right)} drop.`,
     },
     {
       id: 'hook-again',
@@ -226,12 +226,12 @@ export const densityAndUpthrust: Lesson = {
         { id: 'm2', label: `${TANK.area}${NB}cm²`, hint: `That is the area in m² with cm² written after it. ${TANK.area} m² = ${TANK.area * 1e4} cm².` },
       ],
       result: { symbol: 'Δh', value: X.puzzle.right * 100, unit: 'cm' },
-      why: `On board: ${CM3(onBoard)} displaced. On the bottom: ${CM3(V)}. ${sig((onBoard - V) * 1e6)} cm³ less over ${TANK.area * 1e4} cm²: the level falls ${CM(X.puzzle.right)}.`,
+      why: `On board, the block’s weight sets the extra volume displaced. Under water, only its volume counts. (${CM3(onBoard)} − ${CM3(V)}) ÷ ${TANK.area * 1e4} cm² = ${CM(X.puzzle.right)}.`,
     },
     {
       id: 'denser',
       kind: 'explore',
-      instruction: `Drag the slider to change what the ${BLOCK.m} kg block is made of. The dashed line is the level while it was on board.`,
+      instruction: `Drag to vary density. Keep the mass at ${BLOCK.m} kg. The dashed line marks the level with the block on board.`,
       fig: tank({ at: 'bottom', levels: true }),
       slider: { min: DENSITY.min, max: DENSITY.max, step: 200, tick: 2000, label: 'Density of the block', unit: 'kg m⁻³', symbol: 'ρ', dp: 0, start: BLOCK.rho },
       question: {
@@ -239,9 +239,9 @@ export const densityAndUpthrust: Lesson = {
         options: [
           { id: 'most', label: 'The level would fall the most', hint: 'Watch the gap as the slider goes left: it shrinks.' },
           { id: 'right', label: 'The level would stay the same', correct: true },
-          { id: 'rise', label: 'The level would rise', hint: 'It can never displace more on the bottom than on board: at most its own weight of water.' },
+          { id: 'rise', label: 'The level would rise', hint: 'At equal density, compare the block’s volume with that of the same mass of water.' },
         ],
-        right: `Right: ${BLOCK.m} kg of it takes up ${CM3(onBoard)}, exactly the water it displaced on board. The denser the block, the bigger the fall.`,
+        right: `At equal density the block can stay suspended, displacing ${CM3(onBoard)} either way. A denser block of the same mass is smaller, so the level falls further.`,
       },
     },
   ],
@@ -346,7 +346,7 @@ export const densityAndUpthrust: Lesson = {
   ],
   recap: {
     fig: tank({ compare: true }),
-    text: `Floating, the block makes the boat displace its own weight of water: ${CM3(onBoard)}. On the bottom, only its volume: ${CM3(V)}. The level falls ${CM(X.puzzle.right)}.`,
+    text: `The boat displaces an extra ${CM3(onBoard)} to carry the block. On the bottom the block displaces just ${CM3(V)}. The level falls ${CM(X.puzzle.right)}.`,
   },
   card: {
     formula: 'ρ = m/V,  U = ρVg',

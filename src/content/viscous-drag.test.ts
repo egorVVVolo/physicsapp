@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { viscousDrag as L, ANSWERS as X, BALLS, CASTOR, EXAM, LAB, START, TEMP, WARM } from './viscous-drag.ts';
 import { stokesFall } from '../physics/viscosity.ts';
+import { itemsOf } from '../session/logic.ts';
+import { entriesOf } from '../session/breakdown.ts';
 import { lessons } from './lessons.ts';
 import { course } from './course.ts';
 import type { BuildScreen, ExamCardScreen, GraphPickScreen, OptionQuestion, OrderScreen, PlotFig, SortScreen } from './types.ts';
@@ -178,4 +180,42 @@ test('the lesson is on the map and playable', () => {
   const ref = course.levels.flatMap((l) => l.lessons).find((r) => r.id === L.id);
   assert.ok(ref?.ready);
   assert.deepEqual(ref?.spec, L.spec);
+});
+
+test('the Stokes model is scoped before the experiment, including the relative speed and temperature control', () => {
+  const drag = L.story.find(s => s.id === 'viscosity');
+  const model = L.story.find(s => s.id === 'stokes');
+  const warm = L.story.find(s => s.id === 'warm');
+  assert.ok(drag?.kind === 'text' && model?.kind === 'text' && warm?.kind === 'explore');
+  assert.match(drag.body.join(' '), /opposes.*relative to the fluid/i);
+  const teaching = model.body.join(' ');
+  for (const term of ['smooth', 'rigid', 'sphere', 'creeping', 'walls', 'F = 6πηrv']) assert.ok(teaching.includes(term), term);
+  assert.match(warm.instruction, /only.*(viscosity|η)/i);
+  assert.match(warm.instruction, /5 s/);
+  assert.match(warm.question.right, /(control|keep|hold).*temperature/i);
+});
+
+test('the revisit cannot be answered by matching the only unannotated speed', () => {
+  const revisit = q('hook-again');
+  assert.deepEqual(revisit.options.map(o => o.id), ['same', 'twice', 'right', 'eight']);
+  assert.deepEqual(revisit.options.map(o => o.label), ['1.01', '2.02', '4.04', '8.09'].map(cms));
+  for (const option of revisit.options) assert.doesNotMatch(option.hint ?? '', /4 times the speed|4[.]04/);
+  assert.match(revisit.why, /W − U/);
+  assert.match(revisit.why, /6πηrv/);
+  assert.match(revisit.why, /2r².*9v/);
+  assert.match(revisit.why, /4[.]04 cm s⁻¹/);
+});
+
+test('the new time-log investigation is optional, follows all historical indices and contributes no marks', () => {
+  const { challenge, ...core } = L;
+  assert.ok(challenge?.kind === 'challenge');
+  assert.equal(challenge.id, 'viscosity-trace');
+  const items = itemsOf(L);
+  assert.equal(items.length, 19);
+  assert.deepEqual(items.slice(0, 18), itemsOf(core));
+  assert.deepEqual(items[18], { kind: 'screen', screen: challenge, phase: 'story' });
+  assert.deepEqual(entriesOf(L).map(e => e.id), entriesOf(core).map(e => e.id));
+  assert.doesNotMatch(challenge.prompt, /one finish|same (time|total)|equal time/i);
+  assert.doesNotMatch(challenge.prompt + challenge.hint, /[0-9]|\bS\b/);
+  assert.match(challenge.solution, /0[.]981 Pa s/);
 });
