@@ -144,7 +144,7 @@ export const densityAndUpthrust: Lesson = {
     {
       id: 'deeper',
       kind: 'explore',
-      instruction: 'Start each trial with water up to the spout. Vary the depth and compare the overflow and the meter reading.',
+      instruction: 'Drag to change depth. Each trial starts with water at the spout. Compare the overflow and the meter reading.',
       fig: dunk({ forces: true, reading: 'shown', overflow: 'shown', inAir: true }),
       slider: { min: DEPTH.min, max: DEPTH.max, step: 0.5, tick: 1, label: 'Depth of the block’s bottom', unit: 'cm', symbol: 'd', dp: 1, start: DEPTH.start },
       question: {
@@ -231,7 +231,7 @@ export const densityAndUpthrust: Lesson = {
     {
       id: 'denser',
       kind: 'explore',
-      instruction: `Change the density. Keep the mass at ${BLOCK.m} kg. The dashed line marks the level with the block on board.`,
+      instruction: `Drag to vary density. Keep the mass at ${BLOCK.m} kg. The dashed line marks the level with the block on board.`,
       fig: tank({ at: 'bottom', levels: true }),
       slider: { min: DENSITY.min, max: DENSITY.max, step: 200, tick: 2000, label: 'Density of the block', unit: 'kg m⁻³', symbol: 'ρ', dp: 0, start: BLOCK.rho },
       question: {

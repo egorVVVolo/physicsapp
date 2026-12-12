@@ -191,6 +191,7 @@ test('the Stokes model is scoped before the experiment, including the relative s
   const teaching = model.body.join(' ');
   for (const term of ['smooth', 'rigid', 'sphere', 'creeping', 'walls', 'F = 6πηrv']) assert.ok(teaching.includes(term), term);
   assert.match(warm.instruction, /only.*(viscosity|η)/i);
+  assert.match(warm.instruction, /5 s/);
   assert.match(warm.question.right, /(control|keep|hold).*temperature/i);
 });
 
@@ -214,6 +215,7 @@ test('the new time-log investigation is optional, follows all historical indices
   assert.deepEqual(items.slice(0, 18), itemsOf(core));
   assert.deepEqual(items[18], { kind: 'screen', screen: challenge, phase: 'story' });
   assert.deepEqual(entriesOf(L).map(e => e.id), entriesOf(core).map(e => e.id));
+  assert.doesNotMatch(challenge.prompt, /one finish|same (time|total)|equal time/i);
   assert.doesNotMatch(challenge.prompt + challenge.hint, /[0-9]|\bS\b/);
   assert.match(challenge.solution, /0[.]981 Pa s/);
 });

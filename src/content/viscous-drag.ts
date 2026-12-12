@@ -258,7 +258,7 @@ export const viscousDrag: Lesson = {
     {
       id: 'warm',
       kind: 'explore',
-      instruction: 'Warm or cool the glycerol. In this model only the viscosity changes with temperature. Watch the ball’s speed.',
+      instruction: 'Drag to change temperature. Compare the 5 s falls. The model varies only viscosity, not density.',
       fig: tube({ balls: [BALLS.small], panel: 'warm' }),
       slider: { min: WARM.min, max: WARM.max, step: 1, tick: 5, label: 'Temperature of the glycerol', unit: '°C', symbol: 'T', dp: 0, start: TEMP },
       question: {
@@ -366,7 +366,7 @@ export const viscousDrag: Lesson = {
   ],
   challenge: {
     id: 'viscosity-trace', kind: 'challenge',
-    prompt: 'Two falls, one finish time',
+    prompt: 'Read the falling-ball logs',
     hint: 'Compare the times for equal gaps, not just the finish times.',
     solution: 'Run S supports a steady fall and gives η ≈ 0.981 Pa s. The large sphere also falls steadily, but Stokes’ law predicts too little drag.',
   },
