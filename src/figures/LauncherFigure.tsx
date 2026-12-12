@@ -3,6 +3,7 @@
 // leaves with the speed ½mv² = ½kΔx² gives (an outline arrow). On the right: the readings, a force–squash graph with the
 // energy shaded as the triangle under the line, or two launchers A and B held by the same push, with their triangles.
 // view 'curve': a rubber band's curved force–extension graph on squared paper, the area under it shaded.
+import { Platform } from 'react-native';
 import { Circle, G as Group, Line, Path, Polygon, Rect } from 'react-native-svg';
 import { areaUnder, bandForce, energyForForce, launchSpeed, leaveTime, releaseRun, springEnergy } from '@/physics/elastic';
 import { fixed, sig } from '@/physics/format';
@@ -11,8 +12,9 @@ import { useTheme } from '@/theme/ThemeContext';
 import { stroke } from '@/theme/tokens';
 import { STILL, useLoopTime, type DrawClock } from './anim';
 import { useReducedMotionPref } from '@/ui/parts';
-import { ForceArrow, ForceLetter, Hatch, MonoLabel } from './draw';
+import { ForceArrow, Hatch, MonoLabel } from './draw';
 import { stage } from './kit';
+import { instrumentLabel } from './materials-readings';
 
 export const LAUNCHER_VB = { w: 340, h: 230 };
 
@@ -120,8 +122,8 @@ function OneLauncher({ cy, squash, F, name, released: releasedIn, speed, run, cl
           <Path d={zig.join(' ')} stroke={p.draw} strokeWidth={stroke.body} fill="none" strokeLinejoin="round" />
           <Rect x={xp} y={cy - 10} width={PLUNGER} height={20} rx={2} fill={soft.metal.fill} stroke={p.draw} strokeWidth={stroke.thin} />
           <Circle cx={ball} cy={cy} r={BALL} fill={soft.A.fill} stroke={soft.A.edge} strokeWidth={2} />
-          {name !== '' && <MonoLabel x={TUBE.x1} y={top - 6} text={name} color={p.ink} size={10} anchor="start" />}
-          {run && <MonoLabel x={TUBE.x1} y={cy + TUBE.h / 2 + 22} text={`${SLOW}× slower`} color={p.label} size={8} anchor="start" />}
+          {name !== '' && <MonoLabel x={TUBE.x1} y={top - 6} text={name} color={p.ink} size={14} anchor="start" />}
+          {run && <MonoLabel x={TUBE.x1} y={cy + TUBE.h / 2 + 22} text={`${SLOW}× slower`} color={p.label} size={14} anchor="start" />}
         </Group>,
       )}
       {stage(
@@ -131,20 +133,20 @@ function OneLauncher({ cy, squash, F, name, released: releasedIn, speed, run, cl
           <Group opacity={flying ? 1 : 0}>
             {/* the ball leaves: an outline arrow for its speed */}
             <Path d={`M${ball + 11},${cy - 3} h28 v-4 l9,7 l-9,7 v-4 h-28 Z`} fill="none" stroke={p.ink} strokeWidth={stroke.thin} strokeLinejoin="round" />
-            <MonoLabel x={leftAt + 14} y={top - 8} text={`v = ${sig(speed)} m s⁻¹`} color={p.ink} size={8.5} />
+            <MonoLabel x={leftAt + 14} y={top - 8} text={`v = ${sig(speed)} m s⁻¹`} color={p.ink} size={14} />
           </Group>
         ) : (
           <Group>
             {cm > 0.05 && (
               <Group>
                 <Path d={`M${xp},${top - 8} v-5 M${xp},${top - 10} H${NATURAL} M${NATURAL},${top - 8} v-5`} stroke={p.label} strokeWidth={stroke.thin} />
-                <MonoLabel x={(xp + NATURAL) / 2} y={top - 15} text={`Δx ${fixed(cm, 1)} cm`} color={p.label} size={8} />
+                <MonoLabel x={(xp + NATURAL) / 2} y={top - 15} text={`Δx ${fixed(cm, 1)} cm`} color={p.label} size={14} />
               </Group>
             )}
             {F > 0 && (
               <Group>
                 <ForceArrow x1={ball + BALL + F * KF} y1={cy} x2={ball + BALL} y2={cy} color={p.force} width={2.6} />
-                <ForceLetter x={ball + BALL + F * KF + 4} y={cy + 4} text={`F ${sig(F, 2)} N`} color={p.forceText} size={10} anchor="start" />
+                <MonoLabel x={ball + BALL + F * KF + 4} y={cy + 4} text={`F ${sig(F, 2)} N`} color={p.forceText} size={14} anchor="start" />
               </Group>
             )}
           </Group>
@@ -156,7 +158,7 @@ function OneLauncher({ cy, squash, F, name, released: releasedIn, speed, run, cl
 
 // ── the panel on the right ──
 
-const GB = { x1: 214, x2: 330, y1: 58, y2: 178, xMax: 8, fMax: 30 };
+const GB = { x1: 214, x2: 324, y1: 82, y2: 173, xMax: 8, fMax: 30 };
 const gx = (cm: number) => GB.x1 + (cm / GB.xMax) * (GB.x2 - GB.x1);
 const gy = (F: number) => GB.y2 - (F / GB.fMax) * (GB.y2 - GB.y1);
 
@@ -167,14 +169,15 @@ function Panel({ fig, x }: { fig: LauncherFig; x: number }) {
   const hidden = fig.ask !== undefined;
   if (fig.panel === 'readings') {
     const rows = fig.rows ?? ['x', 'F'];
-    const names = { x: 'squash Δx', F: 'push F', E: 'energy' } as const;
+    const names = { x: 'squash', F: 'push', E: 'energy' } as const;
     const value = { x: `${fixed(x * 100, 1)} cm`, F: `${sig(F, 2)} N`, E: hidden ? '?' : J(E) } as const;
+    const summary = rows.map((row) => `${names[row]}: ${value[row] === '?' ? 'unknown' : value[row]}`).join(', ');
     return (
-      <Group>
+      <Group {...instrumentLabel(Platform.OS, summary)}>
         {rows.map((row, r) => (
           <Group key={row}>
-            <MonoLabel x={PX} y={62 + r * 26} text={names[row]} color={p.label} size={8.5} anchor="start" />
-            <MonoLabel x={PR} y={62 + r * 26} text={value[row]} color={p.ink} size={10} anchor="end" />
+            <MonoLabel x={PX} y={62 + r * 26} text={names[row]} color={p.label} size={14} anchor="start" />
+            <MonoLabel x={PR} y={62 + r * 26} text={value[row]} color={p.ink} size={14} anchor="end" />
             <Line x1={PX} y1={69 + r * 26} x2={PR} y2={69 + r * 26} stroke={p.paperLine} strokeWidth={stroke.hair} />
           </Group>
         ))}
@@ -188,14 +191,14 @@ function Panel({ fig, x }: { fig: LauncherFig; x: number }) {
     <Group>
       <Path d={grid.join(' ')} stroke={p.paperLine} strokeWidth={stroke.hair} />
       <Path d={`M${GB.x1},${GB.y1 - 6} V${GB.y2} H${GB.x2 + 4}`} stroke={p.draw} strokeWidth={stroke.thin} fill="none" />
-      {[0, 10, 20, 30].map((f) => (
-        <MonoLabel key={f} x={GB.x1 - 5} y={gy(f) + 3} text={`${f}`} color={p.label} size={7.5} anchor="end" />
+      {[10, 20, 30].map((f) => (
+        <MonoLabel key={f} x={GB.x1 - 5} y={gy(f) + 3} text={`${f}`} color={p.label} size={14} anchor="end" />
       ))}
       {[0, 2, 4, 6, 8].map((c) => (
-        <MonoLabel key={c} x={gx(c)} y={GB.y2 + 12} text={`${c}`} color={p.label} size={7.5} />
+        <MonoLabel key={c} x={gx(c)} y={GB.y2 + 21} text={`${c}`} color={p.label} size={14} />
       ))}
-      <MonoLabel x={GB.x1 - 4} y={GB.y1 - 9} text="F / N" color={p.label} size={7.5} anchor="start" />
-      <MonoLabel x={GB.x2} y={GB.y2 + 25} text="Δx / cm" color={p.label} size={7.5} anchor="end" />
+      <MonoLabel x={GB.x1 + 2} y={GB.y1 - 17} text="F / N" color={p.label} size={14} anchor="start" />
+      <MonoLabel x={GB.x2} y={GB.y2 + 45} text="Δx / cm" color={p.label} size={14} anchor="end" />
     </Group>
   );
   const tri = (cm: number, f: number) => `${gx(0)},${gy(0)} ${gx(cm)},${gy(0)} ${gx(cm)},${gy(f)}`;
@@ -205,10 +208,11 @@ function Panel({ fig, x }: { fig: LauncherFig; x: number }) {
       { id: 'A', cm: x * 100, E: energyForForce(F, fig.k) },
       { id: 'B', cm: xb * 100, E: energyForForce(F, fig.k2) },
     ];
+    const pair = lines.map((l) => `${l.id}: ${fixed(l.cm, 1)} cm, energy ${hidden ? 'unknown' : J(l.E)}`).join('. ');
     return (
-      <Group>
+      <Group {...instrumentLabel(Platform.OS, `Force against compression. Both at ${sig(F, 2)} N. ${pair}`)}>
         {lines.map((l, i) => (
-          <MonoLabel key={l.id} x={PR} y={18 + i * 14} text={`${l.id}: ${fixed(l.cm, 1)} cm · E ${hidden ? '?' : J(l.E)}`} color={p.ink} size={8.5} anchor="end" />
+          <MonoLabel key={l.id} x={PR} y={18 + i * 23} text={`${l.id}: ${fixed(l.cm, 1)} cm · E ${hidden ? '?' : J(l.E)}`} color={p.ink} size={14} anchor="end" />
         ))}
         {axes}
         {!hidden && <Polygon points={tri(lines[0].cm, F)} fill={soft.A.fill} opacity={0.8} />}
@@ -217,17 +221,18 @@ function Panel({ fig, x }: { fig: LauncherFig; x: number }) {
           <Group key={l.id}>
             <Line x1={gx(0)} y1={gy(0)} x2={gx(l.cm)} y2={gy(F)} stroke={soft[l.id === 'A' ? 'A' : 'B'].edge} strokeWidth={stroke.force} />
             <Circle cx={gx(l.cm)} cy={gy(F)} r={3} fill={p.ink} />
-            <MonoLabel x={gx(l.cm) + (l.id === 'A' ? 8 : -8)} y={gy(F) - 6} text={l.id} color={p.ink} size={9.5} />
+            <MonoLabel x={gx(l.cm) + (l.id === 'A' ? 8 : -8)} y={gy(F) - 6} text={l.id} color={p.ink} size={14} />
           </Group>
         ))}
       </Group>
     );
   }
   const cm = x * 100;
+  const summary = `Force against compression: ${sig(F, 2)} N at ${fixed(cm, 1)} cm. Energy ${hidden ? 'unknown' : J(E)}.`;
   return (
-    <Group>
-      <MonoLabel x={PR} y={18} text={`Δx ${fixed(cm, 1)} cm · F ${sig(F, 2)} N`} color={p.ink} size={8.5} anchor="end" />
-      <MonoLabel x={PR} y={32} text={`E = ½FΔx = ${hidden ? '?' : J(E)}`} color={p.ink} size={8.5} anchor="end" />
+    <Group {...instrumentLabel(Platform.OS, summary)}>
+      <MonoLabel x={PR} y={18} text={`Δx ${fixed(cm, 1)} cm · F ${sig(F, 2)} N`} color={p.ink} size={14} anchor="end" />
+      <MonoLabel x={PR} y={41} text={`E = ½FΔx = ${hidden ? '?' : J(E)}`} color={p.ink} size={14} anchor="end" />
       {axes}
       {F > 0 && <Polygon points={tri(cm, F)} fill={soft.A.fill} opacity={0.85} />}
       {fig.inner !== undefined && <Polygon points={tri(fig.inner * 100, fig.k * fig.inner)} fill="none" stroke={p.ink} strokeWidth={stroke.thin} strokeDasharray="3 2" />}
@@ -240,7 +245,7 @@ function Panel({ fig, x }: { fig: LauncherFig; x: number }) {
 
 // ── view: 'curve' ──
 
-const CB = { x1: 56, x2: 318, y1: 24, y2: 184, xMax: 20, fMax: 8 };
+const CB = { x1: 56, x2: 318, y1: 40, y2: 174, xMax: 20, fMax: 8 };
 const cx = (cm: number) => CB.x1 + (cm / CB.xMax) * (CB.x2 - CB.x1);
 const cy = (F: number) => CB.y2 - (F / CB.fMax) * (CB.y2 - CB.y1);
 
@@ -263,14 +268,14 @@ function Curve({ clock, shade }: { clock: DrawClock; shade: boolean }) {
         <Group>
           <Path d={grid.join(' ')} stroke={p.paperLine} strokeWidth={stroke.hair} />
           <Path d={`M${CB.x1},${CB.y1 - 6} V${CB.y2} H${CB.x2 + 4}`} stroke={p.draw} strokeWidth={stroke.thin} fill="none" />
-          {[0, 2, 4, 6, 8].map((f) => (
-            <MonoLabel key={f} x={CB.x1 - 6} y={cy(f) + 3} text={`${f}`} color={p.label} size={8} anchor="end" />
+          {[2, 4, 6, 8].map((f) => (
+            <MonoLabel key={f} x={CB.x1 - 6} y={cy(f) + 3} text={`${f}`} color={p.label} size={14} anchor="end" />
           ))}
           {[0, 4, 8, 12, 16, 20].map((c) => (
-            <MonoLabel key={c} x={cx(c)} y={CB.y2 + 13} text={`${c}`} color={p.label} size={8} />
+            <MonoLabel key={c} x={cx(c)} y={CB.y2 + 21} text={`${c}`} color={p.label} size={14} />
           ))}
-          <MonoLabel x={CB.x1 - 30} y={CB.y1 - 10} text="F / N" color={p.label} size={8} anchor="start" />
-          <MonoLabel x={CB.x2} y={CB.y2 + 27} text="Δx / cm" color={p.label} size={8} anchor="end" />
+          <MonoLabel x={CB.x1 - 30} y={18} text="F / N" color={p.label} size={14} anchor="start" />
+          <MonoLabel x={CB.x2} y={CB.y2 + 45} text="Δx / cm" color={p.label} size={14} anchor="end" />
         </Group>,
       )}
       {stage(
@@ -279,7 +284,7 @@ function Curve({ clock, shade }: { clock: DrawClock; shade: boolean }) {
         <Group>
           {shade && area > 0 && <Polygon points={`${cx(0)},${cy(0)} ${pts.join(' ')} ${cx(CB.xMax)},${cy(0)}`} fill={soft.A.fill} opacity={0.85} />}
           <Path d={`M${pts.join(' L')}`} stroke={soft.A.edge} strokeWidth={stroke.force} fill="none" />
-          <MonoLabel x={cx(17.6)} y={cy(7.2)} text="Rubber band" color={p.label} size={8} anchor="end" />
+          <MonoLabel x={cx(17.6)} y={cy(7.2)} text="Rubber band" color={p.label} size={14} anchor="end" />
         </Group>,
       )}
     </Group>
