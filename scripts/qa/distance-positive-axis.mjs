@@ -106,7 +106,7 @@ try {
       else await button('West is positive').tap();
       assert.equal(await button('West is positive').getAttribute('aria-pressed'), 'true');
       await audit('flip-west', heading('Choose positive'), plot, text('−14 − (−2) = −12 m'),
-        text('The sign changes. The boat still moves east.'), button('Compare the averages'));
+        text('The sign changes. The jetty is still east.'), button('Compare the averages'));
       assert.match(await plot.getAttribute('aria-label'), /West is positive\. Start −2 metres\. Finish −14 metres/);
       const afterPath = await axisParts();
       assert.notEqual(afterPath[0], beforePath[0], 'Only the positive-axis head reverses');
@@ -131,7 +131,40 @@ try {
       assert.equal((await progress()).revision, 2);
       assert.equal((await progress()).state.index, items.indexOf('compare-averages'));
       assert.deepEqual((await progress()).state.outcomes, {});
-      await button('Use the displacement').tap();
+      async function landing(position) {
+        const boat = page.getByTestId('trial-landing-boat');
+        await page.waitForFunction(([hull, east]) => {
+          const svg = hull.ownerSVGElement;
+          const relative = svg.getCTM().inverse().multiply(hull.getCTM());
+          const [dock, jetty] = [...svg.querySelectorAll('line')].slice(1).map(l => Number(l.getAttribute('x1')));
+          const expected = dock + east * (jetty - dock) / 12;
+          return Math.abs(relative.e - expected) < .01 && Math.sign(relative.a)===Math.sign(east);
+        }, [await boat.elementHandle(), position]);
+        const label = await boat.evaluate(hull => hull.ownerSVGElement.querySelector('text').textContent);
+        assert.doesNotMatch(label, /→|←/, 'a mathematical arrow must not contradict a westward trip');
+      }
+      const routeChoice = radio('5 m/s east');
+      const reverseChoice = radio('3 m/s west');
+      const velocityChoice = radio('3 m/s east');
+      await audit('velocity-goal', routeChoice, reverseChoice, velocityChoice, button('Check'));
+      assert.equal(await button('Check').isEnabled(), false);
+      assert.equal(await text('12 m ÷ 4 s = 3 m/s east').count(), 0, 'No worked result before trying');
+      await routeChoice.tap();await button('Check').tap();
+      await landing(20);
+      await audit('past-jetty', page.getByRole('img',{name:/20 m east.*8 m past the jetty/}),
+        button('Try again'),button('Show calculation'));
+      await button('Try again').tap();
+      await reverseChoice.tap();await button('Check').tap();
+      await landing(-12);
+      await audit('wrong-side', page.getByRole('img',{name:/12 m west.*jetty.*12 m east/}),
+        button('Try again'),button('Show calculation'));
+      if (revision===1) await button('Show calculation').tap();
+      else {
+        await button('Try again').tap();
+        await velocityChoice.tap();await button('Check').tap();
+      }
+      for (const k of ['outcomes','wrong','picks']) assert.deepEqual((await progress()).state[k], original[k], k);
+      assert.equal((await progress()).state.marks, undefined);
       await audit('compare-averages', text('20 m ÷ 4 s = 5 m/s'), text('12 m ÷ 4 s = 3 m/s east'), button('Test the signs'), button('Try a return trip'));
       await button('Test the signs').tap();
       await audit('predict-sign', heading('Which sign changes?'), text('Same journey. Now take west as positive.'), radio('Speed'), radio('Velocity'));
@@ -142,7 +175,7 @@ try {
       await audit('miss-sign', text('Which average depends on a direction?'), radio('Velocity'));
       await radio('Velocity').tap();
       await button('Check').tap();
-      await audit('sign-result', text('5 m/s'), text('−3 m/s'), text('The velocity is still 3 m/s east. Only the sign changes.'), button('Try a return trip'));
+      await audit('sign-result', text('5 m/s'), text('−3 m/s'), text('Still 3 m/s east. With west positive, east gets a minus sign.'), button('Try a return trip'));
       assert.deepEqual((await progress()).state.outcomes, {});
       assert.equal((await progress()).state.marks, undefined);
       await button('Try a return trip').tap();

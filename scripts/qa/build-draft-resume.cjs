@@ -40,7 +40,9 @@ async function distance(browser, width) {
       if (!compact) await press(page, 'Show distance');
     }
     for (const label of ['See the displacement', 'Draw the displacement', 'Choose a direction',
-      'West is positive', 'Compare the averages', 'Use the displacement', 'Try a return trip']) await press(page, label);
+      'West is positive', 'Compare the averages']) await press(page, label);
+    await select(page, '3 m/s east'); await press(page, 'Check');
+    await press(page, 'Try a return trip');
     for (const answer of ['Speed is positive; velocity is zero.', '8 m east']) {
       await select(page, answer); await press(page, 'Check'); await press(page, 'Continue');
     }
@@ -91,7 +93,62 @@ async function distance(browser, width) {
     assert.deepEqual(graded.wrong, before.wrong);
     await press(page, 'Continue');
     await page.getByRole('heading', { name: /Calculate the average velocity/ }).waitFor();
-    console.log(`${width}px fresh Distance: unchecked fill, clear, explicit target and full board survive; one real mark awarded by Check`);
+    for (const value of ['−2 m', '+4 m', '6 s']) await press(page, value);
+    await press(page, 'Check');
+    await reach(page, page.getByText(/Average velocity = −1\s*m/).first());
+    await press(page, 'Continue');
+    await select(page, 'Distance: scalar. Displacement: vector.');
+    await press(page, 'Check');
+    await press(page, 'Continue');
+    await press(page, 'Skip challenge');
+    await page.getByRole('heading', { name: 'Lesson complete', exact: true }).waitFor();
+    await press(page, 'View results');
+    await page.getByText('Final questions · 3/3 marks', { exact: true }).waitFor();
+    const runs = await page.evaluate(() => JSON.parse(localStorage.getItem('runs/v1/distance-direction')));
+    assert.equal(runs.length, 1);
+    const [run] = runs;
+    assert.deepEqual(run.marks, { 'yard-distance': [1, 1], 'yard-velocity': [1, 1], 'vector-pair': [1, 1] });
+    assert.equal(run.outcomes['compare-averages'], undefined);
+    console.log(width + 'px fresh Distance: completed every graded step, saved a single correct 3/3, and no trial credit');
+  } finally { await context.close(); }
+}
+
+async function velocityDraft(browser, width) {
+  const context = await browser.newContext({ viewport: { width, height: width === 320 ? 568 : 844 },
+    reducedMotion: width === 320 ? 'reduce' : 'no-preference', colorScheme: width === 320 ? 'dark' : 'light' });
+  try {
+    const page = await context.newPage();
+    const draft = { equation: 'confirmed', equationMisses: [], boxMisses: 0,
+      filled: { Finish: 'finish', Start: null, Time: 'time' }, status: 'answering' };
+    const saved = { index: 7, outcomes: { 'yard-distance': 'independent' }, marks: { 'yard-distance': [1, 1] },
+      wrong: {}, picks: { 'yard-velocity': draftPrefix + JSON.stringify(draft) }, finished: false, lastAt: null, activeMs: 1 };
+    await page.addInitScript(({ key, saved }) => {
+      if (sessionStorage.velocityFixture) return;
+      sessionStorage.velocityFixture = '1';
+      localStorage.setItem(key, JSON.stringify({ v: 2, lessonId: 'distance-direction', revision: 1, updatedAt: 1, state: saved }));
+    }, { key: distanceKey, saved });
+    await page.goto(new URL('/lesson/distance-direction', origin).href);
+    for (let i = 0; i < 2; i++) {
+      if (i === 1) await page.reload();
+      // On the smaller viewport the board follows the diagram. Wait for the
+      // resumed lesson and its font metrics before looking for a part control.
+      await button(page, 'Close the lesson').waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      await reach(page, button(page, 'Finish: −2 m'));
+      await reach(page, button(page, 'Start: empty'));
+      await reach(page, button(page, 'Time: 6 s'));
+      assert.deepEqual(await draftFor(page, distanceKey, 'yard-velocity'), draft);
+      const restored = await state(page, distanceKey);
+      assert.equal(restored.index, 7, 'Opening a draft does not rewrite it before an edit');
+      for (const field of ['outcomes', 'marks', 'wrong']) assert.deepEqual(restored[field], saved[field]);
+    }
+    await press(page, '+4 m');
+    await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).state.index === 8, distanceKey);
+    assert.deepEqual((await state(page, distanceKey)).marks, saved.marks);
+    await press(page, 'Check');
+    await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).state.outcomes['yard-velocity'] === 'independent', distanceKey);
+    assert.deepEqual((await state(page, distanceKey)).marks, { 'yard-distance': [1, 1], 'yard-velocity': [1, 1] });
+    console.log(width + 'px Distance: legacy velocity draft resumes at its original chips and earns one mark only on Check');
   } finally { await context.close(); }
 }
 
@@ -170,6 +227,8 @@ async function practiceIsEphemeral(browser) {
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
-  try { await Promise.all([distance(browser, 320), distance(browser, 390), twoStage(browser), practiceIsEphemeral(browser)]); }
-  finally { await browser.close(); }
+  try {
+    await Promise.all([distance(browser, 320), distance(browser, 390), twoStage(browser), practiceIsEphemeral(browser)]);
+    await Promise.all([velocityDraft(browser, 320), velocityDraft(browser, 390)]);
+  } finally { await browser.close(); }
 })().catch(err => { console.error(err); process.exitCode = 1; });

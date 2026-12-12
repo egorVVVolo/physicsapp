@@ -19,6 +19,9 @@ const AnimatedGroup = Animated.createAnimatedComponent(G);
 const web = Platform.OS === 'web';
 const directDistance = routeDistance(directRoute);
 const detourDistance = routeDistance(detourRoute);
+const jettyEast = lineDisplacement(eastPositions.start, eastPositions.finish);
+const routeSpeed = rate(detourDistance, harbourTime);
+const eastwardVelocity = rate(jettyEast, harbourTime);
 const metresToPixels = 18.5;
 const westDock = 67;
 const dockY = 157;
@@ -306,34 +309,114 @@ function AxisExample({ screen, onNext }: { screen: LabScreen; onNext: () => void
           <ToolButton label="West is positive" selected={!eastPositive} toggle onPress={() => chooseDirection(false)} />
         </View>
         <Body style={[styles.setup, { color: p.muted }]} accessibilityLiveRegion="polite">
-          {flipped ? 'The sign changes. The boat still moves east.' : 'Try west as positive.'}
+          {flipped ? 'The sign changes. The jetty is still east.' : 'Try west as positive.'}
         </Body>
       </View>
     </Frame>
   );
 }
 
+function VelocityTrial({ screen, onResult }: { screen: LabScreen; onResult: (result: 'solved' | 'shown') => void }) {
+  const [choice, setChoice] = useState<number>();
+  const [missed, setMissed] = useState(false);
+  function check() {
+    if (choice === eastwardVelocity) {
+      feedback.right();
+      onResult('solved');
+    } else if (choice !== undefined) {
+      feedback.wrong();
+      setMissed(true);
+    }
+  }
+
+  if (missed && choice !== undefined) return (
+    <Frame center footer={<MainButton label="Try again" onPress={() => { setChoice(undefined); setMissed(false); }} />}>
+      <Title>{choice < 0 ? 'West of the dock' : 'Past the jetty'}</Title>
+      <BoatLanding velocity={choice} />
+      <Body style={styles.setup} accessibilityLiveRegion="polite">{choice < 0
+        ? 'The length is right, but the jetty is east. Check the direction from the dock.'
+        : routeSpeed + ' m/s is the average speed along the detour. Going straight east at that speed takes you ' + (detourDistance - jettyEast) + ' m too far.'}</Body>
+      <View style={styles.axisChoice}><ToolButton label="Show calculation" onPress={() => onResult('shown')} /></View>
+    </Frame>
+  );
+
+  return (
+    <Frame center stillContent footer={<MainButton label="Check" disabled={choice === undefined} onPress={check} />}>
+      <View style={styles.trialQuestion}>
+        <Title>{screen.title}</Title>
+        <Body style={styles.setup}>{screen.body}</Body>
+      </View>
+      <OptionList>
+        {[routeSpeed, eastwardVelocity, -eastwardVelocity].map(v => (
+          <OptionCard key={v} label={Math.abs(v) + (v > 0 ? ' m/s east' : ' m/s west')}
+            state={choice === v ? 'selected' : 'idle'} onPress={() => { feedback.pick(); setChoice(v); }} />
+        ))}
+      </OptionList>
+    </Frame>
+  );
+}
+
+// A steady velocity gives one endpoint. Keep the dock and jetty fixed when the learner changes direction.
+function BoatLanding({ velocity }: { velocity: number }) {
+  const { dark } = useTheme();
+  const landing = velocity * harbourTime;
+  const x = (east: number) => 38 + 284 * (east + jettyEast) / (detourDistance + jettyEast);
+  const position = Math.abs(landing) + (landing > 0 ? ' m east' : ' m west');
+  const end = x(landing);
+  const reduced = useReducedMotionPref();
+  const boatX = useSharedValue(reduced ? end : x(0));
+  useEffect(() => {
+    boatX.set(reduced ? end : withTiming(end, { duration: 720, easing: Easing.linear }));
+    return () => cancelAnimation(boatX);
+  }, [boatX, end, reduced]);
+  const movement = useAnimatedProps<{ transform?: string; matrix?: number[] }>(() => {
+    const sign = landing < 0 ? -1 : 1;
+    return web
+      ? { transform: 'translate(' + boatX.get() + ' 66) rotate(' + (landing < 0 ? 180 : 0) + ')' }
+      : { matrix: [sign, 0, 0, sign, boatX.get(), 66] };
+  });
+  const description = landing < 0 ? 'The jetty is ' + jettyEast + ' m east.' : (landing - jettyEast) + ' m past the jetty.';
+  const ink = dark ? '#E1F7EE' : '#173E3D';
+  return (
+    <View style={[styles.landing, { backgroundColor: dark ? '#214044' : '#BFE6DE' }]} accessible accessibilityRole="image"
+      accessibilityLabel={'After ' + harbourTime + ' s the boat is ' + position + ' of the dock. ' + description}>
+      <Svg viewBox="0 0 360 136" width="100%" height="100%" aria-hidden>
+        <SvgText x={180} y={27} textAnchor="middle" fill={ink} fontFamily={font.bodySemi} fontSize={19}>
+          {Math.abs(velocity) + (landing < 0 ? ' m/s west' : ' m/s east') + ' × ' + harbourTime + ' s = ' + position}
+        </SvgText>
+        <Line x1={x(0)} x2={x(landing)} y1={66} y2={66} stroke={ink} strokeWidth={2} strokeDasharray="3 5" />
+        {[{ east: 0, name: 'Dock' }, { east: jettyEast, name: 'Jetty' }].map(({ east, name }) => (
+          <G key={name}>
+            <Line x1={x(east)} x2={x(east)} y1={53} y2={87} stroke={ink} strokeWidth={3} />
+            <SvgText x={x(east)} y={113} textAnchor="middle" fill={ink} fontFamily={font.bodyBold} fontSize={19}>{name}</SvgText>
+          </G>
+        ))}
+        <AnimatedGroup testID="trial-landing-boat" animatedProps={movement} transform={'translate(' + x(0) + ' 66)'}>
+          <BoatHull hull={boats.detour.colour} edge="#8B5320" cabin="#FFF5D9" />
+        </AnimatedGroup>
+      </Svg>
+    </View>
+  );
+}
+
 function Averages({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
   const { palette: p } = useTheme();
-  const [showVelocity, setShowVelocity] = useState(false);
+  const [result, setResult] = useState<'solved' | 'shown'>();
   const [predict, setPredict] = useState(false);
+  if (!result) return <VelocityTrial screen={screen} onResult={setResult} />;
   if (predict) return <AverageSigns onBack={() => setPredict(false)} onNext={onNext} action={screen.action} />;
   return (
-    <Frame footer={<MainButton label={showVelocity ? screen.action : 'Use the displacement'}
-      onPress={showVelocity ? onNext : () => setShowVelocity(true)} />}>
-      <Title>{screen.title}</Title>
-      {!showVelocity && <Body style={[styles.setup, { color: p.muted }]}>{screen.body}</Body>}
+    <Frame footer={<MainButton label={screen.action} onPress={onNext} />}>
+      <Title>{result === 'solved' ? 'Correct' : screen.title}</Title>
       <View style={[styles.panel, { backgroundColor: p.paper }]}>
         <Average title="Average speed" method="Distance ÷ time" amount={detourDistance} unit="m/s" />
-        {showVelocity && (
-          <Rise style={[styles.secondAverage, { borderTopColor: p.line }]}>
-            <Average title="Average velocity" method="Displacement ÷ time" amount={directDistance} unit="m/s east" />
-          </Rise>
-        )}
+        <Rise style={[styles.secondAverage, { borderTopColor: p.line }]}>
+          <Average title="Average velocity" method="Displacement ÷ time" amount={jettyEast} unit="m/s east" />
+        </Rise>
       </View>
-      {showVelocity && <View style={styles.axisChoice}>
+      <View style={styles.axisChoice}>
         <ToolButton label="Test the signs" onPress={() => setPredict(true)} />
-      </View>}
+      </View>
     </Frame>
   );
 }
@@ -343,9 +426,7 @@ function AverageSigns({ onBack, onNext, action }: { onBack: () => void; onNext: 
   const [choice, setChoice] = useState<'Speed' | 'Velocity'>();
   const [missed, setMissed] = useState(false);
   const [checked, setChecked] = useState(false);
-  const speed = rate(detourDistance, harbourTime);
-  const eastwardVelocity = rate(directDistance, harbourTime);
-  const signedVelocity = rate(lineDisplacement(0, directDistance, false), harbourTime);
+  const signedVelocity = rate(lineDisplacement(eastPositions.start, eastPositions.finish, false), harbourTime);
   function check() {
     if (choice === 'Velocity') {
       feedback.right();
@@ -357,15 +438,15 @@ function AverageSigns({ onBack, onNext, action }: { onBack: () => void; onNext: 
   }
   return <Frame center stillContent footer={<MainButton label={checked ? action : 'Check'}
     disabled={!checked && (!choice || missed)} onPress={checked ? onNext : check} />}>
-    <Title>{checked ? 'Only velocity changes sign' : 'Which sign changes?'}</Title>
+    <Title>{checked ? 'Only the sign changes' : 'Which sign changes?'}</Title>
     {checked ? <>
       <View style={[styles.signReadout, { backgroundColor: p.paper }]} accessibilityLiveRegion="polite">
         <View style={styles.signRow}><Text style={[styles.caption, { color: p.muted }]}>Average speed</Text>
-          <Text style={[styles.value, { color: p.ink }]}>{speed} m/s</Text></View>
+          <Text style={[styles.value, { color: p.ink }]}>{routeSpeed} m/s</Text></View>
         <View style={styles.signRow}><Text style={[styles.caption, { color: p.muted }]}>Average velocity</Text>
           <Text style={[styles.value, { color: p.ink }]}>{signed(signedVelocity)} m/s</Text></View>
       </View>
-      <Body>{`The velocity is still ${eastwardVelocity} m/s east. Only the sign changes.`}</Body>
+      <Body>{`Still ${eastwardVelocity} m/s east. With west positive, east gets a minus sign.`}</Body>
     </> : <>
       <Body>Same journey. Now take west as positive.</Body>
       <OptionList grid>
@@ -394,6 +475,8 @@ function Average({ title, method, amount, unit }: { title: string; method: strin
 const styles = StyleSheet.create({
   definition: { marginTop: 10 },
   setup: { fontSize: 17, lineHeight: 24 },
+  trialQuestion: { gap: 7 },
+  landing: { width: '100%', aspectRatio: 360 / 136, borderRadius: 20 },
   options: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
   harbour: { aspectRatio: harbourWidth / harbourHeight, width: '100%', overflow: 'hidden', borderRadius: 22 },
   boatTarget: { position: 'absolute', width: touch + 6, height: touch + 6, marginLeft: -(touch + 6) / 2,

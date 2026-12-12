@@ -1,7 +1,11 @@
-import { challengeTurn, inspectionDisplacement, inspectionDistance, inspectionTrip, lineDisplacement, recallTrip, turnChallenge } from '../../physics/displacement.ts';
+import {
+  challengeTurn, detourRoute, eastPositions, harbourTime, inspectionDisplacement, inspectionDistance,
+  inspectionTrip, lineDisplacement, recallTrip, routeDistance, turnChallenge,
+} from '../../physics/displacement.ts';
 import { rate } from '../../physics/motion-lab.ts';
 import { challenge, choice, graph, lab, lesson } from './author.ts';
 
+const jettyEast = lineDisplacement(eastPositions.start, eastPositions.finish);
 const firstLeg = Math.abs(inspectionTrip.turn - inspectionTrip.start);
 const secondLeg = Math.abs(inspectionTrip.finish - inspectionTrip.turn);
 const recallDisplacement = lineDisplacement(recallTrip.start, recallTrip.finish);
@@ -15,9 +19,9 @@ export const direction = {
     lab('endpoint-vector', 'route', 'Look at the endpoints',
       'Both boats start at the dock and finish at the jetty.', 'Choose a direction'),
     lab('positive-axis', 'route', 'Which way is positive?',
-      'The boat still moves east. See what happens when west is positive.', 'Compare the averages'),
+      'The jetty is east of the dock. See what happens when west is positive.', 'Compare the averages'),
     lab('compare-averages', 'route', 'Two different averages',
-      'The detour takes 4 s. Use this same time for both averages.', 'Try a return trip'),
+      `The detour covers ${routeDistance(detourRoute)} m in ${harbourTime} s. Which steady velocity reaches the jetty ${jettyEast} m east in that time?`, 'Try a return trip'),
     choice('turn', 'A boat returns to its starting dock. Compare its average speed and average velocity for the whole trip.',
       'Speed is positive; velocity is zero.',
       [
