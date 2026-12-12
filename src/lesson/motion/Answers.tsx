@@ -140,7 +140,7 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
   // A settled verdict takes more height than Check. Let the question and
   // locked answer paginate independently rather than clipping the mobile input.
   const workoutBrief = (diagram || screen.evidence === 'runway-side-view') ? workoutResponseBrief(screen.id) : undefined;
-  const splitSettledPrompt = phone && !workoutBrief && Boolean(result && screen.missCues);
+  const splitSettledPrompt = phone && !workoutBrief && Boolean(result && (screen.missCues || (written && !question)));
   return <Frame key="response" fig={screen.fig?<Sheet fig={screen.fig} n={figN}/>:undefined} follow={written && compare ? 1 : 0}
     answerFooter={verdict && <VerdictFooter verdict={verdict} previewWhy={!keepWorkingBehindWhy} button={{label,onPress:submit,disabled:!result&&!entry.trim()}} />}
     footer={<MainButton label={label} disabled={!entry.trim()||(written&&compare)} onPress={submit}/>}
