@@ -13,7 +13,7 @@ test('a specific assessed difficulty selects a fresh task without borrowing answ
 });
 
 test('each transfer route has one new deterministic question and an honest numerical key', () => {
-  const keys = [3, 1, 8.5, 5, 8, 2/3, 66];
+  const keys = [3, 1, 8.5, 5, 8, 2/3, 66, -2, 4, -16];
   assert.equal(transferModes.length, keys.length);
   for (const [i, mode] of transferModes.entries()) {
     const item = motionTransfer(mode);
@@ -145,4 +145,22 @@ test('calibration transfer rejects recalled Earth gravity, slope alone and divid
   }
   assert.doesNotMatch([q.prompt, q.hint, ...(q.missCues ?? []).map(c => c.cue)].join(' '), /8[.,]5/);
   assert.match(q.why, /4.25 m\/s².*8.5 m\/s²/);
+});
+
+test('new transfer tracks the exact missed skill, with fresh signed results and clues', () => {
+  for (const [lessonId, id, mode, oldTrap, cue, correct] of [
+    ['position-graph','sled-tangent','rail-tangent','-1.25 m/s',/curve readings.*average/, '-2 m/s'],
+    ['another-seat','camera-speed','kayak-camera','-4 m/s',/boat’s velocity seen from the kayak/, '4 m/s'],
+    ['adding-vectors','north-ref','buoy-drift','16 m',/direction along this axis is positive/, '-16 m'],
+    ['motion-workout','beacon','buoy-drift','16 m',/direction along this axis is positive/, '-16 m'],
+  ] as const) {
+    assert.equal(transferModeForRetry(lessonId, id, 'independent'), 'transfer-'+mode);
+    assert.equal(transferModeForRetry(lessonId, id, 'revealed'), undefined);
+    assert.equal(transferForRun(lessonId, { [id]:'revealed' })?.id, mode);
+    const q = motionTransfer('transfer-'+mode)?.screen;
+    assert.ok(q && 'value' in q.answer);
+    assert.ok(checkMeasurement(correct,q.answer));
+    assert.match(responseMissCue(q,oldTrap) ?? '',cue);
+  }
+  assert.equal(transferForRun('adding-vectors',{turn:'revealed'}), undefined, 'an ungraded reading does not trigger a retry');
 });

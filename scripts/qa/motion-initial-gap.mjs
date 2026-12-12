@@ -25,6 +25,9 @@ try {
       const scenarios = [
         { id:'initial-gap', prompt:/Cart A passes a mark at a steady 3/, choices:[['2 s',false],['8 s',true]], why:/only 8 s is after the start/ },
         { id:'axis-and-wait', prompt:/A dock robot starts 4 m east/, choices:[['-0.67 m\/s',false],['0.67 m\/s',true]], why:/The displacement is \+6 m/ },
+        { id:'rail-tangent', prompt:/A camera runs along a rail/, choices:[['-1.25 m/s',false],['-2 m/s',true]], why:/Its gradient is/ },
+        { id:'kayak-camera', prompt:/A pilot boat moves west/, choices:[['-4 m/s',false],['4 m/s',true]], why:/kayak shifts 4 m east/ },
+        { id:'buoy-drift', prompt:/A buoy drifts 32 m/, choices:[['16 m',false],['-16 m',true]], why:/giving a component of −16 m/ },
       ];
       for (const scenario of scenarios) for (const [answer, correct] of scenario.choices) {
         await page.goto(new URL('/practice/transfer-'+scenario.id,origin).href);
@@ -44,7 +47,7 @@ try {
         assert.equal(await snapshot(),before);
       }
       assert.deepEqual(errors,[]);
-      console.log('PASS',width,'initial gap and signed axis: wrong distractors rejected, correct answers accepted, no writes');
+      console.log('PASS',width,'Motion transfers: wrong distractors rejected, correct answers accepted, no writes');
     } finally { await page.close(); }
   }
 } finally { await browser.close(); }
