@@ -36,8 +36,9 @@ function add(a: VectorPoint, b: VectorPoint): VectorPoint {
 }
 
 /** The second arrow moves from start→ghostEnd to join→end without rotating or resizing. */
-export function buildVectorRoute(first: VectorPoint, second: VectorPoint, start: VectorPoint = origin) {
+export function buildVectorRoute(first: VectorPoint, second: VectorPoint, offset?: VectorPoint) {
   'worklet';
+  const start = offset ?? origin;
   const join = add(start, first);
   const end = add(join, second);
   const ghostEnd = add(start, second);

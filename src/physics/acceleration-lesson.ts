@@ -10,9 +10,11 @@ export const tugExample = {
   duration: 3,
 } as const satisfies AccelerationSetup;
 
+// Resolve defaults inside the worklet: its captured constants do not exist during parameter evaluation.
 /** Scene time clamps to the recorded run. Positive position follows the initial axis, not the current motion. */
-export function accelerationSample(time: number, setup: AccelerationSetup = tugExample) {
+export function accelerationSample(time: number, experiment?: AccelerationSetup) {
   'worklet';
+  const setup = experiment ?? tugExample;
   const elapsed = Math.max(0, Math.min(time, setup.duration));
   const { initialVelocity, acceleration } = setup;
   return {
@@ -27,8 +29,9 @@ export function accelerationSample(time: number, setup: AccelerationSetup = tugE
  * Δx = initialRectangle + signedTriangle = finalRectangle + differenceTriangle.
  * The two triangle terms have opposite signs; neither is an unsigned distance.
  */
-export function accelerationAreas(time: number, setup: AccelerationSetup = tugExample) {
+export function accelerationAreas(time: number, experiment?: AccelerationSetup) {
   'worklet';
+  const setup = experiment ?? tugExample;
   const sample = accelerationSample(time, setup);
   const elapsed = sample.time;
   const signedTriangle = elapsed === 0 ? 0 : setup.acceleration * elapsed * elapsed / 2;

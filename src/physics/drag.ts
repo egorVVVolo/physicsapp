@@ -10,28 +10,32 @@ export function dragForce(k: number, v: number): number {
 }
 
 /** Terminal velocity: the speed where kv² = mg, so v = √(mg / k), in m s⁻¹. */
-export function terminalVelocity(m: number, k: number, g = G): number {
+export function terminalVelocity(m: number, k: number, gravity?: number): number {
   'worklet';
+  const g = gravity ?? G;
   return Math.sqrt((m * g) / k);
 }
 
 /** The drag constant of a body of mass m that falls with terminal velocity vt: k = mg / vt². */
-export function dragConstantFor(m: number, vt: number, g = G): number {
+export function dragConstantFor(m: number, vt: number, gravity?: number): number {
   'worklet';
+  const g = gravity ?? G;
   return (m * g) / (vt * vt);
 }
 
 /** Acceleration (down positive) at speed v for a body with terminal velocity vt: a = g(1 − v² / vt²). */
-export function dragAcceleration(v: number, vt: number, g = G): number {
+export function dragAcceleration(v: number, vt: number, gravity?: number): number {
   'worklet';
+  const g = gravity ?? G;
   return g * (1 - (v * v) / (vt * vt));
 }
 
 /**
  * Let go from rest: v = vt tanh(gt / vt), fallen s = (vt² / g) ln cosh(gt / vt) (the exact solution of m dv/dt = mg − kv²).
  */
-export function fallFromRest(t: number, vt: number, g = G): { v: number; s: number; a: number } {
+export function fallFromRest(t: number, vt: number, gravity?: number): { v: number; s: number; a: number } {
   'worklet';
+  const g = gravity ?? G;
   const x = (g * t) / vt;
   const v = vt * Math.tanh(x);
   // ln cosh x, written so it never overflows for large x
@@ -46,8 +50,9 @@ export function fallFromRest(t: number, vt: number, g = G): { v: number; s: numb
  */
 export type Skydive = { vt1: number; vt2: number; open: number; inflate: number };
 
-export function skydive(t: number, sd: Skydive, g = G): { v: number; s: number; a: number; dOverW: number } {
+export function skydive(t: number, sd: Skydive, gravity?: number): { v: number; s: number; a: number; dOverW: number } {
   'worklet';
+  const g = gravity ?? G;
   // per unit mass: D/m = c v², with c = g / vt²
   const c1 = g / (sd.vt1 * sd.vt1);
   const c2 = g / (sd.vt2 * sd.vt2);

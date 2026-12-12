@@ -21,8 +21,9 @@ export const trainExample: TrainSetup = {
  * Both cameras sample the same time (s). Their origins coincide at t = 0.
  * Positions are in metres and velocities in m/s, with east positive in both frames.
  */
-export function frameSample(time: number, frame: MotionFrame, setup: TrainSetup = trainExample): FrameSample {
+export function frameSample(time: number, frame: MotionFrame, train?: TrainSetup): FrameSample {
   'worklet';
+  const setup = train ?? trainExample;
   const observerVelocity = frame === 'carriage' ? setup.trainVelocity : 0;
   const trainVelocity = setup.trainVelocity - observerVelocity;
   const passengerVelocity = trainVelocity + setup.passengerRelativeVelocity;

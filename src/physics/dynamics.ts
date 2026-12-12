@@ -4,8 +4,9 @@
 import { G } from './kinematics.ts';
 
 /** Weight W = mg, in N (magnitude, acts downwards). */
-export function weight(m: number, g = G): number {
+export function weight(m: number, gravity?: number): number {
   'worklet';
+  const g = gravity ?? G;
   return m * g;
 }
 
@@ -14,8 +15,9 @@ export function weight(m: number, g = G): number {
  * From ΣF = ma with up positive: N − mg = ma, so N = m(g + a).
  * The floor can only push, so N is never negative: if a < −g the body leaves the floor (N = 0).
  */
-export function normalInLift(m: number, a: number, g = G): number {
+export function normalInLift(m: number, a: number, gravity?: number): number {
   'worklet';
+  const g = gravity ?? G;
   return Math.max(0, m * (g + a));
 }
 
@@ -26,8 +28,9 @@ export function resultant(m: number, a: number): number {
 }
 
 /** What scales calibrated in kg would show: the push N read as if it were a weight. */
-export function scaleKg(n: number, g = G): number {
+export function scaleKg(n: number, gravity?: number): number {
   'worklet';
+  const g = gravity ?? G;
   return n / g;
 }
 
@@ -73,14 +76,16 @@ export function fieldStrength(f: number, m: number): number {
  * A trolley of mass `trolley` on a smooth level bench, pulled by a string over a light, smooth pulley to a mass `hanging`.
  * The weight of the hanging mass accelerates both bodies: a = m g / (M + m), in m s⁻².
  */
-export function connectedAcceleration(trolley: number, hanging: number, g = G): number {
+export function connectedAcceleration(trolley: number, hanging: number, gravity?: number): number {
   'worklet';
+  const g = gravity ?? G;
   return (hanging * g) / (trolley + hanging);
 }
 
 /** The tension in that string, in N: the only horizontal force on the trolley, so T = M a (less than the hanging weight). */
-export function stringTension(trolley: number, hanging: number, g = G): number {
+export function stringTension(trolley: number, hanging: number, gravity?: number): number {
   'worklet';
+  const g = gravity ?? G;
   return trolley * connectedAcceleration(trolley, hanging, g);
 }
 
@@ -89,8 +94,9 @@ export function stringTension(trolley: number, hanging: number, g = G): number {
  * mass lands on the floor after falling `drop` metres. Until then s = ½at²; after it the string goes slack, no horizontal
  * force acts and the trolley rolls on at the speed it had (Newton's first law).
  */
-export function pulleyRun(t: number, trolley: number, hanging: number, drop: number, g = G): { s: number; v: number; landed: boolean } {
+export function pulleyRun(t: number, trolley: number, hanging: number, drop: number, gravity?: number): { s: number; v: number; landed: boolean } {
   'worklet';
+  const g = gravity ?? G;
   const a = connectedAcceleration(trolley, hanging, g);
   const tLand = Math.sqrt((2 * drop) / a);
   if (t <= tLand) return { s: 0.5 * a * t * t, v: a * t, landed: false };

@@ -15,15 +15,17 @@ export function launchParts(l: Launch): { ux: number; uy: number } {
 }
 
 /** Where the body is at time t: x along the ground from the launch point, y above the landing level. */
-export function projectilePosition(t: number, l: Launch, g = G): { x: number; y: number } {
+export function projectilePosition(t: number, l: Launch, gravity?: number): { x: number; y: number } {
   'worklet';
+  const g = gravity ?? G;
   const rad = (l.angle * Math.PI) / 180;
   return { x: l.u * Math.cos(rad) * t, y: l.h + l.u * Math.sin(rad) * t - 0.5 * g * t * t };
 }
 
 /** The velocity at time t: vₓ stays uₓ, v_y = u_y − gt. */
-export function projectileVelocity(t: number, l: Launch, g = G): { vx: number; vy: number } {
+export function projectileVelocity(t: number, l: Launch, gravity?: number): { vx: number; vy: number } {
   'worklet';
+  const g = gravity ?? G;
   const rad = (l.angle * Math.PI) / 180;
   return { vx: l.u * Math.cos(rad), vy: l.u * Math.sin(rad) - g * t };
 }
