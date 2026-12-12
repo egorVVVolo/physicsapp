@@ -1,7 +1,7 @@
 // The lesson-end breakdown, as pure functions: the ribbon of questions, what tripped you up, the prediction, the
 // numbers in the table. No React. Everything is counted from what the learner really did (LessonState).
 import { energyDisplay } from '../content/energy-display.ts';
-import { materialsDisplay } from '../content/materials-display.ts';
+import { materialsDisplay, materialsUnitCue } from '../content/materials-display.ts';
 import { isQuestion, type ExamPart, type Lesson, type Screen } from '../content/types.ts';
 import { chapterOf, screenOutcome, type LessonState, type Outcome } from './logic.ts';
 
@@ -25,19 +25,31 @@ const optionPick = (options: { id: string; label: string; hint?: string }[]) => 
   return o ? { text: o.label, hint: o.hint } : { text: id };
 };
 
+// History stores rejected chip IDs, not their positions. The same centimetre
+// chip could have been placed in Δx or in a force box. Do not copy the live
+// “right length” message into the recap, even for a single lost mark.
+function buildPick(key: string, pick: Entry['picked']): Entry['picked'] {
+  const cue = materialsUnitCue(key);
+  if (!cue) return pick;
+  return id => {
+    // Both a formula and a chip used 'length' here.
+    if (key === 'hooke/stiffness' && id === 'length') {
+      return { text: 'Loaded length instead of extension', hint: 'Subtract the unloaded length first.' };
+    }
+    const p = pick(id);
+    if (!p.hint || (id !== 'cm' && id !== 'mm')) return p;
+    const conversion = id === 'cm' ? 'Divide centimetres by 100.' : 'Divide millimetres by 1000.';
+    return { text: p.text, hint: cue + ' ' + conversion };
+  };
+}
+
 function pickerOf(lessonId: string, s: Screen): (id: string) => Picked {
   switch (s.kind) {
     case 'choice':
     case 'tapFig':
       return optionPick(s.options);
-    case 'build': {
-      const pick = optionPick([...(s.choose?.options ?? []), ...s.chips]);
-      // Both a formula and a chip used 'length'. An old wrong-id alone
-      // identifies the misconception, not which of those two was chosen.
-      if (lessonId === 'hooke' && s.id === 'stiffness') return id => id === 'length'
-        ? { text: 'Loaded length instead of extension', hint: 'Subtract the unloaded length first.' } : pick(id);
-      return pick;
-    }
+    case 'build':
+      return buildPick(lessonId + '/' + s.id, optionPick([...(s.choose?.options ?? []), ...s.chips]));
     case 'order':
       return (id) => ({ text: s.steps.find((x) => x.id === id)?.text ?? id, hint: s.hint });
     case 'spotError':
@@ -59,9 +71,9 @@ function pickerOf(lessonId: string, s: Screen): (id: string) => Picked {
   }
 }
 
-function partPicker(part: ExamPart): (id: string) => Picked {
+function partPicker(key: string, part: ExamPart): (id: string) => Picked {
   if (part.kind === 'choice') return optionPick(part.options);
-  if (part.kind === 'build') return optionPick(part.build.chips);
+  if (part.kind === 'build') return buildPick(key, optionPick(part.build.chips));
   return (id) => ({ text: part.steps.find((x) => x.id === id)?.text ?? id });
 }
 
@@ -72,7 +84,8 @@ export function entriesOf(lesson: Lesson): Entry[] {
     const s = materialsDisplay(lesson.id, energyDisplay(lesson.id, raw));
     if (s.kind === 'examCard') {
       for (const part of s.parts) {
-        out.push({ id: `${s.id}.${part.id}`, phase, chapter, prompt: `${part.command} ${part.text}`, why: part.why, picked: partPicker(part) });
+        const id = s.id + '.' + part.id;
+        out.push({ id, phase, chapter, prompt: `${part.command} ${part.text}`, why: part.why, picked: partPicker(lesson.id + '/' + id, part) });
       }
     } else if (isQuestion(s)) {
       out.push({ id: s.id, phase, chapter, prompt: s.prompt, why: s.why, picked: pickerOf(lesson.id, s) });

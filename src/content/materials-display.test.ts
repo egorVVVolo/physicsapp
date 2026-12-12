@@ -260,7 +260,11 @@ test('Projected review keeps the actual wrong chip and all four half-credit scor
     assert.doesNotMatch(entry.why, /one mark|marks? for/i);
     const miss = trippedUp(visible, state).find(e => e.id === key)!;
     assert.equal(miss.picked, plain(chip.label));
-    assert.equal(miss.note, chip.hint ?? part.why);
+    if (id === 'strain-energy' && key === 'ball-up.a' && chip.id === 'cm') {
+      // The partial mark does not identify which box received this chip.
+      assert.doesNotMatch(miss.note, /right length/i);
+      assert.match(miss.note, /metres.*Δx.*100\b/);
+    } else assert.equal(miss.note, chip.hint ?? part.why);
   }
 });
 
