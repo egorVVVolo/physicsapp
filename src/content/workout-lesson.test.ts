@@ -117,6 +117,7 @@ test('Workout diagnoses common graph, equation and fit mistakes without revealin
     ['sled', '4 m/s²', /2aΔx/, /\b2\s*m\/s²/],
     ['beacon','10 m', /magnitude.*west.*negative/i, /−10/],
     ['beacon','-17.32 m', /north.*east–west/i, /−10/],
+    ['beacon','-17.3 m', /north.*east–west/i, /−10/],
     ['drop-data','4.9 m/s²', /gradient.*half/i, /\b9[.,]8\b/],
     ['cp1-raw-g', '4.9 m/s²', /gradient.*multiplies t²/i, /\b9[.,]8\b/],
     ['cp1-raw-g', '7.8 m/s²', /horizontal axis.*time squared/i, /\b9[.,]8\b/],

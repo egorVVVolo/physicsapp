@@ -15,6 +15,7 @@ const lastDropReading = workoutDrop.readings[workoutDrop.readings.length - 1];
 const twiceRawTimeSlope = 2 * gradient(firstDropReading.time, firstDropReading.height, lastDropReading.time, lastDropReading.height);
 const suppliedDropGradient = gradient(.05, .246, .25, 1.226);
 const beaconComponents = components(beaconReading.distance, beaconReading.westOfNorth);
+const beaconRoundedNorth = Math.round(beaconComponents.along * 10) / 10;
 const beaconWrongComponent = 'That magnitude belongs to the north component. The question asks for the east–west component.';
 
 
@@ -57,6 +58,8 @@ export const workout = {
         { value: beaconComponents.across, cue: 'The magnitude is right, but west is negative on the stated axis.' },
         { value: -beaconComponents.along, cue: beaconWrongComponent },
         { value: beaconComponents.along, cue: beaconWrongComponent },
+        { value: -beaconRoundedNorth, cue: beaconWrongComponent },
+        { value: beaconRoundedNorth, cue: beaconWrongComponent },
       ] },
     { ...number('drop-data',
       'A ball is released from rest. The drop rig gives (t², h) readings (0.05 s², 0.246 m) and (0.25 s², 1.226 m). Estimate g in m/s² from the gradient.',
