@@ -17,7 +17,7 @@ export type GateDraft = {
 };
 export type GateAction =
   | 'warm' | 'timing' | 'start' | 'check' | 'edit' | 'reveal'
-  | 'compare' | 'why' | 'back' | 'explain' | 'reason' | 'transfer'
+  | 'compare' | 'record' | 'why' | 'back' | 'explain' | 'reason' | 'transfer'
   | {raw: string} | {onA: Direction} | {onB: Direction} | {strength: Strength} | {change: Direction | 'same'};
 
 const blank = (run: GateId): GateDraft => ({ run, stage: run === 'light' ? 'intro' : 'predict', attempts: 0, raw: '' });
@@ -59,7 +59,7 @@ export function gateReason(d: GateDraft) {
 
 const maxAttempts = 99; // only distinguish first try from retries; never cap practice
 export function changeGate(d: GateDraft, action: GateAction): GateDraft {
-  if (d.stage === 'intro' && action === 'warm') return { ...d, stage: 'warm' };
+  if ((d.stage === 'intro' || d.stage === 'predict') && action === 'warm') return { ...d, stage: 'warm' };
   if (d.stage === 'warm' && action === 'timing') return { ...d, stage: 'timing' };
   if (action === 'start' && (d.stage === 'intro' || d.stage === 'warm' || d.stage === 'timing'))
     return { ...d, stage: 'predict' };
@@ -78,6 +78,7 @@ export function changeGate(d: GateDraft, action: GateAction): GateDraft {
     if (action === 'reveal') return { ...d, stage: 'observed', opened: d.run, revealed: true };
   }
   if (d.stage === 'observed' && action === 'compare') return { ...d, stage: 'totals' };
+  if (d.stage === 'totals' && action === 'record') return { ...d, stage: 'observed' };
   if (d.stage === 'totals' && action === 'why') return { ...d, stage: 'why' };
   if (d.stage === 'why' && action === 'back') return { ...d, stage: 'totals' };
   if (d.stage === 'totals' && action === 'explain') return { ...d, stage: 'reason' };
@@ -104,9 +105,9 @@ export function parseGate(raw?: string): GateDraft {
   const { run, stage, attempts, raw: entry, opened, revealed, onA, onB, strength, change } = data;
   if ((run !== 'light' && run !== 'trail') || typeof entry !== 'string' || entry.length > gateInputLimit
     || typeof attempts !== 'number' || !Number.isInteger(attempts) || attempts < 0 || attempts > maxAttempts) return start;
-  if (run === 'light' && !attempts && !entry && (stage === 'intro' || stage === 'warm' || stage === 'timing'))
-    return { ...start, stage };
+  if (run === 'light' && !attempts && !entry && stage === 'intro') return start;
   const draft: GateDraft = { run, stage: 'predict', attempts, raw: entry };
+  if (stage === 'warm' || stage === 'timing') return { ...draft, stage };
   if (!attempts || stage === 'predict') return draft;
   if (stage === 'miss' && gateCheck(run, entry).kind === 'miss') return { ...draft, stage };
   if (opened !== run || (revealed !== undefined && revealed !== true)) return draft;

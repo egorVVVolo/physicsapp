@@ -77,6 +77,6 @@ export function gateCheck(id: GateId, raw: string) {
   const run = gateRuns[id];
   const { vB } = gatePrediction(run);
   if (!close(value, vB)) return { kind: 'miss', value, cue: gateCue(run, value) } as const;
-  const cue = Math.abs(value - vB) < 1e-12 ? 'Correct. Compare it with the gate.' : 'Within 0.001 m/s. Check the reading.';
+  const cue = Math.abs(value - vB) < 1e-12 ? 'Does the recording agree?' : 'Within 0.001 m/s. Check the reading.';
   return { kind: 'match', value, cue } as const;
 }

@@ -121,3 +121,19 @@ test('malformed, stale, cross-run or impossible drafts cannot manufacture an obs
   assert.equal(gateReason(forged(answered(), {onA:'inwards'})), undefined);
   assert.equal(gateReason(forged(matched(), {stage:'answer', reason:true})), undefined);
 });
+
+test('revisit timing or replay the record without clearing a draft, a miss, or a revealed result', () => {
+  const submitted = act(missed(), 'edit');
+  const help = act(submitted, 'warm');
+  assert.equal(help.stage, 'warm');
+  const timing = act(saved(help), 'timing');
+  assert.equal(timing.stage, 'timing');
+  assert.deepEqual(act(saved(timing), 'start'), submitted);
+  for (const d of [matched(), act(missed(), 'reveal')]) {
+    const replay = act(saved(act(d, 'compare')), 'record');
+    assert.deepEqual(replay, d);
+    assert.deepEqual(act(replay, 'edit', 'warm', 'timing'), d);
+  }
+  const transfer = act(answered(), 'transfer', {raw: '−'});
+  assert.deepEqual(act(saved(act(transfer, 'warm', 'timing')), 'start'), transfer);
+});
