@@ -133,8 +133,25 @@ async function gradeScreen(page, { lesson, item, miss }, setStage) {
     // The real tray assessment uses two typed measurements, not the underlying written-response shell.
     style = 'paired measurement';
     check = 'Check both readings';
-    await ui.fill('Time to reach tray height', trayTransfer.landingTime.toPrecision(3));
-    await ui.fill('Horizontal distance at tray height', (miss ? trayTransfer.range * 2 : trayTransfer.range).toPrecision(3));
+    // On a short phone, the diagram, inputs and Check action may be on different parts.
+    async function revealPart(control) {
+      const nextPart = page.getByTestId('phone-page-next').getByRole('button');
+      for (let i=0; i<6; i++) {
+        await control.or(nextPart).first().waitFor();
+        if (await control.isVisible()) return;
+        await nextPart.click();
+      }
+      assert.fail('Tray measurement control unreachable: ' + control);
+    }
+    for (const [name, value] of [
+      ['Time to reach tray height', trayTransfer.landingTime],
+      ['Horizontal distance at tray height', miss ? trayTransfer.range * 2 : trayTransfer.range],
+    ]) {
+      const input = page.getByRole('textbox', { name, exact: true });
+      await revealPart(input);
+      await input.fill(value.toPrecision(3));
+    }
+    await revealPart(ui.button(check));
     expected = gradeFor(miss ? 1 : 2, 2);
   } else if (screen.kind === 'response') {
     const answer = screen.answer;

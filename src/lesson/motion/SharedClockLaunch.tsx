@@ -83,28 +83,33 @@ export function SharedClockLaunch({ screen, onNext }: { screen: LabScreen; onNex
   }
 
   const time = stage === 'half' ? halfTime : stage === 'land' ? shelfExperiment.landingTime : 0;
-  const title = stage === 'predict' ? screen.title : stage === 'half' ? 'One clock, two paths' : 'They land together';
+  const title = stage === 'predict' ? screen.title : running ? 'Follow both balls'
+    : stage === 'half' ? 'Halfway in time' : `A tie at ${time.toFixed(2)} s`;
   const action = stage === 'predict' ? 'Check prediction' : stage === 'half' ? running ? 'Show snapshot' : 'Run to the floor'
     : running ? 'Show landing' : screen.action;
-  return <Frame footer={<MainButton label={action} disabled={stage === 'predict' && !picked} onPress={advance} />}>
-    <View style={styles.stack}>
-      <Title>{stage === 'land' && running ? 'Follow both balls' : title}</Title>
-      <ShelfScene clock={clock} stage={stage} running={running} />
-      {stage === 'predict' ? <>
-        <Body style={styles.copy}>{keepUnitsIn(screen.body)}</Body>
-        <View style={styles.options}>
-          {options.map(option => <ToolButton key={option.id} label={option.label} selected={picked === option.id}
-            onPress={() => { feedback.pick(); setPicked(option.id); }} />)}
-        </View>
-      </> : running ? <Body style={styles.copy} accessibilityLiveRegion="polite">Follow the dashed line. It marks the same vertical level across the two paths.</Body>
-        : <>
-          <Text style={[styles.time, { color: p.ink }]}>{keepUnitsIn(`At ${time.toFixed(2)} s`)}</Text>
-          <Body style={styles.copy} accessibilityLiveRegion="polite">{keepUnitsIn(stage === 'half'
-            ? `Both have fallen ${Math.abs(halfReading.dropped.y).toFixed(2)} m. The launched ball has also moved ${halfReading.launched.x.toFixed(2)} m sideways.`
-            : `${picked === 'together' ? 'Your prediction was right. ' : ''}Both reach the floor at the same time. The dropped ball lands directly below its shelf; the launched ball lands ${finishReading.launched.x.toFixed(2)} m from its release line.`)}</Body>
-          {stage === 'land' && <Body style={[styles.copy, { color: p.muted }]}>Both start with zero vertical speed and have the same downward acceleration. The launch adds only horizontal speed.</Body>}
-        </>}
-    </View>
+  return <Frame scrollToTop={stage === 'predict' ? 0 : stage === 'half' ? 1 : 2}
+    footer={<MainButton label={action} disabled={stage === 'predict' && !picked} onPress={advance} />}>
+    <Title>{title}</Title>
+    <ShelfScene clock={clock} stage={stage} running={running} />
+    {stage === 'predict' ? <>
+      <Body style={styles.copy}>{keepUnitsIn(screen.body)}</Body>
+      <View style={styles.options}>
+        {options.map(option => <ToolButton key={option.id} label={option.label} selected={picked === option.id}
+          onPress={() => { feedback.pick(); setPicked(option.id); }} />)}
+      </View>
+    </> : running
+      ? <Body style={styles.copy} accessibilityLiveRegion="polite">Follow the dashed line. It marks the same vertical level across the two paths.</Body>
+      : stage === 'half' ? <>
+        <Text style={[styles.time, { color: p.ink }]}>{keepUnitsIn(`At ${time.toFixed(2)} s`)}</Text>
+        <Body style={styles.copy} accessibilityLiveRegion="polite">
+          {keepUnitsIn(`Both have fallen ${Math.abs(halfReading.dropped.y).toFixed(2)} m. The launched ball has also moved ${halfReading.launched.x.toFixed(2)} m sideways.`)}
+        </Body>
+      </> : <>
+        <Body style={styles.copy} accessibilityLiveRegion="polite">
+          {keepUnitsIn(`${picked === 'together' ? 'Correct.' : 'Not quite.'} The launched ball moves ${finishReading.launched.x.toFixed(2)} m sideways while the other falls straight down.`)}
+        </Body>
+        <Body style={[styles.copy, { color: p.muted }]}>Both start level with zero vertical speed. Gravity changes their vertical speeds equally.</Body>
+      </>}
   </Frame>;
 }
 
@@ -169,7 +174,6 @@ function ShelfScene({ clock, stage, running }: { clock: SharedValue<number>; sta
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 12 },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   copy: { fontSize: 17, lineHeight: 24 },
   scene: { width: '100%', aspectRatio: size.width / size.height, overflow: 'hidden', borderRadius: radius.m },

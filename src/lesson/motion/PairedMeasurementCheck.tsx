@@ -2,9 +2,11 @@ import { useRef, useState, type ComponentType } from 'react';
 import { Keyboard, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { ResponseScreen } from '@/content/types';
 import { gradeVectorReadings, readVectorDraft, usedWestReference, vectorReading } from '@/session/vector-measurement';
-import { gradeProjectileReadings, projectileReading, readProjectileDraft } from '@/session/projectile-measurement';
+import { gradeProjectileReadings, projectileReading, readProjectileDraft, trayFeedback } from '@/session/projectile-measurement';
 import { gradeWorkoutReadings, readWorkoutDraft, workoutReading } from '@/session/workout-measurement';
 import { trayTransfer } from '@/physics/projectile-lesson';
+import { RouteScaleProbe } from './RouteScaleProbe';
+import { TraySpeedProbe } from './TraySpeedProbe';
 import { TraySideView } from './TraySideView';
 import { WorkoutVelocityGraph } from './WorkoutFigures';
 import { WorkoutCartReplay } from './WorkoutCartReplay';
@@ -28,9 +30,10 @@ type Setup = {
   encode: (draft: Draft) => string;
   ready: (draft: Draft) => boolean;
   grade: (draft: Draft) => Grade;
-  misconception?: (draft: Draft, grade: Grade) => string | undefined;
+  specificFeedback?: (draft: Draft, grade: Grade) => string | undefined;
   feedback: readonly [method: string, firstOnly: string, secondOnly: string];
   Diagram?: typeof WorkoutVelocityGraph;
+  ExtraExplanation?: ComponentType;
   CheckedView?: ComponentType<PairedReviewProps>;
 };
 type Props = {
@@ -44,27 +47,31 @@ type Props = {
 
 const scaledRoute: Setup = {
   title: 'Draw and measure',
-  feedback: ["Measure from the start to the finish, then read the angle anticlockwise from east.", "The length is right. Start the angle at east and turn anticlockwise to the resultant.", "The direction is right. Measure the straight line between the start and finish, not the two legs."],
+  ExtraExplanation: RouteScaleProbe,
+  feedback: ["Join start to finish. Read the angle anticlockwise from east.", "Length is right. Measure anticlockwise from east.", "Angle is right. Measure directly from start to finish."],
   entryNote: 'Enter the two measurements from your drawing.',
   fields: [{ label: 'Resultant length', unit: 'm' }, { label: 'Angle anticlockwise from east', unit: '°' }],
   decode: saved => { const { magnitude, heading } = readVectorDraft(saved); return [magnitude, heading]; },
   encode: ([magnitude, heading]) => JSON.stringify({ magnitude, heading }),
   ready: ([magnitude, heading]) => vectorReading(magnitude, 'm') !== undefined && vectorReading(heading, '°') !== undefined,
   grade: ([magnitude, heading]) => { const result = gradeVectorReadings({ magnitude, heading }); return [result.magnitude, result.heading]; },
-  misconception: ([, heading], [, right]) => !right && usedWestReference(heading)
-    ? 'That angle fits if you measure from west. Measure anticlockwise from east, the whole way round to the arrow.' : undefined,
+  specificFeedback: ([, heading], [, right]) => !right && usedWestReference(heading)
+    ? 'That fits if you measure from west. Start at east.' : undefined,
 };
 
 const trayFlight: Setup = {
   title: 'At tray height',
-  feedback: ["The drop sets the flight time. The horizontal speed sets how far the ball goes in that time.", "The time is right. Multiply horizontal speed by the unrounded flight time to find the distance.", "The distance is right. For time, use the drop from the bench to the tray, not to the floor."],
+  feedback: ["Subtract the two heights to find the drop. Use the same time for both directions.", "The time is right. Multiply horizontal speed by the unrounded flight time to find the distance.", "The distance is right. For time, use the drop from the bench to the tray, not to the floor."],
   figurePrompt: `Find the flight time and horizontal distance to tray height. Use g = ${trayTransfer.g.toFixed(2)} m/s² and ignore air resistance.`,
   entryNote: 'Use the unrounded time for distance. Give both answers to 3 significant figures.',
   Diagram: TraySideView,
+  ExtraExplanation: TraySpeedProbe,
   fields: [{ label: 'Time to reach tray height', unit: 's' }, { label: 'Horizontal distance at tray height', unit: 'm' }],
   decode: saved => { const { time, range } = readProjectileDraft(saved); return [time, range]; },
   encode: ([time, range]) => JSON.stringify({ time, range }),
   ready: ([time, range]) => projectileReading(time, 's') !== undefined && projectileReading(range, 'm') !== undefined,
+  specificFeedback: ([time, range], [timeRight, rangeRight]) => trayFeedback({ time, range }) ??
+    (timeRight && rangeRight ? 'At tray height, the horizontal distance lies between the tray edges. The ball reaches the tray.' : undefined),
   grade: ([time, range]) => { const result = gradeProjectileReadings({ time, range }); return [result.time, result.range]; },
 };
 
@@ -107,9 +114,10 @@ function PairedMeasurementCheck({ screen, saved, restored, onDraft, onGrade, onN
   const ready = setup.ready(draft);
   const marks = restored?.[0] ?? (result ? Number(result[0]) + Number(result[1]) : undefined);
   const checked = marks !== undefined;
-  const misconception = result ? setup.misconception?.(draft, result) : undefined;
-  const reason = misconception ?? setup.feedback[marks === 1 && result ? (result[0] ? 1 : 2) : 0];
-  const why = !misconception && 'criterion' in screen.answer
+  const specificFeedback = result ? setup.specificFeedback?.(draft, result) : undefined;
+  const reason = specificFeedback ?? setup.feedback[marks === 1 && result ? (result[0] ? 1 : 2) : 0];
+  const extra = result && setup.ExtraExplanation ? <setup.ExtraExplanation /> : null;
+  const why = !extra && !specificFeedback && 'criterion' in screen.answer
     ? [screen.why, screen.answer.criterion].filter(Boolean).join('\n\n') : screen.why;
 
   function update(key: 0 | 1, value: string) {
@@ -140,7 +148,7 @@ function PairedMeasurementCheck({ screen, saved, restored, onDraft, onGrade, onN
   }
 
   return <Frame footer={<MainButton label="Check both readings" onPress={check} disabled={!ready} />}
-    answerFooter={checked ? <VerdictFooter stage="settled" verdict={{
+    answerFooter={checked ? <VerdictFooter stage="settled" explanation={extra} verdict={{
       tone: marks === 2 ? 'ok' : marks === 1 ? 'neutral' : 'bad',
       title: marks === 2 ? 'Correct' : marks === 1 ? 'Partly correct' : 'Not quite',
       text: `${marks} / 2 marks. ${reason}`, why,

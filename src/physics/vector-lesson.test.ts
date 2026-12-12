@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildVectorRoute, describeVector, forceExample, routeExample, routeTransfer, vectorFromAngle } from './vector-lesson.ts';
+import { buildVectorRoute, describeVector, forceExample, routeDrawing, routeExample, routeTransfer, vectorFromAngle } from './vector-lesson.ts';
 
 const near = (value: number, expected: number) => assert.ok(Math.abs(value - expected) < 1e-10, `${value} != ${expected}`);
 
@@ -56,4 +56,16 @@ test('unseen route crosses quadrants and ends north of west', () => {
   near(routeTransfer.resultant.north, 3);
   near(routeTransfer.magnitude, Math.sqrt(21));
   near(routeTransfer.headingDegrees ?? -1, 180 - Math.atan2(3, 2 * Math.sqrt(3)) * 180 / Math.PI);
+});
+
+test('changing only the map scale shrinks both paper legs, not the physical distance or heading', () => {
+  for (const metresPerCm of [1, 2] as const) {
+    const drawing = routeDrawing(metresPerCm);
+    near(drawing.first.north, 5 / metresPerCm);
+    near(drawing.second.east, -2 * Math.sqrt(3) / metresPerCm);
+    near(drawing.second.north, -2 / metresPerCm);
+    near(drawing.magnitude * metresPerCm, Math.sqrt(21));
+    near(drawing.headingDegrees!, 180 - Math.atan2(3, 2 * Math.sqrt(3)) * 180 / Math.PI);
+  }
+  assert.equal(routeDrawing(2).magnitude.toFixed(2), '2.29');
 });

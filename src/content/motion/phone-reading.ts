@@ -36,18 +36,18 @@ const route: ReadingPair = [
     body: 'Use 1 cm for 1 m on both axes. Draw 4 cm east. At its tip, draw 3 cm at 60° north of east.' },
   { title: 'Join start to finish', figure: 'resultant',
     description: `The direct arrow starts at the original tail and ends at the final tip, on a one-metre grid. The heading arc is now at the original tail: ${heading} degrees north of east.`,
-    body: `The direct arrow measures ${magnitude} cm on paper: about ${magnitude} m on the ground. Read its angle from east at the **start**, not the bend.` },
+    body: `The direct arrow measures about ${magnitude} cm, or ${magnitude} m. Measure from east at the **start**. Anticlockwise, north is 90° and west is 180°.` },
 ];
 
 const sharedTime: ReadingPair = [
   { title: 'Find the fall time', figure: 'fall',
     description: `Side view. Two balls leave the same height with zero vertical velocity. Paired dots show equal heights at equal times. Each falls ${shelf.height} m in ${seconds} s.`,
-    body: `Both start with zero vertical velocity and fall the same height. Without drag, both have g = ${shelf.g} m/s².`,
+    body: `Both start with zero vertical velocity. Without drag, each falls h = ½gt². Use g = ${shelf.g} m/s² and take the positive time.`,
     formula: { expression: [[variable('t', undefined, '2'), '=', fraction(['2', variable('h')], [variable('g')])], ['→', variable('t'), '=', seconds + ' s']],
       spoken: `Time squared equals twice the drop divided by g. The positive time is ${seconds} seconds.` } },
   { title: 'Same flight time', figure: 'range',
     description: `The vertical drop stays the same. In the same ${seconds} s, the rolled ball travels ${range} m horizontally; the dropped ball travels no horizontal distance.`,
-    body: 'The rolled ball keeps moving right. For an angled launch, use its vertical launch speed to find the shared time.',
+    body: `The dots are ${(shelf.landingTime / 4).toFixed(2)} s apart. Equal gaps along the floor show constant horizontal speed. For an angled launch, include uᵧ when finding the time.`,
     formula: { expression: [[variable('x'), '=', variable('u', 'x'), variable('t')], ['=', String(shelf.horizontalSpeed), '×', seconds], ['=', range + ' m']],
       spoken: `Horizontal range equals initial horizontal velocity times the shared time: ${shelf.horizontalSpeed} times ${seconds}, or ${range} metres.` } },
 ];

@@ -115,6 +115,15 @@ export const trayTransfer = {
   landsInTray: trayFlight.range >= minOffset && trayFlight.range <= maxOffset,
 } as const;
 
+// Compare positions at rim height, not at a later collision with the floor.
+// Only the horizontal speed changes; all three trials share the same vertical fall.
+export const trayTrials = [2.10, traySpeed, 2.70].map(speed => {
+  const time = trayTransfer.landingTime;
+  const distance = speed * time;
+  const location = distance < minOffset ? 'Short' : distance > maxOffset ? 'Beyond' : 'Inside';
+  return { speed, time, distance, location } as const;
+});
+
 // A horizontal marker above release, not a landing surface. The ball passes it
 // twice; a positive time alone cannot identify the requested crossing.
 const markerLaunch = { ux: 4, uy: 10, gravity: 10, height: 3.75 } as const;
