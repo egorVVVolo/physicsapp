@@ -158,6 +158,8 @@ function Sketch({ screen, onNext }: Props) {
     <View style={styles.stack}>
       <Title>{drawing ? screen.title : 'Find the turn'}</Title>
       {drawing && <TeachingText>{screen.body}</TeachingText>}
+    </View>
+    <View style={styles.stack}>
       <VelocityPlot trace={shuttleTrace} sketch={drawing ? { points, time, selected, wrong, onPick: speed => {
         feedback.pick();
         setSelected(speed);
@@ -224,15 +226,14 @@ function CompareAreas({ screen, onNext, compactAreasOnArrival }: Props) {
       <PuckStage trip={puckRun.trip} clock={shot.clock} time={shot.at} running={false} />
       <TeachingText>{`The puck finishes ${run.displacement} m to the right of its start.`}</TeachingText>
     </View> : <>
-    <View style={styles.stack}>
+    <View style={styles.trace}>
       <Title>{!answered ? screen.title : shot.playing ? 'Follow the puck' : showTotals ? 'Compare the totals'
         : workedPart === 'outward' ? 'Area above zero' : 'Area below zero'}</Title>
       {shot.playing && <PuckStage trip={puckRun.trip} clock={shot.clock} time={shot.at} running />}
       <VelocityPlot trace={puckRun} clock={shot.clock} area={answered} compact />
-      {(!answered || shot.playing) && <TeachingText>{shot.playing ? 'Watch the two areas build.'
-        : missed ? 'Compare the areas on each side of zero.' : screen.body}</TeachingText>}
     </View>
-    {!answered ? <View style={styles.stack}>
+    {!answered ? <View style={styles.trace}>
+      <TeachingText>{missed ? 'Compare the areas on each side of zero.' : screen.body}</TeachingText>
       <Options options={[{ value: 'left', label: 'Left of start' }, { value: 'zero', label: 'At start' }, { value: 'right', label: 'Right of start' }]}
         selection={selection} setSelection={value => { setSelection(value); setMissed(false); }} />
       {eligible && !usedHint && <View style={styles.stack}>
@@ -310,6 +311,7 @@ function Formula({ children }: { children: string }) {
 
 const styles = StyleSheet.create({
   stack: { gap: 12 },
+  trace: { gap: 8 },
   copy: { fontSize: 18, lineHeight: 26 },
   formula: { fontFamily: font.displaySemi, fontSize: 24, lineHeight: 31 },
   options: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },

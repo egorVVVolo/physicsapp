@@ -1,57 +1,62 @@
 import { useRef, useState } from 'react';
 import { Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { LabScreen, ResponseScreen } from '@/content/types';
-import { examTangent, gradeTangentExam, practiceTangent, readVelocity, tangentPosition } from '@/physics/position-tangent';
+import { examTangent, gradeTangentExam, practiceTangent, practiceTimes, readVelocity, tangentPosition, tangentReading } from '@/physics/position-tangent';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
 import { MainButton, VerdictFooter } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Body, Prompt, Title } from '../text';
+import { GraphReadingAttempt } from './GraphReadingAttempt';
 import { clampExamSlope, initialExamSlope, initialPracticeSlope, PositionTangentPlot } from './PositionTangentPlot';
+
+const tangentCues = {
+  correct: 'The tangent falls 9 m in 3 s. Its slope is the velocity at 2 s.',
+  secant: 'The dashed line gives the average over 0–3 s. At 2 s use the solid tangent.',
+  sign: 'The tangent falls as time increases. What sign does its slope have?',
+  change: 'That is a change in position. Divide by the time between the marks.',
+  height: 'Height gives position, not velocity. Use the tangent’s slope.',
+  other: 'Divide the change in position by the time between the marks.',
+};
 
 export function PositionTangentPractice({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
   const { palette: p } = useTheme();
   const [slope, setSlope] = useState(initialPracticeSlope);
-  const [stage, setStage] = useState<'adjust' | 'hint' | 'read' | 'worked'>('adjust');
-  const lineShown = stage === 'read' || stage === 'worked';
+  const [stage, setStage] = useState<'adjust' | 'hint' | 'read'>('adjust');
   function checkLine() {
     const close = Math.abs(slope - practiceTangent.slope) <= 0.75;
     if (close) feedback.right();
     else feedback.wrong();
     setStage(close ? 'read' : 'hint');
   }
-  const footer = stage === 'worked'
-    ? { label: screen.action, onPress: onNext }
-    : stage === 'read' ? { label: 'Show slope', onPress: () => setStage('worked') }
-      : { label: 'Check line', onPress: checkLine };
+  if (stage === 'read') return <GraphReadingAttempt
+    prompt="Use the tangent’s two marks to find velocity at 2 s."
+    inputLabel="Velocity at 2 seconds in metres per second" unit="m/s"
+    checkLabel="Check velocity" nextLabel={screen.action} onNext={onNext}
+    inspect={tangentReading} cues={tangentCues}
+    plot={reading => <PositionTangentPlot mode="practice" slope={slope} onSlope={setSlope} worked
+      secant={reading === 'secant'} />}
+    working={<TangentWorking practice />} />;
 
-  return (
-    <Frame footer={<MainButton {...footer} />} follow={stage === 'worked' ? 3 : stage === 'read' ? 2 : stage === 'hint' ? 1 : 0}>
-      <View style={styles.stack}>
-        <Title>{stage === 'worked' ? 'Read the slope' : stage === 'read' ? 'Read the tangent' : screen.title}</Title>
-        {!lineShown && <Body style={styles.reading}>{screen.body}</Body>}
-      </View>
-      <View style={styles.stack}>
-        <PositionTangentPlot mode="practice" slope={slope} onSlope={setSlope} worked={lineShown} />
-        {stage === 'adjust' && <Body style={[styles.detail, { color: p.muted }]}>Drag the round handle to turn the line.</Body>}
-        {stage === 'hint' && (
-          <View style={styles.stack} accessibilityLiveRegion="polite">
-            <Body style={styles.detail}>Look close to the dot. Turn the line to follow the curve’s direction there.</Body>
-            <Pressable accessibilityRole="button" onPress={() => setStage('read')}
-              style={({ pressed }) => [styles.hint, { backgroundColor: pressed ? p.selectBg : p.page }]}>
-              <Text style={[styles.label, { color: p.forceText }]}>Show me</Text>
-            </Pressable>
-          </View>
-        )}
-        {stage === 'read' && <View style={styles.stack} accessibilityLiveRegion="polite">
-          <Body style={styles.detail}>Use two points on the straight tangent, not on the curve.</Body>
-          <Body style={styles.detail}>Between the marks at 0 s and 3 s, does position rise or fall?</Body>
-        </View>}
-        {stage === 'worked' && <TangentWorking practice />}
-      </View>
-    </Frame>
-  );
+  return <Frame footer={<MainButton label="Check line" onPress={checkLine} />}>
+    {stage === 'adjust' ? <View style={styles.stack}>
+      <Title>{screen.title}</Title>
+      <Body style={styles.reading}>{screen.body}</Body>
+    </View> : <View style={styles.stack} accessibilityLiveRegion="polite">
+      <Body style={styles.detail}>{slope > practiceTangent.slope
+        ? 'The curve falls more steeply at the dot. Turn the right end down.'
+        : 'Your line falls too steeply at the dot. Turn the right end up.'}</Body>
+      <Pressable accessibilityRole="button" onPress={() => setStage('read')}
+        style={({ pressed }) => [styles.hint, { backgroundColor: pressed ? p.selectBg : p.page }]}>
+        <Text style={[styles.label, { color: p.forceText }]}>Show me</Text>
+      </Pressable>
+    </View>}
+    <PositionTangentPlot mode="practice" slope={slope} onSlope={value => {
+      setSlope(value);
+      setStage('adjust');
+    }} worked={false} />
+  </Frame>;
 }
 
 type Draft = { slope: number; entry: string };
@@ -109,10 +114,14 @@ export function PositionTangentExam({ screen, saved, restored, onDraft, onGrade,
   const endTime = 6;
   const solidEnd = tangentPosition(examTangent, endTime);
   const drawnEnd = Number(tangentPosition(examTangent, endTime, draft.slope).toFixed(2));
-  const estimateCredit = outcome.velocity ? 'Your estimate earns a mark. ' : '';
+  const estimateCredit = outcome.velocity ? 'Correct estimate. ' : '';
+  const estimate = readVelocity(draft.entry);
   const observation = !outcome.line
-    ? `${estimateCredit}At ${endTime} s: your dashed line reaches ${drawnEnd} m, the solid tangent reaches ${solidEnd} m.`
-    : !outcome.velocity ? 'Your line earns a mark. Use the change in position between two points on it.'
+    ? `${estimateCredit}At ${endTime} s: dashed ${drawnEnd} m, tangent ${solidEnd} m.`
+    : estimate === examTangent.height ? 'The height is a position. Use the slope.'
+    : estimate === -examTangent.slope ? 'The line rises: velocity is positive.'
+    : estimate === examTangent.position(endTime) / endTime ? 'The whole run averages 3 m/s. Use the tangent.'
+    : !outcome.velocity ? 'Good line. Use two points on it for the slope.'
     : 'Two points on your tangent give the gradient.';
   return (
     <Frame footer={<MainButton label="Check answer" disabled={!canCheck} onPress={check} />}
@@ -131,22 +140,20 @@ export function PositionTangentExam({ screen, saved, restored, onDraft, onGrade,
           <Prompt>{screen.prompt}</Prompt>
         </View>
       )}
-      <View style={styles.stack}>
-        <PositionTangentPlot mode="exam" slope={draft.slope} onSlope={slope => keepDraft({ slope })}
-          worked={checked} compare={checked && !outcome.line} />
-        {checked && draft.entry.trim() && <Text style={[styles.label, { color: p.muted }]}>{`Your answer: ${draft.entry.trim()} m/s`}</Text>}
-        {!checked && <>
-          <Text style={[styles.label, { color: p.ink }]}>Velocity at 4 s</Text>
-          <View style={[styles.answer, { borderColor: p.lineStrong, backgroundColor: p.page }]}>
-            <TextInput value={draft.entry} onChangeText={entry => keepDraft({ entry })}
-              accessibilityLabel="Velocity at 4 seconds in metres per second"
-              autoCorrect={false} autoCapitalize="none" maxLength={14}
-              keyboardType={Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'numeric'}
-              style={[styles.input, { color: p.ink }]} />
-            <Text style={[styles.label, { color: p.ink }]}>m/s</Text>
-          </View>
-        </>}
-      </View>
+      <PositionTangentPlot mode="exam" slope={draft.slope} onSlope={slope => keepDraft({ slope })}
+        worked={checked} compare={checked && !outcome.line} />
+      {checked && draft.entry.trim() && <Text style={[styles.label, { color: p.muted }]}>{`Your answer: ${draft.entry.trim()} m/s`}</Text>}
+      {!checked && <View style={styles.stack}>
+        <Text style={[styles.label, { color: p.ink }]}>Velocity at 4 s</Text>
+        <View style={[styles.answer, { borderColor: p.lineStrong, backgroundColor: p.page }]}>
+          <TextInput value={draft.entry} onChangeText={entry => keepDraft({ entry })}
+            accessibilityLabel="Velocity at 4 seconds in metres per second"
+            autoCorrect={false} autoCapitalize="none" maxLength={14}
+            keyboardType={Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'numeric'}
+            style={[styles.input, { color: p.ink }]} />
+          <Text style={[styles.label, { color: p.ink }]}>m/s</Text>
+        </View>
+      </View>}
     </Frame>
   );
 }
@@ -154,8 +161,7 @@ export function PositionTangentExam({ screen, saved, restored, onDraft, onGrade,
 function TangentWorking({ practice }: { practice: boolean }) {
   const { palette: p } = useTheme();
   const model = practice ? practiceTangent : examTangent;
-  const start = practice ? 0 : 2;
-  const end = practice ? 3 : 6;
+  const [start, end] = practice ? practiceTimes : [2, 6];
   const first = tangentPosition(model, start);
   const last = tangentPosition(model, end);
   const difference = end - start;
@@ -163,7 +169,7 @@ function TangentWorking({ practice }: { practice: boolean }) {
   return (
     <View style={[styles.working, { backgroundColor: p.paper, borderColor: p.line }]} accessibilityLiveRegion="polite">
       <Body style={styles.detail}>{practice
-        ? 'Position falls as time increases, so the velocity is negative.'
+        ? 'Use the straight tangent at 2 s. The curve’s endpoints give the average over the whole interval.'
         : `Use the points on the straight line at ${start} s and ${end} s.`}
       </Body>
       <View style={styles.equation} accessible accessibilityLabel={`Velocity equals ${last} minus ${first} metres divided by ${difference} seconds, or ${model.slope} metres per second.`}>

@@ -97,8 +97,9 @@ test('same-scale graphs distinguish copying velocity slope and bouncing at the o
   });
   assert.equal(q.graphs.find(g => g.correct)?.id, 'B');
   const feedback = answerExplanation(q.why);
-  assert.match(feedback.reason?.replaceAll(' ', ' ') ?? '', /turns at 3 s.*velocity changes sign.*6 s.*passes the post/);
-  assert.match(feedback.detail?.replaceAll(' ', ' ') ?? '', /−6 m\/s/);
+  assert.equal(feedback.reason?.replaceAll(' ', ' '), 'It turns at 3 s.');
+  assert.match([feedback.reason, feedback.detail].join(' ').replaceAll(' ', ' '), /turns at 3 s.*velocity changes sign.*6 s.*passes the post/);
+  assert.match(feedback.detail?.replaceAll(' ', ' ') ?? '', /3 s.*\+9 m.*6 s.*−6 m\/s/);
   assert.deepEqual([0, 3, 6, 7].map(t => tripPosition(t, actual)), [0, 9, 0, -7]);
   for (const t of [0, 1, 2.9, 3, 3.1, 4, 5, 6, 7]) assert.ok(Math.abs(tripVelocity(t, actual) - (6 - 2 * t)) < 1e-8);
   assert.ok(tripPosition(1, copy) < tripPosition(0, copy));

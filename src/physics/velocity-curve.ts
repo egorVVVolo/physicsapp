@@ -12,11 +12,15 @@ export function stripReading(from: number, width: StripWidth) {
   return { time, line: (curveVelocity(from) + curveVelocity(from + width)) / 2, curve: curveVelocity(time) };
 }
 
+export function stripArea(from: number, width: StripWidth) {
+  return (curveVelocity(from) + curveVelocity(from + width)) * width / 2;
+}
+
 export function curveEstimates(width: StripWidth) {
   let above = 0;
   let below = 0;
   for (let from = 0; from < curveDuration; from += width) {
-    const area = (curveVelocity(from) + curveVelocity(from + width)) * width / 2;
+    const area = stripArea(from, width);
     // Both strip widths split the trace at its only change of sign, at 2 s.
     if (area > 0) above += area;
     else below += area;
@@ -25,3 +29,17 @@ export function curveEstimates(width: StripWidth) {
 }
 
 export const curveDisplacement = (12 * curveDuration - curveDuration ** 3) / 3;
+
+// The prompt specifies one-second trapezia so their sum is unambiguous,
+// even though it estimates (rather than equals) the curved trace's area.
+export function stripEstimateReading(value: number) {
+  const fine = curveEstimates(1);
+  if (value === fine.net) return 'correct';
+  if (value === curveEstimates(2).net) return 'coarse';
+  if (value === fine.above - fine.below) return 'distance';
+  if (value === -fine.net) return 'sign';
+  if (value === fine.above) return 'above';
+  if (value === fine.below) return 'below';
+  if (Math.abs(value - curveDisplacement) < 0.01) return 'curve';
+  return 'other';
+}

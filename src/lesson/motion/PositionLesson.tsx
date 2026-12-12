@@ -123,7 +123,7 @@ function ReadSlope({ screen, onNext }: Props) {
 
   return <Frame follow={checked ? 1 : undefined}
     footer={<MainButton label={right ? screen.action : checked ? 'Try again' : 'Check'} disabled={pick === null} onPress={advance} />}>
-    <Heading title={screen.title} body={right ? 'The slope tells you its velocity.' : screen.body} />
+    {!checked && <Heading title={screen.title} body={screen.body} />}
     <PositionPlot trace={risingTrace} intervalIndex={slopeInterval} triangle={right} />
     {right ? <SlopeResult /> : <View style={styles.values}>
       {[slope.elapsed, slope.displacement, slopeEnd.position].map(value =>
@@ -131,7 +131,9 @@ function ReadSlope({ screen, onNext }: Props) {
           onPress={() => { feedback.pick(); setPick(value); }} />)}
     </View>}
     {checked && !right && <Message>
-      {`It starts this interval at ${slopeStart.position} m and ends at ${slopeEnd.position} m. Find the change in position.`}
+      {pick === slopeEnd.position
+        ? `${slopeEnd.position} m is the final position. Where did the carrier start this interval?`
+        : `The interval lasts ${slope.elapsed} s. Read the vertical change from ${slopeStart.position} m to ${slopeEnd.position} m.`}
     </Message>}
   </Frame>;
 }
@@ -147,7 +149,7 @@ function SlopeResult() {
       </View>
       <Text style={[styles.math, { color: p.ink }]}>{'= +' + slope.velocity + ' m/s'}</Text>
     </View>
-    <Message>The slope is constant, so the velocity stays the same.</Message>
+    <Message>The slope gives average velocity. Here it stays constant.</Message>
   </View>;
 }
 
