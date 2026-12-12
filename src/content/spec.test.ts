@@ -9,3 +9,8 @@ test('32 points, numbered 1 to 32, short own names, the same numbers the course 
   const used = new Set(course.levels.flatMap((l) => l.lessons.flatMap((r) => r.spec)));
   assert.deepEqual([...used].sort((a, b) => a - b), SPEC.map((s) => s.n));
 });
+
+test('WPH11 distinguishes resultant force from weight in its revision labels', () => {
+  assert.match(SPEC.find(point => point.n === 9)!.name, /Resultant force.*F\s*=\s*ma/);
+  assert.match(SPEC.find(point => point.n === 10)!.name, /Weight.*gravitational field strength/);
+});
