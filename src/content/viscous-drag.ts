@@ -103,13 +103,13 @@ export const viscousDrag: Lesson = {
       id: 'intro',
       kind: 'intro',
       title: 'Viscous drag',
-      body: 'Two steel balls, 2.0 mm and 4.0 mm across, are dropped into a tall tube of glycerol, a thick, clear liquid.',
+      body: 'Two solid steel balls, 2.0 mm and 4.0 mm across, sink in separate trials in still glycerol, a thick liquid.',
       fig: tube({ ask: 'unknown' }),
     },
     {
       id: 'hook',
       kind: 'predict',
-      prompt: `The small ball sinks at a steady ${CMS(v1)}. How fast does the big ball sink?`,
+      prompt: `The small ball sinks at a steady ${CMS(v1)}. What steady speed will Stokes’ model predict for the big ball?`,
       fig: tube({ ask: 'unknown' }),
       options: [
         { id: 'same', label: 'At the same speed' },
@@ -137,7 +137,7 @@ export const viscousDrag: Lesson = {
       kind: 'text',
       body: [
         '**Viscosity** measures how strongly a fluid resists its layers sliding past each other.',
-        'A falling ball draws liquid down with it. The liquid pulls back upwards: **viscous drag** increases with speed.',
+        '**Viscous drag** opposes motion relative to the fluid. The faster the ball falls through still glycerol, the harder the liquid pushes back up.',
       ],
       card: { term: 'Viscosity', text: 'Symbol η, in Pa s. Water: 0.0010 Pa s; honey: about 10 Pa s.' },
     },
@@ -209,8 +209,8 @@ export const viscousDrag: Lesson = {
       id: 'stokes',
       kind: 'text',
       body: [
-        'Use **Stokes’ law** for a small sphere moving slowly enough for creeping flow around it.',
-        'In the experiment, use a small ball in a viscous liquid. The liquid moves in smooth layers, not a swirling wake.',
+        '**Stokes’ law**: F = 6πηrv. Here η is viscosity, r is radius and v is speed relative to the fluid.',
+        'Use a smooth, rigid sphere in very slow, creeping flow. Keep it well clear of the walls and ends of the tube.',
       ],
       card: { term: 'Stokes’ law', text: 'Drag F = 6πηrv. Here η is viscosity, r is radius and v is speed through the fluid.' },
     },
@@ -245,20 +245,20 @@ export const viscousDrag: Lesson = {
       id: 'hook-again',
       kind: 'choice',
       revisitOf: 'hook',
-      prompt: `Back to the tube. The small ball sinks at a steady ${CMS(v1)}. How fast does the big ball sink?`,
+      prompt: `The 2.0 mm ball sinks at a steady ${CMS(v1)}. If both obey Stokes’ law, what is the steady speed of the 4.0 mm ball?`,
       fig: tube({ ask: 'afterCheck', play: 'afterCheck' }),
       options: [
-        { id: 'same', label: `${CMS(X.puzzle.same)}: the same speed`, hint: 'It needs 8 times the drag. At the same speed, twice the r gives only twice.' },
-        { id: 'twice', label: `${CMS(X.puzzle.twice)}: twice as fast`, hint: 'Twice the r and twice the v give 4 times the drag. It needs 8.' },
+        { id: 'same', label: CMS(X.puzzle.same), hint: 'At the same speed, doubling the radius only doubles the drag. What happens to the weight?' },
+        { id: 'twice', label: CMS(X.puzzle.twice), hint: 'Doubling both r and v gives four times the drag. How much drag is needed?' },
         { id: 'right', label: CMS(X.puzzle.right), correct: true },
-        { id: 'eight', label: `${CMS(X.puzzle.eight)}: 8 times as fast`, hint: 'F = 6πηrv: r has doubled too, so 4 times the speed is enough.' },
+        { id: 'eight', label: CMS(X.puzzle.eight), hint: 'The drag must grow eightfold, but v is not the only factor changing in 6πηrv.' },
       ],
-      why: `It needs 8 times the drag. In F = 6πηrv, r is twice as big, so v must be 4 times as big: 4 × ${sig(v1 * 100)} = ${CMS(X.puzzle.right)}.`,
+      why: `Double r: W − U grows eightfold with volume. Drag at fixed v only doubles, so v must quadruple to ${CMS(X.puzzle.right)}.\nAt balance, 6πηrv = W − U = (4πr³ ÷ 3)Δρg. Divide by 6πrv: η = 2r²Δρg ÷ (9v). Here Δρ is ball density minus liquid density.`,
     },
     {
       id: 'warm',
       kind: 'explore',
-      instruction: 'Drag the slider to warm or cool the glycerol. Watch its viscosity and the ball.',
+      instruction: 'Warm or cool the glycerol. In this model only the viscosity changes with temperature. Watch the ball’s speed.',
       fig: tube({ balls: [BALLS.small], panel: 'warm' }),
       slider: { min: WARM.min, max: WARM.max, step: 1, tick: 5, label: 'Temperature of the glycerol', unit: '°C', symbol: 'T', dp: 0, start: TEMP },
       question: {
@@ -268,7 +268,7 @@ export const viscousDrag: Lesson = {
           { id: 'slower', label: 'It sinks more slowly: warm liquids are thicker', hint: 'Watch η as the slider goes right: it falls.' },
           { id: 'same', label: 'No change: a liquid’s viscosity is fixed', hint: 'Watch η: it changes a lot with temperature.' },
         ],
-        right: `Right: η falls from ${PAS(eta)} to ${PAS(X.warm.eta)}, and the ball sinks at ${CMS(X.warm.v)}. Always note the temperature when you measure η.`,
+        right: `As η falls from ${PAS(eta)} to ${PAS(X.warm.eta)}, the steady speed rises to ${CMS(X.warm.v)}. Keep the temperature constant and record it when comparing trials.`,
       },
     },
   ],
@@ -364,6 +364,12 @@ export const viscousDrag: Lesson = {
       ],
     },
   ],
+  challenge: {
+    id: 'viscosity-trace', kind: 'challenge',
+    prompt: 'Two falls, one finish time',
+    hint: 'Compare the times for equal gaps, not just the finish times.',
+    solution: 'Run S supports a steady fall and gives η ≈ 0.981 Pa s. The large sphere also falls steadily, but Stokes’ law predicts too little drag.',
+  },
   youCanNow: [
     'Describe laminar and turbulent flow, with streamlines',
     'Use Stokes’ law, F = 6πηrv, and say when it applies',
@@ -372,10 +378,10 @@ export const viscousDrag: Lesson = {
   ],
   recap: {
     fig: tube({ at: 5 }),
-    text: `Twice as wide: 8 times the weight, but only twice the drag at the same speed. So the big ball sinks 4 times as fast: ${CMS(v2)}.`,
+    text: `Twice as wide: the ball needs eight times the drag. At the same speed Stokes’ law gives only twice the drag. So the model predicts four times the speed: ${CMS(v2)}.`,
   },
   card: {
     formula: 'F = 6πηrv',
-    idea: 'Viscous drag on a small, slow sphere in laminar flow. For a falling sphere at terminal speed, W = U + F.',
+    idea: 'Drag on a smooth, rigid sphere in creeping flow, away from walls. For a falling sphere at terminal speed, W = U + F.',
   },
 };
