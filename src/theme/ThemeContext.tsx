@@ -17,18 +17,18 @@ type Theme = {
   stroke: typeof stroke;
   dark: boolean;
   mode: ThemeMode;
-  setMode: (m: ThemeMode) => void;
+  setMode: (m: ThemeMode) => Promise<void>;
   level: (c: LevelColor) => LevelColor;
 };
 
-const light: Theme = { palette, material, soft, stroke, dark: false, mode: 'system', setMode: () => {}, level: (c) => c };
+const light: Theme = { palette, material, soft, stroke, dark: false, mode: 'system', setMode: async () => {}, level: (c) => c };
 const ThemeCtx = createContext<Theme>(light);
 
 export function useTheme(): Theme {
   return useContext(ThemeCtx);
 }
 
-function build(dark: boolean, mode: ThemeMode, setMode: (m: ThemeMode) => void): Theme {
+function build(dark: boolean, mode: ThemeMode, setMode: Theme['setMode']): Theme {
   return {
     palette: dark ? darkPalette : palette,
     material: dark ? darkMaterial : material,
@@ -54,9 +54,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const dark = mode === 'dark' || (mode === 'system' && canFollowSystem && scheme === 'dark');
   const value = useMemo<Theme>(
     () =>
-      build(dark, mode, (m) => {
+      build(dark, mode, async (m) => {
         setModeState(m);
-        savePrefs({ mode: m });
+        await savePrefs({ mode: m });
       }),
     [dark, mode],
   );

@@ -1,73 +1,156 @@
-// The next three Unit 1 exam sessions, and "Not sure yet".
-// Continue opens the first lesson; Save from Settings returns there.
-import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+// Pick a sitting, never an exact exam date. Settings can be left without saving.
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CONTENT_MAX } from '@/lesson/Frame';
+import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 import { nextSessions } from '@/session/exam';
 import { readyRefs } from '@/session/progress';
-import { loadProfile, saveProfile } from '@/session/storage';
+import { loadProfile, saveProfile, type Profile } from '@/session/storage';
 import { useTheme } from '@/theme/ThemeContext';
-import { font } from '@/theme/tokens';
+import { courseBlue, font, reward } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
-import { MainButton, OptionCard, OptionList } from '@/ui/parts';
+import { Folio } from '@/ui/Folio';
+import { LessonRadio } from '@/ui/LessonRadio';
+import { RadioGroup } from '@/ui/RadioGroup';
+import { MainButton, Mark } from '@/ui/parts';
+import { useStudyClock } from '@/ui/useStudyClock';
 
 const NOT_SURE = 'not-sure';
 
 export default function ExamDate() {
   const { from } = useLocalSearchParams<{ from?: string }>();
   const editing = from === 'settings';
-  const { palette: p } = useTheme();
-  const insets = useSafeAreaInsets();
-  const sessions = nextSessions(new Date());
-  const [pick, setPick] = useState<string | null>(null);
+  const { palette: p, level } = useTheme();
+  const safe = useSafeAreaInsets();
+  const { height, fontScale } = useWindowDimensions();
+  const room = (height - safe.top - safe.bottom) / Math.max(1, fontScale);
+  const now = useStudyClock();
+  const sessions = nextSessions(now);
+  const [profile, setProfile] = useState<Profile>();
+  const [choice, setChoice] = useState<string>();
+  const [failed, setFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const writing = useRef(false);
+  const active = useRef(false);
   useEffect(() => {
-    loadProfile().then((pr) => pr.exam && setPick(pr.exam));
+    active.current = true;
+    loadProfile().then(value => { if (active.current) setProfile(value); });
+    return () => { active.current = false; };
   }, []);
 
+  // The static page knows neither the query string nor the device's month or
+  // profile. Don't expose a clickable stale choice while those are loading.
+  if (!profile) return <View style={[styles.wait, { backgroundColor: p.page }]}>
+    <ActivityIndicator accessibilityLabel="Loading exam sessions" color={p.forceText} />
+  </View>;
+  const saved = profile.exam ?? (editing && profile.onboarded ? NOT_SURE : undefined);
+  const selected = choice ?? saved;
+  const valid = selected === NOT_SURE || sessions.some(session => session.key === selected);
+  const expired = !!selected && !valid;
+  const back = () => {
+    if (writing.current) return;
+    if (router.canGoBack()) router.back();
+    else router.replace(editing ? '/settings' : '/');
+  };
   const done = async () => {
-    await saveProfile({ onboarded: true, exam: pick === NOT_SURE ? null : pick });
-    if (editing) router.canGoBack() ? router.back() : router.replace('/me');
-    else {
-      // onboarding is over: the tabs become the bottom of the stack, and the first lesson opens over them (× → Home)
+    if (writing.current || !selected || !valid) return;
+    writing.current = true;
+    setSaving(true);
+    setFailed(false);
+    try {
+      await saveProfile({ onboarded: true, exam: selected === NOT_SURE ? null : selected });
+    } catch {
+      writing.current = false;
+      if (active.current) { setFailed(true); setSaving(false); }
+      return;
+    }
+    if (!active.current) return;
+    if (editing) {
+      if (router.canGoBack()) router.back();
+      else router.replace('/settings');
+    } else {
+      // End onboarding. The first lesson should close onto the Home tab.
       if (router.canDismiss()) router.dismissAll();
       router.replace('/');
       router.push(`/lesson/${readyRefs[0].r.id}`);
     }
   };
-
+  const hint = expired
+    ? selected < sessions[0].key ? 'Your saved session has started. Pick a new one or choose Not sure yet.'
+      : 'Your saved session isn’t listed. Choose another or pick Not sure yet.'
+    : editing ? 'Choose the sitting you’re aiming for.' : 'You can change this later in Settings.';
+  const compact = room < 650;
   return (
-    <View style={[styles.root, { backgroundColor: p.page, paddingTop: insets.top + 40, paddingBottom: insets.bottom + 16 }]}>
-      <View style={[styles.column, { gap: 20 }]}>
-        <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]}>
-          Choose your Unit 1 exam session
+    <Folio title="Choose your Unit 1 exam session" back={back} footer={
+      <MainButton label={saving ? 'Saving…' : editing ? 'Save' : 'Continue'} onPress={done}
+        tone="level" color={level(courseBlue)} disabled={!valid || saving} keepToneWhenDisabled={saving} />
+    }>
+      <View style={[styles.body, { gap: compact ? 10 : 22 }]}>
+        {room >= 525 && <Calendar height={Math.min(190, Math.max(58, (room - 450) * 0.62))} />}
+        <Text accessibilityLiveRegion="polite" style={[styles.hint, { color: failed ? p.badText : p.muted }]}>
+          {failed ? 'Couldn’t save your session. Try again.' : hint}
         </Text>
-        {!editing && <Text style={[styles.line, { color: p.muted }]}>You can change this later in Settings.</Text>}
-        <OptionList>
-          {[...sessions.map((s) => ({ id: s.key, label: s.name })), { id: NOT_SURE, label: 'Not sure yet' }].map((o) => (
-            <OptionCard
-              key={o.id}
-              label={o.label}
-              state={pick === o.id ? 'selected' : 'idle'}
-              onPress={() => {
-                feedback.pick();
-                setPick(o.id);
-              }}
-            />
-          ))}
-        </OptionList>
+        <RadioGroup accessibilityLabel="Exam session">
+          {[...sessions, { key: NOT_SURE, name: 'Not sure yet' }].map(({ key, name }) => {
+            const checked = key === selected;
+            return (
+              <LessonRadio key={key} accessibilityLabel={name} accessibilityState={{ checked, disabled: saving }}
+                disabled={saving} onPress={() => {
+                  feedback.pick();
+                  setChoice(key);
+                  setFailed(false);
+                }}
+                style={({ pressed }) => [styles.row, { borderTopColor: p.line, minHeight: compact ? 52 : 64,
+                  backgroundColor: pressed ? p.selectBg : p.page }]}>
+                <Text style={[styles.option, { color: checked ? p.forceText : p.ink }]}>{name}</Text>
+                <View style={[styles.tick, { backgroundColor: checked ? p.forceText : p.page, borderColor: checked ? p.forceText : p.faint }]}>
+                  {checked && <Mark kind="ok" size={16} color={p.page} />}
+                </View>
+              </LessonRadio>
+            );
+          })}
+        </RadioGroup>
       </View>
-      <View style={styles.column}>
-        <MainButton label={editing ? 'Save' : 'Continue'} onPress={done} disabled={!pick} />
-      </View>
+    </Folio>
+  );
+}
+
+// A desk calendar and a projectile, not a purported day-of-exam countdown.
+function Calendar({ height }: { height: number }) {
+  const { palette: p } = useTheme();
+  return (
+    <View style={[styles.art, { height }]} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Svg width="100%" height="100%" viewBox="0 0 280 150" accessible={false}>
+        <Ellipse cx={143} cy={131} rx={100} ry={8} fill={p.pillBg} />
+        <Path d="M75 41h128l22 86H97Z" fill={courseBlue.lip} />
+        <Path d="M53 127h172v6H53Z" fill={courseBlue.side} />
+        <G transform="matrix(1 0 -.22 1 77 32)">
+          <Rect width={136} height={96} rx={6} y={4} fill={courseBlue.inner} />
+          <Rect width={136} height={96} rx={6} fill={courseBlue.soft} />
+          <Path d="M0 25V6Q0 0 6 0H130Q136 0 136 6V25Z" fill={courseBlue.face} />
+          {[20, 52, 84, 116].map(x => <G key={x}>
+            <Circle cx={x} cy={10} r={5} fill={courseBlue.lip} />
+            <Path d={`M${x} 10V-4q0-5 5-5t5 5v4`} stroke={p.muted} strokeWidth={4} strokeLinecap="round" fill="none" />
+          </G>)}
+          {Array.from({ length: 15 }, (_, i) =>
+            <Rect key={i} x={14 + i % 5 * 23} y={35 + Math.floor(i / 5) * 19} width={15} height={11} rx={2} fill={courseBlue.inner} />)}
+        </G>
+        <Path d="M12 105Q33 40 77 40T151 90" fill="none" stroke={p.forceText} strokeWidth={2} strokeDasharray="4 5" />
+        <Circle cx={151} cy={90} r={13} fill={reward.side} />
+        <Circle cx={151} cy={87} r={13} fill={reward.face} />
+        <Ellipse cx={147} cy={82} rx={4} ry={3} fill={reward.pale} />
+      </Svg>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, paddingHorizontal: 20, justifyContent: 'space-between' },
-  column: { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center' },
-  title: { fontFamily: font.display, fontSize: 30, lineHeight: 36 },
-  line: { fontFamily: font.body, fontSize: 16, lineHeight: 23 },
+  wait: { flex: 1, justifyContent: 'center' },
+  body: { flexGrow: 1, justifyContent: 'center' },
+  art: { width: '100%', maxWidth: 350, alignSelf: 'center' },
+  hint: { fontFamily: font.body, fontSize: 16, lineHeight: 22 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 2, borderTopWidth: StyleSheet.hairlineWidth },
+  option: { flex: 1, fontFamily: font.bodySemi, fontSize: 18, lineHeight: 24 },
+  tick: { width: 23, height: 23, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1.5 },
 });

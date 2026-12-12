@@ -12,13 +12,17 @@ import { APP_NAME } from '@/config';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { LeaveDialogBoundary, LeaveDialogDismissArea } from '@/lesson/LeaveDialogBoundary';
 import { loadPrefs, loadProfile, resetProgress, savePrefs, type Prefs } from '@/session/storage';
-import { sessionName } from '@/session/exam';
+import { nextSessions, sessionName } from '@/session/exam';
 import { useTheme, type ThemeMode } from '@/theme/ThemeContext';
 import { font, touch } from '@/theme/tokens';
 import { Art } from '@/ui/Art';
 import { feedback } from '@/ui/feedback';
 import { useReducedMotionPref } from '@/ui/motion';
 import { MainButton } from '@/ui/parts';
+import { LessonRadio } from '@/ui/LessonRadio';
+import { RadioGroup } from '@/ui/RadioGroup';
+import { activateFromSpace } from '@/ui/radio-space';
+import { useStudyClock } from '@/ui/useStudyClock';
 import { Switch } from '@/ui/Switch';
 
 const MODES: { mode: ThemeMode; label: string }[] = [
@@ -28,10 +32,13 @@ const MODES: { mode: ThemeMode; label: string }[] = [
 ];
 
 export default function Settings() {
-  const { palette: p, mode, setMode } = useTheme();
+  const { palette: p, dark, mode, setMode } = useTheme();
+  const now = useStudyClock();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotionPref();
   const [prefs, setPrefs] = useState<Prefs | null>(null);
+  const local = useRef<Prefs | null>(null);
+  const [unsaved, setUnsaved] = useState<(keyof Prefs)[]>([]);
   const [asking, setAsking] = useState(false);
   const resetTrigger = useRef<ComponentRef<typeof Pressable>>(null);
   const [hydrated, setHydrated] = useState(false);
@@ -40,22 +47,41 @@ export default function Settings() {
 
   useEffect(() => {
     setHydrated(true);
-    loadPrefs().then(setPrefs);
+    let live = true;
+    loadPrefs().then(value => {
+      if (!live) return;
+      local.current = value;
+      setPrefs(value);
+    });
+    return () => { live = false; };
   }, []);
   // the exam session, read again when coming back from changing it
   const [exam, setExam] = useState<string | null>(null);
   useFocusEffect(
     useCallback(() => {
-      loadProfile().then((pr) => setExam(pr.exam));
+      let live = true;
+      loadProfile().then(pr => { if (live) setExam(pr.exam); });
+      return () => { live = false; };
     }, []),
   );
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/me'));
+  const examLabel = exam ? sessionName(exam) + (nextSessions(now).some(s => s.key === exam) ? '' : ' · Update') : 'Not set';
+  const track = (keys: (keyof Prefs)[], result: Promise<unknown>) => {
+    result.then(() => setUnsaved(prev => prev.filter(key => !keys.includes(key))),
+      () => setUnsaved(prev => [...new Set([...prev, ...keys])]));
+  };
+  const retry = () => {
+    if (!local.current) return;
+    const current = { ...local.current, mode };
+    track(unsaved, savePrefs(Object.fromEntries(unsaved.map(key => [key, current[key]]))));
+  };
   const toggle = (key: 'sound' | 'haptics') => {
-    if (!prefs) return;
-    const value = !prefs[key];
-    setPrefs({ ...prefs, [key]: value });
-    savePrefs({ [key]: value });
+    if (!local.current) return;
+    const value = !local.current[key];
+    local.current = { ...local.current, [key]: value };
+    setPrefs(local.current);
+    track([key], savePrefs({ [key]: value }));
     if (key === 'sound') feedback.setSound(value);
     else feedback.setHaptics(value);
     feedback.pick(); // you hear (or feel) the new setting at once
@@ -95,8 +121,14 @@ export default function Settings() {
 
       <ScrollView {...hidden} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 32 }}>
         <View style={styles.list}>
+          {unsaved.length > 0 && <View style={[styles.issue, { backgroundColor: p.badBg }]}>
+            <Text accessibilityLiveRegion="polite" style={[styles.label, { color: p.badText }]}>Some settings couldn’t be saved.</Text>
+            <Pressable accessibilityRole="button" onPress={retry} style={styles.retry}>
+              <Text style={[styles.segmentText, { color: p.badText }]}>Try again</Text>
+            </Pressable>
+          </View>}
           {prefs && (
-            <View style={[styles.group, { borderColor: p.line }]}>
+            <View style={[styles.group, { backgroundColor: p.paper }]}>
               <Row icon={prefs.sound ? 'soundOn' : 'soundOff'} label="Sound" onPress={() => toggle('sound')} switchOn={prefs.sound}>
                 <Switch value={prefs.sound} />
               </Row>
@@ -107,31 +139,29 @@ export default function Settings() {
             </View>
           )}
 
-          <View style={[styles.group, { borderColor: p.line }]}>
+          <View style={[styles.group, { backgroundColor: p.paper }]}>
             <View style={styles.row}>
-              <Art xml={uiIcon(mode === 'dark' ? 'moon' : 'sun')} width={22} color={p.ink} />
+              <Art xml={uiIcon(dark ? 'moon' : 'sun')} width={22} color={p.ink} />
               <Text style={[styles.label, { color: p.ink }]}>Appearance</Text>
             </View>
-            <View style={styles.segments} accessibilityRole="radiogroup" accessibilityLabel="Appearance">
+            <RadioGroup style={[styles.segments, { backgroundColor: p.pillBg }]} accessibilityLabel="Appearance">
               {MODES.map((m) => {
                 const chosen = m.mode === mode;
                 return (
-                  <Pressable
+                  <LessonRadio
                     key={m.mode}
-                    accessibilityRole="radio"
                     accessibilityState={{ checked: chosen }}
-                    aria-checked={chosen}
                     onPress={() => {
                       feedback.pick();
-                      setMode(m.mode);
+                      track(['mode'], setMode(m.mode));
                     }}
-                    style={[styles.segment, { borderColor: chosen ? p.select : p.line, backgroundColor: chosen ? p.selectBg : p.page }]}
+                    style={({ pressed }) => [styles.segment, { backgroundColor: chosen ? p.primary : pressed ? p.selectBg : 'transparent' }]}
                   >
-                    <Text style={[styles.segmentText, { color: p.ink }]}>{m.label}</Text>
-                  </Pressable>
+                    <Text style={[styles.segmentText, { color: chosen ? p.onPrimary : p.ink }]}>{m.label}</Text>
+                  </LessonRadio>
                 );
               })}
-            </View>
+            </RadioGroup>
             <Divider />
             <View style={styles.row} accessible accessibilityLabel={`Reduced motion: ${reducedLabel?.toLowerCase() ?? 'checking'}. Follows your phone's setting.`}>
               <Art xml={uiIcon('eye')} width={22} color={p.ink} />
@@ -143,18 +173,18 @@ export default function Settings() {
             </View>
           </View>
 
-          <View style={[styles.group, { borderColor: p.line }]}>
+          <View style={[styles.group, { backgroundColor: p.paper }]}>
             <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/onboarding/exam', params: { from: 'settings' } })} style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}>
               <Art xml={uiIcon('info')} width={22} color={p.ink} />
               <View style={{ flex: 1 }}>
                 <Text style={[styles.label, { color: p.ink }]}>Exam session</Text>
-                <Text style={[styles.hint, { color: p.muted }]}>{exam ? sessionName(exam) : 'Not set'}</Text>
+                <Text style={[styles.hint, { color: p.muted }]}>{examLabel}</Text>
               </View>
               <Art xml={uiIcon('forward')} width={20} color={p.muted} />
             </Pressable>
           </View>
 
-          <View style={[styles.group, { borderColor: p.line }]}>
+          <View style={[styles.group, { backgroundColor: p.paper }]}>
             <Pressable ref={resetTrigger} accessibilityRole="button" accessibilityState={{ disabled: resetStatus === 'busy' }}
               onPress={openReset} style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}>
               <Art xml={uiIcon('replay')} width={22} color={p.ink} />
@@ -203,7 +233,8 @@ export default function Settings() {
 function Row({ icon, label, hint, onPress, switchOn, children }: { icon: UiIconName; label: string; hint?: string; onPress: () => void; switchOn: boolean; children: ReactNode }) {
   const { palette: p } = useTheme();
   return (
-    <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: switchOn }} aria-checked={switchOn} onPress={onPress} style={styles.row}>
+    <Pressable accessibilityRole="switch" accessibilityLabel={label}
+      onKeyDown={Platform.OS === 'web' ? event => activateFromSpace(event, false, onPress) : undefined} accessibilityState={{ checked: switchOn }} aria-checked={switchOn} onPress={onPress} style={styles.row}>
       <Art xml={uiIcon(icon)} width={22} color={p.ink} />
       <View style={{ flex: 1 }}>
         <Text style={[styles.label, { color: p.ink }]}>{label}</Text>
@@ -295,15 +326,17 @@ const styles = StyleSheet.create({
   backButton: { width: 44, height: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' },
   heading: { flex: 1, fontFamily: font.display, fontSize: 26, lineHeight: 32 },
   list: { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', gap: 16, paddingTop: 4 },
-  group: { borderWidth: 2, borderRadius: 16, paddingHorizontal: 16 },
+  group: { borderRadius: 18, paddingHorizontal: 14 },
+  issue: { borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  retry: { minHeight: touch, justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: touch + 16, paddingVertical: 10 },
   label: { flex: 1, fontFamily: font.bodySemi, fontSize: 17, lineHeight: 22 },
   hint: { fontFamily: font.body, fontSize: 14, lineHeight: 19, marginTop: 1 },
   value: { fontFamily: font.bodyMedium, fontSize: 16 },
   divider: { height: 1 },
-  segments: { flexDirection: 'row', gap: 8, paddingBottom: 14 },
-  segment: { flex: 1, minHeight: touch, borderWidth: 2, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  segmentText: { fontFamily: font.bodySemi, fontSize: 15 },
+  segments: { flexDirection: 'row', gap: 2, marginBottom: 14, padding: 3, borderRadius: 14 },
+  segment: { flex: 1, minHeight: touch, borderRadius: 11, paddingHorizontal: 1, alignItems: 'center', justifyContent: 'center' },
+  segmentText: { fontFamily: font.bodySemi, fontSize: 15, textAlign: 'center' },
   modal: { flex: 1 },
   sheet: { maxHeight: '100%', position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 24, paddingHorizontal: 20 },
   sheetInner: { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', flexShrink: 1 },

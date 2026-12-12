@@ -87,17 +87,21 @@ export async function saveStreak(s: Streak, strict = false): Promise<void> {
   }
 }
 
-// All lesson and practice completions share the writer so concurrent
-// browser tabs cannot lose a different credited day in a read/modify/write.
-let streakTail: Promise<unknown> = Promise.resolve();
-function withStreakLock<T>(task: () => Promise<T>): Promise<T> {
-  const write = streakTail.then(() =>
-    Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.locks
-      ? navigator.locks.request(STREAK_KEY, task) : task(),
-  );
-  streakTail = write.catch(() => undefined);
-  return write;
+// A second update must read the result of the first, not an earlier snapshot.
+// Each key has its own queue; browser tabs also share the Web Lock when available.
+function writerFor(key: string) {
+  let tail: Promise<unknown> = Promise.resolve();
+  return function write<T>(task: () => Promise<T>): Promise<T> {
+    const next = tail.then(() =>
+      Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.locks
+        ? navigator.locks.request(key, task) : task(),
+    );
+    tail = next.catch(() => undefined);
+    return next;
+  };
 }
+
+const withStreakLock = writerFor(STREAK_KEY);
 
 export function recordFinishedDay(now = new Date(), strict = false): Promise<{ before: Streak; after: Streak }> {
   return withStreakLock(async () => {
@@ -238,19 +242,19 @@ export async function loadProfile(): Promise<Profile> {
 /** Changes part of the profile and keeps the rest. Reset progress does not touch it. */
 export async function saveProfile(change: Partial<Profile>): Promise<Profile> {
   const next = { ...(await loadProfile()), ...change };
-  try {
-    await AsyncStorage.setItem(PROFILE_KEY, JSON.stringify(next));
-  } catch {}
+  // The chooser must not dismiss a selection that wasn't saved.
+  await AsyncStorage.setItem(PROFILE_KEY, JSON.stringify(next));
   return next;
 }
 
 const PREFS_KEY = 'prefs/v1';
+const withPrefsLock = writerFor(PREFS_KEY);
 
 /** The learner's settings, kept on the device. */
 export type Prefs = { mode: 'system' | 'light' | 'dark'; sound: boolean; haptics: boolean };
 export const defaultPrefs: Prefs = { mode: 'system', sound: true, haptics: true };
 
-export async function loadPrefs(): Promise<Prefs> {
+export async function loadPrefs(strict = false): Promise<Prefs> {
   try {
     const raw = JSON.parse((await AsyncStorage.getItem(PREFS_KEY)) ?? '{}') as Partial<Prefs>;
     return {
@@ -258,18 +262,19 @@ export async function loadPrefs(): Promise<Prefs> {
       sound: raw.sound !== false,
       haptics: raw.haptics !== false,
     };
-  } catch {
+  } catch (error) {
+    if (strict) throw error;
     return defaultPrefs;
   }
 }
 
-/** Changes some settings and keeps the rest. */
-export async function savePrefs(change: Partial<Prefs>): Promise<Prefs> {
-  const next = { ...(await loadPrefs()), ...change };
-  try {
+/** Changes some settings and keeps the rest, even on adjacent fast toggles. */
+export function savePrefs(change: Partial<Prefs>): Promise<Prefs> {
+  return withPrefsLock(async () => {
+    const next = { ...(await loadPrefs(true)), ...change };
     await AsyncStorage.setItem(PREFS_KEY, JSON.stringify(next));
-  } catch {}
-  return next;
+    return next;
+  });
 }
 
 const COURSE_KEY = 'course/v1';
