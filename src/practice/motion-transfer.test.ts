@@ -149,7 +149,7 @@ test('calibration transfer rejects recalled Earth gravity, slope alone and divid
 
 test('new transfer tracks the exact missed skill, with fresh signed results and clues', () => {
   for (const [lessonId, id, mode, oldTrap, cue, correct] of [
-    ['position-graph','sled-tangent','rail-tangent','-1.25 m/s',/curve readings.*average/, '-2 m/s'],
+    ['position-graph','sled-tangent','rail-tangent','-1.25 m/s',/curve readings.*average/i, '-2 m/s'],
     ['another-seat','camera-speed','kayak-camera','-4 m/s',/boat’s velocity seen from the kayak/, '4 m/s'],
     ['adding-vectors','north-ref','buoy-drift','16 m',/direction along this axis is positive/, '-16 m'],
     ['motion-workout','beacon','buoy-drift','16 m',/direction along this axis is positive/, '-16 m'],

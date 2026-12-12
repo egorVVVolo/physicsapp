@@ -46,7 +46,7 @@ const variants: readonly Transfer[] = [
     sources: { 'measuring-g': ['fit'], 'motion-workout': ['drop-data', 'cp1-raw-g'] },
     screen: {
       ...number('fresh-fit-with-offset',
-        'A ball is released from rest. The fitted line on a plot of measured drop height against time squared passes through (0.10 s², 0.80 m) and (0.30 s², 1.65 m), not through the origin. What value of g does this fit give? Give your answer in m/s².',
+        'A ball drops from rest. A fit of drop height against t² passes through (0.10 s², 0.80 m) and (0.30 s², 1.65 m). What g does the fit give, in m/s²?',
         2 * gradient(.10, .80, .30, 1.65), 'm/s²',
         'Subtracting heights cancels any constant height offset. The height rises by 1.65 − 0.80 = 0.85 m over 0.30 − 0.10 = 0.20 s². The gradient is 4.25 m/s². In h = ½gt² the gradient represents g/2, so this fit gives g = 8.5 m/s². This is the experiment’s estimate, not the accepted value on Earth.',
         'Use the change between the two fitted points, not the coordinates of just one.', .05),
@@ -126,7 +126,7 @@ const variants: readonly Transfer[] = [
       missCues: [
         { value: 0, cue: 'Zero displacement means the camera is back at its start. Is the line horizontal there?' },
         { value: 2, cue: 'That is the speed. Which sign fits a line that slopes down as time increases?' },
-        { value: rate(tripDisplacement(2, 6, railTrip), 4), cue: 'Those curve readings give an average. Take both readings on the straight tangent.' },
+        { value: rate(tripDisplacement(2, 6, railTrip), 4), cue: 'Curve readings give an average. Use the tangent.' },
       ],
     },
   },
