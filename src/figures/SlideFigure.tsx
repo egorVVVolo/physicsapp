@@ -4,45 +4,39 @@
 // kinetic energy at the foot, ½mv² = mgh − FL, and the work done against friction, FL, which heats the child and the
 // chute. The friction force acts up the chute from where the child touches it.
 // On the explore screen the slider sets L at the same height and friction: a longer slide takes more energy.
+import { Platform } from 'react-native';
 import { Circle, G as Group, Line, Path, Rect } from 'react-native-svg';
-import { kineticEnergy, potentialChange, slideAcceleration, slideSpeed } from '@/physics/energy';
-import { workDone } from '@/physics/work';
+import { slideAcceleration } from '@/physics/energy';
+import { diagramLabel, slideNumbers } from './energy-layout';
 import { fixed, sig } from '@/physics/format';
 import type { SlideFig } from '@/content/types';
 import { useTheme } from '@/theme/ThemeContext';
 import { stroke } from '@/theme/tokens';
 import { useReducedMotionPref } from '@/ui/parts';
-import { STILL, useLoopTime, useTween, type DrawClock } from './anim';
+import { STILL, useLoopTime, type DrawClock } from './anim';
 import { ForceArrow, Hatch, MonoLabel } from './draw';
 import { Dim, HollowArrow, stage, Tag } from './kit';
 
 export const SLIDE_VB = { w: 340, h: 230 };
 
 const PEN = { ground: [0, 0.25], slide: [0.2, 0.55], child: [0.5, 0.7], bars: [0.66, 0.86], labels: [0.82, 0.98] } as const;
-const GROUND = 204;
-const K = 34; // viewBox units per metre: a 7.0 m slide just fits
-const XT = 74; // where the chute starts, at the deck
+const GROUND = 196;
+const K = 28; // one scale on both axes, with room above the child for the energy readings
+const XT = 108; // where the chute starts, at the deck
 const KF = 0.32; // viewBox units per newton
-const KV = 3.2; // viewBox units per m s⁻¹
-const BAR = { x: 74, y1: 20, y2: 46, h: 15, w: 250 }; // the energy bars: x, rows, height, the length of the GPE bar
+const KV = 5.5; // viewBox units per m s⁻¹
+const BAR = { x: 60, y1: 4, y2: 31, h: 15, w: 270 }; // the energy bars: x, rows, height, the length of the GPE bar
 const HOLD = 1.2;
 const LEG = 30; // viewBox units from the child's hips to its feet
 
 type Pt = [number, number];
 
-/** The slide's length (the slider's, on the explore screen), and the energies at its foot. */
-export function slideNumbers(fig: SlideFig, live?: number) {
-  const L = live ?? fig.L;
-  const ep = potentialChange(fig.m, fig.h);
-  const heat = Math.min(ep, workDone(fig.F, L));
-  const v = slideSpeed(fig.m, fig.h, L, fig.F);
-  return { L, ep, heat, ek: kineticEnergy(fig.m, v), v };
-}
+export { slideNumbers };
 
 export const slidePlays = (fig: SlideFig): boolean => fig.play === true;
 
 export function slideParams(fig: SlideFig, live?: number): string {
-  if (live !== undefined) return `at the foot v = ${fixed(slideNumbers(fig, live).v, 2)} m s⁻¹`;
+  if (live !== undefined) return `${fig.m} kg, fixed height and friction`;
   return `m = ${fig.m} kg, h = ${fixed(fig.h, 1)} m, L = ${fixed(fig.L, 1)} m`;
 }
 
@@ -52,7 +46,7 @@ export function SlideFigure({ fig, live, playing, clock = STILL }: Props) {
   const { palette: p, soft } = useTheme();
   const reduced = useReducedMotionPref();
   const n = slideNumbers(fig, live);
-  const L = useTween(n.L, undefined, live !== undefined ? 160 : 420);
+  const { L } = n;
   const plays = slidePlays(fig) && live === undefined;
   const a = slideAcceleration(fig.m, fig.h, fig.L, fig.F);
   const tDown = Math.sqrt((2 * fig.L) / a);
@@ -62,7 +56,7 @@ export function SlideFigure({ fig, live, playing, clock = STILL }: Props) {
   const v = plays ? Math.min(n.v, a * t) : n.v;
   const atFoot = s >= L - 1e-6;
 
-  const deckY = GROUND - fig.h * K;
+  const deckY = GROUND - 6 - fig.h * K;
   const run = Math.sqrt(Math.max(0, L * L - fig.h * fig.h)) * K;
   const top: Pt = [XT, deckY];
   const foot: Pt = [XT + run, GROUND - 6];
@@ -74,13 +68,20 @@ export function SlideFigure({ fig, live, playing, clock = STILL }: Props) {
   const contact: Pt = [top[0] + u[0] * along, top[1] + u[1] * along];
   const rungs: string[] = [];
   for (let y = GROUND - 14; y > deckY + 4; y -= 13) rungs.push(`M${XT - 30},${y} H${XT - 14}`);
-  const mid: Pt = [(top[0] + foot[0]) / 2, (top[1] + foot[1]) / 2];
+  const post: Pt = [top[0] + run * 0.68, deckY + fig.h * K * 0.68];
   const frictionKnown = fig.friction === 'shown';
   const fLen = frictionKnown ? fig.F * KF : 22;
   const fTip: Pt = [contact[0] - u[0] * fLen, contact[1] - u[1] * fLen];
+  const launch: Pt = [contact[0] + 43, contact[1] - 36];
+  const speed = fixed(n.v, live === undefined ? 1 : 2);
+  const label = [
+    `${fig.m} kg from rest, ${fixed(fig.h, 1)} m high on a ${fixed(L, 1)} m slide. Speed at foot ${speed} m/s.`,
+    frictionKnown && `Friction ${sig(fig.F)} N up the slide.`,
+    fig.heat === 'shown' && `GPE lost ${sig(n.ep)} J. At the foot, kinetic energy ${sig(n.ek)} J and heating ${sig(n.heat)} J.`,
+  ].filter(Boolean).join(' ');
 
   return (
-    <Group>
+    <Group {...diagramLabel(Platform.OS, label)}>
       {stage(clock, PEN.ground, <Hatch x1={8} x2={332} y={GROUND} color={p.draw} clock={clock} from={PEN.ground[0]} to={PEN.ground[1]} />)}
 
       {stage(clock, 
@@ -91,9 +92,9 @@ export function SlideFigure({ fig, live, playing, clock = STILL }: Props) {
           <Path d={rungs.join(' ')} stroke={p.draw} strokeWidth={stroke.thin} fill="none" />
           <Rect x={XT - 34} y={deckY} width={34} height={5} fill={soft.metal.fill} stroke={p.draw} strokeWidth={stroke.thin} />
           <Path d={`M${XT - 32},${deckY - 22} H${XT - 12} L${XT - 2},${deckY - 8}`} stroke={p.draw} strokeWidth={stroke.body} fill="none" strokeLinejoin="round" />
-          {/* the chute: a surface with a side wall, a post under its middle, a short run-out at the foot */}
+          {/* the chute: a surface with a side wall, a support post, a short run-out at the foot */}
           <Path d={`M${top[0]},${top[1]} L${foot[0]},${foot[1]} L${foot[0] + 16},${foot[1]} L${foot[0] + 16},${foot[1] + 5} L${foot[0]},${foot[1] + 5} L${top[0]},${top[1] + 6} Z`} fill={soft.metal.fill} stroke={p.draw} strokeWidth={stroke.body} strokeLinejoin="round" />
-          <Line x1={mid[0]} y1={mid[1] + 5} x2={mid[0]} y2={GROUND} stroke={p.draw} strokeWidth={stroke.body} />
+          <Line x1={post[0]} y1={post[1] + 5} x2={post[0]} y2={GROUND} stroke={p.draw} strokeWidth={stroke.body} />
         </Group>,
       )}
 
@@ -112,20 +113,21 @@ export function SlideFigure({ fig, live, playing, clock = STILL }: Props) {
             <Group>
               <ForceArrow x1={contact[0]} y1={contact[1]} x2={fTip[0]} y2={fTip[1]} color={p.force} dashed={!frictionKnown} />
               <Circle cx={contact[0]} cy={contact[1]} r={2.8} fill={p.force} />
-              <FrictionTag at={[fTip[0] - nrm[0] * 13, fTip[1] - nrm[1] * 13 + 3]} text={frictionKnown ? `F = ${sig(fig.F)} N` : 'F = ?'} />
+              {/* Keep the force value out of the triangle, even on the shortest incline. */}
+              <Line x1={contact[0]} y1={contact[1] + 9} x2={contact[0]} y2={205} stroke={p.force} strokeDasharray="3 3" strokeWidth={stroke.thin} />
+              <MonoLabel x={contact[0]} y={222} text={frictionKnown ? `F = ${sig(fig.F)} N` : 'F = ?'} color={p.forceText} size={12} />
             </Group>
           )}
           {/* the child's velocity: down the chute while sliding */}
           {v > 0.05 && (
             <Group>
-              <HollowArrow from={[contact[0] + nrm[0] * 50, contact[1] + nrm[1] * 50]} to={[contact[0] + nrm[0] * 50 + u[0] * v * KV, contact[1] + nrm[1] * 50 + u[1] * v * KV]} color={p.draw} weight="thin" />
-              {(atFoot || !plays) && <Tag x={contact[0] + nrm[0] * 50 + u[0] * v * KV * 0.5} y={contact[1] + nrm[1] * 50 - 10} text={`v = ${fixed(v, 1)} m s⁻¹`} />}
+              <HollowArrow from={launch} to={[launch[0] + u[0] * v * KV, launch[1] + u[1] * v * KV]} color={p.draw} weight="thin" />
+              {fig.heat === 'shown' && atFoot && <Tag x={Math.min(258, Math.max(202, launch[0]))} y={107} text={`v = ${speed} m s⁻¹`} />}
             </Group>
           )}
-          <Dim a={[XT - 50, GROUND]} b={[XT - 50, deckY]} text={`${fixed(fig.h, 1)} m`} />
-          {/* the length along the chute, its value near the top so it never meets the friction label by the child */}
-          <Dim a={top} b={foot} offset={-25} />
-          <Tag x={top[0] + (foot[0] - top[0]) * 0.3 - nrm[0] * 25} y={top[1] + (foot[1] - top[1]) * 0.3 - nrm[1] * 25 + 3.5} text={`${fixed(L, 1)} m`} />
+          <Dim a={[36, foot[1]]} b={[36, deckY]} text={`${fixed(fig.h, 1)} m`} />
+          <Dim a={top} b={foot} offset={-15} />
+          <Tag x={top[0] + run * 0.4 - nrm[0] * 15 - 14} y={top[1] + fig.h * K * 0.4 - nrm[1] * 15 + 21} text={`${fixed(L, 1)} m`} />
         </Group>,
       )}
 
@@ -134,44 +136,33 @@ export function SlideFigure({ fig, live, playing, clock = STILL }: Props) {
   );
 }
 
-/** The friction force's size in the force colour, on a patch of paper so the chute and the post never run through it. */
-function FrictionTag({ at, text }: { at: Pt; text: string }) {
-  const { palette: p } = useTheme();
-  return <Tag x={at[0]} y={at[1]} text={text} color={p.forceText} />;
-}
-
-/** TOP: the GPE given up. BOTTOM: the kinetic energy at the foot and, once shown, the energy friction took. */
+/** Two aligned bars. Put values outside variable-width segments: at 7 m only 5.7% is kinetic. */
 function Bars({ n, heat }: { n: ReturnType<typeof slideNumbers>; heat: SlideFig['heat'] }) {
   const { palette: p, soft } = useTheme();
-  const k = BAR.w / n.ep;
-  const wEk = useTween(n.ek * k, undefined, 160);
-  const wHeat = n.ep * k - wEk;
-  const showHeat = heat === 'shown';
+  const { x, y1, y2, h, w } = BAR;
+  if (heat !== 'shown') {
+    // The energy split is the question. Show only the endpoint observations until Check.
+    return <Group>
+      <MonoLabel x={12} y={23} text="At the top" color={p.label} size={11} anchor="start" />
+      <MonoLabel x={12} y={48} text="At rest" color={p.ink} size={13} anchor="start" />
+      <MonoLabel x={328} y={23} text="At the foot" color={p.label} size={11} anchor="end" />
+      <MonoLabel x={328} y={48} text={`${fixed(n.v, 1)} m s⁻¹`} color={p.ink} size={13} anchor="end" />
+    </Group>;
+  }
+  const split = x + w * n.ek / n.ep;
   const hatch: string[] = [];
-  for (let x = BAR.x + wEk + 3; x + 5 < BAR.x + BAR.w; x += 6) hatch.push(`M${x},${BAR.y2 + BAR.h - 2} L${x + 5},${BAR.y2 + 2}`);
-  const inside = (x: number, w: number, y: number, text: string, color: string) =>
-    w >= text.length * 5.2 + 8 ? <MonoLabel x={x + w / 2} y={y + BAR.h / 2 + 3.2} text={text} color={color} size={8.5} /> : null;
+  for (let i = split + 3; i + 6 < x + w; i += 7) hatch.push(`M${i},${y2 + h - 2} l6,-12`);
   return (
     <Group>
-      <MonoLabel x={BAR.x - 6} y={BAR.y1 + BAR.h / 2 + 3} text="Top" color={p.label} size={8.5} anchor="end" />
-      <MonoLabel x={BAR.x - 6} y={BAR.y2 + BAR.h / 2 + 3} text="Foot" color={p.label} size={8.5} anchor="end" />
-      <Rect x={BAR.x} y={BAR.y1} width={BAR.w} height={BAR.h} fill={soft.B.fill} stroke={soft.B.edge} strokeWidth={1.6} />
-      {inside(BAR.x, BAR.w, BAR.y1, `Ep lost ${sig(n.ep)} J`, p.ink)}
-      {wEk > 0.5 && <Rect x={BAR.x} y={BAR.y2} width={wEk} height={BAR.h} fill={soft.A.fill} stroke={soft.A.edge} strokeWidth={1.6} />}
-      {inside(BAR.x, wEk, BAR.y2, `Ek ${sig(n.ek)} J`, p.ink)}
-      {showHeat && wHeat > 0.5 && (
-        <Group>
-          <Rect x={BAR.x + wEk} y={BAR.y2} width={wHeat} height={BAR.h} fill={soft.metal.fill} />
-          <Path d={hatch.join(' ')} stroke={p.draw} strokeWidth={stroke.hair} opacity={0.35} />
-          <Rect x={BAR.x + wEk} y={BAR.y2} width={wHeat} height={BAR.h} fill="none" stroke={p.draw} strokeWidth={stroke.thin} />
-          {wHeat >= 92 ? (
-            <Group>
-              <Rect x={BAR.x + wEk + wHeat / 2 - 44} y={BAR.y2 + 2} width={88} height={BAR.h - 4} rx={2} fill={soft.metal.fill} />
-              <MonoLabel x={BAR.x + wEk + wHeat / 2} y={BAR.y2 + BAR.h / 2 + 3.2} text={`heating ${sig(n.heat)} J`} color={p.ink} size={8.5} />
-            </Group>
-          ) : null}
-        </Group>
-      )}
+      <MonoLabel x={x - 9} y={y1 + 16} text="Top" color={p.label} size={11} anchor="end" />
+      <MonoLabel x={x - 9} y={y2 + 13} text="Foot" color={p.label} size={11} anchor="end" />
+      <Rect x={x} y={y1} width={w} height={21} fill={soft.B.fill} stroke={soft.B.edge} strokeWidth={1.6} />
+      <MonoLabel x={x + w / 2} y={y1 + 16} text={`Ep lost ${sig(n.ep)} J`} color={p.ink} size={12} />
+      <Rect x={x} y={y2} width={split - x} height={h} fill={soft.A.fill} stroke={soft.A.edge} strokeWidth={1.6} />
+      <Rect x={split} y={y2} width={x + w - split} height={h} fill={soft.metal.fill} stroke={p.draw} strokeWidth={stroke.thin} />
+      <Path d={hatch.join(' ')} stroke={p.draw} strokeWidth={stroke.hair} opacity={0.55} />
+      <MonoLabel x={x} y={65} text={`Ek ${sig(n.ek)} J`} color={p.ink} size={12} anchor="start" />
+      <MonoLabel x={x + w} y={65} text={`Heating ${sig(n.heat)} J`} color={p.ink} size={12} anchor="end" />
     </Group>
   );
 }

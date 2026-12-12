@@ -1,5 +1,6 @@
 // The lesson-end breakdown, as pure functions: the ribbon of questions, what tripped you up, the prediction, the
 // numbers in the table. No React. Everything is counted from what the learner really did (LessonState).
+import { energyDisplay } from '../content/energy-display.ts';
 import { isQuestion, type ExamPart, type Lesson, type Screen } from '../content/types.ts';
 import { fluidsDisplay } from '../content/fluids-display.ts';
 import { restoreBuild } from './build.ts';
@@ -63,7 +64,7 @@ function partPicker(part: ExamPart): (id: string) => Picked {
 export function entriesOf(lesson: Lesson): Entry[] {
   const out: Entry[] = [];
   const add = (raw: Screen, phase: 'story' | 'check', chapter: number | null) => {
-    const s = fluidsDisplay(lesson.id, raw);
+    const s = fluidsDisplay(lesson.id, energyDisplay(lesson.id, raw));
     if (s.kind === 'examCard') {
       for (const part of s.parts) {
         out.push({ id: `${s.id}.${part.id}`, phase, chapter, prompt: `${part.command} ${part.text}`, why: part.why, picked: partPicker(part) });

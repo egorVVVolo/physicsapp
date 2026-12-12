@@ -2,7 +2,7 @@
 // Right: strike through the error and show its correction below the line or in the verdict.
 // Wrong: the hint of the line picked. Tries: two in the story, one in the Skill check; then the mistake is shown.
 import { useRef, useState, type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { LessonRadio } from '@/ui/LessonRadio';
 import type { SpotErrorScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
@@ -30,6 +30,7 @@ export function SpotErrorView({
   screen, spotKey, figN, phase, onOutcome, onWrong, onNext, inline = false, diagram, restoredMisses, restoredOutcome,
 }: Props) {
   const playRight = useRightSound(screen.id);
+  const { width, height } = useWindowDimensions();
   const { palette: p } = useTheme();
   const tries = phase === 'check' ? 1 : STORY_TRIES;
   const wrongLine = screen.lines.find((l) => l.wrong)!;
@@ -90,14 +91,19 @@ export function SpotErrorView({
   // These long notebooks otherwise push the correction below the fold on a short phone.
   // Show the actual slip next to the fix (not the incorrect calculations that follow it).
   // Before the last try the pupil sees only their own selection and its original hint.
+  const energyNote = width <= 520 && height <= 680 && (spotKey === 'work/ramp-error' || spotKey === 'conservation/forgot');
   const notebook = spotKey === 'momentum/dropped-sign' || spotKey === 'momentum/drop-error'
-    || spotKey === 'moments/pole-error' || spotKey === 'collisions/gliders';
+    || spotKey === 'moments/pole-error' || spotKey === 'collisions/gliders'
+    || energyNote;
   if (notebook && verdict) {
     const line = locked ? wrongLine : screen.lines.find(l => l.id === sel)!;
     const label = `Line ${screen.lines.indexOf(line) + 1}`;
+    const sheet = locked && screen.fig && <Sheet fig={revealed(screen.fig)} n={figN} />;
+    // Cancel Sheet's negative margins inside the Why viewport, not on the lesson page.
+    const figure = energyNote && sheet ? <View style={{ paddingHorizontal: 12 }}>{sheet}</View> : sheet;
     return <Frame key="review" center footer={<VerdictFooter button={button} previewWhy={false}
       verdict={{ ...verdict, text: undefined }}
-      explanation={locked && (diagram ?? (screen.fig && <Sheet fig={revealed(screen.fig)} n={figN} />))} />}>
+      explanation={locked && (diagram ?? figure)} />}>
       <View style={styles.heading}>
         <Instruction>{locked ? `${label} · first mistake` : `${label} · your choice`}</Instruction>
         <Body style={locked && { textDecorationLine: 'line-through', textDecorationColor: p.bad, color: p.badText }}>{line.text}</Body>

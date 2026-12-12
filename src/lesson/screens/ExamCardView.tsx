@@ -3,9 +3,10 @@
 // into one line with their marks ("2/2"). Every part has one try. A wrong answer shows the right one and scores
 // 0 (a build part keeps a mark for each right box), then the next part opens. Each part is its own question.
 import { useMemo, useState, type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { ExamCardScreen, ExamPart } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
+import { fixed } from '@/physics/format';
 import { allFilled, checkBuild, emptyBox, fillBox, solvedFilled, type Filled } from '@/session/build';
 import { examBoxRule, matchingExamBuild } from '@/session/exam-build';
 import type { Outcome } from '@/session/logic';
@@ -49,6 +50,7 @@ export const buildMarks = (marks: number, wrongBoxes: number) => Math.max(0, mar
 export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScores = [], onPart, onWrong, onNext }: Props) {
   const { palette: p } = useTheme();
   const phone = useReadingPages();
+  const { width, height } = useWindowDimensions();
   const reduced = useReducedMotionPref();
   const [at, setAt] = useState(restoredScores.length);
   const [scores, setScores] = useState(restoredScores); // marks got in each answered part
@@ -137,6 +139,15 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
       </OptionList>
     );
   } else if (part.kind === 'build') {
+    const freewheelReview = checked !== null && cardKey === 'conservation/freewheel' && part.id === 'a'
+      && width <= 520 && height <= 680;
+    // Part (a) displays 2.94 kW. The checked calculation needs its full
+    // 2.943 kW to justify 58.9%, not 58.8%. Keep the issued chips unchanged.
+    const first = screen.parts[0];
+    const board = checked && cardKey === 'power/crane' && part.id === 'b' && first.kind === 'build'
+      ? { ...part.build, chips: part.build.chips.map(chip => chip.id === 'useful'
+        ? { ...chip, label: `${fixed(first.build.result.value, 3)} ${first.build.result.unit}` } : chip) }
+      : part.build;
     const boxState = (b: string): BoxState => {
       if (checked) return checked.wrongBoxes.includes(b) ? 'shown' : 'right';
       if (active === b) return 'active';
@@ -146,7 +157,7 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
     body = (
       <>
         <EquationBoard
-          build={part.build}
+          build={board}
           boxLabels={examBoxRule(cardKey, part.id)?.names}
           filled={filled}
           boxState={boxState}
@@ -159,7 +170,7 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
             } else setActive(active === b ? null : b);
           }}
           count={checked ? count : null}
-          compact={Boolean(paperFigure)}
+          compact={Boolean(paperFigure) || freewheelReview}
         />
         <ChipRow
           chips={part.build.chips}

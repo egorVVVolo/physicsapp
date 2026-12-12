@@ -51,6 +51,14 @@ const shortReviews = new Map([
   ['balance/box', 'Sana and the box both turn the plank anticlockwise. Bruno balances their combined moment.'],
   ['balance/painter', 'Take moments about the left trestle. Its own push has no turning effect there.'],
 ]);
+// These four ordinary boards need the same measured feedback layout on
+// short phones, but have no interchangeable momentum or moment terms.
+const energyReviews = new Map([
+  ['conservation/slide', 'Some of the lost GPE becomes kinetic energy. Friction transfers the rest by heating.'],
+  ['conservation/hook-again', 'The launch speeds and vertical drops match. The launch angles do not change the final speeds.'],
+  ['power/winch', 'The useful power is the bricks’ gain in GPE per second, not the electrical input power.'],
+  ['power/efficient', 'Compare useful power with the whole input, including the part that heats the motor.'],
+]);
 
 /** The result as written: "600 J" (sig figs, a non-breaking space before the unit). */
 export function resultText(r: BuildScreen['result']): string {
@@ -211,8 +219,8 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
   // a multi-line verdict on a short phone. Replace the disabled value bank with
   // a measured answer and reason. Keep the actual substitutions one part back,
   // all original hints on retries, and the complete derivation behind Why.
-  const reason = width <= 520 && height <= 680 && !compact && alternate && buildKey
-    ? shortReviews.get(buildKey) : undefined;
+  const reason = width <= 520 && height <= 680 && !compact && buildKey
+    ? (alternate ? shortReviews : energyReviews).get(buildKey) : undefined;
   const review = reason && verdict ? locked && verdict.tone !== 'neutral' ? reason : verdict.text : undefined;
   const cue = rightEq && status === 'answering' && stage === 'fill'
     ? equation === 'confirmed' ? confirmedCue : shownCue : undefined;

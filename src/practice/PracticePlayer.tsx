@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BackHandler, Platform, Pressable, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { energyDisplay } from '@/content/energy-display';
 import { LEAVE_SHEET_OUT, LeaveSheet, type LeaveCopy } from '@/lesson/LeaveSheet';
 import type { PracticeItem, PracticeResult } from './checked-set';
 import type { RestoredPractice } from './tab-checkpoint';
@@ -98,7 +99,8 @@ export function PracticePlayer({ items, salt, protectChecked, restored, onCheckp
     result.wrong[item.key] = [...(result.wrong[item.key] ?? []), id];
   };
   // the same screen as in the lesson, its options shuffled with the day as salt
-  const s = { ...fluidsDisplay(item.lessonId, item.screen), id: `${item.screen.id}|${salt}` };
+  // Apply presentation fixes before salting; issued queues retain their original item fingerprints.
+  const s = { ...fluidsDisplay(item.lessonId, energyDisplay(item.lessonId, item.screen)), id: `${item.screen.id}|${salt}` };
   const graded = { figN: index + 1, phase: 'check' as const, onOutcome: (o: Outcome) => record(item.key, o), onWrong: wrong, onNext: next };
   const is = (lesson: string, screen: string) => item.lessonId === lesson && item.screen.id === screen;
   let body = null;
@@ -132,9 +134,9 @@ export function PracticePlayer({ items, salt, protectChecked, restored, onCheckp
   if (s.kind === 'order') body = <OrderView screen={s} {...graded} />;
   if (s.kind === 'spotError') body = <SpotErrorView spotKey={item.key} screen={s} {...graded}
     diagram={is('position-graph', 'same-height-log') ? <PositionPlot trace={inspectionTrace} /> : undefined} />;
-  if (s.kind === 'sort') body = <SortView screen={s} {...graded} />;
+  if (s.kind === 'sort') body = <SortView sortKey={item.key} screen={s} {...graded} />;
   if (s.kind === 'graphPick') body = <GraphPickView graphKey={item.key} screen={s} {...graded} />;
-  if (s.kind === 'estimate') body = <EstimateView screen={s} {...graded} />;
+  if (s.kind === 'estimate') body = <EstimateView estimateKey={item.key} screen={s} {...graded} />;
   if (s.kind === 'examCard')
     body = (
       <ExamCardView

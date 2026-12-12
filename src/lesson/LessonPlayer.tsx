@@ -6,6 +6,7 @@ import { BackHandler, Platform, Pressable, StyleSheet, Text, View, type GestureR
 import { useIsFocused } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Fig, Lesson } from '@/content/types';
+import { energyDisplay } from '@/content/energy-display';
 import { GLIDERS_WITH_SKETCH } from '@/content/collisions';
 import { REBOUND_WITH_SKETCH } from '@/content/momentum';
 import { PEDAL_WITH_SKETCH, WHEEL_WITH_SKETCH } from '@/content/turning-forces';
@@ -30,6 +31,7 @@ import { MotionReadingPages } from './motion/MotionReadingPages';
 import { motionReading } from '@/content/motion/phone-reading';
 import { LabView } from './motion/LabView';
 import { ContactPairChallenge } from './forces/ContactPairChallenge';
+import { EnergyLedgerChallenge } from './energy/EnergyLedgerChallenge';
 import { MissingGateChallenge } from './momentum/MissingGateChallenge';
 import { FallTraceChallenge } from './fluids/FallTraceChallenge';
 import { ForceDirectionChallenge } from './forces/ForceDirectionChallenge';
@@ -188,7 +190,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
 
   let body = null;
   if (item && item.kind !== 'checkIntro') {
-    const s = fluidsDisplay(lesson.id, item.screen);
+    const s = fluidsDisplay(lesson.id, energyDisplay(lesson.id, item.screen));
     const n = figs[s.id] ?? 0;
     if (s.kind === 'lab') {
       if (lesson.id === 'average-speed') body = <AverageSpeedLab screen={s} onNext={go} />;
@@ -220,6 +222,8 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
         body = <MissingGateChallenge screen={s} saved={state.picks[s.id]} onDraft={draft => change(st => recordPick(st, s.id, draft))} onNext={go} />;
       } else if (lesson.id === 'normal-reaction' && s.id === 'contact-pair') {
         body = <ContactPairChallenge screen={s} saved={state.picks[s.id]} onDraft={draft => change(st => recordPick(st, s.id, draft))} onNext={go} />;
+      } else if (lesson.id === 'power' && s.id === 'energy-ledger') {
+        body = <EnergyLedgerChallenge screen={s} saved={state.picks[s.id]} onDraft={draft => change(st => recordPick(st, s.id, draft))} onNext={go} />;
       } else if (lesson.id === 'measuring-g' && s.id === 'challenge') {
         body = <DropClockChallenge screen={s} onNext={go} />;
       } else if (lesson.id === 'average-speed') {
@@ -334,7 +338,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
       }
       if (s.kind === 'sort') {
         const trestleCheck = lesson.id === 'balance' && s.id === 'moment-about';
-        body = <SortView screen={trestleCheck ? { ...s, prompt: TRESTLE_WITH_SKETCH } : s} {...graded}
+        body = <SortView sortKey={`${lesson.id}/${s.id}`} screen={trestleCheck ? { ...s, prompt: TRESTLE_WITH_SKETCH } : s} {...graded}
           diagram={trestleCheck ? <TrestleCheckSketch /> : undefined}
           savedCheck={state.sortChecks?.[s.id]} historicalMisses={state.wrong[s.id]} restored={state.outcomes[s.id]}
           onChecked={(checkpoint, wrongIds, outcome) => change(st => {
@@ -344,7 +348,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
             return outcome ? score(recorded, s.id, outcome) : recorded;
           })} />;
       }
-      if (s.kind === 'estimate') body = <EstimateView screen={s} {...graded}
+      if (s.kind === 'estimate') body = <EstimateView estimateKey={`${lesson.id}/${s.id}`} screen={s} {...graded}
         restoredGuess={state.estimateChecks?.[s.id]} restoredMisses={state.wrong[s.id]} restoredOutcome={state.outcomes[s.id]}
         onChecked={(guess, outcome) => change(st => {
           if (st.outcomes[s.id] !== undefined) return st;

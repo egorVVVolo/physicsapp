@@ -88,13 +88,13 @@ export const kineticAndPotentialEnergy: Lesson = {
       id: 'intro',
       kind: 'intro',
       title: 'Kinetic and potential energy',
-      body: `An electric car of ${CAR.m}${NB}kg pulls away from traffic lights. It speeds up to ${V(CAR.v1)}, then on to ${V(CAR.v2)}.`,
+      body: `An electric car of ${CAR.m}${NB}kg pulls away on a level road. It speeds up to ${V(CAR.v1)}, then on to ${V(CAR.v2)}.`,
       fig: car({ play: true }),
     },
     {
       id: 'hook',
       kind: 'predict',
-      prompt: `Ignore friction and air. Which stage needs more work from the motor: 0 to ${CAR.v1}${NB}m s⁻¹, or ${CAR.v1} to ${CAR.v2}${NB}m s⁻¹?`,
+      prompt: `Ignore resistance and wheel rotation. Which stage needs more motor work: 0 to ${CAR.v1}${NB}m s⁻¹, or ${CAR.v1} to ${CAR.v2}${NB}m s⁻¹?`,
       fig: car({ play: true }),
       options: [
         { id: 'first', label: `0 to ${CAR.v1}: getting going is the hard part` },
@@ -121,7 +121,7 @@ export const kineticAndPotentialEnergy: Lesson = {
       id: 'kinetic',
       kind: 'text',
       body: [
-        'A moving body has **kinetic energy**. The net work needed to speed it up from rest equals its gain in kinetic energy.',
+        'A moving body has **kinetic energy**. The net work done on it equals the change in kinetic energy.',
         'Ek = ½mv², in joules. Double the mass at the same speed: twice the energy. Double the speed instead: four times the energy.',
       ],
       card: { term: 'Kinetic energy', text: 'Ek = ½mv²: the work needed to bring a mass m from rest to speed v.' },
@@ -153,11 +153,12 @@ export const kineticAndPotentialEnergy: Lesson = {
     {
       id: 'gpe',
       kind: 'text',
+      fig: { kind: 'height', m: CAR.m, h: 5 },
       body: [
-        'Lift a body at a steady speed and you do work against its weight: mg × Δh. That energy is stored as **gravitational potential energy**.',
-        'Only the change in height counts: not the path taken, and not where you measure the height from.',
+        'The crane lifts the car at steady speed. Its work against gravity increases the **gravitational potential energy** (GPE).',
+        'Take up as positive: Δh = final height − initial height. A descent gives a negative change, whatever zero you choose.',
       ],
-      card: { term: 'Gravitational potential energy', text: `ΔEp = mgΔh. The ${MACHINE.m}${NB}kg washing machine lifted ${fixed(MACHINE.h, 1)}${NB}m into the van gained ${J(X.machine)}.` },
+      card: { term: 'Gravitational potential energy', text: `ΔEp = mgΔh. Here ${CAR.m} × ${G} × 5.0 ≈ ${KJ(potentialChange(CAR.m, 5))}.` },
     },
     {
       id: 'car-park',
@@ -214,8 +215,8 @@ export const kineticAndPotentialEnergy: Lesson = {
         prompt: `What happens to Ek when the speed doubles from ${CAR.v1} to ${V(CAR.v2)}?`,
         options: [
           { id: 'doubles', label: 'It doubles: twice the speed, twice the energy', hint: 'Count the cells: the square gets twice as wide and twice as tall.' },
-          { id: 'right', label: 'It goes up four times', correct: true },
-          { id: 'again', label: `It goes up by another ${KJ(ek1)}`, hint: 'Watch the cells: the band around the old square is bigger than the square.' },
+          { id: 'right', label: 'It quadruples', correct: true },
+          { id: 'again', label: 'It triples', hint: 'The extra cells are the gain. Count the whole square for the final energy.' },
         ],
         right: `Right: ${KJ(ek1)} becomes ${KJ(ek2)}. The side doubles, so the square holds four times as many cells.`,
       },
@@ -223,7 +224,7 @@ export const kineticAndPotentialEnergy: Lesson = {
     {
       id: 'ratio',
       kind: 'estimate',
-      prompt: `The motor does ${KJ(ek1)} of work getting the car from rest to ${V(CAR.v1)}. Drag to how many times as much work it does from ${CAR.v1} to ${V(CAR.v2)}.`,
+      prompt: `From rest to ${V(CAR.v1)} takes ${KJ(ek1)}. Estimate how many times that much work the next stage takes, from ${CAR.v1} to ${V(CAR.v2)}.`,
       fig: car({ v: CAR.v1 }),
       after: car({ stages: [CAR.v1, CAR.v2], square: 'shown' }),
       scale: { min: 1, max: 7, step: 0.5, tick: 1, unit: 'times', symbol: 'n', dp: 1, label: 'Stage 2 work ÷ stage 1 work' },
@@ -360,7 +361,7 @@ export const kineticAndPotentialEnergy: Lesson = {
   ],
   recap: {
     fig: car({ stages: [CAR.v1, CAR.v2], square: 'shown' }),
-    text: `The same ${V(CAR.v1)} costs ${KJ(ek1)} from rest and ${KJ(ek2 - ek1)} from ${V(CAR.v1)}: kinetic energy grows with v².`,
+    text: `The same speed gain of ${V(CAR.v1)} costs ${KJ(ek1)} from rest and ${KJ(ek2 - ek1)} from ${V(CAR.v1)}: kinetic energy grows with v².`,
   },
   card: {
     formula: 'Ek = ½mv²  ΔEp = mgΔh',

@@ -3,6 +3,7 @@
 // with the tolerance band around it. Within the band: "Correct!"; otherwise the truth is shown
 // (honest outcome from estimateOutcome: a near miss in the story counts as assisted).
 import { useRef, useState } from 'react';
+import { useWindowDimensions } from 'react-native';
 import type { EstimateScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
 import { fixed, sig } from '@/physics/format';
@@ -16,6 +17,7 @@ import { Frame } from '../Frame';
 import { Body, Instruction, Prompt } from '../text';
 
 type Props = {
+  estimateKey?: string;
   screen: EstimateScreen; figN: number; phase: Phase;
   onOutcome: (o: Outcome) => void; onWrong: (id: string) => void; onNext: () => void;
   restoredGuess?: number; restoredMisses?: readonly string[]; restoredOutcome?: Outcome;
@@ -29,7 +31,8 @@ function withUnit(text: string, unit: string): string {
   return unit === '°' ? `${text}°` : `${text}${NB}${unit.replaceAll(' ', NB)}`;
 }
 
-export function EstimateView({ screen, figN, phase, onOutcome, onWrong, onNext, onChecked, restoredGuess, restoredMisses, restoredOutcome }: Props) {
+export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWrong, onNext, onChecked, restoredGuess, restoredMisses, restoredOutcome }: Props) {
+  const { width, height } = useWindowDimensions();
   const playRight = useRightSound(screen.id);
   const sc = screen.scale;
   const mid = Math.round((sc.min + sc.max) / 2 / sc.step) * sc.step;
@@ -41,7 +44,9 @@ export function EstimateView({ screen, figN, phase, onOutcome, onWrong, onNext, 
   const recover = useRef(saved.pendingGrade);
   const checked = result !== undefined;
   const originalKnown = !saved.result || saved.guess !== undefined;
-  const showEvidence = checked && screen.showEvidenceAfterCheck === true;
+  const energyReview = checked && width <= 520 && height <= 680 &&
+    (estimateKey === 'ke-gpe/ratio' || estimateKey === 'power/at-12' || estimateKey === 'conservation/sea-speed');
+  const showEvidence = energyReview || (checked && screen.showEvidenceAfterCheck === true);
 
   const said = withUnit(fixed(guess, sc.dp), sc.unit);
   const truth = withUnit(sig(screen.answer, 3), sc.unit);
@@ -70,12 +75,18 @@ export function EstimateView({ screen, figN, phase, onOutcome, onWrong, onNext, 
   if (result === 'independent') verdict = { tone: 'ok', title: 'Correct!', text: originalKnown ? `Close: you said ${said}, it is ${truth}.` : `The value is ${truth}.`, why: screen.why };
   else if (result) verdict = { tone: 'bad', title: result === 'assisted' ? 'Nearly' : 'Not quite', text: originalKnown ? `You said ${said}, it is ${truth}.` : `The value is ${truth}.`, why: screen.why };
 
+  // Keep the measured diagram, guess and true value at full size. The
+  // complete derivation moves behind Why rather than covering the landing.
+  if (energyReview && verdict) {
+    verdict = { ...verdict, text: originalKnown ? `You: ${said} · ${sc.symbol} = ${truth}` : `${sc.symbol} = ${truth}` };
+  }
+
   return (
     <Frame
       fig={<Sheet fig={checked ? screen.after : screen.fig} n={figN} />}
       figFirst={showEvidence}
       footer={<MainButton label="Check" onPress={check} disabled={!moved || checked} />}
-      answerFooter={verdict ? <VerdictFooter verdict={verdict} button={{ label: 'Continue', onPress: continueAfterFeedback }} /> : null}
+      answerFooter={verdict ? <VerdictFooter verdict={verdict} previewWhy={!energyReview} button={{ label: 'Continue', onPress: continueAfterFeedback }} /> : null}
     >
       {!showEvidence && <Prompt key="estimate-question">{screen.prompt}</Prompt>}
       {!showEvidence && originalKnown && <Instruction key="estimate-instruction">Drag the slider to your estimate, then Check.</Instruction>}

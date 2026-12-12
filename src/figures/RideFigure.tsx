@@ -6,6 +6,7 @@
 // written in (or "P = ?"); with `compare` two lanes ride at two speeds, one above the other.
 // On the explore screen the slider sets the speed: D grows as v², so twice the speed draws four times the arrow.
 import { useState, type ReactNode } from 'react';
+import { Platform } from 'react-native';
 import { Circle, G as Group, Line, Path, Rect } from 'react-native-svg';
 import { dragForce } from '@/physics/drag';
 import { powerFromForce } from '@/physics/power';
@@ -14,8 +15,9 @@ import type { RideFig } from '@/content/types';
 import { useTheme } from '@/theme/ThemeContext';
 import { stroke } from '@/theme/tokens';
 import { useReducedMotionPref } from '@/ui/parts';
-import { STILL, useFrame, useTween, type DrawClock } from './anim';
-import { DrawnFade, ForceArrow, MonoLabel } from './draw';
+import { STILL, useFrame, type DrawClock } from './anim';
+import { diagramLabel } from './energy-layout';
+import { DrawnFade, ForceArrow, MonoLabel, useMonoSize } from './draw';
 import { Dim, HollowArrow, stage, Tag } from './kit';
 
 export const RIDE_VB = { w: 340, h: 230 };
@@ -72,7 +74,8 @@ export function RideFigure({ fig, live, playing, clock = STILL }: Props) {
   const reduced = useReducedMotionPref();
   const run = playing && !reduced && !clock.on;
   const staged = (pen: readonly [number, number], children: ReactNode) => stage(clock, pen, children);
-  const v1 = useTween(rideSpeed(fig, live), undefined, live !== undefined ? 160 : 420);
+  // No second clock on slider changes: the arrows and their readings must match the selected speed.
+  const v1 = rideSpeed(fig, live);
   const v2 = fig.compare ?? 0;
   const s1 = useScroll(v1 * KM, run);
   const s2 = useScroll(v2 * KM, run && fig.compare !== undefined);
@@ -105,6 +108,11 @@ function Lane({ fig, v, scroll, lane, clock, stage, compact }: LaneProps) {
   const D = dragForce(fig.k, v);
   const P = powerFromForce(D, v);
   const gap = fig.perSecond ? Math.max(24, v * KM) : POST;
+  // On the narrow Why sheet the readable 6.0 m label still fits between
+  // the posts, but placing it below the ticks would put it off the paper.
+  const labelSize = useMonoSize(9);
+  const tightPosts = v === 6 && labelSize > 16;
+  const dimensionY = GY + (tightPosts ? 31 : 34);
   const ticks: string[] = [];
   for (let x = 6 - (scroll % HATCH); x < 334; x += HATCH) if (x >= 6) ticks.push(`M${x},${GY + 7} L${x + 7},${GY}`);
   const posts: number[] = [];
@@ -117,7 +125,7 @@ function Lane({ fig, v, scroll, lane, clock, stage, compact }: LaneProps) {
   rows.forEach((y, i) => {
     const off = (scroll + i * 19) % AIR.gap;
     for (let x = 8 - off; x < 332; x += AIR.gap) {
-      const x1 = Math.max(8, x);
+      const x1 = Math.max(compact ? 108 : 8, x); // Leave the two narrow comparison captions on clear paper.
       const x2 = Math.min(332, x + AIR.dash);
       if (x2 > x1) air.push(`M${x1.toFixed(1)},${y.toFixed(1)} H${x2.toFixed(1)}`);
     }
@@ -127,12 +135,24 @@ function Lane({ fig, v, scroll, lane, clock, stage, compact }: LaneProps) {
   const cg = at(CG);
   const rear = at([-27, 0]);
   const dLen = D * KF;
+  // Don't clamp a force length to the size of the dot. At walking pace the diagram is only a few
+  // pixels long, so spell out the two directions beside the readings too.
+  const dot = Math.min(2.8, dLen / 5);
+  const tiny = dLen < 9;
+  const drag = `D = ${fixed(D, 1)} N`;
+  const drive = `F = ${fixed(D, 1)} N`;
   const known = fig.power === 'shown';
   // the first two posts on the sheet: the distance covered in one second, measured under the road
   const pair = fig.perSecond ? posts[0] : undefined;
+  const powerText = known || compact ? `P = ${sig(P)} W` : 'P = ?';
+  const label = [
+    `Riding right at ${speedText(v)} m/s. Drag ${fixed(D, 1)} N left, road force ${fixed(D, 1)} N right.`,
+    fig.perSecond && `Posts ${speedText(v)} m apart.`,
+    (fig.power || compact) && powerText,
+  ].filter(Boolean).join(' ');
 
   return (
-    <Group>
+    <Group {...diagramLabel(Platform.OS, label)}>
       {stage(
         PEN.road,
         <Group>
@@ -160,20 +180,23 @@ function Lane({ fig, v, scroll, lane, clock, stage, compact }: LaneProps) {
               <ForceArrow x1={rear[0]} y1={GY - 1.5} x2={rear[0] + dLen} y2={GY - 1.5} color={p.force} width={3} />
             </Group>
           )}
-          <Circle cx={cg[0]} cy={cg[1]} r={2.8} fill={p.force} />
-          <Circle cx={rear[0]} cy={GY - 1.5} r={2.8} fill={p.force} />
-          <ForceText x={cg[0] - Math.max(dLen + 6, 22 * S)} y={cg[1] + 3.5} text={`D = ${fixed(D, 1)} N`} anchor="end" />
-          <ForceText x={rear[0] + Math.max(dLen, 18) / 2} y={GY + (compact ? 18 : 20)} text={`F = ${fixed(D, 1)} N`} />
+          <Circle cx={cg[0]} cy={cg[1]} r={dot} fill={p.force} />
+          <Circle cx={rear[0]} cy={GY - 1.5} r={dot} fill={p.force} />
+          {/* In one lane, give the drag its own row: the arrow grows 127 units at the last stop. */}
+          {compact
+            ? <MonoLabel x={99} y={cg[1] + 5} text={drag} color={p.forceText} size={11} anchor="end" />
+            : <ForceText x={Math.min(152, cg[0] - dLen / 2 - 20)} y={cg[1] - 12} text={tiny ? `← ${drag}` : drag} anchor="end" />}
+          <ForceText x={rear[0] + (fig.perSecond ? 36 : Math.max(dLen, 18) / 2)} y={GY + (compact ? 18 : 20)} text={tiny ? `${drive} →` : drive} />
           {pair !== undefined && (
             <Group>
               <Path d={`M${pair},${GY + 10} V${GY + 38} M${pair + gap},${GY + 10} V${GY + 38}`} stroke={p.label} strokeWidth={stroke.hair} strokeDasharray="2 2" />
-              <Dim a={[pair, GY + 34]} b={[pair + gap, GY + 34]} text={`${speedText(v)} m`} fit="below" />
+              <Dim a={[pair, dimensionY]} b={[pair + gap, dimensionY]} text={`${speedText(v)} m`} fit={tightPosts ? undefined : 'below'} />
             </Group>
           )}
           {compact ? (
             <Group>
               <MonoLabel x={12} y={top + 10} text={`v = ${speedText(v)} m s⁻¹`} color={p.ink} size={10} anchor="start" />
-              <MonoLabel x={330} y={top + 10} text={`P = ${sig(P)} W`} color={p.ink} size={11} anchor="end" />
+              <MonoLabel x={330} y={top + 10} text={powerText} color={p.ink} size={11} anchor="end" />
             </Group>
           ) : (
             <Group>
@@ -182,7 +205,7 @@ function Lane({ fig, v, scroll, lane, clock, stage, compact }: LaneProps) {
               {fig.power && (
                 <Group>
                   <Rect x={8} y={16} width={96} height={22} rx={3} fill={p.paper} />
-                  <MonoLabel x={12} y={32} text={known ? `P = ${sig(P)} W` : 'P = ?'} color={p.ink} size={13} anchor="start" />
+                  <MonoLabel x={12} y={32} text={powerText} color={p.ink} size={13} anchor="start" />
                 </Group>
               )}
             </Group>

@@ -68,6 +68,7 @@ const X = ANSWERS;
 
 const cliff = (over: Partial<CliffFig>): CliffFig => ({ kind: 'cliff', ...CLIFF, stones: STONES, ...over });
 const slide = (over: Partial<SlideFig>): SlideFig => ({ kind: 'slide', m: SLIDE.m, h: SLIDE.h, L: SLIDE.L, F: friction, ...over });
+const exampleFriction = 50; // N, a different surface from Ella’s later task
 
 export const whereTheEnergyGoes: Lesson = {
   id: 'conservation',
@@ -91,11 +92,11 @@ export const whereTheEnergyGoes: Lesson = {
     {
       id: 'hook',
       kind: 'predict',
-      prompt: 'Ignore air resistance. Which stone hits the sea fastest?',
+      prompt: 'Ignore air resistance. Which stone has the greatest speed just before it hits the sea?',
       fig: cliff({ play: true }),
       options: [
         { id: 'A', label: 'A: it goes up first, so it falls from higher' },
-        { id: 'C', label: 'C: it is thrown straight at the sea' },
+        { id: 'C', label: 'C: it starts 45° below horizontal' },
         { id: 'same', label: 'All three at the same speed', correct: true },
         { id: 'unsure', label: "I'm not sure" },
       ],
@@ -119,9 +120,9 @@ export const whereTheEnergyGoes: Lesson = {
       kind: 'text',
       body: [
         'Energy can be transferred between stores. It cannot be created or destroyed.',
-        'As the stone falls, its gravitational store loses energy and its kinetic store gains energy.',
+        'Use H for the positive vertical drop. The stone loses mgH of gravitational potential energy: its change in GPE is −mgH.',
       ],
-      card: { term: 'Conservation of energy', text: 'Without air resistance: GPE lost (mgΔh) = kinetic energy gained.' },
+      card: { term: 'Conservation of energy', text: 'With gravity alone, the gain in kinetic energy equals the GPE lost.' },
     },
     {
       id: 'flight',
@@ -142,11 +143,12 @@ export const whereTheEnergyGoes: Lesson = {
     {
       id: 'losses',
       kind: 'text',
+      fig: slide({ F: exampleFriction, heat: 'shown', friction: 'shown' }),
       body: [
-        'A rough slide warms up as Ella descends. Some of the lost GPE **heats** her and the slide instead of increasing her speed.',
-        'GPE lost = kinetic energy gained + work against friction. For constant friction F, use the distance along the slide, not its height.',
+        'Ella starts from rest on a rough slide. The GPE she loses supplies both her kinetic energy and the **heating** of Ella and the slide.',
+        `Friction acts over the whole slide, not just the drop. The ${exampleFriction}${NB}N force acts over ${fixed(SLIDE.L, 1)}${NB}m, transferring ${J(workDone(exampleFriction, SLIDE.L))} to thermal stores.`,
       ],
-      card: { term: 'Work against friction', text: 'Work done = FΔs. It is the energy that heats things: the energy "missing" from the kinetic store.' },
+      card: { term: 'Work against friction', text: 'Work against constant friction F is FΔs. Friction does −FΔs of work on Ella.' },
     },
     {
       id: 'stores',
@@ -205,21 +207,22 @@ export const whereTheEnergyGoes: Lesson = {
     {
       id: 'start-speed',
       kind: 'text',
+      fig: cliff({}),
       body: [
-        'A thrown stone starts with kinetic energy as well as GPE. At the sea, all of it is kinetic: **½mv² = ½mu² + mgΔh**.',
-        'Divide by ½m and the mass is gone: v² = u² + 2gΔh. It looks like the suvat equation v² = u² + 2as.',
+        'Take GPE as zero at sea level. For a positive vertical drop H and no air resistance, **½mv² = ½mu² + mgH** just before impact.',
+        'Cancel the mass: v² = u² + 2gH. Here u is the full launch speed, not just its vertical component.',
       ],
     },
     {
       id: 'sea-speed',
       kind: 'estimate',
-      prompt: `Stone B is thrown level at ${CLIFF.u}${NB}m s⁻¹ from the ${CLIFF.h}${NB}m cliff. Drag to how fast it hits the sea.`,
+      prompt: `Stone B leaves the ${CLIFF.h}${NB}m cliff horizontally at ${CLIFF.u}${NB}m s⁻¹. Estimate its speed just before impact. Ignore air resistance.`,
       fig: cliff({ stones: [{ id: 'B', angle: 0 }] }),
       after: cliff({ stones: [{ id: 'B', angle: 0 }], play: true, landing: 'shown' }),
       scale: { min: 0, max: 40, step: 1, tick: 10, unit: 'm s⁻¹', symbol: 'v', dp: 0, label: 'Speed at the sea' },
       answer: X.puzzle.right,
       tolerance: 2,
-      why: `Its energy at the sea is ½mu² + mgΔh. So v² = ${CLIFF.u}² + 2 × ${G} × ${CLIFF.h}, and v = ${MS(X.puzzle.right)}.`,
+      why: `Gravity adds mgH to the launch energy. v² = ${CLIFF.u}² + 2 × ${G} × ${CLIFF.h}, so v ≈ ${MS(X.puzzle.right)}.`,
     },
     {
       id: 'hook-again',
@@ -353,7 +356,7 @@ export const whereTheEnergyGoes: Lesson = {
   ],
   youCanNow: [
     'State the principle of conservation of energy',
-    'Use GPE lost = Ek gained to find a speed or a height',
+    'Link GPE lost to kinetic energy gained when only gravity does work',
     'Find the energy transferred by friction or air resistance',
     'Find an average resistive force from the energy it takes',
   ],
@@ -362,7 +365,7 @@ export const whereTheEnergyGoes: Lesson = {
     text: `Thrown up, level or down at ${MS(CLIFF.u)}, every stone hits the sea at ${MS(X.puzzle.right)}: energy has no direction.`,
   },
   card: {
-    formula: 'mgΔh = ΔEk + FΔs',
-    idea: 'Energy is never lost: the GPE a body gives up becomes kinetic energy, or heats things through friction.',
+    formula: 'mgH = ΔEk + FΔs',
+    idea: 'For a vertical drop H, count the change in kinetic energy and any work against constant friction F.',
   },
 };
