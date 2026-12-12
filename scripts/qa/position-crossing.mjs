@@ -58,7 +58,10 @@ for (const [width,height] of [[320,568],[390,844]]) {
     await learn.waitFor(); await btn('Skip the opening animation').waitFor({state:'hidden',timeout:11000}); await learn.click();
     if(await btn('Open course map').isVisible())await btn('Open course map').click();
     await page.waitForURL(/\/learn(?:\?|$)/);
-    await page.getByRole('heading',{name:'Reading a position graph',exact:true}).waitFor();
+    // The drum renders every lesson title. Assert the selected one, not a
+    // hidden neighbour or the heading from the old static course map.
+    await page.locator('[data-testid="learn-puck-2"][aria-pressed=true]').waitFor();
+    assert.equal((await page.getByTestId('learn-puck-title-2').innerText()).replace(/\s+/g,' '), 'Reading a position graph');
     // Home also keeps a mounted Continue behind Learn during the tab transition.
     // Wait for the map's own hit-testable button instead of clicking a hidden Home action.
     const resume = await page.waitForFunction(() => Array.from(document.querySelectorAll('button,[role=button]')).find(el=>{

@@ -62,7 +62,28 @@ async function test(width, height, id) {
     const skip = button('Skip the opening animation');
     if(await skip.isVisible())await skip.tap();
     await skip.waitFor({state:'hidden',timeout:12000});
-    if (id === 'axis') {
+    if (id === 'apex') {
+      const figure = page.getByRole('img',{name:/highest point/i});
+      await onPage(figure,button('Zero'),button('Down'));
+      const noGiveaway = async () => {
+        assert.doesNotMatch(await page.locator('body').innerText(), /(?:0\.75|1\.25|\b1)\s+s\b/);
+        assert.equal(await page.getByRole('img',{name:/(?:0\.75|1\.25|\b1) seconds?/}).count(),0);
+      };
+      await noGiveaway();
+      await tap('Zero'); await tap('Check prediction');
+      await onPage(page.getByText(/Which force is still acting/));
+      await tap('Down'); await tap('Check prediction');
+      await onPage(button('Before'), button('Top'), button('After'), figure);
+      await noGiveaway(); await shot('apex');
+      await tap('Before'); await onPage(page.getByRole('img',{name:/0.25 seconds before.*velocity points up.*acceleration points down/i}));
+      await noGiveaway(); await shot('before-top');
+      await tap('After'); await onPage(page.getByRole('img',{name:/0.25 seconds after.*velocity points down.*acceleration points down/i}));
+      await noGiveaway(); await shot('after-top');
+      assert.deepEqual((await state()).outcomes,{});
+      if(!await button('Continue').isVisible()) await tap('Next part');
+      await tap('Continue'); await page.waitForFunction(({key,index})=>JSON.parse(localStorage.getItem(key)).state.index===index+1,{key,index});
+      assert.deepEqual((await state()).picks,{});
+    } else if (id === 'axis') {
       const plot = page.getByTestId('cp1-practice-plot');
       const bad = page.getByTestId('cp1-origin-guide');
       const good = page.getByTestId('cp1-pair-guide');
@@ -118,8 +139,9 @@ async function test(width, height, id) {
       const restored = await state();
       for (const field of ['index','picks','outcomes','marks','wrong']) assert.deepEqual(restored[field],answered[field]);
       assert.equal(restored.outcomes.fit,'independent');
-      // Keep the existing fit screen intact: on 320px its checked graph may be
-      // split after reload. The restored action and Why must still be reachable.
+      // A checked plot may have a separate input page, but the full plot,
+      // both tabs and the explanation must remain accessible together.
+      await onPage(page.getByRole('img',{name:/Crosses are individual drops/}),button('Fitted line'),button('Recorded drops'));
       const why = panel.getByRole('button',{name:'Why?',exact:true});
       const box = await why.boundingBox();
       assert.ok(box && box.height>=44 && box.y+box.height<=height);
@@ -138,5 +160,5 @@ async function test(width, height, id) {
 try {
   const filter = process.argv[3];
   for (const [width,height] of [[320,568],[390,844]])
-    for (const id of ['axis','experiment','fit'].filter(id=>filter===undefined||id===filter)) await test(width,height,id);
+    for (const id of ['apex','axis','experiment','fit'].filter(id=>filter===undefined||id===filter)) await test(width,height,id);
 } finally {await browser.close();}

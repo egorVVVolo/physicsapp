@@ -11,12 +11,15 @@ import { Frame } from '../Frame';
 import { Body, Title } from '../text';
 import { ToolButton } from './Controls';
 
-const times = [0.75, 1, 1.25] as const;
+// The clock is centred on the apex, not release. A launch time here
+// would give away the independent time-to-top question that follows.
+const times = [-0.25, 0, 0.25] as const;
 type Time = typeof times[number];
 type Direction = 'Up' | 'Zero' | 'Down';
-const throwUp = { s0: 0, u: G, a: -G };
-const top = position(1, throwUp);
-const sampleSpeed = Math.abs(velocity(0.75, throwUp));
+const throwUp = { s0: 0, u: 0, a: -G };
+const top = position(0, throwUp);
+const sampleSpeed = Math.abs(velocity(times[0], throwUp));
+const instant = (t: Time) => t < 0 ? 'Before' : t > 0 ? 'After' : 'Top';
 
 function signed(value: number) {
   return value === 0 ? '0' : (value < 0 ? '−' : '+') + Math.abs(value).toFixed(2);
@@ -27,7 +30,7 @@ export function FreeFallApex({ screen, onNext }: { screen: LabScreen; onNext: ()
   const [picked, setPicked] = useState<Direction>();
   const [missed, setMissed] = useState(false);
   const [revealed, setRevealed] = useState(false);
-  const [time, setTime] = useState<Time>(1);
+  const [time, setTime] = useState<Time>(0);
   const [seenBefore, setSeenBefore] = useState(false);
   const [seenAfter, setSeenAfter] = useState(false);
   const complete = seenBefore && seenAfter;
@@ -53,40 +56,39 @@ export function FreeFallApex({ screen, onNext }: { screen: LabScreen; onNext: ()
 
   function show(next: Time) {
     setTime(next);
-    if (next < 1) setSeenBefore(true);
-    if (next > 1) setSeenAfter(true);
+    if (next < 0) setSeenBefore(true);
+    if (next > 0) setSeenAfter(true);
     feedback.pick();
   }
 
-  const observation = time < 1
-    ? 'Velocity points up and acceleration points down. The ball slows as it rises.'
-    : time > 1
+  const observation = time < 0
+    ? 'Gravity opposes the upward motion. The ball slows.'
+    : time > 0
       ? 'Both point down. The ball speeds up as it falls.'
-      : 'At the top, velocity is zero for an instant. Gravity still gives it downward acceleration.';
+      : 'Velocity reaches zero for an instant. Gravity still acts.';
 
-  return <Frame footer={<MainButton label={revealed ? (complete ? 'Continue' : 'View both sides of the top') : 'Check prediction'}
+  return <Frame footer={<MainButton label={revealed ? (complete ? 'Continue' : 'View before and after') : 'Check prediction'}
     onPress={revealed ? onNext : check} disabled={revealed ? !complete : !picked} />}>
-    <View style={styles.stack}>
+    {revealed ? <Title>Watch the signs</Title> : <View style={styles.stack}>
       <Title>{screen.title}</Title>
-      <Body style={[styles.copy, { color: p.muted }]}>{revealed ? 'Up is positive. Select an instant just before and just after the top.' : screen.body}</Body>
-    </View>
+      <Body style={[styles.copy, { color: missed ? p.badText : p.muted }]} accessibilityLiveRegion="polite">
+        {missed ? 'Which force is still acting on the ball at the top? Try the acceleration direction again.' : screen.body}
+      </Body>
+    </View>}
     <View style={styles.stack}>
       <ApexFigure time={time} revealed={revealed} />
       {revealed ? <View style={styles.buttons} accessibilityLabel="Choose a time">
-        {times.map(t => <ToolButton key={t} label={t + ' s'} selected={time === t} onPress={() => show(t)} />)}
+        {times.map(t => <ToolButton key={t} label={instant(t)} selected={time === t} onPress={() => show(t)} />)}
       </View> : <View style={styles.buttons} accessibilityLabel="Direction of acceleration">
         {(['Up', 'Zero', 'Down'] as const).map(direction => <ToolButton key={direction} label={direction}
           selected={picked === direction} onPress={() => choose(direction)} />)}
       </View>}
     </View>
-      {missed && <Body style={[styles.copy, { color: p.badText }]} accessibilityLiveRegion="polite">
-        Which force is still acting on the ball at the top?
-      </Body>}
-      {revealed && <View style={[styles.measurements, { borderColor: p.lineStrong }]} accessibilityLiveRegion="polite">
-        <Readout value={signed(speed) + ' m/s'} label="Velocity" />
-        <Readout value={signed(-G) + ' m/s²'} label="Acceleration" />
-        <Body style={[styles.copy, styles.observation]}>{observation}</Body>
-      </View>}
+    {revealed && <View style={[styles.measurements, { borderColor: p.lineStrong }]} accessibilityLiveRegion="polite">
+      <Readout value={signed(speed) + ' m/s'} label="Velocity" />
+      <Readout value={signed(-G) + ' m/s²'} label="Acceleration" />
+      <Body style={[styles.copy, styles.observation]}>{observation}</Body>
+    </View>}
   </Frame>;
 }
 
@@ -108,18 +110,19 @@ function ApexFigure({ time, revealed }: { time: Time; revealed: boolean }) {
   const guide = dark ? '#718CA7' : '#627A91';
   const cool = dark ? '#A9DDFF' : '#235A99';
   const warm = dark ? '#FFBE91' : '#953C20';
+  const relative = time === 0 ? 'Highest point' : Math.abs(time) + ' seconds ' + instant(time).toLowerCase() + ' the highest point';
   const describe = revealed
     ? (v === 0 ? 'Velocity is zero.' : v > 0 ? 'Velocity points up.' : 'Velocity points down.') + ' Acceleration points down.'
     : 'The ball is momentarily at rest at the top of its flight.';
   return <View style={styles.figure} accessible accessibilityRole="image"
-    accessibilityLabel={'Near the top at ' + time + (time === 1 ? ' second. ' : ' seconds. ') + describe}>
+    accessibilityLabel={relative + '. Up is positive. ' + describe}>
     <Svg width="100%" height="100%" viewBox="0 0 360 204" aria-hidden>
       <Rect width={360} height={204} fill={surface} />
       <Line x1={180} x2={180} y1={28} y2={170} stroke={guide} strokeWidth={1.5} strokeDasharray="4 5" />
       <Line x1={42} x2={318} y1={52} y2={52} stroke={guide} strokeWidth={1.25} strokeDasharray="6 5" />
       <SvgText x={21} y={45} fill={ink} fontFamily={font.bodySemi} fontSize={17}>Highest point</SvgText>
-      <SvgText x={21} y={183} fill={ink} fontFamily={font.bodySemi} fontSize={17}>Near the top</SvgText>
-      <SvgText x={338} y={183} fill={ink} textAnchor="end" fontFamily={font.bodySemi} fontSize={17}>{time + ' s'}</SvgText>
+      <SvgText x={21} y={183} fill={ink} fontFamily={font.bodySemi} fontSize={17}>Up is positive</SvgText>
+      <SvgText x={338} y={183} fill={ink} textAnchor="end" fontFamily={font.bodySemi} fontSize={17}>{time === 0 ? 'At the top' : Math.abs(time) + ' s ' + instant(time).toLowerCase()}</SvgText>
       <Circle cx={180} cy={y} r={14} fill="#E5854B" stroke={warm} strokeWidth={2} />
       <Circle cx={176} cy={y - 5} r={3.5} fill="#FFD4B7" />
       {revealed && <>

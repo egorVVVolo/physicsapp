@@ -13,9 +13,14 @@ export function AverageSpeedPaper({ prompt }: { prompt: string }) {
   const x = (metres: number) => origin + scale * metres;
   const frameLabels = photoTrial.positionsMetres.map((position, i) => 'Frame ' + 'PQR'[i] + ' at ' + position.toFixed(1) + ' metres');
   return (
-    <View style={[styles.paper, { borderColor: p.lineStrong }]}>
-      <Text accessibilityRole="header" style={[styles.paperHeading, { color: p.ink }]}>{phone ? 'Find the average speed from P to R' : 'Exam practice'}</Text>
-      <Body style={styles.examText}>{'The glider moves to the right. Consecutive frames are ' + photoTrial.intervalSeconds + ' s apart.'}</Body>
+    <View style={[styles.paper, phone && styles.compact, { borderColor: p.lineStrong }]}>
+      {phone ? <View style={styles.headingRow}>
+        <Text accessibilityRole="header" accessibilityLabel="Find the average speed from P to R"
+          style={[styles.paperHeading, styles.compactHeading, { color: p.ink }]}>Average speed: P to R</Text>
+        <Text style={[styles.mark, { color: p.ink }]} accessibilityLabel="1 mark">(1)</Text>
+      </View> : <Text accessibilityRole="header" style={[styles.paperHeading, { color: p.ink }]}>Exam practice</Text>}
+      <Body style={styles.examText}>{phone ? `Moving right · ${photoTrial.intervalSeconds} s per gap.`
+        : 'The glider moves to the right. Consecutive frames are ' + photoTrial.intervalSeconds + ' s apart.'}</Body>
       <View style={styles.diagram} accessible accessibilityRole="image"
         accessibilityLabel={'Ruler in metres. ' + frameLabels.join(', ')}>
         <Svg width="100%" height="100%" viewBox="0 0 360 142" aria-hidden>
@@ -40,16 +45,19 @@ export function AverageSpeedPaper({ prompt }: { prompt: string }) {
           ))}
         </Svg>
       </View>
-      <View style={styles.question}>
-        {!phone && <Prompt>{prompt}</Prompt>}
+      {!phone && <View style={styles.question}>
+        <Prompt>{prompt}</Prompt>
         <Text style={[styles.mark, { color: p.ink }]} accessibilityLabel="1 mark">(1)</Text>
-      </View>
+      </View>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   paper: { borderWidth: 1, borderRadius: 4, padding: 9, gap: 11 },
+  compact: { gap: 8 },
+  headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  compactHeading: { flexShrink: 1 },
   paperHeading: { fontFamily: font.bodyBold, fontSize: 20, lineHeight: 26 },
   examText: { fontSize: 17, lineHeight: 24 },
   diagram: { width: '100%', aspectRatio: 360 / 142 },

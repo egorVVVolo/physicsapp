@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 import type { LabScreen } from '@/content/types';
-import { forceExample } from '@/physics/vector-lesson';
+import { forceExample, vectorFromAngle, type AngleReference } from '@/physics/vector-lesson';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
@@ -11,12 +11,12 @@ import { Frame } from '../Frame';
 import { Body, Title } from '../text';
 import { ToolButton } from './Controls';
 
-type Axis = 'east' | 'north';
-type Prediction = Axis | 'same' | 'change';
-const { magnitude, components, references } = forceExample;
+type Prediction = AngleReference | 'same' | 'change';
+const { magnitude, references } = forceExample;
 const numberLabel = (value: number) => Number(value.toFixed(2)).toString();
-const east = numberLabel(components.east);
-const north = numberLabel(components.north);
+const turns = [references[0].degrees, 45, 60] as const;
+type Turn = typeof turns[number];
+const reading = (value: number) => `${Math.abs(value - Math.round(value)) < 1e-10 ? '=' : '≈'} ${numberLabel(value)} N`;
 
 export function VectorResolveLab({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
   const { palette: p } = useTheme();
@@ -25,13 +25,17 @@ export function VectorResolveLab({ screen, onNext }: { screen: LabScreen; onNext
   const [wrong, setWrong] = useState<Prediction>();
   const [predicted, setPredicted] = useState(false);
   const [compared, setCompared] = useState(false);
-  const [reference, setReference] = useState<Axis>('east');
+  const [reference, setReference] = useState<AngleReference>('east');
+  const [direction, setDirection] = useState<Turn>(turns[0]);
   const revealed = relabel ? compared : predicted;
-  const angle = references.find(item => item.from === reference)!.degrees;
+  const angle = reference === 'east' ? direction : 90 - direction;
+  const components = vectorFromAngle(magnitude, direction);
   const choices: [Prediction, string][] = relabel ? [['same', 'Stay the same'], ['change', 'Change']] : [['east', 'East'], ['north', 'North']];
   const result = relabel
-    ? 'Changing the reference swaps sine and cosine, not the physical components.'
-    : 'The east leg touches the angle: use cosine. The north leg lies opposite: use sine.';
+    ? `Cosine now gives ${reference}. Both lengths stay fixed.`
+    : direction === 45 ? 'The pull splits 90° in half, so both projections have the same length.'
+    : direction === 60 ? 'Compared with 30°, east and north have swapped lengths.'
+    : 'East is adjacent, north is opposite. Turn the pull to make the two equal.';
 
   function choose(choice: Prediction) {
     setPicked(choice);
@@ -50,7 +54,7 @@ export function VectorResolveLab({ screen, onNext }: { screen: LabScreen; onNext
     }
   }
 
-  function markFrom(axis: Axis) {
+  function markFrom(axis: AngleReference) {
     setReference(axis);
     if (axis === 'north') setCompared(true);
     feedback.pick();
@@ -65,15 +69,25 @@ export function VectorResolveLab({ screen, onNext }: { screen: LabScreen; onNext
   // Keep the vector and its prediction together. The labels already give 12 N,
   // both axes and the reference angle; a second paragraph repeating them wastes
   // the space needed by the two choices on a small phone.
-  const title = revealed ? (relabel ? 'Same arrow, new angle' : 'Read the components')
-    : relabel ? (predicted ? 'Change the reference axis' : 'Change the reference axis?') : 'Which leg is adjacent?';
-  const ask = relabel && !predicted ? 'If you measure from north, do the components change?' : undefined;
+  const title = revealed ? (relabel ? 'Same pull, new arc' : 'Turn the pull')
+    : relabel ? 'The original pull' : 'One pull, two parts';
+  const ask = relabel ? 'Measure from north instead. Do the two components change?'
+    : 'Which component is 12 cos 30° in newtons?';
   const cue = wrong ? (relabel
-    ? 'Only the reference axis moves. Do the dashed guides move?'
-    : 'Look at which axis touches the marked angle.') : ask;
+    ? 'The pull stays fixed. Would either dashed guide move?'
+    : 'Cosine gives the adjacent side. Which axis touches the 30° arc?') : ask;
   return <Frame scrollToTop={revealed ? 2 : predicted ? 1 : 0} footer={<MainButton {...footer} />}>
     <Title>{title}</Title>
-    <ForceDiagram reference={reference} reveal={revealed} />
+    <View style={styles.block}>
+      <ForceDiagram reference={reference} angle={angle} reveal={revealed} components={components} />
+      {revealed && <View style={styles.controls}>
+        {relabel ? <>
+          <ToolButton label="From east" selected={reference === 'east'} toggle onPress={() => markFrom('east')}/>
+          <ToolButton label="From north" selected={reference === 'north'} toggle onPress={() => markFrom('north')}/>
+        </> : turns.map(value => <ToolButton key={value} label={value + '°'} selected={direction === value} toggle
+          onPress={() => { feedback.pick(); setDirection(value); }} />)}
+      </View>}
+    </View>
     {!predicted && <View style={styles.block}>
       {cue && <Body accessibilityLiveRegion="polite" style={{color:wrong ? p.badText : p.ink}}>{cue}</Body>}
       <View style={styles.controls}>
@@ -82,48 +96,47 @@ export function VectorResolveLab({ screen, onNext }: { screen: LabScreen; onNext
     </View>}
     {relabel && predicted && !compared &&
       <Body accessibilityLiveRegion="polite">Keep the force still. Now measure its angle from north.</Body>}
-    {relabel && revealed && <View style={styles.controls}>
-      <ToolButton label="From east" selected={reference === 'east'} onPress={() => markFrom('east')}/>
-      <ToolButton label="From north" selected={reference === 'north'} onPress={() => markFrom('north')}/>
-    </View>}
     {revealed && <View style={styles.block} accessibilityLiveRegion="polite">
-      <Body style={styles.strong}>{`East: ${magnitude} ${reference === 'east' ? 'cos' : 'sin'} ${angle}° ≈ ${east} N`}</Body>
-      <Body style={styles.strong}>{`North: ${magnitude} ${reference === 'north' ? 'cos' : 'sin'} ${angle}° = ${north} N`}</Body>
+      <Body style={styles.strong}>{`East  ${magnitude} ${reference === 'east' ? 'cos' : 'sin'} ${angle}° ${reading(components.east)}`}</Body>
+      <Body style={styles.strong}>{`North  ${magnitude} ${reference === 'north' ? 'cos' : 'sin'} ${angle}° ${reading(components.north)}`}</Body>
+      <Body style={styles.explanation}>{result}</Body>
     </View>}
-    {revealed && <Body>{result + ' Both describe one force.'}</Body>}
   </Frame>;
 }
 
 const width = 288;
-const height = 201;
-const ox = 49;
-const oy = 158;
-const scale = 17;
-const tx = ox + scale * components.east;
-const ty = oy - scale * components.north;
-const r = 51;
-const tipAngle = Math.atan2(components.north, components.east);
-const dx = ox + r * Math.cos(tipAngle);
-const dy = oy - r * Math.sin(tipAngle);
-const arrowBackX = tx - 12 * Math.cos(tipAngle);
-const arrowBackY = ty + 12 * Math.sin(tipAngle);
-const wingX = 5 * Math.sin(tipAngle);
-const wingY = 5 * Math.cos(tipAngle);
+const height = 190;
+const ox = 68;
+const oy = 155;
+const scale = 12.5;
+const r = 42;
 
-function ForceDiagram({ reference, reveal }: { reference: Axis; reveal: boolean }) {
+function ForceDiagram({ reference, angle: degrees, components, reveal }: {
+  reference: AngleReference; angle: number; components: typeof forceExample.components; reveal: boolean;
+}) {
   const { palette: p } = useTheme();
+  const east = numberLabel(components.east);
+  const north = numberLabel(components.north);
+  const tx = ox + scale * components.east;
+  const ty = oy - scale * components.north;
+  const tipAngle = Math.atan2(components.north, components.east);
+  const dx = ox + r * Math.cos(tipAngle);
+  const dy = oy - r * Math.sin(tipAngle);
+  const arrowBackX = tx - 12 * Math.cos(tipAngle);
+  const arrowBackY = ty + 12 * Math.sin(tipAngle);
+  const wingX = 5 * Math.sin(tipAngle);
+  const wingY = 5 * Math.cos(tipAngle);
   const fromEast = reference === 'east';
-  const degrees = references.find(item => item.from === reference)!.degrees;
   const labelAngle = fromEast ? tipAngle / 2 : (Math.PI / 2 + tipAngle) / 2;
-  const labelRadius = 75;
+  const labelRadius = 63;
   const arc = fromEast
     ? `M ${dx} ${dy} A ${r} ${r} 0 0 1 ${ox + r} ${oy}`
     : `M ${ox} ${oy - r} A ${r} ${r} 0 0 1 ${dx} ${dy}`;
 
   return <View style={[styles.sheet, { backgroundColor: p.paper, borderColor: p.line }]} accessible accessibilityRole="image"
-    accessibilityLabel={`Equal-scale force diagram. One 12 newton arrow starts at the intersection of the east and north axes, pointing ${degrees} degrees ${fromEast ? 'north of east' : 'east of north'}. The marked arc touches the ${reference} axis. Dashed guides join the arrow tip to both axes.${reveal ? ` Its parts are ${east} newtons east and ${north} newtons north.` : ''}`}>
+    accessibilityLabel={`Equal-scale force diagram. One ${magnitude} newton arrow starts at the intersection of the east and north axes, pointing ${degrees} degrees ${fromEast ? 'north of east' : 'east of north'}. The marked arc touches the ${reference} axis. Dashed guides join the arrow tip to both axes.${reveal ? ` Its parts are ${east} newtons east and ${north} newtons north.` : ''}`}>
     <Svg width="100%" height="100%" viewBox={`0 0 ${width} ${height}`} aria-hidden={true}>
-      <Path d={`M ${ox} 38 V ${oy} H 266 M ${ox - 4} 44 L ${ox} 38 L ${ox + 4} 44 M 260 ${oy - 4} L 266 ${oy} L 260 ${oy + 4}`}
+      <Path d={`M ${ox} 10 V ${oy} H 266 M ${ox - 4} 16 L ${ox} 10 L ${ox + 4} 16 M 260 ${oy - 4} L 266 ${oy} L 260 ${oy + 4}`}
         fill="none" stroke={p.muted} strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" />
       <Path d={`M ${ox} ${ty} H ${tx} V ${oy}`} fill="none" stroke={p.faint} strokeWidth={1.2} strokeDasharray="4 4" />
       {reveal && <>
@@ -135,13 +148,13 @@ function ForceDiagram({ reference, reveal }: { reference: Axis; reveal: boolean 
       <Path d={`M ${tx} ${ty} L ${arrowBackX - wingX} ${arrowBackY - wingY} L ${arrowBackX + wingX} ${arrowBackY + wingY} Z`} fill={p.force} />
       <Circle cx={ox} cy={oy} r={3.1} fill={p.draw} />
       <SvgText x={ox + labelRadius * Math.cos(labelAngle)} y={oy - labelRadius * Math.sin(labelAngle) + 4}
-        textAnchor="middle" fill={p.forceText} fontFamily={font.monoBold} fontSize={17}>{degrees}°</SvgText>
-      <SvgText x={ox + 104} y={oy - 85} textAnchor="middle" fill={p.forceText} fontFamily={font.monoBold} fontSize={17}>{magnitude} N</SvgText>
-      <SvgText x={width - 13} y={oy + 22} textAnchor="end" fill={p.ink} fontFamily={font.monoBold} fontSize={17}>East</SvgText>
-      <SvgText x={ox + 11} y={42} fill={p.ink} fontFamily={font.monoBold} fontSize={17}>North</SvgText>
+        textAnchor="middle" fill={p.forceText} fontFamily={font.bodySemi} fontSize={17}>{degrees}°</SvgText>
+      <SvgText x={tx + 10} y={ty + 4} fill={p.forceText} fontFamily={font.bodyBold} fontSize={17}>{magnitude} N</SvgText>
+      <SvgText x={width - 13} y={oy + 22} textAnchor="end" fill={p.ink} fontFamily={font.bodySemi} fontSize={17}>East</SvgText>
+      <SvgText x={ox - 10} y={24} textAnchor="end" fill={p.ink} fontFamily={font.bodySemi} fontSize={17}>North</SvgText>
       {reveal && <>
-        <SvgText x={(ox + tx) / 2} y={oy + 22} textAnchor="middle" fill={p.ink} fontFamily={font.mono} fontSize={16}>{east} N</SvgText>
-        <SvgText x={ox - 6} y={(oy + ty) / 2} textAnchor="end" fill={p.ink} fontFamily={font.mono} fontSize={16}>{north} N</SvgText>
+        <SvgText x={(ox + tx) / 2} y={oy + 22} textAnchor="middle" fill={p.ink} fontFamily={font.bodySemi} fontSize={16}>{east} N</SvgText>
+        <SvgText x={ox - 6} y={(oy + ty) / 2} textAnchor="end" fill={p.ink} fontFamily={font.bodySemi} fontSize={16}>{north} N</SvgText>
       </>}
     </Svg>
   </View>;
@@ -151,5 +164,6 @@ const styles = StyleSheet.create({
   block: { gap: 8 },
   controls: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   sheet: { width: '100%', maxWidth: 620, aspectRatio: width / height, alignSelf: 'center', borderWidth: 1, borderRadius: radius.m, overflow: 'hidden' },
-  strong: { fontFamily: font.bodySemi },
+  strong: { fontFamily: font.bodySemi, fontSize: 17, lineHeight: 21, fontVariant: ['tabular-nums'] },
+  explanation: { fontSize: 17, lineHeight: 23 },
 });

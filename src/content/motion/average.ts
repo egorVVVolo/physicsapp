@@ -1,9 +1,13 @@
-import { averageSpeedChallenge, equalTimeRun, photoTrial } from '../../physics/average-speed.ts';
+import { averageSpeedChallenge, equalDistanceRun, equalTimeRun, photoTrial } from '../../physics/average-speed.ts';
 import { rate, rounded, travelTime } from '../../physics/motion-lab.ts';
 import { challenge, choice, explain, graph, lab, lesson, number } from './author.ts';
+import { inspectionClock } from './evidence.ts';
 
 const elapsed = (photoTrial.positionsMetres.length - 1) * photoTrial.intervalSeconds;
 const distance = photoTrial.positionsMetres[2] - photoTrial.positionsMetres[0];
+const stop = inspectionClock[1];
+const elapsedOnInspection = inspectionClock.at(-1)!.to - inspectionClock[0].from;
+const movingTime = elapsedOnInspection - (stop.to - stop.from);
 const challengeLength = averageSpeedChallenge.legDistance * 2;
 const droneTrip = { distance: 24, time: 8 };
 const firstAverage = rate(droneTrip.distance, droneTrip.time);
@@ -15,10 +19,11 @@ export const average = {
     lab('cart-prediction', 'cycle', 'Who finishes first?',
       'Both start at **3 m/s** and speed up to **6 m/s** at the diamond.', ''),
     lab('whole-distance', 'cycleSwitch', 'Start with distance',
-      'The carts cover the same distance. The diamond marks where each speeds up.', 'Compare the times'),
-    lab('compare-times', 'cycleSwitch', 'Count the whole time',
-      'Cart B spends longer at 3 m/s.', 'Compare average speeds'),
-    lab('average-rule', 'cycleSwitch', 'Average speed', '', 'Try the steps'),
+      'Both cover 36 m. The diamonds mark where they speed up.', 'Compare the times'),
+    lab('compare-times', 'cycleSwitch', 'Time to the diamond',
+      `How long does B take to cover its first ${equalDistanceRun.change} m at ${equalDistanceRun.slow} m/s?`, 'Compare average speeds'),
+    lab('average-rule', 'cycleSwitch', 'Average speed',
+      'Cover the same distance at one steady speed in the same time. That’s your **average speed**. The clock keeps running during stops.', 'Try the steps'),
     {
       id: 'build-the-method', kind: 'order',
       prompt: 'Put the steps in order',
@@ -27,8 +32,8 @@ export const average = {
         { id: 'elapsed', text: 'Add the leg times and any time stopped.' },
         { id: 'divide', text: 'Divide the distance in metres by the elapsed time in seconds.' },
       ],
-      hint: 'Find the times for each leg before adding them.',
-      why: 'Once you know the elapsed time, you can calculate the average for the whole trip.',
+      hint: 'First divide each leg’s distance by its speed. Which times should you add before you divide again?',
+      why: 'A stop adds time even though the cart covers no extra distance. Include it when you add up the elapsed time.',
     },
     {
       id: 'turn', kind: 'spotError', prompt: 'A robot travels 24 m at 3 m/s, then 24 m at 6 m/s.',
@@ -37,23 +42,32 @@ export const average = {
         { id: 'time', text: 'Total time = 8 s + 4 s', hint: 'The shorter time belongs to the faster leg.' },
         { id: 'mean', text: 'Average speed = (3 + 6) ÷ 2 = 4.5 m/s', wrong: true, fix: '48 m ÷ 12 s = 4 m/s' },
       ],
-      why: 'The robot spends 8 s at 3 m/s and only 4 s at 6 m/s. Averaging the two speeds gives them equal weight.',
+      why: 'The robot spends twice as long at 3 m/s as at 6 m/s. Its average must be closer to 3 m/s. The simple mean of 4.5 m/s would work for equal times.',
     },
     choice('recall-scale-trip',
       `A drone averages ${firstAverage} m/s. Its next trip covers twice the distance in three times the time. What is its new average speed?`,
-      `${secondAverage} m/s: distance doubles, but time triples.`,
+      `${secondAverage} m/s`,
       [
-        [`${firstAverage} m/s: the two increases cancel.`, 'Equal factors would cancel. Here the factors are different.'],
-        [`${firstAverage * 2} m/s: doubling distance doubles speed.`, 'What happens to the denominator when the time triples?'],
+        [`${firstAverage} m/s`, 'The average stays the same when distance and time grow by the same factor. Do they here?'],
+        [`${firstAverage * 2} m/s`, 'Doubling distance would double speed if the time stayed the same. What happens when the time triples?'],
+        [`${firstAverage / 3} m/s`, 'Tripling the time divides the speed by three. Now account for the longer distance.'],
       ],
       `Compare the whole trips. If the first is ${droneTrip.distance} m in ${droneTrip.time} s, the second is ${2 * droneTrip.distance} m in ${3 * droneTrip.time} s. Its average is ${secondAverage} m/s.`),
   ], [
-    number('photo-speed-si', 'Calculate the average speed between P and R. Give your answer in m/s.',
+    { ...number('photo-speed-si', 'Calculate the average speed between P and R. Give your answer in m/s.',
       rounded(rate(distance, elapsed)), 'm/s', 'From P to R the glider travels 0.8 − 0.2 = 0.6 m. Two intervals of 0.25 s make 0.5 s. Average speed = 0.6 m ÷ 0.5 s = 1.2 m/s.',
-      'Read the distance travelled and count the intervals between P and R.'),
+      'Compare the ruler readings at P and R. Count the gaps between frames to find the elapsed time.'),
+      feedback: 'The trip spans two time intervals and starts partway along the ruler.',
+      missCues: [
+        { value: rounded(distance), cue: 'That number matches the distance in metres. How many seconds did the journey take?' },
+        { value: rounded(rate(photoTrial.positionsMetres[2], elapsed)), cue: 'Check the start of the trip. The glider is already past zero at P.' },
+        { value: rounded(rate(distance, photoTrial.intervalSeconds)), cue: 'One interval takes you from P to Q. How many does it take to get to R?' },
+        { value: rounded(rate(distance, photoTrial.positionsMetres.length * photoTrial.intervalSeconds)), cue: 'Count the gaps between the three frames. The clock starts at P.' },
+      ],
+    },
     { ...explain('inspection-window', 'The tracker only runs when the inspection cart is moving. Why is its average speed higher than the whole-trip average?',
       'My explanation says that both calculations use the same distance. The tracker divides by less time because it leaves out the stop.',
-      'The cart covers the same distance either way. Dividing by the shorter time gives a higher speed.'), evidence: 'inspection-clock' },
+      `The tracker skips the stop from ${stop.from} s to ${stop.to} s. It divides the same distance by ${movingTime} s instead of ${elapsedOnInspection} s, giving a higher average.`), evidence: 'inspection-clock' },
   ], graph('s', 'Cart A at its average speed', equalTimeRun.mean, 0, equalTimeRun.total, equalTimeRun.length, 6)),
   chapters: [],
   progressRevision: 3,

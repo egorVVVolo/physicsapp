@@ -12,6 +12,7 @@ import { fraction, power } from '../math';
 import { MathDisplay } from '../MathDisplay';
 import { Body, Title } from '../text';
 import { ToolButton } from './Controls';
+import { LightGateTrial } from './LightGateTrial';
 
 const late = dropClockWindow(clockRig, clockRig.delay);
 const fromRest = dropClockWindow(clockRig, 0);
@@ -83,6 +84,8 @@ export function DropClockChallenge({ screen, onNext }: { screen: ChallengeScreen
   const [pick, choose] = useState<Pick>();
   const [checked, setChecked] = useState(false);
   const [hint, showHint] = useState(false);
+  const [gate, showGate] = useState(false);
+  if (gate) return <LightGateTrial onNext={onNext} />;
   const predict = phase === 'predict';
   const verdict = !pick ? undefined : predict ? predictionVerdict(pick) : repairVerdict(pick);
   const validFix = !predict && pick === repairs[0];
@@ -110,7 +113,9 @@ export function DropClockChallenge({ screen, onNext }: { screen: ChallengeScreen
     </View>
     {checked && <MathDisplay expression={[[fraction(`2 × ${distance} m`, [power(`(${duration} s)`, '2')]), `= ${estimate} m/s²`]]}
       spoken={`Two times ${distance} metres divided by ${duration} seconds squared is ${estimate} metres per second squared.`} />}
-    <IntervalTape distance={!predict} />
+    {checked && validFix
+      ? <ToolButton label="Try a light gate" onPress={() => { feedback.pick(); showGate(true); }} />
+      : <IntervalTape distance={!predict} />}
     {!checked && <>
       {predict && <Body>{screen.prompt}</Body>}
       <View style={styles.options}>{(predict ? predictions : repairs).map(option =>

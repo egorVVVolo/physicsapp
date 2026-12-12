@@ -74,8 +74,8 @@ test('wall clearance separates the two height references without revealing a wor
 test('film self-assessment checks the horizontal explanation in both inertial frames', () => {
   const film = workout.skillCheck.find(screen => screen.id === 'film');
   assert.ok(film?.kind === 'response' && 'criterion' in film.answer);
-  assert.match(clean(film.prompt), /released without a push.*trolley moving in a straight line at constant speed.*trolley camera.*camera fixed to the ground/);
-  assert.match(film.prompt, /Ignore air resistance/);
+  assert.match(clean(film.prompt), /rolls straight at constant speed.*released without a push.*trolley camera.*ground camera/);
+  assert.match(film.prompt, /Ignore drag/);
   assert.match(clean(film.answer.criterion), /zero horizontal velocity relative to the trolley.*keeps its horizontal velocity while falling relative to the ground/);
   assert.doesNotMatch(film.answer.criterion, /gravity|acceleration/);
   assert.match(clean(film.why), /shares the trolley’s horizontal velocity.*no horizontal motion.*keeps its horizontal velocity while gravity accelerates it downwards/);
@@ -115,7 +115,11 @@ test('Workout diagnoses common graph, equation and fit mistakes without revealin
     ['encoder', '6 m', /final speed.*area/i, /\b16\b/],
     ['encoder', '1 m', /gradient.*acceleration/i, /\b16\b/],
     ['sled', '4 m/s²', /2aΔx/, /\b2\s*m\/s²/],
-    ['cp1-raw-g', '4.9 m/s²', /gradient.*multiplies t²/i, /\b9[.,]8\b/],
+    ['beacon','10 m', /magnitude.*west.*negative/i, /−10/],
+    ['beacon','-17.32 m', /north.*east–west/i, /−10/],
+    ['beacon','-17.3 m', /north.*east–west/i, /−10/],
+    ['drop-data','4.9 m/s²', /gradient.*half/i, /\b9[.,]8\b/],
+    ['cp1-raw-g', '4.9 m/s²', /gradient.*represent/i, /\b9[.,]8\b/],
     ['cp1-raw-g', '7.8 m/s²', /horizontal axis.*time squared/i, /\b9[.,]8\b/],
   ] as const) {
     const question = workout.skillCheck.find(s => s.id === id);

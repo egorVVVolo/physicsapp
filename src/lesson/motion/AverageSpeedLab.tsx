@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedProps, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Line, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
@@ -9,10 +9,13 @@ import { rounded } from '@/physics/motion-lab';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, touch } from '@/theme/tokens';
 import { Rise, useReducedMotionPref } from '@/ui/motion';
+import { feedback } from '@/ui/feedback';
 import { MainButton } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Body, Title } from '../text';
 import { ToolButton } from './Controls';
+import { diamondTime } from './diamondTime';
+import { clockNumber } from './finishClockVerdict';
 
 const AnimatedGroup = Animated.createAnimatedComponent(G);
 const web = Platform.OS === 'web';
@@ -168,15 +171,86 @@ function Cart({ elapsed, run, y, colors }: { elapsed: SharedValue<number>; run: 
   );
 }
 
+type ClockReport = Exclude<ReturnType<typeof diamondTime>, { kind: 'hit' }> | { kind: 'editing'; cue: string };
+
+function DiamondClock({ screen, onRead }: { screen: LabScreen; onRead: (result: 'solved' | 'shown') => void }) {
+  const { palette: p } = useTheme();
+  const reduced = useReducedMotionPref();
+  const elapsed = useSharedValue(0);
+  const [entry, setEntry] = useState('');
+  const [shot, setShot] = useState<ClockReport>();
+  const marker = trackStart + trackLength * runB.change / runB.length;
+  const position = shot?.kind === 'miss' ? shot.position : 0;
+
+  function check() {
+    Keyboard.dismiss();
+    const reading = diamondTime(entry);
+    if (reading.kind === 'hit') {
+      feedback.right();
+      onRead('solved');
+      return;
+    }
+    if (reading.kind === 'miss') {
+      feedback.wrong();
+      const time = Math.min(reading.time, runB.total);
+      elapsed.set(reduced ? time : withTiming(time, { duration: time * 100, easing: Easing.linear }));
+    }
+    setShot(reading);
+  }
+
+  return (
+    <Frame center stillContent footer={<MainButton label="Check time" disabled={!entry.trim()} onPress={check} />}>
+      <View style={styles.heading}>
+        <Title>{screen.title}</Title>
+        <Body style={styles.setup}>{screen.body}</Body>
+      </View>
+      <View style={[styles.clockTrack, { backgroundColor: p.paper }]} accessible accessibilityRole="image"
+        accessibilityLabel={'Cart B is at ' + clockNumber(position, 5) + ' m. The diamond at ' + runB.change + ' m is halfway to the finish.'}>
+        <Svg width="100%" height="100%" viewBox="0 0 360 96" aria-hidden>
+          <Line x1={trackStart} x2={trackEnd} y1={40} y2={40} stroke={p.muted} strokeWidth={2} strokeDasharray="3 6" />
+          <Path d={'M' + marker + ' 8l7 7-7 7-7-7z'} fill={p.forceText} />
+          <Line x1={marker} x2={marker} y1={22} y2={56} stroke={p.forceText} strokeWidth={2} strokeDasharray="3 4" />
+          <Line x1={trackEnd} x2={trackEnd} y1={24} y2={56} stroke={p.muted} strokeWidth={2} />
+          {[0, runB.change, runB.length].map(m =>
+            <SvgText key={m} x={trackStart + trackLength * m / runB.length} y={80}
+              textAnchor="middle" fill={p.ink} fontFamily={font.bodySemi} fontSize={20}>{m + ' m'}</SvgText>)}
+          <Cart elapsed={elapsed} run={runB} y={40} colors={cartB} />
+        </Svg>
+      </View>
+      <View style={styles.clockAnswer}>
+        <View style={[styles.clockInput, { backgroundColor: p.paper, borderColor: p.lineStrong }]}>
+          <TextInput value={entry} onChangeText={value => {
+            setEntry(value);
+            if (shot && shot.kind !== 'editing') {
+              elapsed.set(0);
+              setShot({ kind: 'editing', cue: 'Up to the diamond, B covers ' + runB.slow + ' m each second.' });
+            }
+          }} inputMode="decimal" returnKeyType="done" onSubmitEditing={() => { if (entry.trim()) check(); }}
+            accessibilityLabel="Time for cart B in seconds" placeholder="Time for cart B" placeholderTextColor={p.muted}
+            style={[styles.clockField, { color: p.ink }]} />
+          {!/[a-df-z]/i.test(entry) && <Text aria-hidden style={[styles.timeTitle, { color: p.ink }]}>s</Text>}
+        </View>
+        {shot && <>
+          <Body style={styles.setup} accessibilityLiveRegion="polite">{shot.cue}</Body>
+          <ToolButton label="Show calculation" onPress={() => { Keyboard.dismiss(); onRead('shown'); }} />
+        </>}
+      </View>
+    </Frame>
+  );
+}
+
 function WorkedRace({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
   const { palette: p } = useTheme();
   const [detail, setDetail] = useState(false);
+  const [reading, setReading] = useState<'solved' | 'shown'>();
+  if (screen.id === 'compare-times' && !reading) return <DiamondClock screen={screen} onRead={setReading} />;
   const distances = screen.id === 'whole-distance';
   const formula = screen.id === 'average-rule';
   const firstAction = formula ? 'Use the race data' : distances ? 'Show the speed changes' : 'Add the faster legs';
-  const lead = formula ? '' : distances
-    ? detail ? 'Both carts switch to 6 m/s at different points.' : 'Compare the two full distances.'
-    : detail ? 'Cart B spends 2 s longer at 3 m/s but saves only 1 s at 6 m/s.' : 'First compare the time each cart spends at 3 m/s.';
+  const lead = formula ? (detail ? '' : screen.body)
+    : distances ? (detail ? screen.body : 'Compare the two full distances.')
+    : detail ? 'Cart B spends 2 s longer at 3 m/s but saves only 1 s at 6 m/s.'
+    : (reading === 'solved' ? 'Correct. ' : '') + 'B takes ' + runB.change + ' m ÷ (' + runB.slow + ' m/s) = ' + runB.first + ' s.';
   return (
     <Frame footer={<MainButton label={detail ? screen.action : firstAction} onPress={detail ? onNext : () => setDetail(true)} />}>
       <Title>{screen.title}</Title>
@@ -254,6 +328,10 @@ function AverageFormula() {
 const styles = StyleSheet.create({
   heading: { gap: 7 },
   setup: { fontSize: 17, lineHeight: 24 },
+  clockTrack: { width: '100%', aspectRatio: 360 / 96, borderRadius: 18 },
+  clockAnswer: { gap: 8 },
+  clockInput: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, borderRadius: 14, borderWidth: 1 },
+  clockField: { flex: 1, minWidth: 0, minHeight: 50, fontFamily: font.bodySemi, fontSize: 19, paddingRight: 8 },
   scene: { width: '100%', aspectRatio: 360 / 224, overflow: 'hidden', borderRadius: 22 },
   cartTarget: { position: 'absolute', width: touch + 8, height: touch + 8, marginLeft: -(touch + 8) / 2,
     marginTop: -(touch + 8) / 2, borderWidth: 1, borderStyle: 'dashed', borderRadius: 16 },

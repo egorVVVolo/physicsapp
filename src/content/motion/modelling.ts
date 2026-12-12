@@ -3,7 +3,7 @@ import { stationTrains } from '../../physics/motion-evidence.ts';
 import { accelerationAreas, tugExample } from '../../physics/acceleration-lesson.ts';
 import { G, brakingDistance, gFromGradient, position, speedAfter, timeAtRest, velocity } from '../../physics/kinematics.ts';
 import { dropHeight, gradient, relativeSpeed, travelTime } from '../../physics/motion-lab.ts';
-import { frameSample, observerTransfer } from '../../physics/relative-motion.ts';
+import { frameSample, observerTransfer, trainPass } from '../../physics/relative-motion.ts';
 import { dropFitPoints, dropFitReadings, westboundRun } from './modelling-evidence.ts';
 import { choice, challenge, explain, graph, lab, lesson, note, number } from './author.ts';
 
@@ -12,24 +12,30 @@ const platformReading = frameSample(cameraSecond, 'platform');
 const carriageReading = frameSample(cameraSecond, 'carriage');
 const ferrySpeed = 5;
 const deckVelocity = -2;
+const shoreVelocity = ferrySpeed + deckVelocity;
 const { ahead: fasterTrain, camera: slowerTrain } = stationTrains;
-const trainLength = 60;
-const passingTrain = 15;
-const cyclist = 5;
+const { length: trainLength, trainSpeed: passingTrain, cyclingSpeed: cyclist, gain: passSpeed } = trainPass;
 
 export const anotherSeat = {
   ...lesson('another-seat', 'vrel = vbody − vobserver', 'Choose positive, put both velocities in the same frame, then subtract the observer’s velocity.', [
     lab('camera', 'frame', 'Same passenger, two cameras',
-      'Play one second from the platform, then switch to the carriage without restarting. Follow the passenger.',
+      'Watch the passenger and the lamp for one second from the platform. Then predict what the train camera will see.',
       'Compare the passenger and the lamp at the same instant.'),
     note('rule',
       `East is positive in both cameras. In one second the train moves ${platformReading.train.velocity} m east and the passenger walks ${Math.abs(carriageReading.passenger.velocity)} m west along it. From the platform the passenger moves ${platformReading.passenger.velocity} m east.`,
       `From the carriage, subtract the train’s change in position. The passenger moves +${platformReading.passenger.velocity} − ${platformReading.train.velocity} = −${Math.abs(carriageReading.passenger.velocity)} m. The lamp moves 0 − ${platformReading.train.velocity} = −${Math.abs(carriageReading.lamp.velocity)} m. The same subtraction works for velocities.`),
-    number('base',
+    { ...number('base',
       `A ferry travels east at ${ferrySpeed} m/s relative to shore. A walker heads west at ${Math.abs(deckVelocity)} m/s relative to the deck. Take east as positive. Calculate the walker’s velocity relative to shore.`,
-      relativeSpeed(ferrySpeed, -deckVelocity), 'm/s',
-      `From the shore, the walker's velocity is (+${ferrySpeed}) + (−${Math.abs(deckVelocity)}) = +${relativeSpeed(ferrySpeed, -deckVelocity)} m/s. The deck reading is only the second term.`,
-      'Write the deck’s velocity from the shore, then add the walker’s signed velocity from the deck.'),
+      shoreVelocity, 'm/s',
+      `In one second the deck carries the walker ${ferrySpeed} m east. Walking back ${Math.abs(deckVelocity)} m leaves a net ${shoreVelocity} m east. Relative to shore the velocity is (+${ferrySpeed}) + (−${Math.abs(deckVelocity)}) = +${shoreVelocity} m/s.`,
+      'In one second, how far does the deck carry the walker? How far back does the walker go?'),
+      feedback: 'The deck carries the walker east faster than they walk west.',
+      missCues: [
+        { value: ferrySpeed - deckVelocity, cue: 'The deck moves east and the walker heads west along it. Give those motions opposite signs.' },
+        { value: deckVelocity, cue: 'That is the view from the deck. How far does the deck itself move in one second?' },
+        { value: -shoreVelocity, cue: 'Compare the two speeds. Which direction wins, and which sign represents that direction?' },
+      ],
+    },
     choice('turn',
       'A passenger walks west in a train but moves east past the platform. What must be true?',
       'The eastbound train outpaces the westbound walk.',
@@ -39,8 +45,8 @@ export const anotherSeat = {
         ['The train and the passenger have equal speeds.', 'Equal speeds in opposite directions would cancel in the platform frame.', 'K-SIGN-CONV'],
       ],
       'The platform adds the train’s eastward velocity to the passenger’s westward velocity in the train. For the sum to point east, the eastward term must be larger.'),
-    lab('replay', 'frame', 'Hold position over the platform',
-      `The train heads east at ${platformReading.train.velocity} m/s. Find the walking speed that keeps the passenger at the same spot on the platform.`,
+    lab('replay', 'frame', 'Stay by the lamp',
+      `The train heads east at ${platformReading.train.velocity} m/s. What walking speed keeps the passenger level with the lamp?`,
       'Change the walking speed, then compare both cameras at the same instant.'),
     challenge(
       `An inspection cart travels west at ${Math.abs(observerTransfer.observerVelocity)} m/s. Its camera sees a courier moving east at ${observerTransfer.bodyRelativeVelocity} m/s. Predict the courier’s signed velocity from the platform, with east positive.`,
@@ -51,14 +57,29 @@ export const anotherSeat = {
       'A camera rides on the slower train. What velocity does it measure for the faster train? Take east as positive.',
       relativeSpeed(fasterTrain, slowerTrain), 'm/s',
       `The slower train carries the camera east. Subtract its +${slowerTrain} m/s from the faster train’s +${fasterTrain} m/s to get +${relativeSpeed(fasterTrain, slowerTrain)} m/s.`,
-      'The slower train is the observer. Which of the two velocities belongs to it?'), evidence: 'station-frames' },
-    number('overtake',
-      `A ${trainLength} m train travels east at ${passingTrain} m/s; a cyclist travels east at ${cyclist} m/s. Both speeds are relative to the ground. Time the pass shown.`,
-      travelTime(trainLength, relativeSpeed(passingTrain, cyclist)), 's',
-      `In the cyclist’s frame, the train moves at ${passingTrain} − ${cyclist} = ${relativeSpeed(passingTrain, cyclist)} m/s. One train length passes the fixed cyclist: ${trainLength} m ÷ ${relativeSpeed(passingTrain, cyclist)} m/s = ${travelTime(trainLength, relativeSpeed(passingTrain, cyclist))} s.`,
-      'Work from the cyclist’s frame. How much of the train has to pass that fixed point?'),
+      'Follow the gap between the two fronts for one second. Which train carries the camera?'),
+      evidence: 'station-frames',
+      feedback: 'The gap grows eastwards in the slower train’s frame.',
+      missCues: [
+        { value: fasterTrain, cue: 'That is the faster train’s velocity from the station. The camera moves too.' },
+        { value: slowerTrain + fasterTrain, cue: 'Both fronts move east. Does the faster one gain their combined travel or just the difference?' },
+        { value: relativeSpeed(slowerTrain, fasterTrain), cue: 'That sign would put the faster train behind the camera after one second. Which front pulls ahead?' },
+      ],
+    },
+    { ...number('overtake',
+      `A ${trainLength} m train (${passingTrain} m/s) and a cyclist (${cyclist} m/s) both travel east. How long does the pass take?`,
+      trainPass.duration, 's',
+      `From the cyclist’s seat, the train gains ${passingTrain} − ${cyclist} = ${passSpeed} m each second. Its rear starts ${trainLength} m behind the cyclist and finishes level, so the pass takes ${trainLength} m ÷ ${passSpeed} m/s = ${trainPass.duration} s.`,
+      'At the start, how far behind the cyclist is the rear of the train? How fast does that gap close?'),
+      feedback: 'The rear catches the cyclist when the train has gained one full train length.',
+      missCues: [
+        { value: travelTime(trainLength, passingTrain), cue: 'That would work for a fixed post. The cyclist keeps moving while the train passes.' },
+        { value: travelTime(trainLength, passingTrain + cyclist), cue: 'Add speeds for a head-on pass. Here both move east. How fast does the rear gain?' },
+        { value: passSpeed, cue: 'That matches the relative speed in m/s. How long does it take to gain one train length?' },
+      ],
+    },
     explain('frame-sign',
-      'A lamp fixed to the platform appears to move west in footage taken from an eastbound train. Explain why.',
+      'A lamp fixed to the platform appears to move west in footage from an eastbound train. Explain this using signed velocities. Take east as positive.',
       'My explanation states that the lamp is stationary relative to the platform and subtracts the train’s positive velocity to obtain a negative lamp velocity in the train’s frame.',
       'In the platform frame the lamp has zero velocity. Relative to the moving camera it has 0 minus the train’s positive ground velocity. The negative sign means west.'),
   ], graph('s', 'Passenger relative to platform', platformReading.passenger.velocity, 0, 4, 12, 3)),
@@ -95,8 +116,8 @@ export const acceleration = {
       `A tug enters a test lane at ${tugExample.initialVelocity} m/s and slows steadily to ${tug.velocity} m/s in ${tug.time} s.`,
       'Build the area under the trace.'),
     note('area-rule',
-      `At its initial speed, the tug would cover ${tug.initialRectangle} m. The triangular shortfall is ${Math.abs(tug.signedTriangle)} m, so it travels ${tug.initialRectangle} − ${Math.abs(tug.signedTriangle)} = ${tug.displacement} m forwards. The minus sign corrects the rectangle; the tug does not travel backwards.`,
-      `Split the same area around the final velocity: ${tug.finalRectangle} m + ${tug.differenceTriangle} m = ${tug.displacement} m. With constant acceleration, the straight trace also makes one trapezium. Use this form when you know both velocities and time.`,
+      `The rectangle uses the initial velocity u. Here a < 0, so subtract the triangle: ${tug.initialRectangle} − ${Math.abs(tug.signedTriangle)} = ${tug.displacement} m forwards.`,
+      `Split at the final velocity v: ${tug.finalRectangle} + ${tug.differenceTriangle} = ${tug.displacement} m. With constant acceleration, mean velocity is halfway between u and v.`,
       'Multiply the trapezium equation by 2a. Since at = v − u, 2aΔx = (u + v)(v − u) = v² − u².',
       'A scooter going from +6 to +2 m/s at −2 m/s² travels (2² − 6²) ÷ (−4) = 8 m. To find displacement this way, acceleration must not be zero.'),
     number('base',
@@ -170,6 +191,12 @@ export const acceleration = {
   minutes: 8,
 };
 
+const launchSpeed = 9.81;
+const timeToTop = timeAtRest({ s0: 0, u: launchSpeed, a: -G })!;
+const droppedBall = { s0: 0, u: 0, a: -G };
+const halfSecond = .5;
+const fallingVelocity = velocity(halfSecond, droppedBall);
+
 const [fitA, fitB] = dropFitPoints;
 const fitGradient = gradient(fitA.timeSquared, fitA.height, fitB.timeSquared, fitB.height);
 
@@ -185,11 +212,17 @@ export const freeFall = {
       'At the top, v = 0 for an instant. Velocity changes from upward to downward. Gravity still gives a = −g when up is positive.',
       'In the drop rig, down is positive. Use A and B on the fitted line: divide the rise in height by the run in time squared.',
       'Starting from rest, h = ½gt². So the gradient of height against time squared is g/2. Double the gradient to get g.'),
-    number('base',
-      'A ball leaves the hand at 9.81 m/s vertically upwards. Take g = 9.81 m/s². Find its time to the top in seconds.',
-      travelTime(9.81, G), 's',
+    { ...number('base',
+      `A ball leaves the hand at ${launchSpeed} m/s vertically upwards. Take g = ${G} m/s². Find its time to the top in seconds.`,
+      timeToTop, 's',
       'At the highest point velocity is zero. With up positive, v = u − gt, so 0 = 9.81 − 9.81t and t = 1.00 s.',
       'Set the final velocity to zero, not the acceleration.'),
+      feedback: 'At the top, gravity has removed exactly the initial upward velocity.',
+      missCues: [
+        { value: 0, cue: 'The velocity reaches zero at the top. How long does gravity take to slow the ball to rest?' },
+        { value: 2 * timeToTop, cue: 'That time includes the return to the hand. When does the ball stop rising?' },
+      ],
+    },
     choice('turn',
       'Balls drop from rest at different heights. Which axes give a straight line of gradient g/2?',
       'Vertical: height. Horizontal: time squared.',
@@ -211,19 +244,26 @@ export const freeFall = {
         'Drops from rest: calculate g in m/s² using fit points A and B.',
         gFromGradient(fitGradient), 'm/s²',
         `Use A and B on the fitted line. The crosses are individual drops; joining the outer two need not follow the overall trend.\nRise: ${fitB.height.toFixed(3)} − ${fitA.height.toFixed(3)} = ${(fitB.height-fitA.height).toFixed(3)} m. Run: ${fitB.timeSquared.toFixed(2)} − ${fitA.timeSquared.toFixed(2)} = ${(fitB.timeSquared-fitA.timeSquared).toFixed(2)} s².\nGradient = rise ÷ run = ${fitGradient.toFixed(1)} m/s². Since h = ½gt², g = 2 × gradient = ${gFromGradient(fitGradient).toFixed(1)} m/s².`,
-        'Use the change in height between A and B, divided by the change in time squared. What does that gradient represent?'),
-      feedback: 'That estimate follows the trend across all five drops. The fitted line’s gradient is half the free-fall acceleration.',
+        'Use A and B. What does rise ÷ run give?'),
+      feedback: 'The fitted line’s gradient is half of g.',
       missCues: [
-        { value: fitGradient, cue: 'That matches the line’s gradient. In h = ½gt², which quantity multiplies t²?' },
-        { value: gFromGradient(outerDropGradient), cue: 'That matches a line through the two outer drops. Individual drops scatter; use A and B on the fitted line instead.' },
+        { value: fitGradient, cue: 'That matches the line’s gradient. Is it g or g/2?' },
+        { value: gFromGradient(outerDropGradient), cue: 'That fits the two outer drops. Use the line instead.' },
       ],
       evidence: 'drop-fit-points',
     },
-    number('downward',
-      'A ball is released from rest. Up is positive. Take g = 9.81 m/s². Give its velocity after 0.50 s in m/s to two significant figures.',
-      velocity(.5, { s0: 0, u: 0, a: -G }), 'm/s',
+    { ...number('downward',
+      `A ball is released from rest. Up is positive. Take g = 9.81 m/s². Give its velocity after ${halfSecond.toFixed(2)} s in m/s to two significant figures.`,
+      fallingVelocity, 'm/s',
       'The ball starts from rest and accelerates downwards, so v = −gt = −4.905 m/s, or −4.9 m/s.',
       'Choose the sign using the given upwards axis.', .051),
+      feedback: 'With up positive, the falling ball has a negative velocity.',
+      missCues: [
+        { value: -fallingVelocity, cue: 'The speed is right. Which way is the ball moving on the up-positive axis?' },
+        { value: velocity(1, droppedBall), cue: 'That would be its velocity after a whole second. How long did it actually fall?' },
+        { value: position(halfSecond, droppedBall), cue: 'That matches the displacement. Velocity changes by acceleration times time.' },
+      ],
+    },
     explain('systematic',
       'At a fixed height, the timer starts 30 ms before each release. Explain why averaging the readings does not remove this error.',
       'I explained that each time is 30 ms too long, so the mean still includes the same 30 ms.',

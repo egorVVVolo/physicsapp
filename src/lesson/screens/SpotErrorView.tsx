@@ -1,5 +1,5 @@
 // Spot the error: a worked solution as a page of an exercise book; tap the one wrong line, then Check.
-// Right: the line is struck through in red and the fix slides in below it in green, marked "Fixed".
+// Right: strike through the error and show its correction below the line or in the verdict.
 // Wrong: the hint of the line picked. Tries: two in the story, one in the Skill check; then the mistake is shown.
 import { useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -80,11 +80,16 @@ export function SpotErrorView({
       },
     };
   }
-  if (status === 'right') verdict = { tone: 'ok', title: 'Correct!', why: screen.why };
-  if (status === 'revealed') verdict = { tone: 'bad', title: 'Not quite', text: `The mistake is in line ${lineNo}.`, why: screen.why };
+  // Keep the three graph notes together. A fourth, corrected row would push
+  // the last note behind the verdict on a short phone, so put the fix in it.
+  const graphNotes = inline && (screen.id === 'same-height-log' || screen.id === 'area-reasoning');
+  const correction = graphNotes && wrongLine.fix ? `Line ${lineNo}: ${wrongLine.fix}` : undefined;
+  if (status === 'right') verdict = { tone: 'ok', title: 'Correct!', text: correction, why: screen.why };
+  if (status === 'revealed') verdict = { tone: 'bad', title: 'Not quite', text: correction ?? `The mistake is in line ${lineNo}.`, why: screen.why };
 
   return (
     <Frame
+      follow={graphNotes && verdict ? 1 : undefined}
       fig={!diagram && screen.fig && <Sheet fig={locked ? revealed(screen.fig) : screen.fig} n={figN} />}
       footer={<MainButton label="Check" onPress={check} disabled={!sel || status !== 'answering'} />}
       answerFooter={verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
@@ -125,7 +130,7 @@ export function SpotErrorView({
                   </Text>
                 </LessonRadio>
               </Shake>
-              {struck && line.fix && (
+              {struck && line.fix && !correction && (
                 <Rise>
                   <View style={[styles.fix, { backgroundColor: p.okBg, borderColor: p.ok }]} accessible accessibilityLabel={`Fixed: ${line.fix}`}>
                     <Mark kind="ok" color={p.ok} size={16} />

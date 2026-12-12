@@ -45,5 +45,5 @@ export const turnOrCross: GraphPickScreen = {
     { id: 'C', fig: positionOption(turnAgainAtPost), mistake: 'K-SLOPE-HEIGHT',
       hint: 'Look just after 6 s. To reverse at the post, the trolley’s velocity would have to change sign a second time.' },
   ],
-  why: 'It turns at ' + turn + ' s when velocity changes sign, not at ' + passPost + ' s when it passes the post. At the turn its position is +' + tripPosition(turn, trolley) + ' m. At the post its velocity is −' + Math.abs(tripVelocity(passPost, trolley)) + ' m/s, so its position keeps falling.',
+  why: 'It turns at ' + turn + ' s. The velocity changes sign at ' + turn + ' s, when the trolley is at +' + tripPosition(turn, trolley) + ' m. At ' + passPost + ' s it passes the post at −' + Math.abs(tripVelocity(passPost, trolley)) + ' m/s, so its position keeps falling.',
 };

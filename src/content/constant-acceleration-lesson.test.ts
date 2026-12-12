@@ -18,8 +18,8 @@ test('the tug warm-up has no formula or worked answer before the prediction', ()
   const worked = acceleration.story[1];
   assert.ok(worked.kind === 'text');
   assert.equal(worked.body.length, 4);
-  assert.match(clean(worked.body[0]), /24.*9.*15 m/);
-  assert.match(clean(worked.body[1]), /6.*9.*15 m/);
+  assert.match(clean(worked.body[0]), /initial velocity u.*a < 0.*24.*9.*15 m/);
+  assert.match(clean(worked.body[1]), /final velocity v.*6.*9.*15 m/);
   assert.match(worked.body[1], /constant acceleration/);
   assert.match(worked.body[2], /2aΔx = \(u \+ v\)\(v − u\) = v² − u²/);
   assert.match(clean(worked.body[3]), /8 m/);

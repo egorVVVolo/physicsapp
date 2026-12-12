@@ -1,11 +1,16 @@
 import type { ResponseScreen } from '../content/types.ts';
 import { number } from '../content/motion/author.ts';
 import { twoStageBrakingQuestion } from '../content/motion/two-stage-braking.ts';
-import { tripDisplacement, type Trip } from '../physics/kinematics.ts';
-import { gradient, rate } from '../physics/motion-lab.ts';
+import { tripDisplacement, tripVelocity, type Trip } from '../physics/kinematics.ts';
+import { gradient, rate, relativeSpeed } from '../physics/motion-lab.ts';
+import { components } from '../physics/vectors.ts';
 import type { Outcome } from '../session/logic.ts';
 
 const signedTrip: Trip = { u: 3, phases: [{ dt: 2, a: -1.5 }, { dt: 2, a: -1 }] };
+
+// The acceleration changes at 4 s; a secant around that instant has a different gradient.
+const railTrip: Trip = { u: 2, phases: [{ dt: 4, a: -1 }, { dt: 4, a: .5 }] };
+const drift = components(32, 60);
 
 // One-off practice, separate from the spaced review bank and the original lesson grade.
 type Transfer = { id: string; lessonId: string; sources: Readonly<Record<string, readonly string[]>>; screen: ResponseScreen };
@@ -39,11 +44,20 @@ const variants: readonly Transfer[] = [
     id: 'fit-with-offset',
     lessonId: 'measuring-g',
     sources: { 'measuring-g': ['fit'], 'motion-workout': ['drop-data', 'cp1-raw-g'] },
-    screen: number('fresh-fit-with-offset',
-      'A drop-height versus time-squared best-fit line for a ball released from rest passes through (0.10 s², 0.57 m) and (0.30 s², 1.55 m). The line does not pass through zero. Estimate g from its gradient in m/s².',
-      2 * gradient(.10, .57, .30, 1.55), 'm/s²',
-      'Use differences, not height divided by time squared at one point: (1.55 − 0.57) ÷ (0.30 − 0.10) = 4.9 m/s². The intercept does not change the slope. Double the slope to estimate g = 9.8 m/s².',
-      'Find rise over run between the two supplied points.', .05),
+    screen: {
+      ...number('fresh-fit-with-offset',
+        'A ball drops from rest. A fit of drop height against t² passes through (0.10 s², 0.80 m) and (0.30 s², 1.65 m). What g does the fit give, in m/s²?',
+        2 * gradient(.10, .80, .30, 1.65), 'm/s²',
+        'Subtracting heights cancels any constant height offset. The height rises by 1.65 − 0.80 = 0.85 m over 0.30 − 0.10 = 0.20 s². The gradient is 4.25 m/s². In h = ½gt² the gradient represents g/2, so this fit gives g = 8.5 m/s². This is the experiment’s estimate, not the accepted value on Earth.',
+        'Use the change between the two fitted points, not the coordinates of just one.', .05),
+      feedback: 'The two-point gradient is half of g. A constant height offset does not change it.',
+      missCues: [
+        { value: 9.8, cue: 'That is close to the familiar value on Earth. This question asks what the actual fit gives.' },
+        { value: gradient(.10, .80, .30, 1.65), cue: 'That is the gradient. Which part of the free-fall equation makes it half of g?' },
+        { value: 2 * 1.65 / .30, cue: 'That uses the height and time squared from one point. The line has an offset, so take differences between two points.' },
+        { value: 2 * .80 / .10, cue: 'That uses the height and time squared from one point. The line has an offset, so take differences between two points.' },
+      ],
+    },
   },
   {
     id: 'horizontal-speed',
@@ -94,6 +108,65 @@ const variants: readonly Transfer[] = [
     sources: { 'constant-acceleration': ['without-time', 'gate', 'assume'] },
     screen: twoStageBrakingQuestion,
   },
+  {
+    id: 'rail-tangent',
+    lessonId: 'position-graph',
+    sources: { 'position-graph': ['sled-tangent'] },
+    screen: {
+      ...number('fresh-rail-tangent',
+        'A camera runs along a rail. East is positive. Find its velocity at 4 s in m/s. The tangent at 4 s passes through (2 s, +4 m) and (6 s, −4 m).',
+        tripVelocity(4, railTrip), 'm/s',
+        'At 4 s the camera passes its starting point heading west. The tangent falls from +4 m to −4 m over 6 − 2 = 4 s. Its gradient is (−4 − 4) ÷ 4 = −2 m/s.',
+        'Which line gives the slope at one instant?'),
+      fig: {
+        kind: 'graph', colors: 'motion-lab', header: '', y: 's', lines: [{ id: '', trip: railTrip }],
+        tMax: 8, tTick: 1, yMin: -6, yMax: 6, yTick: 2, tangent: { line: '', at: 4 },
+      },
+      feedback: 'The camera heads west as it passes its start.',
+      missCues: [
+        { value: 0, cue: 'At zero displacement, is the line horizontal?' },
+        { value: 2, cue: 'That is speed. Which sign fits a falling line?' },
+        { value: rate(tripDisplacement(2, 6, railTrip), 4), cue: 'Curve readings give an average. Use the tangent.' },
+      ],
+    },
+  },
+  {
+    id: 'kayak-camera',
+    lessonId: 'another-seat',
+    sources: { 'another-seat': ['camera-speed', 'frame-sign'] },
+    screen: {
+      ...number('fresh-kayak-camera',
+        'A pilot boat moves west at 7 m/s and a kayak moves west at 3 m/s, both relative to shore. Take east as positive. Find the kayak’s velocity in m/s as seen from the boat.',
+        relativeSpeed(-3, -7), 'm/s',
+        'In one second the boat moves 7 m west while the kayak moves only 3 m west. The kayak shifts 4 m east in the boat’s view. Its relative velocity is −3 − (−7) = +4 m/s.',
+        'Start them side by side. After one second, which one is further west?'),
+      feedback: 'The boat moves west faster, so the kayak appears to move east.',
+      missCues: [
+        { value: -3, cue: 'That is the shore reading. Where is the observer after one second?' },
+        { value: -4, cue: 'That is the boat’s velocity seen from the kayak. Which one carries the observer?' },
+        { value: 10, cue: 'Adding speeds would fit opposite directions. Here both boats move west.' },
+      ],
+    },
+  },
+  {
+    id: 'buoy-drift',
+    lessonId: 'adding-vectors',
+    sources: { 'adding-vectors': ['north-ref'], 'motion-workout': ['beacon'] },
+    screen: {
+      ...number('fresh-buoy-drift',
+        'A buoy drifts 32 m at 60° east of south. Take north as positive. Find the signed north–south component of its displacement in metres.',
+        -drift.along, 'm',
+        'Start at the south axis and turn 60° towards east. The southward side touches the angle, so its length is 32 cos 60° = 16 m. North is positive, giving a component of −16 m.',
+        'Draw the angle from south. Which side of the triangle lies along the north–south axis?', .05),
+      feedback: 'The component next to the angle points south, in the negative direction.',
+      missCues: [
+        { value: drift.along, cue: 'The length is right. Which direction along this axis is positive?' },
+        { value: drift.across, cue: 'That matches the eastward component. Which side touches the angle from south?' },
+        { value: -drift.across, cue: 'The sign fits a southward drift. Check which side is opposite the marked angle.' },
+        { value: -32, cue: 'That uses the full drift length. Some of the motion is eastward.' },
+      ],
+    },
+  },
 ];
 
 export const transferModes = variants.map(({ id }) => 'transfer-' + id);
@@ -110,6 +183,8 @@ export function transferForRun(lessonId: string, outcomes: Readonly<Record<strin
 const retrySources = new Set([
   'motion-workout/inspection', 'motion-workout/encoder', 'motion-workout/runway-clearance',
   'constant-acceleration/without-time', 'constant-acceleration/gate',
+  'measuring-g/fit', 'motion-workout/drop-data', 'motion-workout/cp1-raw-g',
+  'position-graph/sled-tangent', 'another-seat/camera-speed', 'adding-vectors/north-ref', 'motion-workout/beacon',
 ]);
 
 export function transferModeForRetry(lessonId: string, screenId: string, outcome?: Outcome) {

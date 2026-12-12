@@ -149,11 +149,11 @@ try {
       for (const field of ['picks', 'outcomes', 'wrong', 'marks']) assert.deepEqual(after[field], before[field]);
       await click('Continue');
       if (ledge) await visit(page.getByText(/train travels in a straight line/));
-      else await visit(page.getByText(/Which equal-range assumption has changed/));
+      else await visit(page.getByText(/Which rule no longer holds at landing/));
       await page.waitForFunction(({key, index}) => JSON.parse(localStorage.getItem(key)).state.index === index + 1, {key,index});
       await page.reload();
       if (ledge) await visit(page.getByText(/train travels in a straight line/));
-      else await visit(page.getByText(/Which equal-range assumption has changed/));
+      else await visit(page.getByText(/Which rule no longer holds at landing/));
       const saved = await read();
       assert.equal(saved.index, index + 1);
       for (const field of ['picks', 'outcomes', 'wrong', 'marks']) assert.deepEqual(saved[field], before[field]);

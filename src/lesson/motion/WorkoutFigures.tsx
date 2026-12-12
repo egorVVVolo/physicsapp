@@ -96,7 +96,7 @@ export function WorkoutDropTable() {
 const styles = StyleSheet.create({
   graph: { width: '100%', aspectRatio: width / height, overflow: 'hidden', borderRadius: radius.m },
   table: { width: '100%', overflow: 'hidden', borderWidth: 1, borderRadius: radius.m },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 10, paddingVertical: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 10, paddingVertical: 5 },
   divider: { borderTopWidth: 1 },
   cell: { flex: 1, fontFamily: font.body, fontVariant: ['tabular-nums'], fontSize: 17, lineHeight: 23, textAlign: 'center' },
   header: { fontFamily: font.bodySemi },

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { curveEstimates, curveDisplacement, curveVelocity, stripReading } from './velocity-curve.ts';
+import { curveEstimates, curveDisplacement, curveVelocity, stripReading, stripArea, stripEstimateReading } from './velocity-curve.ts';
 
 test('the curve crosses zero at two seconds and matches the sample velocities', () => {
   assert.deepEqual([0, 1, 2, 3, 4].map(curveVelocity), [4, 3, 0, -5, -12]);
@@ -27,4 +27,16 @@ test('strip midpoints identify the direction of error on both sides of zero', ()
     }
     assert.ok(curveEstimates(width).net < curveDisplacement);
   }
+});
+
+test('the worked estimate uses four 1 s trapezia, not the exact integral or two coarse strips', () => {
+  assert.deepEqual([0, 1, 2, 3].map(from => stripArea(from, 1)), [3.5, 1.5, -2.5, -8.5]);
+  assert.equal(stripEstimateReading(-6), 'correct');
+  assert.equal(stripEstimateReading(-8), 'coarse');
+  assert.equal(stripEstimateReading(16), 'distance');
+  assert.equal(stripEstimateReading(6), 'sign');
+  assert.equal(stripEstimateReading(5), 'above');
+  assert.equal(stripEstimateReading(-11), 'below');
+  assert.equal(stripEstimateReading(-5.33), 'curve');
+  assert.equal(stripEstimateReading(-5.9), 'other');
 });

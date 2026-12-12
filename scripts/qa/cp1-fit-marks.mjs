@@ -13,7 +13,7 @@ const browser = await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHR
 const key='progress/v2/'+lesson.id, index=itemsOf(lesson).findIndex(i=>i.kind==='screen'&&i.screen.id==='fit');
 assert.ok(index>=0);
 const completed=motionRefs.slice(0,motionRefs.findIndex(r=>r.id===lesson.id)).map(r=>r.id);
-const cases=[['4.9 m/s²',/matches the line’s gradient/],['9.25 m/s²',/two outer drops/],['9.25 m/s',/requested unit/],['9.8 m/s²',/gradient is half/]];
+const cases=[['4.9 m/s²',/matches the line’s gradient/],['9.25 m/s²',/two outer drops/],['9.25 m/s',/requested unit/],['6.5 m/s²',/rise/i],['9.8 m/s²',/gradient is half/]];
 try {
   for(const [width,height] of [[320,568],[390,844]]){
     const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,colorScheme:width===320?'dark':'light',reducedMotion:width===320?'reduce':'no-preference'});
@@ -21,6 +21,11 @@ try {
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     const button=name=>page.getByRole('button',{name,exact:true});
     const frame=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    const dismissLaunch=async()=>{
+      const skip=button('Skip the opening animation');
+      if(await skip.isVisible()) await skip.tap();
+      await skip.waitFor({state:'hidden',timeout:11000});
+    };
     const fit=async()=>{
       await page.waitForFunction(()=>{const b=document.querySelector('[data-testid="phone-page-body"]');return b&&b.scrollHeight<=b.clientHeight+3&&document.documentElement.scrollHeight<=innerHeight+1;});
       assert.equal(await page.getByTestId('phone-page-fallback').count(),0);
@@ -43,7 +48,7 @@ try {
       },{key,lessonId:lesson.id,revision:lesson.progressRevision,index,state:startState,completed});
       await page.goto(origin.href);
       const learn=page.getByRole('tab',{name:'Learn',exact:true});await learn.waitFor();
-      await button('Skip the opening animation').waitFor({state:'hidden',timeout:11000});await learn.click();
+      await dismissLaunch();await learn.click();
       if(await button('Open course map').isVisible())await button('Open course map').click();
       await page.getByRole('button',{name:/^Free fall and measuring g, /,pressed:true}).waitFor();
       const resume=await page.waitForFunction(()=>Array.from(document.querySelectorAll('button,[role=button]')).find(el=>{
@@ -54,7 +59,7 @@ try {
       for(const [i,[entry,cue]] of cases.entries()){
         if(i){
           await page.evaluate(({key,index,state})=>{const s=JSON.parse(localStorage.getItem(key));s.state={...state,index};localStorage.setItem(key,JSON.stringify(s));},{key,index,state:startState});
-          await page.reload();await button('Close the lesson').waitFor();
+          await page.reload();await button('Close the lesson').waitFor();await dismissLaunch();
         }
         const graph=page.getByRole('img',{name:/Crosses are individual drops/});
         await reach(graph);
@@ -64,6 +69,9 @@ try {
         assert.equal(await button('Recorded drops').getAttribute('aria-pressed'),'true');
         assert.match(await graph.getAttribute('aria-label'),/Drop 1: 0.02 seconds squared, 0.120 metres.*Drop 5: 0.18 seconds squared, 0.860 metres/);
         assert.doesNotMatch(await graph.getAttribute('aria-label')+' '+await graph.innerText(),/9\.8|9\.25|4\.9/);
+        const title=await graph.getByText('Drop height (m)').boundingBox();
+        const last=await graph.getByText(/^Drop 5 /).boundingBox();
+        assert.ok(title && last && title.y+title.height<=last.y+1,'drop label overlaps axis title');
         if(!i)await shot('drops');
         await button('Fitted line').click();assert.equal(await button('Fitted line').getAttribute('aria-pressed'),'true');
         assert.deepEqual((await read()).outcomes,{});assert.equal(await button('Why?').count(),0);
@@ -72,10 +80,36 @@ try {
         const correct=i===cases.length-1, panel=page.getByTestId('answer-feedback-panel');
         const verdict=panel.getByRole('heading',{name:correct?'Correct · 1/1':'Not correct · 0/1',exact:true});
         await verdict.waitFor();await panel.getByText(cue).last().waitFor();await fit();
+        // On compact phones a verdict opens next to the pupil's input.
+        // Revisiting the plot must keep both tabs and the axes in view.
+        const inspectPlot=async()=>{
+          await frame();
+          const previous=button('Previous part');
+          for(let n=0;n<5 && await previous.isVisible() && await previous.isEnabled();n++){
+            await previous.click(); await frame();
+          }
+          await graph.waitFor();
+          await fit();
+          for(const tab of ['Recorded drops','Fitted line']){
+            const box=await button(tab).boundingBox();
+            assert.ok(box && box.height>=44 && box.y+box.height<=(await panel.boundingBox()).y+1);
+            await button(tab).click();await frame();await fit();
+          }
+          const picture=await graph.boundingBox();
+          assert.ok(picture && picture.width>=width-40 && picture.height>=170 && picture.y>=0);
+          await shot('fit-reviewed-'+i);
+          const next=button('View next part');
+          for(let n=0;n<5 && await next.isVisible();n++){
+            await next.click();await frame();await fit();
+          }
+          assert.ok(await input.isVisible());
+        };
+        await inspectPlot();
         await panel.getByRole('button',{name:'Why?',exact:true}).click();
         const why=page.getByTestId('answer-explanation');await why.getByText(/9\.8\s+m\/s²/).last().waitFor();
         await why.getByRole('button',{name:'Hide explanation'}).click();await page.reload();
-        await verdict.waitFor();await panel.getByText(cue).last().waitFor();
+        await verdict.waitFor();await dismissLaunch();await panel.getByText(cue).last().waitFor();
+        await inspectPlot();
         assert.deepEqual((await read()).outcomes,{fit:correct?'independent':'revealed'});
         await panel.getByRole('button',{name:'Continue',exact:true}).click();
         await page.waitForFunction(({key,index})=>JSON.parse(localStorage.getItem(key)).state.index===index+1,{key,index});

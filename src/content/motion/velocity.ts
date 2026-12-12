@@ -26,14 +26,14 @@ export const velocityGraph: Lesson = {
     lab('air-track', 'velocityGlide', 'One second of motion', 'The puck glides right at 2 m/s. See where it gets in one second.', 'Read the graph'),
     lab('brake-slope', 'velocitySlope', 'Read the graph', '', 'Build a trace'),
     lab('sketch-velocity', 'velocitySketch', 'Build the trace', 'A shuttle starts at −2 m/s. Its acceleration is +1 m/s² for 4 s. It then keeps its velocity until 6 s.', 'Compare both directions'),
-    lab('turn', 'velocityJourney', 'Where will it stop?', 'It spends four seconds going each way. Where will it finish relative to the start?', 'Check the reasoning'),
+    lab('turn', 'velocityJourney', 'Where is it at 8 s?', 'The puck spends four seconds moving each way.', 'Check the reasoning'),
     {
       id: 'area-reasoning', kind: 'spotError',
       prompt: 'East is positive. Find the error in this reading of the trace.',
       fig: auditFigure,
       lines: [
         { id: 'turns', text: 'It reverses at 4 s.', hint: 'At 4 s the trace crosses zero and changes sign.' },
-        { id: 'back', text: `The return contributes −${Math.abs(backward)} m.`, hint: 'The negative triangle is 4 s wide and 3 m/s high.' },
+        { id: 'back', text: `Return leg: −${Math.abs(backward)} m.`, hint: 'The negative triangle is 4 s wide and 3 m/s high.' },
         { id: 'mix', text: 'Its higher peak return speed means it finishes west of the start.', wrong: true,
           fix: 'It finishes where it started.', mistake: 'K-AREA-SIGN' },
       ],
@@ -47,7 +47,7 @@ export const velocityGraph: Lesson = {
   recap: { fig: recap, text: `The puck goes ${signedPuckRun.outward} m right and ${Math.abs(signedPuckRun.backward)} m back. It finishes ${signedPuckRun.displacement} m from the start.` },
   youCanNow: ['Read direction and acceleration from a velocity graph.', 'Separate displacement and distance using the areas.'],
   challenge: challenge(
-    'The velocity trace bends. Which set of strips gives a closer estimate of the displacement?',
+    'Which strips best estimate the cart’s displacement?',
     'Compare the gaps between the sloping tops and the curve.',
     'Above zero, the strips miss some positive area. Below zero, they count too much negative area. Both errors make the displacement estimate too negative.',
   ),

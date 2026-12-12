@@ -51,7 +51,63 @@ const steps=['Work out how long each moving leg takes.','Add the leg times and a
   await p.getByRole('img',{name:'Cart A finishes in 8 seconds. Cart B finishes in 9 seconds.'}).waitFor();
   await next();
   await press('Show the speed changes');await press('Compare the times');
+  const clock=p.getByRole('textbox',{name:'Time for cart B in seconds'});
+  const checkClock=btn('Check time');
+  await clock.waitFor();
+  const clockStart=await current();
+  async function atMetres(position){
+    const graphic=p.getByRole('img',{name:/Cart B is at/});
+    await p.waitForFunction(([node,metres])=>{
+      const lane=node.querySelector('line');
+      const x=node.querySelector('g[transform]')?.transform.baseVal.getItem(0).matrix.e;
+      const from=Number(lane.getAttribute('x1')), to=Number(lane.getAttribute('x2'));
+      return Math.abs(x-(from+(to-from)*metres/36))<.01;
+    },[await graphic.elementHandle(),position]);
+  }
+  async function checkFit(name){
+    await settle();
+    const fit=await p.getByTestId('phone-page-body').evaluate(n=>n.scrollHeight-n.clientHeight<=2
+      && !n.querySelector('[data-testid=phone-page-fallback]') && document.documentElement.scrollWidth<=window.innerWidth);
+    assert.ok(fit,name+': no fallback, vertical or horizontal scrolling');
+    assert.equal(await p.getByTestId('phone-page-next').isVisible(),false,name+': keep controls and clock together');
+    if(process.env.QA_SHOTS) await p.screenshot({path:join(process.env.QA_SHOTS,'average-clock-'+name+'-'+width+'.png')});
+  }
+  assert.equal(await p.getByText(/^6\s*s$/).count(),0);
+  assert.equal(await btn('Add the faster legs').count(),0);
+  assert.ok(await checkClock.isDisabled());
+  await checkFit('question');
+  const larger=await p.addStyleTag({content:'input[aria-label="Time for cart B in seconds"], input[aria-label="Time for cart B in seconds"] + * {font-size:22px!important}'});
+  await settle();
+  const inset=await clock.evaluate(el=>el.parentElement.getBoundingClientRect().right-el.nextElementSibling.getBoundingClientRect().right);
+  assert.ok(inset>=10,'Keep the printed seconds inside the field with larger text');
+  await larger.evaluate(el=>el.remove());
+  await clock.fill('6 m/s');await checkClock.tap();
+  await p.getByText(/Use seconds/).waitFor();
+  await clock.fill('3');await checkClock.tap();
+  await p.getByRole('img',{name:/Cart B is at 9 m.*diamond at 18 m/}).waitFor();
+  await p.getByText(/short of the diamond/).waitFor();
+  await atMetres(9);await checkFit('short');
+  await clock.fill('7 s');
+  assert.equal(await btn('Show calculation').isVisible(),true,'worked route stays available while editing');
+  await atMetres(0);await checkClock.tap();
+  await p.getByRole('img',{name:/Cart B is at 24 m.*diamond at 18 m/}).waitFor();
+  await p.getByText(/past the diamond/).waitFor();
+  await atMetres(24);await checkFit('past');
+  await clock.fill('54');await checkClock.tap();
+  await p.getByText(/finish/).first().waitFor();
+  await atMetres(36);await checkFit('finished');
+  if(width===320) {
+    await clock.fill('6,0');await checkClock.tap();
+    await p.getByText(/Correct/).waitFor();
+  } else {
+    await press('Show calculation');
+    assert.equal(await p.getByText(/Correct/).count(),0);
+  }
+  await p.getByText(/18\s*m ÷ \(3\s*m\/s\) = 6\s*s/).waitFor();
+  await checkFit('solution');
+  for(const key of ['outcomes','wrong','marks','picks'])assert.deepEqual((await current())[key],clockStart[key]);
   await press('Add the faster legs');await press('Compare average speeds');
+  await p.getByText(/clock keeps running during stops/).waitFor();
   await press('Use the race data');
   const compared = [
     p.getByText('36 m ÷ 8 s = 4.5 m/s',{exact:true}),
@@ -76,6 +132,8 @@ const steps=['Work out how long each moving leg takes.','Add the leg times and a
   await press('Check answer');
   const panel=p.getByTestId('answer-feedback-panel');
   await panel.getByRole('heading',{name:'Not correct · 0/1',exact:true}).waitFor();
+  await panel.getByText(/^That number matches the distance in metres/).waitFor();
+  assert.doesNotMatch(await panel.innerText(),/1\.2/);
   await panel.getByRole('button',{name:'Why?',exact:true}).tap();
   const why=p.getByRole('dialog',{name:'Why?',exact:true});
   await why.getByText(/Two intervals/).waitFor();
@@ -114,13 +172,14 @@ const steps=['Work out how long each moving leg takes.','Add the leg times and a
   assert.deepEqual(run.marks,beforeChallenge.marks,'optional challenge must not change the skill-check marks');
   assert.deepEqual(run.marks['inspection-window'],[1,1]);
   assert.deepEqual(run.marks['photo-speed-si'],[0,1]);
+  assert.equal(run.outcomes['compare-times'],undefined);
   assert.equal(run.outcomes['build-the-method'],'assisted');
   assert.equal(run.outcomes['inspection-window'],'independent');
   await press('Back to the map');
   await p.waitForURL(/\/learn/);
   await p.getByTestId('learn-drum-scroll').getByRole('button',{name:/^Distance, displacement and direction, /,pressed:true}).waitFor({timeout:12000});
   assert.deepEqual(errors,[]);
-  console.log(`PASS ${width} ${colorScheme}: Average speed complete; wrong order + retry, Why dialog, saved written draft, late/on-time finish-clock evidence; 1/2 in one saved run; returned to next lesson on map`);
+  console.log(`PASS ${width} ${colorScheme}: Average speed complete; clock targets, retry and ungraded reveal, wrong order + retry, Why dialog, saved written draft, late/on-time finish-clock evidence; 1/2 in one saved run; returned to next lesson on map`);
   await c.close();
  }
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

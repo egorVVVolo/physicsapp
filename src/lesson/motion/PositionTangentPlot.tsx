@@ -4,7 +4,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { cancelAnimation, Easing, useAnimatedProps, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Circle, ClipPath, Defs, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
-import { examTangent, practiceTangent, tangentPosition } from '@/physics/position-tangent';
+import { examTangent, practiceTangent, practiceTimes, tangentPosition } from '@/physics/position-tangent';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, motionTrace } from '@/theme/tokens';
 import { useReducedMotionPref } from '@/ui/motion';
@@ -21,7 +21,7 @@ const AnimatedLine = Animated.createAnimatedComponent(Line);
 
 const guided = {
   model: practiceTangent, duration: 3, ceiling: 16, tick: 2, handleAt: 2.8,
-  min: -5, max: 3, reference: [0, 3] as const, initialSlope: -1,
+  min: -5, max: 3, reference: practiceTimes, initialSlope: -1,
 };
 const exam = {
   model: examTangent, duration: 6, ceiling: 20, tick: 4, handleAt: 5.5,
@@ -36,8 +36,8 @@ function rounded(value: number) {
   return value.toLocaleString('en-GB', { maximumFractionDigits: 2, useGrouping: false });
 }
 
-export function PositionTangentPlot({ mode, slope, onSlope, worked, compare = false }: {
-  mode: 'practice' | 'exam'; slope: number; onSlope: (slope: number) => void; worked: boolean; compare?: boolean;
+export function PositionTangentPlot({ mode, slope, onSlope, worked, compare = false, secant = false }: {
+  mode: 'practice' | 'exam'; slope: number; onSlope: (slope: number) => void; worked: boolean; compare?: boolean; secant?: boolean;
 }) {
   const { palette: p, dark } = useTheme();
   const reduced = useReducedMotionPref();
@@ -140,6 +140,7 @@ export function PositionTangentPlot({ mode, slope, onSlope, worked, compare = fa
   const last = reference[1];
   const firstY = y(tangentPosition(model, first));
   const lastY = y(tangentPosition(model, last));
+  const reading = worked && !isExam;
   const curvePath = Array.from({ length: 49 }, (_, i) => {
     const t = duration * (i / 48);
     return `${i === 0 ? 'M' : 'L'}${x(t).toFixed(2)} ${y(model.position(t)).toFixed(2)}`;
@@ -152,7 +153,8 @@ export function PositionTangentPlot({ mode, slope, onSlope, worked, compare = fa
     + (worked ? compare
       ? ` At ${duration} seconds your dashed line reaches ${rounded(endPosition)} metres and the solid tangent reaches ${rounded(tangentPosition(model, last))} metres.`
       : ` The solid tangent passes through ${rounded(tangentPosition(model, first))} metres at ${first} seconds and ${rounded(tangentPosition(model, last))} metres at ${last} seconds.`
-      : '');
+      : '')
+    + (secant ? ` A dashed secant joins the curve at ${readingAt(first)} and ${readingAt(last)}.` : '');
 
   return (
     <View style={styles.group}>
@@ -166,9 +168,17 @@ export function PositionTangentPlot({ mode, slope, onSlope, worked, compare = fa
               const value = idx * tick;
               return <G key={value}>
                 <Line x1={LEFT} x2={RIGHT} y1={y(value)} y2={y(value)} stroke={grid} strokeWidth={0.75} />
-                <SvgText x={LEFT - 8} y={y(value) + 5} textAnchor="end" fill={p.ink} fontFamily={font.body} fontSize={16}>{value}</SvgText>
+                {(!reading || Math.abs(y(value) - firstY) > 16) &&
+                  <SvgText x={LEFT - 8} y={y(value) + 5} textAnchor="end" fill={reading && y(value) === lastY ? line : p.ink}
+                    fontFamily={reading && y(value) === lastY ? font.bodyBold : font.body} fontSize={16}>{value}</SvgText>}
               </G>;
             })}
+            {reading && <G>
+              <SvgText x={LEFT - 8} y={firstY + 5} textAnchor="end" fill={line} fontFamily={font.bodyBold} fontSize={16}>
+                {tangentPosition(model, first)}
+              </SvgText>
+              <Line x1={LEFT} x2={x(last)} y1={lastY} y2={lastY} stroke={line} strokeDasharray="2 5" />
+            </G>}
             {Array.from({ length: duration + 1 }, (_, value) => (
               <G key={value}>
                 <Line x1={x(value)} x2={x(value)} y1={TOP} y2={BOTTOM} stroke={grid} strokeWidth={0.75} />
@@ -177,14 +187,16 @@ export function PositionTangentPlot({ mode, slope, onSlope, worked, compare = fa
             ))}
             <Path d={`M${LEFT} ${TOP}V${BOTTOM}H${RIGHT}`} fill="none" stroke={p.ink} strokeWidth={1.4} />
             <SvgText x={RIGHT} y={HEIGHT - 8} textAnchor="end" fill={p.ink} fontFamily={font.bodySemi} fontSize={18}>Time / s</SvgText>
-            <Line x1={anchorX} x2={anchorX} y1={y(height)} y2={BOTTOM} stroke={p.muted} strokeWidth={1} strokeDasharray="3 4" />
+            {!secant && <Line x1={anchorX} x2={anchorX} y1={y(height)} y2={BOTTOM} stroke={p.muted} strokeWidth={1} strokeDasharray="3 4" />}
             <G clipPath={`url(#${clip})`}>
               <Path d={curvePath} fill="none" stroke={curve} strokeWidth={isExam ? 3.2 : 3.7} strokeLinecap="round" strokeLinejoin="round" />
+              {secant && <Line x1={x(first)} x2={x(last)} y1={y(model.position(first))} y2={y(model.position(last))}
+                stroke={p.muted} strokeWidth={2} strokeDasharray="6 4" />}
               {worked && compare && <Line x1={LEFT} x2={RIGHT} y1={y(tangentPosition(model, 0, slope))} y2={y(tangentPosition(model, duration, slope))}
                 stroke={p.muted} strokeWidth={1.7} strokeDasharray="5 5" />}
               <AnimatedLine animatedProps={animateLine} stroke={line} strokeWidth={worked || !isExam ? 2.2 : 1.9}
                 strokeDasharray={isExam && !worked ? '6 3' : undefined} />
-              {worked && <Path d={`M${x(first)} ${firstY}H${x(last)}V${lastY}`} fill="none" stroke={line} strokeWidth={1.2} strokeDasharray="4 4" />}
+              {worked && !secant && <Path d={`M${x(first)} ${firstY}H${x(last)}V${lastY}`} fill="none" stroke={line} strokeWidth={1.2} strokeDasharray="4 4" />}
             </G>
             <Circle cx={anchorX} cy={y(height)} r={4.5} stroke={background} strokeWidth={1.6} fill={curve} />
             {worked && <>

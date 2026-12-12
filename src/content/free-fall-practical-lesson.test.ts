@@ -92,3 +92,18 @@ test('fitted line describes all five recorded drops; it is not the first-to-last
   assert.equal(responseMissCue(q, '9.8 m/s²'), undefined);
   assert.doesNotMatch(q.missCues!.map(c => c.cue).join(' '), /9\.8|9\.25|4\.9/);
 });
+
+test('a clock reading is not a velocity and a falling speed needs a sign', () => {
+  const top = freeFall.story.find(screen => screen.id === 'base');
+  const falling = freeFall.skillCheck.find(screen => screen.id === 'downward');
+  assert.ok(top?.kind === 'response' && falling?.kind === 'response');
+  assert.match(responseMissCue(top,'0 s') ?? '',/velocity.*zero/);
+  assert.match(responseMissCue(top,'2 s') ?? '',/return/);
+  assert.equal(responseMissCue(top,'1.00 s'),undefined);
+  assert.match(responseMissCue(falling,'+4.9 m/s') ?? '',/speed.*positive/);
+  assert.match(responseMissCue(falling,'−9.81 m/s') ?? '',/whole second/);
+  assert.match(responseMissCue(falling,'−1.2 m/s') ?? '',/displacement/);
+  assert.match(responseMissCue(falling,'4.9 m') ?? '',/unit/);
+  assert.equal(responseMissCue(falling,'−4.9 m/s'),undefined);
+  assert.doesNotMatch(falling.missCues!.map(c => c.cue).join(' '), /4\.9/);
+});

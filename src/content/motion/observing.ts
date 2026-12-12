@@ -13,19 +13,19 @@ export const positionGraph = {
     lab('plot-positions', 'position', 'Track the carrier', 'Record where the carrier is as it moves.', 'Read the slope'),
     lab('read-slope', 'position', 'Read the slope', 'How far does the carrier move from 2 s to 4 s?', 'Look for a stop'),
     lab('turn', 'position', 'Find the stop', 'Tap the stretch where the carrier is at rest.', 'Try a tangent'),
-    lab('match-tangent', 'slope', 'Read an instant', 'Match the curve’s direction at 2 s.', 'Continue'),
+    lab('match-tangent', 'slope', 'Read an instant', 'Turn the line to match the curve’s slope at 2 s. This is the tangent.', 'Continue'),
     {
       id: 'same-height-log', kind: 'spotError',
       prompt: 'A lift passes the same floor twice. Which note disagrees with its trace?',
       lines: [
-        { id: 'reading', text: `At ${firstPass.time} s and ${secondPass.time} s the lift is at ${firstPass.position} m.`,
+        { id: 'reading', text: `${firstPass.position} m at both ${firstPass.time} s and ${secondPass.time} s.`,
           hint: 'Follow the two times up to the trace. Both dots are level.' },
         { id: 'velocity', text: 'It has the same velocity at both times.', wrong: true, mistake: 'K-SLOPE-HEIGHT',
           fix: `+${outbound} m/s first, −${Math.abs(inbound)} m/s later.` },
-        { id: 'return', text: `At ${returnToBase.time} s it is back at its starting position.`,
+        { id: 'return', text: `Back at the start at ${returnToBase.time} s.`,
           hint: 'Compare the heights of the first and last points. They match.' },
       ],
-      why: 'Height tells you position. At 2 s the trace rises 2 m in 2 s. At 5 s it falls 2 m in 1 s. The lift moves faster on the way down.',
+      why: 'The two dots are level, but their slopes have opposite signs. The lift rises 2 m in 2 s on the way up and falls 2 m in just 1 s on the way down.',
     },
     westboundReader,
   ], [
@@ -51,7 +51,7 @@ export const positionGraph = {
   olderResumes: [{ revision: 1, indices: [0, 1, 2, 3, 6, 7, 8, 9, 11] }],
   challenge: challenge(
     'When do the two carriers pass side by side?',
-    'Work out where each carrier will be at 6 s.',
+    'Add six seconds of motion to each starting position. A gains 2 m every second. B loses 1 m.',
     'A ends at +6 m and B ends at 0 m. The traces cross at 4 s, at position +2 m.',
   ),
 };

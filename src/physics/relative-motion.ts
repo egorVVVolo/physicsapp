@@ -72,3 +72,13 @@ export function courierFilm(camera: CourierCamera) {
   return { elapsed, start: { lamp:0, cart:0, courier:0 },
     end: { lamp:end.lamp.position, cart:end.train.position, courier:end.passenger.position } };
 }
+
+/** One shared ground axis. The train front reaches the cyclist at x=0, t=0. */
+const length = 60, trainSpeed = 15, cyclingSpeed = 5;
+const gain = trainSpeed - cyclingSpeed;
+export const trainPass = { length, trainSpeed, cyclingSpeed, gain, duration: length / gain } as const;
+
+export function passingFrame(elapsed: number) {
+  const front = trainPass.trainSpeed * elapsed;
+  return { rear: front - trainPass.length, front, cyclist: trainPass.cyclingSpeed * elapsed };
+}

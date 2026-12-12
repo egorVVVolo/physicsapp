@@ -8,6 +8,10 @@ const lesson = lessons['velocity-graph'];
 test('the velocity lesson models the graph before asking learners to construct and critique it', () => {
   assert.deepEqual(lesson.story.map(screen => screen.id), ['air-track', 'brake-slope', 'sketch-velocity', 'turn', 'area-reasoning']);
   assert.ok(lesson.story.some(screen => screen.kind === 'spotError'));
+  // After a miss only the heading remains. The puck is also at rest at 4 s.
+  const prediction = lesson.story.find(screen => screen.id === 'turn');
+  assert.ok(prediction?.kind === 'lab');
+  assert.match(prediction.title, /8\s+s/);
 });
 
 test('revision 5 checkpoints resume at the equivalent screen', () => {

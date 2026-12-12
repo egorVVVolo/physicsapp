@@ -30,8 +30,8 @@ export function ChallengeView({screen,onNext}:{screen:ChallengeScreen;onNext:()=
   </Frame>;
 }
 type Props = {screen:ResponseScreen;figN:number;phase:Phase;onOutcome:(o:Outcome)=>void;onWrong:(v:string)=>void;onNext:()=>void;
-  question?: ReactNode; diagram?: ReactNode; restored?:Outcome;draft?:string;onDraft?:(text:string)=>void;onCompare?:()=>void;attempts?:number};
-export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restored,draft,onDraft,onCompare,attempts=0,question,diagram}:Props){
+  question?: ReactNode; diagram?: ReactNode; restored?:Outcome;draft?:string;onDraft?:(text:string)=>void;onCompare?:()=>void;attempts?:number;lastWrong?:string};
+export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restored,draft,onDraft,onCompare,attempts=0,lastWrong,question,diagram}:Props){
   const written = 'criterion' in screen.answer;
   const braking = !written && screen.workbench === 'braking-exit';
   const keepWorkingBehindWhy = braking || Boolean(screen.missCues);
@@ -47,7 +47,7 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
   const [tries, setTries] = useState(attempts);
   const [compare, setCompare] = useState(initial.compared);
   const [hint, setHint] = useState(initial.hint);
-  const [needsUnit, setNeedsUnit] = useState(() => answerUnit ? hasMissingOrDifferentUnit(initial.text, answerUnit) : false);
+  const [checkedMiss, setCheckedMiss] = useState(() => lastWrong ?? (attempts ? initial.text.trim() : undefined));
   // A crash between saving the final miss and saving its outcome must not grant an extra try.
   const recoverySaved = useRef(false);
   useEffect(() => {
@@ -80,8 +80,9 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
       finish(tries ? 'assisted' : 'independent');
       return;
     }
-    setNeedsUnit(hasMissingOrDifferentUnit(entry, screen.answer.unit));
-    onWrong(entry.trim());
+    const missed = entry.trim();
+    setCheckedMiss(missed);
+    onWrong(missed);
     setTries(tries + 1);
     if (outcomeOf(tries + 1, phase) === 'assisted') {
       setHint(true);
@@ -93,8 +94,11 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
   const reference = result === 'revealed' && 'unit' in screen.answer
     ? shownMeasurement(screen.answer, screen.prompt, answerExplanation(screen.why, screen.feedback).reason) : undefined;
   const effectiveHint = () => {
-    if (answerUnit && needsUnit) return `Use the requested unit: ${answerUnit}.`;
-    const cue = braking ? gateResponseHint(entry) : responseMissCue(screen, entry);
+    // Updating or restoring a draft cannot query diagnostic feedback for a new answer.
+    if (!result && checkedMiss !== undefined && entry.trim() !== checkedMiss) return 'Check your revised answer.';
+    const checkedEntry = checkedMiss ?? entry;
+    if (answerUnit && hasMissingOrDifferentUnit(checkedEntry, answerUnit)) return `Use the requested unit: ${answerUnit}.`;
+    const cue = braking ? gateResponseHint(checkedEntry) : responseMissCue(screen, checkedEntry);
     return cue ?? screen.hint;
   };
   const verdict: Verdict | undefined = result ? {
@@ -140,7 +144,7 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
   // A settled verdict takes more height than Check. Let the question and
   // locked answer paginate independently rather than clipping the mobile input.
   const workoutBrief = (diagram || screen.evidence === 'runway-side-view') ? workoutResponseBrief(screen.id) : undefined;
-  const splitSettledPrompt = phone && !workoutBrief && Boolean(result && screen.missCues);
+  const splitSettledPrompt = phone && !workoutBrief && Boolean(result && (screen.missCues || (written && !question)));
   return <Frame key="response" fig={screen.fig?<Sheet fig={screen.fig} n={figN}/>:undefined} follow={written && compare ? 1 : 0}
     answerFooter={verdict && <VerdictFooter verdict={verdict} previewWhy={!keepWorkingBehindWhy} button={{label,onPress:submit,disabled:!result&&!entry.trim()}} />}
     footer={<MainButton label={label} disabled={!entry.trim()||(written&&compare)} onPress={submit}/>}

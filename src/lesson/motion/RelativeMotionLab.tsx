@@ -33,6 +33,7 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
   const { palette: p } = useTheme();
   const [camera, setCamera] = useState<Viewpoint>(0);
   const [compared, setCompared] = useState(false);
+  const [prediction, setPrediction] = useState<'east' | 'west' | 'still'>();
   const [solvedReplay, setSolvedReplay] = useState(false);
   const [walking, setWalking] = useState<number>();
   const [played, setPlayed] = useState(false);
@@ -54,20 +55,27 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
   const sample = frameSample(played ? 1 : 0, frame, setup);
   const interval = frameInterval(frame, 1, setup);
   const ground = frameSample(1, platform, setup);
+  const inCarriage = frameSample(1, carriage, setup).passenger.velocity;
+  const direction = inCarriage < 0 ? 'west' : inCarriage > 0 ? 'east' : 'still';
   const right = challenge && played && ground.passenger.velocity === 0;
-  const canCompare = challenge ? solvedReplay : played || compared;
+  const canCompare = challenge ? solvedReplay : compared || (played && !!prediction);
   const complete = challenge ? right : compared;
   const showResults = played && !playing;
-  const cameraReading = !challenge && (playing || played || compared);
+  const predicting = !challenge && showResults && !compared;
+  const cameraReading = playing || played || compared;
   const status = challenge
     ? right
-      ? 'The passenger stays beside the lamp while the train moves east.'
+      ? camera === 0
+        ? 'The train moves east. The passenger stays by the lamp.'
+        : 'Both move west together. The gap stays zero.'
       : ground.passenger.velocity > 0
-        ? 'The passenger still drifts east. Try walking faster towards the tail.'
-        : 'The passenger drifts west of the lamp. Try walking slower.'
+        ? 'The passenger drifts east. Walk faster towards the tail.'
+        : 'The passenger drifts west. Try a slower walk.'
     : camera === 0
-      ? 'The passenger gains 3 m: 4 m with the train, 1 m back along it.'
-      : 'The train is still in this view; the lamp moves west.';
+      ? 'Both cameras show the same gap to the lamp at this instant.'
+      : prediction === 'east' ? 'East is the platform view. The train moves faster, so you see the passenger drift west.'
+      : prediction === 'still' ? 'Only the train is still in this view. The passenger moves west.'
+      : 'Correct. West inside the train, east past the platform.';
 
   function finish() {
     if (!mounted.current) return;
@@ -98,8 +106,10 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
     if (!canCompare || playing || camera === next) return;
     viewpoint.set(next);
     setCamera(next);
-    if (!challenge && next === 1) setCompared(true);
-    feedback.pick();
+    if (!challenge && !compared && next === 1) {
+      setCompared(true);
+      if (prediction === direction) feedback.right(); else feedback.wrong();
+    } else feedback.pick();
   }
 
   function pickWalk(speed: number) {
@@ -118,37 +128,50 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
     : complete
       ? { label: challenge ? 'Continue' : 'Read the rule', onPress: onNext }
       : !challenge && played
-        ? { label: 'Switch to carriage', onPress: () => moveCamera(1) }
+        ? { label: 'Switch to carriage', onPress: () => moveCamera(1), disabled: !prediction }
         : { label: challenge && played ? 'Run again' : 'Play one second', onPress: run, disabled: challenge && walking === undefined };
 
-  const readings = showResults && <View style={[styles.readings, { borderColor: p.lineStrong }, !challenge && styles.cameraReadings]}
+  const readings = showResults && <View style={styles.readings}
     accessibilityLiveRegion="polite">
     <Reading label="Passenger" value={sample.passenger.velocity} displacement={interval.passenger.change} />
     <Reading label="Platform lamp" value={sample.lamp.velocity} displacement={interval.lamp.change} />
-    <Body style={[styles.copy, styles.result, { color: p.ink }]}>{status}</Body>
   </View>;
 
   return <Frame footer={<MainButton {...footer} />}>
     {!cameraReading && <View key="intro" style={styles.intro}>
       <Title>{screen.title}</Title>
-      {!played && !compared && <Body style={[styles.copy, { color: p.muted }]}>{screen.body}</Body>}
+      <Body style={[styles.copy, { color: p.muted }]}>{screen.body}</Body>
     </View>}
     <View key="film" style={styles.scene}>
-      {cameraReading && <Text accessibilityRole="header" style={[styles.cameraTitle, { color: p.ink }]}>
+      {!challenge && cameraReading && <Text accessibilityRole="header" style={[styles.cameraTitle, { color: p.ink }]}>
         {camera === 0 ? 'Platform camera' : 'Carriage camera'}
       </Text>}
       <TrainFilm setup={setup} time={time} viewpoint={viewpoint} camera={camera} playing={playing} elapsed={played ? 1 : 0} />
       {/* A result is a reading of this frame, not a separate page of numbers. */}
       {!challenge && readings}
-      {challenge && !solvedReplay && (
-        <View style={styles.controls}>
-          <Body style={styles.copy}>Walking towards the tail:</Body>
-          <View style={styles.buttons}>
-            {walkingChoices.map(speed => <ToolButton key={speed} label={speed + ' m/s'} selected={walking === speed} onPress={() => pickWalk(speed)} disabled={playing} />)}
-          </View>
+    </View>
+    {challenge && readings}
+    {predicting && <View style={styles.controls}>
+      <Body style={styles.copy}>From the carriage, which way does the passenger move?</Body>
+      <View style={styles.buttons}>
+        {(['east', 'still', 'west'] as const).map(choice => <ToolButton key={choice}
+          label={choice === 'east' ? 'East' : choice === 'west' ? 'West' : 'Stay still'}
+          selected={prediction === choice} onPress={() => { feedback.pick(); setPrediction(choice); }} />)}
+      </View>
+    </View>}
+    {challenge && !solvedReplay && (
+      <View style={styles.controls}>
+        <Body style={styles.copy} accessibilityLiveRegion="polite">
+          {showResults ? status : 'Walking towards the tail:'}
+        </Body>
+        <View style={styles.buttons}>
+          {walkingChoices.map(speed => <ToolButton key={speed} label={speed + ' m/s'} selected={walking === speed} onPress={() => pickWalk(speed)} disabled={playing} />)}
         </View>
-      )}
-      {canCompare && (challenge || compared) && (
+      </View>
+    )}
+    {canCompare && (challenge || compared) && (
+      <View style={styles.controls}>
+        {showResults && <Body style={styles.copy} accessibilityLiveRegion="polite">{status}</Body>}
         <View style={styles.buttons} accessibilityLabel="Camera position">
           <ToolButton label="Platform" disabled={playing} selected={camera === 0} toggle onPress={() => moveCamera(0)} />
           <ToolButton label="Carriage" disabled={playing} selected={camera === 1} toggle onPress={() => moveCamera(1)} />
@@ -162,9 +185,8 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
             setPlayed(false);
           }} />}
         </View>
-      )}
-    </View>
-    {challenge && readings}
+      </View>
+    )}
   </Frame>;
 }
 
@@ -194,9 +216,13 @@ function TrainFilm({ setup, time, viewpoint, camera, playing, elapsed }: {
   const line = dark ? '#D8E9E5' : '#173B3D';
   const ground = dark ? '#273739' : '#D9D5BC';
   const rail = dark ? '#758A85' : '#57736D';
+  const passengerX = origin + scale * atRest.passenger.position;
+  const lampX = origin + scale * atRest.lamp.position;
+  const gap = Math.abs(atRest.passenger.position - atRest.lamp.position);
+  const trainLabel = 'Train: ' + signed(atRest.train.velocity) + ' m/s';
   const description = (camera === 0 ? 'Platform camera. ' : 'Carriage camera. ') + (playing
     ? 'One second of motion is playing.'
-    : `At ${elapsed} ${elapsed === 1 ? 'second' : 'seconds'}, passenger at ${metres(atRest.passenger.position)} and lamp at ${metres(atRest.lamp.position)}. East is right and positive.`);
+    : `At ${elapsed} ${elapsed === 1 ? 'second' : 'seconds'}, passenger at ${metres(atRest.passenger.position)} and lamp at ${metres(atRest.lamp.position)}. Gap ${metres(gap)}. East is right and positive. ${trainLabel}.`);
 
   return <View style={styles.film} accessible accessibilityRole="image" accessibilityLabel={description}>
     <Svg width="100%" height="100%" viewBox="0 0 360 174" aria-hidden>
@@ -230,7 +256,15 @@ function TrainFilm({ setup, time, viewpoint, camera, playing, elapsed }: {
         <Path d="M-7 96v-3q0-6 7-6t7 6v3z" fill="#A64422" stroke="#FFF4E0" strokeWidth={1.4} />
       </AnimatedGroup>
       <Path d="M20 146H339m-7-5 7 5-7 5" fill="none" stroke={line} strokeWidth={1.6} />
+      {!playing && <G>
+        <Path d={`M${passengerX} 40V73`} stroke={line} strokeWidth={1.4} strokeDasharray="3 3" fill="none"/>
+        <Path d={`M${passengerX} 35v10m0-5H${lampX}`} stroke={line} strokeWidth={2} fill="none"/>
+        <SvgText x={Math.min(passengerX, lampX) - 8} y={45} textAnchor="end" fill={line} fontFamily={font.bodySemi} fontSize={17}>
+          {gap + ' m gap'}
+        </SvgText>
+      </G>}
       <SvgText x={21} y={166} fill={line} fontFamily={font.bodySemi} fontSize={17}>{playing ? 'Filming…' : elapsed + ' s'}</SvgText>
+      {!playing && <SvgText x={180} y={166} textAnchor="middle" fill={line} fontFamily={font.bodySemi} fontSize={17}>{trainLabel}</SvgText>}
       <SvgText x={338} y={166} textAnchor="end" fill={line} fontFamily={font.bodySemi} fontSize={17}>+ East</SvgText>
     </Svg>
   </View>;
@@ -248,17 +282,15 @@ function useFilmTranslation(
 
 const styles = StyleSheet.create({
   intro: { gap: 8 },
-  scene: { gap: 12 },
+  scene: { gap: 8 },
   cameraTitle: { fontFamily: font.displaySemi, fontSize: 23, lineHeight: 28 },
   copy: { fontSize: 18, lineHeight: 25 },
   film: { width: '100%', aspectRatio: 360 / 174, borderRadius: radius.m, overflow: 'hidden' },
   controls: { gap: 8 },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  readings: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingVertical: 9, borderTopWidth: StyleSheet.hairlineWidth },
-  cameraReadings: { borderTopWidth: 0, paddingVertical: 0, gap: 7 },
+  readings: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   reading: { flexGrow: 1, flexBasis: 105 },
   measurement: { fontFamily: font.bodyBold, fontSize: 24, lineHeight: 29 },
   figureLabel: { fontFamily: font.bodyMedium, fontSize: 16 },
   delta: { fontFamily: font.body, fontSize: 16, lineHeight: 22 },
-  result: { width: '100%' },
 });

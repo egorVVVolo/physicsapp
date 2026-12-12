@@ -75,12 +75,13 @@ try {
       await learn.waitFor(); await btn('Skip the opening animation').waitFor({state:'hidden',timeout:11000}); await learn.click();
       if(await btn('Open course map').isVisible()) await btn('Open course map').click();
       await page.waitForURL(/\/learn(?:\?|$)/);
-      await page.getByRole('heading',{name:'Adding and resolving vectors',exact:true}).waitFor();
+      await page.getByRole('button',{name:/^Adding and resolving vectors,/,pressed:true}).waitFor();
       const resume = await page.waitForFunction(() => Array.from(document.querySelectorAll('button,[role=button]')).find(el=>{
         if(el.textContent.trim()!=='Continue' || el.closest('[inert]')) return false;
         const r=el.getBoundingClientRect();return r.width>0&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
       }));
-      await resume.asElement().click(); await btn('Close the lesson').waitFor(); await page.evaluate(()=>document.fonts.ready);
+      await resume.asElement().click(); await page.waitForURL(/\/lesson\/adding-vectors(?:\?|$)/);
+      await btn('Close the lesson').waitFor(); await page.evaluate(()=>document.fonts.ready);
       await reach(page.getByRole('img',{name:/First arrow 5 metres right from Start/})); await shot('question');
       assert.equal(await page.getByTestId('sweep-resultant').count(),0);
       assert.equal(await btn('Why?').count(),0);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  angleExperiment, complementaryFlights, extraDropEvidence, markerFlight, markerFlightAt, sampleComplementary, sampleShelf, shelfExperiment, trayTransfer,
+  angleExperiment, complementaryFlights, extraDropEvidence, markerFlight, markerFlightAt, sampleComplementary, sampleShelf, shelfExperiment, trayTransfer, trayTrials,
   type LandingDepth,
 } from './projectile-lesson.ts';
 
@@ -91,4 +91,18 @@ test('two positive roots give the marker height, but only one has a falling vert
   assert.equal(markerFlight.descending, falling);
   near(rising.x, 2);
   near(falling.x, 6);
+});
+
+test('at the rim, speed moves the crossing from short to inside to beyond without changing the clock', () => {
+  const fall = Math.sqrt(2 * (0.800 - 0.250) / 9.81);
+  assert.deepEqual(trayTrials.map(shot => shot.speed), [2.10, 2.40, 2.70]);
+  assert.deepEqual(trayTrials.map(shot => shot.location), ['Short', 'Inside', 'Beyond']);
+  assert.deepEqual(trayTrials.map(shot => shot.distance.toFixed(3)), ['0.703', '0.804', '0.904']);
+  for (const shot of trayTrials) {
+    near(shot.time, fall);
+    near(shot.distance, shot.speed * fall);
+  }
+  near(trayTrials[1].distance, trayTransfer.range);
+  assert.equal(trayTrials[0].distance < 0.76, true);
+  assert.equal(trayTrials[2].distance > 0.86, true);
 });

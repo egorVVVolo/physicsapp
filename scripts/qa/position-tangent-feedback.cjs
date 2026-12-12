@@ -5,7 +5,10 @@ const base = new URL(process.argv[2] || 'http://127.0.0.1:8240');
 assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(base.hostname));
 const key = 'progress/v2/position-graph';
 
-async function check(browser, width, correct) {
+async function check(browser, width, line, estimate = '4', cue) {
+  const value = Number(estimate.replace('−', '-').replace(',', '.'));
+  const score = Number(line) + Number(value >= 3.5 && value <= 4.5);
+  const full = score === 2;
   const context = await browser.newContext({ viewport: { width, height: width === 320 ? 568 : 844 },
     reducedMotion: width === 320 ? 'reduce' : 'no-preference', colorScheme: width === 320 ? 'dark' : 'light' });
   try {
@@ -28,6 +31,9 @@ async function check(browser, width, correct) {
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)))));
     if (!await graph.isVisible()) await page.getByTestId('phone-page-next').getByRole('button').click();
     await graph.waitFor();
+    // Frame returns focus to the newly visible page on its next animation
+    // frame. Let that finish before sending keyboard events to the handle.
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const triangle = graph.locator('[stroke-dasharray="4 4"]');
     const comparison = graph.locator('[stroke-dasharray="5 5"]');
     assert.equal(await triangle.count(), 0);
@@ -36,14 +42,18 @@ async function check(browser, width, correct) {
     assert.equal(await page.locator('[aria-label*="the solid tangent reaches 16 metres" i]').count(), 0);
     assert.equal(await btn('Check answer').isDisabled(), true);
 
-    if (correct) {
-      await page.locator('[aria-label="Turn the line"]').focus();
+    if (line) {
+      const control = page.locator('[aria-label="Turn the line"]');
+      await control.focus();
+      await page.waitForFunction(node => document.activeElement === node, await control.elementHandle());
       for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowUp');
+      await page.locator('[aria-label="Turn the line"][aria-valuetext*="16 metres"]').waitFor();
     }
-    await page.getByRole('textbox', { name: /^Velocity at 4 seconds/ }).fill('4');
+    await page.getByRole('textbox', { name: /^Velocity at 4 seconds/ }).fill(estimate);
+    await btn('Check answer').and(page.locator(':not([aria-disabled=true])')).waitFor();
     await btn('Check answer').focus();
     await page.keyboard.press('Enter');
-    const mark = page.getByRole('heading', { name: correct ? 'Correct' : 'Partly correct', exact: true });
+    const mark = page.getByRole('heading', { name: full ? 'Correct' : score ? 'Partly correct' : 'Not quite', exact: true });
     await mark.waitFor();
     const headline = await mark.elementHandle();
     await page.waitForFunction(node => {
@@ -54,14 +64,19 @@ async function check(browser, width, correct) {
       for (let cursor = node; cursor; cursor = cursor.parentElement) opacity *= +getComputedStyle(cursor).opacity;
       return opacity > .98;
     }, headline);
-    await page.getByText('Your answer: 4 m/s', { exact: true }).waitFor();
+    await page.getByText('Your answer: ' + estimate + ' m/s', { exact: true }).waitFor();
+    if (cue) assert.ok(await page.getByText(cue).count(), 'missing diagnostic for ' + estimate);
     await triangle.waitFor();
-    assert.equal(await comparison.count(), correct ? 0 : 1);
-    const audio = page.locator(correct
+    assert.equal(await comparison.count(), line ? 0 : 1);
+    const audio = page.locator(line
       ? '[aria-label*="solid tangent passes through 0 metres at 2 seconds and 16 metres at 6 seconds"]'
       : '[aria-label*="your dashed line reaches 11 metres and the solid tangent reaches 16 metres"]');
     await audio.waitFor();
     assert.equal(await page.getByText(/Use the points on the straight line/).count(), 0);
+    const fit = await page.getByTestId('phone-page-body').evaluate(node => ({
+      extra: node.scrollHeight - node.clientHeight, fallback: !!node.querySelector('[data-testid="phone-page-fallback"]'),
+    }));
+    assert.ok(!fit.fallback && fit.extra <= 2, 'marked graph must fit: ' + JSON.stringify(fit));
     const fractionVisible = await graph.evaluate(node => {
       const graph = node.getBoundingClientRect();
       const findScroll = start => {
@@ -74,7 +89,7 @@ async function check(browser, width, correct) {
       return (Math.min(graph.bottom, frame.bottom) - Math.max(graph.top, frame.top)) / graph.height;
     });
     assert.ok(fractionVisible >= .95, `Only ${Math.round(fractionVisible * 100)}% of marked tangent visible at ${width}px`);
-    if (process.env.SHOTS) await page.screenshot({ path: `/tmp/physicsapp-kent-tangent-${width}-${correct ? 'full' : 'partial'}.png` });
+    if (process.env.SHOTS) await page.screenshot({ path: `/tmp/physicsapp-kent-tangent-${width}-${score + '-of-2-' + estimate}.png` });
     await btn('Why?').focus();
     await page.keyboard.press('Enter');
     const explanation = page.getByRole('dialog', { name: 'Why?', exact: true });
@@ -90,17 +105,33 @@ async function check(browser, width, correct) {
     await page.reload();
     await mark.waitFor();
     assert.equal(await btn('Check answer').count(), 0);
-    assert.equal(await comparison.count(), correct ? 0 : 1);
+    assert.equal(await comparison.count(), line ? 0 : 1);
     assert.deepEqual(await page.evaluate(key => JSON.parse(localStorage.getItem(key)).state.marks['sled-tangent'], key),
-      [correct ? 2 : 1, 2]);
+      [score, 2]);
     await btn('Continue').click();
     await page.getByText(/^Which position graph fits/).waitFor();
-    console.log(`${width}px ${correct ? 'full' : 'partial'}: ${Math.round(fractionVisible * 100)}% of graph visible; keyboard, method, reload, Continue`);
+    console.log(`${width}px ${score + '-of-2-' + estimate}: ${Math.round(fractionVisible * 100)}% of graph visible; keyboard, method, reload, Continue`);
   } finally { await context.close(); }
 }
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
-  try { await Promise.all([320, 390].flatMap(width => [true, false].map(correct => check(browser, width, correct)))); }
+  try {
+    for (const width of [320, 390]) {
+      await Promise.all([true, false].map(line => check(browser, width, line)));
+    }
+    await Promise.all([
+      check(browser, 320, false, '99999999999999', /dashed 11/),
+      check(browser, 320, true, '−9999999999999', /two points/),
+    ]);
+    await Promise.all([
+      check(browser, 320, true, '8', /height is a position/),
+      check(browser, 320, true, '3', /whole run averages/),
+    ]);
+    await Promise.all([
+      check(browser, 390, true, '−4', /velocity is positive/),
+      check(browser, 320, false, '4.000000000001'),
+    ]);
+  }
   finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

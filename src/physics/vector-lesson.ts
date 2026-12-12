@@ -56,6 +56,12 @@ export const routeTransfer = {
   unit: 'm',
 } as const;
 
+// Both axes use the same number of metres per paper centimetre.
+export function routeDrawing(metresPerCm: 1 | 2) {
+  const onPaper = ({ east, north }: VectorPoint) => ({ east: east / metresPerCm, north: north / metresPerCm });
+  return buildVectorRoute(onPaper(routeTransfer.first), onPaper(routeTransfer.second));
+}
+
 const forceMagnitude = 12;
 const forceReferences = [
   { degrees: 30, from: 'east' },

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lessons } from './lessons.ts';
 import { equalDistanceRun, equalTimeRun, pacePosition } from '../physics/average-speed.ts';
+import { responseMissCue } from '../session/measurement.ts';
 import { parseProgress, startState } from '../session/logic.ts';
 
 test('Average speed demonstrates the method before asking learners to order it and use exam data', () => {
@@ -56,4 +57,34 @@ test('the tracker specifies which parts of the trip are included, not a rolling 
   assert.match(item.prompt, /when the inspection cart is moving/);
   assert.doesNotMatch(item.prompt, /moving average/);
   assert.match(item.answer.criterion, /same distance.*less time/);
+});
+
+test('the first clock asks for one leg, not the result; later practice removes worked-out options', () => {
+  const { story } = lessons['average-speed'];
+  const clock = story.find(s => s.id === 'compare-times');
+  assert.ok(clock?.kind === 'lab');
+  assert.match(clock.body, /18\sm at 3\sm\/s/);
+  assert.doesNotMatch(clock.body, /6\ss/);
+  const formula = story.find(s => s.id === 'average-rule');
+  assert.ok(formula?.kind === 'lab');
+  assert.match(formula.body, /stop/);
+  const recall = story.find(s => s.id === 'recall-scale-trip');
+  assert.ok(recall?.kind === 'choice');
+  assert.deepEqual(recall.options.map(o => [o.id, o.label.replaceAll(' ', ' ')]), [
+    ['right', '2 m/s'], ['alt0', '3 m/s'], ['alt1', '6 m/s'], ['alt2', '1 m/s'],
+  ]);
+});
+
+test('photo feedback distinguishes ruler readings and frame counts without giving the answer', () => {
+  const [photo, tracker] = lessons['average-speed'].skillCheck;
+  assert.ok(photo.kind === 'response');
+  assert.equal(responseMissCue(photo, '1.2 m/s'), undefined);
+  for (const [value, clue] of [['0.6', /distance/], ['1.6', /zero/], ['2.4', /P to Q/], ['0.8', /three frames/]] as const) {
+    const cue = responseMissCue(photo, value + ' m/s') ?? '';
+    assert.match(cue, clue);
+    assert.doesNotMatch(cue, /1\.2/);
+  }
+  assert.match(responseMissCue(photo, '0.6 m') ?? '', /unit/);
+  assert.ok(tracker.kind === 'response');
+  assert.match(tracker.why, /4\ss to 7\ss.*7\ss instead of 10\ss/);
 });
