@@ -128,7 +128,7 @@ export function PracticePlayer({ items, salt, protectChecked, restored, onCheckp
       question={part ? <DisplacementPaper prompt={s.prompt} part={part} /> : undefined} />;
   }
   if (s.kind === 'order') body = <OrderView screen={s} {...graded} />;
-  if (s.kind === 'spotError') body = <SpotErrorView screen={s} {...graded}
+  if (s.kind === 'spotError') body = <SpotErrorView spotKey={item.key} screen={s} {...graded}
     diagram={is('position-graph', 'same-height-log') ? <PositionPlot trace={inspectionTrace} /> : undefined} />;
   if (s.kind === 'sort') body = <SortView screen={s} {...graded} />;
   if (s.kind === 'graphPick') body = <GraphPickView screen={s} {...graded} />;

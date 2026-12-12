@@ -21,13 +21,13 @@ import { Body, Instruction, Prompt, Title } from '../text';
 type Props = {
   screen: SpotErrorScreen; figN: number; phase: Phase;
   onOutcome: (o: Outcome) => void; onWrong: (id: string) => void; onNext: () => void;
-  inline?: boolean; diagram?: ReactNode;
+  spotKey?: string; inline?: boolean; diagram?: ReactNode;
   restoredMisses?: readonly string[]; restoredOutcome?: Outcome;
 };
 type Status = 'answering' | 'retry' | 'right' | 'revealed';
 
 export function SpotErrorView({
-  screen, figN, phase, onOutcome, onWrong, onNext, inline = false, diagram, restoredMisses, restoredOutcome,
+  screen, spotKey, figN, phase, onOutcome, onWrong, onNext, inline = false, diagram, restoredMisses, restoredOutcome,
 }: Props) {
   const playRight = useRightSound(screen.id);
   const { palette: p } = useTheme();
@@ -87,6 +87,72 @@ export function SpotErrorView({
   if (status === 'right') verdict = { tone: 'ok', title: 'Correct!', text: correction, why: screen.why };
   if (status === 'revealed') verdict = { tone: 'bad', title: 'Not quite', text: correction ?? `The mistake is in line ${lineNo}.`, why: screen.why };
 
+  // These long notebooks otherwise push the correction below the fold on a short phone.
+  // Show the actual slip next to the fix (not the incorrect calculations that follow it).
+  // Before the last try the pupil sees only their own selection and its original hint.
+  const notebook = spotKey === 'momentum/dropped-sign' || spotKey === 'momentum/drop-error' || spotKey === 'moments/pole-error';
+  if (notebook && verdict) {
+    const line = locked ? wrongLine : screen.lines.find(l => l.id === sel)!;
+    const label = `Line ${screen.lines.indexOf(line) + 1}`;
+    return <Frame key="review" center footer={<VerdictFooter button={button} previewWhy={false}
+      verdict={{ ...verdict, text: undefined }}
+      explanation={locked && screen.fig && <Sheet fig={revealed(screen.fig)} n={figN} />} />}>
+      <View style={styles.heading}>
+        <Instruction>{locked ? `${label} · first mistake` : `${label} · your choice`}</Instruction>
+        <Body style={locked && { textDecorationLine: 'line-through', textDecorationColor: p.bad, color: p.badText }}>{line.text}</Body>
+      </View>
+      {locked && line.fix
+        ? <View style={[styles.repair, { backgroundColor: p.okBg }]} accessible accessibilityLabel={`Fixed: ${line.fix}`}>
+          <Text style={[styles.fixLabel, { color: p.okText }]}>FIXED</Text>
+          <Body style={{ color: p.okText }}>{line.fix}</Body>
+        </View> : verdict.text && <Body>{verdict.text}</Body>}
+    </Frame>;
+  }
+
+  const paper = [styles.page, { backgroundColor: p.paper, borderColor: p.paperLine }];
+  const rows = screen.lines.map((line, i) => {
+    const struck = locked && line.wrong;
+    const picked = sel === line.id;
+    const missedNow = status === 'retry' && picked;
+    const tried = missed.includes(line.id) && !missedNow;
+    const border = struck || missedNow ? p.bad : picked && status === 'answering' ? p.select : inline ? p.lineStrong : 'transparent';
+    const bg = struck ? p.badBg : missedNow ? p.badBg : picked && status === 'answering' ? p.selectBg : 'transparent';
+    return (
+      <View key={line.id}>
+        <Shake trigger={missedNow}>
+          <LessonRadio
+            accessibilityState={{ checked: picked, disabled: status !== 'answering' || tried }}
+            accessibilityLabel={`Line ${i + 1}: ${line.text}${struck ? ', wrong' : missedNow ? ', this line is right' : ''}`}
+            disabled={status !== 'answering' || tried}
+            onPress={() => {
+              feedback.pick();
+              setSel(line.id);
+            }}
+            style={[styles.line, inline && styles.step, { borderColor: border, backgroundColor: bg }]}
+          >
+            <Text style={[styles.no, inline && styles.stepNumber, { color: p.faint }]}>{i + 1}</Text>
+            <Text
+              style={[styles.text, inline && styles.stepText, { color: struck ? p.badText : tried ? p.faint : p.ink }, struck && { textDecorationLine: 'line-through', textDecorationColor: p.bad }]}
+              maxFontSizeMultiplier={1.3}
+            >
+              {line.text}
+            </Text>
+          </LessonRadio>
+        </Shake>
+        {struck && line.fix && !correction && (
+          <Rise>
+            <View style={[styles.fix, { backgroundColor: p.okBg, borderColor: p.ok }]} accessible accessibilityLabel={`Fixed: ${line.fix}`}>
+              <Mark kind="ok" color={p.ok} size={16} />
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.fixLabel, { color: p.okText }]}>FIXED</Text>
+                <Text style={[styles.text, { color: p.okText }]}>{line.fix}</Text>
+              </View>
+            </View>
+          </Rise>
+        )}
+      </View>
+    );
+  });
   return (
     <Frame
       follow={graphNotes && verdict ? 1 : undefined}
@@ -100,57 +166,21 @@ export function SpotErrorView({
       </View> : <Prompt>{screen.prompt}</Prompt>}
       {diagram}
       {!inline && <Instruction>Tap the wrong line, then Check.</Instruction>}
-      <View style={inline ? styles.steps : [styles.page, { backgroundColor: p.paper, borderColor: p.paperLine }]} accessibilityRole="radiogroup">
-        {screen.lines.map((line, i) => {
-          const struck = locked && line.wrong;
-          const picked = sel === line.id;
-          const missedNow = status === 'retry' && picked;
-          const tried = missed.includes(line.id) && !missedNow;
-          const border = struck || missedNow ? p.bad : picked && status === 'answering' ? p.select : inline ? p.lineStrong : 'transparent';
-          const bg = struck ? p.badBg : missedNow ? p.badBg : picked && status === 'answering' ? p.selectBg : 'transparent';
-          return (
-            <View key={line.id}>
-              <Shake trigger={missedNow}>
-                <LessonRadio
-                  accessibilityState={{ checked: picked, disabled: status !== 'answering' || tried }}
-                  accessibilityLabel={`Line ${i + 1}: ${line.text}${struck ? ', wrong' : missedNow ? ', this line is right' : ''}`}
-                  disabled={status !== 'answering' || tried}
-                  onPress={() => {
-                    feedback.pick();
-                    setSel(line.id);
-                  }}
-                  style={[styles.line, inline && styles.step, { borderColor: border, backgroundColor: bg }]}
-                >
-                  <Text style={[styles.no, inline && styles.stepNumber, { color: p.faint }]}>{i + 1}</Text>
-                  <Text
-                    style={[styles.text, inline && styles.stepText, { color: struck ? p.badText : tried ? p.faint : p.ink }, struck && { textDecorationLine: 'line-through', textDecorationColor: p.bad }]}
-                    maxFontSizeMultiplier={1.3}
-                  >
-                    {line.text}
-                  </Text>
-                </LessonRadio>
-              </Shake>
-              {struck && line.fix && !correction && (
-                <Rise>
-                  <View style={[styles.fix, { backgroundColor: p.okBg, borderColor: p.ok }]} accessible accessibilityLabel={`Fixed: ${line.fix}`}>
-                    <Mark kind="ok" color={p.ok} size={16} />
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.fixLabel, { color: p.okText }]}>FIXED</Text>
-                      <Text style={[styles.text, { color: p.okText }]}>{line.fix}</Text>
-                    </View>
-                  </View>
-                </Rise>
-              )}
-            </View>
-          );
-        })}
-      </View>
+      {notebook
+        ? rows.map((row, i) => i % 2 === 0 && (
+          <View key={row.key} accessibilityRole="radiogroup" style={paper}
+            accessibilityLabel={`Choose one line from all ${rows.length}. Lines ${i + 1} to ${Math.min(i + 2, rows.length)}.`}>
+            {rows.slice(i, i + 2)}
+          </View>
+        ))
+        : <View style={inline ? styles.steps : paper} accessibilityRole="radiogroup">{rows}</View>}
     </Frame>
   );
 }
 
 const styles = StyleSheet.create({
   heading: { gap: 7 },
+  repair: { borderRadius: radius.m, padding: 14, gap: 4 },
   context: { fontSize: 17, lineHeight: 24 },
   steps: { gap: 10 },
   step: { minHeight: 58, borderRadius: radius.m, borderWidth: 1, paddingHorizontal: 13, paddingVertical: 11 },

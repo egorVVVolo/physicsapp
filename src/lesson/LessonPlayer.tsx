@@ -319,7 +319,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
         const gliderAudit = lesson.id === 'collisions' && s.id === 'gliders';
         const wheelAudit = lesson.id === 'moments' && s.id === 'wheel';
         const velocityAudit = lesson.id === 'velocity-graph' && s.id === 'area-reasoning' && s.fig?.kind === 'graph' ? s.fig : undefined;
-        body = <SpotErrorView screen={gliderAudit ? { ...s, prompt: GLIDERS_WITH_SKETCH } : wheelAudit ? { ...s, prompt: WHEEL_WITH_SKETCH } : s} {...graded} inline={liftLog || lesson.id === 'average-speed' || lesson.id === 'velocity-graph'}
+        body = <SpotErrorView spotKey={`${lesson.id}/${s.id}`} screen={gliderAudit ? { ...s, prompt: GLIDERS_WITH_SKETCH } : wheelAudit ? { ...s, prompt: WHEEL_WITH_SKETCH } : s} {...graded} inline={liftLog || lesson.id === 'average-speed' || lesson.id === 'velocity-graph'}
           diagram={liftLog ? <PositionPlot trace={inspectionTrace} /> : velocityAudit ? <VelocityPaper fig={velocityAudit} />
             : gliderAudit ? <GliderSketch /> : wheelAudit ? <SteeringWheelSketch /> : undefined}
           restoredMisses={state.wrong[s.id]} restoredOutcome={state.outcomes[s.id]} />;
