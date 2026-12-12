@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  applyWire, parseWireDraft, writeWireDraft, wireFeedback, wireTrace,
+  applyWire, parseWireDraft, wireControls, writeWireDraft, wireFeedback, wireTrace,
   type WireAction, type WireDraft,
 } from './wire-draft.ts';
 
@@ -152,4 +152,55 @@ test('malformed or stale envelopes fail locally; check every saved response befo
     assert.equal('unloading' in wireTrace(restored), false);
     assert.equal(wireFeedback(restored), undefined);
   }
+});
+
+
+test('a buffered tap cannot skip a scene, show an answer, switch samples, or finish twice', t => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 10000 });
+  const control = wireControls(clean());
+  let exits = 0;
+  const finish = () => { exits++; };
+  const initial = clean();
+  control.finish(initial, finish);
+  assert.equal(control.pending, false);
+  t.mock.timers.tick(320);
+  const a = control.current;
+  const b = control.send(a, {raw: '2'})!;
+  const c = control.send(b, 'check')!;
+  assert.equal(c.mode, 'miss');
+  assert.equal(control.send(c, 'show'), undefined);
+  t.mock.timers.tick(320);
+  const d = control.send(c, {raw:'3'})!;
+  const checked = control.send(d, 'check')!;
+  assert.equal(checked.mode, 'hit');
+  assert.equal(control.send(d, 'check'), undefined);
+  assert.equal(control.send(checked, 'next'), undefined);
+  t.mock.timers.tick(320);
+  const E = control.send(checked, 'next')!;
+  assert.equal(E.stage, 'E');
+  assert.equal(control.send(c, {raw:'3'}), undefined);
+  assert.equal(control.send(checked, 'next'), undefined);
+  control.finish(E, finish);
+  assert.equal(control.pending, false);
+  t.mock.timers.tick(320);
+  control.finish(E, finish);
+  control.finish(E, finish);
+  assert.equal(control.pending, true);
+  assert.equal(control.send(E, {raw:'200'}), undefined);
+  t.mock.timers.tick(100);
+  assert.equal(exits, 0);
+  t.mock.timers.tick(220);
+  assert.equal(exits, 1);
+  const u = wireControls(done());
+  t.mock.timers.tick(320);
+  const stale = u.current;
+  const other = u.send(stale, 'sample')!;
+  assert.equal(other.id, 'U');
+  t.mock.timers.tick(320);
+  assert.equal(u.send(stale, {index:2}), undefined);
+  assert.equal(u.send(stale, {raw:'3'}), undefined);
+  u.finish(other, finish);
+  u.cancel();
+  t.mock.timers.tick(320);
+  assert.equal(exits, 1);
 });

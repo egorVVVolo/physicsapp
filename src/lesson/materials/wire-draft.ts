@@ -140,3 +140,31 @@ export function parseWireDraft(raw?: unknown): WireDraft {
     return fresh();
   }
 }
+
+// Consume a tap only on the scene that issued its handler. On a small
+// phone a new CTA, even the first recap CTA, can sit under that same tap.
+export function wireControls(initial: WireDraft) {
+  let current = initial;
+  const guard = 260;
+  let protectedUntil = Date.now() + guard;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return {
+    get current() { return current; },
+    get pending() { return timer !== undefined; },
+    send(from: WireDraft, action: WireAction): WireDraft | undefined {
+      const typing = typeof action === 'object' && 'raw' in action && from.stage !== 'span' && from.stage !== 'decision';
+      if (timer !== undefined || from !== current || (!typing && Date.now() < protectedUntil)) return;
+      const next = applyWire(current, action);
+      if (next === current) return;
+      if (typeof action === 'string') protectedUntil = Date.now() + guard;
+      current = next;
+      return current;
+    },
+    finish(from: WireDraft, next: () => void) {
+      if (timer === undefined && from === current && Date.now() >= protectedUntil) timer = setTimeout(next, guard);
+    },
+    cancel() {
+      if (timer !== undefined) clearTimeout(timer);
+    },
+  };
+}
