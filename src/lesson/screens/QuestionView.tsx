@@ -95,6 +95,10 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
   if (locked && verdict && width <= 520 && height <= 680 && questionKey === 'viscosity/hook-again') {
     verdict = { ...verdict, text: undefined, lead: 'Stokes: twice r, four times v.' };
   }
+  if (status === 'revealed' && verdict && width <= 520 && height <= 680
+    && (questionKey === 'density-upthrust/volume' || questionKey === 'viscosity/heavier')) {
+    verdict = { ...verdict, text: undefined, lead: `Answer: ${right.label}` };
+  }
 
   const pulleyReview = verdict && width <= 520 && height <= 680 && screen.kind === 'choice'
     && screen.id.split('|', 1)[0] === 'lab-a' && screen.fig?.kind === 'pulley';

@@ -2,7 +2,7 @@
 // Check: the first wrong row and every row after it turn red and shake, with the hint; Try again sends only those back.
 // Right: the rows turn green one by one from the top, then the sheet. Tries: two in the story, one in the Skill check.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import type { OrderScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
 import { outcomeOf, STORY_TRIES, type Outcome, type Phase } from '@/session/logic';
@@ -29,6 +29,7 @@ type Props = {
 
 export function OrderView({ screen, figN, phase, onOutcome, onWrong, onNext, onChecked, restoredRows, restoredMisses, restoredOutcome }: Props) {
   const phone = useReadingPages();
+  const { width, height } = useWindowDimensions();
   const playRight = useRightSound(screen.id);
   const reduced = useReducedMotionPref();
   const tries = phase === 'check' ? 1 : STORY_TRIES;
@@ -111,6 +112,13 @@ export function OrderView({ screen, figN, phase, onOutcome, onWrong, onNext, onC
     };
   } else if (settled && status === 'right') verdict = { tone: 'ok', title: 'Correct!', why: screen.why };
   else if (settled && status === 'revealed') verdict = { tone: 'bad', title: 'Not quite', text: 'Here is the right order.', why: screen.why };
+
+  // The corrected rows are already shown. Keep the force diagram in view
+  // and leave all of the reasoning in Why, even in a salted Practice item.
+  if (status === 'revealed' && verdict && width <= 520 && height <= 680
+    && screen.id.split('|', 1)[0] === 'terminal' && screen.fig?.kind === 'tube') {
+    verdict = { ...verdict, text: undefined, lead: 'Drag grows as speed rises.' };
+  }
 
   // once revealed, the rows show the right order
   const shownRows = status === 'revealed' && settled ? screen.steps.map((s) => s.id) : rows;
