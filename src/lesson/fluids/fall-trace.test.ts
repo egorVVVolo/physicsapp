@@ -1,5 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { questionIds } from '../../content/types.ts';
+import { viscousDrag } from '../../content/viscous-drag.ts';
+import { entriesOf, ribbonOf, skillCheckScore } from '../../session/breakdown.ts';
+import {
+  coverButtonLabel, itemsOf, next, parseProgress, progressOf, recordPick, runOf, startState, type LessonState,
+} from '../../session/logic.ts';
 import {
   changeTrace, currentTrial, parseTrace, traceFigure, traceResult, writeTrace,
   type TraceAction, type TraceDraft,
@@ -128,4 +134,74 @@ test('wrong version, unsubmitted answers and crossed or impossible histories res
     assert.deepEqual(parseTrace(raw), parseTrace(), raw);
   }
   for (const raw of [undefined, '{', '[]', 'null', 'x'.repeat(5000)]) assert.deepEqual(parseTrace(raw), parseTrace());
+});
+
+const last: LessonState = {
+  ...startState, index: 17, activeMs: 2000, lastAt: 100,
+  picks: { hook: 'twice' }, wrong: { lab: ['cm'] }, marks: { 'fall-method.a': [2, 2], 'fall-method.b': [1, 2] },
+  outcomes: { lab: 'assisted', 'fall-method.a': 'independent', 'fall-method.b': 'revealed' },
+};
+const restore = (state: LessonState) => parseProgress(
+  JSON.stringify({ v: 2, lessonId: 'viscosity', state, updatedAt: 100 }), viscousDrag,
+)?.state;
+
+test('all prior viscosity positions retain their meaning, including an old finished index 18', () => {
+  const prior = [
+    'intro', 'hook', 'heavier', 'viscosity', 'terminal', 'vt-graph', 'flow', 'flow-sort',
+    'flowTap', 'stokes', 'lab', 'hook-again', 'warm', 'checkIntro', 'castor', 'stokes-sort', 'bubble', 'fall-method',
+  ];
+  assert.deepEqual(itemsOf(viscousDrag).map(x => x.kind === 'screen' ? x.screen.id : x.kind),
+    [...prior, 'viscosity-trace']);
+  assert.deepEqual(viscousDrag.story.flatMap(questionIds),
+    ['heavier', 'terminal', 'vt-graph', 'flow-sort', 'flowTap', 'lab', 'hook-again']);
+  assert.deepEqual(viscousDrag.skillCheck.flatMap(questionIds),
+    ['castor', 'stokes-sort', 'bubble', 'fall-method.a', 'fall-method.b']);
+  assert.deepEqual(questionIds(viscousDrag.challenge!), []);
+  assert.equal(entriesOf(viscousDrag).length, 12);
+  for (let index = 0; index <= prior.length; index++) {
+    const saved = { ...last, index, finished: index === prior.length };
+    assert.deepEqual(restore(saved), saved);
+  }
+  assert.equal(coverButtonLabel(viscousDrag, 17), 'Continue · Skill check');
+  assert.equal(coverButtonLabel(viscousDrag, 18), 'Continue · Optional challenge');
+});
+
+test('finishing or skipping after any action preserves the earlier marks, wrong picks and run evidence', () => {
+  const open = next(last, viscousDrag, 100);
+  assert.equal(open.index, 18);
+  assert.equal(open.finished, false);
+  const skipped = next(open, viscousDrag, 150);
+  assert.equal(skipped.finished, true);
+  assert.equal(skipped.index, 19);
+  const actions: TraceAction[] = [
+    'start', 'notes', 'back', input('both'), 'check', 'edit', input('S'), 'check', 'next',
+    'hint', 'back', input('.00981'), 'check', 'edit', input(',981'), 'check', 'why', 'back', 'next',
+    input('fits'), 'check', 'reveal', 'why', 'back', 'next', input('fits'), 'check', 'why', 'back',
+  ];
+  let d = parseTrace();
+  for (const action of actions) {
+    d = play(d, action);
+    const written = recordPick(open, 'viscosity-trace', writeTrace(d));
+    const resumed = restore(written)!;
+    assert.deepEqual(resumed, written);
+    assert.deepEqual(parseTrace(resumed.picks['viscosity-trace']), d);
+    assert.deepEqual(progressOf(resumed, viscousDrag), progressOf(last, viscousDrag));
+    assert.deepEqual(skillCheckScore(viscousDrag, resumed), skillCheckScore(viscousDrag, last));
+    assert.deepEqual(ribbonOf(viscousDrag, resumed), ribbonOf(viscousDrag, last));
+    const finished = next(resumed, viscousDrag, 150);
+    assert.deepEqual(restore(finished), finished);
+    assert.deepEqual(runOf(viscousDrag, finished, 150), runOf(viscousDrag, skipped, 150));
+  }
+});
+
+test('the old graph and lab ids open the corrected Why in a run breakdown too', () => {
+  const review = entriesOf(viscousDrag);
+  const graph = review.find(e => e.id === 'vt-graph')!;
+  assert.match(graph.why, /4\.9\s*ms.*98%/);
+  assert.match(graph.picked('C').hint!, /0\.05\s*ms/);
+  const lab = review.find(e => e.id === 'lab')!;
+  assert.match(lab.prompt, /v in m\s*s⁻¹/);
+  assert.match(lab.picked('cm').hint!, /Same speed/);
+  assert.match(lab.why, /100 times too fast/);
+  assert.ok(!review.some(e => e.id === 'viscosity-trace'));
 });

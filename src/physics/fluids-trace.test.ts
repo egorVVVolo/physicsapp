@@ -9,7 +9,7 @@ function close(value: number, expected: number) {
 }
 
 test('the finish clock cannot tell the runs apart; equal distances and the full split range can', () => {
-  for (const log of [trace.R, trace.S]) assert.equal(log.reduce((a, b) => a + b), 12);
+  for (const log of [trace.R, trace.S]) assert.equal(log.reduce<number>((a, b) => a + b, 0), 12);
   assert.equal(passesTiming(trace.R), false);
   assert.equal(passesTiming(trace.S), true);
   assert.equal(passesTiming(trace.repeatS), true, 'the repeat is right on the inclusive 0.02 s boundary');

@@ -9,6 +9,7 @@ import type { Fig, Lesson } from '@/content/types';
 import { GLIDERS_WITH_SKETCH } from '@/content/collisions';
 import { REBOUND_WITH_SKETCH } from '@/content/momentum';
 import { PEDAL_WITH_SKETCH, WHEEL_WITH_SKETCH } from '@/content/turning-forces';
+import { FLUIDS_LAB_FILL_CUE, fluidsDisplay } from '@/content/fluids-display';
 import { FALL_WITH_SKETCH } from '@/content/viscous-drag';
 import { POLE_WITH_SKETCH } from '@/content/drawing-the-forces';
 import { TRESTLE_WITH_SKETCH } from '@/content/keeping-balance';
@@ -30,6 +31,7 @@ import { motionReading } from '@/content/motion/phone-reading';
 import { LabView } from './motion/LabView';
 import { ContactPairChallenge } from './forces/ContactPairChallenge';
 import { MissingGateChallenge } from './momentum/MissingGateChallenge';
+import { FallTraceChallenge } from './fluids/FallTraceChallenge';
 import { ForceDirectionChallenge } from './forces/ForceDirectionChallenge';
 import { AverageSpeedLab } from './motion/AverageSpeedLab';
 import { AverageSpeedPaper } from './motion/AverageSpeedPractice';
@@ -186,7 +188,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
 
   let body = null;
   if (item && item.kind !== 'checkIntro') {
-    const s = item.screen;
+    const s = fluidsDisplay(lesson.id, item.screen);
     const n = figs[s.id] ?? 0;
     if (s.kind === 'lab') {
       if (lesson.id === 'average-speed') body = <AverageSpeedLab screen={s} onNext={go} />;
@@ -212,6 +214,8 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
     if (s.kind === 'challenge') {
       if (lesson.id === 'f-ma' && s.id === 'force-direction') {
         body = <ForceDirectionChallenge screen={s} saved={state.picks[s.id]} onDraft={draft => change(st => recordPick(st, s.id, draft))} onNext={go} />;
+      } else if (lesson.id === 'viscosity' && s.id === 'viscosity-trace') {
+        body = <FallTraceChallenge screen={s} saved={state.picks[s.id]} onDraft={draft => change(st => recordPick(st, s.id, draft))} onNext={go} />;
       } else if (lesson.id === 'collisions' && s.id === 'missing-gate') {
         body = <MissingGateChallenge screen={s} saved={state.picks[s.id]} onDraft={draft => change(st => recordPick(st, s.id, draft))} onNext={go} />;
       } else if (lesson.id === 'normal-reaction' && s.id === 'contact-pair') {
@@ -300,6 +304,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
         const poleCheck = lesson.id === 'free-body' && s.id === 'pole';
         const part = s.id === 'yard-distance' ? 'a' : s.id === 'yard-velocity' ? 'b' : null;
         body = <BuildView buildKey={`${lesson.id}/${s.id}`} screen={poleCheck ? { ...s, prompt: POLE_WITH_SKETCH } : s} figN={n} phase={item.phase} onNext={go} explain={firstBuild}
+          fillCue={lesson.id === 'viscosity' && s.id === 'lab' ? FLUIDS_LAB_FILL_CUE : undefined}
           diagram={poleCheck ? <PoleCheckSketch /> : undefined}
           question={part ? <DisplacementPaper prompt={s.prompt} part={part} />
             : lesson.id === 'moments' && s.id === 'pedal' ? <PedalPaper prompt={PEDAL_WITH_SKETCH} /> : undefined}

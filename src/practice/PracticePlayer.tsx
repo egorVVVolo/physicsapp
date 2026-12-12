@@ -17,6 +17,7 @@ import { PositionTangentExam } from '@/lesson/motion/PositionTangent';
 import { WorkoutDropTable } from '@/lesson/motion/WorkoutFigures';
 import { OvertakeDiagram } from '@/lesson/motion/OvertakeDiagram';
 import { TwoStageBrakingPaper } from '@/lesson/motion/TwoStageBrakingPaper';
+import { FLUIDS_LAB_FILL_CUE, fluidsDisplay } from '@/content/fluids-display';
 import { BuildView } from '@/lesson/screens/BuildView';
 import { EstimateView } from '@/lesson/screens/EstimateView';
 import { ExamCardView } from '@/lesson/screens/ExamCardView';
@@ -97,7 +98,7 @@ export function PracticePlayer({ items, salt, protectChecked, restored, onCheckp
     result.wrong[item.key] = [...(result.wrong[item.key] ?? []), id];
   };
   // the same screen as in the lesson, its options shuffled with the day as salt
-  const s = { ...item.screen, id: `${item.screen.id}|${salt}` };
+  const s = { ...fluidsDisplay(item.lessonId, item.screen), id: `${item.screen.id}|${salt}` };
   const graded = { figN: index + 1, phase: 'check' as const, onOutcome: (o: Outcome) => record(item.key, o), onWrong: wrong, onNext: next };
   const is = (lesson: string, screen: string) => item.lessonId === lesson && item.screen.id === screen;
   let body = null;
@@ -125,6 +126,7 @@ export function PracticePlayer({ items, salt, protectChecked, restored, onCheckp
       : is('distance-direction', 'yard-velocity') ? 'b'
       : undefined;
     body = <BuildView buildKey={item.key} screen={s} {...graded}
+      fillCue={is('viscosity', 'lab') ? FLUIDS_LAB_FILL_CUE : undefined}
       question={part ? <DisplacementPaper prompt={s.prompt} part={part} /> : undefined} />;
   }
   if (s.kind === 'order') body = <OrderView screen={s} {...graded} />;

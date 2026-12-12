@@ -31,6 +31,8 @@ type Props = {
   onNext: () => void;
   /** The first build of the story or of the Skill check: only it explains how the boxes are filled. */
   explain?: boolean;
+  /** A question-specific convention that must stay beside the values on paged phones. */
+  fillCue?: string;
   question?: ReactNode;
   diagram?: ReactNode;
   restored?: Outcome;
@@ -55,7 +57,7 @@ export function resultText(r: BuildScreen['result']): string {
   return `${sig(r.value, r.sf ?? 3)} ${r.unit}`;
 }
 
-export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome, onWrong, onNext, explain = false, question, diagram, restored, saved, historicalMisses }: Props) {
+export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome, onWrong, onNext, explain = false, fillCue, question, diagram, restored, saved, historicalMisses }: Props) {
   const playRight = useRightSound(screen.id);
   const { palette: p } = useTheme();
   const reduced = useReducedMotionPref();
@@ -63,6 +65,8 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
   const tries = phase === 'check' ? 1 : STORY_TRIES;
   const options = useMemo(() => (screen.choose ? shuffled(screen.choose.options, screen.id) : []), [screen]);
   const rightEq = screen.choose?.options.find((o) => o.correct);
+  const confirmedCue = fillCue ? `Equation correct. ${fillCue}` : EQUATION_CONFIRMED;
+  const shownCue = fillCue ? `Equation shown. ${fillCue}` : undefined;
 
   const [draft, setDraft] = useState(() => restoreBuild(screen, tries, saved, historicalMisses, restored, buildKey));
   const { equation, equationMisses, boxMisses, status } = draft;
@@ -94,7 +98,7 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
     if (pick === rightEq.id) {
       feedback.right();
       persist({ ...draft, equation: 'confirmed' });
-      if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(EQUATION_CONFIRMED);
+      if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(confirmedCue);
       return;
     }
     feedback.wrong();
@@ -153,7 +157,10 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
     };
   } else if (equation === 'reveal') {
     verdict = { tone: 'bad', title: 'Not quite', text: `The equation is ${rightEq?.label}. Now put the values in.` };
-    button = { label: 'Continue', onPress: () => persist({ ...draft, equation: 'shown' }) };
+    button = { label: 'Continue', onPress: () => {
+      persist({ ...draft, equation: 'shown' });
+      if (Platform.OS === 'ios' && shownCue) AccessibilityInfo.announceForAccessibility(shownCue);
+    } };
   } else if (status === 'retry') {
     verdict = { tone: 'bad', title: 'Not quite', text: firstHint(target, filled) ?? 'Look at the marked boxes again.' };
     button = {
@@ -207,13 +214,15 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
   const reason = width <= 520 && height <= 680 && !compact && alternate && buildKey
     ? shortReviews.get(buildKey) : undefined;
   const review = reason && verdict ? locked && verdict.tone !== 'neutral' ? reason : verdict.text : undefined;
+  const cue = rightEq && status === 'answering' && stage === 'fill'
+    ? equation === 'confirmed' ? confirmedCue : shownCue : undefined;
   const footer =
     stage === 'choose' ? (
       <MainButton label="Check" onPress={checkEquation} disabled={!pick || equation !== 'choosing'} />
     ) : (
       <View style={styles.fillFooter}>
-        {rightEq && equation === 'confirmed' && status === 'answering' && (
-          <Text accessibilityLiveRegion="polite" style={[styles.equationConfirmed, { color: p.okText }]}>{EQUATION_CONFIRMED}</Text>
+        {cue && (
+          <Text accessibilityLiveRegion="polite" style={[styles.equationConfirmed, { color: equation === 'confirmed' ? p.okText : p.ink }]}>{cue}</Text>
         )}
         <MainButton label="Check" onPress={checkBoxes} disabled={!allFilled(filled) || status !== 'answering'} />
       </View>

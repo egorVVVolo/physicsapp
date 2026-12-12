@@ -1,6 +1,7 @@
 // The lesson-end breakdown, as pure functions: the ribbon of questions, what tripped you up, the prediction, the
 // numbers in the table. No React. Everything is counted from what the learner really did (LessonState).
 import { isQuestion, type ExamPart, type Lesson, type Screen } from '../content/types.ts';
+import { fluidsDisplay } from '../content/fluids-display.ts';
 import { chapterOf, screenOutcome, type LessonState, type Outcome } from './logic.ts';
 
 /** What a wrong pick was, in words, and the hint the lesson gave for it (if it has one of its own). */
@@ -60,7 +61,8 @@ function partPicker(part: ExamPart): (id: string) => Picked {
 /** Every graded question of the lesson in the order it is met: the story first, then the Skill check. */
 export function entriesOf(lesson: Lesson): Entry[] {
   const out: Entry[] = [];
-  const add = (s: Screen, phase: 'story' | 'check', chapter: number | null) => {
+  const add = (raw: Screen, phase: 'story' | 'check', chapter: number | null) => {
+    const s = fluidsDisplay(lesson.id, raw);
     if (s.kind === 'examCard') {
       for (const part of s.parts) {
         out.push({ id: `${s.id}.${part.id}`, phase, chapter, prompt: `${part.command} ${part.text}`, why: part.why, picked: partPicker(part) });
