@@ -25,3 +25,13 @@ Baseline: `c033343`. The previous pass (`647d60d`) kept the original assessment 
 - A buoy's bearing is measured from south; its signed north–south component then tests both the adjacent side and the positive direction.
 
 These one-off questions do not update a lesson score, streak, history or spaced-review schedule. Current graded items retain their identifiers, keys and tolerances.
+
+## Lesson interactions
+
+Average speed now asks the learner to calculate a frame time before the clock runs. A near and far trial display what actually happened; the worked calculation is still reachable without a grade. The distance lesson makes the detour and reversed-axis errors land on physically different sides of the dock. Its original marked equation builder and older chip drafts are untouched.
+
+In the frame lesson the learner predicts the passenger's direction before switching cameras; both views preserve the same measured object-to-object gap. Constant acceleration first asks for the signed change in velocity before removing time from the derivation. The CP1 drop exercise compares two intervals that start or stop on different physical events, and the apex clip does not print the number required by the following independent answer.
+
+The vector lesson distinguishes physically rotating an arrow from relabelling its reference and offers a changed map scale after an attempt. The projectile lesson asks which flight assumption no longer applies at impact. A post-attempt comparison varies launch speed while keeping the time of the tray crossing fixed, without changing either of the original marks.
+
+A revised draft no longer changes a numeric diagnosis before Check. After a reload, the hint still refers to the last submitted attempt, and an edited answer gets a neutral check prompt until it is submitted. The same saved attempt and grade are kept.
