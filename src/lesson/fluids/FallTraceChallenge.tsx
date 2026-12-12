@@ -27,13 +27,14 @@ type Round = ReturnType<typeof currentTrial>['id'];
 const { temperatureC, g, rhoSolid, rhoLiquid, diameterMm, gapCm } = trace;
 const eta = sig(estimate.eta);
 const common = keepUnits(`Ceramic ${rhoSolid} kg/m³ · Liquid ${rhoLiquid} kg/m³`);
+const densities = keepUnits(`ρ (kg/m³): ball ${rhoSolid}, liquid ${rhoLiquid}`);
 const conditions = keepUnits(`${fixed(temperatureC, 1)} °C   ·   g = ${g} N/kg`);
 const logs = [['R', 'R'], ['S', 'S'], ['both', 'Both']] as const;
 const forces = [['low', 'Too little'], ['fits', 'Fits'], ['high', 'Too much']] as const;
 
-function Link({ label, press }: { label: string; press: () => void }) {
+function Link({ label, press, disabled = false }: { label: string; press: () => void; disabled?: boolean }) {
   const { palette: p } = useTheme();
-  return <Pressable accessibilityRole="button" onPress={press}
+  return <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={press}
     style={({ pressed }) => [s.link, { opacity: pressed ? 0.7 : 1 }]}>
     <Text style={[s.linkText, { color: p.ink }]}>{label}</Text>
   </Pressable>;
@@ -68,7 +69,7 @@ function Entry({ raw, invalid, send }: { raw: string; invalid: boolean; send: Se
       {!/[a-zA-Z]/.test(raw) && <Text aria-hidden style={[s.unit, { color: p.muted }]}>Pa s</Text>}
     </View>
     {invalid && <Body accessibilityLiveRegion="polite" style={[s.note, { color: p.badText }]}>
-      Enter a decimal in Pa s. This hasn’t counted as an attempt.
+      Use a decimal in Pa s. No try used.
     </Body>}
   </View>;
 }
@@ -195,7 +196,7 @@ function why(id: Round) {
 function result(d: TraceDraft) {
   const { id } = currentTrial(d);
   switch (id) {
-    case 'log': return keepUnits('Only **S** took equal times for equal gaps. Both finished in 12.00 s. Lab notes: R was disturbed; S was still.');
+    case 'log': return keepUnits('Only **S** took equal times for equal gaps. Both finished in 12.00 s. Lab notes: the liquid was disturbed in R, still in S.');
     case 'eta': return keepUnits(`S gives **η = ${eta} Pa s**. Keep this value for the next sphere.`);
     case 'large': return 'Stokes predicts **too little** drag. The sphere falls steadily, but the model misses the force it needs.';
     case 'control': return 'The prediction **fits** this sphere. Both estimates agree within 5% without changing the viscosity.';
@@ -223,7 +224,7 @@ function Actions({ label, press, disabled, skip }: {
     <View style={s.primary}>
       <MainButton label={label} onPress={press} disabled={disabled || locked} keepToneWhenDisabled={locked && !disabled} />
     </View>
-    {skip && <Link label="Skip" press={() => { if (!locked) skip(); }} />}
+    {skip && <Link label="Skip" press={skip} disabled={locked} />}
   </View>;
 }
 
@@ -237,8 +238,9 @@ function TracePage({ d, screen, send, finish, invalid }: {
   const data = traceFigure(d);
   const figure = data && (data.R !== undefined ? <FallLogFigure {...data} replay={replay} /> : <FallModelFigure {...data} />);
   const back = <Actions label="Back to task" press={() => send('back')} skip={finish} />;
+  const replayButton = id === 'log' && !reduced && <Link label="Replay 4×" press={() => setReplay(n => n + 1)} />;
   const links = <View style={s.links}>
-    {id === 'log' && !reduced && <Link label="Replay 4×" press={() => setReplay(n => n + 1)} />}
+    {replayButton}
     <Link label="Setup" press={() => send('notes')} />
     <Link label="Hint" press={() => send('hint')} />
   </View>;
@@ -270,7 +272,7 @@ function TracePage({ d, screen, send, finish, invalid }: {
         <View style={[s.givens, { backgroundColor: p.paper }]}>
           <Body style={s.note}>{keepUnits(`**${sig(gapCm)} cm** in **${sig(trace.S[0])} s** per gap`)}</Body>
           <Body style={s.note}>{keepUnits(`Sphere diameter **${sig(diameterMm)} mm**`)}</Body>
-          <Body style={s.note}>{common}</Body>
+          <Body style={s.note}>{densities}</Body>
           <Body style={s.note}>{conditions}</Body>
         </View>
         <Entry raw={raw} invalid={invalid} send={send} />
@@ -279,12 +281,12 @@ function TracePage({ d, screen, send, finish, invalid }: {
       return <Frame footer={check}>
         <View style={s.group}>
           <Prompt>Stokes’ drag vs W − U</Prompt>
-          <Body style={s.note}>At the measured speed, does the prediction fit within 5% of the required drag?</Body>
+          <Body style={s.note}>Does it fit at the measured speed? Allow ±5% of the required drag.</Body>
         </View>
         {figure}
         <View style={s.group}>
           <Body style={s.note}>{keepUnits(`Keep η = **${eta} Pa s** from S.`)}</Body>
-          <Body style={s.note}>{common}</Body>
+          <Body style={s.note}>{densities}</Body>
           <Body style={s.note}>{conditions}</Body>
         </View>
         <View style={s.group}>
@@ -295,10 +297,13 @@ function TracePage({ d, screen, send, finish, invalid }: {
     }
     case 'miss': return <Frame center footer={<Actions label="Try again" press={() => send('edit')} skip={finish} />}>
       <Body accessibilityLiveRegion="polite" style={[s.verdict, { color: p.badText }]}>Not quite</Body>
-      <Prompt>{`You chose: ${attempt(d)}`}</Prompt>
+      <Prompt>{`${id === 'eta' ? 'You tried' : 'You chose'}: ${attempt(d)}`}</Prompt>
       {figure}
       <Body style={s.note}>{nudge(id, raw)}</Body>
-      <Link label="Show answer" press={() => send('reveal')} />
+      <View style={s.links}>
+        {replayButton}
+        <Link label="Show answer" press={() => send('reveal')} />
+      </View>
     </Frame>;
     case 'result': {
       const outcome = traceResult(d);
