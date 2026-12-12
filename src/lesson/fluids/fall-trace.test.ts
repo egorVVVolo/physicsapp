@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { densityAndUpthrust } from '../../content/density-and-upthrust.ts';
+import { solvedFilled, writeBuildDraft } from '../../session/build.ts';
 import { questionIds } from '../../content/types.ts';
 import { viscousDrag } from '../../content/viscous-drag.ts';
-import { entriesOf, ribbonOf, skillCheckScore } from '../../session/breakdown.ts';
+import { entriesOf, ribbonOf, shorten, skillCheckScore, trippedUp } from '../../session/breakdown.ts';
 import {
   coverButtonLabel, itemsOf, next, parseProgress, progressOf, recordPick, runOf, startState, type LessonState,
 } from '../../session/logic.ts';
@@ -205,3 +207,39 @@ test('the old graph and lab ids open the corrected Why in a run breakdown too', 
   assert.match(lab.why, /100 times too fast/);
   assert.ok(!review.some(e => e.id === 'viscosity-trace'));
 });
+
+for (const [lesson, id, shared, box] of [
+  [viscousDrag, 'lab', 'diameter', 'r'],
+  [densityAndUpthrust, 'weigh', 'steel', 'ρ'],
+] as const) {
+  test(`${id}: First answer distinguishes an equation from a chip with the same saved ID`, () => {
+    const screen = lesson.story.find(s => s.id === id);
+    assert.ok(screen?.kind === 'build');
+    const equation = screen.choose!.options.find(o => o.id === shared)!;
+    const chip = screen.chips.find(c => c.id === shared)!;
+    const good = solvedFilled(screen);
+    for (const kind of ['chip', 'equation', 'both', 'shown', 'missing', 'bad', 'inconsistent']) {
+      const firstEquation = kind === 'equation' || kind === 'both';
+      const shown = kind === 'shown';
+      const saved = writeBuildDraft({
+        equation: 'confirmed', equationMisses: firstEquation ? [shared] : [],
+        boxMisses: shown ? 2 : kind === 'chip' || kind === 'both' ? 1 : 0,
+        filled: shown ? { ...good, [box]: shared } : good, status: shown ? 'revealed' : 'right',
+      });
+      const state: LessonState = {
+        ...startState, index: 18, finished: true, outcomes: { [id]: shown ? 'revealed' : 'assisted' },
+        wrong: { [id]: shown || kind === 'both' ? [shared, shared] : [shared] },
+        picks: kind === 'missing' ? {} : { [id]: kind === 'bad' ? 'build:v1:{bad}' : saved },
+      };
+      const packet = JSON.stringify({ v: 2, lessonId: lesson.id, state, updatedAt: 100 });
+      const expected = firstEquation ? equation : kind === 'chip' || shown ? chip : null;
+      for (const st of [state, parseProgress(packet, lesson)!.state]) {
+        const before = runOf(lesson, st, 200);
+        const row = trippedUp(lesson, st).find(e => e.id === id)!;
+        assert.equal(row.picked, expected && shorten(expected.label, 90), kind);
+        if (!expected) assert.equal(row.note, entriesOf(lesson).find(e => e.id === id)!.why);
+        assert.deepEqual(runOf(lesson, st, 200), before);
+      }
+    }
+  });
+}
