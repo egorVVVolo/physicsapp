@@ -78,3 +78,15 @@ test('three- and four-item acceleration completions keep their stamp; current ev
   assert.equal(isGold(accelerationId, { ...makeRun(interim), outcomes: { ...makeRun(interim).outcomes, 'scan-displacement': 'revealed' } }), false);
   assert.equal(isGold(accelerationId, makeRun([...interim, 'scan-displacement'])), true);
 });
+
+test('historical runs without an outcomes map neither crash Learn nor claim a stamp', () => {
+  for (const lessonId of ['average-speed', 'position-graph', 'constant-acceleration', 'motion-workout', 'free-body', 'young']) {
+    for (const outcomes of [undefined, null, [], 'invalid']) {
+      const legacy = { at: 12345, ms: 123, marks: { old: [1, 2] }, outcomes } as unknown as Run;
+      const snapshot = JSON.stringify(legacy);
+      assert.equal(stampOf(lessonId, legacy), 'none');
+      assert.equal(isGold(lessonId, legacy), false);
+      assert.equal(JSON.stringify(legacy), snapshot, 'no repairs written to the historical receipt');
+    }
+  }
+});

@@ -187,3 +187,14 @@ test('no repeat of a lesson, exam, retry, pilot, transfer or Tutor stem even aft
     previous.add(stem);
   }
 });
+
+test('a timestamp-only run can rank a recent skill without a fabricated answer or a crash', () => {
+  for (const lessonId of ['average-speed', 'velocity-graph', 'constant-acceleration', 'motion-workout']) {
+    const saved = { at: 12345, ms: 123 } as Run;
+    const offers = freshOffers({ ...ordinary, registeredFinished: new Set([...complete, 'motion-workout']),
+      lastRuns: { [lessonId]: saved } });
+    assert.equal(offers.length, 3);
+    if (lessonId !== 'motion-workout') assert.equal(offers[0].skillId, freshSkillForLesson(lessonId));
+    assert.deepEqual(saved, { at: 12345, ms: 123 });
+  }
+});

@@ -69,7 +69,9 @@ export type Stamp = 'independent' | 'assisted' | 'revealed' | 'none';
 /** The stamp a run earned: gold when every Skill check answer was right first time, grey when most were shown. */
 export function stampOf(lessonId: string, run: Run | undefined): Stamp {
   const lesson = lessons[lessonId];
-  if (!lesson || !run) return 'none';
+  // A historical receipt can still have marks and a timestamp but no outcomes.
+  // It counts as completed, not as evidence of independent answers.
+  if (!lesson || !run?.outcomes || typeof run.outcomes !== 'object' || Array.isArray(run.outcomes)) return 'none';
   const outcomes = runSkillCheckIds(lesson, run).map((id) => run.outcomes[id]);
   if (outcomes.every((o) => o === 'independent')) return 'independent';
   return outcomes.filter((o) => o === 'revealed').length * 2 > outcomes.length ? 'revealed' : 'assisted';

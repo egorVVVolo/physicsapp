@@ -138,7 +138,7 @@ function ranked(candidates: Candidate[], query: FreshQuery, finished: Set<string
       const [lessonId, qid] = key.split('/');
       if (!finished.has(lessonId)) continue;
       const run = query.lastRuns?.[lessonId];
-      const outcome = run?.outcomes[qid];
+      const outcome = run?.outcomes?.[qid];
       if (run && (outcome === 'assisted' || outcome === 'revealed')) signal(id, run.at);
       const card = memory?.cards[key];
       if (card && card.last !== 'independent') signal(id, localStart(card.seen));
