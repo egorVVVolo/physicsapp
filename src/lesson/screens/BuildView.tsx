@@ -4,7 +4,7 @@
 // Tries: two in the story, one in the Skill check, for the equation and for the boxes each; after the last miss of a stage
 // its answer is put in (honest "revealed"). Right after any miss counts as "assisted".
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
-import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { BuildScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
 import { fixed, sig } from '@/physics/format';
@@ -172,6 +172,21 @@ export function BuildView({ screen, figN, phase, onProgress, onOutcome, onWrong,
   const used = new Set(Object.values(filled).filter((c): c is string => c !== null));
 
   const standaloneFill = !question && stage === 'fill' && !verdict && !locked;
+  const { width, height } = useWindowDimensions();
+  // With feedback open the full lift is taller than the first page of a short phone.
+  // Keep the directions beside the original prompt (mass and acceleration). Try again
+  // restores the full sheet, with its unknown reaction, for the next attempt.
+  const liftReview = verdict && width <= 520 && height <= 680
+    && (screen.id.split('|', 1)[0] === 'calc' || screen.id.split('|', 1)[0] === 'down-slow')
+    && screen.fig?.kind === 'lift';
+  // The checked board already retains the selected/solved values. Do not recrowd
+  // a narrow review page with disabled copies of the original choices.
+  const closedLiftValues = locked && liftReview && screen.id.split('|', 1)[0] === 'down-slow';
+  if (closedLiftValues && verdict) {
+    // The checked equation already names the numerical result. Keep the
+    // reason beside it and reserve the complete derivation for Why.
+    verdict = { ...verdict, text: undefined, lead: 'Slowing down: a points up.' };
+  }
   const footer =
     stage === 'choose' ? (
       <MainButton label="Check" onPress={checkEquation} disabled={!pick || equation !== 'choosing'} />
@@ -186,7 +201,9 @@ export function BuildView({ screen, figN, phase, onProgress, onOutcome, onWrong,
 
   return (
     <Frame
-      fig={diagram ?? (screen.fig && <Sheet fig={locked ? revealed(screen.fig) : screen.fig} n={figN} />)}
+      fig={diagram ?? (liftReview
+        ? <Instruction>On the rider: N up, W down.</Instruction>
+        : screen.fig && <Sheet fig={locked ? revealed(screen.fig) : screen.fig} n={figN} />)}
       footer={footer}
       answerFooter={verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
       // A learner needs time to read the diagram. Follow only once they place a value;
@@ -221,13 +238,13 @@ export function BuildView({ screen, figN, phase, onProgress, onOutcome, onWrong,
           </OptionList>
         </View>
       ) : null}
-      {stage === 'fill' && explain && (!onPaper || !locked) ? (
+      {stage === 'fill' && explain && !closedLiftValues && (!onPaper || !locked) ? (
         <Instruction>{compact ? 'Tap values to fill the boxes.' : 'Tap a value to put it in the next empty box. Tap a box to empty it.'}</Instruction>
       ) : null}
       {stage === 'fill' ? (
         <EquationBoard build={screen} filled={filled} boxState={boxState} disabled={status !== 'answering'} onTapBox={tapBox} count={locked ? count : null} compact={compact} />
       ) : null}
-      {stage === 'fill' && (!onPaper || !locked) ? <ChipRow rowRef={values} chips={screen.chips} boxes={screen.boxes} order={screen.id} used={used} dim={locked} disabled={status !== 'answering'} onTap={tapChip} compact={compact} /> : null}
+      {stage === 'fill' && !closedLiftValues && (!onPaper || !locked) ? <ChipRow rowRef={values} chips={screen.chips} boxes={screen.boxes} order={screen.id} used={used} dim={locked} disabled={status !== 'answering'} onTap={tapChip} compact={compact} /> : null}
     </Frame>
   );
 }

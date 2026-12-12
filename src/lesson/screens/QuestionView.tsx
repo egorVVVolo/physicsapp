@@ -4,7 +4,7 @@
 import { EvidenceComparison } from '@/lesson/motion/EvidenceComparison';
 import { MotionEvidenceFigure } from '@/lesson/motion/MotionEvidenceFigure';
 import { useMemo, useState, type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { Fig, Option, OptionQuestion } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
 import { resumeQuestion } from '@/session/question-resume';
@@ -39,6 +39,7 @@ type Status = 'answering' | 'retry' | 'right' | 'revealed';
 
 export function QuestionView({ screen, figN, phase, earlierPick, diagram, restoredMisses, restoredOutcome, onOutcome, onWrong, onNext }: Props) {
   const { palette: p } = useTheme();
+  const { width, height } = useWindowDimensions();
   const [initial] = useState(() => resumeQuestion(screen.options, restoredMisses, restoredOutcome, phase));
   const [sel, setSel] = useState(initial.selected);
   const [wrong, setWrong] = useState(initial.wrong); // ids missed so far
@@ -79,6 +80,14 @@ export function QuestionView({ screen, figN, phase, earlierPick, diagram, restor
   if (status === 'right') verdict = { tone: 'ok', title: 'Correct!', why: screen.why };
   if (status === 'retry') verdict = { tone: 'bad', title: 'Not quite', text: screen.options.find((o) => o.id === sel)?.hint ?? 'Look again and try once more.' };
   if (status === 'revealed') verdict = { tone: 'bad', title: 'Not quite', text: asAnswerSentence(`The answer is: ${right.label}`), why: screen.why };
+
+  const pulleyReview = verdict && width <= 520 && height <= 680 && screen.kind === 'choice'
+    && screen.id.split('|', 1)[0] === 'lab-a' && screen.fig?.kind === 'pulley';
+  if (pulleyReview && verdict && locked) {
+    // The checked figure and recap show the value. Keep the one-line reason
+    // adjacent to them, including after a revealed answer.
+    verdict = { ...verdict, text: undefined, lead: 'Same size, different directions.' };
+  }
 
   const sheetButton =
     status === 'retry'
@@ -141,7 +150,9 @@ export function QuestionView({ screen, figN, phase, earlierPick, diagram, restor
         </View>
       )}
       {screen.kind === 'tapFig' && <Instruction>{screen.instruction}</Instruction>}
-      {screen.kind === 'choice' ? (
+      {pulleyReview ? (
+        <Instruction>{locked ? `Acceleration: ${right.label}` : `Your answer: ${picked?.label ?? ''}`}</Instruction>
+      ) : screen.kind === 'choice' ? (
         <OptionList>
           {shown.map((o) => (
             <OptionCard

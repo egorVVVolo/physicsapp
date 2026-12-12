@@ -61,7 +61,7 @@
   },
   "normal-reaction": {
     "id": "down-slow",
-    "expected": "Bo’s lift is descending"
+    "expected": "A 75 kg passenger rides in a descending lift."
   },
   "terminal-velocity": {
     "id": "cyclist",

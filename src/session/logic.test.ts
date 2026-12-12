@@ -16,10 +16,15 @@ test('Skill check: one try, so a miss shows the answer', () => {
   assert.equal(outcomeOf(1, 'check'), 'revealed');
 });
 
-test('items: the story, then the Skill check splash, then its questions', () => {
-  const items = itemsOf(L);
-  assert.equal(items.length, L.story.length + 1 + L.skillCheck.length);
-  assert.equal(items[L.story.length].kind, 'checkIntro');
+test('items: the optional challenge follows the unchanged story, Skill check splash and questions', () => {
+  const prior = itemsOf({ ...L, challenge: undefined });
+  assert.equal(prior.length, L.story.length + 1 + L.skillCheck.length);
+  assert.equal(prior[L.story.length].kind, 'checkIntro');
+  assert.equal(prior.length, 19);
+  assert.equal(L.skillCheck.at(-1)?.id, 'passenger');
+  assert.deepEqual(prior.at(-1), { kind: 'screen', phase: 'check', screen: L.skillCheck.at(-1) });
+  assert.equal(L.challenge?.id, 'contact-pair');
+  assert.deepEqual(itemsOf(L), [...prior, { kind: 'screen', phase: 'story', screen: L.challenge }]);
 });
 
 test('the first outcome of a question stays', () => {

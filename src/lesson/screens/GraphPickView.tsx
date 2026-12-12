@@ -3,7 +3,7 @@
 // across the sheet moves to the next or previous graph. Check as in a choice question; once answered the sheet shows
 // the right graph. An optional scene of the motion sits above, as a small still sheet.
 import { useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { LessonRadio } from '@/ui/LessonRadio';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -48,6 +48,12 @@ export function GraphPickView({ screen, figN, phase, restoredMisses, restoredOut
   const locked = status === 'right' || status === 'revealed';
   const shownId = locked ? right.id : (sel ?? ids.find(id => !wrong.includes(id)) ?? ids[0]);
   const shown = screen.graphs.find((g) => g.id === shownId)!;
+  const { width, height } = useWindowDimensions();
+  // On short phones the disabled tabs hide the time axis behind the verdict.
+  // Keep the full-size trace and identify it in the caption instead. During a
+  // retry, shown is still the learner’s choice, never the answer.
+  const review = width <= 520 && height <= 680 && status !== 'answering' && shown.fig.kind === 'fallVt'
+    && (screen.id === 'chute-graph' || screen.id === 'tuck') ? shown.fig : null;
 
   const choose = (id: string) => {
     const state = live.current;
@@ -132,11 +138,14 @@ export function GraphPickView({ screen, figN, phase, restoredMisses, restoredOut
       footer={<MainButton label="Check" onPress={check} disabled={!sel || status !== 'answering' || wrong.includes(sel)} />}
       answerFooter={verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
     >
-      {!locked && <View key="graph-question" style={styles.figs}>
+      {!locked && !review && <View key="graph-question" style={styles.figs}>
         <Prompt>{screen.prompt}</Prompt>
         {screen.scene && <Sheet fig={screen.scene} n={figN} compact />}
       </View>}
-      <View key="graph-picker" style={styles.figs}>
+      {review ? (
+        <Sheet key="graph-review" fig={review} n={screen.scene ? figN + 1 : figN} still
+          caption={`${locked ? 'Correct' : 'Your'} graph ${shownId} · ${screen.id === 'tuck' ? 'tuck' : 'chute'} at ${review.chute.open} s`} />
+      ) : <View key="graph-picker" style={styles.figs}>
         <View style={styles.segments} accessibilityRole="radiogroup" accessibilityLabel="Pick a graph">
           {ids.map((id) => (
             <Segment key={id} id={id} state={segState(id)} disabled={status !== 'answering' || wrong.includes(id)} onPress={() => choose(id)} />
@@ -147,7 +156,7 @@ export function GraphPickView({ screen, figN, phase, restoredMisses, restoredOut
             <Sheet fig={shown.fig} n={screen.scene ? figN + 1 : figN} />
           </View>
         </GestureDetector>
-      </View>
+      </View>}
     </Frame>
   );
 }

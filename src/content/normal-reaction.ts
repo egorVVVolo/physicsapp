@@ -11,6 +11,7 @@ import type { Lesson, LiftFig, Option } from './types.ts';
 
 /** "679 N": a force rounded to the newton, the way the lesson shows it. */
 export const newtons = (x: number): string => `${fixed(x, 0)} N`;
+const forceN = (x: number, dp = 1) => `${fixed(x, dp)}${NB}N`;
 /** "69.2 kg": what bathroom scales show for a push N (they divide by g). */
 export const kilos = (n: number): string => `${fixed(scaleKg(n), 1)} kg`;
 /** "+1.5 m s⁻²" with no-break spaces. */
@@ -106,14 +107,14 @@ export const normalReaction: Lesson = {
       options: [
         { id: 'bigger', label: 'N is bigger than W', hint: 'Then there would be a resultant force upward. Is Bo accelerating?' },
         { id: 'equal', label: 'N is equal to W', correct: true },
-        { id: 'smaller', label: 'N is smaller than W', hint: 'Then Bo would accelerate downward, through the floor.' },
+        { id: 'smaller', label: 'N is smaller than W', hint: 'That would give a downward resultant. Is Bo accelerating?' },
       ],
-      why: "Bo is not accelerating, so the resultant force is zero: N = W. On the right Bo is a dot with one arrow per force, a free-body diagram.",
+      why: 'The dot represents Bo. N and W are the only vertical forces on Bo. With no vertical acceleration they balance: N = W.',
     },
     {
       id: 'weight',
       kind: 'text',
-      body: [`Gravity pulls Bo down with a force, Bo's **weight**, W = mg. For Bo that is ${newtons(ANSWERS.weight)}.`],
+      body: [`Gravity pulls Bo down. This force is Bo’s **weight**: W = mg = ${M} × ${G} = ${forceN(ANSWERS.weight)} ≈ ${newtons(ANSWERS.weight)}.`],
       fig: lift({ forces: ['W'], values: true, showG: true }),
     },
     {
@@ -125,7 +126,7 @@ export const normalReaction: Lesson = {
     {
       id: 'slider',
       kind: 'explore',
-      instruction: "Drag the slider to change the lift's acceleration.",
+      instruction: 'Take up as positive. Change the lift’s acceleration.',
       fig: lift({ forces: ['W', 'N'], showAcc: true, reading: 'shown', values: true }),
       slider: { min: -3, max: 3, step: 0.1, tick: 0.5, label: 'Acceleration of the lift', unit: 'm s⁻²', symbol: 'a', dp: 1, signed: true },
       question: {
@@ -135,15 +136,15 @@ export const normalReaction: Lesson = {
           { id: 'acc-down', label: 'When the lift accelerates downward', hint: 'Try the slider below zero. Which arrow is longer?' },
           { id: 'never', label: 'Never: N always equals W', hint: 'Move the slider away from zero and watch N.' },
         ],
-        right: "That's right.",
+        right: 'Upward acceleration needs an upward resultant: N > W.',
       },
     },
     {
       id: 'what-scales-read',
       kind: 'text',
       body: [
-        'So scales do not measure weight. They measure **N**, the push on Bo, and show N ÷ g in kilograms.',
-        'If N changes, the number changes, even though Bo’s mass stays the same.',
+        'The scales sense how hard Bo pushes down. They push up on Bo just as hard, with force **N**.',
+        'The display shows N ÷ g in kilograms. It changes with the push, even when Bo’s mass stays the same.',
       ],
       card: { term: 'Normal reaction', text: 'The push of a surface on an object, at right angles to the surface.' },
     },
@@ -171,14 +172,14 @@ export const normalReaction: Lesson = {
     {
       id: 'calc',
       kind: 'build',
-      prompt: `Bo's cousin Momo has a mass of ${CALC.m} kg. The lift accelerates upward at ${fixed(CALC.a, 1)} m s⁻². Build the push of the scales on Momo.`,
+      prompt: `Bo’s cousin Momo has a mass of ${CALC.m} kg. The lift accelerates upward at ${fixed(CALC.a, 1)} m s⁻². Find the push of the scales on Momo.`,
       fig: lift({ m: CALC.m, a: CALC.a, forces: ['W', 'N'], unknownN: true, showAcc: true }),
       choose: {
-        prompt: 'N − W = ma, with W = mg and up positive. Which equation gives N?',
+        prompt: 'Find N from N − mg = ma.',
         options: [
           { id: 'right', label: 'N = m(g + a)', correct: true },
-          { id: 'minus', label: 'N = m(g − a)', hint: 'Move ma across: N = mg + ma. An upward a adds to g.' },
-          { id: 'weight', label: 'N = mg', hint: 'That is the weight. The lift is accelerating, so N is not W.' },
+          { id: 'minus', label: 'N = m(g − a)', hint: 'What cancels −mg on the left?' },
+          { id: 'weight', label: 'N = mg', hint: 'Would that leave any net force?' },
         ],
       },
       equation: 'N = {m} × ({g} + {a})',
@@ -192,7 +193,7 @@ export const normalReaction: Lesson = {
         { id: 'reading', label: `${fixed(c.right / G, 1)}${NB}kg`, hint: 'That is what the scales would show, N ÷ g. Put in Momo’s mass.' },
       ],
       result: { symbol: 'N', value: c.right, unit: 'N' },
-      why: `N = m(g + a) = ${CALC.m} × (${G} + ${fixed(CALC.a, 1)}) = ${newtons(c.right)}.`,
+      why: `Momo needs an upward resultant. With up positive, N − mg = ma, so N = m(g + a) = ${CALC.m} × (${G} + ${fixed(CALC.a, 1)}) = ${forceN(c.right)} ≈ ${newtons(c.right)}.`,
     },
     {
       id: 'reading',
@@ -203,7 +204,7 @@ export const normalReaction: Lesson = {
       scale: { min: 40, max: 90, step: 0.5, tick: 10, unit: 'kg', symbol: 'reading', dp: 1, label: 'Reading of the scales' },
       answer: scaleKg(k.n),
       tolerance: 1.5,
-      why: `N = ${M} × (${G} + ${fixed(PUZZLE.a, 1)}) = ${newtons(k.n)}, and the scales show N ÷ g = ${k.startingUp}.`,
+      why: `N = ${M} × (${G} + ${fixed(PUZZLE.a, 1)}) = ${forceN(k.n)}. The scales show N ÷ g ≈ ${k.startingUp}.`,
     },
     {
       id: 'hook-again',
@@ -216,12 +217,15 @@ export const normalReaction: Lesson = {
         { id: 'gravity', label: 'Gravity is stronger in a moving lift', hint: 'g is the same inside the lift. The push of the scales is what changes.' },
         { id: 'push', label: 'The scales push harder: N is bigger than W', correct: true },
       ],
-      why: `Starting up, Bo accelerates upward, so the resultant force is upward: N > W. N = ${newtons(k.n)} against W = ${newtons(ANSWERS.weight)}. Bo did not gain weight.`,
+      why: `Starting up, Bo needs an upward resultant. The push rises to ${forceN(k.n)}, but Bo’s weight stays ${forceN(ANSWERS.weight)}.`,
     },
     {
       id: 'pairs',
       kind: 'text',
-      body: ["N and W both act on Bo. A **Newton's third law pair** always acts on two different objects."],
+      body: [
+        'Back at rest, N and W balance on Bo. **N**: the scales push Bo up. **P**: Bo pushes the scales down.',
+        '**W**: Earth pulls Bo down. **E**: Bo pulls Earth up. The forces in each **third-law pair** are equal in size and opposite in direction.',
+      ],
       fig: { kind: 'pairs', m: M, explode: true },
     },
     {
@@ -234,20 +238,20 @@ export const normalReaction: Lesson = {
       ],
       items: [
         { id: 'floor', label: "Floor's push on Bo, Bo's push on the floor", bin: 'pair', hint: 'Two bodies, each pushing the other: a third-law pair.' },
-        { id: 'earth', label: 'Bo’s weight, Bo’s pull on the Earth', bin: 'pair', hint: 'Each acts on a different body: Bo and the Earth. A third-law pair.' },
+        { id: 'earth', label: 'Bo’s weight, Bo’s pull on the Earth', bin: 'pair', hint: 'Earth pulls Bo down and Bo pulls Earth up. These are the two sides of one interaction.' },
         { id: 'rest', label: "Bo's weight, the floor's push (at rest)", bin: 'balanced', hint: 'Both act on Bo and cancel: balanced forces, not a pair.' },
         { id: 'lamp', label: "A lamp's weight, the cable's pull (at rest)", bin: 'balanced', hint: 'Both act on the lamp and cancel: balanced forces on one body.' },
         { id: 'book', label: "Table's push on book, book's push on table", bin: 'pair', hint: 'Two bodies pushing each other: a third-law pair.' },
       ],
-      why: 'A third-law pair acts on two different bodies, one on each. Balanced forces act on the same body and make its resultant zero.',
+      why: 'A third-law pair comes from one interaction: swap the giver and receiver of the force. Balanced forces act on the same body and give a zero resultant.',
     },
   ],
   skillCheck: [
     {
       id: 'down-slow',
       kind: 'build',
-      prompt: `Bo’s lift is descending. Its speed falls by ${fixed(DOWN_SLOW.a, 1)} m/s each second. Find the normal reaction on Bo (${DOWN_SLOW.m} kg).`,
-      fig: lift({ m: DOWN_SLOW.m, a: DOWN_SLOW.a, motion: { u: -4, text: 'descending' }, forces: ['W', 'N'], unknownN: true, schematicForces: true }),
+      prompt: `A ${DOWN_SLOW.m} kg passenger rides in a descending lift. Its speed falls by ${fixed(DOWN_SLOW.a, 1)} m/s each second. Find the normal reaction on the passenger.`,
+      fig: lift({ m: DOWN_SLOW.m, a: DOWN_SLOW.a, motion: { u: -4, text: 'moving down' }, forces: ['W', 'N'], unknownN: true, schematicForces: true }),
       equation: 'N = {m} × ({g} + {a})',
       boxes: { m: 'mass', g: 'field', a: 'acc' },
       chips: [
@@ -259,7 +263,7 @@ export const normalReaction: Lesson = {
         { id: 'reading', label: `${fixed(d.right / G, 1)}${NB}kg`, hint: 'That is what the scales would show, N ÷ g. Put in the mass.' },
       ],
       result: { symbol: 'N', value: d.right, unit: 'N' },
-      why: `Moving down and slowing down means the acceleration is upward (+${fixed(DOWN_SLOW.a, 1)} m s⁻²). N = ${DOWN_SLOW.m} × (${G} + ${fixed(DOWN_SLOW.a, 1)}) = ${newtons(d.right)}.`,
+      why: `Moving down but slowing means the acceleration is upward (+${fixed(DOWN_SLOW.a, 1)} m s⁻²). N = ${DOWN_SLOW.m} × (${G} + ${fixed(DOWN_SLOW.a, 1)}) = ${forceN(d.right, 2)} ≈ ${newtons(d.right)}.`,
     },
     {
       id: 'scales-sort',
@@ -287,7 +291,7 @@ export const normalReaction: Lesson = {
         { id: 'weight', label: newtons(ANSWERS.freeFall.weight) },
         { id: 'double', label: newtons(ANSWERS.freeFall.double) },
       ],
-      why: "In free fall a = −g, so N = m(g + a) = 0. Bo and the scales fall together: the scales don't push at all.",
+      why: 'Gravity still pulls Bo down. Bo and the scales fall together at a = −g, so there is no support force: N = m(g + a) = 0.',
     },
     {
       id: 'passenger',
@@ -327,11 +331,17 @@ export const normalReaction: Lesson = {
             ],
             result: { symbol: 'N', value: e.right, unit: 'N' },
           },
-          why: `With up positive, a = ${fixed(EXAM.a, 1)} m s⁻². N = ${EXAM.m} × (${G} − ${fixed(-EXAM.a, 1)}) = ${newtons(e.right)}, less than the weight ${newtons(e.weight)}.`,
+          why: `With up positive, a = ${fixed(EXAM.a, 1)} m s⁻². N = ${EXAM.m} × (${G} − ${fixed(-EXAM.a, 1)}) = ${forceN(e.right, 2)} ≈ ${newtons(e.right)}, less than the weight ${forceN(e.weight, 2)}.`,
         },
       ],
     },
   ],
+  challenge: {
+    id: 'contact-pair', kind: 'challenge',
+    prompt: 'Whose force is it?',
+    hint: 'Check which cart the hand actually touches.',
+    solution: 'The carts push each other equally in opposite directions. Each push acts on a different cart. They cancel only in the force sum for A + B.',
+  },
   youCanNow: [
     'Explain why scales in a lift show more or less than at home',
     'Use N = m(g + a) with up as positive',

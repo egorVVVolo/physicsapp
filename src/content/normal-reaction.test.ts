@@ -108,8 +108,41 @@ test('the down-slow check models a downward-moving lift that is braking, without
   assert.ok(fig?.kind === 'lift');
   assert.equal(fig.m, DOWN_SLOW.m);
   assert.ok(fig.motion && fig.motion.u < 0);
+  // The label splits on its first space. A single “descending” runs into the cabin on a 320 pt sheet.
+  assert.equal(fig.motion.text, 'moving down');
   assert.ok(fig.a > 0);
   assert.ok(!fig.showAcc && !fig.reading && !fig.values);
   assert.equal(fig.unknownN, true);
   assert.equal(fig.schematicForces, true);
+});
+
+test('the 80 kg and 75 kg riders are not the 60 kg Bo whose mass is invariant', () => {
+  const momo = build('calc');
+  assert.ok(momo.fig?.kind === 'lift' && momo.fig.m === CALC.m);
+  assert.match(momo.prompt, /Momo.*80 kg/);
+  const other = build('down-slow');
+  assert.doesNotMatch(other.prompt, /\bBo\b|\bMomo\b/);
+  assert.match(other.prompt, /75 kg (?:passenger|rider)/);
+  for (const screen of [momo, other]) {
+    assert.ok(screen.fig?.kind === 'lift');
+    assert.equal(parseFloat(chip(screen, screen.boxes.m)), screen.fig.m);
+    assert.ok(screen.why.includes('≈ ' + newtons(screen.result.value)), 'rounded force is approximate');
+  }
+  assert.equal(PUZZLE.m, M);
+  assert.equal(M, 60);
+});
+
+test('the two equal and opposite pairs reverse the same interaction; N and W both act on Bo', () => {
+  const s = L.story.find(s => s.id === 'pairs');
+  assert.ok(s?.kind === 'text' && s.fig?.kind === 'pairs');
+  const words = s.body.join(' ').replaceAll('**', '');
+  assert.match(words, /N.*[Ss]cales push Bo up.*P.*Bo pushes (?:the )?scales down/);
+  assert.match(words, /W.*Earth pulls Bo down.*E.*Bo pulls (?:the )?Earth up/);
+  assert.match(words, /equal.*opposite/i);
+  const sort = L.story.find(s => s.id === 'pair-sort');
+  assert.ok(sort?.kind === 'sort');
+  assert.match(sort.why, /same interaction|one interaction/i);
+  assert.match(q('at-rest').why, /only (?:two )?vertical forces/i);
+  assert.doesNotMatch(q('at-rest').options.find(o => o.id === 'smaller')!.hint ?? '', /through the floor/);
+  assert.match(q('free-fall').why, /weight|gravity/i);
 });

@@ -1,7 +1,7 @@
 // Every number in "Force and acceleration" is recomputed from the model, and every wrong option is a named mistake.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { forceAndAcceleration as L, ANSWERS as X, FRICTION, LAB, M, PULL, PULL2, ROCKET, TOW } from './force-and-acceleration.ts';
+import { forceAndAcceleration as L, ANSWERS as X, FRICTION, LAB, M, MOON_G, PULL, PULL2, ROCKET, TOW } from './force-and-acceleration.ts';
 import { matchingExamBuild, examBoxRule } from '../session/exam-build.ts';
 import { boxesOf, checkBuild } from '../session/build.ts';
 import { lessons } from './lessons.ts';
@@ -42,6 +42,32 @@ test('the puzzle: twice the pull gives four times the acceleration, 5.00 m s⁻�
   assert.equal(right('hook-again'), 'resultant');
   const hook = L.story.find((s) => s.id === 'hook')!;
   assert.ok(hook.kind === 'predict' && hook.options.some((o) => o.id === 'more'));
+  assert.ok(hook.fig?.kind === 'crate' && hook.fig.force === PULL2 && hook.fig.friction === FRICTION);
+  assert.ok(!hook.fig.accel && !hook.fig.play, 'do not preview the new acceleration before prediction');
+});
+
+test('the taut string sets equal acceleration magnitudes, not a shared vector', () => {
+  const lab = L.story.find(s => s.id === 'lab');
+  assert.ok(lab?.kind === 'text');
+  const words = lab.body.join(' ').replaceAll('**', '');
+  for (const term of ['smooth', 'level', 'light', 'taut', 'inextensible', 'pulley']) assert.ok(words.includes(term), term);
+  assert.match(q('lab-a').prompt, /magnitude/);
+  assert.match(q('lab-a').why, /horizontal.*down/i);
+});
+
+test('the Moon shows the same 40 kg crate at rest, not the previous pulley answer', () => {
+  const s = L.story.find(screen => screen.id === 'mass');
+  assert.ok(s?.kind === 'text' && s.fig?.kind === 'particle');
+  assert.match(s.fig.header, /40 kg.*Moon/);
+  const { forces } = s.fig;
+  assert.equal(forces.length, 2);
+  assert.equal(forces.find(f => f.text.startsWith('W'))?.angle, 270);
+  assert.equal(forces.find(f => f.text.startsWith('N'))?.angle, 90);
+  for (const force of forces) near(force.size, M * MOON_G);
+  const text = s.body.join(' ').replaceAll(NB, ' ');
+  assert.match(text, /392\.4 N.*64\.8 N/);
+  assert.match(text, /40 kg/);
+  assert.match(text, /If .*50 N horizontal resultant.*1\.25/, 'the two-arrow diagram shows the crate before any horizontal pull');
 });
 
 test('the lab: a = 1.96 m s⁻², then a steady 1.40 m s⁻¹ (graph pick and order)', () => {
@@ -67,9 +93,14 @@ test('Skill check: the rocket 6.19 m s⁻² (built), the book slides to rest, th
   near(b.result.value, (ROCKET.thrust - ROCKET.m * g) / ROCKET.m);
   assert.deepEqual(b.boxes, { thrust: 'thrust', weight: 'weight', mass: 'mass' });
   assert.equal(chip(b, 'thrust'), `8.0${NB}N`);
-  assert.equal(chip(b, 'weight'), `4.91${NB}N`);
+  const read = (box: string) => parseFloat(chip(b, b.boxes[box]));
+  near((read('thrust') - read('weight')) / read('mass'), b.result.value);
+  assert.equal(chip(b, 'weight'), `4.905${NB}N`);
   assert.equal(chip(b, 'mass'), `0.50${NB}kg`);
-  assert.equal(chip(b, 'sum'), `12.9${NB}N`);
+  near(parseFloat(chip(b, 'sum')), read('thrust') + read('weight'));
+  assert.equal(chip(b, 'sum'), `12.905${NB}N`);
+  assert.equal(chip(b, 'half'), `4.905${NB}kg`);
+  assert.match(b.why, /4\.905.*3\.095.*0\.50.*6\.19/);
   const pick = all.find((s) => s.id === 'book-graph') as GraphPickScreen;
   const c = pick.graphs.find((gr) => gr.correct)!;
   assert.ok(c.fig.kind === 'graph' && c.fig.lines[0].trip.phases[0].a < 0 && c.fig.lines[0].trip.u > 0);

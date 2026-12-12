@@ -5,7 +5,7 @@
 import { G } from '../physics/kinematics.ts';
 import { acceleration, weight } from '../physics/dynamics.ts';
 import { dragForce, dragConstantFor, fallFromRest, peakDragRatio, skydiveSamples, terminalVelocity, type Skydive } from '../physics/drag.ts';
-import { fixed, sig } from '../physics/format.ts';
+import { fixed } from '../physics/format.ts';
 import type { FallFig, FallVtFig, Lesson, PlotFig } from './types.ts';
 
 const NB = '\u00A0';
@@ -40,9 +40,9 @@ export const ANSWERS = {
   weight: W,
   stack: { right: stackVt, linear: STACK * CASE_VT, same: CASE_VT, slower: CASE_VT / 2 },
   startA: fallFromRest(0, SKY.vt).a,
-  /** The speed at 15 s, when the graph has flattened. */
+  /** The speed at 15 s, when the graph is almost flat. */
   at15: fallFromRest(CHUTE.open, SKY.vt).v,
-    // ΣF = D − W = (r − 1)W, so a = (r − 1)g
+  // ΣF = D − W = (r − 1)W, so a = (r − 1)g
   peak: { ratio: peak, t: tPeak, drag: chuteD, right: (peak - 1) * G, dragOnly: peak * G, added: (peak + 1) * G },
   shuttle: {
     right: acceleration(shuttleW - SHUTTLE.drag, SHUTTLE.m),
@@ -58,13 +58,18 @@ const cases = (over: Partial<FallFig>): FallFig => ({ kind: 'fall', body: { case
 const both = (over: Partial<FallFig>): FallFig => cases({ body: { cases: [1, STACK] }, ...over });
 const diver = (over: Partial<FallFig>): FallFig => ({ kind: 'fall', body: { skydiver: { m: SKY.m } }, vt: SKY.vt, tEnd: SKY.tEnd, graph: true, forces: true, ...over });
 const chute = (over: Partial<FallFig>): FallFig => diver({ body: { skydiver: { m: SKY.m, chute: CHUTE } }, ...over });
+// Both prompts use the same instant. No graph or future terminal line until the graph choice.
+const opening = chute({ at: CHUTE.open + 0.5, graph: undefined, forces: undefined });
+// Freeze the model when the display reads 30.00 m/s; both comparison speeds are attainable before the opening.
+const compareAt = 3.533;
+const comparisonSpeed = Math.round(fallFromRest(compareAt, SKY.vt).v);
 
 /** The v–t graphs of the parachute question and of the tucking-in question: one right, two named mistakes, on the same axes. */
 const chuteGraph = (curve: FallVtFig['curve']): FallVtFig => ({ kind: 'fallVt', header: `skydiver, parachute opens at ${CHUTE.open} s`, curve, vt: SKY.vt, chute: CHUTE, tEnd: SKY.tEnd });
 const tuckGraph = (curve: FallVtFig['curve']): FallVtFig => ({ kind: 'fallVt', header: `skydiver tucks in at ${TUCK.open} s`, curve, vt: SKY.vt, chute: TUCK, tEnd: SKY.tEnd });
 
 const X = ANSWERS;
-const kText = `${fixed(kSky, 3)}${NB}N${NB}s²${NB}m⁻²`;
+const kText = `${fixed(kSky, 5)}${NB}N${NB}s²${NB}m⁻²`;
 
 const cyclistK = CYCLIST.drag / CYCLIST.v ** 2;
 // Only the calibration range is shown. Reaching the new force requires extrapolation.
@@ -127,6 +132,7 @@ export const fallingThroughAir: Lesson = {
     {
       id: 'drag',
       kind: 'text',
+      fig: diver({ at: 5, graph: undefined, speeds: 'shown' }),
       body: [
         'As Ines falls through still air, she pushes air aside. The air pushes upwards on her: this is **drag**.',
         'Drag opposes motion **relative to the air**. Keep the same posture and fall faster: the drag grows.',
@@ -136,7 +142,7 @@ export const fallingThroughAir: Lesson = {
     {
       id: 'speeding',
       kind: 'explore',
-      instruction: 'Drag the slider to move through the first 15 s of her fall.',
+      instruction: 'Take down as positive. Explore the first 15 s of her fall.',
       fig: diver({}),
       slider: { min: 0, max: CHUTE.open, step: 0.5, tick: 5, label: 'Time since she jumped', unit: 's', symbol: 't', dp: 1 },
       question: {
@@ -152,49 +158,49 @@ export const fallingThroughAir: Lesson = {
     {
       id: 'why-steady',
       kind: 'order',
-      prompt: `After about ${CHUTE.open} s her speed stays at ${ms(SKY.vt, 0)}. Put the reasoning in order.`,
+      prompt: `By ${CHUTE.open} s her speed is near ${ms(SKY.vt, 0)}. Why does the graph flatten? Put the reasoning in order.`,
       fig: diver({ at: CHUTE.open }),
       steps: [
         { id: 'faster', text: 'She speeds up, so the air pushes back harder: the drag D grows.' },
         { id: 'shrinks', text: 'Her weight stays the same, so the resultant W − D gets smaller.' },
         { id: 'a', text: 'A smaller resultant means a smaller acceleration: the graph flattens.' },
-        { id: 'equal', text: `At ${ms(SKY.vt, 0)} the drag equals her weight, ${n(W)}: ΣF = 0.` },
+        { id: 'equal', text: `At ${ms(SKY.vt, 0)} the drag would equal her weight, ${n(W, 1)}: ΣF = 0.` },
         { id: 'steady', text: 'With no resultant, her speed stays steady.' },
       ],
       hint: 'Start with the drag growing, then follow what that does to the resultant.',
-      why: `Steady speed means a = 0, so ΣF = 0: drag = weight = ${n(W)}. Both forces still act; they cancel.`,
+      why: `At ${CHUTE.open} s she is still speeding up slightly. At a steady ${ms(SKY.vt, 0)}, drag and weight would each be ${n(W, 1)}. Both forces act, but they balance.`,
     },
     {
       id: 'terminal',
       kind: 'text',
       body: [
         'When drag balances weight, ΣF = 0 and a = 0. **Terminal velocity** is the steady speed approached in this position.',
-        `For Ines it is ${ms(SKY.vt, 0)}, about ${fixed(SKY.vt * 3.6, 0)} km/h. A heavier body of the same shape needs more drag, so it falls faster.`,
+        `For Ines it is ${ms(SKY.vt, 0)} downwards, about ${fixed(SKY.vt * 3.6, 0)} km/h. A heavier body of the same size and shape needs more drag to balance its weight.`,
       ],
       card: { term: 'Terminal velocity', text: 'With upthrust neglected, a falling body’s steady speed when drag balances weight.' },
     },
     {
       id: 'chute',
       kind: 'text',
-      body: [`At ${CHUTE.open} s she opens her parachute, and its drag grows fast.`],
-      fig: chute({ at: 'end' }),
+      body: [`At ${CHUTE.open} s Ines opens her parachute. Half a second later the canopy is still spreading and drag has risen sharply.`],
+      fig: opening,
     },
     {
       id: 'chute-graph',
       kind: 'graphPick',
-      prompt: `She falls at ${ms(SKY.vt, 0)} when the parachute opens at ${CHUTE.open} s. Which v–t graph shows her whole fall?`,
-      scene: chute({ at: 0, graph: undefined, forces: undefined }),
+      prompt: `Take down as positive. The parachute starts to open at ${CHUTE.open} s, near ${ms(SKY.vt, 0)}. Which v–t graph shows the whole fall?`,
+      scene: opening,
       graphs: [
-        { id: 'A', fig: chuteGraph('straight'), hint: 'A straight start means a = g all the way. Drag makes a shrink: the line must curve.' },
+        { id: 'A', fig: chuteGraph('straight'), hint: 'Can the initial slope stay constant as drag grows?' },
         { id: 'B', fig: chuteGraph('model'), correct: true },
-        { id: 'C', fig: chuteGraph('stop'), hint: 'This line reaches zero: she would stop in mid-air. She keeps falling, only slower.' },
+        { id: 'C', fig: chuteGraph('stop'), hint: 'At v = 0, would Ines still be falling?' },
       ],
-      why: `The line curves up to ${ms(SKY.vt, 0)}, then drops to ${ms(CHUTE.vt, 1)} and levels off again: she slows but never stops, because drag equals her weight again.`,
+      why: `Ines slows but keeps falling. Growing drag flattens the graph near ${ms(SKY.vt, 0)}. As the canopy opens, drag exceeds weight. The curve falls towards ${ms(CHUTE.vt, 1)} but stays above zero.`,
     },
     {
       id: 'chute-dir',
       kind: 'choice',
-      prompt: `She slows from ${ms(SKY.vt, 0)} to ${ms(CHUTE.vt, 1)}, then falls at that steady speed. What is the resultant force during each stage?`,
+      prompt: `Ines slows from nearly ${ms(SKY.vt, 0)} towards ${ms(CHUTE.vt, 1)}. Which way is the resultant while she slows, and what is it in steady fall?`,
       fig: chute({ at: 'end', forces: undefined }),
       options: [
         { id: 'down', label: 'Down while slowing; zero once steady', hint: 'Sketch two downward velocity arrows. Which arrow do you add to the first to get the shorter one?' },
@@ -207,30 +213,30 @@ export const fallingThroughAir: Lesson = {
     {
       id: 'peak',
       kind: 'build',
-      prompt: `Just after the parachute opens, the drag on her is ${fixed(peak, 1)} times her weight, ${sig(X.peak.drag)} N. Build her acceleration, upward.`,
+      prompt: `As the parachute opens, take drag as ${fixed(peak, 1)} times her weight (${n(X.peak.drag, 1)} of drag). Find her acceleration, taking up as positive.`,
       fig: chute({ at: tPeak }),
       equation: 'a = ({D} − {W}) ÷ {m}',
       boxes: { D: 'drag', W: 'weight', m: 'mass' },
       chips: [
-        { id: 'drag', label: `${sig(X.peak.drag)}${NB}N` },
-        { id: 'weight', label: n(W) },
+        { id: 'drag', label: n(X.peak.drag, 1) },
+        { id: 'weight', label: n(W, 1) },
         { id: 'mass', label: `${SKY.m}${NB}kg` },
-        { id: 'sum', label: `${sig(X.peak.drag + W)}${NB}N`, hint: 'W points down and D up: take W away, do not add it.' },
-        { id: 'free', label: `${fixed(SKY.m * G, 0)}${NB}kg`, hint: 'That is the weight in newtons, not a mass. The mass is 70 kg.' },
+        { id: 'sum', label: n(X.peak.drag + W, 1), hint: 'W points down and D up: take W away, do not add it.' },
+        { id: 'free', label: `${fixed(W, 1)}${NB}kg`, hint: 'That is the weight in newtons, not a mass. The mass is 70 kg.' },
       ],
       result: { symbol: 'a', value: X.peak.right, unit: 'm s⁻²' },
-      why: `ΣF = D − W = ${fixed(peak, 1)}W − W = ${fixed(peak - 1, 1)}W upward, so a = ${fixed(peak - 1, 1)}g = ${ms2(X.peak.right)} upward, about ${fixed(peak - 1, 0)}g.`,
+      why: `ΣF = D − W = ${fixed(peak, 1)}W − W = ${fixed(peak - 1, 1)}W upward. So a = ${fixed(peak - 1, 1)}g = ${ms2(X.peak.right, 2)} ≈ ${ms2(X.peak.right)} upward.`,
     },
     {
       id: 'square',
       kind: 'text',
-      body: [`Drag grows as the square of the speed: **D = kv²**. For Ines, k = ${kText}.`],
-      fig: both({ speeds: 'shown', play: true }),
+      body: [`Before the parachute opens, Ines keeps the same posture. In this model, **D = kv²**. From ${ms(comparisonSpeed / 3, 0)} to ${ms(comparisonSpeed, 0)}, speed triples. Drag grows by a factor of **3² = 9**.`],
+      fig: diver({ at: compareAt, graph: undefined, speeds: 'shown' }),
     },
     {
       id: 'vt-build',
       kind: 'build',
-      prompt: `At terminal velocity the drag equals her weight. Build Ines's terminal velocity. For her, k is ${kText}.`,
+      prompt: `Before the parachute opens, k = ${kText}. Find Ines’s terminal velocity for this posture.`,
       fig: diver({ at: CHUTE.open, graph: undefined }),
       choose: {
         prompt: 'D = kv² and W = mg. At terminal velocity D = W. Which equation gives v?',
@@ -246,18 +252,18 @@ export const fallingThroughAir: Lesson = {
         { id: 'mass', label: `${SKY.m}${NB}kg` },
         { id: 'field', label: `${G}${NB}N${NB}kg⁻¹` },
         { id: 'k', label: kText },
-        { id: 'weight', label: n(W), hint: 'That is the weight. The equation multiplies the mass by g itself.' },
-        { id: 'weightKg', label: `${fixed(W, 0)}${NB}kg`, hint: `${fixed(W, 0)} is her weight, in newtons. Her mass is ${SKY.m} kg.` },
-        { id: 'tenfold', label: `${fixed(kSky * 10, 2)}${NB}N${NB}s²${NB}m⁻²`, hint: `Check the decimal point: k is ${fixed(kSky, 3)}, not ${fixed(kSky * 10, 2)}.` },
+        { id: 'weight', label: n(W, 1), hint: 'That is the weight. The equation multiplies the mass by g itself.' },
+        { id: 'weightKg', label: `${fixed(W, 1)}${NB}kg`, hint: `${fixed(W, 1)} is her weight, in newtons. Her mass is ${SKY.m} kg.` },
+        { id: 'tenfold', label: `${fixed(kSky * 10, 4)}${NB}N${NB}s²${NB}m⁻²`, hint: `Check the decimal point: k is ${fixed(kSky, 5)}, not ${fixed(kSky * 10, 4)}.` },
       ],
       result: { symbol: 'v', value: X.vt.right, unit: 'm s⁻¹' },
-      why: `v² = mg / k = ${n(W)} / ${fixed(kSky, 3)}, so v = ${ms(X.vt.right, 1)}. The square root appears because drag goes as v².`,
+      why: `At terminal velocity D = W. So v² = mg ÷ k = ${fixed(W, 1)} ÷ ${fixed(kSky, 5)} = ${fixed(X.vt.right ** 2, 0)} m² s⁻². Take the square root: v = ${ms(X.vt.right, 1)} downwards.`,
     },
     {
       id: 'hook-again',
       kind: 'estimate',
       revisitOf: 'hook',
-      prompt: `Back to the cases. One falls at a steady ${ms(CASE_VT)}. Drag to the terminal velocity of the stack of ${STACK}.`,
+      prompt: `One case falls at a steady ${ms(CASE_VT)}. Stack ${STACK} cases with the same shape and drag constant. Drag to the stack’s terminal speed.`,
       fig: both({ speeds: 'unknown' }),
       after: both({ speeds: 'shown' }),
       scale: { min: 0, max: 6, step: 0.1, tick: 1, unit: 'm s⁻¹', symbol: 'v', dp: 1, label: 'Terminal velocity of the stack' },
@@ -287,13 +293,13 @@ export const fallingThroughAir: Lesson = {
     {
       id: 'tuck',
       kind: 'graphPick',
-      prompt: `Ines falls steadily at ${ms(SKY.vt, 0)}. At ${TUCK.open} s she tucks into a tight ball: same weight, less area facing the air. Which v–t graph shows what follows?`,
+      prompt: `Ines falls at nearly ${ms(SKY.vt, 0)}. At ${TUCK.open} s she tucks into a ball: same weight, less area facing the air. With down positive, which v–t graph fits?`,
       graphs: [
         { id: 'A', fig: tuckGraph('flat'), hint: 'A flat line means no resultant. But less drag leaves her weight unbalanced.' },
         { id: 'B', fig: tuckGraph('stop'), hint: 'Slowing needs drag bigger than her weight. Tucking in makes the drag smaller.' },
         { id: 'C', fig: tuckGraph('model'), correct: true },
       ],
-      why: `Tucked in, the same speed gives less drag than her weight, so ΣF points down and she speeds up again, until D = W at a higher terminal velocity.`,
+      why: 'At the same speed, tucking in reduces drag. Weight now exceeds drag, so she accelerates downwards and approaches a higher terminal velocity.',
     },
     {
       id: 'down',
@@ -302,15 +308,15 @@ export const fallingThroughAir: Lesson = {
       options: [
         { id: 'up', label: 'It keeps increasing' },
         { id: 'same', label: 'It stays the same' },
-        { id: 'right', label: 'It decreases until it reaches terminal velocity', correct: true },
+        { id: 'right', label: 'It decreases towards terminal speed', correct: true },
         { id: 'zero', label: 'It decreases until the ball stops' },
       ],
-      why: 'Above terminal velocity the drag is bigger than the weight, so ΣF points up and the ball slows, until D = W again.',
+      why: 'Above terminal speed, drag exceeds weight. The resultant is upward, so the ball slows. Drag decreases towards the weight, so the deceleration gets smaller.',
     },
     {
       id: 'shuttle',
       kind: 'examCard',
-      context: `A ${fixed(SHUTTLE.m * 1000, 1)} g shuttlecock is dropped from a high balcony. When it falls at ${ms(SHUTTLE.v, 1)}, the drag on it is ${n(SHUTTLE.drag, 3)}. Take g = ${G} N kg⁻¹.`,
+      context: `A ${fixed(SHUTTLE.m * 1000, 1)} g shuttlecock is dropped in still air. At ${ms(SHUTTLE.v, 1)}, drag is ${n(SHUTTLE.drag, 3)}. Ignore upthrust. Take g = ${G} N kg⁻¹.`,
       parts: [
         {
           id: 'a',
@@ -322,35 +328,35 @@ export const fallingThroughAir: Lesson = {
             equation: 'a = ({W} − {D}) ÷ {m}',
             boxes: { W: 'weight', D: 'drag', m: 'mass' },
             chips: [
-              { id: 'weight', label: n(shuttleW, 4) },
+              { id: 'weight', label: n(shuttleW, 5) },
               { id: 'drag', label: n(SHUTTLE.drag, 3) },
               { id: 'mass', label: `${fixed(SHUTTLE.m, 4)}${NB}kg` },
-              { id: 'added', label: n(shuttleW + SHUTTLE.drag, 4), hint: 'Drag points up and weight down: take it away, do not add it.' },
+              { id: 'added', label: n(shuttleW + SHUTTLE.drag, 5), hint: 'Drag points up and weight down: take it away, do not add it.' },
               { id: 'grams', label: `${fixed(SHUTTLE.m * 1000, 1)}${NB}kg`, hint: 'That is the number of grams. 5.0 g is 0.0050 kg.' },
             ],
             result: { symbol: 'a', value: X.shuttle.right, unit: 'm s⁻²' },
           },
-          why: `ΣF = W − D = ${n(shuttleW, 4)} − ${n(SHUTTLE.drag, 3)} = ${n(shuttleW - SHUTTLE.drag, 4)}, so a = ΣF / m = ${ms2(X.shuttle.right, 2)}. One mark for ΣF, one for the answer.`,
+          why: `Take down as positive. ΣF = W − D = ${n(shuttleW, 5)} − ${n(SHUTTLE.drag, 3)} = ${n(shuttleW - SHUTTLE.drag, 5)}. Divide by ${fixed(SHUTTLE.m, 4)} kg: a = ${ms2(X.shuttle.right, 2)} downwards.`,
         },
         {
           id: 'b',
           command: 'Explain',
-          text: 'why the shuttlecock stops speeding up if it falls far enough.',
+          text: 'why the shuttlecock approaches a steady speed.',
           marks: 3,
           kind: 'order',
           steps: [
             { id: 'drag', text: 'As it speeds up, the drag on it grows.' },
             { id: 'resultant', text: 'Its weight stays the same, so the resultant W − D gets smaller.' },
-            { id: 'a', text: 'The acceleration shrinks, until D = W and a = 0.' },
+            { id: 'a', text: 'As drag approaches weight, the acceleration approaches zero.' },
             { id: 'steady', text: 'With ΣF = 0 its speed stays steady: the terminal velocity.' },
           ],
-          why: 'Drag grows with speed until it balances the weight. Then there is no resultant force, so the speed cannot change.',
+          why: 'As drag approaches the weight, the resultant tends to zero. At terminal velocity the forces balance and the speed stays constant.',
         },
       ],
     },
   ],
   youCanNow: [
-    'Explain why a falling body reaches terminal velocity',
+    'Explain why a falling body approaches terminal velocity',
     'Find the acceleration on the way with ΣF = W − D',
     'Read the v–t graph of a fall, parachute included',
     'Say how terminal velocity changes with weight',

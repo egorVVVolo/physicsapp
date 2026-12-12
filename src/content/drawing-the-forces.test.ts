@@ -61,7 +61,7 @@ test('Hugo’s mistake: a forward force after Rose lets go', () => {
   assert.ok(s.fig?.kind === 'crate' && s.fig.by === 'none' && s.fig.fbdAfterCheck === true, 'the diagram appears after the answer');
 });
 
-test('the ladder: the smooth wall pushes 27.4 N; friction 27.4 N towards the wall; N = W = 118 N (exam card)', () => {
+test('the ladder: the smooth wall pushes 27.4 N; friction 27.4 N towards the wall; N = W = 117.72 N (exam card)', () => {
   const w = LADDER.m * g;
   const a = LADDER.angle * rad;
   near(w * 0.5 * Math.cos(a), X.ladder.wall * Math.sin(a)); // moments about the foot
@@ -70,6 +70,7 @@ test('the ladder: the smooth wall pushes 27.4 N; friction 27.4 N towards the wal
   assert.equal(label('foot', 'right'), 'The same size, towards the wall');
   const guided = q('foot');
   assert.ok(!JSON.stringify(guided).includes('27.4'), 'the story must not disclose the exam calculation');
+  assert.match(guided.why, /static friction.*slip/i);
   assert.equal(right('wall'), 'normal');
   const card = all.find((s) => s.id === 'ladder-card') as ExamCardScreen;
   const [pa, pb] = card.parts;
@@ -78,7 +79,12 @@ test('the ladder: the smooth wall pushes 27.4 N; friction 27.4 N towards the wal
   if (pb.kind === 'build') {
     near(pb.build.result.value, 27.4, 0.05);
     near(pb.build.result.value, w / (2 * Math.tan(a)));
-    assert.equal(chip(pb.build, 'weight'), `118${NB}N`);
+    const displayedW = parseFloat(chip(pb.build, pb.build.boxes.W));
+    const theta = parseFloat(chip(pb.build, pb.build.boxes.θ));
+    near(displayedW / (2 * Math.tan(theta * rad)), pb.build.result.value);
+    assert.equal(chip(pb.build, 'weight'), `117.72${NB}N`);
+    near(parseFloat(chip(pb.build, 'half')), displayedW / 2);
+    assert.match(pb.why, /117\.72.*65°.*≈ 27\.4.*towards the wall/);
     assert.equal(chip(pb.build, 'angle'), '65°');
     assert.equal(chip(pb.build, 'other'), '25°');
   }

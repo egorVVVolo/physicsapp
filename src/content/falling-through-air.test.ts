@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fallingThroughAir as L, ANSWERS as X, CASE_VT, CHUTE, CYCLIST, SHUTTLE, SKY, STACK, TUCK } from './falling-through-air.ts';
-import { skydive, terminalVelocity, dragConstantFor, fallVtCurve } from '../physics/drag.ts';
+import { skydive, terminalVelocity, dragConstantFor, fallVtCurve, fallFromRest } from '../physics/drag.ts';
 import { lessons } from './lessons.ts';
 import { course } from './course.ts';
 import type { BuildScreen, EstimateScreen, ExamCardScreen, FallVtFig, GraphPickScreen, OptionQuestion, OrderScreen } from './types.ts';
@@ -43,10 +43,61 @@ test('the skydiver: a = g at the start, near 50 m s⁻¹ at 15 s, 6.0 m s⁻¹ u
   assert.equal(right('chute-dir'), 'right');
 });
 
-test('the order: the reasoning chain ends with D = W = 687 N and no resultant', () => {
+test('only at terminal velocity do D and W both equal 686.7 N; the trace at 15 s is still climbing', () => {
   const o = L.story.find((s) => s.id === 'why-steady') as OrderScreen;
   assert.deepEqual(o.steps.map((s) => s.id), ['faster', 'shrinks', 'a', 'equal', 'steady']);
-  assert.ok(o.steps[3].text.includes(`687${NB}N`));
+  assert.ok(o.steps[3].text.includes(`686.7${NB}N`));
+  assert.match(o.prompt, /near|approach/i);
+  assert.ok(X.at15 < SKY.vt);
+  assert.match(q('down').options.find(o => o.correct)!.label, /towards|approaches/);
+});
+
+test('the opening frame shows a partly inflated chute, not the graph about to be assessed', () => {
+  const intro = L.story.find(s => s.id === 'chute');
+  assert.ok(intro?.kind === 'text' && intro.fig?.kind === 'fall');
+  const fig = intro.fig;
+  assert.ok('skydiver' in fig.body && fig.body.skydiver.chute);
+  assert.ok(typeof fig.at === 'number' && fig.at > CHUTE.open && fig.at < CHUTE.open + CHUTE.inflate);
+  assert.ok(!fig.play && !fig.graph && !fig.speeds);
+  const pick = L.story.find(s => s.id === 'chute-graph');
+  assert.ok(pick?.kind === 'graphPick' && pick.scene?.kind === 'fall');
+  assert.equal(pick.scene.at, fig.at);
+  assert.ok(!pick.scene.graph && !pick.scene.play);
+  assert.match(pick.prompt, /down.*positive/i);
+  // The retry directs attention to the learner's own curve, not a tour of the right one.
+  assert.match(pick.graphs.find(g => g.id === 'A')!.hint ?? '', /slope.*\?/i);
+  assert.match(pick.graphs.find(g => g.id === 'C')!.hint ?? '', /v = 0.*\?/);
+  for (const graph of pick.graphs) assert.doesNotMatch(graph.hint ?? '', /graph B|6\.0|must curve/);
+  assert.match(pick.why, /above zero.*6\.0|6\.0.*above zero/);
+  const direction = q('chute-dir');
+  assert.ok(direction.fig?.kind === 'fall' && direction.fig.graph && direction.fig.at === 'end');
+});
+
+test('the square-law example stays on Ines; the two case speeds appear only after the estimate', () => {
+  const square = L.story.find(s => s.id === 'square');
+  assert.ok(square?.kind === 'text' && square.fig?.kind === 'fall');
+  const fig = square.fig;
+  assert.ok('skydiver' in fig.body && !fig.body.skydiver.chute);
+  assert.ok(typeof fig.at === 'number' && fig.at > 0 && fig.at < CHUTE.open && !fig.play && fig.forces);
+  assert.match(square.body.join(' '), /model.*D = kv²/i);
+  assert.equal(fig.speeds, 'shown');
+  assert.equal(fallFromRest(fig.at, SKY.vt).v.toFixed(2), '30.00');
+  assert.match(square.body.join(' ').replaceAll(NB, ' '), /10.*30.*3² = 9/);
+  const estimate = L.story.find(s => s.id === 'hook-again');
+  assert.ok(estimate?.kind === 'estimate' && estimate.fig?.kind === 'fall' && estimate.after?.kind === 'fall');
+  for (const step of L.story.slice(0, L.story.indexOf(estimate) + 1)) {
+    if (!('fig' in step) || step.fig?.kind !== 'fall' || !('cases' in step.fig.body)) continue;
+    if (step.fig.body.cases.length > 1) {
+      assert.equal(step.fig.speeds, 'unknown', step.id);
+      assert.ok(!step.fig.play, step.id);
+    }
+  }
+  assert.equal(estimate.after.speeds, 'shown');
+  assert.equal(estimate.after.at, 'end');
+  for (const entry of [L.story[0], L.recap]) {
+    assert.ok(entry && 'fig' in entry && entry.fig?.kind === 'fall');
+    assert.ok(entry.fig.play && entry.fig.at === 'end' && entry.fig.speeds === 'shown');
+  }
 });
 
 test('terminal velocity is a steady state for the current posture, not a maximum', () => {
@@ -62,11 +113,11 @@ test('terminal velocity built from m, g and k: v = √(mg ÷ k) = 50.0 m s⁻¹'
   near(b.result.value, 50, 1e-9);
   near(X.vt.right, terminalVelocity(SKY.m, X.vt.k));
   near(X.vt.k, dragConstantFor(SKY.m, SKY.vt));
-  assert.equal(chip(b, 'k'), `0.275${NB}N${NB}s²${NB}m⁻²`);
-  assert.equal(chip(b, 'weight'), `687${NB}N`);
+  assert.equal(chip(b, 'k'), `0.27468${NB}N${NB}s²${NB}m⁻²`);
+  assert.equal(chip(b, 'weight'), `686.7${NB}N`);
   assert.deepEqual(b.boxes, { m: 'mass', g: 'field', k: 'k' });
-  // the shown k, rounded to 3 s.f., gives the same speed to 3 s.f.
-  near(Math.sqrt((SKY.m * g) / 0.275), 50, 0.05);
+  const read = (box: string) => parseFloat(chip(b, b.boxes[box]));
+  near(Math.sqrt(read('m') * read('g') / read('k')), b.result.value);
 });
 
 test('just after the parachute opens: D = 5.0 W, a = 4.0 g = 39.2 m s⁻² upward (built)', () => {
@@ -75,8 +126,11 @@ test('just after the parachute opens: D = 5.0 W, a = 4.0 g = 39.2 m s⁻² upwar
   const b = build('peak');
   near(b.result.value, (X.peak.drag - SKY.m * g) / SKY.m, 1e-9);
   near(b.result.value, 39.24, 0.01);
-  assert.equal(chip(b, 'drag'), `3430${NB}N`);
-  assert.equal(chip(b, 'sum'), `4120${NB}N`);
+  const read = (box: string) => parseFloat(chip(b, b.boxes[box]));
+  near((read('D') - read('W')) / read('m'), b.result.value);
+  assert.equal(chip(b, 'drag'), `3433.5${NB}N`);
+  assert.equal(chip(b, 'sum'), `4120.2${NB}N`);
+  assert.match(b.why, /39\.24.*≈ 39\.2/);
   assert.ok(X.peak.t > CHUTE.open && X.peak.t < CHUTE.open + CHUTE.inflate);
 });
 
@@ -132,8 +186,11 @@ test('Skill check: cyclist 16.0 m s⁻¹ (built), exam card shuttlecock 5.81 m s
   if (a.kind === 'build') {
     near(a.build.result.value, (SHUTTLE.m * g - SHUTTLE.drag) / SHUTTLE.m);
     near(a.build.result.value, 5.81, 0.01);
-    assert.equal(chip(a.build, 'weight'), `0.0491${NB}N`);
-    assert.equal(chip(a.build, 'added'), `0.0691${NB}N`);
+    const read = (box: string) => parseFloat(chip(a.build, a.build.boxes[box]));
+    near((read('W') - read('D')) / read('m'), a.build.result.value);
+    assert.equal(chip(a.build, 'weight'), `0.04905${NB}N`);
+    assert.equal(chip(a.build, 'added'), `0.06905${NB}N`);
+    assert.match(a.why, /0\.04905.*0\.020.*0\.02905.*0\.0050.*5\.81.*down/);
   }
   assert.equal(a.marks + bb.marks, 5);
   assert.equal(right('down'), 'right');
