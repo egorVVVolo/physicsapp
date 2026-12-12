@@ -94,10 +94,10 @@ export const workout = {
       workoutDrop.originG, 'm/s²',
       `For the ideal release-from-rest model, h = ½gt². Two approximate readings from a fitted line are (${firstFitCoordinate.toFixed(2)} s², ${firstFitHeight} m) and (${secondFitCoordinate.toFixed(2)} s², ${secondFitHeight} m). They are points on the line, not two extra measurements. Double its gradient to get about 9.8 m/s².`,
       'Choose two far-apart points on the line you drew, and calculate rise over run.', .15),
-      feedback: 'For a drop from rest, the gradient of height against time squared is half of g. Double the gradient.',
+      feedback: 'Double the gradient: it represents half of g.',
       missCues: [
-        { value: workoutDrop.originGradient, cue: 'That matches the fitted gradient. In h = ½gt², what multiplies t²?' },
-        { value: twiceRawTimeSlope, cue: 'That matches using elapsed time for the two outer readings. The horizontal axis should be time squared.' },
+        { value: workoutDrop.originGradient, cue: 'That matches the fitted gradient. What does it represent?' },
+        { value: twiceRawTimeSlope, cue: 'That uses t. The horizontal axis should be time squared.' },
       ] },
     { ...choice('cp1-trigger',
       'Look at the three video frames. Which change removes the timing bias?',
