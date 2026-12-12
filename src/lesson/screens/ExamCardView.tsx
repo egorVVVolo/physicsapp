@@ -6,6 +6,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { ExamCardScreen, ExamPart } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
+import { fixed } from '@/physics/format';
 import { allFilled, checkBuild, emptyBox, fillBox, solvedFilled, type Filled } from '@/session/build';
 import { examBoxRule, matchingExamBuild } from '@/session/exam-build';
 import type { Outcome } from '@/session/logic';
@@ -140,6 +141,13 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
   } else if (part.kind === 'build') {
     const freewheelReview = checked !== null && cardKey === 'conservation/freewheel' && part.id === 'a'
       && width <= 520 && height <= 680;
+    // Part (a) displays 2.94 kW. The checked calculation needs its full
+    // 2.943 kW to justify 58.9%, not 58.8%. Keep the issued chips unchanged.
+    const first = screen.parts[0];
+    const board = checked && cardKey === 'power/crane' && part.id === 'b' && first.kind === 'build'
+      ? { ...part.build, chips: part.build.chips.map(chip => chip.id === 'useful'
+        ? { ...chip, label: `${fixed(first.build.result.value, 3)} ${first.build.result.unit}` } : chip) }
+      : part.build;
     const boxState = (b: string): BoxState => {
       if (checked) return checked.wrongBoxes.includes(b) ? 'shown' : 'right';
       if (active === b) return 'active';
@@ -149,7 +157,7 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
     body = (
       <>
         <EquationBoard
-          build={part.build}
+          build={board}
           boxLabels={examBoxRule(cardKey, part.id)?.names}
           filled={filled}
           boxState={boxState}
