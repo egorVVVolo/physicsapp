@@ -190,5 +190,5 @@ const styles = StyleSheet.create({
   fieldLabel: { fontFamily: font.bodySemi, fontSize: 17, lineHeight: 23 },
   markLabel: { fontFamily: font.bodyMedium, fontSize: 16 },
   inputRow: { minHeight: 52, borderWidth: 1.5, borderRadius: radius.m, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 10 },
-  input: { flex: 1, minHeight: 50, fontFamily: font.body, fontSize: 19, paddingVertical: 6 },
+  input: { flex: 1, minWidth: 0, minHeight: 50, fontFamily: font.body, fontSize: 19, paddingVertical: 6 },
 });
