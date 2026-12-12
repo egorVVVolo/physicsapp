@@ -17,7 +17,7 @@ import { stroke } from '@/theme/tokens';
 import { useReducedMotionPref } from '@/ui/parts';
 import { STILL, useFrame, type DrawClock } from './anim';
 import { diagramLabel } from './energy-layout';
-import { DrawnFade, ForceArrow, MonoLabel } from './draw';
+import { DrawnFade, ForceArrow, MonoLabel, useMonoSize } from './draw';
 import { Dim, HollowArrow, stage, Tag } from './kit';
 
 export const RIDE_VB = { w: 340, h: 230 };
@@ -108,6 +108,11 @@ function Lane({ fig, v, scroll, lane, clock, stage, compact }: LaneProps) {
   const D = dragForce(fig.k, v);
   const P = powerFromForce(D, v);
   const gap = fig.perSecond ? Math.max(24, v * KM) : POST;
+  // On the narrow Why sheet the readable 6.0 m label still fits between
+  // the posts, but placing it below the ticks would put it off the paper.
+  const labelSize = useMonoSize(9);
+  const tightPosts = v === 6 && labelSize > 16;
+  const dimensionY = GY + (tightPosts ? 31 : 34);
   const ticks: string[] = [];
   for (let x = 6 - (scroll % HATCH); x < 334; x += HATCH) if (x >= 6) ticks.push(`M${x},${GY + 7} L${x + 7},${GY}`);
   const posts: number[] = [];
@@ -185,7 +190,7 @@ function Lane({ fig, v, scroll, lane, clock, stage, compact }: LaneProps) {
           {pair !== undefined && (
             <Group>
               <Path d={`M${pair},${GY + 10} V${GY + 38} M${pair + gap},${GY + 10} V${GY + 38}`} stroke={p.label} strokeWidth={stroke.hair} strokeDasharray="2 2" />
-              <Dim a={[pair, GY + 34]} b={[pair + gap, GY + 34]} text={`${speedText(v)} m`} fit="below" />
+              <Dim a={[pair, dimensionY]} b={[pair + gap, dimensionY]} text={`${speedText(v)} m`} fit={tightPosts ? undefined : 'below'} />
             </Group>
           )}
           {compact ? (
