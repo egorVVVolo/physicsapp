@@ -90,13 +90,13 @@ export const powerAndEfficiency: Lesson = {
       id: 'intro',
       kind: 'intro',
       title: 'Power and efficiency',
-      body: `Kira cycles along a flat road at a steady ${fixed(RIDE.v, 1)} m s⁻¹. The air pushes back on her with ${fixed(D1, 1)} N.`,
+      body: `Kira cycles at a steady ${fixed(RIDE.v, 1)} m s⁻¹ on a straight, level road. In still air, her only resistance is ${fixed(D1, 1)} N of drag.`,
       fig: ride({}),
     },
     {
       id: 'hook',
       kind: 'predict',
-      prompt: `Air resistance grows as v². To ride at a steady ${RIDE.fast} m s⁻¹, twice as fast, how much power must Kira give?`,
+      prompt: `Drag grows as v². Kira doubles her steady speed to ${RIDE.fast} m s⁻¹. How much power does she need against drag?`,
       fig: ride({}),
       options: [
         { id: 'twice', label: 'Twice as much' },
@@ -126,20 +126,20 @@ export const powerAndEfficiency: Lesson = {
         '**Power** measures how fast energy is transferred. Two motors can do the same work; the one that finishes sooner has the higher average power.',
         'Power is measured in **watts**. A 600 W blender transfers 600 J each second.',
       ],
-      card: { term: 'Power', text: 'P = ΔW ÷ Δt: the work done, or energy transferred, per second. 1 W = 1 J s⁻¹.' },
+      card: { term: 'Power', text: 'Average power = energy transferred ÷ time taken. 1 W = 1 J s⁻¹.' },
     },
     {
       id: 'fv',
       kind: 'text',
       body: [
-        'Work done each second is force × distance moved each second: P = FΔs ÷ Δt = **Fv**, with v the speed along the force.',
-        'At a steady speed the resultant force is zero, so Kira’s driving force equals the air resistance. Her power is D × v.',
+        'Pull a load along its motion with a constant force F. At steady speed v it moves v metres each second: P = FΔs ÷ Δt = **Fv**.',
+        'Kira rides steadily. Her driving force balances drag D. To maintain her speed she must supply **Dv** of mechanical power against drag.',
       ],
     },
     {
       id: 'faster',
       kind: 'explore',
-      instruction: 'Drag the slider to change Kira’s speed. Her driving force always equals the air resistance.',
+      instruction: 'Drag to compare steady speeds. Watch the drag D and the force needed to balance it.',
       fig: ride({}),
       slider: { min: SPEEDS.min, max: SPEEDS.max, step: 0.5, tick: 2, label: 'Her speed', unit: 'm s⁻¹', symbol: 'v', dp: 1, start: RIDE.v },
       question: {
@@ -147,19 +147,20 @@ export const powerAndEfficiency: Lesson = {
         options: [
           { id: 'double', label: 'It doubles', hint: 'Watch D: it grows as v², not as v.' },
           { id: 'right', label: 'It becomes four times as big', correct: true },
-          { id: 'same', label: `It stays ${fixed(D1, 1)} N: her speed is steady`, hint: 'A faster steady speed means more air resistance, steadily.' },
+          { id: 'same', label: `It stays ${fixed(D1, 1)} N: her speed is steady`, hint: 'Compare two steady rides. Does D stay the same between them?' },
         ],
-        right: `Right: D = kv², so ${fixed(D1, 1)} N becomes ${fixed(D2, 1)} N. And each second she now pushes it twice as far.`,
+        right: `Right: D = kv², so ${fixed(D1, 1)} N becomes ${fixed(D2, 1)} N. She also travels twice as far each second.`,
       },
     },
     {
       id: 'efficiency',
       kind: 'text',
+      fig: winch({ useful: 'afterCheck' }),
       body: [
-        'A motor lifts a load and **heats** its windings. Only the energy delivered to the load is useful for lifting.',
-        'For the same time interval, compare useful energy out with total energy in. The ratio is unchanged if you use powers instead.',
+        'A winch lifts bricks and heats its motor. **Efficiency** tells us what fraction of the electrical input goes into raising the bricks.',
+        'Divide both energies by the same time. You now have a ratio of average powers, with exactly the same value.',
       ],
-      card: { term: 'Efficiency', text: 'Useful output ÷ total input, for energies or for powers. Often a percentage; never more than 100%.' },
+      card: { term: 'Efficiency', text: 'Useful energy out ÷ total energy in. Use the same interval for both. Multiply by 100 for a percentage.' },
     },
     {
       id: 'winch',
@@ -198,7 +199,7 @@ export const powerAndEfficiency: Lesson = {
     {
       id: 'heavier',
       kind: 'explore',
-      instruction: `Drag the slider to change the load. The motor gives the same useful power, ${W(useful)}, every time.`,
+      instruction: `Drag to change the load. The useful power stays at about ${W(useful)}.`,
       fig: winch({ useful: 'shown' }),
       slider: { min: LOAD.min, max: LOAD.max, step: 10, tick: 40, label: 'Load on the pallet', unit: 'kg', symbol: 'm', dp: 0, start: WINCH.m },
       question: {
@@ -214,15 +215,15 @@ export const powerAndEfficiency: Lesson = {
     {
       id: 'why-cube',
       kind: 'order',
-      prompt: 'Why does twice the speed need eight times the power? Put the steps in order.',
+      prompt: 'Kira doubles her steady speed. Build the argument for how her power against drag changes.',
       fig: ride({ v: RIDE.fast }),
       steps: [
-        { id: 'drag', text: 'Air resistance D = kv²: twice the speed, four times the force.' },
-        { id: 'steady', text: 'At a steady speed her driving force equals D.' },
-        { id: 'far', text: 'Each second she also moves twice as far.' },
-        { id: 'eight', text: 'P = Fv: four times the force × twice the speed = eight times the power.' },
+        { id: 'drag', text: 'Doubling v makes the drag D = kv² four times as large.' },
+        { id: 'steady', text: 'To balance this drag, the driving force also quadruples.' },
+        { id: 'far', text: 'With the forces balanced, she travels twice as far each second.' },
+        { id: 'eight', text: 'So the work against drag per second rises by a factor of 4 × 2 = 8.' },
       ],
-      hint: 'First what the air does, then her force, then her distance, then P = Fv.',
+      hint: 'Steady speed rules out acceleration. What force must the drive balance?',
       why: 'D = kv² and F = D, so P = Fv = kv³. Doubling v multiplies the power by 2³ = 8.',
     },
     {
@@ -239,7 +240,7 @@ export const powerAndEfficiency: Lesson = {
     {
       id: 'at-12',
       kind: 'estimate',
-      prompt: `Kira needs ${W(X.puzzle.same)} at ${fixed(RIDE.v, 1)} m s⁻¹. Drag to the power she needs at a steady ${RIDE.fast} m s⁻¹.`,
+      prompt: `Kira needs ${W(X.puzzle.same)} against drag at ${fixed(RIDE.v, 1)} m s⁻¹. Estimate the power at a steady ${RIDE.fast} m s⁻¹.`,
       fig: ride({ v: RIDE.fast }),
       after: ride({ v: RIDE.fast, power: 'shown' }),
       scale: { min: 0, max: 600, step: 10, tick: 100, unit: 'W', symbol: 'P', dp: 0, label: 'Power at 12 m s⁻¹' },
@@ -364,18 +365,25 @@ export const powerAndEfficiency: Lesson = {
       ],
     },
   ],
+  challenge: {
+    kind: 'challenge',
+    id: 'energy-ledger',
+    prompt: 'A lift uses 2.40 kJ to raise a crate on a tray. The tray gains 360 J of GPE. The drive dissipates 240 J. Both loads start and finish at rest. No other energy changes occur. Only raising the crate is useful. Find the efficiency in %.',
+    hint: 'Where did the input energy go? Which transfer did the customer want?',
+    solution: 'The 2400 J input covers the tray and heating too. The crate gains 2400 − 360 − 240 = 1800 J. Its share is 1800 ÷ 2400 = 0.750, or 75%.',
+  },
   youCanNow: [
     'Define power as the rate of doing work, in watts',
     'Use P = ΔW ÷ Δt and P = Fv',
     'Explain why a faster ride costs far more power',
-    'Find an efficiency, or use one to find an input or an output',
+    'Compare useful output with total input over the same interval',
   ],
   recap: {
     fig: ride({ compare: RIDE.fast }),
-    text: `Twice the speed: four times the air resistance, pushed twice as far each second. Eight times the power: ${W(X.puzzle.same)} → ${W(X.puzzle.right)}.`,
+    text: `Twice the speed: four times the drag and twice the distance each second. Eight times the power: ${W(X.puzzle.same)} → ${W(X.puzzle.right)}.`,
   },
   card: {
     formula: 'P = ΔW/Δt = Fv',
-    idea: 'Power is how fast work is done. Efficiency is the useful share of what goes in, never above 100%.',
+    idea: 'P = Fv for a pull along the motion. Efficiency is the useful share of the total energy supplied.',
   },
 };

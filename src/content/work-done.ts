@@ -65,13 +65,13 @@ export const workDoneLesson: Lesson = {
       id: 'intro',
       kind: 'intro',
       title: 'Work done',
-      body: `Nadia and Omar take identical ${TRIP.m}${NB}kg suitcases ${TRIP.s}${NB}m along a platform. Nadia carries hers; Omar wheels his.`,
+      body: `Nadia and Omar take identical ${TRIP.m}${NB}kg suitcases ${TRIP.s}${NB}m along a platform. Nadia carries hers at a fixed height. Omar wheels his.`,
       fig: platform({ play: true }),
     },
     {
       id: 'hook',
       kind: 'predict',
-      prompt: `Both walk at a steady speed. Over the ${TRIP.s}${NB}m, who does more work on their suitcase?`,
+      prompt: `Both walk steadily along the level platform. Whose hand does more work on the suitcase?`,
       fig: platform({ forces: true }),
       options: [
         { id: 'nadia', label: `Nadia: she holds up all ${N(caseWeight)}` },
@@ -98,17 +98,18 @@ export const workDoneLesson: Lesson = {
       id: 'work',
       kind: 'text',
       body: [
-        'A push transfers energy if the object moves along the push. That transfer is **work**. Just holding a stationary suitcase does no work on it.',
-        'Push with 1 N for 1 m in the same direction: you transfer **one joule**. 1 J = 1 N m.',
+        'The push does **positive work** on the box. Friction does just as much negative work. The net work is zero, so the box keeps its speed.',
+        'A force of 1 N moving an object 1 m in its own direction transfers **one joule** of energy.',
       ],
-      card: { term: 'Work done', text: 'ΔW = FΔs: force × distance moved in the direction of the force. 1 J = 1 N m.' },
+      card: { term: 'Work done', text: 'For a constant force along the motion, ΔW = FΔs. 1 J = 1 N m.' },
     },
     {
       id: 'angle',
       kind: 'text',
+      fig: platform({ header: 'Nadia carries the case level', lanes: [nadia], forces: true }),
       body: [
         'Only the force component **along the displacement** does work.',
-        'A suitcase rolls horizontally. An upward force does **no work** on it: the angle is 90° and cos 90° = 0.',
+        'Nadia can get tired even though her upward force does **no work** on the case. It moves horizontally: cos 90° = 0.',
       ],
       card: { term: 'Force at an angle', text: 'ΔW = FΔs cos θ. F is constant; θ is the angle between the force and the displacement.' },
     },
@@ -148,31 +149,31 @@ export const workDoneLesson: Lesson = {
     {
       id: 'ramp',
       kind: 'explore',
-      instruction: `Drag the slider to make the ramp longer. Movers push a ${VAN.m}${NB}kg washing machine up it into a van.`,
+      instruction: `Drag to lengthen the frictionless ramp. Movers push ${VAN.m}${NB}kg along it at steady speed.`,
       fig: van({}),
       slider: { min: 1.6, max: 4.0, step: 0.4, tick: 0.8, label: 'Length of the ramp', unit: 'm', symbol: 'L', dp: 1, start: 1.6 },
       question: {
         prompt: 'What happens to the work needed to get the machine into the van?',
         options: [
-          { id: 'less', label: 'Less with a longer ramp: the push is smaller', hint: 'The push shrinks, but the distance grows just as fast. Watch the sums.' },
+          { id: 'less', label: 'Less with a longer ramp: the push is smaller', hint: 'The push shrinks. What happens to the distance it acts over?' },
           { id: 'more', label: 'More with a longer ramp: it goes further', hint: 'It goes further, but with a smaller push. Watch the sums.' },
           { id: 'right', label: `The same, ${J(lift)}, whatever the ramp`, correct: true },
         ],
-        right: `Right: a smaller push over a longer distance. Push × length is ${J(lift)} every time, the same as lifting it straight up.`,
+        right: `The height stays fixed. A smaller push over a longer ramp still transfers about ${J(lift)}.`,
       },
     },
     {
       id: 'ramp-error',
       kind: 'spotError',
-      prompt: `Jonas works out the steady push along the ${fixed(VAN.L, 1)}${NB}m ramp, ${fixed(VAN.h, 1)}${NB}m up. One line is wrong. Which?`,
+      prompt: `Jonas pushes ${VAN.m}${NB}kg along a frictionless ramp at steady speed. Find his first mistake.`,
       fig: van({ push: 'afterCheck' }),
       lines: [
-        { id: 'lift', text: `ΔW = mgh = ${VAN.m} × 9.81 × ${fixed(VAN.h, 1)} = ${J(lift)}`, hint: 'That line is right: lifting the machine takes mgh.' },
-        { id: 'rule', text: 'The push acts along the ramp: F = ΔW ÷ Δs', hint: 'That is the right rule: force = work ÷ distance along it.' },
-        { id: 'ds', text: `Δs = the height of the van = ${fixed(VAN.h, 1)}${NB}m`, wrong: true, fix: `Δs = the length of the ramp = ${fixed(VAN.L, 1)}${NB}m` },
-        { id: 'f', text: `F = ${sig(lift)} ÷ ${fixed(VAN.h, 1)} = ${N(X.rampPush.weight)}`, hint: 'This follows from the line above. Check the Δs put in.' },
+        { id: 'lift', text: `ΔW = mgh = ${fixed(lift, 2)}${NB}J`, hint: 'That line is right: lifting the machine takes mgh.' },
+        { id: 'rule', text: 'Push along ramp: F = ΔW ÷ Δs', hint: 'That is the right rule: force = work ÷ distance along it.' },
+        { id: 'ds', text: `Δs = vertical rise = ${fixed(VAN.h, 1)}${NB}m`, wrong: true, fix: `Δs = ramp length = ${fixed(VAN.L, 1)}${NB}m` },
+        { id: 'f', text: `F = ${fixed(lift, 2)} ÷ ${fixed(VAN.h, 1)} ≈ ${N(X.rampPush.weight)}`, hint: 'This follows from the line above. Check the Δs put in.' },
       ],
-      why: `The push moves along the ramp, so Δs is its ${fixed(VAN.L, 1)}${NB}m length: F = ${sig(lift)} ÷ ${fixed(VAN.L, 1)} = ${N(X.rampPush.right)}. ${N(X.rampPush.weight)} is the whole weight, a straight lift.`,
+      why: `The push acts along the ramp, not vertically. F = ${fixed(lift, 2)} ÷ ${fixed(VAN.L, 1)} = ${fixed(X.rampPush.right, 2)}${NB}N ≈ ${N(X.rampPush.right)}. Dividing by the rise gives the weight instead.`,
     },
     {
       id: 'hook-again',
@@ -203,7 +204,7 @@ export const workDoneLesson: Lesson = {
     {
       id: 'energy',
       kind: 'text',
-      body: [`Work done is energy transferred: Omar's ${J(omarWork)} ends up heating his wheels.`],
+      body: [`The suitcase keeps its speed. Omar’s ${J(omarWork)} warms the wheels, the ground and the surroundings as he overcomes resistance.`],
       fig: platform({ forces: true, work: 'shown' }),
     },
     {
