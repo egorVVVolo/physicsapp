@@ -76,7 +76,20 @@ test('pushed apart (order): equal and opposite momenta; the bounce: C at 1.20 ri
   near(A.m * APART.vA, -C.m * X.apart.right);
   const o = L.story.find((s) => s.id === 'recoil') as OrderScreen;
   assert.deepEqual(o.steps.map((s) => s.id), ['rest', 'forces', 'equal', 'zero', 'fast']);
-  assert.ok(o.why.includes('−0.72') && o.why.includes('+0.72'));
+  // Saved partial orders still refer to 'equal' and 'zero' by id.
+  assert.match(o.steps[2]!.text, /equal/);
+  assert.match(o.steps[3]!.text, /zero/);
+  assert.ok(o.fig?.kind === 'collide' && o.fig.join === 'apart');
+  const [left, right] = o.fig.bodies;
+  assert.deepEqual([left.u, right.u, left.v], [0, 0, -0.60]);
+  near(right.v, 0.40);
+  conserved(left.m, left.u, left.v, right.m, right.u, right.v);
+  near(left.m * left.v, -0.48);
+  near(right.m * right.v, 0.48);
+  assert.notEqual(left.v, APART.vA);
+  assert.notEqual(right.v, X.apart.right);
+  assert.ok(o.why.includes('−0.48') && o.why.includes('+0.48'));
+  assert.doesNotMatch(o.why, /0\.72|0\.90|\+0\.60/);
   conserved(A.m, A.u, BOUNCE.vA, C.m, 0, X.bounce.right);
   assert.equal(label('bounce', 'right'), `1.20${V} to the right`);
   assert.equal(label('bounce', 'sign'), `0.80${V} to the right`);
