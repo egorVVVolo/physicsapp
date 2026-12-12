@@ -174,10 +174,10 @@ export const forceAndAcceleration: Lesson = {
       prompt: `The hanging mass weighs ${n(labW, 3)}. While the string is taut, what is the magnitude of each body’s acceleration?`,
       fig: lab({ accel: 'afterCheck' }),
       options: [
-        { id: 'trolley-only', label: ms2(X.lab.a.trolleyOnly), hint: 'The weight has to speed up the hanging mass too, not just the trolley.' },
-        { id: 'free', label: ms2(X.lab.a.free), hint: 'That is free fall. The string holds the mass back.' },
+        { id: 'trolley-only', label: ms2(X.lab.a.trolleyOnly), hint: 'Both masses accelerate.' },
+        { id: 'free', label: ms2(X.lab.a.free), hint: 'The string pulls up.' },
         { id: 'right', label: ms2(X.lab.a.right), correct: true },
-        { id: 'by-weight', label: ms2(X.lab.a.byWeight, 3), hint: 'You divided by a weight. Divide by the total mass, in kg.' },
+        { id: 'by-weight', label: ms2(X.lab.a.byWeight, 3), hint: 'Divide by total mass in kg.' },
       ],
       why: `The trolley accelerates horizontally and the mass downwards. Their acceleration magnitudes match. Along the string, the tensions cancel when we add the two equations: a = ${n(labW, 3)} ÷ ${fixed(LAB.trolley + LAB.hanging, 2)} kg ≈ ${ms2(labA)}.`,
     },

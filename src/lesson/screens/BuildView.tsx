@@ -176,7 +176,12 @@ export function BuildView({ screen, figN, phase, onProgress, onOutcome, onWrong,
   // With feedback open the full lift is taller than the first page of a short phone.
   // Keep the directions beside the original prompt (mass and acceleration). Try again
   // restores the full sheet, with its unknown reaction, for the next attempt.
-  const liftReview = verdict && width <= 520 && height <= 680 && screen.id === 'calc' && screen.fig?.kind === 'lift';
+  const liftReview = verdict && width <= 520 && height <= 680
+    && (screen.id.split('|', 1)[0] === 'calc' || screen.id.split('|', 1)[0] === 'down-slow')
+    && screen.fig?.kind === 'lift';
+  // The checked board already retains the selected/solved values. Do not recrowd
+  // a narrow review page with disabled copies of the original choices.
+  const closedLiftValues = locked && liftReview && screen.id.split('|', 1)[0] === 'down-slow';
   const footer =
     stage === 'choose' ? (
       <MainButton label="Check" onPress={checkEquation} disabled={!pick || equation !== 'choosing'} />
@@ -228,13 +233,13 @@ export function BuildView({ screen, figN, phase, onProgress, onOutcome, onWrong,
           </OptionList>
         </View>
       ) : null}
-      {stage === 'fill' && explain && (!onPaper || !locked) ? (
+      {stage === 'fill' && explain && !closedLiftValues && (!onPaper || !locked) ? (
         <Instruction>{compact ? 'Tap values to fill the boxes.' : 'Tap a value to put it in the next empty box. Tap a box to empty it.'}</Instruction>
       ) : null}
       {stage === 'fill' ? (
         <EquationBoard build={screen} filled={filled} boxState={boxState} disabled={status !== 'answering'} onTapBox={tapBox} count={locked ? count : null} compact={compact} />
       ) : null}
-      {stage === 'fill' && (!onPaper || !locked) ? <ChipRow rowRef={values} chips={screen.chips} boxes={screen.boxes} order={screen.id} used={used} dim={locked} disabled={status !== 'answering'} onTap={tapChip} compact={compact} /> : null}
+      {stage === 'fill' && !closedLiftValues && (!onPaper || !locked) ? <ChipRow rowRef={values} chips={screen.chips} boxes={screen.boxes} order={screen.id} used={used} dim={locked} disabled={status !== 'answering'} onTap={tapChip} compact={compact} /> : null}
     </Frame>
   );
 }
