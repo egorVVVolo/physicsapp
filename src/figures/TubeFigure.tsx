@@ -1,48 +1,28 @@
-// FIG: steel balls sinking through a tall tube of glycerol (src/physics/viscosity), the falling-ball lab.
-// The tube has a cm ruler from the surface down and two rubber bands 10.0 cm apart. Each ball is let go at the surface
-// and falls by stokesFall in real time: it reaches its terminal velocity within milliseconds, so it sinks at a steady
-// speed, the big one four times as fast. The balls are drawn five times too large (the sheet says so).
-// The panel on the right: the speeds; the small ball magnified with W, U and the viscous drag F to one scale (U and F
-// both push up through the centre, so F is stacked on U and the two together match W); the two balls side by side with
-// their weights; a stopwatch that runs while the ball is between the bands; or, on the explore screen (the slider =
-// temperature), a thermometer with η and the ball's speed, the ball drifting down at that speed.
-import { useState } from 'react';
+// The falling-ball lab. The ruler tracks centres, not the enlarged edges of the
+// balls. Right-hand insets show measurements or a separate steady-state balance.
+import { useContext, useMemo, useState } from 'react';
+import { Platform } from 'react-native';
 import { Circle, G as Group, Line, Path, Rect } from 'react-native-svg';
-import { fixed, sci, sig } from '@/physics/format';
-import { glycerolViscosity, RHO_GLYCEROL, sphereUpthrust, sphereWeight, stokesDrag, stokesFall, stokesTerminal } from '@/physics/viscosity';
+import { fixed } from '@/physics/format';
+import { glycerolViscosity, RHO_GLYCEROL, stokesFall, stokesTerminal } from '@/physics/viscosity';
 import type { TubeFig } from '@/content/types';
 import { useTheme } from '@/theme/ThemeContext';
 import { stroke } from '@/theme/tokens';
 import { useReducedMotionPref } from '@/ui/parts';
-import { STILL, useFrame, useLoopTime, type DrawClock } from './anim';
-import { ForceArrow, ForceLetter, Hatch, MonoLabel } from './draw';
-import { Ball, stage, Rows as KitRows } from './kit';
+import { STILL, useLoopTime, type DrawClock } from './anim';
+import { ForceArrow, ForceLetter, Hatch, MonoLabel, SheetMinText } from './draw';
+import { Ball, stage } from './kit';
+import { BANDS, TUBE, ballRadius, diagramLabel, tubeCentre, tubePanel } from './fluids-layout';
 
+export { BANDS } from './fluids-layout';
 export const TUBE_VB = { w: 340, h: 230 };
 
 const PEN = { ground: [0, 0.25], tube: [0.1, 0.5], liquid: [0.3, 0.6], balls: [0.5, 0.75], labels: [0.72, 0.98] } as const;
-const BENCH = 214;
-const TUBE = { x1: 56, x2: 112, top: 10, bottom: 206 };
-const SURFACE = 24;
-const K = 6; // viewBox units per cm of the tube
-const DEPTH = (TUBE.bottom - SURFACE) / K; // cm of glycerol
-export const BANDS = [8, 18] as const; // cm below the surface: 10.0 cm apart
-const DRAW_R = 3.2; // viewBox units per mm of a ball's radius: five times too large
-const LW = 92; // viewBox units for the small ball's weight in the magnified view
-
-/** One ball: its radius, its speed and how far it has fallen at time t (s after the drop), from the model. */
-function ballAt(r: number, rho: number, eta: number, t: number) {
-  const f = stokesFall(t, r, rho, RHO_GLYCEROL, eta);
-  return { r, vt: f.vt, s: Math.min(f.s * 100, DEPTH - (r * 1000 * DRAW_R) / K - 0.2) /* cm */ };
-}
-
-/** How long a played drop lasts: the last ball across the lower band (the timing), or the big ball near the bottom. */
-function clipLength(fig: TubeFig): number {
-  const eta = glycerolViscosity(fig.T);
-  const vMax = Math.max(...fig.balls.map((r) => stokesTerminal(r, fig.rho, RHO_GLYCEROL, eta))) * 100;
-  if (fig.panel === 'timing') return BANDS[1] / vMax + 0.4;
-  return Math.min(10, (DEPTH - 3.5) / vMax);
-}
+const BENCH = 216;
+const PX = 156;
+const WARM_SECONDS = 5;
+const Y = (cm: number) => TUBE.zero + cm * TUBE.perCm;
+type PanelData = ReturnType<typeof tubePanel>;
 
 export const tubePlays = (fig: TubeFig): boolean => fig.play === true;
 
@@ -51,216 +31,190 @@ export function tubeParams(fig: TubeFig, live?: number): string {
   return `glycerol ${RHO_GLYCEROL} kg m⁻³, ${fig.T} °C`;
 }
 
-/** The explore screen: the ball drifts down at its speed now (cm s⁻¹), starting again at the top near the bottom. */
-function useDrift(v: number, running: boolean, length: number): number {
-  const [s, setS] = useState(length * 0.3);
-  const [ball] = useState(() => ({ pos: length * 0.3 }));
-  useFrame(running, (dt) => {
-    ball.pos += v * dt;
-    if (ball.pos > length) ball.pos = 0;
-    setS(ball.pos);
-  });
-  return s;
+function clipLength(fig: TubeFig, data: PanelData, eta: number) {
+  if (data.panel === 'timing') return data.start + data.total + 0.9;
+  if (data.panel === 'warm') return WARM_SECONDS;
+  const speeds = fig.balls.map(r => stokesTerminal(r, fig.rho, RHO_GLYCEROL, eta));
+  return Math.min(10, 0.265 / Math.max(...speeds));
 }
 
 type Props = { fig: TubeFig; live?: number; playing: boolean; clock?: DrawClock };
 
 export function TubeFigure({ fig, live, playing, clock = STILL }: Props) {
-  const { palette: p, soft, material: m } = useTheme();
+  const { palette: p, material: m } = useTheme();
   const reduced = useReducedMotionPref();
+  const compact = useContext(SheetMinText) > 0;
+  const [startedStill] = useState(!playing);
   const T = live ?? fig.T;
   const eta = glycerolViscosity(T);
-  const length = clipLength(fig);
-  const plays = tubePlays(fig);
-  const loop = useLoopTime(plays && playing && !clock.on && !reduced && live === undefined, length, `${fig.play}${fig.panel}`, 1.2);
-  const t = plays ? (reduced ? length : loop) : (fig.at ?? 0);
-  const vNow = stokesTerminal(fig.balls[0], fig.rho, RHO_GLYCEROL, eta) * 100;
-  const drift = useDrift(vNow, live !== undefined && playing && !reduced && !clock.on, DEPTH - 4);
-  const balls = fig.balls.map((r) => (live !== undefined ? { ...ballAt(r, fig.rho, eta, 0), s: drift } : ballAt(r, fig.rho, eta, t)));
-  const lanes = balls.length === 1 ? [84] : [74, 96];
-  const ticks: string[] = [];
-  for (let cm = 0; cm <= DEPTH; cm++) ticks.push(`M40,${SURFACE + cm * K} h${cm % 10 === 0 ? 7 : cm % 5 === 0 ? 5 : 3}`);
-  const Y = (cm: number) => SURFACE + cm * K;
+  const data = useMemo(() => tubePanel(fig, T), [fig, T]);
+  const length = clipLength(fig, data, eta);
+  // Warm: compare independent releases at the same instant, not a velocity
+  // integrated through a mixture of past temperatures. Replay resets to zero.
+  const plays = tubePlays(fig) || (data.panel === 'warm' && live !== undefined);
+  const loop = useLoopTime(plays && playing && !clock.on && !reduced, length, `${fig.play}${fig.panel}`, 1.2);
+  const still = reduced || compact || (startedStill && !playing && loop === 0);
+  const t = plays ? (still ? length : loop) : (fig.at ?? (data.panel === 'warm' ? WARM_SECONDS : 0));
+  const lanes = fig.balls.length === 1 ? [84] : [73, 96];
+  const elapsed = data.panel === 'warm' || fig.at !== undefined ? ` After ${fixed(t, 1)} s.` : '';
+  const label = `Glycerol. Ball centres measured from release. Tube balls enlarged five times.${elapsed} ${data.label}`;
 
   return (
-    <Group>
-      {stage(clock, PEN.ground, <Hatch x1={8} x2={150} y={BENCH} color={p.draw} clock={clock} from={PEN.ground[0]} to={PEN.ground[1]} />)}
-
-      {stage(clock, 
-        PEN.liquid,
+    <Group {...diagramLabel(Platform.OS, label)}>
+      {stage(clock, PEN.ground, <Hatch x1={12} x2={142} y={BENCH} color={p.draw} clock={clock} from={PEN.ground[0]} to={PEN.ground[1]} />)}
+      {stage(clock, PEN.liquid,
         <Group>
-          <Rect x={TUBE.x1} y={SURFACE} width={TUBE.x2 - TUBE.x1} height={TUBE.bottom - SURFACE} fill={m.water} />
-          <Line x1={TUBE.x1} y1={SURFACE} x2={TUBE.x2} y2={SURFACE} stroke={p.draw} strokeWidth={stroke.thin} />
+          <Rect x={TUBE.x1} y={TUBE.surface} width={TUBE.x2 - TUBE.x1} height={TUBE.bottom - TUBE.surface} fill={m.water} />
+          <Line x1={TUBE.x1} y1={TUBE.surface} x2={TUBE.x2} y2={TUBE.surface} stroke={p.draw} strokeWidth={stroke.thin} />
         </Group>,
       )}
-
-      {stage(clock, 
-        PEN.balls,
+      {stage(clock, PEN.tube, <Glass />)}
+      {stage(clock, PEN.balls,
         <Group>
-          {balls.map((b, i) => {
-            const rr = b.r * 1000 * DRAW_R;
-            return <Ball key={i} look="steel" tone={i === 0 ? 'A' : 'B'} x={lanes[i]} y={SURFACE + rr + b.s * K} r={rr} />;
+          {fig.balls.map((r, i) => {
+            const fall = stokesFall(t, r, fig.rho, RHO_GLYCEROL, eta);
+            return <Ball key={i} look="steel" tone={i === 0 ? 'A' : 'B'} x={lanes[i]} y={tubeCentre(r, fall.s)} r={ballRadius(r)} />;
           })}
         </Group>,
       )}
-
-      {stage(clock, 
-        PEN.tube,
+      {stage(clock, PEN.labels,
         <Group>
-          {/* the glass: walls, a rounded bottom, a foot; the rubber bands round it; the ruler beside it */}
-          <Path d={`M${TUBE.x1 - 2},${TUBE.top} V${TUBE.bottom + 2} H${TUBE.x2 + 2} V${TUBE.top}`} stroke={p.draw} strokeWidth={stroke.force} fill="none" strokeLinejoin="round" />
-          <Rect x={TUBE.x1 - 12} y={TUBE.bottom + 2} width={TUBE.x2 - TUBE.x1 + 24} height={6} rx={3} fill={soft.metal.fill} stroke={p.draw} strokeWidth={stroke.thin} />
-          {BANDS.map((cm) => (
-            <Rect key={cm} x={TUBE.x1 - 5} y={Y(cm) - 2.5} width={TUBE.x2 - TUBE.x1 + 10} height={5} rx={1.5} fill={p.draw} />
-          ))}
-          <Line x1={40} y1={SURFACE} x2={40} y2={Y(DEPTH)} stroke={p.draw} strokeWidth={stroke.thin} />
-          <Path d={ticks.join(' ')} stroke={p.label} strokeWidth={stroke.hair} />
-          {[0, 10, 20, 30].map((cm) => (
-            <MonoLabel key={cm} x={36} y={Y(cm) + 3} text={cm === 0 ? '0 cm' : `${cm}`} color={p.label} size={8} anchor="end" />
-          ))}
-          <MonoLabel x={TUBE.x2 + 8} y={(Y(BANDS[0]) + Y(BANDS[1])) / 2 + 3} text="10.0" color={p.label} size={8} anchor="start" />
-          <Path d={`M${TUBE.x2 + 12},${Y(BANDS[0]) + 4} V${(Y(BANDS[0]) + Y(BANDS[1])) / 2 - 8} M${TUBE.x2 + 12},${(Y(BANDS[0]) + Y(BANDS[1])) / 2 + 8} V${Y(BANDS[1]) - 4}`} stroke={p.label} strokeWidth={stroke.hair} />
-          <MonoLabel x={PX} y={BENCH + 8} text="balls × 5" color={p.label} size={7.5} anchor="start" />
+          <Panel data={data} rho={fig.rho} t={t} />
+          <MonoLabel x={PX} y={218} text={fig.balls.length === 1 ? 'Tube ball ×5' : 'Tube balls ×5'} color={p.label} size={16} anchor="start" />
         </Group>,
       )}
-
-      {stage(clock, PEN.labels, <Panel fig={fig} eta={eta} T={T} t={t} vLive={live !== undefined ? vNow : undefined} />)}
     </Group>
   );
 }
 
-
-const PX = 156; // the panel's left edge
-const PR = 334; // … and right edge
-
-/** Label–value rows like a lab notebook, in the panel on the right. */
-function PanelRows({ rows, y0 = 64, x = PX }: { rows: [string, string, string?][]; y0?: number; x?: number }) {
-  return <KitRows rows={rows} x={x} right={PR} y0={y0} step={24} />;
-}
-
-const mm = (r: number) => `${fixed(r * 2000, 1)} mm`;
-const cms = (v: number) => `${sig(v * 100)} cm s⁻¹`;
-const newtons = (x: number) => `${sci(x)} N`;
-
-function Panel({ fig, eta, T, t, vLive }: { fig: TubeFig; eta: number; T: number; t: number; vLive?: number }) {
-  const { palette: p } = useTheme();
-  const asked = fig.ask !== undefined;
-  const last = fig.balls.length - 1;
-  if (fig.panel === 'speeds') {
-    return (
-      <Group>
-        <MonoLabel x={PX} y={40} text="Terminal velocity" color={p.label} size={8.5} anchor="start" />
-        <PanelRows rows={fig.balls.map((r, i): [string, string] => [`${mm(r)} ball`, asked && i === last ? '? cm s⁻¹' : cms(stokesTerminal(r, fig.rho, RHO_GLYCEROL, eta))])} />
-        <MonoLabel x={PX} y={64 + fig.balls.length * 24 + 4} text={`steel, ${fig.rho} kg m⁻³`} color={p.label} size={8.5} anchor="start" />
-      </Group>
-    );
-  }
-  if (fig.panel === 'timing') {
-    const r = fig.balls[0];
-    const v = stokesTerminal(r, fig.rho, RHO_GLYCEROL, eta);
-    const total = (BANDS[1] - BANDS[0]) / 100 / v;
-    const f = stokesFall(t, r, fig.rho, RHO_GLYCEROL, eta);
-    // the stopwatch starts as the ball passes the upper band and stops at the lower one
-    const tUpper = BANDS[0] / 100 / v + f.tau;
-    const shown = fig.play === true ? Math.max(0, Math.min(total, t - tUpper)) : total;
-    return (
-      <Group>
-        <Stopwatch x={186} y={56} t={shown} />
-        <MonoLabel x={214} y={60} text={`${fixed(shown, 2)} s`} color={p.ink} size={13} anchor="start" />
-        <PanelRows
-          y0={112}
-          rows={[
-            ['radius r', `${fixed(r * 1000, 1)} mm`],
-            ['weight W', newtons(sphereWeight(r, fig.rho))],
-            ['upthrust U', newtons(sphereUpthrust(r, RHO_GLYCEROL))],
-            ['bands', '10.0 cm apart'],
-          ]}
-        />
-      </Group>
-    );
-  }
-  if (fig.panel === 'warm') {
-    return (
-      <Group>
-        <Thermometer x={176} T={T} />
-        <MonoLabel x={206} y={40} text="Glycerol" color={p.label} size={8.5} anchor="start" />
-        <PanelRows
-          x={206}
-          rows={[
-            ['T', `${fixed(T, 0)} °C`],
-            ['η', `${sig(eta)} Pa s`],
-            ['v', `${sig(vLive ?? 0)} cm s⁻¹`],
-          ]}
-        />
-        <MonoLabel x={206} y={150} text={`ball ${mm(fig.balls[0])}`} color={p.label} size={8.5} anchor="start" />
-      </Group>
-    );
-  }
-  if (fig.panel === 'weights') return <Weights fig={fig} />;
-  return <Forces fig={fig} eta={eta} />;
-}
-
-/** The small ball magnified (× 20, at the tube's scale): W down from its centre; U, then F stacked on it, up. To one scale. */
-function Forces({ fig, eta }: { fig: TubeFig; eta: number }) {
-  const { palette: p } = useTheme();
-  const r = fig.balls[0];
-  const W = sphereWeight(r, fig.rho);
-  const U = sphereUpthrust(r, RHO_GLYCEROL);
-  const v = stokesTerminal(r, fig.rho, RHO_GLYCEROL, eta);
-  const F = stokesDrag(eta, r, v);
-  const asked = fig.ask !== undefined;
-  const k = LW / W;
-  const cx = 200;
-  const cy = 110;
-  const uTop = cy - U * k;
-  const fTop = uTop - 3 - (asked ? 24 : F * k - 3);
+/** Leave a clear sight line through each band so it cannot hide the crossing. */
+function Glass() {
+  const { palette: p, soft } = useTheme();
+  const ticks: string[] = [];
+  for (let cm = 0; cm <= 30; cm++) ticks.push(`M46,${Y(cm)} h${cm % 10 === 0 ? 7 : cm % 5 === 0 ? 5 : 3}`);
   return (
     <Group>
-      <MonoLabel x={PX} y={22} text="× 20" color={p.label} size={8.5} anchor="start" />
-      <Ball look="steel" x={cx} y={cy} r={r * 1000 * 12} />
-      <ForceArrow x1={cx} y1={cy} x2={cx} y2={cy + W * k} color={p.force} width={3} />
-      <ForceLetter x={cx + 9} y={cy + W * k - 2} text="W" color={p.force} size={13} anchor="start" />
+      <Path d={`M${TUBE.x1 - 2},${TUBE.top} V${TUBE.bottom + 2} H${TUBE.x2 + 2} V${TUBE.top}`} stroke={p.draw} strokeWidth={stroke.force} fill="none" strokeLinejoin="round" />
+      <Rect x={TUBE.x1 - 12} y={TUBE.bottom + 2} width={TUBE.x2 - TUBE.x1 + 24} height={6} rx={3} fill={soft.metal.fill} stroke={p.draw} strokeWidth={stroke.thin} />
+      {BANDS.map(cm => (
+        <Group key={cm}>
+          <Path d={`M51,${Y(cm)} h13 M104,${Y(cm)} h13`} stroke={p.draw} strokeWidth={5} />
+          <Line x1={64} y1={Y(cm)} x2={104} y2={Y(cm)} stroke={p.label} strokeDasharray="3 3" strokeWidth={stroke.thin} />
+          <MonoLabel x={123} y={Y(cm) + 5} text={String(cm)} color={p.label} size={16} anchor="start" />
+        </Group>
+      ))}
+      <Line x1={46} y1={TUBE.zero} x2={46} y2={Y(30)} stroke={p.draw} strokeWidth={stroke.thin} />
+      <Path d={ticks.join(' ')} stroke={p.label} strokeWidth={stroke.hair} />
+      {[0, 10, 20, 30].map(cm => (
+        <MonoLabel key={cm} x={41} y={Y(cm) + 4} text={cm === 0 ? '0 cm' : String(cm)} color={p.label} size={16} anchor="end" />
+      ))}
+    </Group>
+  );
+}
+
+function Panel({ data, rho, t }: { data: PanelData; rho: number; t: number }) {
+  const { palette: p, soft } = useTheme();
+  if (data.panel === 'speeds') {
+    return (
+      <Group>
+        <MonoLabel x={PX} y={26} text={data.title} color={p.ink} size={17} anchor="start" />
+        {data.rows.map((row, i) => {
+          const y = 60 + i * 58;
+          return (
+            <Group key={i}>
+              <Line x1={159} y1={y - 11} x2={159} y2={y + 24} stroke={(i === 0 ? soft.A : soft.B).edge} strokeWidth={3} />
+              <MonoLabel x={171} y={y} text={`${row.diameter} ball`} color={p.label} size={16} anchor="start" />
+              <MonoLabel x={171} y={y + 23} text={row.value} color={p.ink} size={17} anchor="start" />
+            </Group>
+          );
+        })}
+        <MonoLabel x={PX} y={178} text={`Steel: ${rho} kg m⁻³`} color={p.label} size={16} anchor="start" />
+      </Group>
+    );
+  }
+  if (data.panel === 'timing') {
+    const elapsed = Math.max(0, Math.min(data.total, t - data.start));
+    return (
+      <Group>
+        <MonoLabel x={PX} y={22} text="Time the centre" color={p.label} size={17} anchor="start" />
+        <Stopwatch x={175} y={56} t={elapsed} />
+        <MonoLabel x={205} y={62} text={t < data.start ? 'Ready' : `${fixed(elapsed, 2)} s`} color={p.ink} size={20} anchor="start" />
+        {/* The recorded duration stays available before, during and after Replay. */}
+        <MonoLabel x={PX} y={100} text={data.record} color={p.ink} size={17} anchor="start" />
+        <MonoLabel x={PX} y={128} text={`Radius ${data.radius}`} color={p.ink} size={16} anchor="start" />
+        <MonoLabel x={PX} y={156} text={`W  ${data.weight}`} color={p.forceText} size={16} anchor="start" />
+        <MonoLabel x={PX} y={184} text={`U  ${data.up}`} color={p.forceText} size={16} anchor="start" />
+      </Group>
+    );
+  }
+  if (data.panel === 'warm') {
+    return (
+      <Group>
+        <Thermometer x={184} T={data.T} />
+        <MonoLabel x={210} y={22} text={data.ball} color={p.label} size={16} anchor="start" />
+        <MonoLabel x={210} y={45} text={`After ${fixed(t, 1)} s`} color={p.ink} size={16} anchor="start" />
+        <MonoLabel x={210} y={76} text={data.temp} color={p.ink} size={17} anchor="start" />
+        <MonoLabel x={210} y={108} text="Viscosity η" color={p.label} size={16} anchor="start" />
+        <MonoLabel x={210} y={130} text={data.viscosity} color={p.ink} size={16} anchor="start" />
+        <MonoLabel x={210} y={162} text="Terminal v" color={p.label} size={16} anchor="start" />
+        <MonoLabel x={210} y={184} text={data.v} color={p.ink} size={16} anchor="start" />
+      </Group>
+    );
+  }
+  if (data.panel === 'weights') {
+    return (
+      <Group>
+        <MonoLabel x={PX} y={22} text="Weights · balls ×20" color={p.label} size={16} anchor="start" />
+        {data.rows.map((row, i) => {
+          const x = i === 0 ? 198 : 290;
+          const rr = ballRadius(row.radius, 20);
+          const y = 149 + i * 30;
+          return (
+            <Group key={i}>
+              <Ball look="steel" tone={i === 0 ? 'A' : 'B'} x={x} y={59} r={rr} />
+              <Path d={`M${x - rr},93 H${x + rr} M${x - rr},89 v8 M${x + rr},89 v8`} stroke={p.label} strokeWidth={stroke.thin} />
+              <MonoLabel x={x} y={116} text={row.diameter} color={p.ink} size={16} />
+              <MonoLabel x={PX} y={y} text={i === 0 ? 'Small' : 'Large'} color={p.label} size={16} anchor="start" />
+              <MonoLabel x={334} y={y} text={row.value} color={p.forceText} size={16} anchor="end" />
+            </Group>
+          );
+        })}
+      </Group>
+    );
+  }
+  if (data.panel === 'forces') return <Forces data={data} />;
+  return null;
+}
+
+/** One scale. F starts exactly at U’s tip; before Check there is no guessed
+ * arrow length that could make the forces look unbalanced at steady speed. */
+function Forces({ data }: { data: Extract<PanelData, { panel: 'forces' }> }) {
+  const { palette: p } = useTheme();
+  const cx = 176;
+  const cy = 106;
+  const k = 64 / data.W;
+  const uTop = cy - data.U * k;
+  const rows = [['Drag F', data.drag], ['Upthrust U', data.up], ['Weight W', data.weight]];
+  return (
+    <Group>
+      <MonoLabel x={PX} y={19} text="At steady speed" color={p.ink} size={17} anchor="start" />
+      <Ball look="steel" x={cx} y={cy} r={ballRadius(data.r, 20)} />
+      <ForceArrow x1={cx} y1={cy} x2={cx} y2={cy + data.W * k} color={p.force} width={3} />
+      <ForceLetter x={cx + 16} y={169} text="W" color={p.forceText} size={16} anchor="start" />
       <ForceArrow x1={cx} y1={cy} x2={cx} y2={uTop} color={p.force} width={3} />
-      <ForceLetter x={cx - 16} y={uTop + 6} text="U" color={p.force} size={13} anchor="end" />
-      {/* F starts a hair above U's tip, so the two arrows stay apart */}
-      <ForceArrow x1={cx} y1={uTop - 3} x2={cx} y2={fTop} color={p.force} width={3} dashed={asked} />
-      <ForceLetter x={cx + 9} y={fTop + 12} text={asked ? 'F ?' : 'F'} color={p.force} size={13} anchor="start" />
+      <ForceLetter x={cx + 16} y={102} text="U" color={p.forceText} size={16} anchor="start" />
+      {data.F === undefined
+        ? <MonoLabel x={cx} y={60} text="?" color={p.forceText} size={19} />
+        : <ForceArrow x1={cx} y1={uTop} x2={cx} y2={uTop - data.F * k} color={p.force} width={3} />}
+      <ForceLetter x={cx + 16} y={58} text="F" color={p.forceText} size={16} anchor="start" />
       <Circle cx={cx} cy={cy} r={2.6} fill={p.force} />
-      <MonoLabel x={238} y={40} text="Steady speed" color={p.label} size={8.5} anchor="start" />
-      <PanelRows
-        x={238}
-        rows={[
-          ['W', newtons(W), p.forceText],
-          ['U', newtons(U), p.forceText],
-          ['F', asked ? '? N' : newtons(F), p.forceText],
-        ]}
-      />
-    </Group>
-  );
-}
-
-/** The two balls magnified (× 10) side by side, with their weights; the big one's "?" until the question is answered. */
-function Weights({ fig }: { fig: TubeFig }) {
-  const { palette: p } = useTheme();
-  return (
-    <Group>
-      <MonoLabel x={PX} y={22} text="× 10" color={p.label} size={8.5} anchor="start" />
-      {fig.balls.map((r, i) => {
-        const x = i === 0 ? 198 : 292;
-        const rr = r * 1000 * 10;
-        const W = sphereWeight(r, fig.rho);
-        const asked = fig.ask !== undefined && i === fig.balls.length - 1;
-        return (
-          <Group key={i}>
-            <Ball look="steel" tone={i === 0 ? 'A' : 'B'} x={x} y={96} r={rr} />
-            <Line x1={x - rr} y1={96 + 30} x2={x + rr} y2={96 + 30} stroke={p.label} strokeWidth={stroke.hair} />
-            <Path d={`M${x - rr},${126 - 4} v8 M${x + rr},${126 - 4} v8`} stroke={p.label} strokeWidth={stroke.hair} />
-            <MonoLabel x={x} y={142} text={mm(r)} color={p.label} size={8.5} />
-            <MonoLabel x={x} y={170} text="W" color={p.forceText} size={8.5} />
-            <MonoLabel x={x} y={186} text={asked ? '? N' : newtons(W)} color={p.forceText} size={9} />
-          </Group>
-        );
-      })}
+      {rows.map(([name, value], i) => (
+        <Group key={name}>
+          <MonoLabel x={221} y={46 + 49 * i} text={name} color={p.label} size={16} anchor="start" />
+          <MonoLabel x={221} y={68 + 49 * i} text={value} color={p.forceText} size={16} anchor="start" />
+        </Group>
+      ))}
+      <MonoLabel x={PX} y={193} text="Inset ball ×20" color={p.label} size={16} anchor="start" />
     </Group>
   );
 }
@@ -301,7 +255,7 @@ function Thermometer({ x, T }: { x: number; T: number }) {
       <Circle cx={x} cy={bottom + 12} r={9} fill={p.draw} />
       <Path d={marks.join(' ')} stroke={p.label} strokeWidth={stroke.hair} />
       {[0, 20, 40].map((c) => (
-        <MonoLabel key={c} x={x - 9} y={bottom - ((bottom - top) * c) / 50 + 3} text={`${c}`} color={p.label} size={7.5} anchor="end" />
+        <MonoLabel key={c} x={x - 9} y={bottom - ((bottom - top) * c) / 50 + 3} text={`${c}`} color={p.label} size={16} anchor="end" />
       ))}
     </Group>
   );
