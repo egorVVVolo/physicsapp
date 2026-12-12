@@ -1,6 +1,7 @@
 // The lesson-end breakdown, as pure functions: the ribbon of questions, what tripped you up, the prediction, the
 // numbers in the table. No React. Everything is counted from what the learner really did (LessonState).
 import { energyDisplay } from '../content/energy-display.ts';
+import { materialsDisplay } from '../content/materials-display.ts';
 import { isQuestion, type ExamPart, type Lesson, type Screen } from '../content/types.ts';
 import { chapterOf, screenOutcome, type LessonState, type Outcome } from './logic.ts';
 
@@ -24,13 +25,19 @@ const optionPick = (options: { id: string; label: string; hint?: string }[]) => 
   return o ? { text: o.label, hint: o.hint } : { text: id };
 };
 
-function pickerOf(s: Screen): (id: string) => Picked {
+function pickerOf(lessonId: string, s: Screen): (id: string) => Picked {
   switch (s.kind) {
     case 'choice':
     case 'tapFig':
       return optionPick(s.options);
-    case 'build':
-      return optionPick([...(s.choose?.options ?? []), ...s.chips]);
+    case 'build': {
+      const pick = optionPick([...(s.choose?.options ?? []), ...s.chips]);
+      // Both a formula and a chip used 'length'. An old wrong-id alone
+      // identifies the misconception, not which of those two was chosen.
+      if (lessonId === 'hooke' && s.id === 'stiffness') return id => id === 'length'
+        ? { text: 'Loaded length instead of extension', hint: 'Subtract the unloaded length first.' } : pick(id);
+      return pick;
+    }
     case 'order':
       return (id) => ({ text: s.steps.find((x) => x.id === id)?.text ?? id, hint: s.hint });
     case 'spotError':
@@ -62,13 +69,13 @@ function partPicker(part: ExamPart): (id: string) => Picked {
 export function entriesOf(lesson: Lesson): Entry[] {
   const out: Entry[] = [];
   const add = (raw: Screen, phase: 'story' | 'check', chapter: number | null) => {
-    const s = energyDisplay(lesson.id, raw);
+    const s = materialsDisplay(lesson.id, energyDisplay(lesson.id, raw));
     if (s.kind === 'examCard') {
       for (const part of s.parts) {
         out.push({ id: `${s.id}.${part.id}`, phase, chapter, prompt: `${part.command} ${part.text}`, why: part.why, picked: partPicker(part) });
       }
     } else if (isQuestion(s)) {
-      out.push({ id: s.id, phase, chapter, prompt: s.prompt, why: s.why, picked: pickerOf(s) });
+      out.push({ id: s.id, phase, chapter, prompt: s.prompt, why: s.why, picked: pickerOf(lesson.id, s) });
     }
   };
   lesson.story.forEach((s, i) => add(s, 'story', chapterOf(lesson, i)));

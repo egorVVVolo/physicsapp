@@ -3,10 +3,12 @@
 // Right: confirm the chosen equation without revealing substitutions; the final result has its authored reason.
 // Tries: two in the story, one in the Skill check, for the equation and for the boxes each; after the last miss of a stage
 // its answer is put in (honest "revealed"). Right after any miss counts as "assisted".
-import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { BuildScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
+import { materialsUnitCue } from '@/content/materials-display';
+import { materialsPlacement, metreFormat } from '../materials/materials-fill';
 import { fixed, sig } from '@/physics/format';
 import { allFilled, checkBuild, emptyBox, fillBox, firstHint, parseEquation, restoreBuild, solvedFilled, writeBuildDraft, type BuildDraft, type Filled } from '@/session/build';
 import { outcomeOf, STORY_TRIES, type Outcome, type Phase } from '@/session/logic';
@@ -82,6 +84,8 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
   const filled = status === 'revealed' ? solvedFilled(target) : draft.filled;
   const wrongBoxes = (status === 'retry' || status === 'revealed') ? checkBuild(target, draft.filled).wrongBoxes : [];
   const locked = status === 'right' || status === 'revealed';
+  const placement = materialsPlacement(buildKey, draft.filled, wrongBoxes);
+  const unitCue = buildKey ? materialsUnitCue(buildKey) : undefined;
   const onPaper = Boolean(question);
   const compact = onPaper || Boolean(diagram);
 
@@ -163,7 +167,8 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
     verdict = { tone: 'bad', title: 'Not quite', text: `The equation is ${rightEq?.label}. Now put the values in.` };
     button = { label: 'Continue', onPress: () => persist({ ...draft, equation: 'shown' }) };
   } else if (status === 'retry') {
-    verdict = { tone: 'bad', title: 'Not quite', text: firstHint(target, filled) ?? 'Look at the marked boxes again.' };
+    verdict = { tone: 'bad', title: 'Not quite', text: placement === 'misplaced'
+      ? 'Match each value to its quantity before converting the length.' : firstHint(target, filled) ?? 'Look at the marked boxes again.' };
     button = {
       label: 'Try again',
       onPress: () => {
@@ -175,7 +180,8 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
   } else if (count >= 1 && status === 'right') verdict = { tone: 'ok', title: scored ? `Correct · ${fullCredit ? '1/1' : '0/1'}` : 'Correct!', why: screen.why };
   else if (count >= 1 && status === 'revealed' && target !== screen && !wrongBoxes.length)
     verdict = { tone: 'neutral', title: 'This order is valid', text: 'Your earlier score is unchanged.', why: screen.why };
-  else if (count >= 1 && status === 'revealed') verdict = { tone: 'bad', title: scored ? 'Not correct · 0/1' : 'Not quite', text: onPaper ? undefined : `The answer is ${result}.`, why: screen.why };
+  else if (count >= 1 && status === 'revealed') verdict = { tone: 'bad', title: scored ? 'Not correct · 0/1' : 'Not quite', text: placement === 'metres'
+    ? metreFormat : onPaper ? undefined : `The answer is ${result}.`, why: screen.why };
 
   const eqState = (id: string): CardState => {
     if (equation === 'reveal' && id === rightEq?.id) return 'right';
@@ -280,7 +286,7 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
         {locked && <Text style={[styles.result, { color: p.ink }]}>{result}</Text>}
         <Body>{review}</Body>
       </View> : stage === 'fill' && !closedLiftValues && (!onPaper || !locked)
-        ? <ChipRow rowRef={values} chips={screen.chips} boxes={screen.boxes} alternate={alternate} order={screen.id} used={used} dim={locked} disabled={status !== 'answering'} onTap={tapChip} compact={compact} /> : null}
+        ? <ChipRow rowRef={values} unitCue={unitCue} chips={screen.chips} boxes={screen.boxes} alternate={alternate} order={screen.id} used={used} dim={locked} disabled={status !== 'answering'} onTap={tapChip} compact={compact} /> : null}
     </Frame>
   );
 }
@@ -340,12 +346,16 @@ export function EquationBoard({ build, boxLabels, filled, boxState, disabled, on
 }
 
 /** The values to place, in a wrapping row. */
-export function ChipRow({ rowRef, chips, boxes, alternate, order, used, dim, disabled, onTap, compact = false }: { rowRef?: Ref<ComponentRef<typeof View>>; chips: BuildScreen['chips']; boxes: BuildScreen['boxes']; alternate?: BuildScreen['boxes']; /** The key the chips are shuffled by (the step's id). */ order: string; used: Set<string>; dim: boolean; disabled: boolean; onTap: (chipId: string) => void; compact?: boolean }) {
+export function ChipRow({ rowRef, unitCue, chips, boxes, alternate, order, used, dim, disabled, onTap, compact = false }: { rowRef?: Ref<ComponentRef<typeof View>>; unitCue?: string; chips: BuildScreen['chips']; boxes: BuildScreen['boxes']; alternate?: BuildScreen['boxes']; /** The key the chips are shuffled by (the step's id). */ order: string; used: Set<string>; dim: boolean; disabled: boolean; onTap: (chipId: string) => void; compact?: boolean }) {
   const shown = useMemo(() => shuffledChips(chips, boxes, order, alternate), [chips, boxes, order, alternate]);
+  const { palette: p } = useTheme();
+  const cueId = useId();
+  const cue = unitCue && !disabled ? { id: cueId, text: unitCue } : undefined;
   return (
     <View ref={rowRef} style={[styles.chips, compact && styles.compactGap]} accessibilityLabel="Values">
+      {cue && <Text nativeID={cue.id} style={[styles.unitCue, { color: p.ink }]}>{cue.text}</Text>}
       {shown.map((c) => (
-        <ChipCard key={c.id} label={c.label} used={used.has(c.id)} dim={dim} disabled={disabled || used.has(c.id)} onPress={() => onTap(c.id)} compact={compact} />
+        <ChipCard key={c.id} cue={cue} label={c.label} used={used.has(c.id)} dim={dim} disabled={disabled || used.has(c.id)} onPress={() => onTap(c.id)} compact={compact} />
       ))}
     </View>
   );
@@ -428,12 +438,14 @@ function Box({ name, label, state, disabled, onPress, compact = false }: { name:
 }
 
 /** A value to place. Once placed it leaves a dashed gap, so the row does not jump. */
-function ChipCard({ label, used, dim, disabled, onPress, compact }: { label: string; used: boolean; dim: boolean; disabled: boolean; onPress: () => void; compact: boolean }) {
+function ChipCard({ label, cue, used, dim, disabled, onPress, compact }: { label: string; cue?: {id: string; text: string}; used: boolean; dim: boolean; disabled: boolean; onPress: () => void; compact: boolean }) {
   const { palette: p } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={used ? `${label}, placed` : label}
+      accessibilityHint={cue?.text}
+      aria-describedby={Platform.OS === 'web' ? cue?.id : undefined}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -463,6 +475,7 @@ const styles = StyleSheet.create({
   boxText: { fontFamily: font.display, fontSize: 20 },
   boxMark: { position: 'absolute', top: -7, right: -7 },
   result: { fontFamily: font.display, fontSize: 28, lineHeight: 34, textAlign: 'center' },
+  unitCue: { width: '100%', fontFamily: font.bodySemi, fontSize: 16, lineHeight: 22, textAlign: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
   chip: { minHeight: touch + 6, minWidth: 64, borderWidth: 2, borderRadius: radius.m, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   chipText: { fontFamily: font.bodyMedium, fontSize: 17 },

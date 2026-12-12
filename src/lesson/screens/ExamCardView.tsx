@@ -6,6 +6,8 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { ExamCardScreen, ExamPart } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
+import { materialsUnitCue } from '@/content/materials-display';
+import { materialsPlacement, metreFormat } from '../materials/materials-fill';
 import { fixed } from '@/physics/format';
 import { allFilled, checkBuild, emptyBox, fillBox, solvedFilled, type Filled } from '@/session/build';
 import { examBoxRule, matchingExamBuild } from '@/session/exam-build';
@@ -40,7 +42,7 @@ type Props = {
 };
 
 /** What a checked part scored, and what went wrong (for showing the right answer). */
-type Checked = { got: number; ok: boolean; wrongBoxes: string[]; wrongFrom: number };
+type Checked = { metres?: boolean; got: number; ok: boolean; wrongBoxes: string[]; wrongFrom: number };
 
 const LETTERS = 'abcdef';
 
@@ -57,6 +59,7 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
   const complete = at === screen.parts.length;
   const part = screen.parts[Math.min(at, screen.parts.length - 1)];
   const last = at === screen.parts.length - 1;
+  const partKey = cardKey && cardKey + '.' + part.id;
 
   // the open part's answer (reset when the next part opens)
   const [pick, setPick] = useState<string | null>(null);
@@ -83,7 +86,8 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
       const res = checkBuild(b, filled);
       res.wrongBoxes.forEach((box) => onWrong(key, filled[box]!));
       if (!res.ok) setFilled(solvedFilled(b));
-      c = { got: buildMarks(part.marks, res.wrongBoxes.length), ok: res.ok, wrongBoxes: res.wrongBoxes, wrongFrom: -1 };
+      c = { metres: materialsPlacement(partKey, filled, res.wrongBoxes) === 'metres',
+        got: buildMarks(part.marks, res.wrongBoxes.length), ok: res.ok, wrongBoxes: res.wrongBoxes, wrongFrom: -1 };
     } else {
       const k = firstWrongRow({ id: key, kind: 'order', prompt: '', steps: part.steps, hint: '', why: '' }, rows);
       if (k >= 0) onWrong(key, rows[k]!);
@@ -114,7 +118,7 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
     const marks = `${checked.got}/${part.marks} ${part.marks === 1 ? 'mark' : 'marks'}.`;
     const correctChoice = part.kind === 'choice' && !checked.ok ? part.options.find((o) => o.correct) : undefined;
     const answer = correctChoice ? ` ${asAnswerSentence(`The answer is: ${correctChoice.label}`)}` : '';
-    verdict = { tone: checked.ok ? 'ok' : 'bad', title: checked.ok ? 'Correct!' : 'Not quite', text: marks + answer, why: part.why };
+    verdict = { tone: checked.ok ? 'ok' : 'bad', title: checked.ok ? 'Correct!' : 'Not quite', text: marks + answer + (checked.metres ? ' ' + metreFormat : ''), why: part.why };
   }
 
   // ── the open part's body ──
@@ -173,6 +177,7 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
           compact={Boolean(paperFigure) || freewheelReview}
         />
         <ChipRow
+          unitCue={partKey ? materialsUnitCue(partKey) : undefined}
           chips={part.build.chips}
           boxes={part.build.boxes}
           alternate={alternateMomentumBoxes(cardKey && cardKey + '.' + part.id, part.build)}
