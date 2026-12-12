@@ -1,15 +1,15 @@
 // FIG: movers raise a washing machine into a van along a smooth ramp. The ramp runs from the van's floor, h above the
 // road, down to the road; the machine sits halfway up with the movers' push along the ramp from its centre of gravity.
 // The push is rampPush (mg h ÷ L) and its work over L is the same as lifting the machine straight up (src/physics/work):
-// both sums are written at the top. On the explore screen the slider sets the ramp's length.
+// both sums appear once the push is known. On the explore screen the slider sets the ramp's length.
+import { Platform } from 'react-native';
 import { Circle, G as Group, Line, Path, Rect } from 'react-native-svg';
-import { weight } from '@/physics/dynamics';
-import { liftWork, rampPush, workDone } from '@/physics/work';
+import { diagramLabel, rampNumbers, rampWorkRows } from './energy-layout';
 import { fixed, sig } from '@/physics/format';
 import type { RampFig } from '@/content/types';
 import { useTheme } from '@/theme/ThemeContext';
 import { stroke } from '@/theme/tokens';
-import { STILL, useTween, type DrawClock } from './anim';
+import { STILL, type DrawClock } from './anim';
 import { ForceArrow, Hatch, MonoLabel } from './draw';
 import { Mitten } from './SledgeFigure';
 import { Dim, stage } from './kit';
@@ -25,23 +25,19 @@ const MACHINE = 32;
 const KF = 0.25; // viewBox units per newton
 const STUB = 26;
 
-/** The ramp's length (the slider's, on the explore screen), the push along it and its work. */
-export function rampNumbers(fig: RampFig, live?: number) {
-  const L = live ?? fig.L;
-  const F = rampPush(fig.m, fig.h, L);
-  return { L, F, work: workDone(F, L), lift: liftWork(fig.m, fig.h), W: weight(fig.m) };
-}
+export { rampNumbers };
 
 export function rampParams(fig: RampFig, live?: number): string {
-  if (live === undefined) return `m = ${fig.m} kg, h = ${fixed(fig.h, 1)} m, no friction`;
+  if (live === undefined || fig.push !== 'shown') return `m = ${fig.m} kg, h = ${fixed(fig.h, 1)} m, no friction`;
   const r = rampNumbers(fig, live);
-  return `push ${sig(r.F)} N · ΔW ${sig(r.work)} J`;
+  return `push ${fixed(r.F, 1)} N · ΔW ${sig(r.work)} J`;
 }
 
 export function RampFigure({ fig, live, clock = STILL }: { fig: RampFig; live?: number; clock?: DrawClock }) {
   const { palette: p, soft } = useTheme();
   const r = rampNumbers(fig, live);
-  const L = useTween(r.L, undefined, live !== undefined ? 160 : 420);
+  const { L } = r;
+  const rows = rampWorkRows(fig, live);
   const floorY = GROUND - fig.h * K;
   const run = Math.sqrt(Math.max(0, L * L - fig.h * fig.h)) * K;
   const foot: [number, number] = [VX - run, GROUND];
@@ -50,6 +46,7 @@ export function RampFigure({ fig, live, clock = STILL }: { fig: RampFig; live?: 
   const u: [number, number] = [(top[0] - foot[0]) / len, (top[1] - foot[1]) / len]; // up the ramp
   const nrm: [number, number] = [u[1], -u[0]]; // out of the ramp, upwards
   const mid: [number, number] = [(foot[0] + top[0]) / 2, (foot[1] + top[1]) / 2];
+  const measure: [number, number] = [mid[0] - nrm[0] * 12, mid[1] - nrm[1] * 12];
   const cg: [number, number] = [mid[0] + nrm[0] * (MACHINE / 2 + 2), mid[1] + nrm[1] * (MACHINE / 2 + 2)];
   const angle = (Math.atan2(u[1], u[0]) * 180) / Math.PI;
   const back: [number, number] = [cg[0] - u[0] * (MACHINE / 2), cg[1] - u[1] * (MACHINE / 2)];
@@ -57,8 +54,10 @@ export function RampFigure({ fig, live, clock = STILL }: { fig: RampFig; live?: 
   const arrow = known ? r.F * KF : STUB;
   const tip: [number, number] = [cg[0] + u[0] * arrow, cg[1] + u[1] * arrow];
 
+  const push = known ? `F = ${fixed(r.F, 1)} N` : 'F = ?';
+  const label = `${fig.m} kg on a smooth ramp, length ${fixed(L, 1)} m, rise ${fixed(fig.h, 1)} m. Push up the ramp: ${push}. ${rows.join('. ')}`;
   return (
-    <Group>
+    <Group {...diagramLabel(Platform.OS, label)}>
       {stage(clock, PEN.ground, <Hatch x1={8} x2={332} y={GROUND} color={p.draw} clock={clock} from={PEN.ground[0]} to={PEN.ground[1]} />)}
 
       {stage(clock, 
@@ -83,7 +82,7 @@ export function RampFigure({ fig, live, clock = STILL }: { fig: RampFig; live?: 
             <Circle cx={cg[0]} cy={cg[1] + 2} r={9} fill={soft.metal.fill} stroke={p.draw} strokeWidth={stroke.thin} />
           </Group>
           <Mitten who="B" x={back[0]} y={back[1]} dx={-u[0] * 0.7 + nrm[0] * 0.7} dy={-u[1] * 0.7 + nrm[1] * 0.7} />
-          <MonoLabel x={back[0] - 22} y={back[1] - 18} text="Movers" color={p.label} size={9} anchor="end" />
+          <MonoLabel x={back[0] - 28} y={back[1] + 4} text="Movers" color={p.label} size={9} anchor="end" />
         </Group>,
       )}
 
@@ -98,15 +97,15 @@ export function RampFigure({ fig, live, clock = STILL }: { fig: RampFig; live?: 
       {stage(clock, 
         PEN.labels,
         <Group>
-          <MonoLabel x={tip[0] + nrm[0] * 12 - 2} y={tip[1] + nrm[1] * 12} text={known ? `F = ${sig(r.F)} N` : 'F = ?'} color={p.forceText} size={9} anchor="end" />
-          <Dim a={foot} b={top} offset={-14} text={`L = ${fixed(L, 1)} m`} />
-          <Dim a={[318, GROUND]} b={[318, floorY + SLAB]} text={`${fixed(fig.h, 1)} m`} />
-          {fig.work && (
-            <Group>
-              <MonoLabel x={14} y={24} text={`ramp  ${known ? sig(r.F) : '?'} N × ${fixed(r.L, 1)} m = ${known ? `${sig(r.work)} J` : '?'}`} color={p.ink} size={10} anchor="start" />
-              <MonoLabel x={14} y={40} text={`lift  ${sig(r.W)} N × ${fixed(fig.h, 1)} m = ${sig(r.lift)} J`} color={p.label} size={10} anchor="start" />
-            </Group>
-          )}
+          <MonoLabel x={tip[0] - 5} y={tip[1] - 14} text={push} color={p.forceText} size={11} anchor="end" />
+          {/* On a steep ramp even a short L label would cover the contact and the slope. */}
+          <Dim a={foot} b={top} offset={-12} />
+          <Line x1={measure[0]} y1={measure[1]} x2={measure[0]} y2={205} stroke={p.label} strokeDasharray="3 3" strokeWidth={stroke.thin} />
+          <MonoLabel x={measure[0]} y={222} text={`L = ${fixed(L, 1)} m`} color={p.ink} size={11} />
+          <Dim a={[318, GROUND]} b={[318, floorY + SLAB]} within={[276, 338]} text={`${fixed(fig.h, 1)} m`} />
+          {rows.map((row, i) => (
+            <MonoLabel key={i} x={12} y={23 + i * 25} text={row} color={i ? p.label : p.ink} size={12} anchor="start" />
+          ))}
         </Group>,
       )}
     </Group>
