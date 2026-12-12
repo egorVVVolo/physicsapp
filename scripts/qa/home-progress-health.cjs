@@ -94,7 +94,7 @@ async function exercise(browser, scenario) {
     await exercise(b, { key: progress, data: { [registered]: motion, [progress]: forceDraft }, action: 'Continue' });
     await exercise(b, { key: registered, data: { [registered]: motion }, broken: '{invalid', action: 'Start' });
     await exercise(b, { key: progress, data: { [registered]: motion, [progress]: forceDraft }, broken: '{}', action: 'Continue' });
-    for (const invalid of [{ picks: undefined }, { index: itemsOf(lesson).length }]) {
+    for (const invalid of [{ picks: undefined }, { index: itemsOf(lesson).length }, { marks: { calc: { value: 1 } } }]) {
       const broken = JSON.parse(forceDraft);
       Object.assign(broken.state, invalid);
       await exercise(b, { key: progress, data: { [registered]: motion, [progress]: forceDraft },

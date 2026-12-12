@@ -267,7 +267,12 @@ function checkedPayloads<S extends { id: string }, V>(raw: unknown, screens: S[]
   return items.length ? Object.fromEntries(items) : undefined;
 }
 
-/** Read saved progress; anything unexpected (old version, changed content) means "start from the beginning". */
+function isMarkPair(value: unknown): value is [number, number] {
+  return Array.isArray(value) && value.length === 2 && value.every(Number.isSafeInteger)
+    && value[0] >= 0 && value[1] > 0 && value[0] <= value[1];
+}
+
+/** Ignore unusable optional drafts. Return null for an unreadable grade so strict storage protects the save. */
 export function parseProgress(json: string | null, lesson: Lesson): SavedProgress | null {
   if (!json) return null;
   try {
@@ -292,13 +297,19 @@ export function parseProgress(json: string | null, lesson: Lesson): SavedProgres
     const index = p.revision === lesson.progressRevision ? st.index : migration?.indices[st.index];
     if (!outcomesOk || !picksOk || !Number.isInteger(st.index) || index === undefined || !Number.isInteger(index) || index < 0 || index > total) return null;
     // saves from before the run record have no wrong / activeMs / lastAt: start those afresh
-    const wrongOk = st.wrong && typeof st.wrong === 'object' && Object.values(st.wrong).every((v) => Array.isArray(v) && v.every((x) => typeof x === 'string'));
+    const wrong = st.wrong && typeof st.wrong === 'object' && !Array.isArray(st.wrong)
+      ? Object.fromEntries(Object.entries(st.wrong).filter(([, values]) =>
+        Array.isArray(values) && values.every(value => typeof value === 'string')))
+      : {};
+    // Marks lock checked parts, including partial credit. Never guess a score
+    // from a malformed tuple or let a re-opened part replace that score.
+    const marks = st.marks;
+    if (marks !== undefined && (!marks || typeof marks !== 'object' || Array.isArray(marks)
+      || !Object.values(marks).every(isMarkPair))) return null;
     // A previous Workout replaced one check in place. Keep the rest of the run;
     // a finished run stays finished, but a live session must answer the new check.
     const withoutRetired = <T>(record: Record<string, T>) =>
       retired ? Object.fromEntries(Object.entries(record).filter(([id]) => id !== retired)) : record;
-    const marks = st.marks && typeof st.marks === 'object' ? st.marks : undefined;
-    const wrong = wrongOk ? st.wrong : {};
     const hadRetired = retired && (Object.hasOwn(st.outcomes, retired) || Object.hasOwn(wrong, retired) || Object.hasOwn(marks ?? {}, retired));
     const replacement = workoutReplacement.current;
     const replacementRecorded = Object.hasOwn(st.outcomes, replacement) || Object.hasOwn(wrong, replacement) || Object.hasOwn(marks ?? {}, replacement);
@@ -319,7 +330,8 @@ export function parseProgress(json: string | null, lesson: Lesson): SavedProgres
     const state: LessonState = {
       index: replacementIndex >= 0 ? Math.min(index, replacementIndex) : index,
       outcomes: withoutRetired(st.outcomes),
-      picks: Object.fromEntries(Object.entries(st.picks).filter(([id, value]) => recordedInputs.has(id) || (builds.has(id) && isBuildDraft(value)))),
+      picks: Object.fromEntries(Object.entries(st.picks).filter(([id, value]) =>
+        typeof value === 'string' && (recordedInputs.has(id) || (builds.has(id) && isBuildDraft(value))))),
       ...(orderChecks && { orderChecks }),
       ...(estimateChecks && { estimateChecks }),
       finished: st.finished === true,
