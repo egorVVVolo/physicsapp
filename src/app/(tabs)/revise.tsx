@@ -12,6 +12,7 @@ import { practiceSignals } from '@/practice/practiceSignals';
 import { useFreshOverview } from '@/practice/useFreshOverview';
 import { dayKey } from '@/session/streak';
 import { useCourseState } from '@/session/useCourseState';
+import { useStudyClock } from '@/ui/useStudyClock';
 import { useTheme } from '@/theme/ThemeContext';
 import { courseBlue, font } from '@/theme/tokens';
 import { Art } from '@/ui/Art';
@@ -20,6 +21,7 @@ import { MainButton } from '@/ui/parts';
 import { TAB_BAR_HEIGHT } from '@/ui/TabBar';
 
 export default function Practice() {
+  const now = useStudyClock();
   const { palette: p, level } = useTheme();
   const safe = useSafeAreaInsets();
   const { width, height, fontScale } = useWindowDimensions();
@@ -51,7 +53,7 @@ export default function Practice() {
     ? freshOffers({
       courseId: FRESH_COURSE_ID, registeredFinished: snapshot.registeredFinished,
       seenFamilyIds: snapshot.fresh.seenFamilyIds,
-      today: dayKey(new Date()), memory: course.memory, lastRuns: course.lastRuns,
+      today: dayKey(now), memory: course.memory, lastRuns: course.lastRuns,
       ...skills,
     }) : [];
   const active = snapshot.kind === 'ready' ? snapshot.fresh.active : null;

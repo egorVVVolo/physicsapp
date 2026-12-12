@@ -5,15 +5,17 @@ import { practiceLessonIds } from '@/practice/mock-set';
 import { questions, reviewBrief, reviewLine } from '@/practice/reviewBrief';
 import { dayKey } from '@/session/streak';
 import { useCourseState } from '@/session/useCourseState';
+import { useStudyClock } from '@/ui/useStudyClock';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 import { Folio } from '@/ui/Folio';
 import { MainButton } from '@/ui/parts';
 
 export default function ReviewDetails() {
+  const now = useStudyClock();
   const { palette: p } = useTheme(),
     state = useCourseState();
-  const brief = reviewBrief(state.memory, bankOf(practiceLessonIds(state.registeredFinished)), dayKey(new Date()));
+  const brief = reviewBrief(state.memory, bankOf(practiceLessonIds(state.registeredFinished)), dayKey(now));
   const extra = brief.setSize - brief.dueInSet;
   const back = () => (router.canGoBack() ? router.back() : router.replace('/revise'));
   return (

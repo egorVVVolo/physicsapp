@@ -1,12 +1,12 @@
 // Home always leads straight to one lesson. Questions due for review live in Practice.
 import { useCallback, useState } from 'react';
-import { AppState, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { lessonStartHref } from '@/content/lesson-routes';
 import { NextLesson } from '@/home/NextLesson';
 import { Greeting } from '@/home/parts';
-import { homePlan, nextClockChange } from '@/home/plan';
+import { homePlan } from '@/home/plan';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { MomentumSheet } from '@/map/Momentum';
 import { FRESH_COURSE_ID, freshOffer } from '@/practice/fresh-bank';
@@ -14,30 +14,8 @@ import { useFreshOverview } from '@/practice/useFreshOverview';
 import { useCourseState } from '@/session/useCourseState';
 import { useTheme } from '@/theme/ThemeContext';
 import { useLeafSize } from '@/ui/Folio';
+import { useStudyClock } from '@/ui/useStudyClock';
 import { ProgressReadError } from '@/ui/ProgressReadError';
-
-/** Refresh even if the tab stays open across midnight or the phone sleeps. */
-function useHomeClock() {
-  const [now, setNow] = useState(() => new Date());
-  useFocusEffect(useCallback(() => {
-    let timer: ReturnType<typeof setTimeout>;
-    const refresh = () => {
-      clearTimeout(timer);
-      const date = new Date();
-      setNow(date);
-      timer = setTimeout(refresh, nextClockChange(date) - date.getTime());
-    };
-    refresh();
-    const sub = AppState.addEventListener('change', state => {
-      if (state === 'active') refresh();
-    });
-    return () => {
-      clearTimeout(timer);
-      sub.remove();
-    };
-  }, []));
-  return now;
-}
 
 function openLesson(id: string) {
   router.push(lessonStartHref(id, 'home'));
@@ -60,7 +38,7 @@ export default function Home() {
     if (next) setUnavailable(false);
   }, []);
   const state = useCourseState(onRead, { onProgressError, attempt });
-  const now = useHomeClock();
+  const now = useStudyClock();
   const [momentum, setMomentum] = useState(false);
   const plan = homePlan(state);
   const complete = ready && plan.kind === 'complete';

@@ -17,6 +17,7 @@ import { freshOffer, freshSkillForLesson, freshSkillForQuestion } from '@/practi
 import { practiceSignals } from '@/practice/practiceSignals';
 import { useFreshOverview } from '@/practice/useFreshOverview';
 import { useCourseState } from '@/session/useCourseState';
+import { useStudyClock } from '@/ui/useStudyClock';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 import { Art } from '@/ui/Art';
@@ -27,6 +28,7 @@ const OPEN_MS = 365;
 const CLOSE_MS = 270;
 
 export default function Me() {
+  const now = useStudyClock();
   const { palette: p } = useTheme();
   const safe = useSafeAreaInsets();
   const { height, width, fontScale } = useWindowDimensions();
@@ -291,7 +293,6 @@ export default function Me() {
   };
   const sharedPress = offer && !offer.starter ? go : undefined;
   const exerciseCount = offer?.count;
-  const now = new Date();
   const overview = (
     <View testID="me-overview-body" style={[styles.column, { paddingTop: safe.top + 10 }]}>
       <View style={styles.header}>

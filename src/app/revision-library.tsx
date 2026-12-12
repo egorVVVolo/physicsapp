@@ -15,11 +15,13 @@ import { dayKey } from '@/session/streak';
 import { useFreshOverview } from '@/practice/useFreshOverview';
 import { liftTransfer } from '@/session/storage';
 import { useCourseState } from '@/session/useCourseState';
+import { useStudyClock } from '@/ui/useStudyClock';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 import { Art } from '@/ui/Art';
 
 export default function RevisionLibrary() {
+  const now = useStudyClock();
   const { palette: p } = useTheme();
   const s = useCourseState();
   const { rows } = useLeafSize();
@@ -52,7 +54,7 @@ export default function RevisionLibrary() {
   // A retired id or a finished draft is not, on its own, a question bank.
   const done = practiceLessonIds(s.registeredFinished);
   const bank = bankOf(done);
-  const review = reviewBrief(s.memory, bank, dayKey(new Date()));
+  const review = reviewBrief(s.memory, bank, dayKey(now));
   const wrong = mistakeItems(s.memory, bank).length;
   const mock = mockSetRow(done.length, mockSetPlan(done, bank.length));
   const retry = motionRetry(s.memory, bank);
