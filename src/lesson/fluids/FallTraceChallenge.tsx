@@ -238,9 +238,13 @@ function TracePage({ d, screen, send, finish, invalid }: {
   const data = traceFigure(d);
   const figure = data && (data.R !== undefined ? <FallLogFigure {...data} replay={replay} /> : <FallModelFigure {...data} />);
   const back = <Actions label="Back to task" press={() => send('back')} skip={finish} />;
-  const replayButton = id === 'log' && !reduced && <Link label="Replay 4×" press={() => setReplay(n => n + 1)} />;
+  // Replay only works while the measured rails are visible. Keep them on
+  // one reading page even if large text pushes the answer controls onward.
+  const observation = id === 'log' && !reduced ? <View>
+    {figure}
+    <Link label="Replay 4×" press={() => setReplay(n => n + 1)} />
+  </View> : figure;
   const links = <View style={s.links}>
-    {replayButton}
     <Link label="Setup" press={() => send('notes')} />
     <Link label="Hint" press={() => send('hint')} />
   </View>;
@@ -260,7 +264,7 @@ function TracePage({ d, screen, send, finish, invalid }: {
           <Prompt>Which fall looks steady?</Prompt>
           <Body style={s.note}>{keepUnits('Longest gap time − shortest ≤ 0.02 s.')}</Body>
         </View>
-        {figure}
+        {observation}
         <Choices d={d} send={send} />
         {links}
       </Frame>;
@@ -298,12 +302,9 @@ function TracePage({ d, screen, send, finish, invalid }: {
     case 'miss': return <Frame center footer={<Actions label="Try again" press={() => send('edit')} skip={finish} />}>
       <Body accessibilityLiveRegion="polite" style={[s.verdict, { color: p.badText }]}>Not quite</Body>
       <Prompt>{`${id === 'eta' ? 'You tried' : 'You chose'}: ${attempt(d)}`}</Prompt>
-      {figure}
+      {observation}
       <Body style={s.note}>{nudge(id, raw)}</Body>
-      <View style={s.links}>
-        {replayButton}
-        <Link label="Show answer" press={() => send('reveal')} />
-      </View>
+      <Link label="Show answer" press={() => send('reveal')} />
     </Frame>;
     case 'result': {
       const outcome = traceResult(d);
