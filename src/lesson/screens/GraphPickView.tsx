@@ -149,7 +149,7 @@ export function GraphPickView({ screen, graphKey, figN, phase, restoredMisses, r
         : 'Part of the strain remains.';
       verdict = { ...verdict, text: undefined, lead };
     } else if (graphKey === 'material-graphs/brittle' && sel === 'C') {
-      verdict = { ...verdict, text: 'Slope measures stiffness. What stays after unloading?' };
+      verdict = { ...verdict, text: 'Initial slope gives E. What stays after unloading?' };
     }
   }
 
