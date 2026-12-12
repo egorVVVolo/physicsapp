@@ -125,9 +125,12 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
   if (verdict && width <= 520 && height <= 680 && screen.kind === 'choice' && questionKey && energyReviews.has(questionKey)) {
     // Keep the actual selection and the original hint on the first miss.
     // Only a final answer unlocks the correct label and worked explanation.
+    // Offset Sheet's −12 margin inside the modal's narrower content column.
     return <Frame key="energy-review" center footer={<VerdictFooter
       verdict={locked ? { ...verdict, text: undefined } : verdict} button={sheetButton}
-      explanation={locked && screen.fig ? <Sheet fig={revealed(screen.fig)} n={figN} /> : undefined} />}>
+      explanation={locked && screen.fig ? <View style={{ paddingHorizontal: 12 }}>
+        <Sheet fig={revealed(screen.fig)} n={figN} />
+      </View> : undefined} />}>
       {picked && picked.id !== right.id && <Body>{`**Your answer:** ${picked.label}`}</Body>}
       {locked && <Body>{`**Correct answer:** ${right.label}`}</Body>}
     </Frame>;
