@@ -192,7 +192,8 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
     fig.kind === 'platform' || fig.kind === 'kinetic' || fig.kind === 'cliff' ||
     fig.kind === 'slide' || fig.kind === 'ride' || fig.kind === 'winch'
   );
-  const labControls = fig.kind === 'collide' || fig.kind === 'wall' || fig.kind === 'spanner' || energyControls;
+  const fluidsControls = animates && !still && (fig.kind === 'tank' || fig.kind === 'tube' || fig.kind === 'flow');
+  const labControls = fig.kind === 'collide' || fig.kind === 'wall' || fig.kind === 'spanner' || energyControls || fluidsControls;
   const motionGraph = fig.kind === 'graph' && fig.colors === 'motion-lab';
   const diagramDescription = !tap && live === undefined
     ? fig.kind === 'tow' ? describeTow(fig) : motionGraph ? describeMotionGraph(fig) : fig.kind === 'materialSpecimen' ? specimenDescription(fig)

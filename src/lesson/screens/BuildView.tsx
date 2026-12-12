@@ -51,9 +51,12 @@ const shortReviews = new Map([
   ['balance/box', 'Sana and the box both turn the plank anticlockwise. Bruno balances their combined moment.'],
   ['balance/painter', 'Take moments about the left trestle. Its own push has no turning effect there.'],
 ]);
-// These four ordinary boards need the same measured feedback layout on
-// short phones, but have no interchangeable momentum or moment terms.
-const energyReviews = new Map([
+// These ordinary boards need the same measured feedback layout on short
+// phones, but have no interchangeable momentum or moment terms.
+const ordinaryReviews = new Map([
+  ['density-upthrust/weigh', 'Upthrust equals the weight of the water displaced. The meter supplies the rest: T = W − U.'],
+  ['viscosity/lab', 'At steady speed, drag and upthrust balance weight. Use F = W − U with r in m and v in m s⁻¹.'],
+  ['density-upthrust/hook-again', 'The boat displaces extra water to support the load. Once sunk, the block displaces only its own volume.'],
   ['conservation/slide', 'Some of the lost GPE becomes kinetic energy. Friction transfers the rest by heating.'],
   ['conservation/hook-again', 'The launch speeds and vertical drops match. The launch angles do not change the final speeds.'],
   ['power/winch', 'The useful power is the bricks’ gain in GPE per second, not the electrical input power.'],
@@ -220,7 +223,7 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
   // a measured answer and reason. Keep the actual substitutions one part back,
   // all original hints on retries, and the complete derivation behind Why.
   const reason = width <= 520 && height <= 680 && !compact && buildKey
-    ? (alternate ? shortReviews : energyReviews).get(buildKey) : undefined;
+    ? (alternate ? shortReviews : ordinaryReviews).get(buildKey) : undefined;
   const review = reason && verdict ? locked && verdict.tone !== 'neutral' ? reason : verdict.text : undefined;
   const cue = rightEq && status === 'answering' && stage === 'fill'
     ? equation === 'confirmed' ? confirmedCue : shownCue : undefined;
@@ -244,6 +247,7 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
       footer={footer}
       answerFooter={verdict ? <VerdictFooter verdict={review ? { ...verdict, text: undefined } : verdict}
         previewWhy={!review} button={button} /> : null}
+      figFirst={!!review && locked && buildKey === 'density-upthrust/hook-again'}
       follow={review ? 1 : undefined}
       // A learner needs time to read the diagram. Follow only once they place a value;
       // screens without a diagram keep their ordinary first-arrival behavior.

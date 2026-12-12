@@ -57,9 +57,10 @@ export function GraphPickView({ screen, graphKey, figN, phase, restoredMisses, r
   const shortReview = width <= 520 && height <= 680 && status !== 'answering';
   const review = shortReview && (
     (shown.fig.kind === 'fallVt' && (screen.id === 'chute-graph' || screen.id === 'tuck'))
-    || (shown.fig.kind === 'plot' && (graphKey === 'ke-gpe/ek-graph' || graphKey === 'power/p-graph'))
+    || (shown.fig.kind === 'plot' && (graphKey === 'ke-gpe/ek-graph' || graphKey === 'power/p-graph' || graphKey === 'viscosity/vt-graph'))
   ) ? shown.fig : null;
-  const suffix = review?.kind === 'fallVt' ? ` · ${screen.id === 'tuck' ? 'tuck' : 'chute'} at ${review.chute.open} s` : '';
+  const suffix = review?.kind === 'fallVt' ? ` · ${screen.id === 'tuck' ? 'tuck' : 'chute'} at ${review.chute.open} s`
+    : graphKey === 'viscosity/vt-graph' && locked && sel && sel !== shownId ? ` · You: ${sel}` : '';
 
   // Keep the title away from the 0.6 s tick in all three views, without
   // changing the stored question or its Practice checkpoint fingerprint.
