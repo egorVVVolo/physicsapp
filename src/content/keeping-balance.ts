@@ -161,7 +161,7 @@ export const keepingBalance: Lesson = {
         { id: 'right', label: 'A weight hanging right of the pivot', bin: 'cw', hint: 'A weight pulls down: on the right side it turns the plank clockwise.' },
         { id: 'upRight', label: 'An upward push right of the pivot', bin: 'acw', hint: 'An upward push on the right lifts that side: anticlockwise.' },
         { id: 'upLeft', label: 'An upward push left of the pivot', bin: 'cw', hint: 'An upward push on the left lifts that side: clockwise.' },
-        { id: 'box', label: 'A box set down right of the pivot', bin: 'cw', hint: 'The box pulls down on the right: clockwise.' },
+        { id: 'box', label: 'A box set down right of the pivot', bin: 'cw', hint: 'The box pushes down on the right: clockwise.' },
       ],
       why: 'Down on the right or up on the left turns the plank clockwise; down on the left or up on the right, anticlockwise.',
     },
@@ -188,7 +188,7 @@ export const keepingBalance: Lesson = {
     {
       id: 'box',
       kind: 'build',
-      prompt: `Sana puts down a ${N(BOX.W)} box ${m(BOX.d)} left of the pivot and stays where she is. Build where Bruno must sit now.`,
+      prompt: `On a light plank, Sana (${N(SANA.W)}) sits ${m(SANA.d)} left of the pivot. A ${N(BOX.W)} box is ${m(BOX.d)} left. How far right must Bruno (${N(BRUNO.W)}) sit for balance?`,
       fig: plankFig([sanaOn, { id: 'box', look: 'box', W: BOX.W, at: boxLoad.at }, person('bruno', 'BRUNO', BRUNO.W, PLANK.pivot + X.box.right, { asked: 'at' })], `Sana ${N(SANA.W)}, box ${N(BOX.W)}, Bruno ${N(BRUNO.W)}`, { answer: 'afterCheck', moments: undefined }),
       choose: {
         prompt: 'Sana and the box both turn the plank anticlockwise. Which equation gives where Bruno sits?',
@@ -215,17 +215,21 @@ export const keepingBalance: Lesson = {
     {
       id: 'cg',
       kind: 'text',
+      fig: {
+        kind: 'beam', header: 'Uniform plank on one support',
+        L: PAINTER.L, supports: [PAINTER.L / 2], weight: PAINTER.plank, loads: [],
+      },
       body: [
-        'Gravity pulls on every part of the beam. Treat those pulls as one weight acting at its **centre of gravity**.',
-        'For a **uniform** beam this point is midway along it. Rest its middle on the pivot: the weight then has no moment.',
+        'Gravity pulls on every part of the plank. Represent these pulls by one weight at its **centre of gravity**.',
+        'Here the uniform plank rests on its middle. The weight acts through the support, so its moment is zero.',
       ],
-      card: { term: 'Centre of gravity', text: 'The point where the whole weight of a body can be taken to act.' },
+      card: { term: 'Centre of gravity', text: 'For a uniform beam, this is its midpoint.' },
     },
     {
       id: 'beam-cg',
       kind: 'tapFig',
-      prompt: `A uniform ${m(BEAM.L, 1)} beam rests on a support ${m(BEAM.support, 1)} from its left end. Where does the beam's own weight act?`,
-      instruction: 'Tap the point where the weight of the beam acts.',
+      prompt: `Zoe balances a uniform ${m(BEAM.L, 1)} beam by standing at its left end. The support is ${m(BEAM.support, 1)} from that end.`,
+      instruction: 'Tap where to represent the beam’s own weight.',
       fig: beamFig({ candidates: true }),
       options: [
         { id: 'pivot', label: 'At the support', hint: 'The support pushes up there. The weight acts at the centre of gravity.' },
@@ -237,7 +241,7 @@ export const keepingBalance: Lesson = {
     {
       id: 'beam',
       kind: 'build',
-      prompt: `The beam weighs ${N(BEAM.W)}. Zoe stands on its left end, and the beam balances. Build Zoe's weight.`,
+      prompt: `A uniform ${m(BEAM.L, 1)} beam weighs ${N(BEAM.W)}. Its support is ${m(BEAM.support, 1)} from the left end. Zoe stands at that end to balance it. Find her weight.`,
       fig: beamFig({ answer: 'afterCheck', moments: true }),
       equation: 'W = {W₁} × {d₁} ÷ {d₂}',
       boxes: { 'W₁': 'beam', 'd₁': 'arm', 'd₂': 'zoe' },
@@ -255,13 +259,13 @@ export const keepingBalance: Lesson = {
     {
       id: 'two-rules',
       kind: 'text',
-      body: ['Take moments about a point where an unknown force acts: its moment is zero.'],
+      body: ['Take moments about the left trestle. Its unknown push acts through that point, so only the other three forces turn the plank about it.'],
       fig: painterFig({ known: [], asked: 1 }),
     },
     {
       id: 'painter',
       kind: 'build',
-      prompt: `The plank lies on a trestle at each end. A ${N(PAINTER.W)} painter stands ${m(PAINTER.at, 1)} from the left end. Build how hard the right trestle pushes up.`,
+      prompt: `A uniform ${m(PAINTER.L, 1)} plank (${N(PAINTER.plank)}) rests on a trestle at each end. A ${N(PAINTER.W)} painter stands ${m(PAINTER.at, 1)} from the left end. Find the right support’s push.`,
       fig: painterFig({ known: [], asked: 1 }),
       equation: 'R = ({W₁} × {d₁} + {W₂} × {d₂}) ÷ {L}',
       boxes: { 'W₁': 'painter', 'd₁': 'dPainter', 'W₂': 'plank', 'd₂': 'dPlank', L: 'length' },
@@ -280,7 +284,7 @@ export const keepingBalance: Lesson = {
     {
       id: 'painter-left',
       kind: 'choice',
-      prompt: `The right trestle pushes up with ${N(rightPush)}. How hard does the left trestle push up?`,
+      prompt: `Two trestles support a ${N(PAINTER.plank)} plank and a ${N(PAINTER.W)} painter. The right one pushes up with ${N(rightPush)}. Find the left one’s push.`,
       fig: painterFig({ known: [1], asked: 0 }),
       options: [
         { id: 'same', label: N(X.painterLeft.same), hint: 'Only if the painter stood in the middle.' },
@@ -309,7 +313,7 @@ export const keepingBalance: Lesson = {
     {
       id: 'barrow',
       kind: 'build',
-      prompt: `A loaded wheelbarrow weighs ${N(BARROW.W)}, acting ${m(BARROW.d)} from the wheel's axle. Its handles are ${m(BARROW.handles)} from the axle. Build the upward force that holds the handles up.`,
+      prompt: `A wheelbarrow’s ${N(BARROW.W)} weight acts ${m(BARROW.d)} from the axle. Its handles are ${m(BARROW.handles)} from the axle. Both distances are horizontal. Find the vertical lift at the handles for balance.`,
       equation: 'F = {W} × {d} ÷ {x}',
       boxes: { W: 'weight', d: 'dLoad', x: 'dHandles' },
       chips: [
@@ -320,7 +324,7 @@ export const keepingBalance: Lesson = {
         { id: 'wheel', label: N(X.barrow.wheel), hint: 'That is what the wheel takes, not a distance or the load.' },
       ],
       result: { symbol: 'F', value: X.barrow.right, unit: 'N' },
-      why: `Moments about the axle, where the wheel's push drops out: F × ${fixed(BARROW.handles, 2)} = ${BARROW.W} × ${fixed(BARROW.d, 2)}, so F = ${N(X.barrow.right)}. The wheel takes the other ${N(X.barrow.wheel)}.`,
+      why: `The wheel’s push has no moment about the axle. F × ${fixed(BARROW.handles, 2)} = ${BARROW.W} × ${fixed(BARROW.d, 2)}, so F ≈ ${N(X.barrow.right)}. The wheel takes about ${N(X.barrow.wheel)}.`,
     },
     {
       id: 'moment-about',
@@ -378,7 +382,7 @@ export const keepingBalance: Lesson = {
             ],
             result: { symbol: 'R', value: X.card.right, unit: 'N' },
           },
-          why: `Moments about the left trestle: R × ${fixed(CARD.L, 1)} = ${CARD.W} × ${fixed(CARD.at, 1)} + ${CARD.plank} × ${fixed(CARD.L / 2, 1)}, so R = ${N(X.card.right)}. One mark for the moments, one for R.`,
+          why: `Take moments about the left trestle so its push drops out. R × ${fixed(CARD.L, 1)} = ${CARD.W} × ${fixed(CARD.at, 1)} + ${CARD.plank} × ${fixed(CARD.L / 2, 1)}, so R = ${N(X.card.right)}.`,
         },
         {
           id: 'b',
@@ -414,6 +418,6 @@ export const keepingBalance: Lesson = {
   },
   card: {
     formula: 'ΣF = 0, ΣM = 0',
-    idea: 'Equilibrium: clockwise moments = anticlockwise moments about any point. Weight acts at the centre of gravity.',
+    idea: 'Match clockwise and anticlockwise totals about the same point. Model weight at the centre of gravity.',
   },
 };

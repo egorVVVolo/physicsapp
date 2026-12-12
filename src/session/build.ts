@@ -3,6 +3,7 @@
 // Pure functions, no React.
 import type { BuildScreen } from '../content/types.ts';
 import type { Outcome } from './logic.ts';
+import { alternateMomentumBoxes, matchingMomentumBuild } from './momentum-build-orders.ts';
 
 export type Piece = { text: string } | { box: string };
 
@@ -53,14 +54,15 @@ export function emptyBox(filled: Filled, box: string): Filled {
 export const allFilled = (filled: Filled): boolean => Object.values(filled).every((c) => c !== null);
 
 /** Every box holds its right chip? `wrongBoxes`: the boxes that do not, in equation order. */
-export function checkBuild(screen: BuildScreen, filled: Filled): { ok: boolean; wrongBoxes: string[] } {
-  const wrongBoxes = boxesOf(screen.equation).filter((b) => filled[b] !== screen.boxes[b]);
+export function checkBuild(screen: BuildScreen, filled: Filled, buildKey?: string): { ok: boolean; wrongBoxes: string[] } {
+  const target = matchingMomentumBuild(buildKey, screen, filled);
+  const wrongBoxes = boxesOf(screen.equation).filter((b) => filled[b] !== target.boxes[b]);
   return { ok: wrongBoxes.length === 0, wrongBoxes };
 }
 
 /** The hint of the first wrong chip in the equation (or null when there is none). */
-export function firstHint(screen: BuildScreen, filled: Filled): string | null {
-  for (const b of checkBuild(screen, filled).wrongBoxes) {
+export function firstHint(screen: BuildScreen, filled: Filled, buildKey?: string): string | null {
+  for (const b of checkBuild(screen, filled, buildKey).wrongBoxes) {
     const chip = screen.chips.find((c) => c.id === filled[b]);
     if (chip?.hint) return chip.hint;
   }
@@ -82,12 +84,15 @@ export type BuildDraft = {
 
 const draftPrefix = 'build:v1:';
 export const isBuildDraft = (value: string): boolean => typeof value === 'string' && value.startsWith(draftPrefix);
-export const writeBuildDraft = (draft: BuildDraft): string => draftPrefix + JSON.stringify(draft);
+// The scoped marker distinguishes new equivalent-order checks from historical canonical-only verdicts.
+export const writeBuildDraft = (draft: BuildDraft, termOrder?: string): string =>
+  draftPrefix + JSON.stringify(termOrder ? { ...draft, termOrder } : draft);
 
-function readBuildDraft(screen: BuildScreen, tries: number, saved: string | undefined, wrongEquations: Set<string>): BuildDraft | null {
+function readBuildDraft(screen: BuildScreen, tries: number, saved: string | undefined, wrongEquations: Set<string>, buildKey?: string): BuildDraft | null {
   if (!saved || !isBuildDraft(saved)) return null;
   try {
-    const draft = JSON.parse(saved.slice(draftPrefix.length)) as BuildDraft;
+    const { termOrder, ...draft } = JSON.parse(saved.slice(draftPrefix.length)) as BuildDraft & { termOrder?: unknown };
+    if (termOrder !== undefined && (termOrder !== buildKey || !alternateMomentumBoxes(buildKey, screen))) return null;
     if (!draft || !['choosing', 'retry', 'reveal', 'confirmed', 'shown'].includes(draft.equation)
       || !Array.isArray(draft.equationMisses) || !draft.equationMisses.every(id => wrongEquations.has(id))
       || new Set(draft.equationMisses).size !== draft.equationMisses.length || draft.equationMisses.length > tries
@@ -106,9 +111,13 @@ function readBuildDraft(screen: BuildScreen, tries: number, saved: string | unde
       || (draft.equation === 'retry' && !draft.equationMisses.length)
       || (!filling && (draft.status !== 'answering' || draft.boxMisses !== 0 || chips.length !== 0))) return null;
     const checked = draft.status !== 'answering';
-    if ((checked && (!allFilled(draft.filled) || checkBuild(screen, draft.filled).ok !== (draft.status === 'right')))
+    if ((checked && (!allFilled(draft.filled) || checkBuild(screen, draft.filled, termOrder ? buildKey : undefined).ok !== (draft.status === 'right')))
       || ((draft.status === 'revealed') !== (draft.boxMisses === tries))
       || (draft.status === 'retry' && !draft.boxMisses)) return null;
+    // A once-rejected complete swap on a live retry can be confirmed, with its miss still counted.
+    // Settled reveals/marks stay locked, never upgraded just by opening the lesson.
+    if (!termOrder && draft.status === 'retry' && checkBuild(screen, draft.filled, buildKey).ok)
+      return { ...draft, status: 'answering' };
     return draft;
   } catch {
     return null;
@@ -116,9 +125,9 @@ function readBuildDraft(screen: BuildScreen, tries: number, saved: string | unde
 }
 
 /** Restore checked steps and the current box placements. Old saves only logged individual wrong IDs. */
-export function restoreBuild(screen: BuildScreen, tries: number, saved?: string, historicalMisses: readonly string[] = [], outcome?: Outcome): BuildDraft {
+export function restoreBuild(screen: BuildScreen, tries: number, saved?: string, historicalMisses: readonly string[] = [], outcome?: Outcome, buildKey?: string): BuildDraft {
   const wrongEquations = new Set(screen.choose?.options.filter(o => !o.correct).map(o => o.id));
-  const draft = readBuildDraft(screen, tries, saved, wrongEquations);
+  const draft = readBuildDraft(screen, tries, saved, wrongEquations, buildKey);
   if (draft) return draft;
   const blank: BuildDraft = {
     equation: screen.choose ? 'choosing' : 'confirmed', equationMisses: [], boxMisses: 0,

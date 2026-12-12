@@ -10,7 +10,8 @@ import { allFilled, checkBuild, emptyBox, fillBox, solvedFilled, type Filled } f
 import { examBoxRule, matchingExamBuild } from '@/session/exam-build';
 import type { Outcome } from '@/session/logic';
 import { firstWrongRow } from '@/session/order';
-import { revealed } from '@/session/reveal';
+import { alternateMomentumBoxes } from '@/session/momentum-build-orders';
+import { examFigure } from '@/session/reveal';
 import { shuffled } from '@/session/shuffle';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, motion, radius } from '@/theme/tokens';
@@ -163,6 +164,7 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
         <ChipRow
           chips={part.build.chips}
           boxes={part.build.boxes}
+          alternate={alternateMomentumBoxes(cardKey && cardKey + '.' + part.id, part.build)}
           order={`${screen.id}.${part.id}`}
           used={used}
           dim={checked !== null}
@@ -223,7 +225,7 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
 
   return (
     <Frame
-      fig={paperFigure ?? (screen.fig && <Sheet fig={complete || (checked && last) ? revealed(screen.fig) : screen.fig} n={figN} />)}
+      fig={paperFigure ?? (screen.fig && <Sheet fig={examFigure(screen.fig, cardKey, part.id, complete || (!!checked && last))} n={figN} />)}
       footer={complete ? <MainButton label="Continue" onPress={onNext} /> : <MainButton label="Check" onPress={check} disabled={!ready || checked !== null} />}
       answerFooter={verdict ? <VerdictFooter verdict={verdict} previewWhy={false} button={last ? { label: 'Continue', onPress: onNext } : { label: 'Next part', onPress: nextPart }} /> : null}
       follow={at} scrollToTop={phone ? at : undefined}

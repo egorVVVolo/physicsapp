@@ -153,6 +153,8 @@ export type GraphFig = {
   lines: { id: string; trip: Trip; until?: number }[];
   tMax: number;
   tTick: number;
+  /** Presentation only: keep the time title clear of a crowded last tick. */
+  timeTitleAtOrigin?: true;
   yMin?: number; // defaults to 0
   yMax: number;
   yTick: number;
@@ -594,7 +596,7 @@ export type SpannerFig = {
   perp?: 'shown' | 'afterCheck';
   /** The turning arc around the nut with the moment: its value, "M = ?", or "M = ?" until answered. */
   moment?: 'shown' | 'unknown' | 'afterCheck';
-  /** Played: each spanner turns the nut 30° and back, again and again; the bigger moment turns it faster. */
+  /** Played: trace the perpendicular arm on the stationary spanner; a moment is not an angular speed. */
   play?: true | 'afterCheck';
 };
 export type SpannerPull = { who: 'PRIYA' | 'TOM'; r: number; angle: number };

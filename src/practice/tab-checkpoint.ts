@@ -3,6 +3,7 @@ import type { ExamPart } from '../content/types.ts';
 import type { Outcome } from '../session/logic.ts';
 import type { PracticeItem, PracticeResult } from './checked-set.ts';
 import type { Memory } from './memory.ts';
+import { momentumRecovery } from './momentum-checkpoint.ts';
 import { MOTION_RETRY_MODE } from './motion-retry.ts';
 
 export const LIMIT_AGE = 3 * 60 * 60 * 1000;
@@ -10,7 +11,7 @@ const LIMIT_BYTES = 48_000;
 type Context = { mode: string; today: string; now: number; memory: Memory };
 type Slot = { key: string; item: PracticeItem; index: number; part?: ExamPart };
 type Row = { key: string; o: Outcome; mark?: [number, number]; picks?: string[] };
-export type RestoredPractice = { items: PracticeItem[]; index: number; result: PracticeResult; partScores: number[]; blocked: boolean };
+export type RestoredPractice = { items: PracticeItem[]; index: number; result: PracticeResult; partScores: number[]; blocked: boolean; updated?: true };
 const dict = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const outcome = (x: unknown): x is Outcome => x === 'independent' || x === 'assisted' || x === 'revealed';
 const canStore = (mode: string) => mode === MOTION_RETRY_MODE || /^(review|mistakes|mock|next|(?:level|topic)-[a-z0-9-]+)$/.test(mode);
@@ -78,9 +79,16 @@ export function unpackPractice(raw: string | null, pool: PracticeItem[], ctx: Co
     if (!dict(d) || d.v!==1 || d.mode!==ctx.mode || d.day!==ctx.today || typeof d.at!=='number' || !Number.isSafeInteger(d.at)
       || d.at>ctx.now || ctx.now-d.at>LIMIT_AGE || !Array.isArray(d.queue) || d.queue.length<1 || d.queue.length>16 || !Array.isArray(d.checked)) return null;
     const byKey=new Map(pool.map(it=>[it.key,it])), seen=new Set<string>(), items:PracticeItem[]=[];
+    let updated = false;
     for (const row of d.queue) {
       if (!Array.isArray(row) || row.length!==2 || typeof row[0]!=='string' || seen.has(row[0])) return null;
-      const item=byKey.get(row[0]); if (!item || tag(item,ctx.memory)!==row[1]) return null;
+      const item=byKey.get(row[0]); if (!item) return null;
+      const current = tag(item,ctx.memory);
+      if (current !== row[1]) {
+        const recovery = momentumRecovery(item.key, row[1], current);
+        if (!recovery) return null;
+        if (recovery === 'finish') updated = true;
+      }
       seen.add(item.key); items.push(item);
     }
     const all=slots(items), n=d.checked.length, open=all[n];
@@ -103,6 +111,7 @@ export function unpackPractice(raw: string | null, pool: PracticeItem[], ctx: Co
     }
     const index=open?.index??items.length;
     const partScores=open?.part ? all.slice(0,n).filter(s=>s.index===index).map(s=>result.marks[s.key][0]) : [];
+    if (updated && n) return {items,index,result,partScores,blocked:true,updated:true};
     return {items,index,result,partScores,blocked};
   } catch { return null; }
 }

@@ -95,3 +95,12 @@ export function revealed(fig: Fig): Fig {
   if (fig.kind !== 'lift') return fig;
   return { ...fig, unknownN: undefined, reading: fig.reading === 'afterCheck' ? 'shown' : fig.reading };
 }
+
+/** Carry a checked right reaction into part b; do not reveal the next standalone painter question. */
+export function examFigure(fig: Fig, cardKey: string | undefined, part: string, complete: boolean): Fig {
+  if (cardKey === 'balance/trestles' && fig.kind === 'beam' && part === 'b') {
+    return complete ? { ...fig, answer: 'shown', pushes: { known: [0, 1] } }
+      : { ...fig, pushes: { known: [1], asked: 0 } };
+  }
+  return complete ? revealed(fig) : fig;
+}

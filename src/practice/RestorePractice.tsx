@@ -16,8 +16,10 @@ export function RestorePractice({ saved, onContinue, onFinish, onLeave }: {
   const complete=saved.index===saved.items.length;
   const total=saved.items.reduce((n,it)=>n+(it.screen.kind==='examCard'?it.screen.parts.length:1),0);
   const checked=`${count} of ${total} answers checked.`;
-  const title=saved.blocked?'Your written answer wasn’t kept':complete?'All answers checked':`Continue at question ${saved.index+1}?`;
-  const body=saved.blocked
+  const title=saved.updated?'Questions updated':saved.blocked?'Your written answer wasn’t kept':complete?'All answers checked':`Continue at question ${saved.index+1}?`;
+  const body=saved.updated
+    ? `${checked} A question changed while you were away. End this set to keep your checked results without re-marking them.`
+    : saved.blocked
     ? count ? `You opened the mark point before refreshing. End with the ${count===1?'answer':'answers'} you already checked.` : 'You opened the mark point before refreshing. No answer was scored.'
     : complete ? 'See your result to finish the set.' : saved.partScores.length ? `${checked} The next part of the exam card is ready.` : checked;
   return <ScrollView style={{flex:1, backgroundColor:p.page}} contentContainerStyle={[s.outer,{paddingTop:insets.top+24,paddingBottom:insets.bottom+16}]}>

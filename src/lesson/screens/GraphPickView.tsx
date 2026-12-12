@@ -21,9 +21,9 @@ import { Frame } from '../Frame';
 import { Prompt } from '../text';
 
 type Props = {
-  screen: GraphPickScreen; figN: number; phase: Phase;
   /** Stable lesson/screen identity: the rendered Practice id also carries a daily salt. */
   graphKey?: string;
+  screen: GraphPickScreen; figN: number; phase: Phase;
   restoredMisses?: readonly string[]; restoredOutcome?: Outcome;
   onOutcome: (o: Outcome) => void; onWrong: (id: string) => void; onNext: () => void;
 };
@@ -60,6 +60,12 @@ export function GraphPickView({ screen, graphKey, figN, phase, restoredMisses, r
     || (shown.fig.kind === 'plot' && (graphKey === 'ke-gpe/ek-graph' || graphKey === 'power/p-graph'))
   ) ? shown.fig : null;
   const suffix = review?.kind === 'fallVt' ? ` · ${screen.id === 'tuck' ? 'tuck' : 'chute'} at ${review.chute.open} s` : '';
+
+  // Keep the title away from the 0.6 s tick in all three views, without
+  // changing the stored question or its Practice checkpoint fingerprint.
+  const isStick = graphKey === 'collisions/stick-graph' && shown.fig.kind === 'graph';
+  const graph = isStick ? { ...shown.fig, timeTitleAtOrigin: true as const } : shown.fig;
+  const stickReview = shortReview && isStick;
 
   const choose = (id: string) => {
     const state = live.current;
@@ -131,6 +137,10 @@ export function GraphPickView({ screen, graphKey, figN, phase, restoredMisses, r
   }
   if (status === 'revealed') verdict = { tone: 'bad', title: 'Not quite', text: `It is graph ${right.id}.`, why: screen.why };
 
+  if (stickReview && locked && verdict) {
+    verdict = { ...verdict, text: undefined, lead: 'They stick: one final velocity.' };
+  }
+
   const segState = (id: string): SegState => {
     if (locked && id === right.id) return 'right';
     if ((status === 'retry' || locked) && id === sel && id !== right.id) return 'wrong';
@@ -144,11 +154,15 @@ export function GraphPickView({ screen, graphKey, figN, phase, restoredMisses, r
       footer={<MainButton label="Check" onPress={check} disabled={!sel || status !== 'answering' || wrong.includes(sel)} />}
       answerFooter={verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
     >
-      {!locked && !review && <View key="graph-question" style={styles.figs}>
+      {!locked && !review && !stickReview && <View key="graph-question" style={styles.figs}>
         <Prompt>{screen.prompt}</Prompt>
         {screen.scene && <Sheet fig={screen.scene} n={figN} compact />}
       </View>}
-      {review ? (
+      {stickReview ? (
+        <Sheet key="stick-review" fig={graph} n={figN} still caption={locked
+          ? `${sel && sel !== shownId ? 'You: ' + sel + ' · ' : ''}Correct graph ${shownId}`
+          : `Your graph ${shownId}`} />
+      ) : review ? (
         <Sheet key="graph-review" fig={review} n={screen.scene ? figN + 1 : figN} still
           caption={`${locked ? 'Correct' : 'Your'} graph ${shownId}${suffix}`} />
       ) : <View key="graph-picker" style={styles.figs}>
@@ -159,7 +173,7 @@ export function GraphPickView({ screen, graphKey, figN, phase, restoredMisses, r
         </View>
         <GestureDetector gesture={swipe}>
           <View collapsable={false}>
-            <Sheet fig={shown.fig} n={screen.scene ? figN + 1 : figN} />
+            <Sheet fig={graph} n={screen.scene ? figN + 1 : figN} />
           </View>
         </GestureDetector>
       </View>}

@@ -1,5 +1,22 @@
 # Lesson spec — "Collisions"
 
+## 12 Dec update · From a timer to a prediction
+
+The November tables below are design history. Current order and assessment keys come from `src/content/collisions.ts`. On the smooth level track it is **the external resultant along the track** that must vanish. The two gliders’ direct pushes form a third-law pair. In the spring task the system includes the spring: its two pushes on different trolleys are **not** themselves such a pair. The spring’s momentum is negligible. The worked launch uses A at −0.60 and C at +0.40 m/s, not the assessed −0.90 and +0.60 m/s.
+
+**The missing reading** follows the last skill-check card. It is optional, uses original simulated records, and makes no claim to assess a spoken explanation. Ask: what crosses the beam? What supplies the sign? What is the system? What does the prediction mean for the other glider?
+
+* A 35 mm flag moving left blocks the beam for 50 ms. Select the two edges to see why the distance is one flag length. At steady speed this gives 0.70 m/s; video supplies the minus sign. Do not equate blockage time with contact time.
+* First record: 48 mm flags. A (0.25 kg) moves right for its 20 ms reading, then left for 100 ms. B (0.40 kg) moves left for 80 ms. The two momenta sum to +0.36 kg m s⁻¹. A leaves with −0.12, so B must carry +0.48. The independently stored exit event, right for 40 ms, confirms +1.20 m/s.
+* Before the explanation, choose the recipients’ force directions and relative strengths. The same interaction changes A and B’s velocities by −2.88 and +1.80 m/s respectively. Multiplying by the two masses gives opposite changes in momentum, −0.72 and +0.72 kg m s⁻¹.
+* Transfer: 60 mm flags. A (0.20 kg) right 40 ms then left 24 ms. B (0.50 kg) left 30 ms. The total remains −0.70 kg m s⁻¹. B’s momentum changes by +0.80 but B still travels left (150 ms, −0.40 m/s). A and B pass the **same** gate, A first. In 0.10 s their gap increases by 0.21 m.
+
+The exercise checks only the signed number (m/s, ±0.001) and selected claims. A miss shows a hypothesis, never the missing reading; a correct answer or explicit reveal opens the fixed recording. Why gives the full working. The optional draft stays in the current lesson’s picks; no new question IDs, marks, schedule entries or mastery claims are awarded. A finished historical lesson at index 19 is still finished. For regression steps see `scripts/qa/missing-gate.mjs`.
+
+Scope: [Pearson IAL Physics, Unit 1, §1.1 points 13–14](https://qualifications.pearson.com/content/dam/pdf/International%20Advanced%20Level/Physics/2018/Specification%20and%20Sample%20Assessment/9781446957783_IAL_Physics_Iss3.pdf#page=20). No impulse formula or elasticity classification is required.
+
+## Original design · November 2026
+
 18 Nov 2026 · status: **spec and lesson built together** (the owner: "make the lessons, I'll go through them all later"); not yet seen by the owner · format: story + Skill check (`docs/LESSON_FRAMEWORK.md`, 1b)
 
 - **id:** `collisions` · level 3 "Momentum and moments", second lesson · WPH11 point **14** (conservation of linear momentum in one dimension) · ~12 min

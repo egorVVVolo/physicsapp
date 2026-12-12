@@ -31,6 +31,7 @@ import { motionReading } from '@/content/motion/phone-reading';
 import { LabView } from './motion/LabView';
 import { ContactPairChallenge } from './forces/ContactPairChallenge';
 import { EnergyLedgerChallenge } from './energy/EnergyLedgerChallenge';
+import { MissingGateChallenge } from './momentum/MissingGateChallenge';
 import { ForceDirectionChallenge } from './forces/ForceDirectionChallenge';
 import { AverageSpeedLab } from './motion/AverageSpeedLab';
 import { AverageSpeedPaper } from './motion/AverageSpeedPractice';
@@ -213,6 +214,8 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
     if (s.kind === 'challenge') {
       if (lesson.id === 'f-ma' && s.id === 'force-direction') {
         body = <ForceDirectionChallenge screen={s} saved={state.picks[s.id]} onDraft={draft => change(st => recordPick(st, s.id, draft))} onNext={go} />;
+      } else if (lesson.id === 'collisions' && s.id === 'missing-gate') {
+        body = <MissingGateChallenge screen={s} saved={state.picks[s.id]} onDraft={draft => change(st => recordPick(st, s.id, draft))} onNext={go} />;
       } else if (lesson.id === 'normal-reaction' && s.id === 'contact-pair') {
         body = <ContactPairChallenge screen={s} saved={state.picks[s.id]} onDraft={draft => change(st => recordPick(st, s.id, draft))} onNext={go} />;
       } else if (lesson.id === 'power' && s.id === 'energy-ledger') {
@@ -300,7 +303,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
       if (s.kind === 'build') {
         const poleCheck = lesson.id === 'free-body' && s.id === 'pole';
         const part = s.id === 'yard-distance' ? 'a' : s.id === 'yard-velocity' ? 'b' : null;
-        body = <BuildView screen={poleCheck ? { ...s, prompt: POLE_WITH_SKETCH } : s} figN={n} phase={item.phase} onNext={go} explain={firstBuild}
+        body = <BuildView buildKey={`${lesson.id}/${s.id}`} screen={poleCheck ? { ...s, prompt: POLE_WITH_SKETCH } : s} figN={n} phase={item.phase} onNext={go} explain={firstBuild}
           diagram={poleCheck ? <PoleCheckSketch /> : undefined}
           question={part ? <DisplacementPaper prompt={s.prompt} part={part} />
             : lesson.id === 'moments' && s.id === 'pedal' ? <PedalPaper prompt={PEDAL_WITH_SKETCH} /> : undefined}
@@ -323,7 +326,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
         const gliderAudit = lesson.id === 'collisions' && s.id === 'gliders';
         const wheelAudit = lesson.id === 'moments' && s.id === 'wheel';
         const velocityAudit = lesson.id === 'velocity-graph' && s.id === 'area-reasoning' && s.fig?.kind === 'graph' ? s.fig : undefined;
-        body = <SpotErrorView screen={gliderAudit ? { ...s, prompt: GLIDERS_WITH_SKETCH } : wheelAudit ? { ...s, prompt: WHEEL_WITH_SKETCH } : s} {...graded} inline={liftLog || lesson.id === 'average-speed' || lesson.id === 'velocity-graph'}
+        body = <SpotErrorView spotKey={`${lesson.id}/${s.id}`} screen={gliderAudit ? { ...s, prompt: GLIDERS_WITH_SKETCH } : wheelAudit ? { ...s, prompt: WHEEL_WITH_SKETCH } : s} {...graded} inline={liftLog || lesson.id === 'average-speed' || lesson.id === 'velocity-graph'}
           diagram={liftLog ? <PositionPlot trace={inspectionTrace} /> : velocityAudit ? <VelocityPaper fig={velocityAudit} />
             : gliderAudit ? <GliderSketch /> : wheelAudit ? <SteeringWheelSketch /> : undefined}
           restoredMisses={state.wrong[s.id]} restoredOutcome={state.outcomes[s.id]} />;
@@ -353,7 +356,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
     if (s.kind === 'choice' || s.kind === 'tapFig') {
       const earlier = s.kind === 'choice' && s.revisitOf ? lesson.story.find((x) => x.id === s.revisitOf) : undefined;
       const earlierPick = earlier?.kind === 'predict' ? earlier.options.find((o) => o.id === state.picks[earlier.id]) : undefined;
-      body = <QuestionView screen={s} figN={n} phase={item.phase} earlierPick={earlierPick} restoredMisses={state.wrong[s.id]} restoredOutcome={state.outcomes[s.id]} onOutcome={o => grade(s.id,o)} onWrong={(o) => change((st) => recordWrong(st, s.id, o))} onNext={go} />;
+      body = <QuestionView questionKey={`${lesson.id}/${s.id}`} screen={s} figN={n} phase={item.phase} earlierPick={earlierPick} restoredMisses={state.wrong[s.id]} restoredOutcome={state.outcomes[s.id]} onOutcome={o => grade(s.id,o)} onWrong={(o) => change((st) => recordWrong(st, s.id, o))} onNext={go} />;
     }
   }
 
