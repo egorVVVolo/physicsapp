@@ -126,6 +126,11 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
 
   const tapMarks: Record<string, 'right' | 'wrong'> = {};
   if (screen.kind === 'tapFig') {
+    // On a Flow retry the rejected panel still cannot be picked. Keep its
+    // checked error visible without marking the untried panel as correct.
+    if (questionKey === 'viscosity/flowTap' && status === 'answering') {
+      for (const id of wrong) if (id !== right.id) tapMarks[id] = 'wrong';
+    }
     if (locked) tapMarks[right.id] = 'right';
     if ((status === 'retry' || status === 'revealed') && sel && sel !== right.id) tapMarks[sel] = 'wrong';
   }

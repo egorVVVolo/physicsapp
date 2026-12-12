@@ -184,6 +184,7 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
   const oncePlays = (fig.kind === 'vectors' || fig.kind === 'resolve' || fig.kind === 'broom') && fig.play === true;
   const replayable = !reduced && !still && ((animates && !NO_REPLAY.includes(fig.kind)) || oncePlays);
   const targets = !tap ? [] : fig.kind === 'lift' ? liftTargets(fig) : fig.kind === 'pairs' ? pairsTargets() : fig.kind === 'vt' ? vtTargets(fig) : fig.kind === 'throw' ? throwTargets(fig) : fig.kind === 'equations' ? equationsTargets(fig) : fig.kind === 'graph' ? graphTargets(fig) : fig.kind === 'sledge' ? sledgeTargets(fig, live) : fig.kind === 'ladder' ? ladderTargets(fig) : fig.kind === 'pole' ? poleTargets(fig) : fig.kind === 'beam' ? beamTargets(fig) : fig.kind === 'flow' ? flowTargets() : fig.kind === 'spring' ? springTargets(fig) : fig.kind === 'material' ? materialTargets(fig) : [];
+  const targetDisabled = (id: string) => fig.kind === 'flow' && tap?.marks?.[id] === 'wrong' ? true : tap?.disabled;
   const params = caption ?? paramsOf(fig, aNow, live);
   const story = STORY.includes(fig.kind);
   // On moving Energy drawings a small hitSlop can put Replay inside the
@@ -327,9 +328,9 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
               <LessonRadio
                 key={t.id}
                 accessibilityLabel={t.label + (tap?.marks?.[t.id] === 'right' ? ', correct' : tap?.marks?.[t.id] === 'wrong' ? ', incorrect' : '')}
-                accessibilityState={{ checked: tap?.selected === t.id, disabled: tap?.disabled }}
+                accessibilityState={{ checked: tap?.selected === t.id, disabled: targetDisabled(t.id) }}
                 aria-checked={tap?.selected === t.id}
-                disabled={tap?.disabled}
+                disabled={targetDisabled(t.id)}
                 onPress={() => tap?.onTap(t.id)}
                 style={{ position: 'absolute', left: t.x * scale, top: t.y * scale, width: Math.max(44, t.w * scale), height: Math.max(44, t.h * scale) }}
               />
