@@ -3,10 +3,10 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { darkNeutral, illustration, lightNeutral } from '@/art/illustrations';
 import { object } from '@/art/objects';
 import { lessons } from '@/content/lessons';
 import { lessonStartHref } from '@/content/lesson-routes';
+import { EmptyNotebook } from '@/notebook/EmptyNotebook';
 import { NoteCard } from '@/notebook/NoteCard';
 import { useNotebook } from '@/notebook/useNotebook';
 import { useTheme } from '@/theme/ThemeContext';
@@ -17,12 +17,17 @@ import { MainButton } from '@/ui/parts';
 
 export default function Notebook() {
   const { card: jump } = useLocalSearchParams<{ card?: string }>();
-  const { palette: p, dark } = useTheme();
+  const { palette: p } = useTheme();
   const { loaded, cards, next, total } = useNotebook();
-  const [choice, setChoice] = useState<{ key?: string; at: number }>();
   const [turned, setTurned] = useState(false);
   const count = cards.length + (next ? 1 : 0);
-  const at = Math.max(0, Math.min(count - 1, choice?.key === jump && choice ? choice.at : cards.findIndex((c) => c.r.id === jump)));
+  // One source of truth for page turns, Contents and bookmarked cards. A local
+  // index can otherwise win over a second jump to the same original card.
+  const at = next && jump === next.r.id ? cards.length : Math.max(0, cards.findIndex(c => c.r.id === jump));
+  const turn = (index: number) => {
+    const card = (cards[index] ?? next)?.r.id;
+    if (card) router.setParams({ card });
+  };
   const item = cards[at];
   const back = () => (router.canGoBack() ? router.back() : router.replace('/revise'));
   const map = () => router.replace({ pathname: '/learn', params: { level: next?.levelId ?? 'motion' } });
@@ -31,24 +36,13 @@ export default function Notebook() {
     (!cards.length ? (
       <MainButton label="Go to Learn" onPress={map} />
     ) : (
-      <PageTurn index={at} count={count} onChange={(i) => setChoice({ at: i, key: jump })} />
+      <PageTurn index={at} count={count} onChange={turn} />
     ));
   return (
     <Folio title="Notebook" back={back} footer={footer}>
       {loaded &&
         (!cards.length ? (
-          <View style={styles.empty}>
-            <Art
-              xml={illustration(
-                'notebookEmpty',
-                { ...courseBlue, soft: dark ? p.selectBg : courseBlue.soft },
-                reward,
-                dark ? darkNeutral : lightNeutral,
-              )}
-              width={248}
-            />
-            <Text style={[styles.emptyText, { color: p.ink }]}>Finish a lesson to save its formula card here.</Text>
-          </View>
+          <EmptyNotebook />
         ) : (
           <>
             <View style={styles.tabs}>
@@ -77,7 +71,7 @@ export default function Notebook() {
               </View>
             ) : (
               next && (
-                <View style={[styles.spread, styles.locked, { borderColor: p.lineStrong }]}>
+                <View style={[styles.spread, styles.locked, { backgroundColor: p.paper }]}>
                   <Art xml={object('lock', soonGrey, reward)} width={64} />
                   <Text style={[styles.emptyText, { color: p.ink }]}>Your next card</Text>
                   <Text style={[styles.hint, { color: p.muted }]}>Finish {next.r.title} to add it to your notebook.</Text>
@@ -90,7 +84,6 @@ export default function Notebook() {
   );
 }
 const styles = StyleSheet.create({
-  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 18 },
   emptyText: { fontFamily: font.display, fontSize: 23, lineHeight: 29, textAlign: 'center' },
   tabs: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   contents: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
@@ -98,8 +91,6 @@ const styles = StyleSheet.create({
   spread: { gap: 18 },
   hint: { fontFamily: font.body, fontSize: 16, lineHeight: 23, textAlign: 'center' },
   locked: {
-    borderWidth: 1,
-    borderStyle: 'dashed',
     borderRadius: 18,
     alignItems: 'center',
     paddingHorizontal: 18,

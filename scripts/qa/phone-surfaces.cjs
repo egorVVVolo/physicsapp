@@ -117,15 +117,15 @@ async function run(browser, wh, seed, fixture) {
     if (seed) {
       await tap(page, 'button', 'Next page');
       await fit(page, 'Notebook second card');
-      const flip = page.getByRole('button', { name: /\. Distance and displacement/i }).first();
-      if (await flip.count()) await flip.click();
+      await tap(page, 'button', /\. Distance, displacement and direction$/i);
+      await page.getByRole('button', { name: /^Replay Distance, displacement and direction/ }).waitFor();
       await tap(page, 'button', 'Contents');
       await page.getByRole('heading', { name: 'Contents' }).waitFor();
       await fit(page, 'Notebook contents');
       await tap(page, 'button', 'Next page');
-      const names = await page.getByRole('button').filter({ visible: true }).allTextContents();
-      const name = names.find((n) => n.trim() && !/page/i.test(n));
-      assert.ok(name, 'notebook index has an entry');
+      const entry = page.getByRole('button').filter({ visible: true }).and(page.locator('[aria-label]')).filter({ hasText: /.+/ }).first();
+      const name = await entry.getAttribute('aria-label');
+      assert.ok(name && !/page/i.test(name), 'notebook index has an entry');
       await tap(page, 'button', name);
       await page.waitForURL(/\/notebook\?card=/);
       await fit(page, 'Jump to notebook card');
@@ -162,6 +162,15 @@ async function fullCourse(browser, course, lessons) {
       assert.ok(bounds && bounds.y >= 0 && bounds.y + bounds.height <= 568, l.id + ': readable card back');
       await fit(page, 'Notebook card: ' + l.id);
       if (i + 1 < ids.length) await tap(page, 'button', 'Next page');
+    }
+    await tap(page, 'button', 'Contents');
+    await page.getByRole('heading', { name: 'Contents' }).waitFor();
+    for (let i = 0; i < ids.length; i += 3) {
+      if (i) await tap(page, 'button', 'Next page');
+      await fit(page, 'Contents, first card: ' + ids[i]);
+      for (const id of ids.slice(i, i + 3)) {
+        await page.getByRole('button', { name: lessons[id].title, exact: true }).waitFor();
+      }
     }
     let leaves = 0;
     for (const level of course.levels)
