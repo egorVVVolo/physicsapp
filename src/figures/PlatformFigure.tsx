@@ -71,7 +71,8 @@ export function PlatformFigure({ fig, live, playing, clock = STILL }: Props) {
         const off = scroll % TICK;
         for (let x = x0 + 8 - off; x + 8 < x0 + pw - 8; x += TICK) if (x >= x0 + 8) ticks.push(`M${x},${FLOOR + 7} L${x + 7},${FLOOR}`);
         // where the load stands: a pulled suitcase to the left (its handle runs up to the right), the rest in the middle
-        const cx = x0 + pw * (l.how === 'pull' ? (n === 1 ? 0.3 : 0.32) : l.how === 'push' ? 0.5 : 0.5);
+        const handle = n === 1 && fig.split && fig.forces && fig.work === 'shown' && l.how === 'pull' && l.friction === undefined;
+        const cx = handle ? 58 : x0 + pw * (l.how === 'pull' ? (n === 1 ? 0.3 : 0.32) : 0.5);
         const geo = loadGeometry(l, cx);
         const d: [number, number] = [Math.cos(l.angle * RAD), -Math.sin(l.angle * RAD)];
         const len = l.F * k;
@@ -105,7 +106,7 @@ export function PlatformFigure({ fig, live, playing, clock = STILL }: Props) {
                 {l.how === 'carry' && <Mitten x={hand[0]} y={hand[1]} dx={0.5} dy={-0.87} who={i === 1 ? 'B' : 'A'} />}
                 {l.how === 'pull' && <Mitten x={hand[0]} y={hand[1]} dx={d[0]} dy={d[1]} who={i === 1 ? 'B' : 'A'} />}
                 {l.how === 'push' && <Mitten x={hand[0]} y={hand[1]} dx={-0.71} dy={-0.71} who={i === 1 ? 'B' : 'A'} />}
-                <MonoLabel {...nameAt(l, hand, d)} text={l.name[0] + l.name.slice(1).toLowerCase()} color={p.label} size={9} />
+                {!handle && <MonoLabel {...nameAt(l, hand, d)} text={l.name[0] + l.name.slice(1).toLowerCase()} color={p.label} size={9} />}
               </Group>,
             )}
 
@@ -133,10 +134,25 @@ export function PlatformFigure({ fig, live, playing, clock = STILL }: Props) {
             {stage(clock, 
               PEN.labels,
               <Group>
-                {workText && <MonoLabel x={x0 + pw / 2} y={WORK_Y} text={workText} color={p.ink} size={11} />}
+                {/* At a shallow angle the whole pull and its two components nearly
+                    coincide. A fixed side column lets the learner track the numbers
+                    while the hand and the arrows keep their true directions. */}
+                {handle && (
+                  <Group>
+                    <Line x1={198} y1={10} x2={198} y2={173} stroke={p.paperLine} strokeWidth={stroke.thin} />
+                    <MonoLabel x={209} y={24} text={`${l.name[0] + l.name.slice(1).toLowerCase()}’s pull`} color={p.ink} anchor="start" />
+                    <MonoLabel x={209} y={49} text={`${fixed(l.F, 0)} N at ${fixed(l.angle, 0)}°`} color={p.forceText} anchor="start" />
+                    <MonoLabel x={209} y={87} text="Along" color={p.label} anchor="start" />
+                    <MonoLabel x={330} y={87} text={`${fixed(l.along, 1)} N`} color={p.forceText} anchor="end" />
+                    <MonoLabel x={209} y={114} text="Up" color={p.label} anchor="start" />
+                    <MonoLabel x={330} y={114} text={`${fixed(l.across, 1)} N`} color={p.label} anchor="end" />
+                    {workText && <MonoLabel x={209} y={157} text={workText} color={p.ink} size={11} anchor="start" />}
+                  </Group>
+                )}
+                {!handle && workText && <MonoLabel x={x0 + pw / 2} y={WORK_Y} text={workText} color={p.ink} size={11} />}
                 {fig.forces && (
                   <Group>
-                    <MonoLabel x={sizeAt[0]} y={sizeAt[1]} text={`${fixed(l.F, 0)} N`} color={p.forceText} size={9} anchor={l.how !== 'pull' ? 'start' : l.angle > 40 ? 'end' : 'middle'} />
+                    {!handle && <MonoLabel x={sizeAt[0]} y={sizeAt[1]} text={`${fixed(l.F, 0)} N`} color={p.forceText} size={9} anchor={l.how !== 'pull' ? 'start' : l.angle > 40 ? 'end' : 'middle'} />}
                     {l.friction !== undefined && (
                       <Group>
                         <ForceLetter x={cx - l.friction * k - 4} y={FLOOR - 8} text="F" color={p.force} size={13} anchor="end" />
@@ -148,13 +164,13 @@ export function PlatformFigure({ fig, live, playing, clock = STILL }: Props) {
                       <Group>
                         <Path d={`M${geo.hitch[0]},${geo.hitch[1]} H${geo.hitch[0] + 30}`} stroke={p.label} strokeWidth={stroke.thin} strokeDasharray="2 3" />
                         <AngleArc at={geo.hitch} r={18} from={0} sweep={-l.angle} color={p.ink} />
-                        <MonoLabel x={geo.hitch[0] + 22 * Math.cos((l.angle / 2) * RAD) + 3} y={geo.hitch[1] - 22 * Math.sin((l.angle / 2) * RAD) + 3} text={`${fixed(l.angle, 0)}°`} color={p.ink} size={9} anchor="start" />
+                        {!handle && <MonoLabel x={geo.hitch[0] + 22 * Math.cos((l.angle / 2) * RAD) + 3} y={geo.hitch[1] - 22 * Math.sin((l.angle / 2) * RAD) + 3} text={`${fixed(l.angle, 0)}°`} color={p.ink} size={9} anchor="start" />}
                       </Group>
                     )}
-                    {showSplit && along > 2 && (
+                    {!handle && showSplit && along > 2 && (
                       <MonoLabel x={geo.hitch[0] + 4} y={geo.hitch[1] + 13} text={`${fixed(l.along, 1)} N`} color={p.forceText} size={9} anchor="start" />
                     )}
-                    {showSplit && n === 1 && l.across > 1 && (
+                    {!handle && showSplit && n === 1 && l.across > 1 && (
                       <MonoLabel x={tip[0] + 6} y={(tip[1] + geo.hitch[1]) / 2 + 3} text={`up ${fixed(l.across, 1)} N`} color={p.label} size={9} anchor="start" />
                     )}
                   </Group>

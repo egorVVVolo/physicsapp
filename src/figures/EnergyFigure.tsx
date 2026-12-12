@@ -203,7 +203,7 @@ export function HeightFigure({ fig, live, clock = STILL }: { fig: HeightFig; liv
           {/* the height ruler */}
           <Line x1={RULER_X} y1={GROUND} x2={RULER_X} y2={GROUND - 25 * KH - 6} stroke={p.draw} strokeWidth={stroke.thin} />
           {/* the unit once, over the top of the ruler (written by each number it would run off the sheet) */}
-          <MonoLabel x={RULER_X} y={GROUND - 25 * KH - 12} text="m" color={p.label} size={8.5} />
+          <MonoLabel x={RULER_X} y={GROUND - 25 * KH - (ek === undefined ? 12 : 20)} text="m" color={p.label} size={8.5} />
           {ticks.map((m) => (
             <Group key={m}>
               <Line x1={RULER_X} y1={GROUND - m * KH} x2={RULER_X + 5} y2={GROUND - m * KH} stroke={p.draw} strokeWidth={stroke.thin} />
@@ -213,14 +213,16 @@ export function HeightFigure({ fig, live, clock = STILL }: { fig: HeightFig; liv
           {h > 0.3 && (
             <Group>
               <Line x1={RULER_X + 6} y1={carY} x2={HOOK_X - 28} y2={carY} stroke={p.lineStrong} strokeWidth={stroke.thin} strokeDasharray="3 3" />
-              <Tag x={60} y={carY - 34} text={`h = ${fixed(h, 1)} m`} />
+              {ek === undefined && <Tag x={60} y={carY - 34} text={`h = ${fixed(h, 1)} m`} />}
             </Group>
           )}
+          {/* One fixed reading below the moving car keeps every tick visible. */}
+          {ek !== undefined && <MonoLabel x={HOOK_X} y={GROUND + 22} text={`h = ${fixed(h, 1)} m`} color={p.ink} size={9} />}
           {/* the energy bars, one scale */}
-          <EnergyBar x={BAR.ep} E={ep} name="ΔEp" tone="A" />
+          <EnergyBar x={BAR.ep} E={ep} name="ΔEp" tone="A" paired={ek !== undefined} />
           {ek !== undefined && (
             <Group>
-              <EnergyBar x={BAR.ek} E={ek} name="Ek" tone="B" />
+              <EnergyBar x={BAR.ek} E={ek} name="Ek" tone="B" paired />
               <Line x1={BAR.ep - 6} y1={GROUND - ek * BAR.k} x2={BAR.ek + BAR.w + 4} y2={GROUND - ek * BAR.k} stroke={p.lineStrong} strokeWidth={stroke.thin} strokeDasharray="3 3" />
             </Group>
           )}
@@ -230,13 +232,17 @@ export function HeightFigure({ fig, live, clock = STILL }: { fig: HeightFig; liv
   );
 }
 
-function EnergyBar({ x, E, name, tone }: { x: number; E: number; name: string; tone: 'A' | 'B' }) {
+function EnergyBar({ x, E, name, tone, paired }: { x: number; E: number; name: string; tone: 'A' | 'B'; paired: boolean }) {
   const { palette: p, soft } = useTheme();
   const hBar = Math.max(0, E * BAR.k);
+  // Align the readings away from the centre gap. At 20.5 m the rounded
+  // readings are 241 and 240 kJ: keep the common bar scale and both values.
+  const reading = !paired ? x + BAR.w / 2 : tone === 'A' ? x + BAR.w + 5 : x - 8;
   return (
     <Group>
       <Rect x={x} y={GROUND - hBar} width={BAR.w} height={hBar} rx={3} fill={soft[tone].fill} stroke={soft[tone].edge} strokeWidth={2} />
-      <MonoLabel x={x + BAR.w / 2} y={GROUND - hBar - 6} text={kJ(E)} color={p.ink} size={9} />
+      <MonoLabel x={reading} y={GROUND - hBar - 6} text={kJ(E)} color={p.ink} size={9}
+        anchor={!paired ? 'middle' : tone === 'A' ? 'end' : 'start'} />
       <MonoLabel x={x + BAR.w / 2} y={GROUND + 22} text={name} color={p.label} size={9.5} />
     </Group>
   );

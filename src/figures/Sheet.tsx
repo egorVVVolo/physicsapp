@@ -186,7 +186,13 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
   const targets = !tap ? [] : fig.kind === 'lift' ? liftTargets(fig) : fig.kind === 'pairs' ? pairsTargets() : fig.kind === 'vt' ? vtTargets(fig) : fig.kind === 'throw' ? throwTargets(fig) : fig.kind === 'equations' ? equationsTargets(fig) : fig.kind === 'graph' ? graphTargets(fig) : fig.kind === 'sledge' ? sledgeTargets(fig, live) : fig.kind === 'ladder' ? ladderTargets(fig) : fig.kind === 'pole' ? poleTargets(fig) : fig.kind === 'beam' ? beamTargets(fig) : fig.kind === 'flow' ? flowTargets() : fig.kind === 'spring' ? springTargets(fig) : fig.kind === 'material' ? materialTargets(fig) : [];
   const params = caption ?? paramsOf(fig, aNow, live);
   const story = STORY.includes(fig.kind);
-  const labControls = fig.kind === 'collide' || fig.kind === 'wall' || fig.kind === 'spanner';
+  // On moving Energy drawings a small hitSlop can put Replay inside the
+  // pause target. Use independent 44 pt controls, not overlapping halos.
+  const energyControls = animates && !still && (
+    fig.kind === 'platform' || fig.kind === 'kinetic' || fig.kind === 'cliff' ||
+    fig.kind === 'slide' || fig.kind === 'ride' || fig.kind === 'winch'
+  );
+  const labControls = fig.kind === 'collide' || fig.kind === 'wall' || fig.kind === 'spanner' || energyControls;
   const motionGraph = fig.kind === 'graph' && fig.colors === 'motion-lab';
   const diagramDescription = !tap && live === undefined
     ? fig.kind === 'tow' ? describeTow(fig) : motionGraph ? describeMotionGraph(fig) : fig.kind === 'materialSpecimen' ? specimenDescription(fig)
