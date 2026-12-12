@@ -175,11 +175,11 @@ export const normalReaction: Lesson = {
       prompt: `Bo’s cousin Momo has a mass of ${CALC.m} kg. The lift accelerates upward at ${fixed(CALC.a, 1)} m s⁻². Find the push of the scales on Momo.`,
       fig: lift({ m: CALC.m, a: CALC.a, forces: ['W', 'N'], unknownN: true, showAcc: true }),
       choose: {
-        prompt: 'N − W = ma, with W = mg and up positive. Which equation gives N?',
+        prompt: 'Find N from N − mg = ma.',
         options: [
           { id: 'right', label: 'N = m(g + a)', correct: true },
-          { id: 'minus', label: 'N = m(g − a)', hint: 'Start with N − mg = ma. What must you add to both sides to leave N alone?' },
-          { id: 'weight', label: 'N = mg', hint: 'That is the weight. The lift is accelerating, so N is not W.' },
+          { id: 'minus', label: 'N = m(g − a)', hint: 'What cancels −mg on the left?' },
+          { id: 'weight', label: 'N = mg', hint: 'Would that leave any net force?' },
         ],
       },
       equation: 'N = {m} × ({g} + {a})',
@@ -193,7 +193,7 @@ export const normalReaction: Lesson = {
         { id: 'reading', label: `${fixed(c.right / G, 1)}${NB}kg`, hint: 'That is what the scales would show, N ÷ g. Put in Momo’s mass.' },
       ],
       result: { symbol: 'N', value: c.right, unit: 'N' },
-      why: `N = m(g + a) = ${CALC.m} × (${G} + ${fixed(CALC.a, 1)}) = ${forceN(c.right)} ≈ ${newtons(c.right)}.`,
+      why: `Momo needs an upward resultant. With up positive, N − mg = ma, so N = m(g + a) = ${CALC.m} × (${G} + ${fixed(CALC.a, 1)}) = ${forceN(c.right)} ≈ ${newtons(c.right)}.`,
     },
     {
       id: 'reading',

@@ -4,7 +4,7 @@
 // Tries: two in the story, one in the Skill check, for the equation and for the boxes each; after the last miss of a stage
 // its answer is put in (honest "revealed"). Right after any miss counts as "assisted".
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
-import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { BuildScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
 import { fixed, sig } from '@/physics/format';
@@ -172,6 +172,11 @@ export function BuildView({ screen, figN, phase, onProgress, onOutcome, onWrong,
   const used = new Set(Object.values(filled).filter((c): c is string => c !== null));
 
   const standaloneFill = !question && stage === 'fill' && !verdict && !locked;
+  const { width, height } = useWindowDimensions();
+  // With feedback open the full lift is taller than the first page of a short phone.
+  // Keep the directions beside the original prompt (mass and acceleration). Try again
+  // restores the full sheet, with its unknown reaction, for the next attempt.
+  const liftReview = verdict && width <= 520 && height <= 680 && screen.id === 'calc' && screen.fig?.kind === 'lift';
   const footer =
     stage === 'choose' ? (
       <MainButton label="Check" onPress={checkEquation} disabled={!pick || equation !== 'choosing'} />
@@ -186,7 +191,9 @@ export function BuildView({ screen, figN, phase, onProgress, onOutcome, onWrong,
 
   return (
     <Frame
-      fig={diagram ?? (screen.fig && <Sheet fig={locked ? revealed(screen.fig) : screen.fig} n={figN} />)}
+      fig={diagram ?? (liftReview
+        ? <Instruction>On the rider: N up, W down.</Instruction>
+        : screen.fig && <Sheet fig={locked ? revealed(screen.fig) : screen.fig} n={figN} />)}
       footer={footer}
       answerFooter={verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
       // A learner needs time to read the diagram. Follow only once they place a value;
