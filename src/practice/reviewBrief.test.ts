@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { bankOf } from './bank.ts';
 import { emptyMemory, pickReview, type Card, type Memory } from './memory.ts';
-import { questions, reviewBrief } from './reviewBrief.ts';
+import { questions, reviewBrief, reviewLine } from './reviewBrief.ts';
 
 const today = '2026-12-06';
 const bank = bankOf(['average-speed', 'distance-direction', 'position-graph']);
@@ -57,4 +57,13 @@ test('a current practice history with nothing currently ready names the future w
   assert.equal(result.setSize, 0);
   assert.deepEqual(result.topics, []);
   assert.match(result.next ?? '', new RegExp(`\\b${bank.length} questions$`));
+});
+
+test('the library describes the playable set without hiding the wider backlog or inventing a next review', () => {
+  assert.equal(reviewLine(reviewBrief(emptyMemory(), [], today)), 'Finish a lesson first');
+  assert.equal(reviewLine(reviewBrief(emptyMemory(), bank.slice(0, 1), today)), '1 question from your lessons');
+  const overdue = reviewBrief(mem(bank.map(() => card('2025-01-01'))), bank, today);
+  assert.equal(reviewLine(overdue), `5 questions · ${bank.length} due in total`);
+  const caughtUp = reviewBrief(mem(bank.map(() => card(today))), bank, today);
+  assert.equal(reviewLine(caughtUp), `Next review: ${caughtUp.next}`);
 });

@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Ellipse, Path } from 'react-native-svg';
 import { uiIcon } from '@/art/uiIcons';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { fitPhonePages, pageOfBlock } from '@/lesson/page-fit';
@@ -12,6 +11,7 @@ import { useTheme } from '@/theme/ThemeContext';
 import { font, levelColors, touch } from '@/theme/tokens';
 import { Art } from '@/ui/Art';
 import { PageTurn } from '@/ui/Folio';
+import { TopicDisc } from './TopicDisc';
 import { courseTopics } from './courseTopics';
 
 type Props = {
@@ -69,11 +69,7 @@ export function TopicIndex({ selected, onBrowse, onSelect, onBack }: Props) {
                     >
                       <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
                         style={[styles.row, { borderTopColor: p.line }]}>
-                        <Svg width={32} height={28} viewBox="0 0 32 28">
-                          <Path d="M1 11h30v6a15 9 0 0 1-30 0Z" fill={tone.side} />
-                          <Ellipse cx={16} cy={11} rx={15} ry={9} fill={tone.face} />
-                          <Ellipse cx={16} cy={11} rx={11} ry={6} fill="none" stroke={tone.inner} strokeWidth={1.4} />
-                        </Svg>
+                        <TopicDisc tone={tone} />
                         <View style={styles.details}>
                           <Text style={[styles.topic, { color: p.ink }]}>{title}</Text>
                           <View style={styles.status}>

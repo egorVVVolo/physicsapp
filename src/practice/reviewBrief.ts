@@ -28,3 +28,14 @@ export function reviewBrief(memory: Memory, bank: Item[], today: string) {
 }
 
 export type ReviewBrief = ReturnType<typeof reviewBrief>;
+
+/** Availability text shared by the library, details and an old /practice/review link. */
+export function reviewLine(brief: ReviewBrief): string {
+  if (brief.kind === 'empty') return 'Finish a lesson first';
+  if (brief.kind === 'caught-up') return brief.next ? `Next review: ${brief.next}` : 'All caught up';
+  if (brief.kind === 'scheduled') {
+    const backlog = brief.due > brief.dueInSet ? `${brief.due} due in total` : `${brief.dueInSet} due`;
+    return `${questions(brief.setSize)} · ${backlog}`;
+  }
+  return `${questions(brief.setSize)} from your lessons`;
+}

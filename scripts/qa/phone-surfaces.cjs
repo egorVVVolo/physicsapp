@@ -84,7 +84,7 @@ async function run(browser, wh, seed, fixture) {
     await fit(page, 'Practice library');
     if (seed) {
       await tap(page, 'button', /^Practise a level/);
-      await page.getByText('Six questions from the lessons you have finished.', { exact: true }).waitFor();
+      await page.getByRole('dialog', { name: 'Practise a level' }).waitFor();
       const last = page.getByRole('button', { name: 'Close', exact: true }).filter({ visible: true }).last();
       const r = await last.boundingBox();
       assert.ok(r && r.y + r.height <= height);

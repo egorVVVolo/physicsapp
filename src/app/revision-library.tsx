@@ -10,6 +10,8 @@ import { liftStatus, type LiftRecord } from '@/practice/lift-transfer';
 import { mistakeItems } from '@/practice/memory';
 import { mockSetPlan, mockSetRow, practiceLessonIds } from '@/practice/mock-set';
 import { MOTION_RETRY_MODE, motionRetry } from '@/practice/motion-retry';
+import { questions, reviewBrief, reviewLine } from '@/practice/reviewBrief';
+import { dayKey } from '@/session/streak';
 import { useFreshOverview } from '@/practice/useFreshOverview';
 import { liftTransfer } from '@/session/storage';
 import { useCourseState } from '@/session/useCourseState';
@@ -34,7 +36,8 @@ export default function RevisionLibrary() {
     return () => { alive = false; };
   }, []));
   useFocusEffect(useCallback(() => {
-    if (view === 'history') return;
+    // The level sheet owns Escape / Android Back until its exit finishes.
+    if (view === 'history' || levels) return;
     if (Platform.OS === 'web') {
       const key = (event: KeyboardEvent) => { if (event.key === 'Escape' && !event.defaultPrevented) closeLeaf(); };
       window.addEventListener('keydown', key);
@@ -43,13 +46,16 @@ export default function RevisionLibrary() {
     if (Platform.OS !== 'android') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { closeLeaf(); return true; });
     return () => sub.remove();
-  }, [closeLeaf, view]));
+  }, [closeLeaf, view, levels]));
 
-  const bank = bankOf(practiceLessonIds(s.finished));
-  const wrong = mistakeItems(s.memory, bank, 99).length;
-  const mockDone = practiceLessonIds(s.registeredFinished);
-  const mock = mockSetRow(s.finished.size, mockSetPlan(mockDone, bankOf(mockDone).length));
-  const retry = motionRetry(s.memory, bank.filter(it => s.registeredFinished.has(it.lessonId)));
+  // Use exactly the persisted, playable lessons the practice route can open.
+  // A retired id or a finished draft is not, on its own, a question bank.
+  const done = practiceLessonIds(s.registeredFinished);
+  const bank = bankOf(done);
+  const review = reviewBrief(s.memory, bank, dayKey(new Date()));
+  const wrong = mistakeItems(s.memory, bank).length;
+  const mock = mockSetRow(done.length, mockSetPlan(done, bank.length));
+  const retry = motionRetry(s.memory, bank);
   const liftStage = liftStatus(lift, Date.now());
   const back = () => {
     if (view !== 'history') closeLeaf();
@@ -84,22 +90,22 @@ export default function RevisionLibrary() {
           <View>
             {view === 'history' ? <>
               <Row icon="progress" label="Practice results" sub="Your sets of new questions" onPress={() => setView('results')} />
-              <Row icon="practice" label="Lesson questions" sub="Questions you’ve seen before" to={bank.length ? '/practice/review' : undefined} />
-              <Row icon="why" label="Past mistakes" sub={wrong > 0 ? `${wrong} to fix` : 'Nothing to fix'} to={wrong > 0 ? '/practice/mistakes' : undefined} />
+              <Row icon="practice" label="Lesson questions" sub={reviewLine(review)} to={review.setSize ? '/practice/review' : undefined} />
+              <Row icon="why" label="Past mistakes" sub={wrong > 0 ? questions(wrong) : 'Nothing to fix'} to={wrong > 0 ? '/practice/mistakes' : undefined} />
               {retry && <Row icon="replay" label="Retry one Motion question" sub={retry.lessonTitle} to={`/practice/${MOTION_RETRY_MODE}`} />}
               {(liftStage === 'due' || liftStage === 'checked') && <Row
                 icon="progress" label={liftStage === 'checked' ? 'Lift check results' : 'Lift check'}
                 sub={liftStage === 'checked' ? 'Your saved answers' : 'A new problem to try on your own'} to="/pilot/braking-lift" />}
               <Row icon="learn" label="More" onPress={() => setView('more')} />
             </> : <>
-              <Row icon="practice" label="Practise a level" sub={s.finished.size ? 'Repeat familiar questions by topic' : 'After your first lesson'}
-                onPress={s.finished.size ? () => setLevels(true) : undefined} />
-              <Row icon="progress" label="Mock set" sub={mock.open ? 'Uses questions you’ve seen before' : mock.text} to={mock.open ? '/practice/mock' : undefined} />
+              <Row icon="practice" label="Practise a level" sub={bank.length ? 'Repeat familiar questions by topic' : 'After your first lesson'}
+                onPress={bank.length ? () => setLevels(true) : undefined} />
+              <Row icon="progress" label="Mock set" sub={mock.text} to={mock.open ? '/practice/mock' : undefined} />
             </>}
           </View>
         )}
       </Folio>
-      {levels && <LevelSheet finished={s.finished} onClose={() => setLevels(false)} />}
+      {levels && <LevelSheet finished={s.registeredFinished} onClose={() => setLevels(false)} />}
     </View>
   );
 }

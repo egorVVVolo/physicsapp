@@ -24,6 +24,8 @@ import { mistakeItems, nextStep, pickReview, pickWeighted, recordAnswers, slipsO
 import type { Outcome } from '@/session/logic';
 import { nextInputOf } from '@/practice/next';
 import { loadFinishedLessons, loadMemory, loadRuns, recordFinishedDay, saveMemory } from '@/session/storage';
+import { reviewBrief, reviewLine } from '@/practice/reviewBrief';
+import { LEVEL_SET } from '@/practice/reviseRows';
 import { dayKey } from '@/session/streak';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
@@ -31,7 +33,6 @@ import { Folio } from '@/ui/Folio';
 import { MainButton } from '@/ui/parts';
 
 const shuffle = <T,>(xs: T[]): T[] => xs.map((x) => [Math.random(), x] as const).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
-const LEVEL_SET = 6;
 
 function titleOf(mode: string): string {
   if (mode.startsWith('transfer-')) return 'Similar problem';
@@ -94,8 +95,8 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
       }
       const choose = (items: PracticeItem[]) => { if (current) setStart({ items, memory: mem, earned: finished }); };
       if (retryMode) return choose(available);
-      if (mode === 'review') return choose(pickReview(mem, bank, today, 5));
-      if (mode === 'mistakes') return choose(mistakeItems(mem, bank, 8));
+      if (mode === 'review') return choose(pickReview(mem, bank, today));
+      if (mode === 'mistakes') return choose(mistakeItems(mem, bank));
       if (mode.startsWith('topic-')) {
         const topic = focusTopics(mem, bank, today).find((f) => `topic-${f.lessonId}` === mode);
         return choose(topic?.items ?? []);
@@ -103,7 +104,7 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
       if (mode === 'next') {
         const lastRuns = Object.fromEntries(await Promise.all(done.map(async (id) => [id, (await loadRuns(id)).slice(-1)[0]] as const)));
         const step = nextStep(nextInputOf({ mem, finished, started: new Set(), lastRuns }, today), today);
-        return choose(step.kind === 'review' || step.kind === 'practise' ? step.items : pickReview(mem, bank, today, 5));
+        return choose(step.kind === 'review' || step.kind === 'practise' ? step.items : pickReview(mem, bank, today));
       }
       if (mock) return choose([...pickWeighted(mem, bank, today, mock.questions), ...shuffle(mock.availableCards).slice(0, mock.cards)]);
       const level = course.levels.find((l) => `level-${l.id}` === mode);
@@ -166,11 +167,20 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
     return <RestorePractice saved={saved} onContinue={() => setContinued(true)} onFinish={() => finish(saved.result)} onLeave={back} />;
   }
   if (items.length === 0) {
+    const bank = start?.earned ? bankOf(practiceLessonIds(start.earned)) : [];
+    const caughtUp = mode === 'review' && start?.memory && bank.length
+      ? reviewBrief(start.memory, bank, today) : null;
+    const mistakesClear = mode === 'mistakes' && bank.length > 0;
+    const title = caughtUp ? 'All caught up' : mistakesClear ? 'Nothing to fix'
+      : retryMode ? 'No Motion question to retry' : topicMode ? 'No questions for this topic' : 'Nothing to practise here yet';
+    const hint = caughtUp ? (caughtUp.next ? reviewLine(caughtUp) : 'Try a level for extra practice.')
+      : mistakesClear ? 'Questions you need help with will appear here.'
+      : retryMode ? 'After a Motion lesson, a question you needed help with can appear in Practice.'
+      : topicMode ? 'Choose another topic in Practice.' : 'Finish a lesson and its questions come here.';
     return (
       <View style={[styles.empty, { backgroundColor: p.page }]}>
-        <Text style={[styles.emptyTitle, { color: p.ink }]}>{retryMode ? 'No Motion question to retry' : topicMode ? 'No questions for this topic' : 'Nothing to practise here yet'}</Text>
-        <Text style={[styles.emptyText, { color: p.muted }]}>{retryMode ? 'After a Motion lesson, a question you needed help with can appear in Practice.'
-          : topicMode ? 'Choose another topic in Practice.' : 'Finish a lesson and its questions come here.'}</Text>
+        <Text accessibilityRole="header" style={[styles.emptyTitle, { color: p.ink }]}>{title}</Text>
+        <Text style={[styles.emptyText, { color: p.muted }]}>{hint}</Text>
         <MainButton label="Back" onPress={back} />
       </View>
     );

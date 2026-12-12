@@ -92,10 +92,9 @@ async function run(browser, width, height, colorScheme, reducedMotion) {
     await shot('draft');
     await btn('Continue').tap();
     await page.waitForURL(/\/lesson\/distance-direction/);
-    await line('Which way is positive?').waitFor();
+    await page.getByTestId('lesson-step-distance-direction-positive-axis').waitFor();
 
-    // The Home CTA already committed to this story. Legacy direct links and
-    // map entries still offer the separate cover and outline.
+    // Home takes the learner straight to the story. A shared link still has a separate cover.
     const motion = readyRefs.filter(x => x.levelId === 'motion').map(x => x.r.id);
     await seed({ 'finished/v1': motion });
     await line(lessons['free-body'].title).waitFor();
