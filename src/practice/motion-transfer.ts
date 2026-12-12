@@ -1,5 +1,6 @@
 import type { ResponseScreen } from '../content/types.ts';
 import { number } from '../content/motion/author.ts';
+import { twoStageBrakingQuestion } from '../content/motion/two-stage-braking.ts';
 import { tripDisplacement, type Trip } from '../physics/kinematics.ts';
 import { gradient, rate } from '../physics/motion-lab.ts';
 import type { Outcome } from '../session/logic.ts';
@@ -87,6 +88,12 @@ const variants: readonly Transfer[] = [
       ],
     },
   },
+  {
+    id: 'two-stage-braking',
+    lessonId: 'constant-acceleration',
+    sources: { 'constant-acceleration': ['without-time', 'gate', 'assume'] },
+    screen: twoStageBrakingQuestion,
+  },
 ];
 
 export const transferModes = variants.map(({ id }) => 'transfer-' + id);
@@ -100,7 +107,10 @@ export function transferForRun(lessonId: string, outcomes: Readonly<Record<strin
 }
 
 // A saved retry qualifies only when the new item checks the same skill with a distinguishably different answer.
-const retrySources = new Set(['motion-workout/inspection', 'motion-workout/encoder', 'motion-workout/runway-clearance']);
+const retrySources = new Set([
+  'motion-workout/inspection', 'motion-workout/encoder', 'motion-workout/runway-clearance',
+  'constant-acceleration/without-time', 'constant-acceleration/gate',
+]);
 
 export function transferModeForRetry(lessonId: string, screenId: string, outcome?: Outcome) {
   if (outcome !== 'independent' || !retrySources.has(`${lessonId}/${screenId}`)) return;

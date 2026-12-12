@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
+import { checkMeasurement, responseMissCue } from '../session/measurement.ts';
 import { bankOf } from './bank.ts';
 import { motionTransfer, transferForRun, transferModeForRetry, transferModes } from './motion-transfer.ts';
 
@@ -12,7 +13,7 @@ test('a specific assessed difficulty selects a fresh task without borrowing answ
 });
 
 test('each transfer route has one new deterministic question and an honest numerical key', () => {
-  const keys = [3, 1, 9.8, 5, 8, 2/3];
+  const keys = [3, 1, 9.8, 5, 8, 2/3, 66];
   assert.equal(transferModes.length, keys.length);
   for (const [i, mode] of transferModes.entries()) {
     const item = motionTransfer(mode);
@@ -80,4 +81,50 @@ test('distance transfer uses an unfamiliar origin and axis without supplying the
   assert.equal(answer.unit, 'm/s');
   assert.match(item?.screen.prompt ?? '', /west as positive/);
   assert.equal(transferForRun('distance-direction', { 'yard-velocity':'independent' }), undefined);
+});
+
+test('staged braking matches stopping, transition speed and variable-acceleration evidence only', () => {
+  for (const id of ['without-time', 'gate', 'assume']) {
+    assert.equal(transferForRun('constant-acceleration', { [id]:'revealed' })?.id, 'two-stage-braking');
+    assert.equal(transferForRun('constant-acceleration', { [id]:'assisted' })?.id, 'two-stage-braking');
+    assert.equal(transferForRun('constant-acceleration', { [id]:'independent' }), undefined);
+    assert.equal(transferForRun('motion-workout', { [id]:'revealed' }), undefined);
+  }
+  for (const id of ['without-time','gate']) {
+    assert.equal(transferModeForRetry('constant-acceleration', id, 'independent'), 'transfer-two-stage-braking');
+    assert.equal(transferModeForRetry('constant-acceleration', id, 'revealed'), undefined);
+    assert.equal(transferModeForRetry('constant-acceleration', id, 'assisted'), undefined);
+    assert.equal(transferModeForRetry('motion-workout', id, 'independent'), undefined);
+  }
+  for (const id of ['assume','westbound-gate','scan-displacement','base','turn']) {
+    assert.equal(transferModeForRetry('constant-acceleration', id, 'independent'), undefined);
+  }
+  assert.equal(transferForRun('constant-acceleration', { 'westbound-gate':'revealed', 'scan-displacement':'assisted' }), undefined);
+});
+
+test('the staged stop preserves the speed at the switch and adds two distances without revealing them in the prompt or miss cues', () => {
+  const item = motionTransfer('transfer-two-stage-braking');
+  assert.equal(item?.lessonId, 'constant-acceleration');
+  const q = item?.screen;
+  assert.ok(q?.kind === 'response' && 'value' in q.answer);
+  assert.match(q.prompt, /starts braking at 18 m\/s.*−2 m\/s².*4 s.*−5 m\/s².*until it stops.*total braking distance/i);
+  assert.equal(q.answer.unit, 'm');
+  assert.equal(q.answer.value, 66);
+  assert.ok(checkMeasurement('66 m', q.answer));
+  assert.equal(checkMeasurement('66 m/s', q.answer), false);
+  assert.equal(checkMeasurement('66', q.answer), false);
+  for (const [raw, cue] of [
+    ['54 m', /endpoints.*one straight line.*changes slope/i],
+    ['56 m', /first stage.*still moving/i],
+    ['10 m', /after.*switch.*before/i],
+    ['81 m', /first rate.*whole stop/i],
+    ['32.4 m', /stronger rate.*starts/i],
+    ['6 m', /stop.*time.*distance/i],
+  ] as const) {
+    assert.match(responseMissCue(q, raw) ?? '', cue);
+    assert.doesNotMatch(responseMissCue(q, raw) ?? '', /\b66\b|\b56 m\b|\b10 m\b/);
+  }
+  assert.doesNotMatch(q.prompt + q.hint + (q.feedback ?? ''), /\b66\b|\b56 m\b|\b10 m\b/);
+  assert.match(q.why, /10 m\/s[\s\S]*56 m[\s\S]*2 s[\s\S]*10 m[\s\S]*66 m/);
+  assert.ok(!bankOf(['constant-acceleration']).some(item => item.screen.id === q.id));
 });

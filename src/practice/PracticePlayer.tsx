@@ -16,6 +16,7 @@ import { PositionPlot } from '@/lesson/motion/PositionPlot';
 import { PositionTangentExam } from '@/lesson/motion/PositionTangent';
 import { WorkoutDropTable } from '@/lesson/motion/WorkoutFigures';
 import { OvertakeDiagram } from '@/lesson/motion/OvertakeDiagram';
+import { TwoStageBrakingPaper } from '@/lesson/motion/TwoStageBrakingPaper';
 import { BuildView } from '@/lesson/screens/BuildView';
 import { EstimateView } from '@/lesson/screens/EstimateView';
 import { ExamCardView } from '@/lesson/screens/ExamCardView';
@@ -113,7 +114,9 @@ export function PracticePlayer({ items, salt, protectChecked, restored, onCheckp
         }} />
       : <ResponseView screen={s} {...graded}
           question={is('average-speed', 'photo-speed-si') ? <AverageSpeedPaper prompt={s.prompt} /> : undefined}
-          diagram={is('motion-workout', 'cp1-raw-g') ? <WorkoutDropTable /> : is('another-seat', 'overtake') ? <OvertakeDiagram /> : undefined}
+          diagram={is('motion-workout', 'cp1-raw-g') ? <WorkoutDropTable />
+            : is('another-seat', 'overtake') ? <OvertakeDiagram />
+            : is('constant-acceleration', 'fresh-two-stage-braking') ? <TwoStageBrakingPaper /> : undefined}
           onCompare={() => onCheckpoint?.(result, item.key)}
           onOutcome={o => record(item.key, o, [o === 'independent' ? 1 : 0, 1])} />;
   }

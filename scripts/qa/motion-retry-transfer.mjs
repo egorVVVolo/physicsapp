@@ -22,7 +22,9 @@ const cases = [
   { width: 320, height: 568, colorScheme: 'dark', lessonId: 'motion-workout', id: 'inspection',
     answer: '5 m/s', ok: false, earnedCard: 'average-speed', cardLabel: 'Review average speed' },
   { width: 390, height: 844, colorScheme: 'light', lessonId: 'constant-acceleration', id: 'without-time',
-    answer: '24 m', ok: true },
+    answer: '24 m', ok: true, mode: 'transfer-two-stage-braking', fresh: '54 m', freshOk: false },
+  { width: 320, height: 568, colorScheme: 'dark', lessonId: 'constant-acceleration', id: 'without-time',
+    answer: '24 m', ok: true, mode: 'transfer-two-stage-braking', fresh: '66 m', freshOk: true },
 ];
 
 try {
@@ -84,11 +86,19 @@ try {
       }
       assert.fail('control was not reachable after measured pagination');
     }
-    async function solve(value, correct) {
+    async function solve(value, correct, staged = false) {
       await button('Leave the practice').waitFor();
       await page.getByRole('progressbar', { name: 'Question 1 of 1' }).waitFor();
       assert.equal(await button('Why?').count(), 0, 'no explanation before committing an answer');
       const entry = page.getByRole('textbox', { name: 'Value and unit' });
+      if (staged) {
+        const schematic = page.getByRole('img', { name: /^Braking sequence, not to scale/ });
+        await visit(schematic);
+        assert.doesNotMatch(await schematic.getAttribute('aria-label') ?? '', /\b66|56|54|10 metres|2 seconds to stop/);
+        const prompt = page.getByRole('heading', { name: /Find the total braking distance/ });
+        await prompt.waitFor();
+        assert.ok(await schematic.isVisible(), 'The learner can read the prompt and the evidence together');
+      }
       await visit(entry);
       assert.equal(await entry.inputValue(), '', 'do not prefill either saved or worked answers');
       await entry.fill(value);
@@ -96,6 +106,16 @@ try {
       await visit(check); await check.tap();
       await page.getByRole('heading', { name: correct ? 'Correct · 1/1' : 'Not correct · 0/1', exact: true }).waitFor();
       assert.equal(await follow.count(), 0, 'the offer belongs only on the finished retry receipt');
+      if (staged) {
+        const verdict = page.getByTestId('answer-feedback-panel');
+        await verdict.getByText(correct ? /starting speed for stage 2/ : /endpoints assumes one straight line/).waitFor();
+        assert.doesNotMatch(await verdict.innerText(), /\b66\s*m|\b56\s*m|\b10\s*m/);
+        await verdict.getByRole('button', { name: 'Why?', exact: true }).tap();
+        const explanation = page.getByTestId('answer-explanation');
+        await explanation.getByText(/56\s*m/).first().waitFor();
+        await explanation.getByText(/66\s*m/).waitFor();
+        await explanation.getByRole('button', { name: 'Hide explanation' }).tap();
+      }
       await visit(button('Continue')); await button('Continue').tap();
       await summary.waitFor();
       assert.equal(await summary.textContent(), `${correct ? '1' : '0'} of 1 right first time`);
@@ -131,7 +151,7 @@ try {
         await follow.tap();
         await page.waitForURL(new RegExp(`/practice/${mode}$`));
         await visit(page.getByText(shown.screen.prompt, { exact: true }));
-        await solve(fresh, freshOk);
+        await solve(fresh, freshOk, mode === 'transfer-two-stage-braking');
         assert.equal(await follow.count(), 0, 'one optional problem only');
         assert.equal(await page.getByText(/lesson score and review schedule are unchanged/).count(), 1);
         assert.deepEqual(await get('memory/v1', 'streak/v1', 'finished/v1', progressKey, runKey), recorded);
