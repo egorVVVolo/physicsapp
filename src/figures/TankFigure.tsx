@@ -86,7 +86,8 @@ export function TankFigure({ fig, live, playing, clock = STILL }: Props) {
   const levels = fig.levels || dropped;
   const { title, rows } = readings(fig, n, levels, level, status);
   const values = rows.map(([key, val]) => `${key}: ${val.startsWith('?') ? 'hidden' : val}`).join('. ');
-  const setup = levels ? (n.neutral ? 'Block suspended under water.' : 'Block resting on the bottom.') : 'Floating boat and block.';
+  const setup = levels ? (n.neutral ? 'Block suspended under water.' : 'Block resting on the bottom.')
+    : state.block === 'deck' ? 'Floating boat and block.' : 'The boat floats. Block:';
   const label = `${setup} ${title}. ${values}.`;
   return (
     <Group {...diagramLabel(Platform.OS, label)}>

@@ -72,3 +72,21 @@ test('5% of the required force is inclusive on either side, not 5% of the predic
   assert.equal(compareDrag(9.499, 10), 'low');
   assert.equal(compareDrag(10.501, 10), 'high');
 });
+
+test('three positive measurements are required and invalid forces are never a fit', () => {
+  for (const times of [[], [4], [4, 4], [4, 4, 4, 4]]) assert.equal(passesTiming(times), false);
+  for (const [predicted, required] of [[NaN, 10], [4, NaN], [0, 0], [Infinity, Infinity], [-1, 5]]) {
+    assert.equal(compareDrag(predicted, required), 'invalid');
+  }
+  assert.equal(compareDrag(0, 10), 'low');
+});
+
+test('decimal thresholds survive binary round-off without rounding a real miss into a match', () => {
+  // 4.01 + 0.02 can land one representable number below 4.03.
+  assert.equal(passesTiming([4.01, 4.02, 4.03]), true);
+  assert.equal(passesTiming([4.01, 4.02, 4.0300000001]), false);
+  assert.equal(compareDrag(0.09595, 0.101), 'fits');
+  assert.equal(compareDrag(0.04515, 0.043), 'fits');
+  assert.equal(compareDrag(0.0959499999, 0.101), 'low');
+  assert.equal(compareDrag(0.0451500001, 0.043), 'high');
+});

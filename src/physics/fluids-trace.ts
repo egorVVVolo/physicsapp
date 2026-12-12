@@ -12,8 +12,11 @@ export const trace = {
 export type Sample = 'large' | 'control';
 type Splits = readonly [number, number, number];
 
-export function passesTiming(times: Splits) {
-  return times.every(t => Number.isFinite(t) && t > 0) && Math.max(...times) <= Math.min(...times) + 0.02;
+export function passesTiming(times: readonly number[]) {
+  if (times.length !== 3 || !times.every(t => Number.isFinite(t) && t > 0)) return false;
+  const longest = Math.max(...times);
+  // Only discount round-off at the inclusive boundary, not the measurement resolution.
+  return longest - Math.min(...times) <= 0.02 + Number.EPSILON * longest;
 }
 
 const { gapCm, diameterMm, rhoSolid, rhoLiquid, g } = trace;
@@ -23,7 +26,10 @@ const speed = speedFor(trace.S); // The repeat is an independent consistency che
 export const estimate = { radiusM, speed, eta: viscosityFromFall(radiusM, rhoSolid, rhoLiquid, speed, g) };
 
 export function compareDrag(predicted: number, required: number) {
-  return predicted < 0.95 * required ? 'low' : predicted > 1.05 * required ? 'high' : 'fits';
+  if (!Number.isFinite(predicted) || !Number.isFinite(required) || predicted < 0 || required <= 0) return 'invalid';
+  const difference = predicted - required;
+  if (Math.abs(difference) <= (0.05 + Number.EPSILON) * required) return 'fits';
+  return difference < 0 ? 'low' : 'high';
 }
 
 export function analyseSample(sample: Sample) {
