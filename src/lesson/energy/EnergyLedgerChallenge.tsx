@@ -61,7 +61,7 @@ function Choice<T extends string>({ name, options, value, choose }: {
       return <LessonRadio key={id} accessibilityLabel={name + ': ' + label} accessibilityState={{ checked: selected }}
         onPress={() => { if (!selected) choose(id); }}
         style={({ pressed }) => [s.option, { backgroundColor: pressed || selected ? p.selectBg : p.page,
-          borderColor: selected ? p.select : p.lineStrong }]}>
+          borderColor: selected ? p.select : p.faint }]}>
         <Text style={[s.choice, { color: selected ? p.forceText : p.ink }]}>{label}</Text>
         {selected && <View style={[s.indicator, { backgroundColor: p.select }]} />}
       </LessonRadio>;
@@ -73,7 +73,7 @@ function PercentField({ name, lane, text, invalid, edit }: {
   name: string; lane?: 'A' | 'B'; text: string; invalid: boolean; edit: (text: string) => void;
 }) {
   const { palette: p } = useTheme();
-  return <View style={[s.field, { backgroundColor: p.paper, borderColor: invalid ? p.bad : p.lineStrong }]}>
+  return <View style={[s.field, { backgroundColor: p.paper, borderColor: invalid ? p.bad : p.faint }]}>
     {lane && <Text aria-hidden style={[s.lane, { color: p.ink }]}>{lane}</Text>}
     <TextInput value={text} onChangeText={edit} maxLength={entryLimit} inputMode="decimal" returnKeyType="done"
       accessibilityLabel={name + ' efficiency in percent'} aria-invalid={invalid} autoComplete="off" autoCorrect={false}
@@ -285,7 +285,7 @@ const s = StyleSheet.create({
   link: { minHeight: touch, minWidth: touch, justifyContent: 'center', maxWidth: '100%' },
   linkText: { fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 22, textDecorationLine: 'underline' },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  option: { flex: 1, minHeight: touch, minWidth: 48, borderWidth: 2, borderRadius: radius.s, alignItems: 'center',
+  option: { flex: 1, minHeight: touch, minWidth: 48, borderWidth: 1, borderRadius: radius.s, alignItems: 'center',
     justifyContent: 'center', paddingHorizontal: 3, paddingVertical: 6 },
   choice: { fontFamily: font.bodySemi, fontSize: 16, lineHeight: 21, textAlign: 'center' },
   indicator: { height: 3, width: 18, borderRadius: 2, position: 'absolute', bottom: 3 },
