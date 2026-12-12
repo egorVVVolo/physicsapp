@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, type Href } from 'expo-router';
 import Svg, { Circle, Path, Line } from 'react-native-svg';
+import { lessonStartHref } from '@/content/lesson-routes';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, levelColors } from '@/theme/tokens';
 import { evidenceNote, type SkillRow } from './skillTrail';
@@ -95,7 +96,7 @@ export function SkillFocus({
       ? router.push(`/learn?level=${levelId}` as Href)
       : current.variant
         ? router.push(`/practice/transfer-${current.variant}` as Href)
-        : router.push(`/lesson/${current.lesson}` as Href);
+        : router.push(lessonStartHref(current.lesson, 'me'));
   return (
     <View style={styles.workbench}>
       <View style={[styles.hero, embedded && styles.heroEmbedded]}>

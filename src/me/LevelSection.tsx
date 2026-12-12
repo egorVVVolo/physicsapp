@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { course } from '@/content/course';
+import { lessonStartHref } from '@/content/lesson-routes';
 import { mapLessons } from '@/map/states';
 import { bankOf } from '@/practice/bank';
 import { topicState } from '@/practice/memory';
@@ -88,7 +89,7 @@ export function LevelSection({
                 <Text style={[styles.detail, { color: p.muted }]}>{word}</Text>
               </View>
             ) : (
-              <LeafLink key={l.id} label={l.title} detail={word} onPress={() => router.push(`/lesson/${l.id}`)} />
+              <LeafLink key={l.id} label={l.title} detail={word} onPress={() => router.push(lessonStartHref(l.id, 'me'))} />
             );
           })}
         </View>

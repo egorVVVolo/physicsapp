@@ -1,9 +1,12 @@
 // /lesson/<id>: loads saved progress, plays the lesson, then shows Lesson complete.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { course } from '@/content/course';
+import type { Lesson } from '@/content/types';
 import { lessons } from '@/content/lessons';
+import { lessonForRoute, lessonStartHref, opensPlayer } from '@/content/lesson-routes';
 import { runOf, startState, tick, type LessonState, type Run } from '@/session/logic';
 import { levelFinishOf, type LevelFinish } from '@/session/levels';
 import { addFinishedLesson, clearProgress, loadFinishedLessons, loadLevelsDone, liftTransfer, loadMemory, loadProgress, loadRuns, markLevelDone, recordFinishedDay, saveMemory, saveProgress, saveRun } from '@/session/storage';
@@ -17,23 +20,25 @@ import { LessonComplete, type FinishInfo } from '@/lesson/LessonComplete';
 import { LessonCover } from '@/lesson/LessonCover';
 import { useTheme } from '@/theme/ThemeContext';
 import { ProgressReadError } from '@/ui/ProgressReadError';
+import { Frame } from '@/lesson/Frame';
+import { Title } from '@/lesson/text';
+import { MainButton } from '@/ui/parts';
 
 export function generateStaticParams() { return Object.keys(lessons).map(id => ({ id })); }
 
 export default function LessonRouteWrapper() {
-  const { id } = useLocalSearchParams<{id:string}>();
-  return <LessonRoute key={id} />;
+  const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
+  const lesson = lessonForRoute(id);
+  return <LessonRoute key={lesson?.id} lesson={lesson} from={from} />;
 }
 
-function LessonRoute() {
-  const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
-  const lesson = lessons[id ?? ''];
+function LessonRoute({ lesson, from }: { lesson: Lesson | undefined; from?: string }) {
   const { palette: p } = useTheme();
   const [state, setState] = useState<LessonState | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [finish, setFinish] = useState<FinishInfo | null>(null); // filled in once the finish is recorded
-  const [started, setStarted] = useState(false); // legacy cover, unless started directly from Home
+  const [started, setStarted] = useState(false); // overview only when the link did not already launch the player
   const [stage, setStage] = useState<'celebrate' | 'breakdown' | 'level'>('celebrate'); // celebration, then the breakdown (no way back), then Level complete if this finished a level
   const [levelFinish, setLevelFinish] = useState<LevelFinish | null>(null); // set once the finish is recorded, if it completes a level for the first time
 
@@ -73,11 +78,11 @@ function LessonRoute() {
 
   if (!lesson) {
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: p.page }}>
-        <Text style={{ color: p.ink }} onPress={back}>
-          This lesson is not ready yet. Back to the map
-        </Text>
-      </View>
+      <SafeAreaView style={{ flex: 1, backgroundColor: p.page }}>
+        <Frame center footer={<MainButton label="Open the course map" onPress={() => router.replace('/learn')} />}>
+          <Title>This lesson isn’t available</Title>
+        </Frame>
+      </SafeAreaView>
     );
   }
   if (unavailable) return <ProgressReadError onBack={back} onRetry={() => {
@@ -123,7 +128,7 @@ function LessonRoute() {
     saveProgress(lesson, s);
   };
 
-  if (lesson.edition !== 'motion' && from !== 'home' && !started && !state.finished) {
+  if (!opensPlayer(lesson, from) && !started && !state.finished) {
     return (
       <LessonCover
         lesson={lesson}
@@ -147,12 +152,12 @@ function LessonRoute() {
       setLevelFinish(null);
       setState({ ...startState, lastAt: Date.now() });
     };
-    const onNext = next ? () => router.replace(`/lesson/${next.id}`) : undefined;
+    const onNext = next ? () => router.replace(lessonStartHref(next.id, 'lesson')) : undefined;
     const backToNext = () => router.dismissTo({ pathname: '/learn', params: { level: 'next', completed: lesson.id } });
     if (stage === 'celebrate') return <LessonComplete lesson={lesson} state={state} finish={finish} onContinue={() => setStage('breakdown')} />;
     if (stage === 'level' && levelFinish) {
       const first = levelFinish.next?.firstLessonId;
-      return <LevelComplete finish={levelFinish} onNext={first ? () => router.replace(`/lesson/${first}`) : undefined} onDone={backToNext} />;
+      return <LevelComplete finish={levelFinish} onNext={first ? () => router.replace(lessonStartHref(first, 'lesson')) : undefined} onDone={backToNext} />;
     }
     return (
       <Breakdown

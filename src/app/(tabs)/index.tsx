@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { AppState, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { lessons } from '@/content/lessons';
+import { lessonStartHref } from '@/content/lesson-routes';
 import { NextLesson } from '@/home/NextLesson';
 import { Greeting } from '@/home/parts';
 import { homePlan, nextClockChange } from '@/home/plan';
@@ -40,9 +40,7 @@ function useHomeClock() {
 }
 
 function openLesson(id: string) {
-  // Motion already opens directly. On older lessons Home replaces the cover.
-  if (lessons[id].edition === 'motion') router.push(`/lesson/${id}`);
-  else router.push({ pathname: '/lesson/[id]', params: { id, from: 'home' } });
+  router.push(lessonStartHref(id, 'home'));
 }
 
 export default function Home() {

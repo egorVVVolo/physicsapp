@@ -12,6 +12,7 @@ import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 import { uiIcon } from '@/art/uiIcons';
 import { course } from '@/content/course';
+import { lessonStartHref } from '@/content/lesson-routes';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { Dock, DOCK_H, WASH_H, Wash } from '@/map/Dock';
 import { attachDrumSnap } from '@/map/drumSnap';
@@ -345,7 +346,7 @@ function Roll({ width, height, fontScale, selected, list, next, unlockBy, finish
           if (!aligned || button.locked || exitAnchor.current !== null) return;
           takeControl();
           exitAnchor.current = target;
-          router.push(`/lesson/${lesson.id}`);
+          router.push(lessonStartHref(lesson.id, 'learn'));
         }}
       />}
       <BackButton side={away} placement={nextChipPlacement(width <= CONTENT_MAX, header + line, dockH + 10)}

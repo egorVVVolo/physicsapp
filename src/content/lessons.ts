@@ -57,7 +57,7 @@ export const originalLessons: Record<string, Lesson> = {
   [elasticStrainEnergy.id]: tagMistakes(keepUnitsIn(elasticStrainEnergy)),
 };
 
-// Older links and saved runs still resolve to their original content.
+// Saved runs retain their original content. Open links through lessonForRoute instead.
 export const lessons: Record<string, Lesson> = {
   ...originalLessons,
   ...Object.fromEntries(motionLessons.map(l => [l.id, tagMistakes(keepUnitsIn(l))])),

@@ -28,8 +28,17 @@ try {
     await page.getByRole('button',{name:'Skip the opening animation'}).waitFor({state:'hidden',timeout:12000});
     if(row.level!=='motion') {
       await page.getByRole('heading',{name:row.title,exact:true}).waitFor();
+      const scene = page.getByTestId('lesson-scene-' + row.id);
+      assert.ok(await scene.isVisible(), 'missing current course illustration');
+      const box = await scene.locator('svg').first().boundingBox();
+      assert.ok(box && box.width > 0 && box.height > 0, 'empty course illustration');
+      const outline = page.getByRole('button',{name:/^Lesson outline/});
+      const link = await outline.boundingBox();
+      assert.ok(link && link.height >= 44 && link.width >= 44, 'outline below 44px');
       await page.getByRole('button',{name:'Start',exact:true}).click();
     }
+    const checkpoint = page.locator('[data-testid^="lesson-step-' + row.id + '-"]').first();
+    await checkpoint.waitFor();
     // Entry screens should orient learners even before audio or captions.
     const headings=await page.getByRole('heading').allTextContents();
     assert.ok(headings.some(s => s.trim()), 'no accessible heading after lesson launch');

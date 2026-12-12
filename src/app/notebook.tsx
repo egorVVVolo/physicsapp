@@ -6,6 +6,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { darkNeutral, illustration, lightNeutral } from '@/art/illustrations';
 import { object } from '@/art/objects';
 import { lessons } from '@/content/lessons';
+import { lessonStartHref } from '@/content/lesson-routes';
 import { NoteCard } from '@/notebook/NoteCard';
 import { useNotebook } from '@/notebook/useNotebook';
 import { useTheme } from '@/theme/ThemeContext';
@@ -70,7 +71,7 @@ export default function Notebook() {
                   card={lessons[item.r.id].card}
                   color={levelColors[item.levelId] ?? courseBlue}
                   onFlip={() => setTurned(true)}
-                  onReplay={() => router.push(`/lesson/${item.r.id}`)}
+                  onReplay={() => router.push(lessonStartHref(item.r.id, 'notebook'))}
                 />
                 {!turned && <Text style={[styles.hint, { color: p.muted }]}>Tap the card to turn it over.</Text>}
               </View>
