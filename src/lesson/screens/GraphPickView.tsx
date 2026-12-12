@@ -22,6 +22,8 @@ import { Prompt } from '../text';
 
 type Props = {
   screen: GraphPickScreen; figN: number; phase: Phase;
+  /** Stable lesson/screen identity: the rendered Practice id also carries a daily salt. */
+  graphKey?: string;
   restoredMisses?: readonly string[]; restoredOutcome?: Outcome;
   onOutcome: (o: Outcome) => void; onWrong: (id: string) => void; onNext: () => void;
 };
@@ -30,7 +32,7 @@ type Status = 'answering' | 'retry' | 'right' | 'revealed';
 /** A swipe this far (pt) across the sheet moves to the next graph. */
 const SWIPE = 40;
 
-export function GraphPickView({ screen, figN, phase, restoredMisses, restoredOutcome, onOutcome, onWrong, onNext }: Props) {
+export function GraphPickView({ screen, graphKey, figN, phase, restoredMisses, restoredOutcome, onOutcome, onWrong, onNext }: Props) {
   const playRight = useRightSound(screen.id);
   const tries = phase === 'check' ? 1 : STORY_TRIES;
   const ids: string[] = screen.graphs.map((g) => g.id);
@@ -52,8 +54,12 @@ export function GraphPickView({ screen, figN, phase, restoredMisses, restoredOut
   // On short phones the disabled tabs hide the time axis behind the verdict.
   // Keep the full-size trace and identify it in the caption instead. During a
   // retry, shown is still the learner’s choice, never the answer.
-  const review = width <= 520 && height <= 680 && status !== 'answering' && shown.fig.kind === 'fallVt'
-    && (screen.id === 'chute-graph' || screen.id === 'tuck') ? shown.fig : null;
+  const shortReview = width <= 520 && height <= 680 && status !== 'answering';
+  const review = shortReview && (
+    (shown.fig.kind === 'fallVt' && (screen.id === 'chute-graph' || screen.id === 'tuck'))
+    || (shown.fig.kind === 'plot' && (graphKey === 'ke-gpe/ek-graph' || graphKey === 'power/p-graph'))
+  ) ? shown.fig : null;
+  const suffix = review?.kind === 'fallVt' ? ` · ${screen.id === 'tuck' ? 'tuck' : 'chute'} at ${review.chute.open} s` : '';
 
   const choose = (id: string) => {
     const state = live.current;
@@ -144,7 +150,7 @@ export function GraphPickView({ screen, figN, phase, restoredMisses, restoredOut
       </View>}
       {review ? (
         <Sheet key="graph-review" fig={review} n={screen.scene ? figN + 1 : figN} still
-          caption={`${locked ? 'Correct' : 'Your'} graph ${shownId} · ${screen.id === 'tuck' ? 'tuck' : 'chute'} at ${review.chute.open} s`} />
+          caption={`${locked ? 'Correct' : 'Your'} graph ${shownId}${suffix}`} />
       ) : <View key="graph-picker" style={styles.figs}>
         <View style={styles.segments} accessibilityRole="radiogroup" accessibilityLabel="Pick a graph">
           {ids.map((id) => (

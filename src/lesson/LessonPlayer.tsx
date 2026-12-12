@@ -343,7 +343,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
           const checked = { ...st, estimateChecks: { ...st.estimateChecks, [s.id]: guess } };
           return score(outcome === 'independent' ? checked : recordWrong(checked, s.id, String(guess)), s.id, outcome);
         })} />;
-      if (s.kind === 'graphPick') body = <GraphPickView screen={s} {...graded}
+      if (s.kind === 'graphPick') body = <GraphPickView graphKey={`${lesson.id}/${s.id}`} screen={s} {...graded}
         restoredMisses={state.wrong[s.id]} restoredOutcome={state.outcomes[s.id]} />;
     }
     if (s.kind === 'choice' || s.kind === 'tapFig') {
