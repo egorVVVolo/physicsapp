@@ -12,6 +12,27 @@ import { ANSWERS as V, BALLS, CASTOR, EXAM, LAB, START, TEMP } from './viscous-d
 // Must also be visible while filling boxes: the problem can be on a different phone page.
 export const FLUIDS_LAB_FILL_CUE = 'Use r in m and v in m s⁻¹.';
 
+type CheckedChoice = { status: 'retry' | 'right' } | { status: 'revealed'; label: string };
+
+/** One line beside a checked diagram on a short phone. The original Why
+ * stays intact. A retry never receives the answer label or a solved lead. */
+export function shortFluidsChoice(key: string | undefined, check: CheckedChoice): string | undefined {
+  if (check.status === 'retry') {
+    return key === 'viscosity/flowTap' ? 'Which flow has smooth layers?' : undefined;
+  }
+  if (key === 'viscosity/hook-again') return 'Stokes: twice r, four times v.';
+  if (key === 'viscosity/flowTap') return 'Glycerol: smooth layers here.';
+  if (check.status === 'revealed') {
+    if (key === 'viscosity/bubble') return `At steady speed: ${check.label}.`;
+    if (key === 'density-upthrust/volume' || key === 'density-upthrust/river' || key === 'viscosity/heavier') {
+      return `Answer: ${check.label}`;
+    }
+    return;
+  }
+  if (key === 'density-upthrust/volume') return 'Volume = mass ÷ density.';
+  if (key === 'viscosity/bubble') return 'Rising bubble: drag acts down.';
+}
+
 type Labels = Record<string, { label?: string; hint?: string }>;
 type Steps = Record<string, { text: string }>;
 type PartCopy = { text?: string; why: string; steps?: Steps };
@@ -39,6 +60,11 @@ function percentAt(ms: number) {
 const copy: Record<string, Copy> = keepUnitsIn({
   'density-upthrust/volume': {
     kind: 'choice',
+    options: {
+      times: { hint: 'Mass × density: what units?' },
+      upside: { hint: 'Density ÷ mass: what units?' },
+      gcm3: { hint: 'Are kg and g mixed here?' },
+    },
     why: `Divide mass by density to get volume. V = ${BLOCK.m} ÷ ${BLOCK.rho} = ${sci(D.volume.right)} m³ = ${cm3(D.volume.right)}. Only when fully submerged does the block displace its whole volume of water.`,
   },
   'density-upthrust/weigh': {
@@ -162,8 +188,8 @@ const copy: Record<string, Copy> = keepUnitsIn({
   'viscosity/hook-again': {
     kind: 'choice',
     options: {
-      same: { hint: 'At fixed v, drag doubles. Does weight also double?' },
-      twice: { hint: 'Twice r, twice v: how much drag? Would that balance W − U?' },
+      same: { hint: 'How does W − U scale with r?' },
+      twice: { hint: 'Twice r and v: how much drag?' },
       eight: { hint: 'In 6πηrv, does only v change?' },
     },
   },

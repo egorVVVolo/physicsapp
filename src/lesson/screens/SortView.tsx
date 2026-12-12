@@ -159,7 +159,8 @@ export function SortView({ screen, sortKey, figN, phase, diagram, restored, hist
   const item = pool[focus];
   // In short-screen feedback the disabled category stack would cover the
   // final row. Keep the clue and actual pick; only show a solution once locked.
-  const receipt = energy && short && !!verdict && !!item;
+  const fluidsReview = locked && height <= 680 && (sortKey === 'density-upthrust/forces' || sortKey === 'viscosity/stokes-sort');
+  const receipt = (energy || fluidsReview) && short && !!verdict && !!item;
   const picked = receipt && screen.bins.find(bin => bin.id === placed[item.id]);
   const answer = receipt && locked ? screen.bins.find(bin => bin.id === item.bin) : undefined;
   function assign(bin: string) {

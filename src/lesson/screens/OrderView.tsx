@@ -115,9 +115,14 @@ export function OrderView({ screen, figN, phase, onOutcome, onWrong, onNext, onC
 
   // The corrected rows are already shown. Keep the force diagram in view
   // and leave all of the reasoning in Why, even in a salted Practice item.
-  if (status === 'revealed' && verdict && width <= 520 && height <= 680
-    && screen.id.split('|', 1)[0] === 'terminal' && screen.fig?.kind === 'tube') {
-    verdict = { ...verdict, text: undefined, lead: 'Drag grows as speed rises.' };
+  if (status === 'revealed' && verdict && width <= 520 && height <= 680) {
+    const key = screen.id.split('|', 1)[0];
+    if (key === 'terminal' && screen.fig?.kind === 'tube') {
+      verdict = { ...verdict, text: undefined, lead: 'Drag grows as speed rises.' };
+    }
+    if (key === 'pushed' && screen.fig?.kind === 'tank') {
+      verdict = { ...verdict, text: undefined, lead: 'The load needs extra upthrust.' };
+    }
   }
 
   // once revealed, the rows show the right order

@@ -8,7 +8,7 @@ import { outcomeOf, parseProgress, recordOutcome, recordPick, recordWrong, start
 import { lessons } from './lessons.ts';
 import type { Screen } from './types.ts';
 import { ANSWERS } from './viscous-drag.ts';
-import { FLUIDS_LAB_FILL_CUE, fluidsDisplay } from './fluids-display.ts';
+import { FLUIDS_LAB_FILL_CUE, fluidsDisplay, shortFluidsChoice } from './fluids-display.ts';
 
 const density = 'density-upthrust';
 const viscosity = 'viscosity';
@@ -166,6 +166,58 @@ test('density transfers to a hollow object without adding a grade or disclosing 
   assert.doesNotMatch(shown.prompt, /150|250|600/);
   assert.doesNotMatch(why, /1[.]36|680/);
   assert.match(question(density, 'volume', 'choice').shown.why, /fully (submerged|under)/i);
+});
+
+test('a volume retry tests the units of the attempted operation, not the solved equation', () => {
+  const { shown, raw } = question(density, 'volume', 'choice');
+  const hint = (id: string) => plain(shown.options.find(o => o.id === id)?.hint ?? '');
+  assert.match(hint('times'), /mass × density.*unit/i);
+  assert.match(hint('upside'), /density ÷ mass.*unit/i);
+  assert.match(hint('gcm3'), /kg.*\bg\b/);
+  for (const { id } of raw.options.filter(o => !o.correct)) {
+    assert.doesNotMatch(hint(id), /V\s*=|mass ÷ density|[0-9]/i);
+  }
+  assert.match(shown.why, /divide mass by density/i);
+});
+
+test('a short checked caption cannot turn a hint into a model answer', () => {
+  const retry = { status: 'retry' } as const;
+  const right = { status: 'right' } as const;
+  const shown = { status: 'revealed', label: 'a checked label' } as const;
+  for (const key of [undefined, 'momentum/volume', 'materials/heavier', 'viscosity/flowTap|not-a-key', 'power/hook-again']) {
+    for (const state of [retry, right, shown]) assert.equal(shortFluidsChoice(key, state), undefined);
+  }
+  for (const key of ['density-upthrust/volume', 'density-upthrust/river', 'viscosity/heavier', 'viscosity/bubble', 'viscosity/hook-again']) {
+    assert.equal(shortFluidsChoice(key, retry), undefined, 'keep the chosen distractor’s own hint');
+  }
+  const flow = shortFluidsChoice('viscosity/flowTap', retry) ?? '';
+  assert.match(flow, /smooth layers/);
+  assert.doesNotMatch(flow, /glycerol|water/i);
+  for (const state of [right, shown]) {
+    assert.match(shortFluidsChoice('viscosity/flowTap', state) ?? '', /glycerol.*smooth/i);
+  }
+  assert.match(shortFluidsChoice('density-upthrust/volume', right) ?? '', /mass ÷ density/);
+  assert.match(shortFluidsChoice('viscosity/bubble', right) ?? '', /drag.*down/);
+  assert.equal(shortFluidsChoice('viscosity/bubble', { status: 'revealed', label: 'U = W + F' }), 'At steady speed: U = W + F.');
+  for (const key of ['density-upthrust/volume', 'density-upthrust/river', 'viscosity/heavier']) {
+    assert.equal(shortFluidsChoice(key, shown), 'Answer: a checked label');
+  }
+  for (const state of [right, shown]) {
+    assert.match(shortFluidsChoice('viscosity/hook-again', state) ?? '', /Stokes.*four times/);
+  }
+});
+
+test('a Stokes retry asks how the relevant force scales without stating the new speed', () => {
+  const source = lessons[viscosity].story.find(s => s.id === 'hook-again');
+  assert.ok(source?.kind === 'choice');
+  const shown = fluidsDisplay(viscosity, source);
+  const hint = (id: string) => plain(shown.options.find(o => o.id === id)?.hint ?? '');
+  assert.match(hint('same'), /W − U.*r/);
+  assert.match(hint('twice'), /r and v.*drag/i);
+  for (const { id } of source.options.filter(o => !o.correct)) {
+    assert.doesNotMatch(hint(id), /4[.]04|four times|quadruple|4×/i);
+  }
+  assert.equal(mechanics(shown), mechanics(source));
 });
 
 test('force questions distinguish contact, thrust, motion and the forces balancing drag', () => {

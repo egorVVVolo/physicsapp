@@ -5,6 +5,7 @@ import { EvidenceComparison } from '@/lesson/motion/EvidenceComparison';
 import { MotionEvidenceFigure } from '@/lesson/motion/MotionEvidenceFigure';
 import { useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { shortFluidsChoice } from '@/content/fluids-display';
 import type { Fig, Option, OptionQuestion } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
 import { resumeQuestion } from '@/session/question-resume';
@@ -90,14 +91,11 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
   if (status === 'retry') verdict = { tone: 'bad', title: 'Not quite', text: screen.options.find((o) => o.id === sel)?.hint ?? 'Look again and try once more.' };
   if (status === 'revealed') verdict = { tone: 'bad', title: 'Not quite', text: asAnswerSentence(`The answer is: ${right.label}`), why: screen.why };
 
-  // Only after the model answer: the two terminal speeds are now on
-  // the sheet. Keep the condition beside them and the derivation in Why.
-  if (locked && verdict && width <= 520 && height <= 680 && questionKey === 'viscosity/hook-again') {
-    verdict = { ...verdict, text: undefined, lead: 'Stokes: twice r, four times v.' };
-  }
-  if (status === 'revealed' && verdict && width <= 520 && height <= 680
-    && (questionKey === 'density-upthrust/volume' || questionKey === 'viscosity/heavier')) {
-    verdict = { ...verdict, text: undefined, lead: `Answer: ${right.label}` };
+  const shortPhone = width <= 520 && height <= 680;
+  const shortFlow = shortPhone && screen.kind === 'tapFig' && questionKey === 'viscosity/flowTap';
+  if (shortPhone && verdict && status !== 'answering') {
+    const line = shortFluidsChoice(questionKey, status === 'revealed' ? { status, label: right.label } : { status });
+    if (line) verdict = status === 'retry' ? { ...verdict, text: line } : { ...verdict, text: undefined, lead: line };
   }
 
   const pulleyReview = verdict && width <= 520 && height <= 680 && screen.kind === 'choice'
@@ -175,6 +173,7 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
 
   return (
     <Frame
+      scrollToTop={shortFlow && status === 'answering' && wrong.length > 0 ? wrong.length : undefined}
       fig={locked && screen.kind === 'choice' && screen.checkedEvidence && fig
         ? <EvidenceComparison id={screen.checkedEvidence} original={fig} /> : fig}
       figFirst={revealsAfterCheck(screen.fig) || (screen.kind === 'choice' && !!screen.checkedEvidence)}

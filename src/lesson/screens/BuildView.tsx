@@ -55,6 +55,7 @@ const shortReviews = new Map([
 // phones, but have no interchangeable momentum or moment terms.
 const ordinaryReviews = new Map([
   ['density-upthrust/weigh', 'Upthrust equals the weight of the water displaced. The meter supplies the rest: T = W − U.'],
+  ['viscosity/castor', 'Use radius = half the diameter. Subtract the oil density to account for upthrust.'],
   ['viscosity/lab', 'At steady speed, drag and upthrust balance weight. Use F = W − U with r in m and v in m s⁻¹.'],
   ['density-upthrust/hook-again', 'The boat displaces extra water to support the load. Once sunk, the block displaces only its own volume.'],
   ['conservation/slide', 'Some of the lost GPE becomes kinetic energy. Friction transfers the rest by heating.'],
