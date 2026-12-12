@@ -83,8 +83,10 @@ export function QuestionView({ screen, figN, phase, earlierPick, diagram, restor
 
   const pulleyReview = verdict && width <= 520 && height <= 680 && screen.kind === 'choice'
     && screen.id.split('|', 1)[0] === 'lab-a' && screen.fig?.kind === 'pulley';
-  if (pulleyReview && verdict && status === 'right') {
-    verdict = { ...verdict, lead: 'Same size, different directions.' };
+  if (pulleyReview && verdict && locked) {
+    // The checked figure and recap show the value. Keep the one-line reason
+    // adjacent to them, including after a revealed answer.
+    verdict = { ...verdict, text: undefined, lead: 'Same size, different directions.' };
   }
 
   const sheetButton =
