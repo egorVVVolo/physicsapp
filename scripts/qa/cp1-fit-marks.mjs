@@ -45,7 +45,7 @@ try {
       const learn=page.getByRole('tab',{name:'Learn',exact:true});await learn.waitFor();
       await button('Skip the opening animation').waitFor({state:'hidden',timeout:11000});await learn.click();
       if(await button('Open course map').isVisible())await button('Open course map').click();
-      await page.getByRole('heading',{name:'Free fall and measuring g',exact:true}).waitFor();
+      await page.getByRole('button',{name:/^Free fall and measuring g, /,pressed:true}).waitFor();
       const resume=await page.waitForFunction(()=>Array.from(document.querySelectorAll('button,[role=button]')).find(el=>{
         if(el.textContent.trim()!=='Continue'||el.closest('[inert]'))return false;
         const r=el.getBoundingClientRect();return r.width>0&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));

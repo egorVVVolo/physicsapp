@@ -2,4 +2,4 @@
 
 @AGENTS.md
 
-Рабочие правила, ссылки и статус проекта общие для Claude и Codex. Поддерживай их в [AGENTS.md](AGENTS.md).
+Общие правила для Claude и Codex храни в [AGENTS.md](AGENTS.md), текущий этап — в [плане](docs/PLAN.md).
