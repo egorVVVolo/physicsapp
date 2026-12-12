@@ -182,6 +182,11 @@ export function BuildView({ screen, figN, phase, onProgress, onOutcome, onWrong,
   // The checked board already retains the selected/solved values. Do not recrowd
   // a narrow review page with disabled copies of the original choices.
   const closedLiftValues = locked && liftReview && screen.id.split('|', 1)[0] === 'down-slow';
+  if (closedLiftValues && verdict) {
+    // The checked equation already names the numerical result. Keep the
+    // reason beside it and reserve the complete derivation for Why.
+    verdict = { ...verdict, text: undefined, lead: 'Slowing down: a points up.' };
+  }
   const footer =
     stage === 'choose' ? (
       <MainButton label="Check" onPress={checkEquation} disabled={!pick || equation !== 'choosing'} />
