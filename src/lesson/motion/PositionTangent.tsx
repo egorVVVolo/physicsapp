@@ -87,7 +87,6 @@ export function PositionTangentExam({ screen, saved, restored, onDraft, onGrade,
   // Only a saved construction is evidence of the learner's line. A mark
   // without its optional drawing must not compare the untouched slider.
   const [initial] = useState(() => ({ ...readDraft(saved), checked: !!restored }));
-  const referenceOnly = initial.checked && (initial.slope === undefined || readVelocity(initial.entry ?? '') === undefined);
   const [draft, setDraft] = useState<Draft>(() => ({
     slope: initial.slope ?? initialExamSlope, entry: initial.entry ?? '',
   }));
@@ -97,6 +96,13 @@ export function PositionTangentExam({ screen, saved, restored, onDraft, onGrade,
   const outcome = gradeTangentExam(draft.slope, draft.entry);
   const checked = result !== undefined;
   const canCheck = readVelocity(draft.entry) !== undefined;
+  const entered = draft.entry.trim();
+  const formatHint = !canCheck && entered && !/^[+−-]$/.test(entered) ? 'Enter just the number.' : undefined;
+  // A stale construction must not contradict a saved mark. Legacy number-only
+  // entries can still show the estimate without claiming a particular line.
+  const stale = initial.checked && initial.slope !== undefined
+    && (!canCheck || result?.[1] !== 2 || result[0] !== outcome.marks);
+  const referenceOnly = initial.checked && (initial.slope === undefined || stale);
   const keepDraft = (patch: Partial<Draft>) => {
     if (submitted.current) return;
     const next = { ...latestDraft.current, ...patch };
@@ -149,17 +155,18 @@ export function PositionTangentExam({ screen, saved, restored, onDraft, onGrade,
       )}
       <PositionTangentPlot mode="exam" slope={draft.slope} onSlope={slope => keepDraft({ slope })}
         worked={checked} compare={checked && !referenceOnly && !outcome.line} />
-      {checked && estimate !== undefined && <Text style={[styles.label, { color: p.muted }]}>{`Your answer: ${draft.entry.trim()} m/s`}</Text>}
+      {checked && !stale && estimate !== undefined && <Text style={[styles.label, { color: p.muted }]}>{`Your answer: ${entered} m/s`}</Text>}
       {!checked && <View style={styles.stack}>
         <Text style={[styles.label, { color: p.ink }]}>Velocity at 4 s</Text>
-        <View style={[styles.answer, { borderColor: p.lineStrong, backgroundColor: p.page }]}>
+        <View style={[styles.answer, { borderColor: formatHint ? p.bad : p.lineStrong, backgroundColor: p.page }]}>
           <TextInput value={draft.entry} onChangeText={entry => keepDraft({ entry })}
-            accessibilityLabel="Velocity at 4 seconds in metres per second"
+            accessibilityLabel="Velocity at 4 seconds in metres per second" accessibilityHint={formatHint}
             autoCorrect={false} autoCapitalize="none" maxLength={14}
             keyboardType={Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'numeric'}
             style={[styles.input, { color: p.ink }]} />
-          <Text style={[styles.label, { color: p.ink }]}>m/s</Text>
+          {!entered.endsWith('m/s') && <Text style={[styles.label, { color: p.ink }]}>m/s</Text>}
         </View>
+        {formatHint && <Text accessibilityLiveRegion="polite" style={[styles.label, { color: p.badText }]}>{formatHint}</Text>}
       </View>}
     </Frame>
   );

@@ -92,6 +92,21 @@ try{
     await btn('Continue').click();await page.waitForFunction(({key,index})=>JSON.parse(localStorage.getItem(key)).state.index===index+1,{key,index});
     console.log('PASS',width,'Workout',speed,meeting,marks+'/2');
    }
+   // A saved 1/1 isn't a two-field 1/2. Don't invent a meeting-time replay from a stale draft.
+   await page.evaluate(({key,seed,id})=>{
+     const p=JSON.parse(localStorage.getItem(key));
+     p.state={...seed,outcomes:{...seed.outcomes,[id]:'independent'},marks:{[id]:[1,1]},
+       picks:{[id]:JSON.stringify({speedTime:'3',positionTime:'0'})}};
+     localStorage.setItem(key,JSON.stringify(p));
+   },{key,seed,id});
+   await page.reload();await btn('Continue').waitFor();
+   const savedPanel=page.getByTestId('answer-feedback-panel');
+   assert.match(await savedPanel.innerText(),/Correct\s+1\s*\/\s*1 mark\./);
+   assert.equal(await btn('Meeting time').count(),0);
+   assert.equal(await btn('Check both readings').count(),0);
+   await btn('Continue').tap();
+   await page.waitForFunction(({key,index})=>JSON.parse(localStorage.getItem(key)).state.index===index+1,{key,index});
+   assert.deepEqual(await page.evaluate(({key,id})=>JSON.parse(localStorage.getItem(key)).state.marks[id],{key,id}),[1,1]);
    // The retry shortcut deliberately excludes rubric-authored pairs. Topic practice does serve this pair.
    const before=await page.evaluate(key=>{localStorage.setItem('finished/v1',JSON.stringify(['motion-workout']));return localStorage.getItem(key);},key);
    await page.goto(new URL('/practice/topic-motion-workout',origin).href);

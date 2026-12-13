@@ -14,7 +14,8 @@ try {
   for (const [width, height] of [[320,568], [390,844]]) {
     const page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce' });
     page.setDefaultTimeout(7500);
-    page.on('pageerror', e=>console.error(e));
+    const errors = [];
+    page.on('pageerror', e=>errors.push(e.message));
     await page.addInitScript(({ id, revision, index }) => {
       if (sessionStorage.seeded) return;
       sessionStorage.seeded = '1';
@@ -80,11 +81,33 @@ try {
     await reach(estimate); await estimate.fill(g.gradient.toFixed(3));
     await visibleAction(button('m/s²')); await visibleAction(button('Check estimate'));
     await reach(page.getByText(/That is the gradient, not g/));
+    // A real miss keeps its explanation. Changing either the text or the unit
+    // must not turn a reload into a free check of the next draft.
+    await page.reload();
+    await reach(page.getByText(/That is the gradient, not g/));
     await reach(button('Show worked estimate'));
+    await reach(estimate); await estimate.fill('1,2');
+    for (const unit of ['m/s²', 'm/s']) {
+      if (unit === 'm/s') await visibleAction(button(unit));
+      await page.waitForFunction(unit => {
+        const state = JSON.parse(localStorage.getItem('progress/v2/measuring-g')).state;
+        const draft = JSON.parse(state.picks.experiment);
+        return draft.entry === '1,2' && draft.unit === unit;
+      }, unit);
+      await page.reload(); await reach(estimate);
+      assert.equal(await estimate.inputValue(), '1,2');
+      assert.equal(await page.getByText(/Divide those units|That is the gradient|The coefficient of/).count(), 0,
+        'An unsubmitted edit was evaluated on reload: ' + unit);
+      await reach(button('Show worked estimate'));
+    }
+    await visibleAction(button('Check estimate'));
+    await reach(page.getByText(/Divide those units/));
+    await visibleAction(button('m/s²'));
     await reach(estimate); await estimate.fill(g.estimate.toFixed(2));
     await visibleAction(button('Check estimate'));
     await reach(page.getByText('Estimate checked',{exact:true}));
     await visibleAction(button('Continue'));
+    assert.deepEqual(errors, []);
     console.log(`PASS ${width} × ${height} CP1: 3 drops, square time, graph, wrong unit, gradient restored, gradient/g retry, Continue`);
     await page.close();
   }

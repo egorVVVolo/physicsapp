@@ -49,7 +49,27 @@ async function check(browser, width, line, estimate = '4', cue) {
       for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowUp');
       await page.locator('[aria-label="Turn the line"][aria-valuetext*="16 metres"]').waitFor();
     }
-    await page.getByRole('textbox', { name: /^Velocity at 4 seconds/ }).fill(estimate);
+    const reading = page.getByRole('textbox', { name: /^Velocity at 4 seconds/ });
+    if (line && estimate === '4') {
+      await reading.fill('4 m/s');
+      const format = page.getByText('Enter just the number.', { exact: true });
+      await format.waitFor({ timeout: 3000 });
+      assert.equal(await page.getByText('m/s', { exact: true }).count(), 0, 'do not repeat the pasted unit');
+      assert.equal(await btn('Check answer').isDisabled(), true);
+      assert.equal(await reading.evaluate(node => document.activeElement === node), true);
+      if (width === 320) {
+        // Simulate the remaining screen above the keyboard. The hint and the
+        // field must fit together, even though the plot gets its own part.
+        await page.setViewportSize({ width, height: 300 });
+        const body = page.getByTestId('phone-page-body');
+        await page.waitForFunction(() => document.querySelector('[data-testid=phone-page-body]')?.clientHeight < 160);
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        assert.ok(await body.evaluate(node => node.scrollHeight <= node.clientHeight + 3), 'format hint clipped above the keyboard');
+        assert.ok(await reading.isVisible() && await format.isVisible());
+        await page.setViewportSize({ width, height: 568 });
+      }
+    }
+    await reading.fill(estimate);
     await btn('Check answer').and(page.locator(':not([aria-disabled=true])')).waitFor();
     await btn('Check answer').focus();
     await page.keyboard.press('Enter');
@@ -116,7 +136,7 @@ async function check(browser, width, line, estimate = '4', cue) {
 
 // A valid mark can outlive an optional sketch. Never compare the student
 // against the default slider position or expose a raw empty string in Expo.
-async function oldMark(browser, width, entry, marks) {
+async function oldMark(browser, width, entry, marks, showEntry = entry !== undefined) {
   const page = await browser.newPage({ viewport: { width, height: width === 320 ? 568 : 844 },
     reducedMotion: 'reduce', colorScheme: width === 320 ? 'dark' : 'light', hasTouch: true });
   const errors = [];
@@ -136,7 +156,7 @@ async function oldMark(browser, width, entry, marks) {
     await page.getByRole('heading', { name: 'Correct', exact: true }).waitFor();
     await page.getByRole('img', { name: /solid tangent passes through 0 metres at 2 seconds and 16 metres at 6 seconds/ }).waitFor();
     assert.equal(await page.getByText(/dashed 11/).count(), 0);
-    assert.equal(await page.getByText(/^Your answer:/).count(), entry === undefined ? 0 : 1);
+    assert.equal(await page.getByText(/^Your answer:/).count(), showEntry ? 1 : 0);
     assert.equal(await page.getByRole('textbox').count(), 0);
     await next.tap();
     await page.getByText(/^Which position graph fits/).waitFor();
@@ -151,6 +171,8 @@ async function oldMark(browser, width, entry, marks) {
   try {
     await oldMark(browser, 320, undefined, [2, 2]);
     await oldMark(browser, 390, '4', [1, 1]);
+    // Both the line and estimate belong to an incompatible draft, not this full-mark receipt.
+    await oldMark(browser, 320, JSON.stringify({ slope: 1.5, entry: '1' }), [2, 2], false);
     for (const width of [320, 390]) {
       await Promise.all([true, false].map(line => check(browser, width, line)));
     }

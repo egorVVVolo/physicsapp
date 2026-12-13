@@ -59,6 +59,18 @@ test('editable inputs are not restored before plotting or after final result', (
   deepEqual(readDropLabDraft(versioned({ ...completed, ...input })), completed);
 });
 
+test('a previous attempt allows working, but only a checked entry and unit can restore a diagnostic', () => {
+  const graph = { ...clean, heights: [0.2, 0.5, 0.8], plotHeight: 0.2, plotted: true };
+  const attempted = { ...graph, entry: '1.2', unit: 'm/s²' as const, attempted: true as const };
+  const checked = { ...attempted, entryChecked: true as const };
+  deepEqual(readDropLabDraft(writeDropLabDraft(checked)), checked);
+  deepEqual(readDropLabDraft(writeDropLabDraft(attempted)), attempted);
+  for (const patch of [{ attempted: false }, { entry: '  ' }, { unit: 's' }, { entryChecked: 'true' },
+    { plotted: false }, { gradientResult: 'checked', result: 'checked' }]) {
+    equal(readDropLabDraft(versioned({ ...checked, ...patch })).entryChecked, undefined);
+  }
+});
+
 test('a square-time mistake survives reload until the plot is built', () => {
   const draft = { heights: [0.2, 0.5, 0.8], selectedHeight: 0.8, plotHeight: 0.8, plotted: false };
   for (const squareMistake of ['raw', 'double'] as const) {
