@@ -13,9 +13,9 @@ assert(['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname));
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM });
 const issues = [];
 let parts = 0;
-async function review(id, step, width, height, exercise) {
+async function review(id, step, width, height, exercise, animate = width > 320) {
   const page = await browser.newPage({ viewport: { width, height }, isMobile: true, hasTouch: true,
-    colorScheme: width === 320 ? 'dark' : 'light', reducedMotion: width === 320 ? 'reduce' : 'no-preference' });
+    colorScheme: width === 320 ? 'dark' : 'light', reducedMotion: animate ? 'no-preference' : 'reduce' });
   page.setDefaultTimeout(5000);
   const scope = [id, step, width].join(' ');
   const note = problem => issues.push(scope + ': ' + problem);
@@ -246,7 +246,29 @@ async function cart({ page, hit, inspect, reopen, note, button, find }) {
   await inspect('first observation');
 }
 
+// A full playback row is taller than the static caption, including on iOS
+// with motion on. Check actual controls after a correct answer changes the lab.
+async function playback({ screen, role, hit, inspect, find, button, note }) {
+  if (screen.kind === 'order') {
+    for (const step of screen.steps) await hit(step.text);
+  } else {
+    const slider = role('slider', screen.scale.label);
+    await find(slider); await slider.press('Home');
+    const n = Math.round((screen.answer - screen.scale.min) / screen.scale.step);
+    for (let i = 0; i < n; ++i) await slider.press('ArrowRight');
+  }
+  await hit('Check'); await inspect('playing lab');
+  const pause = button('Pause the animation');
+  await find(pause);
+  const target = await pause.boundingBox();
+  if (target.width < 44 || target.height < 44) note('small playback target');
+  await hit(pause);
+  await hit('Play the animation');
+}
+
 try {
+  await review('normal-reaction', 'reading', 320, 568, playback, true);
+  await review('collisions', 'recoil', 320, 568, playback, true);
   for (const [width, height] of [[320, 568], [390, 844]]) {
     await review('free-body', 'panel-diagram', width, height, panel);
     await review('f-ma', 'force-direction', width, height, cart);

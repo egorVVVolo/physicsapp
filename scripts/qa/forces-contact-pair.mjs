@@ -51,6 +51,13 @@ async function run(browser, width, height, legacy) {
       await page.evaluate(() => document.fonts.ready.then(() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)))));
       await page.waitForTimeout(small ? 90 : 185);
     };
+    // Learn now mounts the saved screen directly. A deep link without a
+    // source still has a cover, whose Start is not the intro's own Start.
+    const enter = async (step, cover) => {
+      if (new URL(page.url()).searchParams.get('from') !== 'learn') await button(cover).tap();
+      await page.getByTestId('lesson-step-' + id + '-' + step).waitFor();
+      await settle();
+    };
     const move = async locator => {
       if (!await locator.isVisible() || !await locator.isEnabled()) return false;
       await locator.tap(); await settle(); return true;
@@ -87,8 +94,7 @@ async function run(browser, width, height, legacy) {
     await button(legacy ? 'Play again' : 'Continue').tap();
     await page.waitForURL(u => u.pathname === '/lesson/' + id);
     if (legacy) {
-      await button('Start').tap();
-      await page.getByTestId('lesson-step-' + id + '-intro').waitFor();
+      await enter('intro', 'Start');
       assert.equal(await key(progressKey), JSON.stringify(progress));
       assert.equal(await key(runsKey), JSON.stringify(history));
       assert.equal(await key('finished/v1'), JSON.stringify(finished));
@@ -97,7 +103,7 @@ async function run(browser, width, height, legacy) {
       return;
     }
 
-    await button('Continue · Skill check').tap(); await settle();
+    await enter('passenger', 'Continue · Skill check');
     await tap(radio('Downward')); await act('Check'); await act('Next part');
     for (const value of ['55 kg', '9.81 N kg⁻¹', '−1.0 m s⁻²']) await act(value);
     await act('Check'); await button('Continue').waitFor(); await act('Continue');
@@ -126,7 +132,7 @@ async function run(browser, width, height, legacy) {
     const draft = (await state()).picks['contact-pair'];
     assert.ok(draft);
     await page.reload();
-    await button('Continue · Optional challenge').tap(); await settle();
+    await enter('contact-pair', 'Continue · Optional challenge');
     assert.equal((await state()).picks['contact-pair'], draft);
     assert.equal(await inspect(), wrong);
     await act('Why?');

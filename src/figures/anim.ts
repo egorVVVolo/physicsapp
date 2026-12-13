@@ -78,6 +78,10 @@ export const CHANGE_DELAY = motion.base;
  */
 export const SheetVisible = createContext(true);
 
+/** Height of a checked phone figure after the verdict and navigation are laid out.
+ * Never infer this from the figure's own height: reflow would change the budget. */
+export const CheckedSheetRoom = createContext<number | undefined>(undefined);
+
 /**
  * The one frame clock every figure uses: calls `step(dt)` on each animation frame while `running` and the sheet is in
  * view (dt in seconds, never more than 0.05, so a long gap never jumps far). `step` returning false stops the clock until

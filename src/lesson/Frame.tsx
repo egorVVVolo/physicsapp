@@ -3,7 +3,7 @@
 import { Children, Fragment, isValidElement, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { LessonFigs, SharedSheet, SheetVisible } from '@/figures/anim';
+import { CheckedSheetRoom, LessonFigs, SharedSheet, SheetVisible } from '@/figures/anim';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 import { MainButton } from '@/ui/parts';
@@ -103,6 +103,11 @@ export function Frame({ children, footer, answerFooter, center, fig, figAfter, f
     }, 0);
     items.push({ key: FIG, node: figAfter(Math.max(0, available - lead)) });
   }
+  // Keep the full playback targets. Only a checked drawing can use this
+  // ceiling; interactive answers must retain their original target geometry.
+  const sheetRoom = phone && hasVerdict && space > 0
+    ? space - (items.length > 1 ? RAIL : 0) - 2 * MIN_PAD
+    : undefined;
   const measured = space > 0 && items.every(i => sizes[i.key] !== undefined);
   const [opening] = useState(() => new Set(items.map(x => x.key)));
   const heights = items.map(i => ({ height: sizes[i.key] ?? 0, keepWithNext: i.keepWithNext }));
@@ -192,7 +197,12 @@ export function Frame({ children, footer, answerFooter, center, fig, figAfter, f
         const destination = focusValues.current && column.current.querySelector<HTMLElement>('[aria-label="Values"] [role="button"]:not([aria-disabled="true"])');
         const firstBlock = destination || Array.from(column.current.querySelectorAll<HTMLElement>('[data-testid="phone-page-block"],[data-testid="phone-page-fallback"]'))
           .find(x => x.getBoundingClientRect().height > 0);
-        if (firstBlock) { firstBlock.tabIndex = -1; firstBlock.focus({ preventScroll: true }); }
+        if (firstBlock) {
+          // A reading block needs programmatic focus. The quantity chip is
+          // already a real tab stop; changing its tabIndex loses Shift+Tab.
+          if (!destination) firstBlock.tabIndex = -1;
+          firstBlock.focus({ preventScroll: true });
+        }
       }
       focusAfterTurn.current = false; focusValues.current = false;
     });
@@ -266,7 +276,9 @@ export function Frame({ children, footer, answerFooter, center, fig, figAfter, f
                 style={!active ? [styles.offPage, webHidden] : separated ? { marginTop: GAP } : undefined}>
                 <View collapsable={false} onLayout={e => record(item.key,e.nativeEvent.layout.height)} style={styles.measure}>
                   {item.key === FIG ? <SheetVisible.Provider value={active && figureVisible}>
-                    {shared ? <Glide fromY={shared.fromY}>{item.node}</Glide> : item.node}
+                    <CheckedSheetRoom.Provider value={sheetRoom}>
+                      {shared ? <Glide fromY={shared.fromY}>{item.node}</Glide> : item.node}
+                    </CheckedSheetRoom.Provider>
                   </SheetVisible.Provider> : !stillContent && !opening.has(item.key) ? <Rise>{item.node}</Rise>
                     : shared && !stillContent ? <ScreenEnter style={styles.measure} from={10}>{item.node}</ScreenEnter> : item.node}
                 </View>

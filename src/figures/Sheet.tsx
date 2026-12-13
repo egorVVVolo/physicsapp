@@ -16,7 +16,7 @@ import { LIFT_VB, LiftFigure, liftMoves, liftParams, liftShiftX, liftTargets, Sh
 import { LIFT_PAIR_VB, LiftPairFigure } from './LiftPairFigure';
 import { SCALES_VB, ScalesFigure } from './ScalesFigure';
 import { PAIRS_MAX_H, PAIRS_VB, PairsFigure, pairsTargets } from './PairsFigure';
-import { LessonFigs, SharedSheet, SheetReplay, SheetVisible, useDrawIn, useFirstShow, useTween } from './anim';
+import { CheckedSheetRoom, LessonFigs, SharedSheet, SheetReplay, SheetVisible, useDrawIn, useFirstShow, useTween } from './anim';
 import { VT_VB, VtFigure, vtTargets } from './VtFigure';
 import { THROW_VB, ThrowFigure, throwParams, throwPlays, throwTargets } from './ThrowFigure';
 import { FALL_VB, FallGraphFigure, THROW_VT_VB, ThrowVtFigure } from './ThrowGraphs';
@@ -126,6 +126,10 @@ const MIN_H = 270;
 const SHARE = 0.42;
 /** A compact sheet is at most this share of the full height. */
 const COMPACT = 0.6;
+const LAB_TOP = 6;
+const LAB_GAP = 4;
+const LAB_BOTTOM = 8;
+const LAB_SMALL_BOTTOM = 4;
 /** The figures that draw themselves the first time their kind appears in a lesson. */
 const DRAWS_ITSELF: Fig['kind'][] = ['scales', 'lift', 'pairs', 'throw', 'throwVt', 'fallGraph', 'road', 'brakeVt', 'equations', 'graph', 'chase', 'track', 'vectors', 'sledge', 'hill', 'resolve', 'bench', 'kick', 'crate', 'ladder', 'particle', 'pulley', 'fall', 'fallVt', 'plot', 'wall', 'bodies', 'collide', 'spanner', 'pole', 'bar', 'beam', 'broom', 'platform', 'ramp', 'kinetic', 'height', 'cliff', 'slide', 'ride', 'winch', 'tank', 'dunk', 'tube', 'flow', 'spring', 'wire', 'material', 'launcher'];
 
@@ -178,16 +182,6 @@ function Drawing({ fig, n, live, tap: tapIn, caption, opening, compact = false, 
   useEffect(() => {
     if (memory && !compact) memory.shown = fig.kind === 'lift' ? { ...fig, a: aNow } : fig;
   }, [memory, fig, aNow, compact]);
-  let w = width;
-  let h = (width * vb.h) / vb.w;
-  // Reserve the action row and its breathing room, not a second diagram
-  // caption. At large text sizes Frame can still turn to a dedicated part.
-  const maxH = opening ? Math.max(156, Math.min(MAX_H, opening.room - 62)) : (fig.kind === 'pairs' ? PAIRS_MAX_H : Math.min(MAX_H, Math.max(MIN_H, screenH * (phone ? 0.47 : SHARE)))) * (compact ? COMPACT : 1);
-  if (h > maxH) {
-    h = maxH;
-    w = (h * vb.w) / vb.h;
-  }
-  const scale = w / vb.w;
   const animates = !reduced && ((fig.kind === 'lift' && liftMoves(fig, aNow)) || fig.kind === 'scales' || (fig.kind === 'throw' && throwPlays(fig)) || (fig.kind === 'road' && roadPlays(fig)) || (fig.kind === 'chase' && chasePlays(fig)) || (fig.kind === 'track' && trackPlays(fig) && live === undefined) || (fig.kind === 'bench' && benchPlays(fig) && live === undefined) || (fig.kind === 'kick' && kickPlays(fig) && live === undefined) || (fig.kind === 'crate' && cratePlays(fig) && (live === undefined || cratePlaysLive(fig))) || (fig.kind === 'pulley' && pulleyPlays(fig)) || (fig.kind === 'fall' && fallPlays(fig) && live === undefined) || (fig.kind === 'wall' && wallPlays(fig)) || (fig.kind === 'collide' && collidePlays(fig)) || (fig.kind === 'platform' && platformPlays(fig) && live === undefined) || (fig.kind === 'kinetic' && kineticPlays(fig)) || (fig.kind === 'cliff' && cliffPlays(fig) && live === undefined) || (fig.kind === 'slide' && slidePlays(fig) && live === undefined) || (fig.kind === 'ride' && ridePlays(fig)) || (fig.kind === 'winch' && (winchPlays(fig) || live !== undefined)) || (fig.kind === 'tank' && tankPlays(fig)) || (fig.kind === 'tube' && (tubePlays(fig) || live !== undefined)) || fig.kind === 'flow' || (fig.kind === 'spanner' && spannerPlays(fig, live)) || (fig.kind === 'bar' && barPlays(fig)) || (fig.kind === 'launcher' && launcherPlays(fig, live)) || (fig.kind === 'material' && materialPlays(fig, live)) || (fig.kind === 'spring' && live !== undefined));
   const run = playing && !reduced && !still;
   // a clip with a start (not an endless flow or a figure with its own clock) can be played again from 0
@@ -202,6 +196,26 @@ function Drawing({ fig, n, live, tap: tapIn, caption, opening, compact = false, 
   const lab = !!opening || LAB_KINDS.has(fig.kind) || (fig.kind === 'graph' && fig.colors !== 'motion-lab');
   // Give adjacent Replay and Pause their own full targets, not intersecting hit slop.
   const labControls = lab && (replayable || (animates && !still) || !!opening);
+  let w = width;
+  let h = (width * vb.h) / vb.w;
+  // Reserve the action row and its breathing room, not a second diagram
+  // caption. At large text sizes Frame can still turn to a dedicated part.
+  const naturalLimit = opening ? Math.max(156, Math.min(MAX_H, opening.room - 62)) : (fig.kind === 'pairs' ? PAIRS_MAX_H : Math.min(MAX_H, Math.max(MIN_H, screenH * (phone ? 0.47 : SHARE)))) * (compact ? COMPACT : 1);
+  const room = useContext(CheckedSheetRoom);
+  const [headerH, setHeaderH] = useState(touch);
+  const smallLab = lab && screenW <= 520 && screenH <= 680;
+  const fitPlayback = labControls && !opening && !tap && !compact && room !== undefined;
+  // A full-size row can cost more than a one-line static caption. Take that
+  // difference from the paper, not the controls. SheetScale keeps labels legible.
+  const maxH = fitPlayback
+    ? Math.min(naturalLimit, Math.max(180, Math.floor(room - Math.max(touch, headerH)
+      - LAB_TOP - LAB_GAP - (smallLab ? LAB_SMALL_BOTTOM : LAB_BOTTOM))))
+    : naturalLimit;
+  if (h > maxH) {
+    h = maxH;
+    w = (h * vb.w) / vb.h;
+  }
+  const scale = w / vb.w;
   const celebration = puzzle?.solved && !compact ? <PuzzleSolved color={puzzle.color} reduced={reduced} inline={lab} /> : null;
   const motionGraph = fig.kind === 'graph' && fig.colors === 'motion-lab';
   const diagramDescription = opening?.description ?? (!tap && live === undefined
@@ -213,10 +227,11 @@ function Drawing({ fig, n, live, tap: tapIn, caption, opening, compact = false, 
   return (
     <SheetVisible.Provider value={inView}>
     <View style={[styles.sheet, { backgroundColor: p.paper, borderColor: soft.border }, styles.cleanSheet, story && { backgroundColor: p.page, borderColor: p.page }, !compact && styles.wideSheet, phone && !compact && styles.phoneSheet, phone && fig.kind === 'pairs' && styles.pairsSheet,
-      lab && styles.labSheet, lab && screenW <= 520 && screenH <= 680 && styles.shortLabSheet,
+      lab && styles.labSheet, smallLab && styles.shortLabSheet,
       opening && [styles.instrument, { backgroundColor: p.page }]]}>
       {!lab && celebration}
-      {(!motionGraph || Boolean(params)) && <View style={[styles.head, lab && styles.labHead]}>
+      {(!motionGraph || Boolean(params)) && <View style={[styles.head, lab && styles.labHead]}
+        onLayout={fitPlayback ? e => setHeaderH(e.nativeEvent.layout.height) : undefined}>
         {opening ? opening.control : <>
         {lab ? celebration : story || motionGraph ? null : <Text style={[styles.fig, { color: p.label }]}>FIG. {n}</Text>}
         <Text style={[styles.params, (lab || story || motionGraph) && styles.storyParams, { color: p.label }]}>
@@ -499,7 +514,7 @@ const styles = StyleSheet.create({
   phoneSheet: { paddingHorizontal: 6 },
   pairsSheet: { paddingTop: 6, paddingBottom: 4 },
   // Keep the 44 pt controls and the drawing intact above a checked footer.
-  shortLabSheet: { paddingBottom: 4 },
+  shortLabSheet: { paddingBottom: LAB_SMALL_BOTTOM },
   chip: { position: 'absolute', top: -11, left: 14, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4, zIndex: 2 },
   chipText: { fontFamily: font.monoBold, fontSize: 11, letterSpacing: 1, color: '#FFFFFF' },
   sheet: { borderWidth: 1, borderRadius: radius.m, paddingTop: 10, paddingBottom: 8, paddingHorizontal: 10, alignSelf: 'stretch' },
@@ -508,9 +523,9 @@ const styles = StyleSheet.create({
   params: { fontFamily: font.bodyMedium, fontSize: 14, lineHeight: 19, minWidth: 0, flex: 1, textAlign: 'right' },
   // in a story figure the given values read like a textbook's caption, not a drawing's title block
   storyParams: { textAlign: 'left' },
-  body: { alignSelf: 'stretch', marginTop: 4 },
+  body: { alignSelf: 'stretch', marginTop: LAB_GAP },
   labHead: { gap: 6, alignItems: 'center' },
-  labSheet: { borderWidth: 0, paddingTop: 6 },
+  labSheet: { borderWidth: 0, paddingTop: LAB_TOP, paddingBottom: LAB_BOTTOM },
   solved: { width: 24, height: 24, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
   labPlay: { borderWidth: 0, width: touch, height: touch, borderRadius: touch / 2, marginVertical: 0 },
   play: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginVertical: -6 },

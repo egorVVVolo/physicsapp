@@ -63,7 +63,12 @@ async function run(b, entry, width, height, motion, kind, route) {
       await values.waitFor();
       assert.equal(await page.locator('[aria-label$=", placed"]').count(),0,'a page turn changed the equation');
       const first=values.getByRole('button').first();
-      if(jumpUsed) assert.ok(await first.evaluate(e=>e===document.activeElement),'jump must focus a value');
+      if (jumpUsed) {
+        assert.ok(await first.evaluate(e => e === document.activeElement), 'jump must focus a value');
+        // Moving focus is not permission to remove this chip from the tab order.
+        await page.keyboard.press('Tab'); await page.keyboard.press('Shift+Tab');
+        assert.ok(await first.evaluate(e => e === document.activeElement), 'first value unreachable on return');
+      }
       await first.focus(); await page.keyboard.press('Enter');
       await page.waitForFunction(()=>document.querySelector('[aria-label$=", placed"]'));
       assert.equal(await jump.count(),0,'stale Choose values after intentional placement');

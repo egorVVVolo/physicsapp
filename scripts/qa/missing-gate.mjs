@@ -53,6 +53,13 @@ async function run(browser, width, height, legacy) {
         assert.ok(size.every(n => n <= 3), `${width}: scroll ${size}: ${(await body.innerText()).slice(0, 180)}`);
       }
     };
+    // Learn now mounts the saved screen directly. A deep link without a
+    // source still has a cover, whose Start is not the intro's own Start.
+    const enter = async (step, cover) => {
+      if (new URL(page.url()).searchParams.get('from') !== 'learn') await button(cover).tap();
+      await page.getByTestId('lesson-step-' + id + '-' + step).waitFor();
+      await settle();
+    };
     const move = async locator => {
       if (!await locator.isVisible() || !await locator.isEnabled()) return false;
       await locator.tap(); await settle(); return true;
@@ -75,7 +82,7 @@ async function run(browser, width, height, legacy) {
     };
     const restore = async () => {
       const before = await draft();
-      await page.reload(); await button('Continue · Optional challenge').tap(); await settle();
+      await page.reload(); await enter('missing-gate', 'Continue · Optional challenge');
       assert.deepEqual(await draft(), before);
     };
     const focus = async i => {
@@ -91,8 +98,7 @@ async function run(browser, width, height, legacy) {
     await button(legacy ? 'Play again' : 'Continue').tap();
     await page.waitForURL(u => u.pathname === '/lesson/' + id);
     if (legacy) {
-      await button('Start').tap();
-      await page.getByTestId('lesson-step-' + id + '-intro').waitFor();
+      await enter('intro', 'Start');
       assert.equal(await key(progressKey), JSON.stringify(progress));
       assert.equal(await key(runsKey), JSON.stringify(history));
       assert.equal(await key('finished/v1'), JSON.stringify(finished));
@@ -100,7 +106,7 @@ async function run(browser, width, height, legacy) {
       console.log('PASS', width, 'old finish remains a replay with unchanged progress and run history');
       return;
     }
-    await button('Continue · Skill check').tap(); await settle();
+    await enter('release', 'Continue · Skill check');
     for (const value of ['0.80 kg', '−0.90 m s⁻¹', '1.20 kg']) await act(value);
     await act('Check'); await page.getByTestId('answer-feedback-panel').waitFor();
     await act('Next part'); await tap(radio('Zero')); await act('Check');
