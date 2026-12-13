@@ -41,7 +41,7 @@ import { ForceDirectionChallenge } from './forces/ForceDirectionChallenge';
 import { AverageSpeedLab } from './motion/AverageSpeedLab';
 import { AverageSpeedPaper } from './motion/AverageSpeedPractice';
 import { DisplacementLab } from './motion/DisplacementLab';
-import { DisplacementPaper } from './motion/DisplacementPaper';
+import { displacementPaper } from './motion/DisplacementPaper';
 import { OneClockChallenge } from './motion/OneClockChallenge';
 import { CourierFilmChallenge } from './motion/CourierFilmChallenge';
 import { inspectionTrace } from '@/physics/position-time';
@@ -325,7 +325,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
         body = <BuildView buildKey={`${lesson.id}/${s.id}`} screen={poleCheck ? { ...s, prompt: POLE_WITH_SKETCH } : s} figN={n} phase={item.phase} onNext={go} explain={firstBuild}
           fillCue={lesson.id === 'viscosity' && s.id === 'lab' ? FLUIDS_LAB_FILL_CUE : undefined}
           diagram={poleCheck ? <PoleCheckSketch /> : pedalCheck ? <PedalSketch /> : undefined}
-          question={part ? <DisplacementPaper prompt={s.prompt} part={part} />
+          question={part ? displacementPaper(s.prompt, part)
             : pedalCheck ? <Prompt>{PEDAL_WITH_SKETCH}</Prompt> : undefined}
           restored={state.outcomes[s.id]} saved={state.picks[s.id]} historicalMisses={state.wrong[s.id]}
           onProgress={(draft, wrong, outcome) => change(st => {

@@ -12,7 +12,7 @@ import type { RestoredPractice } from './tab-checkpoint';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { ResponseView } from '@/lesson/motion/Answers';
 import { AverageSpeedPaper } from '@/lesson/motion/AverageSpeedPractice';
-import { DisplacementPaper } from '@/lesson/motion/DisplacementPaper';
+import { displacementPaper } from '@/lesson/motion/DisplacementPaper';
 import { ProjectileTrayCheck, ScaledVectorCheck, WorkoutCatchCheck } from '@/lesson/motion/PairedMeasurementCheck';
 import { PositionPlot } from '@/lesson/motion/PositionPlot';
 import { PositionTangentExam } from '@/lesson/motion/PositionTangent';
@@ -131,7 +131,7 @@ export function PracticePlayer({ items, salt, protectChecked, restored, onCheckp
       : undefined;
     body = <BuildView buildKey={item.key} screen={s} {...graded}
       fillCue={is('viscosity', 'lab') ? FLUIDS_LAB_FILL_CUE : undefined}
-      question={part ? <DisplacementPaper prompt={s.prompt} part={part} /> : undefined} />;
+      question={part ? displacementPaper(s.prompt, part) : undefined} />;
   }
   if (s.kind === 'order') body = <OrderView screen={s} {...graded} />;
   if (s.kind === 'spotError') body = <SpotErrorView spotKey={item.key} screen={s} {...graded}

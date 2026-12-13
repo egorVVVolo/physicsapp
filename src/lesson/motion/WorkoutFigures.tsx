@@ -21,8 +21,9 @@ export function WorkoutVelocityGraph() {
   const { blue, teal } = dark ? motionTrace.dark : motionTrace.light;
   const first = workoutCartSamples[0];
   const last = workoutCartSamples[workoutCartSamples.length - 1];
+  const speed = (value: number) => `${value} ${value === 1 ? 'metre' : 'metres'} per second`;
   const describeLine = (id: 'A' | 'B', pattern: string, startVelocity: number, endVelocity: number) =>
-    `The ${pattern} line for cart ${id} is straight from ${startVelocity} metres per second at ${first.time} seconds to ${endVelocity} metres per second at ${last.time} seconds.`;
+    `The ${pattern} line for cart ${id} is straight from ${speed(startVelocity)} at ${first.time} seconds to ${speed(endVelocity)} at ${last.time} seconds.`;
   const alt = 'Velocity in metres per second against time in seconds. ' +
     describeLine('A', 'solid', first.a.velocity, last.a.velocity) + ' ' +
     describeLine('B', 'dashed', first.b.velocity, last.b.velocity);

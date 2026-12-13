@@ -11,7 +11,7 @@ export function CarriageStrobe() {
   const { dark, palette: p } = useTheme();
   const blue = motionTrace[dark ? 'dark' : 'light'].blue;
   const toX = (metres: number) => 278 + metres * 29;
-  const spoken = carriageStills.map(({ time, x }) => `at ${time} seconds, ${x === 0 ? '0' : 'minus ' + Math.abs(x)} metres`).join('; ');
+  const spoken = carriageStills.map(({ time, x }) => `at ${time} ${time === 1 ? 'second' : 'seconds'}, ${x === 0 ? '0' : 'minus ' + Math.abs(x)} metres`).join('; ');
   return <EvidencePanel title="Strobe photo · one flash per second" height={78}
     description={'East points right. The same carriage is recorded on the track: ' + spoken + '. The last two images are closer together.'}>
     <Line x1={22} x2={299} y1={47} y2={47} stroke={p.lineStrong} strokeWidth={2} />

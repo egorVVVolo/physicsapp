@@ -67,6 +67,8 @@ try{
    for(const [i,[speed,meeting,marks,first]] of samples.entries()){
     if(i){await page.evaluate(({key,seed})=>{const p=JSON.parse(localStorage.getItem(key));p.state=seed;localStorage.setItem(key,JSON.stringify(p));},{key,seed});await page.reload();await btn('Close the lesson').waitFor();}
     await reach(page.getByRole('img',{name:/Velocity in metres per second against time/}));
+    const line=page.getByRole('img',{name:/Velocity in metres per second against time/});
+    assert.match(await line.getAttribute('aria-label'),/cart B is straight from 1 metre per second/);
     assert.equal(await btn('Speed time').count(),0);assert.equal(await btn('Why?').count(),0);
     await reach(field(0));await field(0).fill(speed);await reach(field(1));
     if(!i){await field(1).fill('6 m');await reach(btn('Check both readings'));assert.equal(await btn('Check both readings').isEnabled(),false);assert.equal(await btn('Meeting time').count(),0);}

@@ -12,12 +12,29 @@ const positions = [
   { label: 'F', coordinate: inspectionTrip.finish },
 ];
 
-export function DisplacementPaper({ prompt, part }: { prompt: string; part: 'a' | 'b' }) {
+// Keep the sketch and question independently pageable: a checked verdict can
+// leave less than 250pt above it, including in the shared Practice player.
+export function displacementPaper(prompt: string, part: 'a' | 'b') {
+  return <>
+    <TripDiagram part={part} />
+    <PartQuestion prompt={prompt} />
+  </>;
+}
+
+function PartQuestion({ prompt }: { prompt: string }) {
+  const { palette: p } = useTheme();
+  return <Text accessibilityRole="header" style={[styles.prompt, { color: p.ink }]}>{prompt}</Text>;
+}
+
+function TripDiagram({ part }: { part: 'a' | 'b' }) {
   const { palette: p } = useTheme();
   return (
-    <View style={[styles.paper, { borderColor: p.lineStrong }]}>
-      <Text accessibilityRole="header" style={[styles.heading, { color: p.ink }]}>Exam practice</Text>
-      <Body style={styles.context}>{'A scanner travels from S to T to F in ' + inspectionTrip.time + ' s.'}</Body>
+    <View style={[styles.paper, { borderColor: p.paperLine }]}>
+      <View style={styles.headingRow}>
+        <Text accessibilityRole="header" style={[styles.heading, { color: p.ink }]}>Exam practice ({part})</Text>
+        <Text style={[styles.mark, { color: p.muted }]}>1 mark</Text>
+      </View>
+      <Body style={styles.context}>{'Scanner: S → T → F in ' + inspectionTrip.time + ' s.'}</Body>
       <View style={styles.diagram} accessible accessibilityRole="image"
         accessibilityLabel="Positions in metres with east to the right. S is at plus 4. The scanner goes left to T at minus 8, then right to F at minus 2.">
         <Svg width="100%" height="100%" viewBox="0 0 360 152" aria-hidden>
@@ -43,10 +60,6 @@ export function DisplacementPaper({ prompt, part }: { prompt: string; part: 'a' 
           <SvgText x={316} y={138} fill={p.ink} fontFamily={font.body} fontSize={16}>m</SvgText>
         </Svg>
       </View>
-      <View style={styles.question}>
-        <Text accessibilityRole="header" style={[styles.prompt, { color: p.ink }]}>{'(' + part + ')  ' + prompt}</Text>
-        <Text style={[styles.mark, { color: p.ink }]} accessibilityLabel="1 mark">(1)</Text>
-      </View>
     </View>
   );
 }
@@ -56,7 +69,7 @@ const styles = StyleSheet.create({
   heading: { fontFamily: font.bodyBold, fontSize: 20, lineHeight: 26 },
   context: { fontSize: 17, lineHeight: 24 },
   diagram: { width: '100%', aspectRatio: 360 / 152 },
-  question: { gap: 2 },
+  headingRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: 6 },
   prompt: { fontFamily: font.displaySemi, fontSize: 19, lineHeight: 25 },
-  mark: { alignSelf: 'flex-end', fontFamily: font.bodySemi, fontSize: 16, lineHeight: 23 },
+  mark: { fontFamily: font.bodySemi, fontSize: 16, lineHeight: 23 },
 });
