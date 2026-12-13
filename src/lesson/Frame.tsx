@@ -2,6 +2,7 @@
 // moving between parts never touches the lesson index, an attempt or a mark.
 import { Children, Fragment, isValidElement, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type ViewStyle } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { LessonFigs, SharedSheet, SheetVisible } from '@/figures/anim';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
@@ -58,6 +59,16 @@ const invisible = (hidden: boolean) => hidden ? {
   pointerEvents: 'none' as const, 'aria-hidden': true, accessibilityElementsHidden: true,
   importantForAccessibility: 'no-hide-descendants' as const,
 } : {};
+
+// Graphic arrows have a fixed footprint. At accessibility sizes the
+// growing page count no longer runs under an absolute Back or Next label.
+function PartArrow({ forward = false }: { forward?: boolean }) {
+  const { palette: p } = useTheme();
+  return <Svg width={22} height={22} viewBox="0 0 24 24" aria-hidden>
+    <Path d={forward ? 'M9 5l7 7-7 7' : 'M15 5l-7 7 7 7'} fill="none" stroke={p.ink}
+      strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>;
+}
 
 export function Frame({ children, footer, answerFooter, center, fig, figAfter, figFirst, stillContent, follow, endInView, hiddenTailFooter, scrollToTop, startAtEnd }: Props) {
   const { width, height: screenHeight } = useWindowDimensions();
@@ -214,15 +225,16 @@ export function Frame({ children, footer, answerFooter, center, fig, figAfter, f
       <View style={styles.body} onLayout={e => setSpace(e.nativeEvent.layout.height)}>
         {paged && <View style={styles.rail}>
           <Pressable testID="phone-page-back" accessibilityRole="button" accessibilityLabel="Previous part"
-            accessibilityState={{ disabled: index === 0 }} disabled={!index} style={styles.back}
+            accessibilityState={{ disabled: index === 0 }} disabled={!index} style={styles.partArrow}
             onPress={() => turn(index - 1)}>
-            <Text style={{ color: index ? p.ink : p.muted, fontFamily: font.bodySemi, fontSize: 16 }}>{index ? '‹  Back' : ''}</Text>
+            {index ? <PartArrow /> : null}
           </Pressable>
           <Text testID="phone-page-indicator" accessibilityLiveRegion="polite" style={[styles.count, { color: p.muted }]}>
             {'Part ' + (index + 1) + ' of ' + pages.length}
           </Text>
-          {hasVerdict && !finalPage && <Pressable accessibilityRole="button" accessibilityLabel="View next part"
-            style={styles.right} onPress={() => turn(index+1)}><Text style={[styles.count,{color:p.ink}]}>Next  ›</Text></Pressable>}
+          {hasVerdict && !finalPage ? <Pressable accessibilityRole="button" accessibilityLabel="View next part"
+            style={styles.partArrow} onPress={() => turn(index + 1)}><PartArrow forward /></Pressable>
+            : <View style={styles.partArrow} />}
         </View>}
         <ScrollView ref={scroll} testID={phone ? 'phone-page-body' : undefined} style={styles.scroll}
           contentContainerStyle={[styles.content, tight && styles.tight, center && styles.center]} scrollEnabled={canScroll}
@@ -292,8 +304,8 @@ const styles = StyleSheet.create({
   footer: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 12 },
   footerColumn: { minHeight: 58, width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center' },
   next: { position: 'absolute', bottom: 0, left: 0, right: 0 },
-  rail: { height: RAIL, flexShrink: 0, width: '100%', maxWidth: CONTENT_MAX + 32, alignSelf: 'center', justifyContent: 'center', alignItems: 'center' },
-  back: { position: 'absolute', left: 12, top: 0, minHeight: 44, minWidth: 60, justifyContent: 'center', paddingHorizontal: 4 },
-  right: { position: 'absolute', right: 12, top: 0, minHeight: 44, minWidth: 54, justifyContent: 'center' },
-  count: { fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 22 },
+  rail: { height: RAIL, flexShrink: 0, flexDirection: 'row', width: '100%', maxWidth: CONTENT_MAX + 32,
+    paddingHorizontal: 8, alignSelf: 'center', justifyContent: 'space-between', alignItems: 'center' },
+  partArrow: { height: RAIL, width: 48, justifyContent: 'center', alignItems: 'center' },
+  count: { fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 22, textAlign: 'center', flexShrink: 1 },
 });

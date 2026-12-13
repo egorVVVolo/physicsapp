@@ -7,7 +7,7 @@ import { useWindowDimensions } from 'react-native';
 import type { EstimateScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
 import { fixed, sig } from '@/physics/format';
-import { resumeEstimate } from '@/session/estimate-resume';
+import { estimateRoundoff, resumeEstimate } from '@/session/estimate-resume';
 import { estimateOutcome, type Outcome, type Phase } from '@/session/logic';
 import { feedback } from '@/ui/feedback';
 import { useRightSound } from '../puzzle';
@@ -72,19 +72,21 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
 
   let verdict: Verdict | null = null;
   if (result === 'independent') verdict = { tone: 'ok', title: 'Correct!', text: !originalKnown ? `The value is ${truth}.`
-    : guess === screen.answer ? `Exactly ${truth}.` : `You said ${said}, it is ${truth}.`, why: screen.why };
+    : Math.abs(guess - screen.answer) <= estimateRoundoff(guess, screen.answer) ? `Exactly ${truth}.` : `You said ${said}, it is ${truth}.`, why: screen.why };
   else if (result) verdict = { tone: 'bad', title: result === 'assisted' ? 'Nearly' : 'Not quite', text: originalKnown ? `You said ${said}, it is ${truth}.` : `The value is ${truth}.`, why: screen.why };
 
   // Keep the measured diagram, guess and true value at full size. The
   // complete derivation moves behind Why rather than covering the landing.
-  const liftReview = shortReview && screen.after.kind === 'lift';
+  // Two full-height answer drawings need a separate comparison beside
+  // the measured ruler, not one more line squeezed into the sticky verdict.
+  const tallReview = shortReview && (screen.after.kind === 'lift' || estimateKey === 'balance/seesaw');
   if (shortReview && verdict) {
     // Label the common scale once, just as on the graph. Repeating it on
     // both numbers hides the bottom axis under the animated 44 pt controls.
     const strain = estimateKey === 'material-graphs/left-strain' && originalKnown;
     const comparison = strain ? `ε / 10⁻³: you ${fixed(guess, sc.dp)}, actual ${sig(screen.answer, 3)}`
       : originalKnown ? `You: ${said} · ${sc.symbol} = ${truth}` : `${sc.symbol} = ${truth}`;
-    verdict = { ...verdict, text: liftReview ? undefined : comparison };
+    verdict = { ...verdict, text: tallReview ? undefined : comparison };
   }
 
   return (
@@ -96,7 +98,7 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
     >
       {!showEvidence && <Prompt key="estimate-question">{screen.prompt}</Prompt>}
       {!showEvidence && originalKnown && <Instruction key="estimate-instruction">Drag the slider to your estimate, then Check.</Instruction>}
-      {liftReview && originalKnown && <Body>{`You: ${said} · ${sc.symbol} = ${truth}`}</Body>}
+      {tallReview && originalKnown && <Body>{`You: ${said} · ${sc.symbol} = ${truth}`}</Body>}
       {originalKnown ? <Slider
         key="estimate-slider"
         value={guess}

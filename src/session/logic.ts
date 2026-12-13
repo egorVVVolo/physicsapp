@@ -1,5 +1,5 @@
 // Pure lesson logic: which screen is on, the honest outcome of each question, what is saved. No React.
-import { isCheckedEstimate } from './estimate-resume.ts';
+import { estimateRoundoff, isCheckedEstimate } from './estimate-resume.ts';
 import { isCheckedOrder } from './order.ts';
 import { readSortCheck, type SortCheck } from './sort.ts';
 import { questionIds, type ExamCardScreen, type Fig, type Lesson, type Screen } from '../content/types.ts';
@@ -28,7 +28,10 @@ export type Phase = 'story' | 'check';
 export function estimateOutcome(guess: number, answer: number, tolerance: number, phase: Phase): Outcome {
   const off = Math.abs(guess - answer);
   if (off <= tolerance + 1e-9) return 'independent';
-  if (phase === 'story' && off < 2 * tolerance) return 'assisted';
+  // Two tolerances is deliberately outside the near-miss band. Compare
+  // symmetrically even when a decimal answer is a few floating-point ULPs high.
+  const rounding = estimateRoundoff(guess, answer);
+  if (phase === 'story' && off < 2 * tolerance - rounding) return 'assisted';
   return 'revealed';
 }
 

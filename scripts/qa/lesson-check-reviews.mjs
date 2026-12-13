@@ -178,9 +178,30 @@ async function estimate({ screen, role, find, hit, inspect, note, page }) {
   const value = Number(await slider.getAttribute('aria-valuenow'));
   const n = Math.round((screen.answer - value) / screen.scale.step);
   for (let i = 0; i < Math.abs(n); i++) await slider.press(n > 0 ? 'ArrowRight' : 'ArrowLeft');
-  assert.equal(Number(await slider.getAttribute('aria-valuenow')), screen.answer);
+  assert(Math.abs(Number(await slider.getAttribute('aria-valuenow')) - screen.answer) < 1e-8);
   await hit('Check'); await inspect('estimate');
   if ((await page.locator('body').innerText()).includes('Close:')) note('exact value described as close');
+  if (screen.id === 'seesaw') {
+    // At 29/39 type the previous and next labels used to print over
+    // “Part 2 of 3”. A page turn is not an edit to the stored estimate.
+    await page.addStyleTag({ content: '[dir="auto"] { font-size:29px!important; line-height:39px!important }' });
+    const back = role('button', 'Previous part');
+    const next = role('button', 'View next part');
+    for (let i = 0; i < 10 && await back.isVisible() && await back.isEnabled(); ++i) await hit(back);
+    const counter = page.getByTestId('phone-page-indicator');
+    await counter.waitFor();
+    for (let i = 0; i < 10; ++i) {
+      const centre = await counter.boundingBox();
+      if (await back.isEnabled()) {
+        const b = await back.boundingBox();
+        if (b.x + b.width > centre.x || b.height < 44 || b.width < 44) note('back hits part count');
+      }
+      if (!await next.isVisible()) break;
+      const b = await next.boundingBox();
+      if (b.x < centre.x + centre.width || b.height < 44 || b.width < 44) note('next hits part count');
+      await hit(next);
+    }
+  }
 }
 
 async function exam({ screen, role, hit, inspect }) {
@@ -196,7 +217,7 @@ try {
   for (const [id, step, exercise] of [
     ['free-body', 'wall', arrow], ['free-body', 'forces', sorted], ['terminal-velocity', 'why-steady', ordered],
     ['free-body', 'friction', choose], ['free-body', 'motion', notebook], ['f-ma', 'lab-graph', graph],
-    ['f-ma', 'double', estimate], ['normal-reaction', 'reading', estimate], ['free-body', 'ladder-card', exam],
+    ['balance', 'seesaw', estimate], ['f-ma', 'double', estimate], ['normal-reaction', 'reading', estimate], ['free-body', 'ladder-card', exam],
   ]) await review(id, step, 320, 568, exercise);
 } finally { await browser.close(); }
 console.log(parts + ' measured pages');

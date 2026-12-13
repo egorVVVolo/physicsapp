@@ -1,6 +1,9 @@
 import type { EstimateScreen } from '../content/types.ts';
 import type { Outcome } from './logic.ts';
 
+/** A few units of float rounding; never a part of a slider division. */
+export const estimateRoundoff = (a: number, b: number) => Number.EPSILON * 8 * Math.max(1, Math.abs(a), Math.abs(b));
+
 export function isCheckedEstimate(screen: EstimateScreen, raw: unknown): raw is number {
   if (typeof raw !== 'number' || !Number.isFinite(raw)) return false;
   const { min, max, step } = screen.scale;
@@ -17,7 +20,16 @@ export function isCheckedEstimate(screen: EstimateScreen, raw: unknown): raw is 
 /** A checked answer stays checked, even if an old save did not record its actual ruler position. */
 export function resumeEstimate(screen: EstimateScreen, savedGuess: number | undefined, historicalMisses: readonly string[] | undefined,
   outcome: Outcome | undefined, judge: (guess: number) => Outcome) {
-  if (outcome && isCheckedEstimate(screen, savedGuess) && judge(savedGuess) === outcome) {
+  // Preserve only *issued* assistance on the old floating-point boundary
+  // (e.g. 1.4 m against 1.2000000000000002 ± 0.1 m). The old strict
+  // inequality is important: unrelated stale guesses are still rejected.
+  const asIssued = (x: number) => {
+    const current = judge(x);
+    const gap = 2 * screen.tolerance - Math.abs(x - screen.answer);
+    return outcome === 'assisted' && current === 'revealed' && gap > 0 &&
+      gap <= estimateRoundoff(x, screen.answer) ? outcome : current;
+  };
+  if (outcome && isCheckedEstimate(screen, savedGuess) && asIssued(savedGuess) === outcome) {
     return { result: outcome, guess: savedGuess, pendingGrade: false };
   }
   // Before the checked position was saved, only genuine misses wrote a number to `wrong`.
@@ -27,7 +39,7 @@ export function resumeEstimate(screen: EstimateScreen, savedGuess: number | unde
     /^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(value) && isCheckedEstimate(screen, Number(value)) && judge(Number(value)) !== 'independent') : undefined;
   if (earlier !== undefined) {
     const guess = Number(earlier);
-    const missed = judge(guess);
+    const missed = asIssued(guess);
     if (missed !== 'independent' && (outcome === undefined || outcome === missed)) {
       return { result: outcome ?? missed, guess, pendingGrade: outcome === undefined };
     }
