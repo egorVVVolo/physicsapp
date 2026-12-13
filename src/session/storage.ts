@@ -22,9 +22,22 @@ export const liftTransfer = createLiftTransferStore(AsyncStorage, task =>
 
 const key = (lessonId: string) => `progress/v2/${lessonId}`;
 
-export async function loadProgress(lesson: Lesson, strict = false): Promise<SavedProgress | null> {
+// Learn can browse past an individually damaged draft, but a rejected device
+// read must not silently turn a reachable lesson into a locked one.
+type ProgressRead = boolean | 'device';
+async function readProgressKey(name: string, mode: ProgressRead) {
   try {
-    const json = await AsyncStorage.getItem(key(lesson.id));
+    return await AsyncStorage.getItem(name);
+  } catch (error) {
+    if (mode) throw error;
+    return null;
+  }
+}
+
+export async function loadProgress(lesson: Lesson, mode: ProgressRead = false): Promise<SavedProgress | null> {
+  const json = await readProgressKey(key(lesson.id), mode);
+  const strict = mode === true;
+  try {
     const saved = parseProgress(json, lesson);
     if (strict && saved && !saved.state.finished && saved.state.index >= itemsOf(lesson).length) {
       throw new Error('Missing lesson step');
@@ -42,7 +55,7 @@ export async function loadProgress(lesson: Lesson, strict = false): Promise<Save
     return saved;
   } catch (error) {
     if (strict) throw error;
-    return null; // storage unavailable (for example a private browser window): just start fresh
+    return null;
   }
 }
 
@@ -119,9 +132,11 @@ export function recordFinishedDay(now = new Date(), strict = false): Promise<{ b
 const FINISHED_KEY = 'finished/v1';
 
 /** Lessons finished at least once. A replay clears the lesson's progress, but its notebook card stays. */
-export async function loadFinishedLessons(strict = false): Promise<Set<string>> {
+export async function loadFinishedLessons(mode: ProgressRead = false): Promise<Set<string>> {
+  const json = await readProgressKey(FINISHED_KEY, mode);
+  const strict = mode === true;
   try {
-    const raw: unknown = JSON.parse((await AsyncStorage.getItem(FINISHED_KEY)) ?? '[]');
+    const raw: unknown = JSON.parse(json ?? '[]');
     if (strict && (!Array.isArray(raw) || raw.some(x => typeof x !== 'string'))) throw new Error('Invalid finish history');
     return new Set(Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string') : []);
   } catch (error) {

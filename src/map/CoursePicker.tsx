@@ -7,7 +7,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { uiIcon } from '@/art/uiIcons';
 import { courses, MECHANICS_ID, type CourseArt, type CourseEntry } from '@/content/courses';
 import { CONTENT_MAX } from '@/lesson/Frame';
-import { useCourseState } from '@/session/useCourseState';
+import type { CourseState } from '@/session/useCourseState';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, levelColors, LIP, radius, touch } from '@/theme/tokens';
 import { Art } from '@/ui/Art';
@@ -18,12 +18,14 @@ const mechanics = courses.find(c => c.id === MECHANICS_ID && c.ready);
 const programme = 'Pearson Edexcel International A Level';
 const unit = 'Unit 1 (WPH11)';
 
-export function CoursePicker({ onOpen, onTopics }: { onOpen: () => void; onTopics: () => void }) {
+export function CoursePicker({ state, onOpen, onTopics }: {
+  state: CourseState; onOpen: () => void; onTopics: () => void;
+}) {
   const { palette: p, level } = useTheme();
   const insets = useSafeAreaInsets();
   const { height, fontScale } = useWindowDimensions();
   const short = (height - insets.top - insets.bottom) / Math.max(fontScale, 1) < 660;
-  const { loaded, finished, started } = useCourseState();
+  const { loaded, finished, started } = state;
   const { summary } = courseTopics(finished, started);
   const [actionHeight, setActionHeight] = useState(54 + LIP);
 

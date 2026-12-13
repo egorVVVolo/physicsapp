@@ -34,7 +34,9 @@ let last: CourseState = empty;
 /** Optional stable listener distinguishes a cached tab snapshot from this visit's device read. */
 export function useCourseState(
   onFocusRead?: (ready: boolean) => void,
-  { onProgressError, attempt = 0, strictRuns = false }: { onProgressError?: () => void; attempt?: number; strictRuns?: boolean } = {},
+  { onProgressError, attempt = 0, strictRuns = false, browsing = false }: {
+    onProgressError?: () => void; attempt?: number; strictRuns?: boolean; browsing?: boolean;
+  } = {},
 ): CourseState {
   "use no memo";
   // A retry intentionally replaces the focus callback even when all other
@@ -43,16 +45,17 @@ export function useCourseState(
   useFocusEffect(
     useCallback(() => {
       let alive = true;
-      // Home's next action depends on persisted progress. Keep the tolerant
-      // browsing path on other tabs when storage is unavailable.
-      const strict = !!onProgressError;
+      // The map relies on lesson availability, not streaks or practice history.
+      // Keep damaged records browsable there. Players still validate before editing.
+      const strict = !!onProgressError && !browsing;
+      const progressRead = browsing && onProgressError ? 'device' : strict;
       (async () => {
-        const [ever, streak, profile, memory] = await Promise.all([loadFinishedLessons(strict), loadStreak(strict), loadProfile(), loadMemory(strict)]);
+        const [ever, streak, profile, memory] = await Promise.all([loadFinishedLessons(progressRead), loadStreak(strict), loadProfile(), loadMemory(strict)]);
         const saved: Record<string, Saved> = {};
         const lastRuns: Record<string, Run | undefined> = {};
         await Promise.all(
           readyRefs.map(async ({ r }) => {
-            const [p, runs] = await Promise.all([loadProgress(lessons[r.id], strict), loadRuns(r.id, strictRuns)]);
+            const [p, runs] = await Promise.all([loadProgress(lessons[r.id], progressRead), loadRuns(r.id, strictRuns)]);
             if (p) saved[r.id] = { index: p.state.index, finished: p.state.finished };
             lastRuns[r.id] = runs[runs.length - 1];
           }),
@@ -72,7 +75,7 @@ export function useCourseState(
         alive = false;
         onFocusRead?.(false);
       };
-    }, [onFocusRead, onProgressError, attempt, strictRuns]),
+    }, [onFocusRead, onProgressError, attempt, strictRuns, browsing]),
   );
   return state;
 }

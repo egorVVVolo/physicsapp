@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { uiIcon } from '@/art/uiIcons';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { fitPhonePages, pageOfBlock } from '@/lesson/page-fit';
-import { useCourseState } from '@/session/useCourseState';
+import type { CourseState } from '@/session/useCourseState';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, levelColors, touch } from '@/theme/tokens';
 import { Art } from '@/ui/Art';
@@ -15,16 +15,17 @@ import { TopicDisc } from './TopicDisc';
 import { courseTopics } from './courseTopics';
 
 type Props = {
+  state: CourseState;
   selected?: string;
   onBrowse: (id: string) => void;
   onSelect: (id: string) => void;
   onBack: () => void;
 };
 
-export function TopicIndex({ selected, onBrowse, onSelect, onBack }: Props) {
+export function TopicIndex({ state, selected, onBrowse, onSelect, onBack }: Props) {
   const { palette: p, level } = useTheme();
   const insets = useSafeAreaInsets();
-  const { finished, started, loaded } = useCourseState();
+  const { finished, started, loaded } = state;
   const { rows } = courseTopics(finished, started);
   const [space, setSpace] = useState(0);
   const [sizes, setSizes] = useState<Record<string, number>>({});
