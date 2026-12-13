@@ -71,3 +71,12 @@ test('explanations separate signed machine work from returned work and length fr
     }
   }
 });
+
+test('both specimens ask for the displayed zero-load difference without hinting which wire returns fully', () => {
+  for (const id of ['T', 'U'] as const) {
+    const d: WireDraft = { ...parseWireDraft(), id, stage: 'set' };
+    const q = wireQuestion(d);
+    assert.match(q.detail, /exact difference/i);
+    assert.doesNotMatch(q.detail, /0\.00 mm|0\.60 mm|permanent|returns fully/);
+  }
+});

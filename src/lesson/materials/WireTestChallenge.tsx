@@ -56,9 +56,9 @@ function Trace({ d, send }: Controls) {
   }
   return <View style={s.instrument}>
     <WireTraceFigure key={d.id} {...data} />
-    <View style={s.row}>
+    <View style={s.navigation}>
       {step(-1)}
-      <Text style={[s.caption, { color:p.ink }]} accessibilityLiveRegion="polite">
+      <Text style={[s.caption, { color:p.ink, flexShrink:1 }]} accessibilityLiveRegion="polite">
         {strip ? `Strip ${d.index} of ${max}` : `Reading ${d.index + 1} of ${max + 1}`}
       </Text>
       {step(1)}
@@ -120,13 +120,15 @@ function Unload({ d, send, finish }: Controls) {
 function Entry({ d, send, field }: Controls & { field: WireField }) {
   const { palette: p } = useTheme();
   const { unit, label, places } = wireFields[field];
-  const precision = places === 2 ? '0.01 mm' : places === 1 ? '0.1 mJ' : 'GPa';
+  const precision = field === 'set' ? 'exact difference' : places === 1 ? 'nearest 0.1 mJ' : 'nearest GPa';
+  const spoken = field === 'set' ? 'exact difference in millimetres'
+    : places === 1 ? 'in millijoules, to the nearest tenth' : 'in gigapascals, to the nearest whole number';
   const invalid = d.mode === 'invalid';
   return <View style={s.entry}>
-    <Text style={[s.caption, { color: p.ink }]}>{bindUnits(`${label} · nearest ${precision}`)}</Text>
+    <Text style={[s.caption, { color: p.ink }]}>{bindUnits(`${label} · ${precision}`)}</Text>
     <View style={[s.field, { borderColor: invalid ? p.bad : p.faint, backgroundColor:p.paper }]}>
       <TextInput value={d.raw} onChangeText={raw => send({raw})} inputMode="decimal" returnKeyType="done"
-        accessibilityLabel={`${label} in ${unit}, nearest ${precision}`} aria-invalid={invalid}
+        accessibilityLabel={`${label}, ${spoken}`} aria-invalid={invalid}
         onSubmitEditing={() => send('check')} autoCorrect={false} autoComplete="off"
         style={[s.input, { color:p.ink }]} />
       {!/[a-zA-Z]/.test(d.raw) && <Text aria-hidden style={[s.caption, { color:p.muted }]}>{unit}</Text>}
@@ -245,9 +247,10 @@ const s = StyleSheet.create({
   linkText: { fontFamily:font.bodyMedium, fontSize:16, lineHeight:22, textDecorationLine:'underline' },
   actions: { flexDirection:'row', alignItems:'center', gap:12, flexWrap:'wrap' },
   primary: { flex:1, minWidth:132 },
-  instrument: { width:'100%', gap:8, maxWidth:430, alignSelf:'center' },
-  step: { minWidth:60, minHeight:touch, alignItems:'center', justifyContent:'center', borderRadius:radius.s },
-  arrow: { fontFamily:font.bodySemi, fontSize:28, lineHeight:32 },
+  instrument: { width:'100%', gap:4, maxWidth:430, alignSelf:'center' },
+  navigation: { flexDirection:'row', alignItems:'center', justifyContent:'space-between', gap:4 },
+  step: { flex:1, minWidth:touch, maxWidth:60, minHeight:touch, alignItems:'center', justifyContent:'center', borderRadius:radius.s },
+  arrow: { fontFamily:font.bodySemi, fontSize:28, lineHeight:36 },
   caption: { fontFamily:font.bodySemi, fontSize:16, lineHeight:22, textAlign:'center' },
   table: { justifyContent:'space-around' },
   cell: { flex:1 },
