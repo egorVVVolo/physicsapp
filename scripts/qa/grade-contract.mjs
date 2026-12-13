@@ -36,14 +36,19 @@ function reference(screen){
  return r;
 }
 let checked=0;
+let added=0;
 for(const id of ids){
  const before=old[id].skillCheck;
  const after=now[id].skillCheck;
- const expected=before.map(s=>s.id).concat(id==='position-graph'?['turn-or-cross']:[]);
+ const expected=before.map(s=>s.id);
+ if(id==='position-graph'&&!expected.includes('turn-or-cross')){
+   expected.push('turn-or-cross');
+   added++;
+ }
  assert.deepEqual(after.map(s=>s.id),expected,`${id} assessment ids/order`);
  for(const s of before){
    const next=after.find(o=>o.id===s.id);
    assert.deepEqual(reference(next), reference(s),`${id}/${s.id} grading contract`);checked++;
  }
 }
-console.log(`${ids.length} lessons; ${checked} existing assessment contracts unchanged; one new Position transfer.`);
+console.log(`${ids.length} lessons; ${checked} existing assessment contracts unchanged; ${added} new Position transfers.`);
