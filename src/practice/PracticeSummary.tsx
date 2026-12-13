@@ -29,7 +29,7 @@ function Stamp({ outcome, size }: { outcome: Outcome; size: number }) {
   const own = outcome === 'independent';
   const half = outcome === 'assisted';
   return (
-    <Svg width={size} height={size} viewBox="0 0 42 42" accessible={false}>
+    <Svg width={size} height={size} viewBox="0 0 42 42" aria-hidden>
       <Circle cx={21} cy={22} r={19} fill={own ? reward.lip : half ? blue.side : p.lineStrong} />
       <Circle cx={21} cy={19.5} r={19} fill={own ? reward.face : half ? p.selectBg : p.disabled} />
       {half && <Path d="M21 0.5a19 19 0 0 0 0 38z" fill={blue.face} />}

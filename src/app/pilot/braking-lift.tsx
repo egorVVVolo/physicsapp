@@ -13,7 +13,7 @@ import { MainButton } from '@/ui/parts';
 function Shaft() {
   const { palette:p } = useTheme();
   return <View style={s.shaft} accessible accessibilityLabel="A lift beside an axis marked positive upwards" accessibilityRole="image">
-    <Svg width="100%" height="100%" viewBox="0 0 230 84" aria-hidden accessible={false}>
+    <Svg width="100%" height="100%" viewBox="0 0 230 84" aria-hidden>
       <Path d="M56 77V8H148V77 M64 77V8 M140 77V8" fill="none" stroke={p.lineStrong} strokeWidth={2}/>
       <Line x1={102} x2={102} y1={8} y2={26} stroke={p.muted} strokeWidth={1.5}/>
       <Rect x={72} y={26} width={60} height={46} rx={4} fill={p.selectBg} stroke={p.select} strokeWidth={1.5}/>

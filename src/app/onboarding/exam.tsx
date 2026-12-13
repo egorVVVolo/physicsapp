@@ -121,7 +121,7 @@ function Calendar({ height }: { height: number }) {
   const { palette: p } = useTheme();
   return (
     <View style={[styles.art, { height }]} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Svg width="100%" height="100%" viewBox="0 0 280 150" accessible={false}>
+      <Svg width="100%" height="100%" viewBox="0 0 280 150" aria-hidden>
         <Ellipse cx={143} cy={131} rx={100} ry={8} fill={p.pillBg} />
         <Path d="M75 41h128l22 86H97Z" fill={courseBlue.lip} />
         <Path d="M53 127h172v6H53Z" fill={courseBlue.side} />

@@ -177,8 +177,8 @@ function Action({ label, detail, icon, lens, onPress }: {
       style={({ pressed }) => [styles.link, { borderTopColor: p.line }, pressed && styles.tapped]}>
       {lens
         ? <View style={[styles.lens, { backgroundColor: dark ? p.selectBg : tint.soft }]}>
-          <Svg width={29} height={29} viewBox="0 0 32 32" accessible={false}>
-            <G rotation={-29} originX={16} originY={16}>
+          <Svg width={29} height={29} viewBox="0 0 32 32" aria-hidden>
+            <G transform="rotate(-29 16 16)">
               <Ellipse cx="16" cy="18.2" rx="8.3" ry="11" fill={tint.lip} />
               <Ellipse cx="16" cy="15.7" rx="8.3" ry="11" fill={tint.face} stroke={tint.inner} strokeWidth="1.1" />
               <Ellipse cx="16" cy="15.7" rx="5.6" ry="8" fill={tint.side} stroke={tint.lip} />

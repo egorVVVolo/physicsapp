@@ -32,7 +32,7 @@ export function VelocityPair() {
   const ratio = velocity(demo.time,demo.motion)/demo.motion.u;
   return <View style={s.pair} testID="tutor-arrow-pair" accessible accessibilityRole="image"
     accessibilityLabel="Both arrows point right. The exit velocity arrow is half as long as the entry arrow.">
-    <Svg width="100%" height={76} viewBox="0 0 270 76" accessible={false} aria-hidden>
+    <Svg width="100%" height={76} viewBox="0 0 270 76" aria-hidden>
       <Path d="M75 5V71" stroke="#9586B3" strokeWidth={1} strokeDasharray="3 3"/>
       {[1,ratio].map((scale,index)=>{
         const x=75+166*scale, y=21+34*index;
@@ -64,7 +64,7 @@ function Cart({ solid }: { solid: boolean }) {
 function Action({ label, text, flip = false, onPress }: { label: string; text: string; flip?: boolean; onPress: () => void }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
     style={({ pressed }) => [s.control, pressed && s.pressed]}>
-    <Svg width={16} height={16} viewBox="0 0 18 18" accessible={false} aria-hidden>
+    <Svg width={16} height={16} viewBox="0 0 18 18" aria-hidden>
       <Path d={flip ? 'M2 5h13l-3-3m4 11H3l3 3' : 'M3 8a6 6 0 1 1 1 5m-1-9v4h4'}
         fill="none" stroke={ink} strokeWidth={1.65} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
@@ -136,7 +136,7 @@ export function MotionPrint({ variant, example = false, onFlip }: {
     <View accessible accessibilityRole="image"
       accessibilityLabel={'Four exposures of the same cart at equal time intervals, moving right. The gaps get shorter.' +
         (why ? (left ? ' Positive is left: negative velocity, positive acceleration.' : ' Positive is right: positive velocity, negative acceleration.') : '')} style={[s.plot,{height:plotH}]}>
-      <Svg width="100%" height={plotH} viewBox={'0 0 ' + width + ' '+plotH} accessible={false} aria-hidden>
+      <Svg width="100%" height={plotH} viewBox={'0 0 ' + width + ' '+plotH} aria-hidden>
         <Defs>
           <LinearGradient id={id} x1="0%" y1="0%" x2="95%" y2="100%">
             <Stop offset="0" stopColor="#241F3B" /><Stop offset="0.57" stopColor="#352953" /><Stop offset="1" stopColor="#19162A" />

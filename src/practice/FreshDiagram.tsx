@@ -211,7 +211,7 @@ export function FreshDiagram({ item, checked, selected, onSelect }: Props) {
 
   return <View style={{ width:'100%', maxWidth:318, aspectRatio:300 / height, alignSelf:'center' }}>
     <View accessible accessibilityRole="image" accessibilityLabel={description + revealed} style={{width:'100%',height:'100%'}}>
-      <Svg width="100%" height="100%" viewBox={'0 0 300 ' + height} accessible={false} aria-hidden>
+      <Svg width="100%" height="100%" viewBox={'0 0 300 ' + height} aria-hidden>
         {scene}
       </Svg>
     </View>

@@ -118,7 +118,7 @@ export function Afterimage({opening,reduced}: {opening:boolean;reduced:boolean})
     return ()=>cancelAnimation(t);
   },[opening,reduced,t]);
   return <View style={StyleSheet.absoluteFill} pointerEvents="none" accessible={false} aria-hidden importantForAccessibility="no-hide-descendants" testID="tutor-afterimage-art">
-    <Svg width="100%" height="100%" viewBox="0 0 340 177" preserveAspectRatio="xMidYMid meet" accessible={false} aria-hidden>
+    <Svg width="100%" height="100%" viewBox="0 0 340 177" preserveAspectRatio="xMidYMid meet" aria-hidden>
       <Defs>
         <RadialGradient id={id+'field'} cx="55%" cy="49%" rx="44%" ry="47%">
           <Stop offset="0" stopColor={field} stopOpacity={dark ? .29 : .25}/>
