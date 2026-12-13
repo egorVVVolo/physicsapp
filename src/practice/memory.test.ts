@@ -247,3 +247,26 @@ test('the course fed in: point states from every lesson of the point; the lesson
   assert.equal(x.topics.length, 32);
   assert.equal(x.bank.length, bankOf(['average-speed', 'distance-direction']).length);
 });
+
+test('a malformed slip date cannot take down Review or turn a valid sibling into a blank history', () => {
+  const valid = { mistake: 'E-HALF', key: 'lesson-b/2', day: T };
+  const sibling = card(3, T);
+  for (const day of [[T], '2026-02-29', '2026-13-01', 123, null]) {
+    const raw = JSON.stringify({ v: 1, cards: { 'lesson-c/3': sibling }, slips: [
+      { mistake: 'E-HALF', key: 'lesson-a/1', day }, valid,
+    ] });
+    const parsed = parseMemory(raw, {});
+    assert.doesNotThrow(() => pickReview(parsed, [], T));
+    assert.deepEqual(parsed, { v: 1, cards: { 'lesson-c/3': sibling }, slips: [valid] });
+  }
+});
+
+test('one broken Leitner entry cannot create an invalid review date or discard its neighbours', () => {
+  const valid = { key: 'a/1', box: 2, due: T, last: 'assisted' } as const;
+  const expected = fromQueue({ 'a/1': valid });
+  for (const invalid of [{ box: 99 }, { box: 0.1 }, { due: 'soon' }, { due: '2026-11-31' }, { last: 'missing' }]) {
+    const queue = { 'a/1': valid, 'a/2': { ...valid, key: 'a/2', ...invalid } } as unknown as Queue;
+    assert.deepEqual(fromQueue(queue), expected);
+  }
+  assert.deepEqual(fromQueue({ 'a/1': { ...valid, key: undefined } } as unknown as Queue), expected);
+});

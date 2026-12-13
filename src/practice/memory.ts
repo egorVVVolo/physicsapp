@@ -394,10 +394,14 @@ export function nextStep(x: NextInput, today: string): NextStep {
  */
 export function fromQueue(queue: Queue): Memory {
   const cards: Record<string, Card> = {};
-  for (const e of Object.values(queue)) {
+  for (const [storedKey, e] of Object.entries(queue)) {
+    if (!e || !Number.isInteger(e.box) || e.box < 0 || e.box >= INTERVALS.length ||
+      !OUTCOMES.has(e.last) || !validDay(e.due)) continue;
+    // Some early queues kept the id only as the dictionary key.
+    const key = typeof e.key === 'string' && e.key ? e.key : storedKey;
     const gap = INTERVALS[e.box];
     const d = e.last === 'independent' ? 5 - e.box * 0.5 : e.last === 'assisted' ? 6 : 7;
-    cards[e.key] = { s: Math.max(MIN_S, Math.floor((gap / DUE_AFTER) * 1000) / 1000), d, seen: addDays(e.due, -gap), n: e.box + 1, lapses: 0, last: e.last };
+    cards[key] = { s: Math.max(MIN_S, Math.floor((gap / DUE_AFTER) * 1000) / 1000), d, seen: addDays(e.due, -gap), n: e.box + 1, lapses: 0, last: e.last };
   }
   return { v: 1, cards, slips: [] };
 }
@@ -405,18 +409,25 @@ export function fromQueue(queue: Queue): Memory {
 const OUTCOMES = new Set<string>(['independent', 'assisted', 'revealed']);
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
+// RegExp.test coerces arrays such as ['2026-03-10'] to strings. Such an
+// entry can survive until a second slip triggers dayNumber and blank Review.
+function validDay(value: unknown): value is string {
+  return typeof value === 'string' && DAY.test(value) && addDays(value, 0) === value;
+}
+
 /** Saved memory, checked card by card; nothing saved yet → the old queue carried over. */
 export function parseMemory(json: string | null, oldQueue: Queue): Memory {
   if (!json) return fromQueue(oldQueue);
   try {
     const raw = JSON.parse(json) as Partial<Memory>;
-    if (raw?.v !== 1 || !raw.cards || typeof raw.cards !== 'object') return fromQueue(oldQueue);
+    if (raw?.v !== 1 || !raw.cards || typeof raw.cards !== 'object' || Array.isArray(raw.cards)) return fromQueue(oldQueue);
     const cards = Object.fromEntries(
       Object.entries(raw.cards).filter(
-        ([, c]) => c && typeof c.s === 'number' && c.s > 0 && typeof c.d === 'number' && typeof c.seen === 'string' && DAY.test(c.seen) && OUTCOMES.has(c.last) && typeof c.n === 'number',
+        ([, c]) => c && Number.isFinite(c.s) && c.s > 0 && Number.isFinite(c.d) && validDay(c.seen) &&
+          OUTCOMES.has(c.last) && Number.isInteger(c.n) && c.n >= 1,
       ),
     ) as Record<string, Card>;
-    const slips = (Array.isArray(raw.slips) ? raw.slips : []).filter((s) => s && typeof s.mistake === 'string' && typeof s.key === 'string' && DAY.test(s.day));
+    const slips = (Array.isArray(raw.slips) ? raw.slips : []).filter((s) => s && typeof s.mistake === 'string' && typeof s.key === 'string' && validDay(s.day));
     return { v: 1, cards, slips };
   } catch {
     return fromQueue(oldQueue);
