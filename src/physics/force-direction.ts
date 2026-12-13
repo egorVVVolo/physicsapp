@@ -27,6 +27,12 @@ export type DirectionDraft = {
 export const directionEntryLimit = 21;
 const blank: Entries = { a: '', v: '', turn: '' };
 
+/** Decimal keyboards need a way to enter a negative component. Never start with a sign selected. */
+export function toggleSign(raw: string) {
+  const text = raw.trim();
+  return /^[-−]/.test(text) ? text.slice(1) : '−' + text.replace(/^\+/, '');
+}
+
 export function parseSignedNumber(raw: string): number | undefined {
   const s = raw.trim().replaceAll('−', '-').replace(',', '.');
   if (!/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(s)) return;
@@ -37,16 +43,17 @@ export function parseSignedNumber(raw: string): number | undefined {
 export function inspectTransfer(inputs: Entries) {
   const snapshot = forceState(independent, independentAt);
   const expected: Record<Field, number> = { a: snapshot.a, v: snapshot.v, turn: -independent.initialVelocity / snapshot.a };
+  const names: Record<Field, string> = { a: 'Acceleration', v: 'Velocity', turn: 'Turning time' };
   const cues: Record<Field, string> = {
-    a: 'Subtract the leftward cable force from the rightward one, then divide by the cart’s mass.',
-    v: 'Calculate the change in velocity in 2 s and add it, with its sign, to the initial velocity.',
-    turn: 'The cart turns at v = 0. How long does it take the positive acceleration to cancel the initial negative velocity?',
+    a: 'subtract the leftward cable pull from the rightward one, then divide by mass.',
+    v: 'add the signed change over 2 s to the initial velocity.',
+    turn: 'the cart turns at v = 0. How long until the acceleration cancels the initial velocity?',
   };
   for (const key of answers) if (inputs[key].length >= directionEntryLimit || parseSignedNumber(inputs[key]) === undefined) {
-    return { kind: 'incomplete', field: key, text: 'Enter a signed number in each box. The units are shown beside the boxes.' } as const;
+    return { kind: 'incomplete', field: key, text: `${names[key]}: enter just a number with its sign. The unit is already shown.` } as const;
   }
   for (const key of answers) if (Math.abs(parseSignedNumber(inputs[key])! - expected[key]) > 0.011) {
-    return { kind: 'retry', field: key, text: cues[key] } as const;
+    return { kind: 'retry', field: key, text: `${names[key]}: ${cues[key]}` } as const;
   }
   return { kind: 'success', text: 'The cart is still moving left at 2 s, though it accelerates right. It turns at 2.5 s.' } as const;
 }

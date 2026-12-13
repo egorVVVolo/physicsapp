@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import type { ChallengeScreen } from '@/content/types';
-import { clock, demonstration, directionEntryLimit, forceOptions, forceState, independent, inspectTransfer, parseDirectionDraft, type DirectionDraft, type Field } from '@/physics/force-direction';
+import { clock, demonstration, directionEntryLimit, forceOptions, forceState, independent, inspectTransfer, parseDirectionDraft, toggleSign, type DirectionDraft, type Field } from '@/physics/force-direction';
 import { signed } from '@/physics/format';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius, touch } from '@/theme/tokens';
@@ -66,9 +66,9 @@ function CartSheet({ cart, time, showTrack = false }: { cart: Cart; time: number
   </View>;
 }
 
-function DetailLink({label,onPress,expanded}: {label:string;onPress:()=>void;expanded?:boolean}) {
+function DetailLink({label,onPress,expanded,name}: {label:string;onPress:()=>void;expanded?:boolean;name?:string}) {
   const {palette:p}=useTheme();
-  return <Pressable accessibilityRole="button" aria-expanded={expanded} accessibilityState={expanded===undefined?undefined:{expanded}}
+  return <Pressable accessibilityRole="button" accessibilityLabel={name} aria-expanded={expanded} accessibilityState={expanded===undefined?undefined:{expanded}}
     onPress={onPress} style={({pressed})=>[styles.link,{opacity:pressed?0.65:1}]}>
     <Text style={[styles.linkText,{color:p.muted}]}>{label}</Text>
   </Pressable>;
@@ -110,8 +110,23 @@ export function ForceDirectionChallenge({ screen, saved, onDraft, onNext }: { sc
     else {setInvalid(false);stepIn({stage:'check'});}
   };
 
-  return <Frame footer={<MainButton label={action}
-    disabled={stage==='force'?option===undefined:stage==='predict'?!prediction:transfer&&!result&&missing} onPress={pressAction} />}>
+  function enter(id: Field, value: string) {
+    setInvalid(false);
+    update({ stage: 'transfer', entries: { ...entries, [id]: value.slice(0, directionEntryLimit) } });
+  }
+  const cue = stage === 'force' && pullHint && option !== fm.net;
+  // A snapshot starts at the diagram. A correction or newly opened working
+  // should take the learner straight to the evidence, even on a short phone.
+  const scene = result ? 'answer' : transfer ? 'entry' : stage + trial;
+  const follow = mathOpen ? 1 : cue ? 2 : issue ? 3 : undefined;
+  return <Frame key={scene} follow={follow} startAtEnd={!!issue || cue}
+    scrollToTop={mathOpen ? undefined : 0} footer={<View style={styles.actions}>
+      {!result && <DetailLink label="Skip" name="Skip optional challenge" onPress={onNext}/>}
+      <View style={styles.primary}>
+        <MainButton label={action}
+          disabled={stage==='force'?option===undefined:stage==='predict'?!prediction:transfer&&!result&&missing} onPress={pressAction} />
+      </View>
+    </View>}>
     <CartSheet cart={transfer?independent:demonstration} showTrack={stage==='predict'||stage==='observe'} time={stage==='observe'?time:0}/>
     {stage==='force' && <>
       <View style={styles.copy}>
@@ -119,9 +134,13 @@ export function ForceDirectionChallenge({ screen, saved, onDraft, onNext }: { sc
         <Body style={{color:p.muted}}>Smooth rail. Both cable pulls stay fixed.</Body>
       </View>
       <View style={styles.buttons}>
-        {forceOptions.map(n=><ToolButton key={n} label={`${signed(n,0)} N`} selected={option===n} onPress={()=>update({option:n})}/>)}
+        {forceOptions.map(n=><ToolButton key={n} label={`${signed(n,0)} N`} selected={option===n} onPress={()=>update({option:n, pullHint:false})}/>)}
       </View>
-      {pullHint && <Body accessibilityLiveRegion="polite">Give the leftward pull a minus sign.</Body>}
+      {cue && <Body key="cue" accessibilityLiveRegion="polite" style={styles.hint}>
+        {option === -fm.net
+          ? 'The larger pull points left. Which sign represents left?'
+          : 'The cables pull in opposite directions. Subtract their sizes.'}
+      </Body>}
     </>}
     {stage==='predict' && <>
       <View style={styles.copy}>
@@ -149,49 +168,63 @@ export function ForceDirectionChallenge({ screen, saved, onDraft, onNext }: { sc
       <View style={styles.fields}>{fields.map(([id,label,unit])=><View key={id} style={styles.field}>
         <Text style={[styles.label,{color:p.ink}]}>{label}</Text>
         <View style={[styles.entry,{backgroundColor:p.paper,borderColor:issue?.field===id?p.bad:p.lineStrong}]}>
+          {id !== 'turn' && <Pressable accessibilityRole="button"
+            accessibilityLabel={id === 'a' ? 'Change acceleration sign' : 'Change velocity sign'}
+            accessibilityHint="Add or remove the minus sign." onPress={() => enter(id, toggleSign(entries[id]))}
+            style={({ pressed }) => [styles.sign, { backgroundColor: pressed ? p.selectBg : p.pillBg }]}>
+            <Text style={[styles.symbol, { color: p.ink }]}>±</Text>
+          </Pressable>}
           <TextInput value={entries[id]} maxLength={directionEntryLimit} autoCorrect={false} autoComplete="off" autoCapitalize="none"
-            accessibilityLabel={`${label} in ${unit}`} onChangeText={value=>{setInvalid(false);update({stage:'transfer',entries:{...entries,[id]:value}});}}
+            inputMode="decimal" returnKeyType="done" aria-invalid={issue?.field===id}
+            accessibilityLabel={`${label} in ${unit}`} onChangeText={value=>enter(id,value)}
             style={[styles.input,{color:p.ink}]}/>
           <Text aria-hidden style={[styles.unit,{color:p.muted}]}>{unit}</Text>
         </View>
-        {issue?.field===id&&<Body style={styles.hint} accessibilityLiveRegion="polite">{issue.text}</Body>}
       </View>)}</View>
-      {stage==='check' && <DetailLink label="Show the worked answer" onPress={()=>stepIn({stage:'solution'})}/>}
+      {issue && <View key="correction" style={styles.copy}>
+        <Body style={[styles.hint, {color:p.badText}]} accessibilityLiveRegion="polite">{issue.text}</Body>
+        {stage==='check' && <DetailLink label="Show the worked answer" onPress={()=>stepIn({stage:'solution'})}/>}
+      </View>}
     </>}
     {result && <View style={styles.copy}>
       <Title>{model?'Worked answer':'Still left at 2 s'}</Title>
       <Body>{model?screen.solution:'Its acceleration points right. It turns at 2.5 s.'}</Body>
     </View>}
-    {canShowMath && <>
-      <DetailLink label={mathOpen?'Hide the calculation':'Show the calculation'} expanded={mathOpen} onPress={()=>setMathOpen(!mathOpen)}/>
-      {mathOpen && (right ? <Body>{screen.solution}</Body> : <View style={styles.copy} accessibilityLiveRegion="polite">
-        <Body>Weight and normal force balance. Right is positive.</Body>
-        <MathDisplay compact
-          expression={[[variable('ΣF'), `= ${demonstration.east} N − ${demonstration.west} N`], [`= ${signedText(fm.net)} N`]]}
-          spoken={`Resultant force equals ${demonstration.east} newtons minus ${demonstration.west} newtons, equals ${spokenSigned(fm.net)} newtons.`}/>
+    {canShowMath && mathOpen && (right
+      ? <Body key="working" accessibilityLiveRegion="polite">{screen.solution}</Body>
+      : <>
+        <View key="working" style={styles.copy}>
+          <Body accessibilityLiveRegion="polite">Weight and normal force balance. Right is positive.</Body>
+          <MathDisplay compact
+            expression={[[variable('ΣF'), `= ${demonstration.east} N − ${demonstration.west} N`], [`= ${signedText(fm.net)} N`]]}
+            spoken={`Resultant force equals ${demonstration.east} newtons minus ${demonstration.west} newtons, equals ${spokenSigned(fm.net)} newtons.`}/>
+        </View>
         <MathDisplay compact
           expression={[[variable('a'), '=', fraction(`${signedText(fm.net)} N`, `${demonstration.mass} kg`)], [`= ${signedText(fm.a)} m/s²`]]}
           spoken={`Acceleration equals ${spokenSigned(fm.net)} newtons divided by ${demonstration.mass} kilograms, equals ${spokenSigned(fm.a)} metres per second squared.`}/>
         {stage==='observe' && <Body>{`v = +${demonstration.initialVelocity} − ${Math.abs(fm.a)} × ${time} = ${signedText(fm.v)} m/s. Position: ${numberText(fm.x)} m right of the start.`}</Body>}
-      </View>)}
-    </>}
-    <View style={styles.links}>
+      </>)}
+    {canShowMath && <View key="links" style={styles.links}>
+      <DetailLink label={mathOpen?'Hide the calculation':'Show the calculation'} expanded={mathOpen} onPress={()=>setMathOpen(!mathOpen)}/>
       {stage==='observe'&&trial>0&&<DetailLink label="Earlier snapshot" onPress={()=>stepIn({trial:trial-1})}/>}
-      {result ? <Body style={[styles.hint,{color:p.muted}]}>Optional. Your lesson mark is unchanged.</Body>
-        : <DetailLink label="Skip optional challenge" onPress={onNext}/>}
-    </View>
+    </View>}
+    {result && <Body style={[styles.hint,{color:p.muted}]}>Optional. Your lesson mark is unchanged.</Body>}
   </Frame>;
 }
 
 const styles=StyleSheet.create({
   paper:{borderWidth:1,borderRadius:radius.m,paddingHorizontal:7,paddingVertical:5},
   copy:{gap:4},buttons:{flexDirection:'row',flexWrap:'wrap',gap:7},
+  actions:{flexDirection:'row',alignItems:'center',gap:12,flexWrap:'wrap'},
+  primary:{flex:1,minWidth:130},
+  sign:{minWidth:touch,minHeight:touch,alignItems:'center',justifyContent:'center',borderRadius:radius.s},
+  symbol:{fontFamily:font.bodySemi,fontSize:21,lineHeight:26},
   fields:{gap:8},field:{gap:3},label:{fontFamily:font.bodySemi,fontSize:15,lineHeight:20},
   entry:{minHeight:touch,flexDirection:'row',alignItems:'center',borderWidth:1,borderRadius:radius.m},
   input:{flex:1,minWidth:48,minHeight:touch,paddingHorizontal:12,fontFamily:font.mono,fontSize:18},
   unit:{fontFamily:font.bodyMedium,fontSize:15,lineHeight:21,paddingRight:12},
   hint:{fontSize:15,lineHeight:21},
   links:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',columnGap:20},
-  link:{alignSelf:'flex-start',maxWidth:'100%',flexShrink:1,minWidth:0,minHeight:touch,justifyContent:'center'},
+  link:{maxWidth:'100%',flexShrink:1,minWidth:touch,minHeight:touch,justifyContent:'center'},
   linkText:{flexShrink:1,fontFamily:font.bodyMedium,fontSize:14,lineHeight:20,textDecorationLine:'underline'},
 });

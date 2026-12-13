@@ -26,11 +26,7 @@ export type GateAction =
 const blank = (run: GateId): GateDraft => ({ run, stage: run === 'light' ? 'intro' : 'predict', attempts: 0, raw: '' });
 export const writeGate = (d: GateDraft) => JSON.stringify({v: 1, ...d});
 
-/** Decimal keyboards need a way to enter a negative component. Never start with a sign selected. */
-export function toggleSign(raw: string) {
-  const text = raw.trim();
-  return /^[-−]/.test(text) ? text.slice(1) : '−' + text.replace(/^\+/, '');
-}
+export { toggleSign } from '../../physics/force-direction.ts';
 
 export function gateResult(d: GateDraft): Evidence | undefined {
   if (d.opened !== d.run || !d.attempts) return;

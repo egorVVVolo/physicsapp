@@ -72,3 +72,13 @@ test('overlong or stale transfer answers cannot turn into a correct number after
   assert.equal(inspectTransfer({ ...reopened.entries, v: '−0.75' }).kind, 'success');
   assert.equal(inspectTransfer({ ...result, a: '1.50'.padEnd(21, '0') }).kind, 'incomplete');
 });
+
+test('the correction names its quantity even when the pupil cannot see the field colour', () => {
+  for (const [key, name] of [['a','acceleration'], ['v','velocity'], ['turn','time']] as const) {
+    for (const raw of ['12', '−']) {
+      const feedback = inspectTransfer({ ...result, [key]: raw });
+      assert.match(feedback.text, new RegExp(name, 'i'));
+      assert.doesNotMatch(feedback.text, /1\.5|2\.5|0\.75/);
+    }
+  }
+});
