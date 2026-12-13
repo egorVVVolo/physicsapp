@@ -38,7 +38,11 @@ export default function Me() {
   const [retrying, setRetrying] = useState(false);
   const [readAttempt, setReadAttempt] = useState(0);
   const onReadFailure = useCallback(() => { setReadError(true); setRetrying(false); }, []);
-  const onRead = useCallback((ready: boolean) => { if (ready) { setReadError(false); setRetrying(false); } }, []);
+  const [profileReady, setProfileReady] = useState(false);
+  const onRead = useCallback((ready: boolean) => {
+    setProfileReady(ready);
+    if (ready) { setReadError(false); setRetrying(false); }
+  }, []);
   const readyState = useCourseState(onRead, { onProgressError: onReadFailure, attempt: readAttempt, strictRuns: true });
   const evidence = useMemo(() => readError || retrying ? null : courseEvidence(readyState), [readError, readyState, retrying]);
   const reduced = useReducedMotionPref();
@@ -333,7 +337,8 @@ export default function Me() {
             <Text style={[styles.count, { color: p.muted }]}>
               Edexcel IAL · Unit 1{!compact && evidence.done > 0 ? ` · ${evidence.done} of ${evidence.total} done` : ''}
             </Text>
-            {target ? <Pressable accessibilityRole="button" accessibilityHint="Change your Unit 1 exam session"
+            {/* Keep the space, but do not offer the previous month after an edit. */}
+            {target && !profileReady ? <View style={styles.target} /> : target ? <Pressable accessibilityRole="button" accessibilityHint="Change your Unit 1 exam session"
               disabled={visible} tabIndex={visible ? -1 : 0}
               onPress={() => router.push({ pathname: '/onboarding/exam', params: { from: 'me' } })}
               style={({ pressed }) => [styles.target, { opacity: pressed ? .6 : 1 }]}>
