@@ -19,7 +19,7 @@ import { PracticeSummary, type PracticeReceipt } from '@/practice/PracticeSummar
 import { RestorePractice } from '@/practice/RestorePractice';
 import { packPractice, unpackPractice, type RestoredPractice } from '@/practice/tab-checkpoint';
 import { practiceTab } from '@/session/practice-tab';
-import { mockSetPlan, practiceLessonIds } from '@/practice/mock-set';
+import { mockSetPlan, mockSetRow, practiceLessonIds } from '@/practice/mock-set';
 import { mistakeItems, nextStep, pickReview, pickWeighted, type Memory } from '@/practice/memory';
 import { nextInputOf } from '@/practice/next';
 import { loadFinishedLessons, loadMemory, loadRuns } from '@/session/storage';
@@ -30,6 +30,7 @@ import { questions, reviewBrief, reviewLine } from '@/practice/reviewBrief';
 import { ReviewLead } from '@/practice/ReviewLead';
 import { LEVEL_SET } from '@/practice/reviseRows';
 import { dayKey } from '@/session/streak';
+import { readyRefs } from '@/session/progress';
 import { useTheme } from '@/theme/ThemeContext';
 import { courseBlue } from '@/theme/tokens';
 import { Folio } from '@/ui/Folio';
@@ -65,7 +66,9 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
   const retryMode = mode === MOTION_RETRY_MODE;
   const topicMode = mode.startsWith('topic-');
   const owner = useRef({});
-  const [start, setStart] = useState<{ items: PracticeItem[]; memory?: Memory; restored?: RestoredPractice; earned?: ReadonlySet<string> } | null>(null);
+  const [start, setStart] = useState<{
+    items: PracticeItem[]; memory?: Memory; restored?: RestoredPractice; earned?: ReadonlySet<string>; mockGate?: string;
+  } | null>(null);
   const items = start?.items;
   const [continued, setContinued] = useState(false);
   const [summary, setSummary] = useState<(PracticeReceipt & {
@@ -114,7 +117,12 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
         const step = nextStep(nextInputOf({ mem, finished, started: new Set(), lastRuns }, today), today);
         return choose(step.kind === 'review' || step.kind === 'practise' ? step.items : pickReview(mem, bank, today));
       }
-      if (mock) return choose([...pickWeighted(mem, bank, today, mock.questions), ...shuffle(mock.availableCards).slice(0, mock.cards)]);
+      if (mock) {
+        // Honour the same entry rule as the library, after restoring any checked work.
+        const entry = mockSetRow(done.length, mock);
+        if (!entry.open) return setStart({ items: [], earned: finished, mockGate: entry.text });
+        return choose([...pickWeighted(mem, bank, today, mock.questions), ...shuffle(mock.availableCards).slice(0, mock.cards)]);
+      }
       const level = course.levels.find((l) => `level-${l.id}` === mode);
       const ids = new Set(level?.lessons.map((r) => r.id) ?? []);
       choose(pickWeighted(mem, bank.filter((it) => ids.has(it.lessonId)), today, LEVEL_SET));
@@ -145,7 +153,9 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
     save.start(async () => {
       const { memory: mem, today: finishedDay } = await commit();
       practiceTab.write(owner.current, null);
-      const bank = bankOf(new Set(Object.keys(mem.cards).map(k => k.split('/')[0])));
+      // Older memory can include retired or unearned cards. Only count work
+      // the learner can actually open in the review library.
+      const bank = start?.earned ? bankOf(practiceLessonIds(start.earned)) : [];
       const matched = retryMode && set.complete && set.graded.length === 1 ? set.graded[0] : undefined;
       setSummary({
         concept: matched && start?.earned ? retryCardFor(matched.key, result.outcomes[matched.key], start.earned) : undefined,
@@ -185,19 +195,21 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
       ? reviewBrief(start.memory, bank, today) : null;
     const mistakesClear = mode === 'mistakes' && bank.length > 0;
     const level = course.levels.find(l => 'level-' + l.id === mode);
-    const learn = !bank.length || !!level;
-    const title = caughtUp ? 'All caught up' : mistakesClear ? 'Nothing to fix'
+    const gate = start?.mockGate;
+    const upcoming = gate ? readyRefs.find(({ r }) => !start?.earned?.has(r.id)) : undefined;
+    const learn = !bank.length || !!level || !!gate;
+    const title = gate ? 'Finish more lessons' : caughtUp ? 'All caught up' : mistakesClear ? 'Nothing to fix'
       : retryMode ? 'No Motion question to retry' : topicMode ? 'No questions for this topic'
       : level ? 'Finish a lesson in ' + level.title : 'Nothing to practise here yet';
-    const hint = caughtUp ? (caughtUp.next ? reviewLine(caughtUp) : 'Try a level for extra practice.')
+    const hint = gate ?? (caughtUp ? (caughtUp.next ? reviewLine(caughtUp) : 'Try a level for extra practice.')
       : mistakesClear ? 'Questions you need help with will appear here.'
       : retryMode ? 'After a Motion lesson, a question you needed help with can appear in Practice.'
-      : topicMode && !learn ? 'Choose another topic in Practice.' : 'You can practise questions from each lesson you finish.';
+      : topicMode && !learn ? 'Choose another topic in Practice.' : 'You can practise questions from each lesson you finish.');
     return (
       <Folio title={titleOf(mode)} back={back}
         footer={<MainButton label={learn ? 'Go to Learn' : 'Go to Practice'} tone="level" color={courseBlue}
-          onPress={() => router.replace(learn ? { pathname: '/learn', params: { level: level?.id ?? 'motion' } } : '/revise')} />}>
-        <ReviewLead lessonId={learn ? level?.lessons.find(r => r.ready)?.id ?? 'average-speed' : undefined} title={title} detail={hint} />
+          onPress={() => router.replace(learn ? { pathname: '/learn', params: { level: level?.id ?? upcoming?.levelId ?? 'motion' } } : '/revise')} />}>
+        <ReviewLead lessonId={learn ? level?.lessons.find(r => r.ready)?.id ?? upcoming?.r.id ?? 'average-speed' : undefined} title={title} detail={hint} />
       </Folio>
     );
   }

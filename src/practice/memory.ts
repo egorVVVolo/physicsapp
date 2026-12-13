@@ -381,8 +381,8 @@ export function nextStep(x: NextInput, today: string): NextStep {
   }
   if (x.nextLesson && lessons[x.nextLesson]) return { kind: 'start', lessonId: x.nextLesson, reason: stop(`Next: ${lessons[x.nextLesson].title}`) };
   if (due.length > 0) return { kind: 'review', items: pickReview(mem, bank, today), reason: due.length === 1 ? '1 question is due.' : `${due.length} questions are due.` };
-  const days = Object.values(mem.cards).map((c) => dayNumber(dueDay(c)) - dayNumber(today)).filter((n) => n > 0);
-  const soon = days.length ? Math.min(...days) : null;
+  const next = nextReviewDay(mem, bank, today);
+  const soon = next ? dayNumber(next.day) - dayNumber(today) : null;
   return { kind: 'rest', reason: soon === null ? 'All caught up.' : `All caught up. Next review ${soon === 1 ? 'tomorrow' : `in ${soon} days`}.` };
 }
 
@@ -421,11 +421,13 @@ export function parseMemory(json: string | null, oldQueue: Queue): Memory {
   try {
     const raw = JSON.parse(json) as Partial<Memory>;
     if (raw?.v !== 1 || !raw.cards || typeof raw.cards !== 'object' || Array.isArray(raw.cards)) return fromQueue(oldQueue);
+    // Some old cards have no lapse counter. Keep recall history and start
+    // counting from zero rather than incrementing undefined to NaN.
     const cards = Object.fromEntries(
       Object.entries(raw.cards).filter(
         ([, c]) => c && Number.isFinite(c.s) && c.s > 0 && Number.isFinite(c.d) && validDay(c.seen) &&
           OUTCOMES.has(c.last) && Number.isInteger(c.n) && c.n >= 1,
-      ),
+      ).map(([key, c]) => [key, Number.isSafeInteger(c.lapses) && c.lapses >= 0 ? c : { ...c, lapses: 0 }]),
     ) as Record<string, Card>;
     const slips = (Array.isArray(raw.slips) ? raw.slips : []).filter((s) => s && typeof s.mistake === 'string' && typeof s.key === 'string' && validDay(s.day));
     return { v: 1, cards, slips };

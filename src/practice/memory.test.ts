@@ -270,3 +270,23 @@ test('one broken Leitner entry cannot create an invalid review date or discard i
   }
   assert.deepEqual(fromQueue({ 'a/1': { ...valid, key: undefined } } as unknown as Queue), expected);
 });
+
+test('the rest date uses only cards in the playable bank, even when archived cards are due sooner', () => {
+  const bank = [q('active', 'a', [])];
+  const mem: Memory = { v: 1, cards: { 'active/a': card(3, T), 'retired/b': card(0.5, T) }, slips: [] };
+  assert.deepEqual(nextStep({ mem, bank, topics: [] }, T), { kind: 'rest', reason: 'All caught up. Next review in 5 days.' });
+  assert.deepEqual(nextStep({ mem, bank: [], topics: [] }, T), { kind: 'rest', reason: 'All caught up.' });
+});
+
+test('older cards with missing or malformed lapse counts keep the rest of their history', () => {
+  const valid = { ...card(4, T), lapses: 1 };
+  for (const lapses of [undefined, null, '2', -1, 0.5]) {
+    const raw = JSON.stringify({ v: 1, cards: { 'a/1': { ...valid, lapses }, 'b/2': valid }, slips: [] });
+    const parsed = parseMemory(raw, {});
+    assert.deepEqual(parsed.cards['a/1'], { ...valid, lapses: 0 });
+    assert.deepEqual(parsed.cards['b/2'], valid);
+    const next = answer(parsed.cards['a/1'], 'revealed', addDays(T, 2));
+    assert.equal(next.lapses, 1);
+    assert.equal(next.n, valid.n + 1);
+  }
+});
