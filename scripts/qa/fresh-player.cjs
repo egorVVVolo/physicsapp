@@ -53,6 +53,66 @@ async function run(browser, width, height, colorScheme) {
     await press('Check');
     await role('heading', good ? 'Correct' : 'Not quite').waitFor();
   }
+  async function interrupted() {
+    await page.goto(new URL('/practice/fresh?courseId=mechanics-materials&skillId=braking-signs&count=3', origin).href);
+    await page.waitForURL(/sessionId=/);
+    const { active, history } = await state();
+    const [first, second, third] = active.itemIds.map(freshItem);
+    await answer(first, true); await press('Next question');
+    const input = role('textbox', 'Value and unit');
+    await find(input);
+    await page.evaluate(() => {
+      for (const op of ['getItem', 'setItem']) {
+        const original = Storage.prototype[op];
+        Storage.prototype[op] = function (key, ...args) {
+          if (this === localStorage && window.deny === op + ':' + key) throw Error('Test: storage unavailable');
+          return original.call(this, key, ...args);
+        };
+      }
+    });
+    const deny = target => page.evaluate(key => { window.deny = key; }, target);
+    const retry = async () => { await button('Try again').waitFor(); await deny(''); await press('Try again'); };
+    const value = second.screen.answer.value + ' ' + second.screen.answer.unit;
+    await deny('setItem:' + FRESH_KEY);
+    await input.fill(value);
+    await retry();
+    assert.equal(await (await find(input)).inputValue(), value, 'retry recovers the actual draft, not the last stored value');
+    assert.equal((await state()).active.attempts[1].checks, 0);
+    await deny('setItem:' + FRESH_KEY);
+    // One profile fails the Check itself. The other queues edits and Check
+    // behind a pending writer to model a slow phone when the first edit fails.
+    const queued = width === 390;
+    const finalValue = queued ? '+' + value : value;
+    if (queued) {
+      await page.evaluate(key => new Promise(ready => {
+        void navigator.locks.request(key, () => new Promise(release => {
+          window.releaseWriter = release;
+          ready();
+        }));
+      }), FRESH_KEY);
+      await input.fill('2'); await input.fill(finalValue);
+    }
+    await press('Check');
+    if (queued) await page.evaluate(() => window.releaseWriter());
+    await button('Try again').waitFor();
+    assert.equal((await state()).active.attempts[1].checks, 0);
+    await retry();
+    await role('heading', 'Correct').waitFor();
+    const saved = (await state()).active.attempts[1];
+    assert.equal(saved.checks, 1, 'one submitted answer, one check');
+    assert.equal(saved.submitted.value, finalValue);
+    await press('Next question'); await answer(third, true);
+    await deny('getItem:streak/v1');
+    await press('See result');
+    await button('Try again').waitFor();
+    assert.ok((await state()).pendingDay, 'receipt is durable before streak recovery');
+    await retry();
+    await role('heading', '3 of 3 on your own').waitFor();
+    const done = await state();
+    assert.equal(done.pendingDay, undefined);
+    assert.equal(done.history[0].sessionId, active.sessionId);
+    assert.deepEqual(done.history.slice(1), history, 'one receipt, no history rewrite');
+  }
   async function readOnly() {
     const result = (await state()).history[0];
     const raw = JSON.stringify(await state());
@@ -142,8 +202,9 @@ async function run(browser, width, height, colorScheme) {
     await page.goto(new URL('/practice/fresh?courseId=mechanics-materials&skillId=other',origin).href);
     await button('Back').waitFor();
     assert.equal(JSON.stringify(await state()), before);
+    await interrupted();
     assert.deepEqual(errors, []);
-    console.log('PASS', width, colorScheme, 'starter, Why, missing units, draft, history, early finish, malformed link');
+    console.log('PASS', width, colorScheme, 'starter, Why, missing units, draft, history, early finish, malformed link, storage retry');
   } catch (error) {
     console.error(page.url(), (await page.locator('body').innerText()).slice(-800));
     throw error;

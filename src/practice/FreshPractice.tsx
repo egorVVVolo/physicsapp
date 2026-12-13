@@ -15,6 +15,7 @@ import { Art } from '@/ui/Art';
 import { feedback } from '@/ui/feedback';
 import { ScreenEnter } from '@/ui/motion';
 import { MainButton, Mark, OptionCard, OptionList } from '@/ui/parts';
+import { FinishStatus } from '@/ui/ProgressReadError';
 import { FreshDiagram, hasFreshDiagram } from './FreshDiagram';
 import { usePracticeEscape } from './usePracticeEscape';
 import { freshFeedback, freshItem, freshOffer, freshSkillTitle, type FreshItem, type FreshOffer } from './fresh-bank';
@@ -100,8 +101,7 @@ function OpenPractice({ link, back }: {link: FreshLink | null; back: Back}) {
   }
   return <Active initial={page.session} back={back}
     onFinish={result => setPage({ kind: 'result', result, allowNext: true })}
-    onError={err => setPage({ kind: 'error', retry: true, title: err instanceof FreshConflict
-      ? 'This set changed on another screen.' : 'We couldn’t save your last change.' })} />;
+    onConflict={() => setPage({ kind: 'error', retry: true, title: 'This set changed on another screen.' })} />;
 }
 
 function useScreenBack(back: Back) {
@@ -118,8 +118,8 @@ const confirmation = {
   leaveLabel: 'End set', stayLabel: 'Keep going',
 };
 
-function Active({ initial, back, onFinish, onError }: {
-  initial: FreshSession; back: Back; onFinish: (result: FreshResult) => void; onError: (error: unknown) => void;
+function Active({ initial, back, onFinish, onConflict }: {
+  initial: FreshSession; back: Back; onFinish: (result: FreshResult) => void; onConflict: () => void;
 }) {
   const { palette: p } = useTheme();
   const [session, setSession] = useState(initial);
@@ -129,13 +129,16 @@ function Active({ initial, back, onFinish, onError }: {
   const queue = useRef(Promise.resolve());
   const locked = useRef(false);
   const failed = useRef(false);
+  const unsaved = useRef<FreshAction[]>([]);
+  const [issue, setIssue] = useState<'failed' | 'saving'>();
   // The text field stays responsive. Consecutive keystrokes, Check, help and Back all
   // wait their turn and use the exact revision acknowledged by the previous write.
   function send(action: FreshAction) {
     if (locked.current || failed.current) return;
     if (action.type !== 'draft') { locked.current = true; setSaving(true); Keyboard.dismiss(); }
     queue.current = queue.current.then(async () => {
-      if (failed.current) return;
+      // Keystrokes and a Check can already be queued behind a failed write.
+      if (failed.current) { unsaved.current.push(action); return; }
       const state = await freshPractice.act(latest.current, action);
       const receipt = state.history.find(r => r.sessionId === initial.sessionId);
       if (receipt) return onFinish(receipt);
@@ -148,15 +151,36 @@ function Active({ initial, back, onFinish, onError }: {
       setSession(state.active);
       locked.current = false;
       setSaving(false);
-    }).catch(error => { failed.current = true; onError(error); });
+    }).catch(error => {
+      failed.current = true;
+      // Never replay over a different screen's newer revision.
+      if (error instanceof FreshConflict) return onConflict();
+      Keyboard.dismiss();
+      unsaved.current.push(action);
+      setIssue('failed');
+    });
+  }
+  function retrySave() {
+    if (!failed.current) return;
+    failed.current = locked.current = false;
+    setIssue('saving');
+    // Keep unsaved input in memory only. Reuse the original writer, including
+    // its revision checks and the idempotent finish/credit recovery.
+    for (const action of unsaved.current.splice(0)) send(action);
+    void queue.current.then(() => {
+      if (failed.current) return;
+      setSession(latest.current);
+      setIssue(undefined);
+    });
   }
   function leave() {
-    if (locked.current) return;
+    if (locked.current || issue) return;
     if (overlay) return setOverlay(null);
     locked.current = true;
     void queue.current.then(() => { if (!failed.current) back(); });
   }
   useScreenBack(leave);
+  if (issue) return <FinishStatus phase={issue} onRetry={retrySave} onBack={back} />;
   const attempt = session.attempts[session.index];
   const item = freshItem(attempt.itemId);
   const compatible = (entry: FreshItem | undefined, index: number) => entry && entry.familyId === session.familyIds[index]
