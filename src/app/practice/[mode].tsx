@@ -20,10 +20,13 @@ import { RestorePractice } from '@/practice/RestorePractice';
 import { packPractice, unpackPractice, type RestoredPractice } from '@/practice/tab-checkpoint';
 import { practiceTab } from '@/session/practice-tab';
 import { mockSetPlan, practiceLessonIds } from '@/practice/mock-set';
-import { mistakeItems, nextStep, pickReview, pickWeighted, recordAnswers, slipsOfPractice, type Memory } from '@/practice/memory';
+import { mistakeItems, nextStep, pickReview, pickWeighted, type Memory } from '@/practice/memory';
 import type { Outcome } from '@/session/logic';
 import { nextInputOf } from '@/practice/next';
-import { loadFinishedLessons, loadMemory, loadRuns, recordFinishedDay, saveMemory } from '@/session/storage';
+import { loadFinishedLessons, loadMemory, loadRuns } from '@/session/storage';
+import { preparePracticeFinish } from '@/session/finish';
+import { FinishStatus, ProgressReadError } from '@/ui/ProgressReadError';
+import { useCheckedSave } from '@/ui/useCheckedSave';
 import { reviewBrief, reviewLine } from '@/practice/reviewBrief';
 import { LEVEL_SET } from '@/practice/reviseRows';
 import { dayKey } from '@/session/streak';
@@ -68,6 +71,9 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
   const [summary, setSummary] = useState<{ outcomes: Outcome[]; marks: [number, number] | null; examCardOnly: boolean; reviewLine: string; unchecked: number; similarMode?: string; concept?: ReturnType<typeof retryCardFor> } | null>(null);
 
   const submitting = useRef(false);
+  const [attempt, setAttempt] = useState(0);
+  const [unavailable, setUnavailable] = useState(false);
+  const save = useCheckedSave();
 
   useEffect(() => {
     let current = true;
@@ -79,7 +85,7 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
       return;
     }
     (async () => {
-      const [finished, mem] = await Promise.all([loadFinishedLessons(), loadMemory()]);
+      const [finished, mem] = await Promise.all([loadFinishedLessons(true), loadMemory(true)]);
       if (!current) return;
       const done = practiceLessonIds(finished);
       const bank = bankOf(done);
@@ -102,7 +108,7 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
         return choose(topic?.items ?? []);
       }
       if (mode === 'next') {
-        const lastRuns = Object.fromEntries(await Promise.all(done.map(async (id) => [id, (await loadRuns(id)).slice(-1)[0]] as const)));
+        const lastRuns = Object.fromEntries(await Promise.all(done.map(async (id) => [id, (await loadRuns(id, true)).slice(-1)[0]] as const)));
         const step = nextStep(nextInputOf({ mem, finished, started: new Set(), lastRuns }, today), today);
         return choose(step.kind === 'review' || step.kind === 'practise' ? step.items : pickReview(mem, bank, today));
       }
@@ -110,9 +116,9 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
       const level = course.levels.find((l) => `level-${l.id}` === mode);
       const ids = new Set(level?.lessons.map((r) => r.id) ?? []);
       choose(pickWeighted(mem, bank.filter((it) => ids.has(it.lessonId)), today, LEVEL_SET));
-    })();
+    })().catch(() => { if (current) setUnavailable(true); });
     return () => { current = false; };
-  }, [mode, today, oneOff, retryMode]);
+  }, [mode, today, oneOff, retryMode, attempt]);
 
   const back = () => {
     practiceTab.write(owner.current, null);
@@ -122,7 +128,7 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
     if (!submitting.current) practiceTab.write(owner.current, packPractice(start.items, result, exposed, { mode, today, now: Date.now(), memory: start.memory! }));
   } : undefined;
 
-  const finish = async (result: PracticeResult) => {
+  const finish = (result: PracticeResult) => {
     // Ref, not state: two clicks can arrive before storage or a rerender finishes.
     if (submitting.current || !items) return;
     const set = checkedSet(items, result);
@@ -133,26 +139,31 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
       setSummary({ outcomes: set.outcomes, marks: null, unchecked: 0, examCardOnly: false, reviewLine: 'Your lesson score and review schedule are unchanged.' });
       return;
     }
-    const before = await loadMemory();
-    const mem = recordAnswers(before, set.graded.map(it => ({ key: it.key, outcome: result.outcomes[it.key] })), slipsOfPractice(set.graded, result.wrong, today), today);
-    // Stopping early keeps checked work but does not award set-completion credit.
-    await Promise.all([set.graded.length ? saveMemory(mem) : undefined, set.complete ? recordFinishedDay() : undefined]);
-    practiceTab.write(owner.current, null);
-    const bank = bankOf(new Set(Object.keys(mem.cards).map(k => k.split('/')[0])));
-    const matched = retryMode && set.complete && set.graded.length === 1 ? set.graded[0] : undefined;
-    setSummary({
-      concept: matched && start?.earned ? retryCardFor(matched.key, result.outcomes[matched.key], start.earned) : undefined,
-      similarMode: matched ? transferModeForRetry(matched.lessonId, matched.screen.id, result.outcomes[matched.key]) : undefined,
-      outcomes: set.outcomes, marks: set.marks, unchecked: set.unchecked,
-      examCardOnly: items.length === 1 && items[0].screen.kind === 'examCard',
-      reviewLine: retryMode
-        ? set.outcomes[0] === 'independent'
-          ? 'You answered on your own. The original lesson score is unchanged.'
-          : 'This question can come up again. The original lesson score is unchanged.'
-        : practiceReviewLine(mem, bank, today),
+    const commit = preparePracticeFinish(set, result);
+    save.start(async () => {
+      const { memory: mem, today: finishedDay } = await commit();
+      practiceTab.write(owner.current, null);
+      const bank = bankOf(new Set(Object.keys(mem.cards).map(k => k.split('/')[0])));
+      const matched = retryMode && set.complete && set.graded.length === 1 ? set.graded[0] : undefined;
+      setSummary({
+        concept: matched && start?.earned ? retryCardFor(matched.key, result.outcomes[matched.key], start.earned) : undefined,
+        similarMode: matched ? transferModeForRetry(matched.lessonId, matched.screen.id, result.outcomes[matched.key]) : undefined,
+        outcomes: set.outcomes, marks: set.marks, unchecked: set.unchecked,
+        examCardOnly: items.length === 1 && items[0].screen.kind === 'examCard',
+        reviewLine: retryMode
+          ? set.outcomes[0] === 'independent'
+            ? 'You answered on your own. The original lesson score is unchanged.'
+            : 'This question can come up again. The original lesson score is unchanged.'
+          : practiceReviewLine(mem, bank, finishedDay),
+      });
     });
   };
 
+  if (unavailable) return <ProgressReadError onBack={back} onRetry={() => {
+    setUnavailable(false);
+    setAttempt(n => n + 1);
+  }} />;
+  if (save.phase !== 'idle') return <FinishStatus phase={save.phase} onRetry={save.retry} onBack={back} />;
   if (!items) return <View style={{ flex: 1, backgroundColor: p.page }} />;
   if (summary) {
     const { similarMode, concept, ...receipt } = summary;

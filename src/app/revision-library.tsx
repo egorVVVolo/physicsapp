@@ -14,7 +14,8 @@ import { questions, reviewBrief, reviewLine } from '@/practice/reviewBrief';
 import { dayKey } from '@/session/streak';
 import { useFreshOverview } from '@/practice/useFreshOverview';
 import { liftTransfer } from '@/session/storage';
-import { useCourseState } from '@/session/useCourseState';
+import { useReviewHistory } from '@/practice/useReviewHistory';
+import { ProgressReadError } from '@/ui/ProgressReadError';
 import { useStudyClock } from '@/ui/useStudyClock';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
@@ -23,7 +24,7 @@ import { Art } from '@/ui/Art';
 export default function RevisionLibrary() {
   const now = useStudyClock();
   const { palette: p } = useTheme();
-  const s = useCourseState();
+  const s = useReviewHistory();
   const { rows } = useLeafSize();
   const [levels, setLevels] = useState(false);
   const [view, setView] = useState<'history' | 'results' | 'more'>('history');
@@ -64,6 +65,7 @@ export default function RevisionLibrary() {
     else if (router.canGoBack()) router.back();
     else router.replace('/revise');
   };
+  if (s.failed && view !== 'results') return <ProgressReadError onRetry={s.retry} onBack={back} />;
   if (view === 'results') {
     const history = snapshot.kind === 'ready' ? snapshot.fresh.history : [];
     const count = Math.max(1, Math.ceil(history.length / rows));

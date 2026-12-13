@@ -2,22 +2,24 @@
 // square for every graded question, what tripped you up (what you picked and why it was wrong), the prediction,
 // what comes back in review, and "How was it?". Everything is counted from the finished lesson (src/session/breakdown.ts).
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Lesson } from '@/content/types';
 import { minutesOf, onYourOwn, predictionMarks, predictionOf, reviewLine, ribbonLabel, ribbonOf, skillCheckScore, trippedUp } from '@/session/breakdown';
 import type { LessonState, Outcome, Run } from '@/session/logic';
 import { isSelfMarked } from '@/session/self-marking';
-import { setLastRunFeel } from '@/session/storage';
+import { setRunFeel } from '@/session/storage';
 import { bankOf } from '@/practice/bank';
 import { transferForRun } from '@/practice/motion-transfer';
 import { useTheme } from '@/theme/ThemeContext';
 import { colorOfLesson } from '@/theme/levelColor';
 import { font, reward } from '@/theme/tokens';
 import { MainButton, Mark } from '@/ui/parts';
+import { LessonRadio } from '@/ui/LessonRadio';
+import { RadioGroup } from '@/ui/RadioGroup';
 import { CONTENT_MAX, Frame } from './Frame';
 
-type Props = { lesson: Lesson; state: LessonState; onNext?: () => void; /** The main button's words when there is a next step (default: Next lesson). */ nextLabel?: string; onDone: () => void; onReplay: () => void; onTransfer?: (id: string) => void; onAccelerationPilot?: () => void };
+type Props = { lesson: Lesson; runAt?: number; state: LessonState; onNext?: () => void; /** The main button's words when there is a next step (default: Next lesson). */ nextLabel?: string; onDone: () => void; onReplay: () => void; onTransfer?: (id: string) => void; onAccelerationPilot?: () => void };
 
 const CELL = 18; // a square of the ribbon
 
@@ -27,7 +29,7 @@ const FEELS: { id: NonNullable<Run['feel']>; label: string }[] = [
   { id: 'hard', label: 'Too hard' },
 ];
 
-export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay, onTransfer, onAccelerationPilot }: Props) {
+export function Breakdown({ lesson, runAt, state, onNext, nextLabel, onDone, onReplay, onTransfer, onAccelerationPilot }: Props) {
   const { palette: p } = useTheme();
   const c = colorOfLesson(lesson.id);
   const insets = useSafeAreaInsets();
@@ -41,6 +43,7 @@ export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay, 
   const reviewCount = bankOf([lesson.id]).filter(it => (state.outcomes[it.screen.id] ?? 'revealed') !== 'independent').length;
   const transfer = onTransfer ? transferForRun(lesson.id, state.outcomes) : undefined;
   const [feel, setFeel] = useState<Run['feel']>(null);
+  const [feelFailed, setFeelFailed] = useState(false);
   const { width, fontScale } = useWindowDimensions();
   // A local experiment is not a recorded prediction. Only lessons with a
   // prediction step can have a meaningful third result, even on a replay.
@@ -166,25 +169,31 @@ export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay, 
 
         <View style={{ gap: 10 }}>
           <Text style={[styles.h, { color: p.ink }]}>How was it?</Text>
-          <View style={styles.feels} accessibilityRole="radiogroup">
+          <RadioGroup style={styles.feels} accessibilityLabel="How was it?">
             {FEELS.map((f) => {
               const on = feel === f.id;
               return (
-                <Pressable
+                <LessonRadio
                   key={f.id}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: on }}
-                  onPress={() => {
-                    setFeel(f.id);
-                    setLastRunFeel(lesson.id, f.id);
+                  accessibilityState={{ checked: on }}
+                  onPress={async () => {
+                    if (runAt === undefined) return;
+                    try {
+                      await setRunFeel(lesson.id, runAt, f.id);
+                      setFeel(f.id);
+                      setFeelFailed(false);
+                    } catch { setFeelFailed(true); }
                   }}
                   style={[styles.pill, { borderColor: on ? p.select : p.line, backgroundColor: on ? p.selectBg : p.page }]}
                 >
                   <Text style={[styles.pillText, { color: on ? p.forceText : p.ink }]}>{f.label}</Text>
-                </Pressable>
+                </LessonRadio>
               );
             })}
-          </View>
+          </RadioGroup>
+          {feelFailed && <Text accessibilityLiveRegion="polite" style={[styles.body, { color: p.muted }]}>
+            Couldn’t save your rating. Tap it to retry.
+          </Text>}
         </View>
 
         <View>

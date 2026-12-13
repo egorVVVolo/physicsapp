@@ -46,12 +46,13 @@ export async function loadProgress(lesson: Lesson, strict = false): Promise<Save
   }
 }
 
-export async function saveProgress(lesson: Lesson, state: LessonState): Promise<void> {
+export async function saveProgress(lesson: Lesson, state: LessonState, strict = false): Promise<void> {
   const data: SavedProgress = { v: 2, lessonId: lesson.id, revision: lesson.progressRevision, state, updatedAt: Date.now() };
   try {
     await AsyncStorage.setItem(key(lesson.id), JSON.stringify(data));
-  } catch {
-    // nothing to do: the lesson still works, it just will not resume
+  } catch (error) {
+    if (strict) throw error; // a finish must not be reported before it was saved
+    // Draft checkpoints are best effort; the lesson can still be played.
   }
 }
 
@@ -101,6 +102,9 @@ function writerFor(key: string) {
   };
 }
 
+// All read/modify/write operations on registered lessons, memory, runs and
+// completed levels share one lock. Fresh also uses the narrower streak lock.
+export const withStudyWrite = writerFor('study-finish/v1');
 const withStreakLock = writerFor(STREAK_KEY);
 
 export function recordFinishedDay(now = new Date(), strict = false): Promise<{ before: Streak; after: Streak }> {
@@ -126,15 +130,8 @@ export async function loadFinishedLessons(strict = false): Promise<Set<string>> 
   }
 }
 
-/** Marks a lesson as finished; true if this is the first time ever. */
-export async function addFinishedLesson(lessonId: string): Promise<boolean> {
-  const done = await loadFinishedLessons();
-  if (done.has(lessonId)) return false;
-  done.add(lessonId);
-  try {
-    await AsyncStorage.setItem(FINISHED_KEY, JSON.stringify([...done]));
-  } catch {}
-  return true;
+export async function saveFinishedLessons(done: Set<string>): Promise<void> {
+  await AsyncStorage.setItem(FINISHED_KEY, JSON.stringify([...done]));
 }
 
 export type { Run };
@@ -154,31 +151,28 @@ export async function loadRuns(lessonId: string, strictRead = false): Promise<Ru
   }
   try {
     const raw: unknown = JSON.parse(json ?? '[]');
-    if (!Array.isArray(raw)) return [];
+    if (!Array.isArray(raw)) throw new Error('Invalid run history');
     // An individually malformed historical record cannot support a score.
     return raw.filter((r): r is Run => typeof r === 'object' && r !== null && typeof r.at === 'number' && typeof r.ms === 'number').map((r) => ({ ...r, marks: r.marks ?? {} }));
-  } catch {
+  } catch (error) {
+    if (strictRead) throw error;
     return [];
   }
 }
 
-async function saveRuns(lessonId: string, runs: Run[]): Promise<void> {
-  try {
-    await AsyncStorage.setItem(runsKey(lessonId), JSON.stringify(runs.slice(-RUNS_KEPT)));
-  } catch {}
+export async function saveRuns(lessonId: string, runs: Run[]): Promise<void> {
+  await AsyncStorage.setItem(runsKey(lessonId), JSON.stringify(runs.slice(-RUNS_KEPT)));
 }
 
-/** Keeps a finished run (only the last five per lesson). */
-export async function saveRun(lessonId: string, run: Run): Promise<void> {
-  await saveRuns(lessonId, [...(await loadRuns(lessonId)), run]);
-}
-
-/** How the lesson felt, given after the latest run. */
-export async function setLastRunFeel(lessonId: string, feel: Run['feel']): Promise<void> {
-  const runs = await loadRuns(lessonId);
-  if (runs.length === 0) return;
-  runs[runs.length - 1] = { ...runs[runs.length - 1], feel };
-  await saveRuns(lessonId, runs);
+/** A different tab might have completed another run since this breakdown opened. */
+export function setRunFeel(lessonId: string, at: number, feel: Run['feel']): Promise<void> {
+  return withStudyWrite(async () => {
+    const runs = await loadRuns(lessonId, true);
+    const i = runs.findIndex(run => run.at === at);
+    if (i < 0) throw new Error('Run no longer available');
+    runs[i] = { ...runs[i], feel };
+    await saveRuns(lessonId, runs);
+  });
 }
 
 const REVIEW_KEY = 'review/v1';
@@ -209,8 +203,10 @@ export async function loadMemory(strict = false): Promise<Memory> {
   try {
     json = await AsyncStorage.getItem(MEMORY_KEY);
     if (strict && json !== null) {
-      const raw: unknown = JSON.parse(json);
-      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Invalid practice history');
+      const raw = JSON.parse(json) as Partial<Memory> | null;
+      if (raw?.v !== 1 || !raw.cards || typeof raw.cards !== 'object' || Array.isArray(raw.cards)) {
+        throw new Error('Invalid practice history');
+      }
     }
   } catch (error) {
     if (strict) throw error;
@@ -219,9 +215,7 @@ export async function loadMemory(strict = false): Promise<Memory> {
 }
 
 export async function saveMemory(m: Memory): Promise<void> {
-  try {
-    await AsyncStorage.setItem(MEMORY_KEY, JSON.stringify(m));
-  } catch {}
+  await AsyncStorage.setItem(MEMORY_KEY, JSON.stringify(m));
 }
 
 const PROFILE_KEY = 'profile/v1';
@@ -299,29 +293,21 @@ const LEVELS_KEY = 'levels-done/v1';
 
 /** Levels whose "Level complete" has been shown. */
 export async function loadLevelsDone(): Promise<Set<string>> {
-  try {
-    const raw: unknown = JSON.parse((await AsyncStorage.getItem(LEVELS_KEY)) ?? '[]');
-    return new Set(Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string') : []);
-  } catch {
-    return new Set();
-  }
+  const raw: unknown = JSON.parse((await AsyncStorage.getItem(LEVELS_KEY)) ?? '[]');
+  if (!Array.isArray(raw) || raw.some(x => typeof x !== 'string')) throw new Error('Invalid completed levels');
+  return new Set(raw);
 }
 
-/** Remembers that a level's celebration was shown, so a replay does not show it again. */
-export async function markLevelDone(levelId: string): Promise<void> {
-  const done = await loadLevelsDone();
-  done.add(levelId);
-  try {
-    await AsyncStorage.setItem(LEVELS_KEY, JSON.stringify([...done]));
-  } catch {}
+export async function saveLevelsDone(done: Set<string>): Promise<void> {
+  await AsyncStorage.setItem(LEVELS_KEY, JSON.stringify([...done]));
 }
 
 /** Clears every lesson's progress and finished runs, the notebook cards and the day streak. Settings stay. */
 export async function resetProgress(): Promise<void> {
-  await freshPractice.resetProgressWith(() => withStreakLock(async () => {
+  await freshPractice.resetProgressWith(() => withStudyWrite(() => withStreakLock(async () => {
     const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith('progress/') || k.startsWith('runs/') || k === FINISHED_KEY || k === STREAK_KEY || k === LEVELS_KEY || k === REVIEW_KEY || k === MEMORY_KEY);
     await AsyncStorage.multiRemove(keys);
-  }));
+  })));
 }
 
 export const tutorVisits = createTutorVisitStore(AsyncStorage);

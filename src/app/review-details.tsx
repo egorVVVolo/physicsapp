@@ -4,7 +4,8 @@ import { bankOf } from '@/practice/bank';
 import { practiceLessonIds } from '@/practice/mock-set';
 import { questions, reviewBrief, reviewLine } from '@/practice/reviewBrief';
 import { dayKey } from '@/session/streak';
-import { useCourseState } from '@/session/useCourseState';
+import { useReviewHistory } from '@/practice/useReviewHistory';
+import { ProgressReadError } from '@/ui/ProgressReadError';
 import { useStudyClock } from '@/ui/useStudyClock';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
@@ -14,10 +15,11 @@ import { MainButton } from '@/ui/parts';
 export default function ReviewDetails() {
   const now = useStudyClock();
   const { palette: p } = useTheme(),
-    state = useCourseState();
+    state = useReviewHistory();
   const brief = reviewBrief(state.memory, bankOf(practiceLessonIds(state.registeredFinished)), dayKey(now));
   const extra = brief.setSize - brief.dueInSet;
   const back = () => (router.canGoBack() ? router.back() : router.replace('/revise'));
+  if (state.failed) return <ProgressReadError onRetry={state.retry} onBack={back} />;
   return (
     <Folio
       title="Review details"
