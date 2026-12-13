@@ -49,7 +49,24 @@ async function run(browser, width, height, colorScheme) {
     await target.getByText('January starts tomorrow', { exact: true }).waitFor();
     await target.tap();
     await radio('May–June 2027').tap();
+    // Model a slow device on the first read AFTER the editor has saved. The
+    // old month must not reappear as an active button during that read.
+    await page.evaluate(() => {
+      const read = Storage.prototype.getItem;
+      Storage.prototype.getItem = function(key) {
+        const value = read.call(this, key);
+        if (this === localStorage && key === 'profile/v1' && JSON.parse(value)?.exam === '2027-05') {
+          Storage.prototype.getItem = read;
+          return new Promise(resolve => { window.releaseExamRead = () => resolve(value); });
+        }
+        return value;
+      };
+    });
     await button('Save').tap();
+    await page.waitForFunction(() => !!window.releaseExamRead);
+    await button('Settings').waitFor();
+    assert.equal(await button(/^Exam session: January/).count(), 0, 'not actionable while returning to Me');
+    await page.evaluate(() => window.releaseExamRead());
     await target.getByText('Exam session: May–June 2027', { exact: true }).waitFor();
     assert.deepEqual(await profile(), { onboarded: true, exam: '2027-05' });
     await fit();
