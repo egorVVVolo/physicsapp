@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { accelerationGraphPilot as lesson } from '@/content/motion/acceleration-graph-pilot';
 import { Frame } from '@/lesson/Frame';
+import { IntroDrawing } from '@/lesson/IntroDrawing';
 import { LessonPlayer } from '@/lesson/LessonPlayer';
 import { ToolButton } from '@/lesson/motion/Controls';
 import { Body, Prompt, Title } from '@/lesson/text';
@@ -12,6 +13,8 @@ import { startState, type LessonState } from '@/session/logic';
 import { loadProgress, saveProgress } from '@/session/storage';
 import { useTheme } from '@/theme/ThemeContext';
 import { MainButton } from '@/ui/parts';
+import { FinishStatus, ProgressReadError } from '@/ui/ProgressReadError';
+import { useCheckedSave } from '@/ui/useCheckedSave';
 
 const fresh = () => ({ ...startState, lastAt: Date.now() });
 
@@ -20,27 +23,44 @@ export default function AccelerationGraphRoute() {
   const insets = useSafeAreaInsets();
   const [state, setState] = useState<LessonState>();
   const [started, setStarted] = useState(false);
+  const [unavailable, setUnavailable] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const save = useCheckedSave();
 
   useEffect(() => {
     let active = true;
-    loadProgress(lesson).then(saved => {
+    loadProgress(lesson, true).then(saved => {
       if (!active) return;
       setState(saved ? { ...saved.state, lastAt: Date.now() } : fresh());
       if (saved) setStarted(true);
-    });
+    }).catch(() => { if (active) setUnavailable(true); });
     return () => { active = false; };
-  }, []);
+  }, [attempt]);
 
   const close = () => {
     if (router.canGoBack()) router.back();
     else router.replace({ pathname: '/learn', params: { level: 'motion' } });
   };
   const update = (s: LessonState) => {
+    if (save.pending()) return;
+    if (s.finished) {
+      // The pilot is deliberately isolated from course grades and streaks.
+      // Keep exactly this attempt on a failed write; retry must not regrade.
+      save.start(async () => {
+        await saveProgress(lesson, s, true);
+        setState(s);
+      });
+      return;
+    }
     setState(s);
-    // This preview never calls the regular completion, streak, history or review writers.
     void saveProgress(lesson, s);
   };
 
+  if (unavailable) return <ProgressReadError onBack={close} onRetry={() => {
+    setUnavailable(false);
+    setAttempt(value => value + 1);
+  }} />;
+  if (save.phase !== 'idle') return <FinishStatus phase={save.phase} onBack={close} onRetry={save.retry} />;
   if (state && started && !state.finished) return <LessonPlayer lesson={lesson} state={state} onChange={update} onClose={close} />;
 
   const score = state?.finished ? skillCheckScore(lesson, state) : undefined;
@@ -49,7 +69,7 @@ export default function AccelerationGraphRoute() {
   return (
     <View style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom, backgroundColor: p.page }]}>
       {state && (score ? (
-        <Frame footer={<MainButton label="Done" onPress={close} />}>
+        <Frame center footer={<MainButton label="Done" onPress={close} />}>
           <Title>Pilot complete</Title>
           <Prompt>{`Skill check · ${score.earned} / ${score.available} marks`}</Prompt>
           <Body>{lesson.recap.text}</Body>
@@ -62,10 +82,12 @@ export default function AccelerationGraphRoute() {
         </Frame>
       ) : (
         <Frame center footer={<MainButton label="Start pilot" onPress={() => { setState(fresh()); setStarted(true); }} />}>
-          <Body style={{ color: p.muted }}>Motion pilot · About 8 min</Body>
-          <Title>{lesson.title}</Title>
-          <Body>Advance a cart one second at a time, then use an acceleration graph to work out when a different rover turns.</Body>
-          <Body>Keep paper handy for a sketch. This preview keeps its own progress, separate from your course.</Body>
+          <IntroDrawing id="velocity-graph" />
+          <View style={{ gap: 6 }}>
+            <Body style={{ color: p.muted, fontSize: 16, lineHeight: 22 }}>Motion pilot · 8 min · Separate score</Body>
+            <Title>{lesson.title}</Title>
+          </View>
+          <Body>Track a cart second by second. Then sketch a rover’s velocity on paper to find when it turns.</Body>
           <ToolButton label="Back" onPress={close} />
         </Frame>
       ))}

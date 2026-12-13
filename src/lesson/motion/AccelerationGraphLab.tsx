@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, Line, Path, Pattern, Rect, Text as SvgText } from 'react-native-svg';
 import type { LabScreen } from '@/content/types';
+import { keepUnitsIn } from '@/content/units';
 import { readAccelerationGraphDraft, reversalDemoEnd, reversalFrame, type AccelerationGraphDraft, type Prediction } from '@/physics/acceleration-graph';
 import { signed } from '@/physics/format';
 import { useTheme } from '@/theme/ThemeContext';
@@ -27,35 +28,47 @@ export function AccelerationGraphLab({ screen, saved, onDraft, onNext }: {
     onDraft(JSON.stringify(next));
   }
 
+  const area = `Area: −2 m/s² × ${time} s = ${signed(frame.change, 0)} m/s`;
+  const velocity = `v = +4 − ${Math.abs(frame.change)} = ${signed(frame.velocity, 0)} m/s`;
+  const finding = time === 1 ? `${prediction === 'east' ? 'Yes, east.' : 'Still east.'} Negative acceleration slows the cart, but velocity is still positive.`
+    : time === 2 ? 'The cart stops for an instant. Acceleration is still negative.'
+    : 'Now it moves west. Area gives the **change** in velocity, not velocity itself.';
+
   return (
-    <Frame footer={<MainButton label={time === reversalDemoEnd ? screen.action : 'Advance 1 s'}
+    <Frame center scrollToTop={time} footer={<MainButton label={time === reversalDemoEnd ? screen.action : 'Advance 1 s'}
       disabled={!prediction} onPress={time === reversalDemoEnd ? onNext : () => {
         const nextTime = time + 1;
         update({ prediction, time: nextTime, completed: completed || nextTime === reversalDemoEnd });
       }} />}>
-      <View style={styles.group}>
-        <Title>{screen.title}</Title>
-        {time === 0 && <Body>{screen.body}</Body>}
-        {time === 0 && <View style={styles.buttons}>
+      {time === 0 ? (
+        <View style={styles.group}>
+          <Title>{screen.title}</Title>
+          <Body style={styles.reading}>{keepUnitsIn(screen.body)}</Body>
+        </View>
+      ) : (
+        <View style={styles.clockRow}>
+          <Text style={[styles.clock, { color: p.ink }]}>{`${time} s · x = ${frame.position} m`}</Text>
+          <ToolButton label="Back 1 s" onPress={() => update({ ...draft, time: time - 1 })} />
+        </View>
+      )}
+      <View style={[styles.paper, { borderColor: p.paperLine, backgroundColor: p.paper }]}
+        accessible accessibilityRole="image"
+        accessibilityLabel={`Cart at ${frame.position} metres after ${time} ${time === 1 ? 'second' : 'seconds'}, ${move}. Constant acceleration: −2 m/s². Velocity: ${signed(frame.velocity, 0)} m/s.`}>
+        <SharedAxis time={time} />
+      </View>
+      {time === 0 ? (
+        <View style={styles.buttons}>
           {predictions.map(([value, label]) => <ToolButton key={value} label={label} selected={prediction === value}
             onPress={() => update({ ...draft, prediction: value })} />)}
-        </View>}
-        <View style={[styles.paper, { borderColor: p.paperLine, backgroundColor: p.paper }]}>
-          <Text style={[styles.clock, { color: p.ink }]}>{`Clock    ${time} s`}</Text>
-          <SharedAxis time={time} />
-          <View accessibilityLiveRegion="polite" style={styles.readout}>
-            <Body style={styles.reading}>{`At ${time} s: ${move} at x = ${frame.position} m.\nv = ${signed(frame.velocity, 0)} m/s; a = ${signed(frame.acceleration, 0)} m/s².`}</Body>
-            {time > 0 && <Body style={styles.reading}>{`Area: −2\u00a0m/s² × ${time}\u00a0s = ${signed(frame.change, 0)}\u00a0m/s.\nVelocity: +4 − ${Math.abs(frame.change)} = ${signed(frame.velocity, 0)}\u00a0m/s.`}</Body>}
-          </View>
         </View>
-        {time === 1 && <Body>{`${prediction === 'east' ? 'Yes, east.' : 'Still east.'} Velocity is positive; negative acceleration slows the cart down.`}</Body>}
-        {time === 2 && <Body>Stopped for an instant, but acceleration is still negative. Advance once more.</Body>}
-        {time === 3 && <Body>Now velocity is negative: the cart moves west. Area gives the **change** in velocity, not velocity itself.</Body>}
-        {time > 0 && <View style={styles.buttons}>
-          <ToolButton label="Back 1 s" onPress={() => update({ ...draft, time: time - 1 })} />
-          {completed && time !== reversalDemoEnd && <ToolButton label="Finish experiment" onPress={onNext} />}
-        </View>}
-      </View>
+      ) : (
+        <View accessibilityLiveRegion="polite" style={styles.group}>
+          <Body style={styles.reading}>{keepUnitsIn(area)}</Body>
+          <Text style={[styles.velocity, { color: p.ink }]}>{keepUnitsIn(velocity)}</Text>
+          <Body style={styles.reading}>{finding}</Body>
+        </View>
+      )}
+      {time > 0 && completed && time !== reversalDemoEnd && <ToolButton label="Finish experiment" onPress={onNext} />}
     </Frame>
   );
 }
@@ -75,7 +88,7 @@ function SharedAxis({ time }: { time: number }) {
   const label = (x: number, y: number, value: string, anchor: 'start' | 'middle' | 'end' = 'start', color: string = p.ink) =>
     <SvgText x={x} y={y} fill={color} fontSize={14} fontFamily={font.bodyMedium} textAnchor={anchor}>{value}</SvgText>;
 
-  // Identical clock and positions are available in the text readout; the drawn layers are decorative to AT.
+  // The enclosing image describes this frame as a whole.
   return <View style={styles.chart} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
     <Svg width="100%" height="100%" viewBox="0 0 300 225" aria-hidden>
       <Defs><Pattern id={shadeId} patternUnits="userSpaceOnUse" width={7} height={7} patternTransform="rotate(40)">
@@ -106,11 +119,12 @@ function SharedAxis({ time }: { time: number }) {
 }
 
 const styles = StyleSheet.create({
-  group: { gap: 12 },
+  group: { gap: 6 },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  paper: { borderWidth: 1, borderRadius: radius.m, padding: 8, gap: 6 },
-  clock: { fontFamily: font.mono, fontSize: 16, paddingHorizontal: 6 },
+  paper: { borderWidth: 1, borderRadius: radius.m, padding: 8 },
+  clockRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
+  clock: { fontFamily: font.displaySemi, fontSize: 21, lineHeight: 27 },
+  velocity: { fontFamily: font.displaySemi, fontSize: 21, lineHeight: 27 },
   chart: { width: '100%', maxWidth: 420, aspectRatio: 300 / 225, alignSelf: 'center' },
-  readout: { gap: 6, paddingHorizontal: 6, paddingBottom: 4 },
-  reading: { fontSize: 16, lineHeight: 23 },
+  reading: { fontSize: 17, lineHeight: 23 },
 });

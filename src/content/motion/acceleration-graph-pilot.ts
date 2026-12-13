@@ -30,7 +30,7 @@ export const accelerationGraphPilot: Lesson = {
   youCanNow: ['Read a change in velocity from the signed area.', 'Find where velocity changes sign.'],
   story: [
     lab('same-clock', 'accelerationGraph', 'Does it turn yet?',
-      'East is positive. The cart starts at +4 m/s, with acceleration −2 m/s². Which way is it moving one second later?',
+      'East is positive. A cart starts at +4 m/s and accelerates at −2 m/s². Which way after 1 s?',
       'Try a new graph'),
     {
       ...choice('coast', 'A camera trolley starts at −3 m/s. East is positive. What does it do from 2 s to 5 s?',
