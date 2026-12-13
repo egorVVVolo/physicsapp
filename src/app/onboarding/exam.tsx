@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 import { nextSessions } from '@/session/exam';
 import { readyRefs } from '@/session/progress';
-import { saveProfile } from '@/session/storage';
+import { isFirstCourseVisit, saveProfile } from '@/session/storage';
 import { useExamProfile } from '@/session/useExamProfile';
 import { useTheme } from '@/theme/ThemeContext';
 import { courseBlue, font, reward } from '@/theme/tokens';
@@ -80,10 +80,13 @@ export default function ExamDate() {
       if (router.canGoBack()) router.back();
       else router.replace(fallback);
     } else {
-      // End onboarding. The first lesson should close onto the Home tab.
+      // A returning learner opening an old welcome link gets the current Home
+      // recommendation, not an unexpected replay of Average speed.
+      const first = !profile.onboarded && await isFirstCourseVisit();
+      if (writing.current !== ticket) return;
       if (router.canDismiss()) router.dismissAll();
       router.replace('/');
-      router.push(`/lesson/${readyRefs[0].r.id}`);
+      if (first) router.push(`/lesson/${readyRefs[0].r.id}`);
     }
   };
   const hint = expired
