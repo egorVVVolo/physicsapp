@@ -117,7 +117,8 @@ try {
       const check = button('Check');
       await visit(check);
       await check.click();
-      await visit(page.getByText(correct ? 'Correct!' : 'Not quite', { exact: true }));
+      // The silent live region can carry the same text as the visible result.
+      await visit(page.getByRole('heading', { name: correct ? 'Correct!' : 'Not quite', exact: true }));
       await button('Why?').waitFor();
       assert.deepEqual(await read('memory/v1'), memory, 'checked practice is saved only when its set finishes');
       if (correct) {

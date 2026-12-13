@@ -12,13 +12,13 @@ export function checkedSet(items: PracticeItem[], result: PracticeResult) {
   const graded: Item[] = [];
   const outcomes: Outcome[] = [];
   let unchecked = 0;
-  let earned = 0, available = 0;
+  let earned = 0, available = 0, marked = 0;
   const count = (key: string) => {
     const outcome = result.outcomes[key];
     if (!outcome) { unchecked++; return false; }
     outcomes.push(outcome);
     const mark = result.marks[key];
-    if (mark) { earned += mark[0]; available += mark[1]; }
+    if (mark) { marked++; earned += mark[0]; available += mark[1]; }
     return true;
   };
   for (const { key, lessonId, screen } of items) {
@@ -26,7 +26,11 @@ export function checkedSet(items: PracticeItem[], result: PracticeResult) {
       for (const part of screen.parts) count(`${key}.${part.id}`);
     } else if (count(key)) graded.push({ key, lessonId, screen });
   }
-  return { graded, outcomes, unchecked, complete: outcomes.length > 0 && unchecked === 0, marks: available ? [earned, available] as [number, number] : null };
+  return {
+    graded, outcomes, unchecked, marked, examParts: outcomes.length - graded.length,
+    complete: outcomes.length > 0 && unchecked === 0,
+    marks: available ? [earned, available] as [number, number] : null,
+  };
 }
 
 /** The earliest future date alone can hide a second, still-due set. */

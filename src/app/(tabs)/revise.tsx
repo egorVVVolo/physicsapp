@@ -3,8 +3,11 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, BackHandler, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
+import Svg, { Ellipse, G, Path } from 'react-native-svg';
 import { uiIcon } from '@/art/uiIcons';
+import { freshSkills } from '@/content/practice/motion/fresh-items';
+import { LessonArtwork } from '@/ui/LessonArtwork';
+import { ScreenEnter } from '@/ui/motion';
 import { readyRefs } from '@/session/progress';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { FRESH_COURSE_ID, freshOffers, freshSkillTitle, type FreshSkillId } from '@/practice/fresh-bank';
@@ -59,6 +62,7 @@ export default function Practice() {
   const active = snapshot.kind === 'ready' ? snapshot.fresh.active : null;
   const offer = chosen ? available.find(it => it.skillId === chosen) : available[0];
   const activeTitle = active && freshSkillTitle(active.skillId);
+  const subject = freshSkills.find(s => s.id === (active?.skillId ?? offer?.skillId));
   const currentChecks = active?.attempts.filter(it => it.checks > 0).length ?? 0;
   let title = '', description = '', action = '';
   let press: (() => void) | undefined;
@@ -96,8 +100,16 @@ export default function Practice() {
   if (leaf === 'topics') {
     return (
       <Folio title="Choose a topic" back={closeLeaf} insideTab>
-        {available.map(it => <LeafLink key={it.skillId} label={it.title} detail={`${it.count} new`}
-          onPress={() => { setChosen(it.skillId); closeLeaf(); }} />)}
+        {available.map(it => {
+          const skill = freshSkills.find(s => s.id === it.skillId);
+          return <LeafLink key={it.skillId} label={it.title} detail={`${it.count} new`}
+            artwork={skill && !large && (
+              <View style={{ width: short ? 72 : 98, height: short ? 56 : 76 }}>
+                <LessonArtwork lessonId={skill.lessonId} testID={'pick-' + it.skillId} />
+              </View>
+            )}
+            onPress={() => { setChosen(it.skillId); closeLeaf(); }} />;
+        })}
         {!available.length && <Text style={[styles.description, { color: p.muted }]}>No new topics are available.</Text>}
       </Folio>
     );
@@ -130,7 +142,11 @@ export default function Practice() {
 
         {snapshot.kind === 'loading' ? <View style={[styles.assignment, styles.loading]}><ActivityIndicator color={tint.main} accessibilityLabel="Loading practice" /></View>
           : <View style={[styles.assignment, !short && styles.roomy]}>
-            {!short && !!offer && !active && <PracticeTrace color={tint.main} />}
+            {subject && !large && (
+              <ScreenEnter key={subject.id} axis="y" from={8} style={styles.apparatus}>
+                <LessonArtwork lessonId={subject.lessonId} testID={'practice-art-' + subject.id} />
+              </ScreenEnter>
+            )}
             <View style={styles.prompt}>
               <Text accessibilityRole="header" style={[styles.skill, { color: p.ink }]}>{title}</Text>
               <Text style={[styles.description, { color: p.muted }]}>{description}</Text>
@@ -180,19 +196,6 @@ function Action({ label, detail, icon, lens, onPress }: {
   );
 }
 
-function PracticeTrace({ color }: { color: string }) {
-  const { palette: p } = useTheme();
-  return <View style={styles.trace} accessible={false} importantForAccessibility="no-hide-descendants">
-    <Svg width="100%" height="100%" viewBox="0 0 344 52" preserveAspectRatio="xMinYMid slice" accessible={false}>
-      <Path d="M4 35 H344 M18 6 V48" stroke={p.lineStrong} strokeWidth="1" />
-      <Path d="M16 35 H66 L100 14 H157 L194 30 H226" fill="none" stroke={color} strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
-      <Circle cx="100" cy="14" r="3" fill={p.page} stroke={color} strokeWidth="1.5" />
-      <Circle cx="226" cy="30" r="3" fill={p.page} stroke={color} strokeWidth="1.5" />
-      <Path d="M245 35 L269 45 H304 M100 14 V34 M157 14 V34" stroke={p.lineStrong} strokeWidth="1" strokeDasharray="3 4" fill="none" />
-    </Svg>
-  </View>;
-}
-
 const styles = StyleSheet.create({
   shell: { flexGrow: 1 },
   column: { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', flexGrow: 1 },
@@ -206,7 +209,7 @@ const styles = StyleSheet.create({
   skill: { fontFamily: font.display, fontSize: 28, lineHeight: 33 },
   description: { fontFamily: font.body, fontSize: 17, lineHeight: 23 },
   loading: { alignItems: 'center', justifyContent: 'center' },
-  trace: { height: 48, width: '100%', marginBottom: 2 },
+  apparatus: { flexGrow: 1, minHeight: 0 },
   link: { minHeight: 50, borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10 },
   linkLabel: { fontFamily: font.bodySemi, fontSize: 17, lineHeight: 22 },
   linkDetail: { fontFamily: font.body, fontSize: 15, lineHeight: 20 },

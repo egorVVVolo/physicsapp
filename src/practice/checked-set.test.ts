@@ -33,6 +33,22 @@ test('full sets preserve bank order and regular day-credit eligibility', () => {
   const set=checkedSet([a,b],result);
   assert.deepEqual(set.outcomes,['independent','revealed']); assert.deepEqual(set.graded,[a,b]); assert.equal(set.unchecked,0); assert.equal(set.complete,true);
 });
+test('a summary distinguishes number of checked questions, exam parts and marked items', () => {
+  const result = none();
+  const [first, second] = exam.screen.parts;
+  result.outcomes[a.key] = 'independent';
+  result.outcomes[b.key] = 'revealed';
+  result.marks[b.key] = [0, 2];
+  result.outcomes[`${exam.key}.${first.id}`] = 'independent';
+  result.marks[`${exam.key}.${first.id}`] = [first.marks, first.marks];
+  // Even a malformed held draft with a mark for an unanswered part is not evidence.
+  result.marks[`${exam.key}.${second.id}`] = [second.marks, second.marks];
+  const set = checkedSet([a, b, exam], result);
+  assert.equal(set.outcomes.length, 3);
+  assert.equal(set.examParts, 1);
+  assert.equal(set.marked, 2);
+  assert.deepEqual(set.marks, [first.marks, first.marks + 2]);
+});
 test('next review refers to overdue cards before future cards and never invents a due question', () => {
   const day='2026-12-07'; const older=recordAnswers(emptyMemory(),[{key:a.key,outcome:'revealed'}],[],'2026-11-01');
   const both=recordAnswers(older,[{key:b.key,outcome:'revealed'}],[],day);

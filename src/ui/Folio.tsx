@@ -55,7 +55,7 @@ export function Folio({
   );
 }
 
-export function LeafLink({ label, detail, onPress }: { label: string; detail?: string; onPress: () => void }) {
+export function LeafLink({ label, detail, artwork, onPress }: { label: string; detail?: string; artwork?: ReactNode; onPress: () => void }) {
   const { palette: p } = useTheme();
   return (
     <Pressable
@@ -63,6 +63,7 @@ export function LeafLink({ label, detail, onPress }: { label: string; detail?: s
       onPress={onPress}
       style={({ pressed }) => [styles.link, { borderTopColor: p.line, opacity: pressed ? 0.65 : 1 }]}
     >
+      {artwork}
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text style={[styles.linkLabel, { color: p.ink }]}>{label}</Text>
         {!!detail && <Text style={[styles.detail, { color: p.muted }]}>{detail}</Text>}

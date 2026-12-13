@@ -35,6 +35,7 @@ import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 import { ScreenEnter, useReducedMotionPref } from '@/ui/motion';
 import { CloseIcon } from '@/ui/parts';
+import { ExplanationReturn } from '@/ui/AnswerExplanation';
 
 const endCopy: LeaveCopy = {
   title: 'End this set?', description: 'Only answers you’ve checked will count.',
@@ -169,7 +170,9 @@ export function PracticePlayer({ items, salt, protectChecked, restored, onCheckp
           </Text>
         </View>
         <View style={{ flex: 1 }} key={index}>
-          <ScreenEnter>{body}</ScreenEnter>
+          <ExplanationReturn.Provider value="Back to answer">
+            <ScreenEnter>{body}</ScreenEnter>
+          </ExplanationReturn.Provider>
         </View>
       </View>
       {leave !== 'closed' && <LeaveSheet copy={endCopy} closing={leave === 'closing'} onStay={keepGoing} onLeave={finish} />}

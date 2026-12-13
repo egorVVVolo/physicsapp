@@ -15,13 +15,12 @@ import { retryCardFor } from '@/practice/motion-retry-card';
 import { FreshPractice } from '@/practice/FreshPractice';
 import { PracticePlayer } from '@/practice/PracticePlayer';
 import { checkedSet, practiceReviewLine, type PracticeItem, type PracticeResult } from '@/practice/checked-set';
-import { PracticeSummary } from '@/practice/PracticeSummary';
+import { PracticeSummary, type PracticeReceipt } from '@/practice/PracticeSummary';
 import { RestorePractice } from '@/practice/RestorePractice';
 import { packPractice, unpackPractice, type RestoredPractice } from '@/practice/tab-checkpoint';
 import { practiceTab } from '@/session/practice-tab';
 import { mockSetPlan, practiceLessonIds } from '@/practice/mock-set';
 import { mistakeItems, nextStep, pickReview, pickWeighted, type Memory } from '@/practice/memory';
-import type { Outcome } from '@/session/logic';
 import { nextInputOf } from '@/practice/next';
 import { loadFinishedLessons, loadMemory, loadRuns } from '@/session/storage';
 import { preparePracticeFinish } from '@/session/finish';
@@ -68,7 +67,9 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
   const [start, setStart] = useState<{ items: PracticeItem[]; memory?: Memory; restored?: RestoredPractice; earned?: ReadonlySet<string> } | null>(null);
   const items = start?.items;
   const [continued, setContinued] = useState(false);
-  const [summary, setSummary] = useState<{ outcomes: Outcome[]; marks: [number, number] | null; examCardOnly: boolean; reviewLine: string; unchecked: number; similarMode?: string; concept?: ReturnType<typeof retryCardFor> } | null>(null);
+  const [summary, setSummary] = useState<(PracticeReceipt & {
+    similarMode?: string; concept?: ReturnType<typeof retryCardFor>;
+  }) | null>(null);
 
   const submitting = useRef(false);
   const [attempt, setAttempt] = useState(0);
@@ -136,7 +137,7 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
     submitting.current = true;
     if (oneOff) {
       // A near-term transfer check does not rewrite a score, the review queue, or the streak.
-      setSummary({ outcomes: set.outcomes, marks: null, unchecked: 0, examCardOnly: false, reviewLine: 'Your lesson score and review schedule are unchanged.' });
+      setSummary({ outcomes: set.outcomes, marks: null, marked: 0, unchecked: 0, examParts: 0, reviewLine: 'Your lesson score and review schedule are unchanged.' });
       return;
     }
     const commit = preparePracticeFinish(set, result);
@@ -149,10 +150,10 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
         concept: matched && start?.earned ? retryCardFor(matched.key, result.outcomes[matched.key], start.earned) : undefined,
         similarMode: matched ? transferModeForRetry(matched.lessonId, matched.screen.id, result.outcomes[matched.key]) : undefined,
         outcomes: set.outcomes, marks: set.marks, unchecked: set.unchecked,
-        examCardOnly: items.length === 1 && items[0].screen.kind === 'examCard',
+        examParts: set.examParts, marked: set.marked,
         reviewLine: retryMode
           ? set.outcomes[0] === 'independent'
-            ? 'You answered on your own. The original lesson score is unchanged.'
+            ? 'The original lesson score is unchanged.'
             : 'This question can come up again. The original lesson score is unchanged.'
           : practiceReviewLine(mem, bank, finishedDay),
       });

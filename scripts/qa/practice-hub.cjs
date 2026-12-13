@@ -19,6 +19,17 @@ assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname));
         await start.waitFor();
         const tutor = button(/^Tutor\b/);
         const past = button(/^Review past work\b/);
+        const expectArt = async id => {
+          const image = page.getByTestId('practice-art-' + id).locator('svg').first();
+          await image.waitFor({ timeout: 3500 });
+          await page.waitForTimeout(300);
+          const box = await image.boundingBox();
+          const title = await page.getByRole('heading').last().boundingBox();
+          assert.ok(box && box.width > 48 && box.height > 32 && box.y + box.height <= title.y + 1, JSON.stringify({box, title}));
+          const root = page.getByTestId('revise-screen');
+          assert.equal(await root.evaluate(el => el.scrollHeight <= el.clientHeight + 1), true, 'art flexes before the action moves out of view');
+        };
+        await expectArt('average-speed');
         const bar = await tabs.boundingBox();
         for (const locator of [start, tutor, past, button('Notebook')]) {
           const box = await locator.boundingBox();
@@ -34,7 +45,22 @@ assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname));
         await button(/^Practice results/).tap();
         await page.getByRole('heading', { name: 'Practice results' }).waitFor();
         assert.match(await page.locator('body').innerText(), /No completed practice sets yet/);
-        console.log('PASS', width, height, 'four tabs, fresh starter, all targets, Tutor back and empty history');
+        await page.evaluate(() => localStorage.setItem('finished/v1', JSON.stringify(['average-speed','constant-acceleration','velocity-graph'])));
+        await page.goto(new URL('/revise', origin).href);
+        for (const [label,id] of [['Signed area','signed-area'],['Braking signs','braking-signs'],['Average speed','average-speed']]) {
+          await button('Choose a topic').tap();
+          const row = button(new RegExp('^' + label));
+          await row.waitFor();
+          const picture = row.getByTestId('pick-' + id).locator('svg').first();
+          await picture.waitFor({ timeout: 2500 });
+          const preview = await picture.boundingBox();
+          assert.ok(preview.width >= 52 && preview.y + preview.height <= bar.y, 'topic image fits on the same screen');
+          await row.tap();
+          await expectArt(id);
+          const box = await past.boundingBox();
+          assert.ok(box.y + box.height <= bar.y + 1);
+        }
+        console.log('PASS', width, height, 'four tabs, fresh starter, all targets, Tutor back, empty history, three matching illustrations');
       } finally { await page.close(); }
     }
   } finally { await b.close(); }

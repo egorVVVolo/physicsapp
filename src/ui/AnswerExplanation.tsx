@@ -1,14 +1,18 @@
-import { useId, useState, type ReactNode } from 'react';
+import { createContext, useContext, useId, useState, type ReactNode } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LeaveDialogBoundary } from '@/lesson/LeaveDialogBoundary';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius, touch } from '@/theme/tokens';
 
+// The player, not the shared question, knows where this explanation returns.
+export const ExplanationReturn = createContext('Back to lesson');
+
 export function AnswerExplanation({ pages, onClose }: { pages: ReactNode[]; onClose: () => void }) {
   const { palette: p } = useTheme();
   const insets = useSafeAreaInsets();
   const titleId = useId();
+  const backLabel = useContext(ExplanationReturn);
   const descriptionId = useId();
   const [page, setPage] = useState(0);
   const position = Math.min(page, pages.length - 1);
@@ -39,7 +43,7 @@ export function AnswerExplanation({ pages, onClose }: { pages: ReactNode[]; onCl
         </Pressable>}
         <Pressable accessibilityRole="button" onPress={more ? () => setPage(position + 1) : onClose}
           style={[styles.control, styles.primary, { borderColor: p.ink }]}>
-          <Text style={[styles.label, { color: p.ink }]}>{more ? 'Next part' : 'Back to lesson'}</Text>
+          <Text style={[styles.label, { color: p.ink }]}>{more ? 'Next part' : backLabel}</Text>
         </Pressable>
       </View>
     </View>
