@@ -59,7 +59,7 @@ export function DropLab({ title, intro, onNext, saved, onDraft }: {
   const [entry, setEntry] = useState(initial.draft.entry ?? '');
   const [unit, setUnit] = useState<Unit | undefined>(initial.draft.unit);
   const [hint, setHint] = useState(() => {
-    if (!initial.draft.attempted || !line || !entry.trim() || !unit || initial.draft.result) return '';
+    if (!initial.draft.entryChecked || !line || !entry.trim() || !unit || initial.draft.result) return '';
     const value = parseEntry(entry);
     const estimating = !!initial.draft.gradientResult;
     const matches = estimating ? matchesDropEstimate(value, line.estimate) : matchesDropGradient(value, line.gradient);
@@ -82,12 +82,14 @@ export function DropLab({ title, intro, onNext, saved, onDraft }: {
     const next = writeDropLabDraft({
       heights: readings.map(row => row.height), selectedHeight: height, plotHeight: plotReading?.height,
       plotted: !!line, squareMistake, gradientResult, result,
-      ...(line && !result ? { entry, unit, attempted: attempted ? true as const : undefined } : {}),
+      ...(line && !result ? {
+        entry, unit, attempted: attempted ? true as const : undefined, entryChecked: hint ? true as const : undefined,
+      } : {}),
     });
     if (lastDraft.current === next) return;
     lastDraft.current = next;
     onDraft(next);
-  }, [attempted, entry, gradientResult, height, line, onDraft, plotReading, readings, result, squareMistake, unit]);
+  }, [attempted, entry, gradientResult, height, hint, line, onDraft, plotReading, readings, result, squareMistake, unit]);
 
   useEffect(() => () => {
     token.current++;

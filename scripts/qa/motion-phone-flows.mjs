@@ -112,14 +112,35 @@ try {
     await tap('Change');await tap('Check prediction');await tap('Stay the same');await tap('Check prediction');await tap('Mark angle from north');
     await tap('From east');await tap('From north');await tap('Continue');
     for(const [id,step,first,second,expected] of [
-      ['motion-workout','same-speed-or-place',['Time at the same speed','3'],['Time at the same place again','6'],'Correct'],
-      ['one-clock','tray-transfer',['Time to reach tray height','0.335'],['Horizontal distance at tray height','0.804'],'Correct'],
-      ['adding-vectors','scaled-route',['Resultant length','4.58'],['Angle anticlockwise from east','41'],'Partly correct'],
+      ['motion-workout','same-speed-or-place',['Time at the same speed','3'],['Time at the same place again','6 s','6 m','Enter a number in seconds.'],'Correct'],
+      ['one-clock','tray-transfer',['Time to reach tray height','0,335','-1','Time cannot be negative.'],['Horizontal distance at tray height','0.804 m','1 s','Enter a number in metres.'],'Correct'],
+      ['adding-vectors','scaled-route',['Resultant length','4.58','−1','Length cannot be negative.'],['Angle anticlockwise from east','41°','365°','Use an angle from 0° to 360°.'],'Partly correct'],
     ]) {
       await open(id,step);
-      for (const [label,value] of [first,second]) {
+      for (const [label,value,invalid,cue] of [first,second]) {
         const input = page.getByRole('textbox',{name:label,exact:true});await reach(input,label);
+        if (invalid) {
+          await input.fill(invalid); await inspect(label+' format');
+          const message=page.getByText(cue,{exact:true});
+          assert.ok(await message.isVisible(),label+' must explain why checking is disabled');
+          if (invalid.endsWith('°')) assert.equal(await page.getByText('°',{exact:true}).count(),0,'do not repeat a typed unit');
+          assert.ok(await input.evaluate(node=>document.activeElement===node),label+' kept focus');
+          assert.equal(await button('Why?').count(),0);
+          if (label === second[0]) {
+            const check=button('Check both readings');await reach(check,'invalid pair');
+            assert.ok(await check.isDisabled());
+            const key='progress/v2/'+id;
+            await page.waitForFunction(({key,step,invalid})=>JSON.parse(localStorage.getItem(key))?.state.picks[step]?.includes(invalid),{key,step,invalid});
+            const state=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).state,key);
+            assert.ok(!state.marks?.[step] && !state.outcomes[step] && !state.wrong[step]);
+            await page.reload();await button('Close the lesson').waitFor();
+            await reach(input,label+' restored');
+            assert.equal(await input.inputValue(),invalid);
+            assert.ok(await message.isVisible(),label+' restored the format help');
+          }
+        }
         await input.fill(value);
+        if(cue)assert.equal(await page.getByText(cue,{exact:true}).count(),0);
       }
       await tap('Check both readings');await page.getByText(expected,{exact:true}).first().waitFor();
       await inspect('graded '+step);

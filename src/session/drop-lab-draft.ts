@@ -14,7 +14,10 @@ export type DropLabDraft = {
   result?: DropResult;
   entry?: string;
   unit?: 'm/s' | 'm/s²';
+  /** A previous attempt unlocks the worked example even after another edit. */
   attempted?: true;
+  /** Only a submitted, unchanged number and unit can restore feedback. */
+  entryChecked?: true;
 };
 
 const isHeight = (height: unknown): height is typeof dropHeights[number] => dropHeights.some(value => value === height);
@@ -34,10 +37,12 @@ function validate(data: Record<string, unknown> = {}): DropLabDraft {
   const entry = editable && typeof data.entry === 'string' ? data.entry.slice(0, 14) : undefined;
   const unit = editable && (data.unit === 'm/s' || data.unit === 'm/s²') ? data.unit : undefined;
   const attempted = editable && data.attempted === true ? true : undefined;
+  const entryChecked = attempted && entry?.trim() && unit && data.entryChecked === true ? true : undefined;
   return { heights, selectedHeight, ...(plotHeight !== undefined && { plotHeight }), plotted,
     ...(squareMistake !== undefined && { squareMistake }),
     ...(gradientResult !== undefined && { gradientResult }), ...(result !== undefined && { result }),
-    ...(entry !== undefined && { entry }), ...(unit !== undefined && { unit }), ...(attempted && { attempted }) };
+    ...(entry !== undefined && { entry }), ...(unit !== undefined && { unit }),
+    ...(attempted && { attempted }), ...(entryChecked && { entryChecked }) };
 }
 
 export function readDropLabDraft(saved?: string): DropLabDraft {
