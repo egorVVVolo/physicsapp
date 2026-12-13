@@ -1,12 +1,13 @@
 // Pick a sitting, never an exact exam date. Settings can be left without saving.
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 import { nextSessions } from '@/session/exam';
 import { readyRefs } from '@/session/progress';
-import { loadProfile, saveProfile, type Profile } from '@/session/storage';
+import { saveProfile } from '@/session/storage';
+import { useExamProfile } from '@/session/useExamProfile';
 import { useTheme } from '@/theme/ThemeContext';
 import { courseBlue, font, reward } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
@@ -20,25 +21,36 @@ const NOT_SURE = 'not-sure';
 
 export default function ExamDate() {
   const { from } = useLocalSearchParams<{ from?: string }>();
-  const editing = from === 'settings';
+  const editing = from === 'settings' || from === 'me';
+  const fallback = from === 'me' ? '/me' : editing ? '/settings' : '/';
   const { palette: p, level } = useTheme();
   const safe = useSafeAreaInsets();
   const { height, fontScale } = useWindowDimensions();
   const room = (height - safe.top - safe.bottom) / Math.max(1, fontScale);
   const now = useStudyClock();
   const sessions = nextSessions(now);
-  const [profile, setProfile] = useState<Profile>();
+  const { profile, readError, retry } = useExamProfile();
   const [choice, setChoice] = useState<string>();
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
-  const writing = useRef(false);
-  const active = useRef(false);
-  useEffect(() => {
-    active.current = true;
-    loadProfile().then(value => { if (active.current) setProfile(value); });
-    return () => { active.current = false; };
-  }, []);
+  const writing = useRef<symbol | null>(null);
+  useFocusEffect(useCallback(() => {
+    setSaving(false);
+    return () => { writing.current = null; };
+  }, []));
 
+  const back = () => {
+    if (writing.current) return;
+    if (router.canGoBack()) router.back();
+    else router.replace(fallback);
+  };
+  if (readError) return (
+    <Folio title="Choose your Unit 1 exam session" back={back} footer={
+      <MainButton label="Try again" tone="level" color={level(courseBlue)} onPress={retry} />
+    }>
+      <Text accessibilityLiveRegion="polite" style={[styles.hint, { color: p.badText }]}>Couldn’t load your exam session.</Text>
+    </Folio>
+  );
   // The static page knows neither the query string nor the device's month or
   // profile. Don't expose a clickable stale choice while those are loading.
   if (!profile) return <View style={[styles.wait, { backgroundColor: p.page }]}>
@@ -48,27 +60,25 @@ export default function ExamDate() {
   const selected = choice ?? saved;
   const valid = selected === NOT_SURE || sessions.some(session => session.key === selected);
   const expired = !!selected && !valid;
-  const back = () => {
-    if (writing.current) return;
-    if (router.canGoBack()) router.back();
-    else router.replace(editing ? '/settings' : '/');
-  };
   const done = async () => {
     if (writing.current || !selected || !valid) return;
-    writing.current = true;
+    const ticket = Symbol();
+    writing.current = ticket;
     setSaving(true);
     setFailed(false);
     try {
       await saveProfile({ onboarded: true, exam: selected === NOT_SURE ? null : selected });
     } catch {
-      writing.current = false;
-      if (active.current) { setFailed(true); setSaving(false); }
+      if (writing.current !== ticket) return;
+      writing.current = null;
+      setFailed(true);
+      setSaving(false);
       return;
     }
-    if (!active.current) return;
+    if (writing.current !== ticket) return;
     if (editing) {
       if (router.canGoBack()) router.back();
-      else router.replace('/settings');
+      else router.replace(fallback);
     } else {
       // End onboarding. The first lesson should close onto the Home tab.
       if (router.canDismiss()) router.dismissAll();

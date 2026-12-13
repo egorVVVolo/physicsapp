@@ -16,6 +16,7 @@ import { practiceSignal } from '@/me/practiceSignal';
 import { freshOffer, freshSkillForLesson, freshSkillForQuestion } from '@/practice/fresh-bank';
 import { practiceSignals } from '@/practice/practiceSignals';
 import { useFreshOverview } from '@/practice/useFreshOverview';
+import { examTarget } from '@/session/exam';
 import { useCourseState } from '@/session/useCourseState';
 import { useStudyClock } from '@/ui/useStudyClock';
 import { useTheme } from '@/theme/ThemeContext';
@@ -293,6 +294,7 @@ export default function Me() {
   };
   const sharedPress = offer && !offer.starter ? go : undefined;
   const exerciseCount = offer?.count;
+  const target = examTarget(readyState.profile.exam, now);
   const overview = (
     <View testID="me-overview-body" style={[styles.column, { paddingTop: safe.top + 10 }]}>
       <View style={styles.header}>
@@ -322,7 +324,16 @@ export default function Me() {
             <Text style={[styles.count, { color: p.muted }]}>
               Edexcel IAL · Unit 1{!compact && evidence.done > 0 ? ` · ${evidence.done} of ${evidence.total} done` : ''}
             </Text>
-            <Text style={[styles.overviewCue, { color: p.muted }]}>Choose a topic to see your lesson results.</Text>
+            {target ? <Pressable accessibilityRole="button" accessibilityHint="Change your Unit 1 exam session"
+              disabled={visible} tabIndex={visible ? -1 : 0}
+              onPress={() => router.push({ pathname: '/onboarding/exam', params: { from: 'me' } })}
+              style={({ pressed }) => [styles.target, { opacity: pressed ? .6 : 1 }]}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.targetTitle, { color: p.forceText }]}>Exam session: {target.name}</Text>
+                <Text style={[styles.count, { color: p.muted }]}>{target.detail}</Text>
+              </View>
+              <Art xml={uiIcon('forward')} width={17} color={p.forceText} />
+            </Pressable> : <Text style={[styles.overviewCue, { color: p.muted }]}>Choose a topic to see your lesson results.</Text>}
           </View>
         </Animated.View>
         <LevelColumns counts={evidence.levels} chosen={picked} open={open} onChoose={pick} onLabelRef={rememberLabel} />
@@ -405,6 +416,8 @@ const styles = StyleSheet.create({
   courseTitle: { fontFamily: font.display, fontSize: 22, lineHeight: 28 },
   count: { fontFamily: font.bodyMedium, fontSize: 15, lineHeight: 20 },
   overviewCue: { fontFamily: font.body, fontSize: 15, lineHeight: 20, marginTop: 4 },
+  target: { flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 6, marginTop: 4 },
+  targetTitle: { fontFamily: font.bodySemi, fontSize: 16, lineHeight: 21 },
   section: { flex: 1, minHeight: 0, paddingTop: 7, paddingBottom: 6 },
   suggestion: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 5, gap: 2 },
   suggestionTitle: { flexShrink: 1, fontFamily: font.bodySemi, fontSize: 17, lineHeight: 23 },
