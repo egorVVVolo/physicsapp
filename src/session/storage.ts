@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import type { Lesson } from '@/content/types';
 import { itemsOf, parseProgress, type LessonState, type Run, type SavedProgress } from './logic';
+import { isSessionKey } from './exam';
 import { addDay, dayKey, emptyStreak, parseStreak, type Streak } from './streak';
 import type { Entry, Queue } from '@/practice/review';
 import { parseMemory, type Memory } from '@/practice/memory';
@@ -25,7 +26,7 @@ const key = (lessonId: string) => `progress/v2/${lessonId}`;
 // Learn can browse past an individually damaged draft, but a rejected device
 // read must not silently turn a reachable lesson into a locked one.
 type ProgressRead = boolean | 'device';
-async function readProgressKey(name: string, mode: ProgressRead) {
+async function readStoredKey(name: string, mode: ProgressRead) {
   try {
     return await AsyncStorage.getItem(name);
   } catch (error) {
@@ -35,7 +36,7 @@ async function readProgressKey(name: string, mode: ProgressRead) {
 }
 
 export async function loadProgress(lesson: Lesson, mode: ProgressRead = false): Promise<SavedProgress | null> {
-  const json = await readProgressKey(key(lesson.id), mode);
+  const json = await readStoredKey(key(lesson.id), mode);
   const strict = mode === true;
   try {
     const saved = parseProgress(json, lesson);
@@ -133,7 +134,7 @@ const FINISHED_KEY = 'finished/v1';
 
 /** Lessons finished at least once. A replay clears the lesson's progress, but its notebook card stays. */
 export async function loadFinishedLessons(mode: ProgressRead = false): Promise<Set<string>> {
-  const json = await readProgressKey(FINISHED_KEY, mode);
+  const json = await readStoredKey(FINISHED_KEY, mode);
   const strict = mode === true;
   try {
     const raw: unknown = JSON.parse(json ?? '[]');
@@ -234,26 +235,30 @@ export async function saveMemory(m: Memory): Promise<void> {
 }
 
 const PROFILE_KEY = 'profile/v1';
+const withProfileLock = writerFor(PROFILE_KEY);
 
 /** Who the learner is: whether onboarding is done, and the exam session they picked ('2027-05') or null. */
 export type Profile = { onboarded: boolean; exam: string | null };
 export const emptyProfile: Profile = { onboarded: false, exam: null };
 
-export async function loadProfile(): Promise<Profile> {
+export async function loadProfile(strictRead = false): Promise<Profile> {
+  const json = await readStoredKey(PROFILE_KEY, strictRead);
   try {
-    const raw = JSON.parse((await AsyncStorage.getItem(PROFILE_KEY)) ?? '{}') as Partial<Profile>;
-    return { onboarded: raw.onboarded === true, exam: typeof raw.exam === 'string' && /^\d{4}-\d{2}$/.test(raw.exam) ? raw.exam : null };
+    const raw = JSON.parse(json ?? '{}') as Partial<Profile>;
+    return { onboarded: raw.onboarded === true, exam: isSessionKey(raw.exam) ? raw.exam : null };
   } catch {
     return emptyProfile;
   }
 }
 
 /** Changes part of the profile and keeps the rest. Reset progress does not touch it. */
-export async function saveProfile(change: Partial<Profile>): Promise<Profile> {
-  const next = { ...(await loadProfile()), ...change };
-  // The chooser must not dismiss a selection that wasn't saved.
-  await AsyncStorage.setItem(PROFILE_KEY, JSON.stringify(next));
-  return next;
+export function saveProfile(change: Partial<Profile>): Promise<Profile> {
+  return withProfileLock(async () => {
+    const next = { ...(await loadProfile(true)), ...change };
+    // Never dismiss a selection an unavailable device could not save.
+    await AsyncStorage.setItem(PROFILE_KEY, JSON.stringify(next));
+    return next;
+  });
 }
 
 const PREFS_KEY = 'prefs/v1';
@@ -263,16 +268,18 @@ const withPrefsLock = writerFor(PREFS_KEY);
 export type Prefs = { mode: 'system' | 'light' | 'dark'; sound: boolean; haptics: boolean };
 export const defaultPrefs: Prefs = { mode: 'system', sound: true, haptics: true };
 
-export async function loadPrefs(strict = false): Promise<Prefs> {
+export async function loadPrefs(strictRead = false): Promise<Prefs> {
+  const json = await readStoredKey(PREFS_KEY, strictRead);
   try {
-    const raw = JSON.parse((await AsyncStorage.getItem(PREFS_KEY)) ?? '{}') as Partial<Prefs>;
+    const raw = JSON.parse(json ?? '{}') as Partial<Prefs>;
     return {
       mode: raw.mode === 'light' || raw.mode === 'dark' ? raw.mode : 'system',
       sound: raw.sound !== false,
       haptics: raw.haptics !== false,
     };
-  } catch (error) {
-    if (strict) throw error;
+  } catch {
+    // Invalid JSON can be replaced by an explicit edit. A rejected device
+    // read, above, must never authorize writing defaults over existing choices.
     return defaultPrefs;
   }
 }

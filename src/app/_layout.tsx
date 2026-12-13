@@ -17,8 +17,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Launch } from '@/map/Launch';
 import { ThemeProvider, useTheme } from '@/theme/ThemeContext';
-import { loadPrefs } from '@/session/storage';
-import { feedback } from '@/ui/feedback';
+import { PreferencesProvider } from '@/session/Preferences';
 import { MotionProvider, useReducedMotionPref } from '@/ui/motion';
 
 import { TutorAttemptProvider } from '@/tutor/AttemptContext';
@@ -48,9 +47,11 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <ThemeProvider>
-          <MotionProvider><TutorAttemptProvider><Screens /></TutorAttemptProvider></MotionProvider>
-        </ThemeProvider>
+        <PreferencesProvider>
+          <ThemeProvider>
+            <MotionProvider><TutorAttemptProvider><Screens /></TutorAttemptProvider></MotionProvider>
+          </ThemeProvider>
+        </PreferencesProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
@@ -62,13 +63,6 @@ function Screens() {
   const reduced = useReducedMotionPref();
   const pathname = usePathname();
   const lessonTransition = reduced ? 'none' : 'slide_from_bottom';
-  // sound and vibration as the learner left them in Settings
-  useEffect(() => {
-    loadPrefs().then((prefs) => {
-      feedback.setSound(prefs.sound);
-      feedback.setHaptics(prefs.haptics);
-    });
-  }, []);
   return (
     <View style={{ flex: 1 }}>
       <StatusBar style={dark ? 'light' : 'dark'} />

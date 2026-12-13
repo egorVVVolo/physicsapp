@@ -2,9 +2,10 @@
 // Screens take their colours from `useTheme()` and never import `palette` from tokens directly;
 // level colours go through `level()` so their text and tints stay readable on the dark page.
 // Figures also take their material fills (`material`) and line weights (`stroke`) from here.
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { Platform, useColorScheme } from 'react-native';
-import { loadPrefs, savePrefs, type Prefs } from '@/session/storage';
+import type { Prefs } from '@/session/storage';
+import { usePreferences } from '@/session/Preferences';
 import { themed } from './levelColor';
 import { darkMaterial, darkPalette, darkSoft, darkSoftMaterial, material, palette, soft, softMaterial, stroke, type LevelColor, type Material, type Palette, type Soft } from './tokens';
 
@@ -45,21 +46,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const scheme = useColorScheme();
   // Static web HTML is rendered with a light palette. Hydrating it with dark props can
   // leave the original inline colours on persistent nodes, even after tab navigation.
-  const [storedMode, setModeState] = useState<ThemeMode | null>(null);
-  const mode = storedMode ?? 'system';
-  useEffect(() => {
-    loadPrefs().then(prefs => setModeState(current => current ?? prefs.mode));
-  }, []);
-  const canFollowSystem = Platform.OS !== 'web' || storedMode !== null;
+  const { prefs, readError, setMode } = usePreferences();
+  const mode = prefs?.mode ?? 'system';
+  const canFollowSystem = Platform.OS !== 'web' || prefs !== null || readError;
   const dark = mode === 'dark' || (mode === 'system' && canFollowSystem && scheme === 'dark');
-  const value = useMemo<Theme>(
-    () =>
-      build(dark, mode, async (m) => {
-        setModeState(m);
-        await savePrefs({ mode: m });
-      }),
-    [dark, mode],
-  );
+  const value = useMemo(() => build(dark, mode, setMode), [dark, mode, setMode]);
   return <ThemeCtx.Provider value={value}>{children}</ThemeCtx.Provider>;
 }
 

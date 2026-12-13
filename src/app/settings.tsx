@@ -1,9 +1,9 @@
 // Settings: sound, vibration, appearance, the phone's reduced-motion setting (shown, not changed here),
 // and resetting progress (asked first in a sheet). Everything is kept on the device in prefs/v1.
 // At the bottom: the app's name and version, and that it is not Pearson's. Send feedback stays hidden until there is a form to send it to.
-import { useCallback, useEffect, useId, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { AccessibilityInfo, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import Constants from 'expo-constants';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,7 +11,9 @@ import { uiIcon, type UiIconName } from '@/art/uiIcons';
 import { APP_NAME } from '@/config';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { LeaveDialogBoundary, LeaveDialogDismissArea } from '@/lesson/LeaveDialogBoundary';
-import { loadPrefs, loadProfile, resetProgress, savePrefs, type Prefs } from '@/session/storage';
+import { resetProgress } from '@/session/storage';
+import { useExamProfile } from '@/session/useExamProfile';
+import { usePreferences } from '@/session/Preferences';
 import { nextSessions, sessionName } from '@/session/exam';
 import { useTheme, type ThemeMode } from '@/theme/ThemeContext';
 import { font, touch } from '@/theme/tokens';
@@ -36,55 +38,24 @@ export default function Settings() {
   const now = useStudyClock();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotionPref();
-  const [prefs, setPrefs] = useState<Prefs | null>(null);
-  const local = useRef<Prefs | null>(null);
-  const [unsaved, setUnsaved] = useState<(keyof Prefs)[]>([]);
+  const { prefs, toggle, readError, unsaved, retry: retryPrefs } = usePreferences();
   const [asking, setAsking] = useState(false);
   const resetTrigger = useRef<ComponentRef<typeof Pressable>>(null);
   const [hydrated, setHydrated] = useState(false);
   const reducedLabel = hydrated ? reduced ? 'On' : 'Off' : null;
   const [resetStatus, setResetStatus] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
 
-  useEffect(() => {
-    setHydrated(true);
-    let live = true;
-    loadPrefs().then(value => {
-      if (!live) return;
-      local.current = value;
-      setPrefs(value);
-    });
-    return () => { live = false; };
-  }, []);
-  // the exam session, read again when coming back from changing it
-  const [exam, setExam] = useState<string | null>(null);
-  useFocusEffect(
-    useCallback(() => {
-      let live = true;
-      loadProfile().then(pr => { if (live) setExam(pr.exam); });
-      return () => { live = false; };
-    }, []),
-  );
+  useEffect(() => { setHydrated(true); }, []);
+  const { profile, readError: examError, retry: retryExam } = useExamProfile();
+  const exam = profile?.exam;
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/me'));
   const examLabel = exam ? sessionName(exam) + (nextSessions(now).some(s => s.key === exam) ? '' : ' · Update') : 'Not set';
-  const track = (keys: (keyof Prefs)[], result: Promise<unknown>) => {
-    result.then(() => setUnsaved(prev => prev.filter(key => !keys.includes(key))),
-      () => setUnsaved(prev => [...new Set([...prev, ...keys])]));
-  };
+  const issue = readError ? 'Couldn’t load your settings.' : examError ? 'Couldn’t load your exam session.'
+    : unsaved ? 'Some settings couldn’t be saved.' : null;
   const retry = () => {
-    if (!local.current) return;
-    const current = { ...local.current, mode };
-    track(unsaved, savePrefs(Object.fromEntries(unsaved.map(key => [key, current[key]]))));
-  };
-  const toggle = (key: 'sound' | 'haptics') => {
-    if (!local.current) return;
-    const value = !local.current[key];
-    local.current = { ...local.current, [key]: value };
-    setPrefs(local.current);
-    track([key], savePrefs({ [key]: value }));
-    if (key === 'sound') feedback.setSound(value);
-    else feedback.setHaptics(value);
-    feedback.pick(); // you hear (or feel) the new setting at once
+    if (readError || unsaved) retryPrefs();
+    if (examError) retryExam();
   };
 
   const openReset = () => {
@@ -121,8 +92,8 @@ export default function Settings() {
 
       <ScrollView {...hidden} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 32 }}>
         <View style={styles.list}>
-          {unsaved.length > 0 && <View style={[styles.issue, { backgroundColor: p.badBg }]}>
-            <Text accessibilityLiveRegion="polite" style={[styles.label, { color: p.badText }]}>Some settings couldn’t be saved.</Text>
+          {issue && <View style={[styles.issue, { backgroundColor: p.badBg }]}>
+            <Text accessibilityLiveRegion="polite" style={[styles.label, { color: p.badText }]}>{issue}</Text>
             <Pressable accessibilityRole="button" onPress={retry} style={styles.retry}>
               <Text style={[styles.segmentText, { color: p.badText }]}>Try again</Text>
             </Pressable>
@@ -140,29 +111,31 @@ export default function Settings() {
           )}
 
           <View style={[styles.group, { backgroundColor: p.paper }]}>
-            <View style={styles.row}>
-              <Art xml={uiIcon(dark ? 'moon' : 'sun')} width={22} color={p.ink} />
-              <Text style={[styles.label, { color: p.ink }]}>Appearance</Text>
-            </View>
-            <RadioGroup style={[styles.segments, { backgroundColor: p.pillBg }]} accessibilityLabel="Appearance">
-              {MODES.map((m) => {
-                const chosen = m.mode === mode;
-                return (
-                  <LessonRadio
-                    key={m.mode}
-                    accessibilityState={{ checked: chosen }}
-                    onPress={() => {
-                      feedback.pick();
-                      track(['mode'], setMode(m.mode));
-                    }}
-                    style={({ pressed }) => [styles.segment, { backgroundColor: chosen ? p.primary : pressed ? p.selectBg : 'transparent' }]}
-                  >
-                    <Text style={[styles.segmentText, { color: chosen ? p.onPrimary : p.ink }]}>{m.label}</Text>
-                  </LessonRadio>
-                );
-              })}
-            </RadioGroup>
-            <Divider />
+            {prefs && <>
+              <View style={styles.row}>
+                <Art xml={uiIcon(dark ? 'moon' : 'sun')} width={22} color={p.ink} />
+                <Text style={[styles.label, { color: p.ink }]}>Appearance</Text>
+              </View>
+              <RadioGroup style={[styles.segments, { backgroundColor: p.pillBg }]} accessibilityLabel="Appearance">
+                {MODES.map((m) => {
+                  const chosen = m.mode === mode;
+                  return (
+                    <LessonRadio
+                      key={m.mode}
+                      accessibilityState={{ checked: chosen }}
+                      onPress={() => {
+                        feedback.pick();
+                        void setMode(m.mode);
+                      }}
+                      style={({ pressed }) => [styles.segment, { backgroundColor: chosen ? p.primary : pressed ? p.selectBg : 'transparent' }]}
+                    >
+                      <Text style={[styles.segmentText, { color: chosen ? p.onPrimary : p.ink }]}>{m.label}</Text>
+                    </LessonRadio>
+                  );
+                })}
+              </RadioGroup>
+              <Divider />
+            </>}
             <View style={styles.row} accessible accessibilityLabel={`Reduced motion: ${reducedLabel?.toLowerCase() ?? 'checking'}. Follows your phone's setting.`}>
               <Art xml={uiIcon('eye')} width={22} color={p.ink} />
               <View style={{ flex: 1 }}>
@@ -173,7 +146,7 @@ export default function Settings() {
             </View>
           </View>
 
-          <View style={[styles.group, { backgroundColor: p.paper }]}>
+          {exam !== undefined && <View style={[styles.group, { backgroundColor: p.paper }]}>
             <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/onboarding/exam', params: { from: 'settings' } })} style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}>
               <Art xml={uiIcon('info')} width={22} color={p.ink} />
               <View style={{ flex: 1 }}>
@@ -182,7 +155,7 @@ export default function Settings() {
               </View>
               <Art xml={uiIcon('forward')} width={20} color={p.muted} />
             </Pressable>
-          </View>
+          </View>}
 
           <View style={[styles.group, { backgroundColor: p.paper }]}>
             <Pressable ref={resetTrigger} accessibilityRole="button" accessibilityState={{ disabled: resetStatus === 'busy' }}
