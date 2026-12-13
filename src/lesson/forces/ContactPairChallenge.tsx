@@ -18,7 +18,7 @@ import { Body, Prompt } from '../text';
 import { ContactCartsFigure } from './ContactCartsFigure';
 import { ParcelContactFigure } from './ParcelContactFigure';
 import {
-  applyContact, arrows, contactResult, parseContactDraft, readNewtons,
+  applyContact, arrows, contactResult, forceEntryLimit, parseContactDraft, readNewtons,
   type CartChoice, type CartDraft, type ContactAction, type TransferDraft,
 } from './contact-draft';
 
@@ -100,7 +100,7 @@ function ForceEntry({ d, send, invalid }: { d: TransferDraft; send: Dispatch; in
       : <Prompt>{`Horizontal force on the ${d.stage}`}</Prompt>}
     <View style={s.row}>
       <View style={[s.field, { backgroundColor: p.paper, borderColor: invalid ? p.bad : p.lineStrong }]}>
-        <TextInput value={d.size} onChangeText={size => send({ size })} maxLength={64}
+        <TextInput value={d.size} onChangeText={size => send({ size })} maxLength={forceEntryLimit}
           accessibilityLabel="Force size in newtons" aria-invalid={invalid} autoComplete="off" autoCorrect={false}
           inputMode="decimal" placeholder="Size" placeholderTextColor={p.muted} returnKeyType="done"
           style={[s.input, { color: p.ink }]} />

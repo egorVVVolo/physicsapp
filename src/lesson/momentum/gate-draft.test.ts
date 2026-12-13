@@ -137,3 +137,14 @@ test('revisit timing or replay the record without clearing a draft, a miss, or a
   const transfer = act(answered(), 'transfer', {raw: '−'});
   assert.deepEqual(act(saved(act(transfer, 'warm', 'timing')), 'start'), transfer);
 });
+
+test('overflow in a pasted prediction replaces the previous entry without unsealing the reading', () => {
+  const correct = act(predict(), { raw: '1.2' });
+  const oversized = '1.2'.padEnd(24, '0') + 's';
+  const edit = act(correct, { raw: oversized });
+  assert.equal(edit.raw, oversized);
+  assert.deepEqual(saved(edit), edit);
+  assert.deepEqual(act(edit, 'check'), edit);
+  assert.equal(gateFigure(edit).stage, 'sealed');
+  assert.equal(gateResult(act(edit, { raw: '1.2' }, 'check')), 'predicted');
+});

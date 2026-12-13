@@ -5,7 +5,7 @@ import { keepUnits } from '@/content/units';
 import { fixed, signed } from '@/physics/format';
 import { momentum } from '@/physics/momentum';
 import {
-  gateCheck, gateExample, gateInputLimit, gateObservation, gatePrediction, gateRuns, gateVelocity,
+  gateCheck, gateExample, gateObservation, gatePrediction, gateRuns, gateVelocity,
   type GateId, type GateReading,
 } from '@/physics/missing-gate';
 import { useTheme } from '@/theme/ThemeContext';
@@ -18,7 +18,7 @@ import { fraction, variable } from '../math';
 import { MathDisplay } from '../MathDisplay';
 import { Body, Instruction, Prompt } from '../text';
 import {
-  changeGate, gateFigure, gateReason, gateResult, parseGate, reasonReady, toggleSign, writeGate,
+  changeGate, gateEntryLimit, gateFigure, gateReason, gateResult, parseGate, reasonReady, toggleSign, writeGate,
   type GateAction, type GateDraft,
 } from './gate-draft';
 import { FlagTimingFigure, MissingPhotogateFigure } from './MissingPhotogateFigure';
@@ -62,7 +62,7 @@ function Entry({ d, send, invalid }: { d: GateDraft; send: Send; invalid: boolea
         <Text style={[s.symbol, { color: p.ink }]}>±</Text>
       </Pressable>
       <View style={[s.entry, { backgroundColor: p.paper, borderColor: invalid ? p.bad : p.lineStrong }]}>
-        <TextInput value={d.raw} onChangeText={raw => send({ raw })} maxLength={gateInputLimit}
+        <TextInput value={d.raw} onChangeText={raw => send({ raw })} maxLength={gateEntryLimit}
           accessibilityLabel="B’s velocity in metres per second" aria-invalid={invalid} autoComplete="off" autoCorrect={false}
           inputMode="decimal" returnKeyType="done" style={[s.field, { color: p.ink }]} />
         {!/[a-zA-Z]/.test(d.raw) && <Text aria-hidden style={[s.unit, { color: p.muted }]}>m/s</Text>}

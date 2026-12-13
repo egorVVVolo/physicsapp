@@ -61,3 +61,14 @@ test('a saved resultant or prediction restores the selected control without bypa
   assert.equal(restore({ stage: 'predict', prediction: 'north' }).prediction, undefined);
   assert.equal(restore({ stage: 'observe', prediction: 'north' }).stage, 'force');
 });
+
+test('overlong or stale transfer answers cannot turn into a correct number after reopening', () => {
+  const values = { ...result, v: '-0.75'.padEnd(20, '0') + 's' };
+  const draft = { v: 1, stage: 'check', prediction: 'east', entries: values };
+  assert.equal(inspectTransfer(values).kind, 'incomplete');
+  const reopened = parseDirectionDraft(JSON.stringify(draft));
+  assert.equal(reopened.stage, 'transfer');
+  assert.equal(inspectTransfer(reopened.entries).kind, 'incomplete');
+  assert.equal(inspectTransfer({ ...reopened.entries, v: '−0.75' }).kind, 'success');
+  assert.equal(inspectTransfer({ ...result, a: '1.50'.padEnd(21, '0') }).kind, 'incomplete');
+});

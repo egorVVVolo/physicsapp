@@ -1,5 +1,8 @@
 import { gateCheck, gateInputLimit, gateObservation, gateRuns, type GateId, type GateReading } from '../../physics/missing-gate.ts';
 
+// Preserve one character beyond the grading limit while editing and on reload.
+export const gateEntryLimit = gateInputLimit + 1;
+
 type Direction = GateReading['dir'];
 type Strength = 'a' | 'b' | 'equal';
 type Evidence = 'predicted' | 'retried' | 'revealed';
@@ -64,7 +67,7 @@ export function changeGate(d: GateDraft, action: GateAction): GateDraft {
   if (action === 'start' && (d.stage === 'intro' || d.stage === 'warm' || d.stage === 'timing'))
     return { ...d, stage: 'predict' };
   if (d.stage === 'predict') {
-    if (typeof action === 'object' && 'raw' in action && action.raw.length <= gateInputLimit)
+    if (typeof action === 'object' && 'raw' in action && action.raw.length <= gateEntryLimit)
       return { ...d, raw: action.raw };
     if (action !== 'check') return d;
     const { kind } = gateCheck(d.run, d.raw);
@@ -103,7 +106,7 @@ export function parseGate(raw?: string): GateDraft {
   try { data = JSON.parse(raw); } catch { return start; }
   if (data?.v !== 1) return start;
   const { run, stage, attempts, raw: entry, opened, revealed, onA, onB, strength, change } = data;
-  if ((run !== 'light' && run !== 'trail') || typeof entry !== 'string' || entry.length > gateInputLimit
+  if ((run !== 'light' && run !== 'trail') || typeof entry !== 'string' || entry.length > gateEntryLimit
     || typeof attempts !== 'number' || !Number.isInteger(attempts) || attempts < 0 || attempts > maxAttempts) return start;
   if (run === 'light' && !attempts && !entry && stage === 'intro') return start;
   const draft: GateDraft = { run, stage: 'predict', attempts, raw: entry };

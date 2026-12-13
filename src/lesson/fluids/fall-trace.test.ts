@@ -243,3 +243,11 @@ for (const [lesson, id, shared, box] of [
     }
   });
 }
+
+test('a pasted overflow character survives a reload, without grading an earlier valid viscosity', () => {
+  const oversized = '0.981'.padEnd(24, '0') + 's';
+  const d = fromStart(...toEta, input('0.981'), input(oversized));
+  assert.equal(currentTrial(d).raw, oversized);
+  assert.equal(changeTrace(d, 'check'), d);
+  assert.equal(traceResult(play(d, input('0.981'), 'check')), 'independent');
+});

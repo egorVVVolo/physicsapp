@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { ChallengeScreen } from '@/content/types';
 import { keepUnits } from '@/content/units';
-import { analyseSample, assessEta, ETA_INPUT_LIMIT, estimate, trace, type Sample } from '@/physics/fluids-trace';
+import { analyseSample, assessEta, estimate, trace, type Sample } from '@/physics/fluids-trace';
 import { fixed, sig } from '@/physics/format';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius, touch } from '@/theme/tokens';
@@ -15,7 +15,7 @@ import { fraction, variable } from '../math';
 import { MathDisplay } from '../MathDisplay';
 import { Body, Instruction, Prompt } from '../text';
 import {
-  changeTrace, currentTrial, parseTrace, traceFigure, traceResult, writeTrace,
+  changeTrace, currentTrial, etaEntryLimit, parseTrace, traceFigure, traceResult, writeTrace,
   type TraceAction, type TraceDraft,
 } from './fall-trace';
 import { FallLogFigure } from './FallLogFigure';
@@ -63,7 +63,7 @@ function Entry({ raw, invalid, send }: { raw: string; invalid: boolean; send: Se
   return <View style={s.group}>
     <View style={[s.entry, { backgroundColor: p.paper, borderColor: invalid ? p.bad : p.lineStrong }]}>
       <Text aria-hidden style={[s.unit, { color: p.ink }]}>η =</Text>
-      <TextInput value={raw} onChangeText={value => send({ raw: value })} maxLength={ETA_INPUT_LIMIT}
+      <TextInput value={raw} onChangeText={value => send({ raw: value })} maxLength={etaEntryLimit}
         accessibilityLabel="Viscosity in pascal seconds" aria-invalid={invalid} autoComplete="off" autoCorrect={false}
         inputMode="decimal" returnKeyType="done" style={[s.field, { color: p.ink }]} />
       {!/[a-zA-Z]/.test(raw) && <Text aria-hidden style={[s.unit, { color: p.muted }]}>Pa s</Text>}
