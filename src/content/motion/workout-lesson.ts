@@ -28,7 +28,7 @@ const dropAtWall = clearanceLaunch.h - ballHeightAtWall;
 export const workout = {
   ...lesson('motion-workout', 'Δx = ∫v dt', 'Use the units, axes and physical conditions to decide which method a new situation needs.', [
     { id: 'brief', kind: 'text', title: 'Motion workout',
-      body: ['10 mixed questions · about 18 minutes.\nKeep paper handy for sketches and working.'] },
+      body: ['10 mixed questions · ≈18 min\nSketch each motion on paper. Mark your positive direction and include units.'] },
   ], [
     number('inspection','A cable inspector travels 480 m in 80 s, waits 40 s, then travels 120 m in 30 s. Find the mean speed over the full inspection in m/s.',rate(600,150),'m/s','Use the whole 600 m and all 150 s, including the stop.','Include time spent at rest.'),
     { ...number('encoder',

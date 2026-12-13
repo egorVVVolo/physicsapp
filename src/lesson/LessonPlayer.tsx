@@ -29,6 +29,7 @@ import { PuzzleContext, type PuzzleMoment } from './puzzle';
 import { CONTENT_MAX } from './Frame';
 import { LEAVE_SHEET_OUT, LeaveSheet } from './LeaveSheet';
 import { MotionReadingPages } from './motion/MotionReadingPages';
+import { WorkoutBrief } from './motion/WorkoutBrief';
 import { motionReading } from '@/content/motion/phone-reading';
 import { LabView } from './motion/LabView';
 import { ContactPairChallenge } from './forces/ContactPairChallenge';
@@ -277,13 +278,19 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
     if (s.kind === 'intro') body = <IntroView screen={s} figN={n} onNext={go} />;
     if (s.kind === 'text') {
       const phoneReading = motionReading(lesson.id, s.id);
-      body = phoneReading ? <MotionReadingPages pages={phoneReading} onNext={go} /> : lesson.id === 'measuring-g' && s.id === 'axis'
-      ? <FreeFallSlopeBridge screen={s} onNext={go} />
-      : lesson.id === 'constant-acceleration' && s.id === 'area-rule'
-        ? <AccelerationEquationSteps screen={s} onNext={go} />
-        : lesson.id === 'young' && s.id === 'material'
-          ? <TextView screen={s} figN={n} sequential onNext={go} />
-          : <TextView screen={s} figN={n} carried={carriedFig(lesson, state.index)} onNext={go} />;
+      if (lesson.id === 'motion-workout' && s.id === 'brief') {
+        body = <WorkoutBrief screen={s} onNext={go} />;
+      } else if (phoneReading) {
+        body = <MotionReadingPages pages={phoneReading} onNext={go} />;
+      } else if (lesson.id === 'measuring-g' && s.id === 'axis') {
+        body = <FreeFallSlopeBridge screen={s} onNext={go} />;
+      } else if (lesson.id === 'constant-acceleration' && s.id === 'area-rule') {
+        body = <AccelerationEquationSteps screen={s} onNext={go} />;
+      } else if (lesson.id === 'young' && s.id === 'material') {
+        body = <TextView screen={s} figN={n} sequential onNext={go} />;
+      } else {
+        body = <TextView screen={s} figN={n} carried={carriedFig(lesson, state.index)} onNext={go} />;
+      }
     }
     if (s.kind === 'predict') body = <PredictView screen={s} figN={n} picked={state.picks[s.id]} onPick={(id) => change((st) => recordPick(st, s.id, id))} onNext={go} />;
     if (s.kind === 'explore') body = <ExploreView screen={s} figN={n} onNext={go} />;

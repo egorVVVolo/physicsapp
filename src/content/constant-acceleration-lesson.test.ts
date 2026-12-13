@@ -138,3 +138,11 @@ test('measurement format takes priority, and unrecognized numbers get a question
   assert.ok(old?.kind === 'response');
   assert.equal(responseMissCue(old, '12 m'), undefined);
 });
+
+test('the recap traces the same three-second tug observation, not an extra second to rest', () => {
+  const fig = acceleration.recap.fig;
+  assert.ok(fig.kind === 'graph' && fig.y === 'v');
+  assert.equal(fig.tMax, 3);
+  assert.deepEqual(fig.lines[0].trip, { u: 8, phases: [{ dt: 3, a: -2 }] });
+  assert.doesNotMatch(fig.header, /stop/i);
+});

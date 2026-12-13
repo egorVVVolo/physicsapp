@@ -42,7 +42,9 @@ export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay, 
   const transfer = onTransfer ? transferForRun(lesson.id, state.outcomes) : undefined;
   const [feel, setFeel] = useState<Run['feel']>(null);
   const { width, fontScale } = useWindowDimensions();
-  const includesPrediction = lesson.id !== 'average-speed' && lesson.id !== 'position-graph' && lesson.id !== 'velocity-graph';
+  // A local experiment is not a recorded prediction. Only lessons with a
+  // prediction step can have a meaningful third result, even on a replay.
+  const includesPrediction = lesson.story.some(screen => screen.kind === 'predict');
   const columns = includesPrediction ? 3 : 2;
   const statsWidth = Math.min(width - 32, CONTENT_MAX); // Frame's horizontal insets
   const compact = statsWidth < 328;
@@ -120,12 +122,7 @@ export function Breakdown({ lesson, state, onNext, nextLabel, onDone, onReplay, 
           </View>
         </View>
 
-        {tripped.length === 0 ? (
-          <View style={{ gap: 8 }}>
-            <Text accessibilityRole="header" style={[styles.h, { color: p.ink }]}>What tripped you up</Text>
-            <Text style={[styles.body, { color: p.ink }]}>Nothing: every answer was right first time.</Text>
-          </View>
-        ) : tripped.map((t, i) => (
+        {tripped.map((t, i) => (
           <View key={t.id} style={{ gap: 8 }}>
             <Text accessibilityRole="header" style={[styles.h, { color: p.ink }]}>
               {tripped.length === 1 ? 'What tripped you up' : `What tripped you up · ${i + 1} of ${tripped.length}`}

@@ -45,7 +45,11 @@ export function LessonComplete({ lesson, state, finish, onContinue }: Props) {
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotionPref();
   const workout = lesson.id === 'motion-workout';
-  const shortRecap = workout || lesson.id === 'average-speed' || lesson.id === 'distance-direction' || lesson.id === 'position-graph' || lesson.id === 'velocity-graph';
+  const shortRecap = lesson.edition === 'motion';
+  const receipt = [
+    finish?.firstTime && 'Added to Notebook',
+    finish?.newDay && finish.runAfter > 0 && `${finish.runAfter}-day streak`,
+  ].filter(Boolean).join(' · ');
   const figCount = figNumbers(lesson).count; // the recap is the next FIG
   // gold: every Skill check answer on the first try · the level's colour: with some help · grey: most answers were shown
   const kind = stampKind(lesson, state);
@@ -83,6 +87,7 @@ export function LessonComplete({ lesson, state, finish, onContinue }: Props) {
             <Text style={[styles.recap, { color: p.ink }, shortRecap && styles.shortRecap]}>{workout
               ? score.earned + ' / ' + score.available + ' marks'
               : lesson.recap.text}</Text>
+            {shortRecap && !!receipt && <Text style={[styles.receipt, { color: p.muted }]}>{receipt}</Text>}
           </View>
         </Rise>
 
@@ -285,6 +290,7 @@ const styles = StyleSheet.create({
   lessonName: { fontFamily: font.bodyMedium, fontSize: 17, textAlign: 'center' },
   recap: { fontFamily: font.body, fontSize: 17, lineHeight: 25 },
   shortRecap: { textAlign: 'center', alignSelf: 'center', maxWidth: 300 },
+  receipt: { fontFamily: font.bodyMedium, fontSize: 15, lineHeight: 21, textAlign: 'center' },
   nbCard: { flexDirection: 'row', alignItems: 'center', gap: 14, borderWidth: 2, borderBottomWidth: 4, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14 },
   nbLabel: { fontFamily: font.mono, fontSize: 11, letterSpacing: 0.5 },
   nbFormula: { fontFamily: font.display, fontSize: 22, lineHeight: 28, marginTop: 6 },

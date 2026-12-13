@@ -1,11 +1,10 @@
 // Shared links get a short, illustrated overview. Explicit starts in the app
 // already made the decision and launch the lesson directly.
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { course } from '@/content/course';
 import type { Lesson } from '@/content/types';
-import { LessonDrawing } from '@/map/LessonDrawing';
 import { chapterOf, coverButtonLabel } from '@/session/logic';
 import { continueInfo } from '@/session/progress';
 import { useTheme } from '@/theme/ThemeContext';
@@ -13,6 +12,7 @@ import { colorOfLesson } from '@/theme/levelColor';
 import { font, touch } from '@/theme/tokens';
 import { CloseIcon, MainButton } from '@/ui/parts';
 import { CONTENT_MAX, Frame } from './Frame';
+import { IntroDrawing } from './IntroDrawing';
 import { Body, Title } from './text';
 
 type Props = { lesson: Lesson; index: number; onStart: () => void; onClose: () => void };
@@ -22,14 +22,12 @@ export function LessonCover({ lesson, index, onStart, onClose }: Props) {
   const c = colorOfLesson(lesson.id);
   const lc = level(c);
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
   const section = course.levels.find(l => l.lessons.some(row => row.id === lesson.id));
   const about = section?.lessons.find(row => row.id === lesson.id)?.about ?? lesson.youCanNow[0];
   const info = continueInfo(lesson, { index, finished: false });
   const here = info.started ? chapterOf(lesson, index) : null;
   const [outline, setOutline] = useState(false);
   const start = <MainButton label={coverButtonLabel(lesson, index)} onPress={onStart} tone="level" color={c} />;
-  const artHeight = Math.min(256, Math.max(100, (height - insets.top - insets.bottom - 330) / 2));
   return <View style={[styles.root, { paddingTop: insets.top + 6, paddingBottom: insets.bottom, backgroundColor:p.page }]}>
     <View style={styles.bar}>
       <Pressable accessibilityRole="button" accessibilityLabel="Close the lesson" onPress={onClose} hitSlop={8} style={styles.close}>
@@ -49,9 +47,7 @@ export function LessonCover({ lesson, index, onStart, onClose }: Props) {
       {!!lesson.youCanNow.length && <Text accessibilityRole="header" style={[styles.subhead,{color:p.ink}]}>You’ll be able to</Text>}
       {lesson.youCanNow.map(line => <Body key={line}>{line}</Body>)}
     </Frame> : <Frame key="overview" center footer={start}>
-      <View testID={`lesson-scene-${lesson.id}`} style={styles.scene}>
-        <LessonDrawing lessonId={lesson.id} width={Math.min(width - 48, 420)} height={artHeight} focused />
-      </View>
+      <IntroDrawing id={lesson.id} />
       <View style={styles.head}>
         <Title>{lesson.title}</Title>
         <Text style={[styles.meta,{color:p.muted}]}>
@@ -69,7 +65,6 @@ const styles = StyleSheet.create({
   bar: { minHeight:touch, flexDirection:'row', alignItems:'center', justifyContent:'space-between', paddingHorizontal:12,
     width:'100%', maxWidth:CONTENT_MAX+40, alignSelf:'center' },
   close: { width:touch,height:touch,alignItems:'center',justifyContent:'center' },
-  scene: { alignItems:'center', paddingBottom:8 },
   head: { gap:8 },
   section: { fontFamily:font.bodySemi },
   meta: { fontFamily:font.bodyMedium,fontSize:16,lineHeight:22 },

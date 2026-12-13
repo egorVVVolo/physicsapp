@@ -187,7 +187,7 @@ export const acceleration = {
         { value: scanDistance, cue: 'That matches the length of the trip. For displacement, which leg counts against the other?' },
       ],
     },
-  ], graph('v', 'A uniform stop', 8, -2, 4, 8, 2)),
+  ], graph('v', 'Tug in the test lane', tugExample.initialVelocity, tugExample.acceleration, tugExample.duration, tugExample.initialVelocity, 2)),
   minutes: 8,
 };
 

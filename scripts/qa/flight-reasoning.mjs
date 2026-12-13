@@ -100,6 +100,18 @@ try {
       await why.waitFor(); await noScroll(); await click('Next part'); await noScroll();
     }
     try {
+      await open(vectors, 'path');
+      const instructions = (await page.getByTestId('lesson-step-adding-vectors-path').innerText()).replace(/\s+/g,' ');
+      assert.match(instructions, /Go 4 m east, then 3 m at 60° north of east/);
+      assert.equal(await btn('Check point').isEnabled(), false);
+      await click('Point A, at the tip of arrow 2 before it moves'); await click('Check point');
+      assert.ok(await page.getByText(/skipped arrow 1/).isVisible());
+      await click('Point B, farther east and level with point A'); await click('Check point');
+      await click('Move arrow 2 to the tip'); await click('Draw the resultant');
+      await reach(page.getByText(/≈\s+6\.08\s+m/));
+      await click('Read the angle'); await reach(page.getByText(/6\.08\s+m at 25\.3° north of east/));
+      await click('Draw it on paper');
+      assert.deepEqual((await state(vectors)).outcomes, {});
       for (const prediction of ['Dropped','Together']) {
         await open(projectiles,'pair','opening-'+prediction);
         assert.equal(await btn('Check prediction').isEnabled(),false);

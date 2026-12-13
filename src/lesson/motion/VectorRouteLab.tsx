@@ -106,7 +106,7 @@ export function VectorRouteLab({ screen, onNext }: { screen: LabScreen; onNext: 
 
   return <Frame footer={<MainButton label={action} disabled={moving || (stage === 'predict' && (!picked || picked === missed))} onPress={advance} />}>
     <Title>{title}</Title>
-      {stage === 'predict' && !missed && <Body>{keepUnitsIn(`Go ${firstLength} m east, then ${secondLength} m at ${Math.round(secondHeading)}° north of east. Arrow 2 is parked at the start. Tap the finish.`)}</Body>}
+      {stage === 'predict' && !missed && <Body>{keepUnitsIn(`Go ${formatComponent(firstLength)} m east, then ${formatComponent(secondLength)} m at ${Math.round(secondHeading)}° north of east. Arrow 2 is parked at the start. Tap the finish.`)}</Body>}
       <RoutePlot stage={stage} fraction={fraction} moving={moving} picked={picked} missed={missed} onPick={pick} />
       {!(stage === 'predict' && !missed) && <Body style={[styles.reading, { color: missed && stage === 'predict' ? p.badText : p.ink }]}
         accessibilityLiveRegion="polite">{keepUnitsIn(explanation)}</Body>}
