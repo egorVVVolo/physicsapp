@@ -44,10 +44,7 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
   const recover = useRef(saved.pendingGrade);
   const checked = result !== undefined;
   const originalKnown = !saved.result || saved.guess !== undefined;
-  const shortReview = checked && width <= 520 && height <= 680 &&
-    (estimateKey === 'ke-gpe/ratio' || estimateKey === 'power/at-12' || estimateKey === 'conservation/sea-speed'
-      || estimateKey === 'density-upthrust/level'
-      || estimateKey === 'hooke/half' || estimateKey === 'material-graphs/left-strain' || estimateKey === 'strain-energy/times');
+  const shortReview = checked && width <= 520 && height <= 680;
   const showEvidence = shortReview || (checked && screen.showEvidenceAfterCheck === true);
 
   const said = withUnit(fixed(guess, sc.dp), sc.unit);
@@ -74,18 +71,20 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
   };
 
   let verdict: Verdict | null = null;
-  if (result === 'independent') verdict = { tone: 'ok', title: 'Correct!', text: originalKnown ? `Close: you said ${said}, it is ${truth}.` : `The value is ${truth}.`, why: screen.why };
+  if (result === 'independent') verdict = { tone: 'ok', title: 'Correct!', text: !originalKnown ? `The value is ${truth}.`
+    : guess === screen.answer ? `Exactly ${truth}.` : `You said ${said}, it is ${truth}.`, why: screen.why };
   else if (result) verdict = { tone: 'bad', title: result === 'assisted' ? 'Nearly' : 'Not quite', text: originalKnown ? `You said ${said}, it is ${truth}.` : `The value is ${truth}.`, why: screen.why };
 
   // Keep the measured diagram, guess and true value at full size. The
   // complete derivation moves behind Why rather than covering the landing.
+  const liftReview = shortReview && screen.after.kind === 'lift';
   if (shortReview && verdict) {
     // Label the common scale once, just as on the graph. Repeating it on
     // both numbers hides the bottom axis under the animated 44 pt controls.
     const strain = estimateKey === 'material-graphs/left-strain' && originalKnown;
     const comparison = strain ? `ε / 10⁻³: you ${fixed(guess, sc.dp)}, actual ${sig(screen.answer, 3)}`
       : originalKnown ? `You: ${said} · ${sc.symbol} = ${truth}` : `${sc.symbol} = ${truth}`;
-    verdict = { ...verdict, text: comparison };
+    verdict = { ...verdict, text: liftReview ? undefined : comparison };
   }
 
   return (
@@ -97,6 +96,7 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
     >
       {!showEvidence && <Prompt key="estimate-question">{screen.prompt}</Prompt>}
       {!showEvidence && originalKnown && <Instruction key="estimate-instruction">Drag the slider to your estimate, then Check.</Instruction>}
+      {liftReview && originalKnown && <Body>{`You: ${said} · ${sc.symbol} = ${truth}`}</Body>}
       {originalKnown ? <Slider
         key="estimate-slider"
         value={guess}

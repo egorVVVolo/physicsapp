@@ -5,7 +5,6 @@ import { PEDAL, WHEEL } from '@/content/turning-forces';
 import { fixed } from '@/physics/format';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius } from '@/theme/tokens';
-import { Prompt } from '../text';
 
 const metre = (value: number) => `${fixed(value, 2)} m`;
 const newton = (value: number) => `${value} N`;
@@ -24,7 +23,7 @@ function VerticalPush({ x, start, end, name }: { x: number; start: number; end: 
   </G>;
 }
 
-export function PedalPaper({ prompt }: { prompt: string }) {
+export function PedalSketch() {
   const { palette: p, soft } = useTheme();
   const ax = 101;
   const ay = 40;
@@ -36,7 +35,7 @@ export function PedalPaper({ prompt }: { prompt: string }) {
   const dx = -16 * Math.sin(theta);
   const dy = 16 * Math.cos(theta);
   const description = `Bicycle crank. The ${metre(PEDAL.r)} crank points ${PEDAL.below} degrees below the horizontal, to the right of the axle. A ${newton(PEDAL.F)} force acts vertically down at the pedal.`;
-  return <View style={styles.group}>
+  return (
     <View accessible accessibilityRole="image" accessibilityLabel={description} style={[styles.paper, { backgroundColor: p.paper, borderColor: p.paperLine }]}>
       <Svg width="100%" height={161} viewBox="0 0 300 170" accessibilityElementsHidden aria-hidden>
         <Line x1={ax} x2={252} y1={ay} y2={ay} stroke={p.muted} strokeWidth={1.3} strokeDasharray="4 5" />
@@ -56,8 +55,7 @@ export function PedalPaper({ prompt }: { prompt: string }) {
         <Label x={x + 15} y={y + 30} text={newton(PEDAL.F)} anchor="start" />
       </Svg>
     </View>
-    <Prompt>{prompt}</Prompt>
-  </View>;
+  );
 }
 
 export function SteeringWheelSketch() {
@@ -87,6 +85,5 @@ export function SteeringWheelSketch() {
 }
 
 const styles = StyleSheet.create({
-  group: { gap: 12 },
   paper: { borderWidth: 1, borderRadius: radius.m, paddingHorizontal: 6, paddingVertical: 6 },
 });

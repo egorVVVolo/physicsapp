@@ -1,6 +1,6 @@
-// Exam-style card: an "EXAM-STYLE" label, the context, the figure, then the parts one under another, each with its
+// Exam practice: a title, context, figure, then the parts one under another, each with its
 // letter, its command word in bold and its marks on the right. Only the current part is open; answered parts fold
-// into one line with their marks ("2/2"). Every part has one try. A wrong answer shows the right one and scores
+// into a reminder with their marks ("2/2"). Every part has one try. A wrong answer shows the right one and scores
 // 0 (a build part keeps a mark for each right box), then the next part opens. Each part is its own question.
 import { useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -17,14 +17,14 @@ import { alternateMomentumBoxes } from '@/session/momentum-build-orders';
 import { examFigure } from '@/session/reveal';
 import { shuffled } from '@/session/shuffle';
 import { useTheme } from '@/theme/ThemeContext';
-import { font, motion, radius } from '@/theme/tokens';
+import { font, motion } from '@/theme/tokens';
 import { asAnswerSentence } from '@/ui/answer-explanation';
 import { feedback } from '@/ui/feedback';
 import { useReducedMotionPref } from '@/ui/motion';
 import { MainButton, Mark, OptionCard, OptionList, VerdictFooter, type CardState, type Verdict } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Instruction } from '../text';
-import { ChipRow, EquationBoard, useCountUp, type BoxState } from './BuildView';
+import { ChipRow, EquationBoard, quantityGuide, useCountUp, type BoxState } from './BuildView';
 import { Row, StatementCard, orderInstruction, type RowState } from './OrderView';
 import { useReadingPages } from './ReadingNav';
 
@@ -45,9 +45,6 @@ type Props = {
 type Checked = { metres?: boolean; got: number; ok: boolean; wrongBoxes: string[]; wrongFrom: number };
 
 const LETTERS = 'abcdef';
-const materialCards = new Set([
-  'hooke/side-by-side', 'young/steel-wire', 'material-graphs/copper-wire', 'strain-energy/ball-up',
-]);
 
 /** Marks for a build part: one lost for each wrong box, never below zero. */
 export const buildMarks = (marks: number, wrongBoxes: number) => Math.max(0, marks - wrongBoxes);
@@ -131,7 +128,7 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
     const stateOf = (id: string): CardState => (checked ? (id === right ? 'right' : id === pick ? 'wrong' : 'dim') : pick === id ? 'selected' : 'idle');
     body = (
       <OptionList>
-        {options.map((o) => (
+        {options.filter(o => !phone || !checked || o.id === pick || o.id === right).map((o) => (
           <OptionCard
             key={o.id}
             label={o.label}
@@ -160,26 +157,29 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
       if (active === b) return 'active';
       return filled[b] === null ? 'empty' : 'filled';
     };
+    const names = examBoxRule(cardKey, part.id)?.names;
+    const tapBox = (b: string) => {
+      feedback.pick();
+      if (filled[b] !== null) {
+        setFilled(emptyBox(filled, b));
+        setActive(b);
+      } else setActive(active === b ? null : b);
+    };
     const used = new Set(Object.values(filled).filter((x): x is string => x !== null));
     body = (
       <>
         <EquationBoard
           build={board}
-          boxLabels={examBoxRule(cardKey, part.id)?.names}
+          boxLabels={names}
           filled={filled}
           boxState={boxState}
           disabled={checked !== null}
-          onTapBox={(b) => {
-            feedback.pick();
-            if (filled[b] !== null) {
-              setFilled(emptyBox(filled, b));
-              setActive(b);
-            } else setActive(active === b ? null : b);
-          }}
+          onTapBox={tapBox}
           count={checked ? count : null}
           compact={Boolean(paperFigure) || freewheelReview}
         />
-        <ChipRow
+        {(!checked || !phone) && <ChipRow
+          guide={phone && !checked ? quantityGuide(filled, active, tapBox, names) : undefined}
           unitCue={partKey ? materialsUnitCue(partKey) : undefined}
           chips={part.build.chips}
           boxes={part.build.boxes}
@@ -187,14 +187,14 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
           order={`${screen.id}.${part.id}`}
           used={used}
           dim={checked !== null}
-          compact={Boolean(paperFigure)}
+          compact={phone || Boolean(paperFigure)}
           disabled={checked !== null}
           onTap={(chip) => {
             feedback.pick();
             setFilled(fillBox(filled, chip, active));
             setActive(null);
           }}
-        />
+        />}
       </>
     );
   } else {
@@ -250,21 +250,18 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
       follow={at} scrollToTop={phone ? at : undefined}
     >
       <View style={styles.head}>
-        {paperFigure
-          ? <Text accessibilityRole="header" style={[styles.paperTitle, { color: p.ink }]}>Exam practice</Text>
-          : <Text style={[styles.tag, { color: p.muted, borderColor: p.lineStrong }]}>EXAM-STYLE</Text>}
-        <Text style={[styles.total, Boolean(paperFigure) && styles.paperTotal, { color: p.faint }]}>{`${total} marks`}</Text>
+        <Text accessibilityRole="header" style={[styles.paperTitle, { color: p.ink }]}>Exam practice</Text>
+        <Text style={[styles.paperTotal, { color: p.muted }]}>{`${total} ${total === 1 ? 'mark' : 'marks'}`}</Text>
       </View>
       <Text style={[styles.context, { color: p.ink }]} maxFontSizeMultiplier={1.3}>
         {screen.context}
       </Text>
       {screen.parts.slice(0, at).map((x, i) => (
-        <FoldedPart key={x.id} letter={LETTERS[i]} part={x} got={scores[i]}
-          readPrompt={!!cardKey && materialCards.has(cardKey)} />
+        <FoldedPart key={x.id} letter={LETTERS[i]} part={x} got={scores[i]} />
       ))}
       {!complete && <>
         <PartHead letter={LETTERS[at]} part={part} />
-        {paperFigure ? part.kind === 'build' && <Instruction>Tap values to fill the boxes.</Instruction> : <Instruction>{instruction}</Instruction>}
+        {!checked && (paperFigure ? part.kind === 'build' && <Instruction>Tap values to fill the boxes.</Instruction> : <Instruction>{instruction}</Instruction>)}
         {body}
       </>}
     </Frame>
@@ -290,15 +287,15 @@ function PartHead({ letter, part }: { letter: string; part: ExamPart }) {
   );
 }
 
-/** An answered part, folded into one line with what it scored. */
-function FoldedPart({ letter, part, got, readPrompt }: { letter: string; part: ExamPart; got: number; readPrompt: boolean }) {
+/** Earlier wording still matters in a linked calculation; let the line wrap. */
+function FoldedPart({ letter, part, got }: { letter: string; part: ExamPart; got: number }) {
   const { palette: p } = useTheme();
   const full = got === part.marks;
   const score = `Part ${letter}: ${got} of ${part.marks} marks.`;
   return (
     <View style={[styles.folded, { borderColor: p.line }]} accessible
-      accessibilityLabel={readPrompt ? `${score} ${part.command} ${part.text}` : score}>
-      <Text style={[styles.foldedText, { color: p.muted }]} numberOfLines={1}>
+      accessibilityLabel={`${score} ${part.command} ${part.text}`}>
+      <Text style={[styles.foldedText, { color: p.muted }]}>
         <Text style={styles.bold}>{`(${letter}) ${part.command}`}</Text>
         {` ${part.text}`}
       </Text>
@@ -311,15 +308,13 @@ function FoldedPart({ letter, part, got, readPrompt }: { letter: string; part: E
 const styles = StyleSheet.create({
   paperTitle: { fontFamily: font.bodyBold, fontSize: 20 },
   paperTotal: { fontFamily: font.bodySemi, fontSize: 15 },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  tag: { fontFamily: font.mono, fontSize: 12, letterSpacing: 1.4, borderWidth: 1, borderRadius: radius.s, paddingHorizontal: 8, paddingVertical: 3 },
-  total: { fontFamily: font.mono, fontSize: 12 },
+  head: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'space-between' },
   context: { fontFamily: font.body, fontSize: 16, lineHeight: 24 },
   partHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   partText: { flex: 1, fontFamily: font.body, fontSize: 17, lineHeight: 25 },
   bold: { fontFamily: font.bodyBold },
   marks: { fontFamily: font.mono, fontSize: 14, paddingTop: 3 },
   folded: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, borderTopWidth: 1, borderBottomWidth: 1, paddingVertical: 8 },
-  foldedText: { flex: 1, fontFamily: font.body, fontSize: 15 },
+  foldedText: { flex: 1, fontFamily: font.body, fontSize: 16, lineHeight: 23 },
   score: { fontFamily: font.monoBold, fontSize: 14 },
 });

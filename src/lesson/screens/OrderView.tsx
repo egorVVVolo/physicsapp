@@ -146,19 +146,25 @@ export function OrderView({ screen, figN, phase, onOutcome, onWrong, onNext, onC
   if (shortChain && verdict) verdict = { ...verdict, text: undefined,
     lead: status === 'right' ? 'Elastic energy becomes kinetic.' : 'Shown: elastic → kinetic.' };
 
+  // Keep the terminal-speed chart and its axes visible above feedback.
+  if (task === 'why-steady' && verdict && width <= 520 && height <= 680) {
+    verdict = locked ? { ...verdict, text: undefined, lead: 'Drag rises until it balances weight.' }
+      : { ...verdict, text: 'Start with growing drag. What happens to the resultant?' };
+  }
+
   // once revealed, the rows show the right order
   const shownRows = status === 'revealed' && settled ? screen.steps.map((s) => s.id) : rows;
   const rowState = (i: number): RowState => {
     if (status === 'right') return 'right';
     // Retrying clears the suffix, but the only demonstrated error is at
     // wrongFrom. Later rows can already be in their correct positions.
-    const rejected = materialsOrder ? i === wrongFrom : i >= wrongFrom;
+    const rejected = i === wrongFrom;
     if (status === 'revealed') return settled ? (i >= wrongFrom ? 'shown' : 'right') : rejected ? 'wrong' : 'filled';
     if (status === 'retry' && wrongFrom >= 0 && rejected) return 'wrong';
     return rows[i] === null ? 'empty' : 'filled';
   };
 
-  const reviewNote = !materialsOrder || status === 'answering' ? undefined
+  const reviewNote = status === 'answering' ? undefined
     : status === 'right' ? 'Your order is correct.'
     : status === 'revealed' && settled ? 'Correct order shown.'
     : wrongFrom >= 0 ? 'The first misplaced row is marked.' : 'Try the order again.';

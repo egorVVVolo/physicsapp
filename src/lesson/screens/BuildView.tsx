@@ -18,6 +18,7 @@ import { shuffled, shuffledChips } from '@/session/shuffle';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, LIP, motion, radius, touch } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
+import { verdictCopy } from '@/ui/verdict-copy';
 import { useRightSound } from '../puzzle';
 import { Shake, useReducedMotionPref } from '@/ui/motion';
 import { MainButton, Mark, OptionCard, OptionList, VerdictFooter, type CardState, type Verdict } from '@/ui/parts';
@@ -56,6 +57,10 @@ const shortReviews = new Map([
 // These ordinary boards need the same measured feedback layout on short
 // phones, but have no interchangeable momentum or moment terms.
 const ordinaryReviews = new Map([
+  ['momentum/stop-build', 'B stops. Its final momentum is zero, so its change is the negative of its starting momentum.'],
+  ['momentum/head-on', 'The trolleys have equal and opposite momenta. Their total is zero.'],
+  ['terminal-velocity/cyclist', 'At steady speed, the driving force balances drag. Drag grows as the square of speed.'],
+  ['ke-gpe/hook-again', 'Compare the squares of the speeds. This stage needs three times the work of the first.'],
   ['young/gradient', 'Use distant points on the fitted line. Convert the gradient from N/mm to N/m.'],
   ['young/hook-again', 'Doubling the length doubles the stretch. Four times the area divides it by four.'],
   ['strain-energy/hook-again', 'Twice the compression and twice the force give four times the area.'],
@@ -228,7 +233,7 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
     // reason beside it and reserve the complete derivation for Why.
     verdict = { ...verdict, text: undefined, lead: 'Slowing down: a points up.' };
   }
-  const shortBoard = width <= 520 && height <= 680 && !compact;
+  const shortBoard = width <= 520 && height <= 680 && (!compact || buildKey === 'moments/pedal' || buildKey === 'free-body/pole');
   const unitEquation = buildKey === 'hooke/stiffness' || buildKey === 'young/stress' || buildKey === 'strain-energy/energy';
   if (shortBoard && (unitEquation || buildKey === 'hooke/hook-again') && status === 'retry' && verdict && placement) {
     const divisor = buildKey === 'young/stress' ? 1000 : 100;
@@ -246,12 +251,14 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
   // a multi-line verdict on a short phone. Replace the disabled value bank with
   // a measured answer and reason. Keep the actual substitutions one part back,
   // all original hints on retries, and the complete derivation behind Why.
-  const reason = shortBoard && buildKey ? (alternate ? shortReviews : ordinaryReviews).get(buildKey) : undefined;
-  // The three disabled equations can also exceed a whole short page.
-  // Show the actual choice and original hint; Retry restores every option.
-  const equationReview = shortBoard && stage === 'choose' && unitEquation;
-  const review = (reason || equationReview) && verdict
-    ? locked && verdict.tone !== 'neutral' ? reason : verdict.text : undefined;
+  const reason = buildKey ? shortReviews.get(buildKey) ?? ordinaryReviews.get(buildKey) : undefined;
+  const review = shortBoard && verdict
+    ? locked && verdict.tone !== 'neutral' && placement !== 'metres'
+      ? reason ?? verdict.lead ?? verdictCopy({ ...verdict, text: undefined }, 'settled').summary
+      : verdict.text
+    : undefined;
+  const guide = width <= 600 && stage === 'fill' && status === 'answering' && (standaloneFill || buildKey === 'moments/pedal')
+    ? quantityGuide(filled, active, tapBox) : undefined;
   const cue = rightEq && status === 'answering' && stage === 'fill'
     ? equation === 'confirmed' ? confirmedCue : shownCue : undefined;
   const footer =
@@ -276,6 +283,7 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
         previewWhy={!review} button={button} /> : null}
       figFirst={seeReturn || (!!review && locked && buildKey === 'density-upthrust/hook-again')}
       follow={review ? 1 : undefined}
+      startAtEnd={!!review && !seeReturn && buildKey !== 'density-upthrust/hook-again'}
       // A learner needs time to read the diagram. Follow only once they place a value;
       // screens without a diagram keep their ordinary first-arrival behavior.
       endInView={standaloneFill ? (used.size > 0 ? 2 : 1) : undefined}
@@ -289,9 +297,7 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
       }} /> : undefined}
     >
       {question ?? <Prompt>{screen.prompt}</Prompt>}
-      {stage === 'choose' && screen.choose ? review ? (
-        <Body>{`You chose **${screen.choose.options.find(o => o.id === pick)?.label}**.`}</Body>
-      ) : (
+      {stage === 'choose' && screen.choose && !review ? (
         <View style={styles.block}>
           <Text style={[styles.sub, { color: p.ink }]}>{screen.choose.prompt}</Text>
           <OptionList>
@@ -317,10 +323,11 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
         <EquationBoard build={screen} filled={filled} boxState={boxState} disabled={status !== 'answering'} onTapBox={tapBox} count={locked && !review ? count : null} compact={compact || !!review} />
       ) : null}
       {review ? <View key="review" style={styles.block} accessibilityLiveRegion="polite">
+        {stage === 'choose' && pick && <Body>{`You chose **${screen.choose?.options.find(o => o.id === pick)?.label}**.`}</Body>}
         {locked && <Text style={[styles.result, { color: p.ink }]}>{result}</Text>}
         <Body>{review}</Body>
       </View> : stage === 'fill' && !closedLiftValues && (!onPaper || !locked)
-        ? <ChipRow rowRef={values} unitCue={unitCue} chips={screen.chips} boxes={screen.boxes} alternate={alternate} order={screen.id} used={used} dim={locked} disabled={status !== 'answering'} onTap={tapChip} compact={compact} /> : null}
+        ? <ChipRow guide={guide} rowRef={values} unitCue={unitCue} chips={screen.chips} boxes={screen.boxes} alternate={alternate} order={screen.id} used={used} dim={locked} disabled={status !== 'answering'} onTap={tapChip} compact={compact || !!guide} /> : null}
     </Frame>
   );
 }
@@ -379,17 +386,35 @@ export function EquationBoard({ build, boxLabels, filled, boxState, disabled, on
   );
 }
 
+// The board and values can end up on different parts. Identify the actual
+// next slot (including a manual choice) where the learner taps, and let them
+// clear a value there without having to leave the page or lose their draft.
+export function quantityGuide(filled: Filled, active: string | null, onClear: (name: string) => void,
+  names?: Readonly<Record<string, string>>) {
+  const keys = Object.keys(filled);
+  const target = active ?? keys.find(name => filled[name] === null);
+  const count = keys.filter(name => filled[name] !== null).length;
+  return {
+    text: target ? `Choose ${names?.[target] ?? target} · ${count} of ${keys.length} placed` : 'Tap a placed value to clear it.',
+    clear: (id: string) => {
+      const box = keys.find(name => filled[name] === id);
+      if (box) onClear(box);
+    },
+  };
+}
+
 /** The values to place, in a wrapping row. */
-export function ChipRow({ rowRef, unitCue, chips, boxes, alternate, order, used, dim, disabled, onTap, compact = false }: { rowRef?: Ref<ComponentRef<typeof View>>; unitCue?: string; chips: BuildScreen['chips']; boxes: BuildScreen['boxes']; alternate?: BuildScreen['boxes']; /** The key the chips are shuffled by (the step's id). */ order: string; used: Set<string>; dim: boolean; disabled: boolean; onTap: (chipId: string) => void; compact?: boolean }) {
+export function ChipRow({ rowRef, guide, unitCue, chips, boxes, alternate, order, used, dim, disabled, onTap, compact = false }: { rowRef?: Ref<ComponentRef<typeof View>>; guide?: ReturnType<typeof quantityGuide>; unitCue?: string; chips: BuildScreen['chips']; boxes: BuildScreen['boxes']; alternate?: BuildScreen['boxes']; /** The key the chips are shuffled by (the step's id). */ order: string; used: Set<string>; dim: boolean; disabled: boolean; onTap: (chipId: string) => void; compact?: boolean }) {
   const shown = useMemo(() => shuffledChips(chips, boxes, order, alternate), [chips, boxes, order, alternate]);
   const { palette: p } = useTheme();
   const cueId = useId();
   const cue = unitCue && !disabled ? { id: cueId, text: unitCue } : undefined;
   return (
     <View ref={rowRef} style={[styles.chips, compact && styles.compactGap]} accessibilityLabel="Values">
+      {guide && <Text testID="build-next-quantity" accessibilityLiveRegion="polite" style={[styles.unitCue, { color: p.ink }]}>{guide.text}</Text>}
       {cue && <Text nativeID={cue.id} style={[styles.unitCue, { color: p.ink }]}>{cue.text}</Text>}
       {shown.map((c) => (
-        <ChipCard key={c.id} cue={cue} label={c.label} used={used.has(c.id)} dim={dim} disabled={disabled || used.has(c.id)} onPress={() => onTap(c.id)} compact={compact} />
+        <ChipCard key={c.id} cue={cue} label={c.label} used={used.has(c.id)} dim={dim} disabled={disabled || (!guide && used.has(c.id))} onPress={() => guide && used.has(c.id) ? guide.clear(c.id) : onTap(c.id)} compact={compact} />
       ))}
     </View>
   );
@@ -478,7 +503,7 @@ function ChipCard({ label, cue, used, dim, disabled, onPress, compact }: { label
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={used ? `${label}, placed` : label}
-      accessibilityHint={cue?.text}
+      accessibilityHint={used && !disabled ? 'Clears this value from the equation' : cue?.text}
       aria-describedby={Platform.OS === 'web' ? cue?.id : undefined}
       accessibilityState={{ disabled }}
       disabled={disabled}
@@ -489,7 +514,7 @@ function ChipCard({ label, cue, used, dim, disabled, onPress, compact }: { label
         used ? { borderColor: p.line, borderStyle: 'dashed', backgroundColor: p.page } : { borderColor: p.line, backgroundColor: pressed ? p.selectBg : p.page, borderBottomWidth: 2 + LIP },
       ]}
     >
-      <Text style={[styles.chipText, { color: used || dim ? p.faint : p.ink, opacity: used ? 0.5 : 1 }]} maxFontSizeMultiplier={1.3}>
+      <Text style={[styles.chipText, { color: used && !disabled ? p.muted : used || dim ? p.faint : p.ink, opacity: used && disabled ? 0.5 : 1 }]} maxFontSizeMultiplier={1.3}>
         {label}
       </Text>
     </Pressable>

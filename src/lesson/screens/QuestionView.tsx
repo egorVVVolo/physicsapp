@@ -15,6 +15,7 @@ import { outcomeOf, STORY_TRIES, type Outcome, type Phase } from '@/session/logi
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius } from '@/theme/tokens';
 import { MainButton, OptionCard, OptionList, VerdictFooter, type CardState, type Verdict } from '@/ui/parts';
+import { verdictCopy } from '@/ui/verdict-copy';
 import { asAnswerSentence } from '@/ui/answer-explanation';
 import { feedback } from '@/ui/feedback';
 import { useRightSound } from '../puzzle';
@@ -143,9 +144,7 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
   if (screen.kind === 'tapFig') {
     // On a retry the rejected target still cannot be picked. Keep its
     // checked error visible without identifying any untried target as correct.
-    const retainRejections = questionKey === 'viscosity/flowTap'
-      || questionKey === 'material-graphs/elastic-limit' || questionKey === 'material-graphs/uts';
-    if (retainRejections && status === 'answering') {
+    if (status === 'answering') {
       for (const id of wrong) if (id !== right.id) tapMarks[id] = 'wrong';
     }
     if (locked) tapMarks[right.id] = 'right';
@@ -166,11 +165,19 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
       {locked && <Body>{`**Correct answer:** ${right.label}`}</Body>}
     </Frame>;
   }
-  if (locked && verdict && width <= 520 && height <= 680 && questionKey === 'collisions/falling') {
-    return <Frame key="falling-review" center footer={<VerdictFooter
-      verdict={{ ...verdict, text: undefined }} button={sheetButton} />}>
-      {status === 'revealed' && picked && <Body>{`**Your answer:** ${picked.label}`}</Body>}
-      <Body>{`**Correct answer:** ${right.label}`}</Body>
+  const mechanics = questionKey && /^(free-body|f-ma|normal-reaction|terminal-velocity|momentum|collisions|moments|balance)\//.test(questionKey);
+  if (shortPhone && mechanics && verdict && screen.kind === 'choice') {
+    // At 320pt a read-only option stack can exceed the viewport by 190pt.
+    // Explain the learner's choice instead, with checked evidence in Why.
+    const reason = locked ? verdictCopy({ ...verdict, text: undefined }, 'settled').summary : verdict.text;
+    return <Frame key="choice-review" center footer={<VerdictFooter previewWhy={false}
+      verdict={{ ...verdict, text: undefined }} button={sheetButton}
+      explanation={locked && screen.fig && <View style={{ paddingHorizontal: 12 }}>
+        <Sheet fig={revealed(screen.fig)} n={figN} />
+      </View>} />}>
+      {picked && picked.id !== right.id && <Body>{`**Your answer:** ${picked.label}`}</Body>}
+      {locked && <Body>{`**Correct answer:** ${right.label}`}</Body>}
+      {reason && <Body>{reason}</Body>}
     </Frame>;
   }
   const fig = screen.fig && (
@@ -193,6 +200,18 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
       }
     />
   );
+
+  if (shortPhone && mechanics && verdict && screen.kind === 'tapFig' && fig) {
+    // Keep the checked arrow visible. Retrying restores the question and
+    // earlier rejection; do not identify the right arrow before that.
+    if (screen.fig.kind === 'lift') {
+      verdict = locked ? { ...verdict, text: undefined, lead: 'Up but slowing: N is less than W.' }
+        : { ...verdict, text: sel === 'equal' ? 'Equal forces mean a = 0.' : 'Would this make it slow down?' };
+    }
+    return <Frame key="arrow-review" center footer={<VerdictFooter verdict={verdict} button={sheetButton} />}>
+      {fig}
+    </Frame>;
+  }
 
   return (
     <Frame

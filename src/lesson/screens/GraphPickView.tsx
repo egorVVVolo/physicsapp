@@ -67,8 +67,9 @@ export function GraphPickView({ screen, graphKey, figN, phase, restoredMisses, r
   // Keep the title away from the 0.6 s tick in all three views, without
   // changing the stored question or its Practice checkpoint fingerprint.
   const isStick = graphKey === 'collisions/stick-graph' && shown.fig.kind === 'graph';
-  const graph = isStick ? { ...shown.fig, timeTitleAtOrigin: true as const } : shown.fig;
-  const stickReview = shortReview && isStick;
+  const forceGraph = (graphKey === 'f-ma/lab-graph' || graphKey === 'f-ma/book-graph') && shown.fig.kind === 'graph';
+  const graph = isStick || forceGraph ? { ...shown.fig, timeTitleAtOrigin: true as const } : shown.fig;
+  const timeReview = shortReview && (isStick || forceGraph);
 
   const choose = (id: string) => {
     const state = live.current;
@@ -153,8 +154,13 @@ export function GraphPickView({ screen, graphKey, figN, phase, restoredMisses, r
     }
   }
 
-  if (stickReview && locked && verdict) {
+  if (timeReview && isStick && locked && verdict) {
     verdict = { ...verdict, text: undefined, lead: 'They stick: one final velocity.' };
+  }
+
+  if (timeReview && forceGraph && locked && verdict) {
+    verdict = { ...verdict, text: undefined, lead: graphKey === 'f-ma/lab-graph'
+      ? 'After landing, velocity stays constant.' : 'Friction slows the book to rest.' };
   }
 
   const segState = (id: string): SegState => {
@@ -170,11 +176,11 @@ export function GraphPickView({ screen, graphKey, figN, phase, restoredMisses, r
       footer={<MainButton label="Check" onPress={check} disabled={!sel || status !== 'answering' || wrong.includes(sel)} />}
       answerFooter={verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
     >
-      {!locked && !review && !stickReview && <View key="graph-question" style={styles.figs}>
+      {!locked && !review && !timeReview && <View key="graph-question" style={styles.figs}>
         <Prompt>{screen.prompt}</Prompt>
         {screen.scene && <Sheet fig={screen.scene} n={figN} compact />}
       </View>}
-      {stickReview ? (
+      {timeReview ? (
         <Sheet key="stick-review" fig={graph} n={figN} still caption={locked
           ? `${sel && sel !== shownId ? 'You: ' + sel + ' · ' : ''}Correct graph ${shownId}`
           : `Your graph ${shownId}`} />

@@ -74,7 +74,8 @@ import { ChallengeView, ResponseView } from './motion/Answers';
 import { PanelChallenge } from './forces/PanelChallenge';
 import { GliderSketch, ReboundSketch } from './mechanics/KnownMotionSketch';
 import { FallingBallSketch, FloatingIceSketch } from './mechanics/FluidExamSketch';
-import { PedalPaper, SteeringWheelSketch } from './mechanics/TurningForceSketch';
+import { Prompt } from './text';
+import { PedalSketch, SteeringWheelSketch } from './mechanics/TurningForceSketch';
 import { PoleCheckSketch, TrestleCheckSketch } from './mechanics/CompactForceChecks';
 import { BuildView } from './screens/BuildView';
 import { EstimateView } from './screens/EstimateView';
@@ -318,13 +319,14 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
       const graded = { figN: n, phase: item.phase, onOutcome: (o: Outcome) => grade(s.id, o), onWrong: (o: string) => change((st) => recordWrong(st, s.id, o)), onNext: go };
       const firstBuild = [lesson.story, lesson.skillCheck].some((part) => part.find((x) => x.kind === 'build')?.id === s.id);
       if (s.kind === 'build') {
+        const pedalCheck = lesson.id === 'moments' && s.id === 'pedal';
         const poleCheck = lesson.id === 'free-body' && s.id === 'pole';
         const part = s.id === 'yard-distance' ? 'a' : s.id === 'yard-velocity' ? 'b' : null;
         body = <BuildView buildKey={`${lesson.id}/${s.id}`} screen={poleCheck ? { ...s, prompt: POLE_WITH_SKETCH } : s} figN={n} phase={item.phase} onNext={go} explain={firstBuild}
           fillCue={lesson.id === 'viscosity' && s.id === 'lab' ? FLUIDS_LAB_FILL_CUE : undefined}
-          diagram={poleCheck ? <PoleCheckSketch /> : undefined}
+          diagram={poleCheck ? <PoleCheckSketch /> : pedalCheck ? <PedalSketch /> : undefined}
           question={part ? <DisplacementPaper prompt={s.prompt} part={part} />
-            : lesson.id === 'moments' && s.id === 'pedal' ? <PedalPaper prompt={PEDAL_WITH_SKETCH} /> : undefined}
+            : pedalCheck ? <Prompt>{PEDAL_WITH_SKETCH}</Prompt> : undefined}
           restored={state.outcomes[s.id]} saved={state.picks[s.id]} historicalMisses={state.wrong[s.id]}
           onProgress={(draft, wrong, outcome) => change(st => {
             const recorded = wrong.reduce((acc, id) => recordWrong(acc, s.id, id), recordPick(st, s.id, draft));

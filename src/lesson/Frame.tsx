@@ -14,6 +14,7 @@ export const CONTENT_MAX = 560;
 const GAP = 16;
 const PAD_TOP = 10;
 const PAD_END = 12;
+const MIN_PAD = 4;
 const RAIL = 44;
 const FIG = 'lesson-figure';
 
@@ -31,6 +32,8 @@ type Props = {
   endInView?: number;
   hiddenTailFooter?: (jump: () => void) => ReactNode;
   scrollToTop?: number;
+  /** Open a restored checked answer at its feedback, not an unrelated image. */
+  startAtEnd?: boolean;
 };
 type Item = { key: string; node: ReactNode; keepWithNext?: boolean };
 type Position = { at: 'first' } | { at: 'last' } | { at: 'block'; key: string };
@@ -54,7 +57,7 @@ const invisible = (hidden: boolean) => hidden ? {
   importantForAccessibility: 'no-hide-descendants' as const,
 } : {};
 
-export function Frame({ children, footer, answerFooter, center, fig, figFirst, stillContent, follow, endInView, hiddenTailFooter, scrollToTop }: Props) {
+export function Frame({ children, footer, answerFooter, center, fig, figFirst, stillContent, follow, endInView, hiddenTailFooter, scrollToTop, startAtEnd }: Props) {
   const { width, height: screenHeight } = useWindowDimensions();
   const phone = Math.min(width, screenHeight) <= 600;
   const reduced = useReducedMotionPref();
@@ -65,7 +68,7 @@ export function Frame({ children, footer, answerFooter, center, fig, figFirst, s
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [space, setSpace] = useState(0);
   const [sizes, setSizes] = useState<Record<string, number>>({});
-  const [position, setPosition] = useState<Position>(first);
+  const [position, setPosition] = useState<Position>(startAtEnd ? last : first);
   const [desktopScrollY, setDesktopScrollY] = useState(0);
   const [keyboardInset, setKeyboardInset] = useState(0);
   const focusValues = useRef(false);
@@ -88,7 +91,11 @@ export function Frame({ children, footer, answerFooter, center, fig, figFirst, s
     : position.at === 'first' ? 0 : pageOfBlock(pages, Math.max(0, items.findIndex(i => i.key === position.key)));
   const current = pages[index];
   const finalPage = index === pages.length - 1;
-  const fits = measured && current.height <= available - (paged ? RAIL : 0) + 1;
+  const budget = available - (paged ? RAIL : 0);
+  // A full-size drawing can miss the viewport by a few points after Check.
+  // Borrow only page-edge whitespace. Never shrink type, artwork or tap areas.
+  const tight = phone && measured && current.height > budget && current.height <= budget + PAD_TOP + PAD_END - 2 * MIN_PAD;
+  const fits = measured && (tight || current.height <= budget + 1);
   const canScroll = !phone || !fits;
   const readTail = endInView === 1 && Boolean(fig && hiddenTailFooter);
   const positiveHeights = !phone && readTail ? heights.map(b => b.height).filter(h => h > 0) : [];
@@ -207,7 +214,7 @@ export function Frame({ children, footer, answerFooter, center, fig, figFirst, s
             style={styles.right} onPress={() => turn(index+1)}><Text style={[styles.count,{color:p.ink}]}>Next  ›</Text></Pressable>}
         </View>}
         <ScrollView ref={scroll} testID={phone ? 'phone-page-body' : undefined} style={styles.scroll}
-          contentContainerStyle={[styles.content, center && styles.center]} scrollEnabled={canScroll}
+          contentContainerStyle={[styles.content, tight && styles.tight, center && styles.center]} scrollEnabled={canScroll}
           keyboardShouldPersistTaps="handled" scrollEventThrottle={32}
           showsVerticalScrollIndicator={canScroll}
           onScroll={e => {
@@ -265,6 +272,7 @@ const styles = StyleSheet.create({
   body: { flex: 1, minHeight: 0 },
   scroll: { flex: 1, minHeight: 0 },
   content: { paddingHorizontal: 16, paddingTop: PAD_TOP, paddingBottom: PAD_END, flexGrow: 1 },
+  tight: { paddingTop: MIN_PAD, paddingBottom: MIN_PAD },
   center: { justifyContent: 'center' },
   column: { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center' },
   measure: { flexShrink: 0, width: '100%' },
