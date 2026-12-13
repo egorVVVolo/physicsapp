@@ -210,8 +210,46 @@ async function exam({ screen, role, hit, inspect }) {
   await inspect('first part · wrong answer');
 }
 
+async function panel({ page, hit, role, inspect, saved, reopen, note, find, button }) {
+  const before = await saved();
+  const a = button('A · left support');
+  await find(a);
+  const sketch = role('img', /Your diagram:/);
+  if (!await sketch.isVisible()) note('the editor hides the live sketch');
+  if (await page.getByTestId('phone-page-indicator').isVisible()) note('a detached panel control page');
+  await hit('Setup'); await inspect('setup'); await hit('Back to sketch');
+  await hit(a);
+  await hit('Panel on support'); await hit('Down'); await hit('Check diagram');
+  if (!await page.getByText(/Is the panel receiving every force/).isVisible()) note('hint hidden by the page change');
+  await inspect('panel hint');
+  await reopen(); await hit('Compare with model');
+  await inspect('model arrows');
+  await hit('Show my sketch');
+  await role('img', /Your diagram: A: Panel on support down/).waitFor();
+  await hit('Back to model');
+  await role('img', /Model: A: Support on panel up/).waitFor();
+  for (const key of ['index', 'outcomes', 'marks', 'wrong']) assert.deepEqual((await saved())[key], before[key]);
+}
+
+async function cart({ page, hit, inspect, reopen, note, button, find }) {
+  await hit('−4 N'); await reopen();
+  const resultant = button('Check resultant');
+  await find(resultant);
+  if (!await resultant.isEnabled()) { note('selected resultant lost on reload'); await hit('−4 N'); }
+  await hit(resultant);
+  await hit('Left'); await reopen();
+  const next = button('See 0.5 s');
+  await find(next);
+  if (!await next.isEnabled()) { note('selected prediction lost on reload'); await hit('Left'); }
+  await hit(next);
+  if (!await page.getByText(/You chose left/i).isVisible()) note('no comparison with the prediction');
+  await inspect('first observation');
+}
+
 try {
   for (const [width, height] of [[320, 568], [390, 844]]) {
+    await review('free-body', 'panel-diagram', width, height, panel);
+    await review('f-ma', 'force-direction', width, height, cart);
     await review('momentum', 'stop-build', width, height, stopBuild);
   }
   for (const [id, step, exercise] of [

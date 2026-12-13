@@ -3,6 +3,7 @@ import { acceleration } from './dynamics.ts';
 export const demonstration = { mass: 2, east: 2, west: 6, initialVelocity: 3 } as const;
 export const independent = { mass: 4, east: 12, west: 6, initialVelocity: -3.75 } as const;
 export const independentAt = 2;
+export const forceOptions = [-8, -4, 4, 8] as const;
 export const clock = [0.5, 1.5, 2.5] as const;
 type Cart = Readonly<{ mass: number; east: number; west: number; initialVelocity: number }>;
 
@@ -20,7 +21,7 @@ export type Entries = Record<Field, string>;
 type Decision = 'east' | 'stopped' | 'west';
 type Stage = 'force' | 'predict' | 'observe' | 'transfer' | 'check' | 'solution';
 export type DirectionDraft = {
-  stage: Stage; trial: number; pullHint: boolean; prediction?: Decision; entries: Entries;
+  stage: Stage; trial: number; pullHint: boolean; option?: typeof forceOptions[number]; prediction?: Decision; entries: Entries;
 };
 const blank: Entries = { a: '', v: '', turn: '' };
 
@@ -58,7 +59,15 @@ export function parseDirectionDraft(raw?: string): DirectionDraft {
     const prediction = data.prediction === 'east' || data.prediction === 'stopped' || data.prediction === 'west' ? data.prediction : undefined;
     const trial = Number.isInteger(data.trial) && data.trial >= 0 && data.trial < clock.length ? data.trial : 0;
     const { stage } = data;
-    if (['force','predict'].includes(stage)) return { ...initial, stage, pullHint };
+    // A selected control is not a submission. Restore it only on its own
+    // step; neither a stale trial nor an unrecognised value advances the cart.
+    if (stage === 'force') {
+      const option = forceOptions.find(n => n === data.option);
+      return option === undefined ? { ...initial, pullHint } : { ...initial, pullHint, option };
+    }
+    if (stage === 'predict') return prediction
+      ? { ...initial, stage, pullHint, prediction }
+      : { ...initial, stage, pullHint };
     if (!prediction) return { ...initial, pullHint };
     if (stage === 'observe' || stage === 'transfer')
       return { stage, trial, pullHint, prediction, entries };

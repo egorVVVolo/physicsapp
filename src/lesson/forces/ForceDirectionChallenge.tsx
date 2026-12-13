@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import type { ChallengeScreen } from '@/content/types';
-import { clock, demonstration, forceState, independent, inspectTransfer, parseDirectionDraft, type DirectionDraft, type Field } from '@/physics/force-direction';
+import { clock, demonstration, forceOptions, forceState, independent, inspectTransfer, parseDirectionDraft, type DirectionDraft, type Field } from '@/physics/force-direction';
 import { signed } from '@/physics/format';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius, touch } from '@/theme/tokens';
@@ -13,7 +13,6 @@ import { MathDisplay } from '../MathDisplay';
 import { ToolButton } from '../motion/Controls';
 import { Body, Prompt, Title } from '../text';
 
-const forceOptions = [-8, -4, 4, 8] as const;
 const predictionOptions = [['east','Right'],['stopped','Stopped'],['west','Left']] as const;
 const fields: readonly [Field,string,string][] = [['a','Signed acceleration','m/s²'],['v','Signed velocity at 2 s','m/s'],['turn','Turning time','s']];
 
@@ -78,11 +77,9 @@ function DetailLink({label,onPress,expanded}: {label:string;onPress:()=>void;exp
 export function ForceDirectionChallenge({ screen, saved, onDraft, onNext }: { screen: ChallengeScreen; saved?: string; onDraft: (value: string) => void; onNext: () => void }) {
   const { palette:p } = useTheme();
   const [state,setState] = useState(() => parseDirectionDraft(saved));
-  const [option,setOption] = useState<number>();
-  const [loss,setLoss] = useState(false);
   const [invalid,setInvalid] = useState(false);
   const [mathOpen,setMathOpen] = useState(false);
-  const {stage,trial,pullHint,prediction,entries}=state;
+  const {stage,trial,pullHint,option,prediction,entries}=state;
   const time=clock[trial]!;
   const fm=forceState(demonstration,stage==='observe'?time:0);
   const outcome = inspectTransfer(entries);
@@ -101,8 +98,8 @@ export function ForceDirectionChallenge({ screen, saved, onDraft, onNext }: { sc
   const missing = fields.some(([key])=>!entries[key].trim());
   const pressAction = () => {
     if(stage==='force') {
-      if(option===fm.net) {setLoss(false);stepIn({stage:'predict'});}
-      else {setLoss(true);update({pullHint:true});}
+      if(option===fm.net) stepIn({stage:'predict',option:undefined});
+      else update({pullHint:true});
     } else if(stage==='predict') {
       stepIn({stage:'observe',trial:0});
     } else if(stage==='observe') {
@@ -122,9 +119,9 @@ export function ForceDirectionChallenge({ screen, saved, onDraft, onNext }: { sc
         <Body style={{color:p.muted}}>Smooth rail. Both cable pulls stay fixed.</Body>
       </View>
       <View style={styles.buttons}>
-        {forceOptions.map(n=><ToolButton key={n} label={`${signed(n,0)} N`} selected={option===n} onPress={()=>{setOption(n);setLoss(false);}}/>)}
+        {forceOptions.map(n=><ToolButton key={n} label={`${signed(n,0)} N`} selected={option===n} onPress={()=>update({option:n})}/>)}
       </View>
-      {(loss||pullHint) && <Body accessibilityLiveRegion="polite">Give the leftward pull a minus sign.</Body>}
+      {pullHint && <Body accessibilityLiveRegion="polite">Give the leftward pull a minus sign.</Body>}
     </>}
     {stage==='predict' && <>
       <View style={styles.copy}>
@@ -137,7 +134,10 @@ export function ForceDirectionChallenge({ screen, saved, onDraft, onNext }: { sc
     </>}
     {stage==='observe' && <View style={styles.copy} accessibilityLiveRegion="polite">
       <Title>{trial===0?'Still moving right':trial===1?'Stopped for an instant':'Now moving left'}</Title>
-      <Body>{trial===0?'The leftward resultant slows it down.'
+      <Body>{trial===0
+        ? prediction === 'east' ? 'You chose right. The resultant slows the cart.'
+        : prediction === 'west' ? 'You chose left. It slows down before it reverses.'
+        : 'You chose stopped. It still has a positive velocity.'
         : trial===1?'The forces are unchanged, so it still accelerates left.'
         : 'The same resultant now speeds it up to the left.'}</Body>
     </View>}

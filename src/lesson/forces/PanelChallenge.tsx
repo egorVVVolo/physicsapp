@@ -1,24 +1,35 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import type { ChallengeScreen } from '@/content/types';
 import { assessPanel, directions, model, names, parsePanelDraft, siteNames, sites, type Arrow, type Direction, type Draft, type Drawing, type Kind, type Site } from '@/physics/panel-forces';
 import { useTheme } from '@/theme/ThemeContext';
-import { font, radius } from '@/theme/tokens';
+import { font, touch } from '@/theme/tokens';
 import { MainButton } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { ToolButton } from '../motion/Controls';
-import { Body, Title } from '../text';
+import { Body, Prompt } from '../text';
 
 const coordinates: Record<Site, [number, number]> = { A: [50,79], M: [150,72], G: [198,72], B: [250,79] };
 const offsets: Record<Direction, [number, number]> = { up: [0,-41], down: [0,41], left: [-35,0], right: [35,0] };
 const outward: Record<Direction, string> = {up:'Up',down:'Down',left:'Left',right:'Right'};
 
-function PanelSheet({ drawing, active, showBalance }: { drawing: Drawing; active: Site | null; showBalance: boolean }) {
+type SheetProps = {
+  drawing: Drawing; active: Site | null; balanced: boolean; modelVisible: boolean;
+  onSelect?: (point: Site) => void;
+};
+
+function PanelSheet({ drawing, active, balanced, modelVisible, onSelect }: SheetProps) {
   const { palette: p } = useTheme();
-  return <View style={[s.sheet,{backgroundColor:p.paper,borderColor:p.paperLine}]}>
-    <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={s.svg}>
-      <Svg width="100%" height="100%" viewBox="0 0 300 145">
+  const [width, setWidth] = useState(0);
+  const label = (modelVisible ? 'Model: ' : 'Your diagram: ') + (summary(drawing) || 'no arrows yet') + '.';
+  // The closest pins are 48 units apart. Keep all four touch targets distinct
+  // even when a split-screen window leaves less space than a 320 pt phone.
+  const aligned = width * (coordinates.G[0] - coordinates.M[0]) / 300 >= touch;
+  const showBalance = balanced && onSelect === undefined;
+  return <View style={[s.sheet, { backgroundColor: p.paper }]} onLayout={e => setWidth(e.nativeEvent.layout.width)}>
+    <View accessible accessibilityRole="image" accessibilityLabel={label} aria-label={label} style={s.svg}>
+      <Svg aria-hidden width="100%" height="100%" viewBox="0 0 300 130">
         <Rect x={18} y={65} width={264} height={14} rx={2} fill={p.drawFill} stroke={p.draw} strokeWidth={2} />
         {(['A','B'] as const).map(site => {
           const [x,y]=coordinates[site];
@@ -45,12 +56,29 @@ function PanelSheet({ drawing, active, showBalance }: { drawing: Drawing; active
               <Path d={`M${x2-ux*8-uy*4} ${y2-uy*8+ux*4} L${x2} ${y2} L${x2-ux*8+uy*4} ${y2-uy*8-ux*4}`} stroke={p.force} strokeWidth={2.8} fill="none" />
               <SvgText x={x2+(ux>0?-4:4)} y={y2+(dy===0?-5:dy<0?-4:-1)} textAnchor={ux>0?'end':'start'} fontFamily={font.bodyBold} fontSize={15} fill={p.forceText}>{a.kind==='weight'?'W':a.kind==='normal'?'N':'P'}</SvgText>
             </G>}
-            <SvgText x={x} y={141} textAnchor="middle" fill={p.ink} fontFamily={font.mono} fontSize={15}>{site}</SvgText>
           </G>;
         })}
       </Svg>
     </View>
-    <Text style={[s.caption,{color:p.muted}]}>{showBalance ? 'In the balanced diagram the right support carries more of the weight.' : 'Sketch, not to scale · G is right of the midpoint.'}</Text>
+    <View style={[s.pins, !onSelect && s.staticPins]}>
+      {sites.map(site => {
+        const picked = active === site;
+        const arrow = drawing[site];
+        const position = aligned ? { position: 'absolute' as const, left: (coordinates[site][0] / 3 + '%') as `${number}%`, marginLeft: -touch / 2 } : null;
+        const symbol = <Text style={[s.letter, { color: picked ? p.page : arrow ? p.forceText : p.ink }]}>{site}</Text>;
+        if (!onSelect) return <View key={site} style={[s.staticPin, position]}>{symbol}</View>;
+        return (
+          <Pressable key={site} accessibilityRole="button" accessibilityLabel={siteNames[site]}
+            accessibilityHint={arrow ? `Edit ${names[arrow.kind]} ${arrow.direction}` : 'Place a force here'}
+            accessibilityState={{ selected: picked }} onPress={() => onSelect(site)}
+            style={({ pressed }) => [s.pin, position, { opacity: pressed ? .7 : 1,
+              backgroundColor: picked ? p.ink : p.page,
+              borderColor: picked ? p.ink : arrow ? p.force : p.lineStrong }]}>
+            {symbol}
+          </Pressable>
+        );
+      })}
+    </View>
   </View>;
 }
 
@@ -62,6 +90,8 @@ const summary = (arrows: Drawing) => sites.flatMap(site => {
 export function PanelChallenge({ screen, saved, onDraft, onNext }: { screen: ChallengeScreen; saved?: string; onDraft: (s: string) => void; onNext: () => void }) {
   const { palette:p } = useTheme();
   const [draft,setDraft] = useState(() => parsePanelDraft(saved));
+  const [setup, setSetup] = useState(false);
+  const [compare, setCompare] = useState(false);
   const [site,select] = useState<Site|null>(null), [kind,choose] = useState<Kind|null>(null);
   const assessment=assessPanel(draft.drawing), solved=draft.checked && assessment.correct;
   const decided=solved || draft.model, displayed=draft.model ? model : draft.drawing;
@@ -73,37 +103,83 @@ export function PanelChallenge({ screen, saved, onDraft, onNext }: { screen: Cha
     if (arrow) drawing[site]=arrow; else delete drawing[site];
     save({drawing,checked:false,model:false}); cancel();
   }
-  return <Frame footer={<MainButton label={decided?'Finish challenge':'Check diagram'} disabled={!decided && (!Object.keys(draft.drawing).length || !!site)}
-    onPress={decided ? onNext : () => save({...draft,checked:true})} />}>
-    <Title>{draft.model?'Model diagram':'Isolate the panel'}</Title>
-    <Body>{screen.prompt}</Body>
-    <PanelSheet drawing={displayed} active={site} showBalance={decided} />
-    {!decided && <Body>{screen.hint}</Body>}
-    {draft.checked && <Body accessibilityLiveRegion="polite">{draft.model?screen.solution:assessment.feedback}</Body>}
-    {decided && <Body>This optional sketch does not change your lesson mark.</Body>}
-    {!decided && <View style={s.editor}>
-      <Text accessibilityRole="header" style={[s.editorTitle,{color:p.ink}]}>{site ? (kind ? `At ${site} · which direction?` : `At ${site} · which force?`) : 'Choose where an arrow starts'}</Text>
-      <View style={s.tools}>
-        {!site && sites.map(a=><ToolButton key={a} label={siteNames[a]} onPress={()=>select(a)}/>)}
-        {site && !kind && (Object.keys(names) as Kind[]).map(k=><ToolButton key={k} label={names[k]} onPress={()=>choose(k)}/>)}
-        {site && kind && directions.map(d=><ToolButton key={d} label={outward[d]} onPress={()=>place({kind,direction:d})}/>)}
+  const modelVisible = draft.model && !compare;
+  const hasArrows = Object.keys(draft.drawing).length > 0;
+  const checking = !site && draft.checked && !decided;
+  const action = setup ? 'Back to sketch' : decided ? 'Finish challenge' : checking ? 'Edit diagram' : 'Check diagram';
+  const step = setup ? 1 : compare ? 2 : modelVisible ? 3 : solved ? 4 : checking ? 5 : site ? kind ? 6 : 7 : 0;
+  function submit() {
+    if (setup) setSetup(false);
+    else if (decided) onNext();
+    else save({ ...draft, checked: !checking });
+  }
+  function selectPin(point: Site) {
+    select(point);
+    choose(null);
+  }
+  const header = setup ? 'The setup' : compare ? 'Your sketch' : draft.model ? 'Model diagram'
+    : solved ? 'All forces accounted for' : checking ? 'Check your sketch'
+    : site ? kind ? `Direction at ${site}?` : siteNames[site] : 'Forces on the panel';
+  return (
+    <Frame scrollToTop={step} footer={<MainButton label={action}
+      disabled={!setup && !decided && (!hasArrows || !!site)} onPress={submit} />}>
+      <View style={s.editor}>
+        <Prompt>{header}</Prompt>
+        {!setup && !site && !decided && !checking && !hasArrows &&
+          <Body style={s.review}>A non-uniform panel rests on two smooth supports.</Body>}
       </View>
-      {site && <View style={s.tools}>
-        <ToolButton label="Cancel edit" onPress={cancel}/>
-        {draft.drawing[site] && <ToolButton label={`Remove arrow at ${site}`} onPress={()=>place()}/>}
-      </View>}
-    </View>}
-    <Body accessibilityLiveRegion="polite">{`Your diagram: ${summary(draft.drawing)||'no arrows yet'}.`}</Body>
-    {draft.checked && !decided && <ToolButton label="Compare with model" onPress={()=>{cancel(); save({...draft,model:true});}} />}
-    {draft.model && <Body>{`Model: ${summary(model)}.`}</Body>}
-    {!decided && <ToolButton label="Skip optional challenge" onPress={onNext}/>}
-  </Frame>;
+      {setup && <Body>{screen.prompt}</Body>}
+      <PanelSheet drawing={compare ? draft.drawing : displayed} active={site}
+        balanced={!compare && decided} modelVisible={modelVisible}
+        onSelect={setup || decided ? undefined : selectPin} />
+      {setup ? <Body>{screen.hint}</Body> : site ? <>
+        <View style={s.editor}>
+          {kind && <Text style={[s.note,{ color: p.muted }]}>{names[kind]}</Text>}
+          <View style={s.tools}>
+            {!kind && (Object.keys(names) as Kind[]).map(k=><ToolButton key={k} label={names[k]} onPress={()=>choose(k)}/>)}
+            {kind && directions.map(d=><ToolButton key={d} label={outward[d]} onPress={()=>place({kind,direction:d})}/>)}
+          </View>
+        </View>
+        <View style={s.tools}>
+          <ToolButton label="Cancel edit" onPress={cancel}/>
+          {draft.drawing[site] && <ToolButton label={`Remove arrow at ${site}`} onPress={()=>place()}/>}
+        </View>
+      </> : decided ? <>
+        <Body style={s.review} accessibilityLiveRegion="polite">{compare ? summary(draft.drawing) + '.'
+          : modelVisible ? screen.solution : assessment.feedback}</Body>
+        {solved && <Body style={[s.note,{ color: p.muted }]}>G is closer to B, so B carries more of the weight.</Body>}
+        {draft.model && <ToolButton label={compare ? 'Back to model' : 'Show my sketch'} onPress={()=>setCompare(!compare)} />}
+      </> : <>
+        {checking ? <Body style={s.review} accessibilityLiveRegion="polite">{assessment.feedback}</Body>
+          : <Body style={[s.note,{ color: p.muted }]} accessibilityLiveRegion="polite">{hasArrows
+            ? summary(draft.drawing) + '.' : 'Tap a letter. M is the midpoint, G the centre of gravity.'}</Body>}
+        {checking && <ToolButton label="Compare with model" onPress={()=>save({...draft,model:true})} />}
+        {!checking && <View style={s.links}>
+          <Pressable accessibilityRole="button" onPress={() => setSetup(true)} style={s.link}>
+            <Text style={[s.linkText,{color:p.muted}]}>Setup</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={onNext} style={s.link}>
+            <Text style={[s.linkText,{color:p.muted}]}>Skip optional challenge</Text>
+          </Pressable>
+        </View>}
+      </>}
+    </Frame>
+  );
 }
 
 const s=StyleSheet.create({
-  sheet:{alignSelf:'stretch',borderWidth:1,borderRadius:radius.m,paddingHorizontal:8,paddingVertical:8,gap:5},
-  svg:{width:'100%',maxWidth:420,aspectRatio:300/145,alignSelf:'center'},
-  caption:{fontFamily:font.bodyMedium,fontSize:14,lineHeight:20},
-  editor:{gap:10},editorTitle:{fontFamily:font.bodyBold,fontSize:18,lineHeight:24},
-  tools:{flexDirection:'row',flexWrap:'wrap',gap:7},
+  sheet: { alignSelf: 'center', width: '100%', maxWidth: 380, borderRadius: 20, paddingBottom: 8 },
+  svg: { width: '100%', aspectRatio: 300/130 },
+  pins: { height: touch, flexDirection: 'row', justifyContent: 'space-evenly' },
+  staticPins: { height: 24 },
+  staticPin: { width: touch, alignItems: 'center' },
+  pin: { width: touch, height: touch, borderWidth: 1, borderRadius: touch / 2, alignItems: 'center', justifyContent: 'center' },
+  letter: { fontFamily: font.displaySemi, fontSize: 18, lineHeight: 24 },
+  note: { fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 22 },
+  editor: { gap: 6 },
+  review: { fontSize: 17, lineHeight: 24 },
+  tools: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12 },
+  link: { minWidth: touch, minHeight: touch, justifyContent: 'center' },
+  linkText: { fontFamily: font.bodyMedium, fontSize: 15, lineHeight: 21, textDecorationLine: 'underline' },
 });

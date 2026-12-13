@@ -43,3 +43,21 @@ test('the extension adds no marks or question IDs, and legacy checkpoints retain
   assert.deepEqual(parseDirectionDraft(restored?.picks['force-direction']),draft);
   assert.equal(parseDirectionDraft('{"v":4}').stage,'force');
 });
+
+test('a saved resultant or prediction restores the selected control without bypassing a cart stage', () => {
+  const restore = (data: object) => parseDirectionDraft(JSON.stringify({ v: 1, entries: {}, ...data }));
+  for (const option of [-8, -4, 4, 8]) {
+    const d = restore({ stage: 'force', option, prediction: 'east' });
+    assert.equal(d.option, option);
+    assert.equal(d.prediction, undefined);
+  }
+  for (const prediction of ['east', 'west', 'stopped']) {
+    const d = restore({ stage: 'predict', option: -4, prediction, trial: 2 });
+    assert.equal(d.prediction, prediction);
+    assert.equal(d.option, undefined);
+    assert.equal(d.trial, 0);
+  }
+  for (const option of [-2, 0, '-4', null, {}]) assert.equal(restore({ stage: 'force', option }).option, undefined);
+  assert.equal(restore({ stage: 'predict', prediction: 'north' }).prediction, undefined);
+  assert.equal(restore({ stage: 'observe', prediction: 'north' }).stage, 'force');
+});
