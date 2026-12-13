@@ -117,7 +117,8 @@ try {
       assert.equal(await follow.count(), 0, 'the offer belongs only on the finished retry receipt');
       if (staged) {
         const verdict = page.getByTestId('answer-feedback-panel');
-        await verdict.getByText(correct ? /starting speed for stage 2/ : /endpoints assumes one straight line/).waitFor();
+        await verdict.getByText(correct ? /starting speed for stage 2/ : /endpoints assumes one straight line/)
+          .and(verdict.locator(':not([aria-live])')).waitFor();
         assert.doesNotMatch(await verdict.innerText(), /\b66\s*m|\b56\s*m|\b10\s*m/);
         await verdict.getByRole('button', { name: 'Why?', exact: true }).tap();
         const explanation = page.getByTestId('answer-explanation');
@@ -128,7 +129,8 @@ try {
       if (variant === 'transfer-fit-with-offset') {
         const verdict = page.getByTestId('answer-feedback-panel');
         if (!correct) {
-          await verdict.getByText(/actual fit gives/).waitFor();
+          // Check the visible cue, not its separate screen-reader announcement.
+          await verdict.getByText(/actual fit gives/).and(verdict.locator(':not([aria-live])')).waitFor();
           assert.doesNotMatch(await verdict.innerText(), /8[.,]5 m/);
         }
         await verdict.getByRole('button', { name: 'Why?', exact: true }).tap();
