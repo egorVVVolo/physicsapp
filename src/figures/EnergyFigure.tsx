@@ -71,7 +71,7 @@ export function KineticFigure({ fig, live, playing, clock = STILL }: KProps) {
   const mid = front - 32 * scale;
   const ticks: string[] = [];
   for (let x = 6 - (scroll % HATCH); x < 334; x += HATCH) if (x >= 6) ticks.push(`M${x},${roadY + 7} L${x + 7},${roadY}`);
-  const arrowY = roadY - 40 * scale;
+  const arrowY = roadY - 40 * scale + 6 * sq;
   const len = KV * v * scale;
   const E = kineticEnergy(fig.m, v);
 
@@ -137,14 +137,14 @@ function EnergySquare({ fig, v }: { fig: KineticFig; v: number }) {
         <Group>
           <Tag x={X0 + (u * k) / 2} y={Y0 - (u * k) / 2 + 3} text={kJ(kineticEnergy(fig.m, u))} />
           {v > u + 2 && <Tag x={X0 + side / 2} y={Y0 - (u * k + side) / 2 + 3} text={`+${kJ(kineticEnergy(fig.m, top) - kineticEnergy(fig.m, u))}`} />}
-          <MonoLabel x={cx} y={110} text={`0 → ${u}: ${kJ(kineticEnergy(fig.m, u))}`} color={p.ink} size={10.5} anchor="start" />
+          <MonoLabel x={cx} y={104} text={`0 → ${u}: ${kJ(kineticEnergy(fig.m, u))}`} color={p.ink} size={10.5} anchor="start" />
           <MonoLabel x={cx} y={128} text={`${u} → ${top}: ${kJ(kineticEnergy(fig.m, top) - kineticEnergy(fig.m, u))}`} color={p.ink} size={10.5} anchor="start" />
         </Group>
       ) : (
         <Group>
-          <MonoLabel x={cx} y={110} text="Ek = ½mv²" color={p.ink} size={11} anchor="start" />
+          <MonoLabel x={cx} y={104} text="Ek = ½mv²" color={p.ink} size={11} anchor="start" />
           <MonoLabel x={cx} y={127} text={`= ½×${fig.m}×${fixed(v, 1)}²`} color={p.label} size={9.5} anchor="start" />
-          <MonoLabel x={cx} y={145} text={`= ${kJ(kineticEnergy(fig.m, v))}`} color={p.ink} size={11} anchor="start" />
+          <MonoLabel x={cx} y={150} text={`= ${kJ(kineticEnergy(fig.m, v))}`} color={p.ink} size={11} anchor="start" />
         </Group>
       )}
       <Rect x={cx} y={168} width={9} height={9} fill={soft.A.fill} stroke={soft.A.edge} strokeWidth={stroke.hair} />
@@ -203,7 +203,7 @@ export function HeightFigure({ fig, live, clock = STILL }: { fig: HeightFig; liv
           {/* the height ruler */}
           <Line x1={RULER_X} y1={GROUND} x2={RULER_X} y2={GROUND - 25 * KH - 6} stroke={p.draw} strokeWidth={stroke.thin} />
           {/* the unit once, over the top of the ruler (written by each number it would run off the sheet) */}
-          <MonoLabel x={RULER_X} y={GROUND - 25 * KH - (ek === undefined ? 12 : 20)} text="m" color={p.label} size={8.5} />
+          <MonoLabel x={RULER_X} y={GROUND - 25 * KH - 24} text="m" color={p.label} size={8.5} />
           {ticks.map((m) => (
             <Group key={m}>
               <Line x1={RULER_X} y1={GROUND - m * KH} x2={RULER_X + 5} y2={GROUND - m * KH} stroke={p.draw} strokeWidth={stroke.thin} />

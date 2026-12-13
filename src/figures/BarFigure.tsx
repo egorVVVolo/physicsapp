@@ -110,12 +110,14 @@ export function BarFigure({ fig, playing = false, clock = STILL }: { fig: BarFig
             const [x, yBar] = along(l.at * k);
             const y0 = yBar + (THICK / 2) * Math.cos(rad);
             const tip = y0 + l.W * KW;
+            // Put end loads inside the page, beside (not over) the arrow.
+            const leftLabel = x >= 60 && (l.at < 0 || x > 280);
             return (
               <Group key={l.at}>
                 <Path d={`M${x},${tip + 4} V${DIM_Y - 4}`} stroke={p.label} strokeWidth={stroke.thin} strokeDasharray="2 3" opacity={still} />
                 <ForceArrow x1={x} y1={y0} x2={x} y2={tip} color={p.force} />
                 <Circle cx={x} cy={y0} r={3} fill={p.force} />
-                <MonoLabel x={x + (l.at < 0 ? -8 : 8)} y={tip - 4} text={`${fixed(l.W, 0)} N`} color={p.forceText} size={10} anchor={l.at < 0 ? 'end' : 'start'} />
+                <MonoLabel x={x + (leftLabel ? -8 : 8)} y={tip - 4} text={`${fixed(l.W, 0)} N`} color={p.forceText} size={10} anchor={leftLabel ? 'end' : 'start'} />
               </Group>
             );
           })}

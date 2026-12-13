@@ -172,7 +172,9 @@ export function CrateFigure({ fig, live, playing, clock = STILL, prev }: Props) 
       legend.push(`${letters[k]} ${asked(k) ? '?' : `${fixed(f[k], 0)} N`}`);
     }
     if (fig.split) legend.push(`T forward ${fixed(f.forward, 1)} N`, `T up ${fixed(f.up, 1)} N`);
-    if (fig.friction !== undefined) legend.push(`ΣF ${fixed(f.sum, 0)} N`);
+    // The live header already reports the resultant. Repeating it as
+    // a fifth line puts it directly on the moving velocity tag at 320 pt.
+    if (fig.friction !== undefined && !(fig.slider === 'force' && live !== undefined)) legend.push(`ΣF ${fixed(f.sum, 0)} N`);
   }
   const accLabel = fig.accel === 'shown' ? accText(f.a) : fig.accel ? '?' : null;
 
@@ -223,7 +225,7 @@ export function CrateFigure({ fig, live, playing, clock = STILL, prev }: Props) 
               strokeWidth={stroke.body}
             />
           )}
-          {fig.play && <MotionTag x={cg[0]} y={top - 14} text={accelerates ? (run.v === 0 ? 'stopped' : `v = ${fixed(run.v, 1)} m s⁻¹`) : fig.by === 'none' ? 'slowing down' : 'steady speed'} />}
+          {fig.play && <MotionTag x={Math.max(cg[0], 66)} y={top - 14} text={accelerates ? (run.v === 0 ? 'stopped' : `v = ${fixed(run.v, 1)} m s⁻¹`) : fig.by === 'none' ? 'slowing down' : 'steady speed'} />}
           {fig.floorPush && (
             <Group>
               <ForceArrow x1={cg[0]} y1={FLOOR} x2={cg[0]} y2={FLOOR + 32} color={p.force} width={2.8} />
@@ -241,8 +243,7 @@ export function CrateFigure({ fig, live, playing, clock = STILL, prev }: Props) 
           PEN.fbd,
           <Group>
             <Line x1={divide} y1={14} x2={divide} y2={216} stroke={p.paperLine} strokeWidth={stroke.thin} strokeDasharray="4 4" />
-            <MonoLabel x={flat ? 332 : divide + 6} y={(flat ? 211 : 203) - step9} text="crate" color={p.label} size={9} anchor={flat ? 'end' : 'start'} />
-            <MonoLabel x={flat ? 332 : divide + 6} y={flat ? 211 : 203} text="alone" color={p.label} size={9} anchor={flat ? 'end' : 'start'} />
+            <MonoLabel x={334} y={209} text="crate" color={p.label} size={9} anchor="end" />
             <Rect x={dot.x - 7} y={dot.y - 7} width={14} height={14} rx={2} fill="none" stroke={p.label} strokeWidth={stroke.thin} strokeDasharray="3 3" />
             {!fbd && <MonoLabel x={dot.x + 18} y={dot.y - 14} text="?" color={p.ink} size={12} />}
             {fig.split && split > 0 && (

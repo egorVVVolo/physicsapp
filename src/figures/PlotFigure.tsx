@@ -10,7 +10,8 @@ import { Axes } from './kit';
 
 export const PLOT_VB = { w: 340, h: 234 };
 
-export const MEASURED_PLOT_VB = { w: 340, h: 168 };
+// Leave one full line below the measured tick labels at the phone text minimum.
+export const MEASURED_PLOT_VB = { w: 340, h: 176 };
 
 export function PlotFigure({ fig, clock = STILL }: { fig: PlotFig; clock?: DrawClock }) {
   const { palette: p, soft } = useTheme();
@@ -36,7 +37,7 @@ export function PlotFigure({ fig, clock = STILL }: { fig: PlotFig; clock?: DrawC
         yTop={BOX.top - 8}
         xTicks={xTicks}
         yTicks={yTicks}
-        xTitle={{ x: BOX.x + BOX.w + 10, y: BOX.top + BOX.h + 35, text: fig.x.label, anchor: 'end' }}
+        xTitle={{ x: BOX.x + BOX.w + 10, y: BOX.top + BOX.h + (fig.measured ? 42 : 35), text: fig.x.label, anchor: 'end' }}
         yTitle={{ x: BOX.x + 6, y: BOX.top - 6, text: fig.y.label, anchor: 'start' }}
         clock={clock}
         pen={[0, 0.3]}

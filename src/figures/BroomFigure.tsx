@@ -127,7 +127,7 @@ export function BroomFigure({ fig, clock = STILL }: { fig: BroomFig; clock?: Dra
           {fig.cut && (
             <Group>
               <Path d={`M${CUT_X},${Y - 40} V${Y + 14}`} stroke={p.ink} strokeWidth={stroke.thin} strokeDasharray="5 4" />
-              <MonoLabel x={CUT_X - 6} y={Y - 18} text="cut" color={p.ink} size={9} anchor="end" />
+              {!pieces && <MonoLabel x={CUT_X - 6} y={Y - 18} text="cut" color={p.ink} size={9} anchor="end" />}
             </Group>
           )}
           {pieces && (

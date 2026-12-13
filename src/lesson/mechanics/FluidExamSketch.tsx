@@ -31,8 +31,8 @@ export function FallingBallSketch() {
       <Label x={82} y={92} note anchor="end">Upper mark</Label>
       <Label x={82} y={135} note anchor="end">Lower mark</Label>
       <Path d="M151 88 H165 M160 88 V131 M151 131 H165" fill="none" stroke={p.ink} strokeWidth={1.25} />
-      <Label x={175} y={108}>{separation}</Label>
-      <Label x={175} y={126}>{duration}</Label>
+      <Label x={175} y={104}>{separation}</Label>
+      <Label x={175} y={129}>{duration}</Label>
     </Svg>
   </View>;
 }

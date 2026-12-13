@@ -94,7 +94,8 @@ export function PulleyFigure({ fig, live, playing, clock = STILL }: Props) {
   const accText = fig.accel === 'shown' ? `${fixed(x.a, 2)} m s⁻²` : '?';
   const legend: string[] = [];
   if (fig.forces) legend.push(`T ${fig.tension ? tensionText : ''}`.trim(), `W ${fixed(x.W, 2)} N`);
-  if (fig.accel) legend.push(`a ${accText}`);
+  // Acceleration is already marked alongside the trolley's chevrons.
+  // Leave the upper-left legend for forces only.
   const showSpeed = !fig.accel && (fig.play !== undefined || fig.at === 'landed');
   const tAsked = fig.tension !== undefined && fig.tension !== 'shown';
 

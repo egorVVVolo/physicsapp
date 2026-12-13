@@ -39,8 +39,8 @@ function Trolley({ x, id, mass }: { x: number; id: Cart; mass: number }) {
       <Circle cx={cx} cy={127} r={4.5} fill={m.metal} />
       <Circle cx={cx} cy={127} r={1.8} fill={m.rubber} />
     </G>)}
-    <SvgText x={span / 2} y={93} textAnchor="middle" fontFamily={font.display} fontSize={22} fill={p.ink}>{id}</SvgText>
-    <SvgText x={span / 2} y={111} textAnchor="middle" fontFamily={font.bodySemi} fontSize={17 * textScale} fill={p.ink}>{`${fixed(mass, 2)} kg`}</SvgText>
+    <SvgText x={span / 2} y={88} textAnchor="middle" fontFamily={font.display} fontSize={19} fill={p.ink}>{id}</SvgText>
+    <SvgText x={span / 2} y={113} textAnchor="middle" fontFamily={font.bodySemi} fontSize={17 * textScale} fill={p.ink}>{`${fixed(mass, 2)} kg`}</SvgText>
   </G>;
 }
 

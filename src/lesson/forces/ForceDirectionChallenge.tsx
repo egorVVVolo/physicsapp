@@ -49,7 +49,7 @@ function CartSheet({ cart, time, showTrack = false }: { cart: Cart; time: number
         {arrow(119,59,119-westLength,59,p.force)}{arrow(181,59,181+eastLength,59,p.force)}
         {arrow(150,47,150,26,p.force)}{arrow(150,72,150,93,p.force)}
         <SvgText x={115-westLength/2} y={48} textAnchor="middle" fontFamily={font.bodySemi} fontSize={17} fill={p.forceText}>{`${cart.west} N`}</SvgText>
-        <SvgText x={185+eastLength/2} y={48} textAnchor="middle" fontFamily={font.bodySemi} fontSize={17} fill={p.forceText}>{`${cart.east} N`}</SvgText>
+        <SvgText x={Math.max(228,185+eastLength/2)} y={48} textAnchor="middle" fontFamily={font.bodySemi} fontSize={17} fill={p.forceText}>{`${cart.east} N`}</SvgText>
         <SvgText x={159} y={33} fontFamily={font.bodyMedium} fontSize={14} fill={p.forceText}>Normal</SvgText>
         <SvgText x={159} y={100} fontFamily={font.bodyMedium} fontSize={14} fill={p.forceText}>Weight</SvgText>
         <SvgText x={150} y={64} textAnchor="middle" fontFamily={font.bodySemi} fontSize={15} fill={p.ink}>{`${cart.mass} kg`}</SvgText>

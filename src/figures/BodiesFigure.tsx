@@ -123,8 +123,8 @@ function Shared({ fig, grow, stage }: Part) {
         stage(
           PEN.labels,
           <Group>
-            <MonoLabel x={170} y={y + 40} text={totalText} color={p.ink} size={11} />
-            {fig.p === 'shown' && <MonoLabel x={170} y={y + 56} text="kg m s⁻¹, + to the right" color={p.label} size={8} />}
+            <MonoLabel x={170} y={y + 35} text={totalText} color={p.ink} size={11} />
+            {fig.p === 'shown' && <MonoLabel x={170} y={y + 60} text="kg m s⁻¹, + to the right" color={p.label} size={8} />}
           </Group>,
         )}
     </Group>

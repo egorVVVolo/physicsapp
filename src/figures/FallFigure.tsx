@@ -23,7 +23,7 @@ export const AIR_FALL_VB = { w: 340, h: 230 };
 const PEN = { air: [0, 0.3], body: [0.2, 0.6], graph: [0.4, 0.8], labels: [0.75, 0.95] } as const;
 const STEP = 0.05; // s between the samples of a skydive
 const SKY_SPEEDUP = 5; // a played skydive runs this many times faster than real time
-const GRAPH = { x0: 172, y0: 196, w: 154, h: 156 }; // the v–t graph: origin and size
+const GRAPH = { x0: 172, y0: 187, w: 154, h: 147 }; // the v–t graph: origin and size
 const LW_CASE = 60; // viewBox units for the weight of one cake case (forces are drawn only with one lane)
 const LW_SKY = 40; // … for the skydiver's weight
 const LW_CHUTE = 22; // … when a parachute will open (its drag reaches 5 W, which must fit on the sheet)
@@ -185,7 +185,7 @@ function VtGraph({ fig, table, t }: { fig: FallFig; table: { t: number; v: numbe
       {tTicks.map((k) => (
         <Group key={`t${k}`}>
           <Line x1={X(k)} y1={GRAPH.y0} x2={X(k)} y2={GRAPH.y0 + 4} stroke={p.draw} strokeWidth={stroke.thin} />
-          <MonoLabel x={X(k)} y={GRAPH.y0 + 14} text={`${k}`} color={p.label} size={8} />
+          <MonoLabel x={X(k)} y={GRAPH.y0 + 17} text={`${k}`} color={p.label} size={8} />
         </Group>
       ))}
       {vTicks.map((k) => (
@@ -198,7 +198,7 @@ function VtGraph({ fig, table, t }: { fig: FallFig; table: { t: number; v: numbe
         <Line key={vt} x1={GRAPH.x0} y1={Y(vt)} x2={GRAPH.x0 + GRAPH.w} y2={Y(vt)} stroke={p.label} strokeWidth={stroke.thin} strokeDasharray="4 4" />
       ))}
       <MonoLabel x={GRAPH.x0 + 4} y={GRAPH.y0 - GRAPH.h - 2} text="v / m s⁻¹" color={p.label} size={8} anchor="start" />
-      <MonoLabel x={GRAPH.x0 + GRAPH.w} y={GRAPH.y0 + 30} text="t / s" color={p.label} size={8} anchor="end" />
+      <MonoLabel x={GRAPH.x0 + GRAPH.w} y={GRAPH.y0 + 39} text="t / s" color={p.label} size={8} anchor="end" />
       {pts.length > 1 && <Path d={`M${pts.join(' L')}`} fill="none" stroke={soft.A.edge} strokeWidth={stroke.force} strokeLinejoin="round" />}
       <Circle cx={X(Math.min(t, fig.tEnd))} cy={Y(now.v)} r={4} fill={soft.A.edge} />
     </Group>

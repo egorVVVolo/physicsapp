@@ -90,8 +90,8 @@ export function PoleFigure({ fig, tap, clock = STILL }: { fig: PoleFig; tap?: Ta
           {/* the line of action of the weight, straight down through the end */}
           {(shown || fig.candidates) && <Path d={`M${lineX},${end[1] - 10} V${FIX[1] + 12}`} stroke={p.force} strokeWidth={stroke.thin} strokeDasharray="4 4" opacity={0.75} />}
           <ForceArrow x1={sign[0]} y1={sign[1] + 14} x2={wTip[0]} y2={wTip[1]} color={p.force} />
-          <ForceLetter x={sign[0] + 9} y={wTip[1] - 8} text="W" color={p.force} size={14} anchor="start" />
-          <MonoLabel x={sign[0] + 9} y={wTip[1] + 9} text={`${fixed(fig.W, 0)} N`} color={p.ink} size={9} anchor="start" />
+          <ForceLetter x={sign[0] + 9} y={wTip[1] - 13} text="W" color={p.force} size={14} anchor="start" />
+          <MonoLabel x={sign[0] + 9} y={wTip[1] + 12} text={`${fixed(fig.W, 0)} N`} color={p.ink} size={9} anchor="start" />
         </Group>,
       )}
 
