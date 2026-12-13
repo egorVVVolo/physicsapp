@@ -61,9 +61,8 @@ export function PositionTangentPractice({ screen, onNext }: { screen: LabScreen;
 
 type Draft = { slope: number; entry: string };
 
-function readDraft(saved: string | undefined): Draft {
-  const initial = { slope: initialExamSlope, entry: '' };
-  if (!saved) return initial;
+function readDraft(saved: string | undefined): Partial<Draft> {
+  if (!saved) return {};
   try {
     const parsed: unknown = JSON.parse(saved);
     if (typeof parsed === 'object' && parsed !== null && 'slope' in parsed && 'entry' in parsed
@@ -73,7 +72,7 @@ function readDraft(saved: string | undefined): Draft {
   } catch {
     // Older responses may contain the numeric answer alone.
   }
-  return readVelocity(saved) === undefined ? initial : { ...initial, entry: saved };
+  return readVelocity(saved) === undefined ? {} : { entry: saved };
 }
 
 export function PositionTangentExam({ screen, saved, restored, onDraft, onGrade, onNext }: {
@@ -85,7 +84,13 @@ export function PositionTangentExam({ screen, saved, restored, onDraft, onGrade,
   onNext: () => void;
 }) {
   const { palette: p } = useTheme();
-  const [draft, setDraft] = useState(() => readDraft(saved));
+  // Only a saved construction is evidence of the learner's line. A mark
+  // without its optional drawing must not compare the untouched slider.
+  const [initial] = useState(() => ({ ...readDraft(saved), checked: !!restored }));
+  const referenceOnly = initial.checked && (initial.slope === undefined || readVelocity(initial.entry ?? '') === undefined);
+  const [draft, setDraft] = useState<Draft>(() => ({
+    slope: initial.slope ?? initialExamSlope, entry: initial.entry ?? '',
+  }));
   const [result, setResult] = useState<[number, number] | undefined>(restored);
   const latestDraft = useRef(draft);
   const submitted = useRef(restored !== undefined);
@@ -116,7 +121,9 @@ export function PositionTangentExam({ screen, saved, restored, onDraft, onGrade,
   const drawnEnd = Number(tangentPosition(examTangent, endTime, draft.slope).toFixed(2));
   const estimateCredit = outcome.velocity ? 'Correct estimate. ' : '';
   const estimate = readVelocity(draft.entry);
-  const observation = !outcome.line
+  const full = result && result[0] === result[1];
+  const observation = referenceOnly ? 'The tangent rises 16 m in 4 s, so its slope is +4 m/s.'
+    : !outcome.line
     ? `${estimateCredit}At ${endTime} s: dashed ${drawnEnd} m, tangent ${solidEnd} m.`
     : estimate === examTangent.height ? 'The height is a position. Use the slope.'
     : estimate === -examTangent.slope ? 'The line rises: velocity is positive.'
@@ -127,9 +134,9 @@ export function PositionTangentExam({ screen, saved, restored, onDraft, onGrade,
     <Frame footer={<MainButton label="Check answer" disabled={!canCheck} onPress={check} />}
       figFirst scrollToTop={checked ? 1 : undefined}
       answerFooter={result ? <VerdictFooter verdict={{
-        tone: result[0] === 2 ? 'ok' : result[0] === 1 ? 'neutral' : 'bad',
-        title: result[0] === 2 ? 'Correct' : result[0] === 1 ? 'Partly correct' : 'Not quite',
-        text: `${result[0]} / ${result[1]} marks. ${observation}`,
+        tone: full ? 'ok' : result[0] === 1 ? 'neutral' : 'bad',
+        title: full ? 'Correct' : result[0] === 1 ? 'Partly correct' : 'Not quite',
+        text: `${result[0]} / ${result[1]} ${result[1] === 1 ? 'mark' : 'marks'}. ${observation}`,
       }} explanation={<TangentWorking practice={false} />} button={{ label: 'Continue', onPress: onNext }} /> : null}>
       {!checked && (
         <View style={styles.stack}>
@@ -141,8 +148,8 @@ export function PositionTangentExam({ screen, saved, restored, onDraft, onGrade,
         </View>
       )}
       <PositionTangentPlot mode="exam" slope={draft.slope} onSlope={slope => keepDraft({ slope })}
-        worked={checked} compare={checked && !outcome.line} />
-      {checked && draft.entry.trim() && <Text style={[styles.label, { color: p.muted }]}>{`Your answer: ${draft.entry.trim()} m/s`}</Text>}
+        worked={checked} compare={checked && !referenceOnly && !outcome.line} />
+      {checked && estimate !== undefined && <Text style={[styles.label, { color: p.muted }]}>{`Your answer: ${draft.entry.trim()} m/s`}</Text>}
       {!checked && <View style={styles.stack}>
         <Text style={[styles.label, { color: p.ink }]}>Velocity at 4 s</Text>
         <View style={[styles.answer, { borderColor: p.lineStrong, backgroundColor: p.page }]}>

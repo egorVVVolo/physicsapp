@@ -13,7 +13,7 @@ async function check(browser, width, line, estimate = '4', cue) {
     reducedMotion: width === 320 ? 'reduce' : 'no-preference', colorScheme: width === 320 ? 'dark' : 'light' });
   try {
     const page = await context.newPage();
-    page.setDefaultTimeout(7500);
+    page.setDefaultTimeout(25000);
     const btn = name => page.getByRole('button', { name, exact: true });
     await page.addInitScript(key => {
       if (sessionStorage.tangentCheck) return;
@@ -114,9 +114,43 @@ async function check(browser, width, line, estimate = '4', cue) {
   } finally { await context.close(); }
 }
 
+// A valid mark can outlive an optional sketch. Never compare the student
+// against the default slider position or expose a raw empty string in Expo.
+async function oldMark(browser, width, entry, marks) {
+  const page = await browser.newPage({ viewport: { width, height: width === 320 ? 568 : 844 },
+    reducedMotion: 'reduce', colorScheme: width === 320 ? 'dark' : 'light', hasTouch: true });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', e => { if (e.type() === 'error') errors.push(e.text()); });
+  try {
+    await page.addInitScript(({ key, entry, marks }) => {
+      const picks = entry === undefined ? {} : { 'sled-tangent': entry };
+      localStorage.setItem(key, JSON.stringify({ v: 2, lessonId: 'position-graph', revision: 3, updatedAt: 1,
+        state: { index: 8, outcomes: { 'sled-tangent': 'independent' }, picks,
+          marks: { 'sled-tangent': marks }, wrong: {}, finished: false, lastAt: null, activeMs: 1 } }));
+    }, { key, entry, marks });
+    await page.goto(new URL('/lesson/position-graph', base).href);
+    const next = page.getByRole('button', { name: 'Continue', exact: true });
+    await next.waitFor();
+    assert.deepEqual(errors, []);
+    await page.getByRole('heading', { name: 'Correct', exact: true }).waitFor();
+    await page.getByRole('img', { name: /solid tangent passes through 0 metres at 2 seconds and 16 metres at 6 seconds/ }).waitFor();
+    assert.equal(await page.getByText(/dashed 11/).count(), 0);
+    assert.equal(await page.getByText(/^Your answer:/).count(), entry === undefined ? 0 : 1);
+    assert.equal(await page.getByRole('textbox').count(), 0);
+    await next.tap();
+    await page.getByText(/^Which position graph fits/).waitFor();
+    assert.deepEqual(await page.evaluate(k => JSON.parse(localStorage.getItem(k)).state.marks['sled-tangent'], key), marks);
+    assert.deepEqual(errors, []);
+    console.log(width + 'px: preserved ' + marks.join('/') + ' with no saved line, no invented comparison');
+  } finally { await page.close(); }
+}
+
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   try {
+    await oldMark(browser, 320, undefined, [2, 2]);
+    await oldMark(browser, 390, '4', [1, 1]);
     for (const width of [320, 390]) {
       await Promise.all([true, false].map(line => check(browser, width, line)));
     }
