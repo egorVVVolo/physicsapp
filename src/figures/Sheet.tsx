@@ -1,4 +1,4 @@
-// The drawing sheet: every figure sits on pale drafting paper with a FIG number and its given values.
+// A figure keeps the given values in view; a lab's controls never sit over its drawing.
 // It sizes the SVG to the available width and lays tap targets (if any) over the drawing.
 import { useContext, useEffect, useState, type ReactNode } from 'react';
 import { AppState, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -7,7 +7,7 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import type { Fig } from '@/content/types';
 import { CleanTheme, useTheme } from '@/theme/ThemeContext';
 import { font, motion, radius, touch } from '@/theme/tokens';
-import { useReducedMotionPref } from '@/ui/parts';
+import { Mark, useReducedMotionPref } from '@/ui/parts';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { fixed } from '@/physics/format';
 import { PuzzleContext } from '@/lesson/puzzle';
@@ -109,6 +109,12 @@ function Grid({ w, h }: { w: number; h: number }) {
 
 /** Figures of a lesson drawn in its own story style (story/): straight on the page, with no sheet, grid or FIG label. */
 const STORY: Fig['kind'][] = ['lift', 'liftPair', 'scales', 'pairs'];
+const LAB_KINDS = new Set<DrawingFig['kind']>([
+  'crate', 'ladder', 'particle', 'pulley', 'tow', 'lift', 'liftPair', 'scales', 'pairs', 'fall', 'fallVt', 'plot',
+  'wall', 'bodies', 'collide', 'spanner', 'pole', 'bar', 'broom', 'beam',
+  'platform', 'ramp', 'kinetic', 'height', 'cliff', 'slide', 'ride', 'winch',
+  'tank', 'dunk', 'tube', 'flow', 'spring', 'materialSpecimen', 'wire', 'material', 'launcher',
+]);
 
 /** Moving figures with no clip to start again: endless flows, or a load that only settles. */
 const NO_REPLAY: Fig['kind'][] = ['lift', 'liftPair', 'flow', 'ride', 'spring'];
@@ -191,17 +197,12 @@ function Drawing({ fig, n, live, tap: tapIn, caption, opening, compact = false, 
   const targetDisabled = (id: string) => tap?.marks?.[id] === 'wrong' || tap?.disabled;
   const params = caption ?? paramsOf(fig, aNow, live);
   const story = STORY.includes(fig.kind);
-  // On moving Energy drawings a small hitSlop can put Replay inside the
-  // pause target. Use independent 44 pt controls, not overlapping halos.
-  const energyControls = animates && !still && (
-    fig.kind === 'platform' || fig.kind === 'kinetic' || fig.kind === 'cliff' ||
-    fig.kind === 'slide' || fig.kind === 'ride' || fig.kind === 'winch'
-  );
-  const fluidsControls = animates && !still && (fig.kind === 'tank' || fig.kind === 'tube' || fig.kind === 'flow');
-  // The return trace and launcher have adjacent replay and pause actions.
-  // Keep the tap areas separate without changing a static drawing or reminder.
-  const materialsControls = animates && !still && (fig.kind === 'material' || fig.kind === 'launcher');
-  const labControls = !!opening || fig.kind === 'collide' || fig.kind === 'wall' || fig.kind === 'spanner' || energyControls || fluidsControls || materialsControls;
+  // The axis grids below belong to the data. A second page-wide grid
+  // suggests a false scale behind the force, distance and velocity arrows.
+  const lab = !!opening || LAB_KINDS.has(fig.kind) || (fig.kind === 'graph' && fig.colors !== 'motion-lab');
+  // Give adjacent Replay and Pause their own full targets, not intersecting hit slop.
+  const labControls = lab && (replayable || (animates && !still) || !!opening);
+  const celebration = puzzle?.solved && !compact ? <PuzzleSolved color={puzzle.color} reduced={reduced} inline={lab} /> : null;
   const motionGraph = fig.kind === 'graph' && fig.colors === 'motion-lab';
   const diagramDescription = opening?.description ?? (!tap && live === undefined
     ? fig.kind === 'tow' ? describeTow(fig) : motionGraph ? describeMotionGraph(fig) : fig.kind === 'materialSpecimen' ? specimenDescription(fig)
@@ -212,12 +213,13 @@ function Drawing({ fig, n, live, tap: tapIn, caption, opening, compact = false, 
   return (
     <SheetVisible.Provider value={inView}>
     <View style={[styles.sheet, { backgroundColor: p.paper, borderColor: soft.border }, styles.cleanSheet, story && { backgroundColor: p.page, borderColor: p.page }, !compact && styles.wideSheet, phone && !compact && styles.phoneSheet, phone && fig.kind === 'pairs' && styles.pairsSheet,
-      (fluidsControls || materialsControls) && screenW <= 520 && screenH <= 680 && styles.shortLabSheet, opening && [styles.instrument, { backgroundColor: p.page }]]}>
-      {puzzle?.solved && !compact && <PuzzleSolved color={puzzle.color} reduced={reduced} />}
-      {(!motionGraph || Boolean(params)) && <View style={[styles.head, labControls && styles.labHead]}>
+      lab && styles.labSheet, lab && screenW <= 520 && screenH <= 680 && styles.shortLabSheet,
+      opening && [styles.instrument, { backgroundColor: p.page }]]}>
+      {!lab && celebration}
+      {(!motionGraph || Boolean(params)) && <View style={[styles.head, lab && styles.labHead]}>
         {opening ? opening.control : <>
-        {story || motionGraph ? null : <Text style={[styles.fig, { color: p.label }]}>FIG. {n}</Text>}
-        <Text style={[styles.params, (story || motionGraph) && styles.storyParams, { color: p.label }]}>
+        {lab ? celebration : story || motionGraph ? null : <Text style={[styles.fig, { color: p.label }]}>FIG. {n}</Text>}
+        <Text style={[styles.params, (lab || story || motionGraph) && styles.storyParams, { color: p.label }]}>
           {params}
         </Text>
         </>}
@@ -230,9 +232,9 @@ function Drawing({ fig, n, live, tap: tapIn, caption, opening, compact = false, 
               setPlaying(true);
             }}
             hitSlop={labControls ? undefined : { top: 12, bottom: 12, left: 12, right: 6 }}
-            style={[styles.play, labControls && styles.labPlay, opening && [styles.instrumentPlay, { backgroundColor: p.pillBg }], { borderColor: p.paperLine }]}
+            style={[styles.play, labControls && [styles.labPlay, { backgroundColor: p.pillBg }], opening && styles.instrumentPlay, { borderColor: p.paperLine }]}
           >
-            <Svg width={14} height={14} viewBox="0 0 24 24">
+            <Svg width={lab ? 23 : 14} height={lab ? 23 : 14} viewBox="0 0 24 24">
               <Path d="M5.5,12 A6.5,6.5 0 1 0 8,7 M4.5,4.5 V8.5 H8.5" fill="none" stroke={p.label} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
             </Svg>
           </Pressable>
@@ -243,9 +245,9 @@ function Drawing({ fig, n, live, tap: tapIn, caption, opening, compact = false, 
             accessibilityLabel={playing ? 'Pause the animation' : 'Play the animation'}
             onPress={() => setPlaying((x) => !x)}
             hitSlop={labControls ? undefined : { top: 12, bottom: 12, left: replayable ? 6 : 12, right: 12 }}
-            style={[styles.play, labControls && styles.labPlay, opening && [styles.instrumentPlay, { backgroundColor: p.pillBg }], { borderColor: p.paperLine }]}
+            style={[styles.play, labControls && [styles.labPlay, { backgroundColor: p.pillBg }], opening && styles.instrumentPlay, { borderColor: p.paperLine }]}
           >
-            <Svg width={12} height={12} viewBox="0 0 12 12">
+            <Svg width={lab ? 16 : 12} height={lab ? 16 : 12} viewBox="0 0 12 12">
               {playing ? (
                 <>
                   <Rect x={2} y={1.5} width={3} height={9} rx={0.8} fill={p.label} />
@@ -271,7 +273,7 @@ function Drawing({ fig, n, live, tap: tapIn, caption, opening, compact = false, 
             accessibilityRole={diagramDescription ? 'image' : undefined} accessibilityLabel={diagramDescription}>
             <Svg width={w} height={h} viewBox={`0 0 ${vb.w} ${vb.h}`} aria-hidden={diagramDescription ? true : undefined}>
               {/* labels grow to stay readable on a full sheet; a compact sheet is only a reminder and keeps the drawing's proportions */}
-              {!opening && !ownGrid(fig) && !story && <Grid w={vb.w} h={vb.h} />}
+              {!lab && !ownGrid(fig) && !story && <Grid w={vb.w} h={vb.h} />}
               <SheetReplay.Provider value={replays}>
               <SheetScale.Provider value={!compact ? scale : 0}>
               <SheetMinText.Provider value={compact ? TINY / scale : 0}>
@@ -464,14 +466,20 @@ function paramsOf(fig: DrawingFig, a: number, live: number | undefined): string 
  * The puzzle is solved: the sheet's frame lights up in the level's colour (2 → 3 → 2 pt, once) and a chip sits on its edge.
  * With reduced motion only the chip shows.
  */
-function PuzzleSolved({ color, reduced }: { color: string; reduced: boolean }) {
+function PuzzleSolved({ color, reduced, inline }: { color: string; reduced: boolean; inline: boolean }) {
+  const { palette: p } = useTheme();
   const k = useSharedValue(reduced ? 1 : 0);
   useEffect(() => {
     if (reduced) return;
     k.set(withSequence(withTiming(1, { duration: motion.celebrate * 0.35, easing: Easing.out(Easing.cubic) }), withTiming(0.4, { duration: motion.celebrate * 0.65, easing: Easing.inOut(Easing.cubic) })));
   }, [k, reduced]);
+  const pop = useAnimatedStyle(() => ({ transform: [{ scale: reduced ? 1 : 0.9 + k.get() * 0.24 }] }));
   // k: 0 nothing, 1 the flash (3 pt), 0.4 the resting frame (2 pt)
   const frame = useAnimatedStyle(() => ({ opacity: Math.min(1, k.get() * 2.5), borderWidth: 2 + (k.get() > 0.4 ? (k.get() - 0.4) / 0.6 : 0) }));
+  if (inline) return <Animated.View pointerEvents="none" accessible accessibilityLabel="Puzzle solved"
+    testID="solved-lab" style={[styles.solved, { backgroundColor: p.okBg }, pop]}>
+      <Mark kind="ok" color={p.okText} size={16} />
+    </Animated.View>;
   return (
     <>
       {!reduced && <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius.m, borderColor: color }, frame]} />}
@@ -502,6 +510,8 @@ const styles = StyleSheet.create({
   storyParams: { textAlign: 'left' },
   body: { alignSelf: 'stretch', marginTop: 4 },
   labHead: { gap: 6, alignItems: 'center' },
-  labPlay: { width: touch, height: touch, borderRadius: touch / 2, marginVertical: 0 },
+  labSheet: { borderWidth: 0, paddingTop: 6 },
+  solved: { width: 24, height: 24, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
+  labPlay: { borderWidth: 0, width: touch, height: touch, borderRadius: touch / 2, marginVertical: 0 },
   play: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginVertical: -6 },
 });

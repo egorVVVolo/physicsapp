@@ -52,7 +52,7 @@ async function inspect(scope, mode, width, height) {
   assert(index >= 0);
   const state = { ...startState, index, outcomes: mode === 'checked' ? { [step]: 'independent' } : {} };
   const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true,
-    colorScheme: width === 320 ? 'dark' : 'light', reducedMotion: 'reduce' });
+    colorScheme: width === 320 ? 'dark' : 'light', reducedMotion: mode === 'play' ? 'no-preference' : 'reduce' });
   page.setDefaultTimeout(4500);
   const problems = new Set();
   page.on('pageerror', e => problems.add(e.message));
@@ -61,7 +61,7 @@ async function inspect(scope, mode, width, height) {
   const settle = () => page.evaluate(() => document.fonts.ready.then(() => new Promise(resolve =>
     requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))));
   const tap = async el => { await el.tap(); await settle(); };
-  let n = 0;
+  let n = 0, replayed = false;
   async function check() {
     const result = await page.evaluate(audit);
     result.flags.forEach(flag => problems.add(flag));
@@ -80,6 +80,16 @@ async function inspect(scope, mode, width, height) {
     for (let i = 0; i < 10 && await active(back); ++i) await tap(back);
     for (let i = 0; i < 10; ++i) {
       await check();
+      if (mode === 'play' && await btn('Pause the animation').isVisible()) {
+        const [pause, replay] = await Promise.all([btn('Pause the animation').boundingBox(), btn('Replay').boundingBox()]);
+        if (!replay || [pause, replay].some(b => b.width < 44 || b.height < 44) || replay.x + replay.width > pause.x)
+          problems.add('playback targets too small or overlapping');
+        await tap(btn('Pause the animation'));
+        await btn('Play the animation').waitFor();
+        await tap(btn('Replay'));
+        await btn('Pause the animation').waitFor();
+        replayed = true;
+      }
       const knob = page.getByRole('slider');
       if (mode === 'adjust' && await active(knob)) {
         for (const key of ['Home', 'End']) {
@@ -100,6 +110,7 @@ async function inspect(scope, mode, width, height) {
       }
     }
     if (!n) problems.add('no figure reached');
+    if (mode === 'play' && !replayed) problems.add('playback controls not exercised');
     measured += n;
   } catch (e) { problems.add(e.message); } finally { await page.close(); }
   for (const flag of problems) issues.push(scope + ' @' + width + ' ' + flag);
@@ -107,6 +118,7 @@ async function inspect(scope, mode, width, height) {
 
 try {
   for (const [width, height] of [[320, 568], [390, 844]]) {
+    await inspect('f-ma/pull', 'play', width, height);
     for (const [scope, mode] of cases) await inspect(scope, mode, width, height);
   }
 } finally { await browser.close(); }

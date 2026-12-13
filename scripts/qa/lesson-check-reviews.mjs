@@ -48,7 +48,7 @@ async function review(id, step, width, height, exercise) {
     for (let i = 1; i <= 12; i++) {
       const by = await page.getByTestId('phone-page-body').evaluate(el => el.scrollHeight - el.clientHeight);
       if (by > 1) note(stage + ' part ' + i + ': +' + by + 'px overflow');
-      const badge = page.getByText('PUZZLE SOLVED', { exact: true });
+      const badge = page.getByText('PUZZLE SOLVED', { exact: true }).or(page.getByTestId('solved-lab'));
       if (step === 'stop-build' && await badge.isVisible()) note('reward before the rebound question');
       await read();
       parts++;

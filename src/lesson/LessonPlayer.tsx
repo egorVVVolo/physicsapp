@@ -406,6 +406,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
             <Text aria-hidden style={[styles.count, { color: p.ink }]}>{prog.checkDone + ' / ' + prog.checkTotal}</Text>
           ) : Array.from({ length: prog.checkTotal }, (_, i) => <CheckDot key={i} done={i < prog.checkDone} color={c.main} />)}
         </View>
+        {lesson.edition !== 'motion' && newChapter !== null && lesson.chapters && <ChapterBanner key={newChapter} n={newChapter} title={lesson.chapters[newChapter].title} color={c} />}
       </View>}
       {/* key: every screen starts with fresh local state */}
       <View style={{ flex: 1, minHeight: 0 }} key={state.index} testID={item ? `lesson-step-${lesson.id}-${item.kind === 'screen' ? item.screen.id : 'check-intro'}` : undefined}>
@@ -417,12 +418,11 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
             </PuzzleContext.Provider>
           </SharedSheet.Provider>
         </LessonFigs.Provider>
-        {lesson.edition !== 'motion' && newChapter !== null && lesson.chapters && <ChapterBanner n={newChapter} title={lesson.chapters[newChapter].title} color={c} />}
       </View>
       {/* the Skill check splash floods the whole player, the top bar included */}
       {item?.kind === 'checkIntro' && (
         <View style={StyleSheet.absoluteFill} key={`check-${state.index}`}>
-          <CheckIntroView count={lesson.skillCheck.length} color={c} onNext={go} onClose={askToLeave} />
+          <CheckIntroView lesson={lesson} color={c} onNext={go} onClose={askToLeave} />
         </View>
       )}
       {leave !== 'closed' && <LeaveSheet closing={leave === 'closing'} onStay={stay} onLeave={onClose} />}

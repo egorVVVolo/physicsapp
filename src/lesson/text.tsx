@@ -1,7 +1,7 @@
 // Text styles of the lesson: reading text is large and calm, titles are Space Grotesk.
 import { StyleSheet, Text, View, type TextProps } from 'react-native';
 import { useTheme } from '@/theme/ThemeContext';
-import { font, radius } from '@/theme/tokens';
+import { font } from '@/theme/tokens';
 import { splitFormula } from './formula';
 import { fraction, variable } from './math';
 import { MathDisplay } from './MathDisplay';
@@ -35,7 +35,7 @@ export function Instruction({ children }: { children: string }) {
   return <Text style={[t.instruction, { color: p.muted }]}>{children}</Text>;
 }
 
-/** A definition worth keeping, as a callout on a drawing: drafting paper, a line-art bar on the left, a DEFINITION label.
+/** The key term is the heading. Keep it with its meaning and the formula it introduces.
  * A formula at the start of the text gets a line of its own. */
 export function TermCard({ term, text }: { term: string; text: string }) {
   const { palette: p } = useTheme();
@@ -43,9 +43,8 @@ export function TermCard({ term, text }: { term: string; text: string }) {
   // Only this authored card has opted in; other definition prefixes still use their original typography.
   const fieldStrength = term === 'Gravitational field strength' && formula === 'g = F / m';
   return (
-    <View style={[t.card, { backgroundColor: p.paper, borderLeftColor: p.draw }]}>
-      <Text style={[t.cardLabel, { color: p.label }]}>DEFINITION</Text>
-      <Text style={[t.term, { color: p.ink }]}>{term}</Text>
+    <View style={t.card}>
+      <Text accessibilityRole="header" accessibilityLabel={`Definition: ${term}`} style={[t.term, { color: p.ink }]}>{term}</Text>
       {fieldStrength ? <MathDisplay compact
         expression={[[variable('g'), '=', fraction([variable('F')], [variable('m')])]]}
         spoken="Gravitational field strength equals gravitational force divided by mass."/>
@@ -61,9 +60,8 @@ const t = StyleSheet.create({
   prompt: { fontFamily: font.displaySemi, fontSize: 22, lineHeight: 29, letterSpacing: -0.1 },
   key: { fontFamily: font.bodyBold },
   instruction: { fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 23, marginTop: -4 },
-  card: { borderLeftWidth: 3, borderTopRightRadius: radius.m, borderBottomRightRadius: radius.m, paddingHorizontal: 18, paddingVertical: 14, gap: 6 },
-  cardLabel: { fontFamily: font.mono, fontSize: 11, letterSpacing: 1.2 },
-  term: { fontFamily: font.display, fontSize: 22, lineHeight: 28 },
+  card: { paddingVertical: 10, gap: 8 },
+  term: { fontFamily: font.display, fontSize: 24, lineHeight: 29, letterSpacing: -0.3 },
   formula: { fontFamily: font.display, fontSize: 24, lineHeight: 32 },
-  cardText: { fontFamily: font.body, fontSize: 17, lineHeight: 24 },
+  cardText: { fontFamily: font.body, fontSize: 18, lineHeight: 26 },
 });

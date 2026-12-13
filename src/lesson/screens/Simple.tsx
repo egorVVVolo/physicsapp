@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { Fig, IntroScreen, PredictScreen, TextScreen } from '@/content/types';
+import type { Fig, IntroScreen, Lesson, PredictScreen, TextScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
 import { useTheme } from '@/theme/ThemeContext';
 import { observation } from '../opening';
@@ -12,7 +12,7 @@ import { font, motion, type LevelColor } from '@/theme/tokens';
 import { CloseIcon, MainButton, OptionCard, OptionList } from '@/ui/parts';
 import { useReducedMotionPref } from '@/ui/motion';
 import { feedback } from '@/ui/feedback';
-import { CONTENT_MAX, Frame } from '../Frame';
+import { Frame } from '../Frame';
 import { Body, Prompt, TermCard, Title } from '../text';
 import { ReadingNav, useReadingPages } from './ReadingNav';
 
@@ -105,74 +105,81 @@ export function PredictView({ screen, figN, picked, onPick, onNext }: { screen: 
 }
 
 const FLOOD_EASE = Easing.inOut(Easing.cubic);
-const RING_FALL = 160;
-const RING_STAGGER = 48; // decoration can finish after the learner has already moved on
-const BUTTON_H = 54 + 4; // MainButton height with its lip
+const MARK_STAGGER = 70;
 
 /**
- * The Skill check begins: the level colour floods the whole player from the button,
- * the rule and Start button stay readable while the optional rings arrive.
+ * One station per answer, linked in the order the learner will encounter
+ * them. A two-part final problem is visibly 4a → 4b, not a surprise fifth
+ * submission. The workout has just had its own brief; don't repeat it.
  */
-export function CheckIntroView({ count, color, onNext, onClose }: { count: number; color: LevelColor; onNext: () => void; onClose: () => void }) {
+export function CheckIntroView({ lesson, color, onNext, onClose }: {
+  lesson: Lesson; color: LevelColor; onNext: () => void; onClose: () => void;
+}) {
+  const { palette: p, level } = useTheme();
+  const c = level(color);
   const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const reduced = useReducedMotionPref();
-  const R = 1.2 * height;
-  // the circle grows from the centre of the button at the bottom
-  const fromBottom = insets.bottom + 16 + BUTTON_H / 2;
-  // A long set does not show rings, so it must not play invisible ring sounds either.
-  const rings = count <= 7 ? count : 0;
-
-  const k = useSharedValue(0);
-  useEffect(() => {
-    feedback.flood();
-  }, []);
+  const R = Math.hypot(width / 2, height);
+  const count = lesson.skillCheck.length;
+  const last = lesson.skillCheck[count - 1];
+  const parts = last?.kind === 'examCard' ? last.parts.length : 1;
+  const workout = lesson.id === 'motion-workout';
+  const labels = lesson.skillCheck.flatMap((s, i) => s.kind === 'examCard'
+    ? s.parts.map((_, j) => `${i + 1}${String.fromCharCode(97 + j)}`) : [String(i + 1)]);
+  const showSequence = !workout && labels.length <= 6;
+  const k = useSharedValue(reduced ? 1 : 0);
+  useEffect(() => { feedback.flood(); }, []);
   useEffect(() => {
     k.set(reduced ? 1 : withTiming(1, { duration: motion.base, easing: FLOOD_EASE }));
   }, [k, reduced]);
-  // one rising tick per ring as it lands
+  // One quiet cue per question, not per mark.
   useEffect(() => {
-    if (reduced) return;
-    const timers = Array.from({ length: rings }, (_, i) => setTimeout(() => feedback.step(i / rings), motion.base + i * RING_STAGGER));
+    if (reduced || !showSequence) return;
+    const timers = Array.from({ length: count }, (_, i) =>
+      setTimeout(() => feedback.step(i / count), motion.base + i * MARK_STAGGER));
     return () => timers.forEach(clearTimeout);
-  }, [rings, reduced]);
+  }, [count, reduced, showSequence]);
   const flood = useAnimatedStyle(() => ({ transform: [{ scale: k.get() }] }));
+  const rule = workout ? 'Your first answer counts. Open **Why?** after checking it to review your method.'
+    : parts > 1 ? 'One try per part. Open **Why?** after each answer to see the method.'
+    : 'One try per question. Open **Why?** after each answer to see the method.';
 
   return (
-    <View style={[styles.splash, { backgroundColor: color.lip }]}>
-      <Animated.View pointerEvents="none" style={[styles.flood, { width: 2 * R, height: 2 * R, borderRadius: R, marginLeft: -R, bottom: fromBottom - R, backgroundColor: color.main }, flood]} />
-      <Pressable accessibilityRole="button" accessibilityLabel="Close the lesson" onPress={onClose} hitSlop={8} style={[styles.splashClose, { top: insets.top + 6 }]}>
-        <CloseIcon color="#FFFFFF" size={20} />
+    <View style={[styles.splash, { backgroundColor: p.page, paddingTop: insets.top + 6, paddingBottom: insets.bottom }]}>
+      <Animated.View pointerEvents="none" style={[styles.flood, { width: 2 * R, height: 2 * R,
+        borderRadius: R, marginLeft: -R, bottom: insets.bottom + 44 - R, backgroundColor: c.soft }, flood]} />
+      <Pressable accessibilityRole="button" accessibilityLabel="Close the lesson" onPress={onClose} hitSlop={8} style={styles.splashClose}>
+        <CloseIcon color={p.muted} size={20} />
       </Pressable>
-      <View style={styles.splashBody}>
-        <Text style={styles.splashTitle} accessibilityRole="header">Skill check</Text>
-        <Text style={styles.splashLead}>{`${count} questions. One try each.`}</Text>
-        {rings > 0 && (
-          <View style={styles.rings} accessible accessibilityLabel={`${count} questions`}>
-            {Array.from({ length: rings }, (_, i) => (
-              <Ring key={i} delay={motion.base + i * RING_STAGGER} />
-            ))}
-          </View>
-        )}
-      </View>
-      <View style={[styles.splashFooter, { paddingBottom: insets.bottom + 16 }]}>
-        <View style={styles.splashColumn}>
-          <MainButton label="Start" tone="white" onPress={onNext} />
+      <Frame center stillContent footer={<MainButton label="Start" onPress={onNext} />}>
+        <View style={styles.introTitle}>
+          <Text style={[styles.context, { color: c.text }]}>{lesson.title}</Text>
+          <Text style={[styles.splashTitle, { color: p.ink }]} accessibilityRole="header">Skill check</Text>
         </View>
-      </View>
+        {showSequence && <View style={styles.strip} accessible accessibilityLabel={`Answer order: ${labels.join(', ')}`}>
+          <View style={[styles.rail, { backgroundColor: c.text }]} />
+          {labels.map((label, i) => <Station key={label} label={label} color={c}
+            delay={motion.base + i * MARK_STAGGER} />)}
+        </View>}
+        {!workout && <Body>{`**${count} questions.**${parts > 1 ? ' The last has ' + parts + ' parts.' : ''}`}</Body>}
+        <Body style={[styles.rule, { color: p.muted }]}>{rule}</Body>
+      </Frame>
     </View>
   );
 }
 
-/** One white ring for one question: drops 16 pt into place. */
-function Ring({ delay }: { delay: number }) {
+function Station({ label, delay, color }: { label: string; delay: number; color: LevelColor }) {
+  const { palette: p } = useTheme();
   const reduced = useReducedMotionPref();
-  const k = useSharedValue(0);
+  const k = useSharedValue(reduced ? 1 : 0);
   useEffect(() => {
-    k.set(reduced ? 1 : withDelay(delay, withTiming(1, { duration: RING_FALL, easing: Easing.out(Easing.cubic) })));
+    k.set(reduced ? 1 : withDelay(delay, withTiming(1, { duration: 180, easing: Easing.out(Easing.cubic) })));
   }, [k, delay, reduced]);
-  const style = useAnimatedStyle(() => ({ opacity: k.get(), transform: [{ translateY: (k.get() - 1) * 16 }] }));
-  return <Animated.View style={[styles.ring, style]} />;
+  const style = useAnimatedStyle(() => ({ opacity: k.get(), transform: [{ translateY: (k.get() - 1) * 10 }] }));
+  return <Animated.View style={[styles.station, { backgroundColor: p.page, borderColor: color.text }, style]}>
+    <Text style={[styles.stationLabel, { color: color.text }]} maxFontSizeMultiplier={1.2}>{label}</Text>
+  </Animated.View>;
 }
 
 const styles = StyleSheet.create({
@@ -184,13 +191,14 @@ const styles = StyleSheet.create({
   focusLabel: { fontFamily: font.bodySemi, fontSize: 16, lineHeight: 20, textAlign: 'center' },
   half: { flexBasis: '47%', flexGrow: 1 },
   splash: { flex: 1, overflow: 'hidden' },
-  flood: { position: 'absolute', left: '50%' },
-  splashClose: { position: 'absolute', left: 12, width: 44, height: 44, alignItems: 'center', justifyContent: 'center', zIndex: 1 },
-  splashBody: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 24 },
-  splashTitle: { fontFamily: font.display, fontSize: 30, lineHeight: 33, color: '#FFFFFF', textAlign: 'center' },
-  splashLead: { fontFamily: font.body, fontSize: 16, lineHeight: 24, color: '#FFFFFF', textAlign: 'center' },
-  rings: { flexDirection: 'row', gap: 12, marginTop: 18 },
-  ring: { width: 16, height: 16, borderRadius: 8, borderWidth: 2.5, borderColor: '#FFFFFF' },
-  splashFooter: { paddingHorizontal: 20, paddingTop: 8 },
-  splashColumn: { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center' },
+  flood: { position: 'absolute', left: '50%', opacity: 0.46 },
+  splashClose: { marginLeft: 12, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  introTitle: { gap: 6 },
+  context: { fontFamily: font.bodySemi, fontSize: 17, lineHeight: 23 },
+  splashTitle: { fontFamily: font.display, fontSize: 40, lineHeight: 45, letterSpacing: -1 },
+  strip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: 10, maxWidth: 350 },
+  rail: { height: 2, opacity: 0.48, position: 'absolute', left: 18, right: 18 },
+  station: { paddingHorizontal: 4, minWidth: 38, minHeight: 38, borderRadius: 22, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  stationLabel: { fontFamily: font.displaySemi, fontSize: 17, lineHeight: 22 },
+  rule: { fontSize: 18, lineHeight: 25 },
 });
