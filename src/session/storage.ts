@@ -132,6 +132,17 @@ export function recordFinishedDay(now = new Date(), strict = false): Promise<{ b
 
 const FINISHED_KEY = 'finished/v1';
 
+// The old welcome URL is still reachable after someone has begun the course
+// through Home. Only an unmistakably new learner should auto-open lesson one.
+export async function isFirstCourseVisit(): Promise<boolean> {
+  try {
+    const keys = await AsyncStorage.getAllKeys();
+    return !keys.some(k => k === FINISHED_KEY || k.startsWith('progress/v2/') || k.startsWith('runs/v1/'));
+  } catch {
+    return false; // Home can check the current progress and offer recovery.
+  }
+}
+
 /** Lessons finished at least once. A replay clears the lesson's progress, but its notebook card stays. */
 export async function loadFinishedLessons(mode: ProgressRead = false): Promise<Set<string>> {
   const json = await readStoredKey(FINISHED_KEY, mode);

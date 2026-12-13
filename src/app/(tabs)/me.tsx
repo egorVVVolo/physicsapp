@@ -152,8 +152,18 @@ export default function Me() {
       window.history.replaceState({ ...current, meView: true }, '', url);
     }
   };
+  // A legacy link chooses the first view only. Once the learner closes it,
+  // reloading the overview must not reopen that level or the streak sheet.
+  const clearLegacy = () => {
+    if (legacyMode || legacyLevel) router.setParams({ mode: undefined, level: undefined });
+  };
+  const closeStreak = () => {
+    setStreak(false);
+    if (legacyMode === 'week') clearLegacy();
+  };
   const pick = (id: string | null) => {
     writeWebView(id, overviewResults, !!id && !picked, !id);
+    if (!id) clearLegacy();
     choose(id);
   };
   const moveView = (next: ResultsView) => {
@@ -161,7 +171,6 @@ export default function Me() {
     setView(next);
   };
   const back = () => {
-    if (streak) { setStreak(false); return; }
     if (!picked) return;
     const previous = backInResults(view);
     if (previous) { writeWebView(picked, previous, false, true); setView(previous); }
@@ -169,7 +178,7 @@ export default function Me() {
   };
 
   useFocusEffect(useCallback(() => {
-    if (!visible && !streak) return;
+    if (!visible || streak) return; // Modal handles its own Back and Escape.
     if (Platform.OS === 'web') {
       const key = (event: KeyboardEvent) => {
         if (event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); back(); }
@@ -352,7 +361,7 @@ export default function Me() {
   return (
     <View testID="me-root" style={[styles.root, { backgroundColor: p.page }]}>
       {scrollAllowed ? <ScrollView testID="me-overflow-scroll" bounces={false} contentContainerStyle={styles.fill}>{overview}</ScrollView> : overview}
-      {streak && <MomentumSheet streak={readyState.streak} now={now} onClose={() => setStreak(false)} />}
+      {streak && <MomentumSheet streak={readyState.streak} now={now} onClose={closeStreak} />}
     </View>
   );
 }

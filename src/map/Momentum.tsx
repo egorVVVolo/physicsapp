@@ -1,11 +1,12 @@
 // One Home target for the current streak and a seven-day history. Viewing it
 // never earns a day; the lesson and practice finish paths own that decision.
-import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useId, useRef, type ComponentRef } from 'react';
+import { AccessibilityInfo, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { object } from '@/art/objects';
 import { CONTENT_MAX } from '@/lesson/Frame';
+import { LeaveDialogBoundary, LeaveDialogDismissArea } from '@/lesson/LeaveDialogBoundary';
 import { currentRun, dayKey, longestRun, type Streak } from '@/session/streak';
 import { useTheme } from '@/theme/ThemeContext';
 import { courseBlue, font, reward } from '@/theme/tokens';
@@ -35,11 +36,16 @@ function Top({ resting, width }: { resting: boolean; width: number }) {
 export function MomentumChip({ streak, now = new Date(), onPress }: MomentumProps & { onPress: () => void }) {
   const { palette: p } = useTheme();
   const { count, paused } = momentumOf(streak, dayKey(now));
+  const trigger = useRef<ComponentRef<typeof Pressable>>(null);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`Study streak: ${days(count)}`}
-      onPress={onPress}
+      ref={trigger}
+      onPress={() => {
+        if (Platform.OS === 'web' && trigger.current instanceof HTMLElement) trigger.current.focus({ preventScroll: true });
+        onPress();
+      }}
       style={({ pressed }) => [styles.chip, { borderColor: p.chipLine, backgroundColor: p.page, transform: [{ translateY: pressed ? 2 : 0 }] }]}
     >
       <Top resting={paused} width={28} />
@@ -56,7 +62,11 @@ export function MomentumSheet({ streak, now = new Date(), onClose }: MomentumPro
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotionPref();
   const k = useSharedValue(reduced ? 1 : 0);
-  const [closing, setClosing] = useState(false);
+  const titleId = useId();
+  const captionId = useId();
+  const web = Platform.OS === 'web';
+  const closing = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { count, spinning, longest } = momentumOf(streak, dayKey(now));
   const title = `${count}-day streak`;
   const caption = spinning
@@ -64,18 +74,21 @@ export function MomentumSheet({ streak, now = new Date(), onClose }: MomentumPro
     : 'Finish a lesson or a full practice set to count today.';
 
   useEffect(() => {
-    if (!reduced) k.set(withTiming(1, { duration: 260, easing: Easing.out(Easing.cubic) }));
+    if (!closing.current) k.set(reduced ? 1 : withTiming(1, { duration: 260, easing: Easing.out(Easing.cubic) }));
   }, [k, reduced]);
+  useEffect(() => () => {
+    if (timer.current !== null) clearTimeout(timer.current);
+  }, []);
   useEffect(() => {
-    AccessibilityInfo.announceForAccessibility(`${title}. ${caption}`);
-  }, [title, caption]);
+    if (!web) AccessibilityInfo.announceForAccessibility(`${title}. ${caption}`);
+  }, [title, caption, web]);
 
   const close = () => {
-    if (closing) return;
-    setClosing(true);
+    if (closing.current) return;
+    closing.current = true;
     if (reduced) return onClose();
     k.set(withTiming(0, { duration: OUT, easing: Easing.in(Easing.cubic) }));
-    setTimeout(onClose, OUT);
+    timer.current = setTimeout(onClose, OUT);
   };
 
   // Calendar arithmetic, not 24-hour intervals: the last day is always local today.
@@ -89,41 +102,44 @@ export function MomentumSheet({ streak, now = new Date(), onClose }: MomentumPro
   const scrim = useAnimatedStyle(() => ({ opacity: k.get() }));
   const sheet = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - k.get()) * 420 }] }));
 
-  return (
-    <Modal transparent visible onRequestClose={close}>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: p.scrim }, scrim]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel="Close" accessibilityRole="button" />
-      </Animated.View>
-      <Animated.View accessibilityViewIsModal style={[styles.sheet, { backgroundColor: p.page, maxHeight: '100%', paddingTop: 20 }, sheet]}>
-        <ScrollView bounces={false} alwaysBounceVertical={false} contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}>
-          <View style={styles.inner}>
-            <Top resting={!count} width={84} />
-            <Text style={[styles.title, { color: p.ink }]} accessibilityRole="header">{title}</Text>
-            <Text style={[styles.caption, { color: p.muted }]}>{caption}</Text>
-            <Text style={[styles.period, { color: p.ink }]}>Last 7 days</Text>
-            <View style={styles.week} accessible accessibilityRole="image" accessibilityLabel={`${weekCount} of 7 days. ${history}`}>
-              {week.map(d => (
-                <View key={d.key} style={styles.day}>
-                  <View style={[
-                    styles.dot,
-                    d.done ? { backgroundColor: reward.face, borderColor: reward.side } : { borderColor: p.lineStrong },
-                    d.today && { borderColor: p.ink },
-                  ]}>
-                    {d.done && <Mark kind="ok" color={reward.on} />}
-                  </View>
-                  <Text style={[styles.letter, { color: d.today ? p.ink : p.muted }]}>{d.name[0]}</Text>
+  const content = <>
+    <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: p.scrim }, scrim]}>
+      {web ? <LeaveDialogDismissArea onStay={close} label="Close" />
+        : <Pressable style={StyleSheet.absoluteFill} onPress={close} accessible={false} importantForAccessibility="no-hide-descendants" />}
+    </Animated.View>
+    <Animated.View accessibilityViewIsModal={!web} style={[styles.sheet, { backgroundColor: p.page, maxHeight: '100%', paddingTop: 20 }, sheet]}>
+      <ScrollView bounces={false} alwaysBounceVertical={false} contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}>
+        <View style={styles.inner}>
+          <Top resting={!count} width={84} />
+          <Text nativeID={titleId} style={[styles.title, { color: p.ink }]} accessibilityRole="header">{title}</Text>
+          <Text nativeID={captionId} style={[styles.caption, { color: p.muted }]}>{caption}</Text>
+          <Text style={[styles.period, { color: p.ink }]}>Last 7 days</Text>
+          <View style={styles.week} accessible accessibilityRole="image" accessibilityLabel={`${weekCount} of 7 days. ${history}`}>
+            {week.map(d => (
+              <View key={d.key} style={styles.day}>
+                <View style={[
+                  styles.dot,
+                  d.done ? { backgroundColor: reward.face, borderColor: reward.side } : { borderColor: p.lineStrong },
+                  d.today && { borderColor: p.ink },
+                ]}>
+                  {d.done && <Mark kind="ok" color={reward.on} />}
                 </View>
-              ))}
-            </View>
-            {longest > 0 && <Text style={[styles.longest, { color: p.muted }]}>Longest: {days(longest)}</Text>}
-            <View style={styles.button}>
-              <MainButton label="Got it" onPress={close} />
-            </View>
+                <Text style={[styles.letter, { color: d.today ? p.ink : p.muted }]}>{d.name[0]}</Text>
+              </View>
+            ))}
           </View>
-        </ScrollView>
-      </Animated.View>
-    </Modal>
+          {longest > 0 && <Text style={[styles.longest, { color: p.muted }]}>Longest: {days(longest)}</Text>}
+          <View style={styles.button}>
+            <MainButton label="Got it" onPress={close} />
+          </View>
+        </View>
+      </ScrollView>
+    </Animated.View>
+  </>;
+  if (web) return (
+    <LeaveDialogBoundary titleId={titleId} descriptionId={captionId} onStay={close}>{content}</LeaveDialogBoundary>
   );
+  return <Modal transparent visible onRequestClose={close}>{content}</Modal>;
 }
 
 const styles = StyleSheet.create({
