@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { bankOf } from './bank.ts';
 import { emptyMemory, pickReview, type Card, type Memory } from './memory.ts';
-import { questions, reviewBrief, reviewLine } from './reviewBrief.ts';
+import { questions, reviewBrief, reviewLine, reviewSelection, reviewTiming } from './reviewBrief.ts';
 
 const today = '2026-12-06';
 const bank = bankOf(['average-speed', 'distance-direction', 'position-graph']);
@@ -57,6 +57,21 @@ test('a current practice history with nothing currently ready names the future w
   assert.equal(result.setSize, 0);
   assert.deepEqual(result.topics, []);
   assert.match(result.next ?? '', new RegExp(`\\b${bank.length} questions$`));
+});
+
+test('a later scheduled date cannot hide due questions still waiting after this set', () => {
+  const memory = mem([...Array.from({ length: 8 }, () => card('2025-01-01')), card(today)]);
+  const { brief, groups } = reviewSelection(memory, bank, today);
+  assert.deepEqual(brief, reviewBrief(memory, bank, today));
+  assert.equal(brief.due, 8);
+  assert.ok(brief.next);
+  assert.equal(reviewTiming(brief), '3 more due today');
+  const picked = pickReview(memory, bank, today);
+  assert.deepEqual(groups.map(it => it.id), [...new Set(picked.map(it => it.lessonId))]);
+  assert.deepEqual(groups.map(it => it.count), groups.map(group => picked.filter(it => it.lessonId === group.id).length));
+  assert.deepEqual(groups.map(it => it.title), brief.topics);
+  const clear = reviewBrief(mem(bank.map(() => card(today))), bank, today);
+  assert.equal(reviewTiming(clear), 'Next review: ' + clear.next);
 });
 
 test('the library describes the playable set without hiding the wider backlog or inventing a next review', () => {

@@ -11,6 +11,8 @@ import { mistakeItems } from '@/practice/memory';
 import { mockSetPlan, mockSetRow, practiceLessonIds } from '@/practice/mock-set';
 import { MOTION_RETRY_MODE, motionRetry } from '@/practice/motion-retry';
 import { questions, reviewBrief, reviewLine } from '@/practice/reviewBrief';
+import { resultDate } from '@/practice/resultDate';
+import { ReviewLead } from '@/practice/ReviewLead';
 import { dayKey } from '@/session/streak';
 import { useFreshOverview } from '@/practice/useFreshOverview';
 import { liftTransfer } from '@/session/storage';
@@ -76,12 +78,13 @@ export default function RevisionLibrary() {
         {snapshot.kind === 'loading' && <Text style={[styles.message, { color: p.muted }]}>Loading results…</Text>}
         {snapshot.kind === 'error' && <Row icon="replay" label="Try again" sub="We couldn’t load your practice results." onPress={refresh} />}
         {snapshot.kind === 'ready' && !history.length &&
-          <Text style={[styles.message, { color: p.muted }]}>No completed practice sets yet.</Text>}
+          <ReviewLead lessonId="average-speed" title="No completed practice sets yet" detail="Check a new question in Practice. You’ll be able to revisit your answer here." />}
         {history.slice(at * rows, (at + 1) * rows).map(result => {
           const independent = result.attempts.filter(x => x.outcome === 'independent').length;
           const checked = result.attempts.length;
           const sub = result.complete ? `${independent} of ${checked} on your own` : `${checked} of ${result.itemIds.length} checked · Ended early`;
           return <Row key={result.sessionId} icon="progress" label={freshSkillTitle(result.skillId) ?? 'Motion practice'} sub={sub}
+            date={resultDate(result.finishedAt, now)}
             to={{ pathname: '/practice/[mode]', params: { mode: 'fresh', resultId: result.sessionId } }} />;
         })}
       </Folio>
@@ -114,15 +117,15 @@ export default function RevisionLibrary() {
   );
 }
 
-function Row({ icon, label, sub, to, onPress }: {
-  icon: UiIconName; label: string; sub?: string; to?: Href; onPress?: () => void;
+function Row({ icon, label, sub, date, to, onPress }: {
+  icon: UiIconName; label: string; sub?: string; date?: string; to?: Href; onPress?: () => void;
 }) {
   const { palette: p } = useTheme();
   const open = !!to || !!onPress;
   return (
     <Pressable
       accessibilityRole={open ? 'button' : 'text'}
-      accessibilityLabel={sub ? `${label}. ${sub}` : label}
+      accessibilityLabel={[label, sub, date].filter(Boolean).join('. ')}
       disabled={!open}
       onPress={() => (onPress ? onPress() : to && router.push(to))}
       style={({ pressed }) => [styles.row, { borderTopColor: p.line, opacity: pressed ? 0.6 : 1 }]}
@@ -131,6 +134,7 @@ function Row({ icon, label, sub, to, onPress }: {
       <View style={styles.copy}>
         <Text style={[styles.rowLabel, { color: open ? p.ink : p.muted }]}>{label}</Text>
         {!!sub && <Text style={[styles.rowSub, { color: p.muted }]}>{sub}</Text>}
+        {!!date && <Text style={[styles.rowSub, { color: p.muted }]}>{date}</Text>}
       </View>
       {open && <Art xml={uiIcon('forward')} width={18} color={p.muted} />}
     </Pressable>

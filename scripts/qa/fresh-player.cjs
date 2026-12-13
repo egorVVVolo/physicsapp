@@ -56,6 +56,15 @@ async function run(browser, width, height, colorScheme) {
   async function readOnly() {
     const result = (await state()).history[0];
     const raw = JSON.stringify(await state());
+    await page.goto(new URL('/revision-library', origin).href);
+    await press(/^Practice results/);
+    const row = button(/^Signed area\. 1 of 3 on your own\. Today, \d{2}:\d{2}$/);
+    await row.waitFor();
+    await inspect('history');
+    await row.tap();
+    await page.waitForURL(new RegExp('resultId=' + result.sessionId));
+    await press('Done');
+    await role('heading', 'Practice results').waitFor();
     await page.goto(new URL('/practice/fresh?resultId=' + result.sessionId, origin).href);
     await button('Done').waitFor();
     await press(new RegExp('^' + freshItem(result.attempts[0].itemId).title));

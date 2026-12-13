@@ -2,7 +2,7 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { uiIcon } from '@/art/uiIcons';
-import { questions, type ReviewBrief } from '@/practice/reviewBrief';
+import { questions, reviewTiming, type ReviewBrief } from '@/practice/reviewBrief';
 import { useTheme } from '@/theme/ThemeContext';
 import { courseBlue, font } from '@/theme/tokens';
 import { Art } from '@/ui/Art';
@@ -21,7 +21,7 @@ export function ReviewCard({ brief, onStart, compact = false }: { brief: ReviewB
   const hasDetails = open && (mixed || brief.topics.length > 0 || !!brief.next);
   const start = scheduled ? compact ? `Review ${questions(brief.setSize)}` : `Start review · ${questions(brief.setSize)}`
     : `Practise ${questions(brief.setSize)}`;
-  const next = brief.next ? `Next scheduled: ${brief.next}.` : null;
+  const next = reviewTiming(brief);
 
   return (
     <View style={[styles.lipWrap, { backgroundColor: open ? c.main : p.lineStrong }]}>

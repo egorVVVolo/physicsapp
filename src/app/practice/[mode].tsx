@@ -4,7 +4,7 @@
 // right first time), retry-motion (one saved Motion question), mock (up to 10 from finished lessons, weakest first, with an exam card at the end when available), topic-<lessonId> (the
 // questions of that "Worth a look" card on Me). Every set is mixed across lessons. The answers update the memory model (src/practice/memory.ts), and the day counts for the streak.
 import { useEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { course } from '@/content/course';
 import { bankOf } from '@/practice/bank';
@@ -26,11 +26,12 @@ import { loadFinishedLessons, loadMemory, loadRuns } from '@/session/storage';
 import { preparePracticeFinish } from '@/session/finish';
 import { FinishStatus, ProgressReadError } from '@/ui/ProgressReadError';
 import { useCheckedSave } from '@/ui/useCheckedSave';
-import { reviewBrief, reviewLine } from '@/practice/reviewBrief';
+import { questions, reviewBrief, reviewLine } from '@/practice/reviewBrief';
+import { ReviewLead } from '@/practice/ReviewLead';
 import { LEVEL_SET } from '@/practice/reviseRows';
 import { dayKey } from '@/session/streak';
 import { useTheme } from '@/theme/ThemeContext';
-import { font } from '@/theme/tokens';
+import { courseBlue } from '@/theme/tokens';
 import { Folio } from '@/ui/Folio';
 import { MainButton } from '@/ui/parts';
 
@@ -183,34 +184,33 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
     const caughtUp = mode === 'review' && start?.memory && bank.length
       ? reviewBrief(start.memory, bank, today) : null;
     const mistakesClear = mode === 'mistakes' && bank.length > 0;
+    const level = course.levels.find(l => 'level-' + l.id === mode);
+    const learn = !bank.length || !!level;
     const title = caughtUp ? 'All caught up' : mistakesClear ? 'Nothing to fix'
-      : retryMode ? 'No Motion question to retry' : topicMode ? 'No questions for this topic' : 'Nothing to practise here yet';
+      : retryMode ? 'No Motion question to retry' : topicMode ? 'No questions for this topic'
+      : level ? 'Finish a lesson in ' + level.title : 'Nothing to practise here yet';
     const hint = caughtUp ? (caughtUp.next ? reviewLine(caughtUp) : 'Try a level for extra practice.')
       : mistakesClear ? 'Questions you need help with will appear here.'
       : retryMode ? 'After a Motion lesson, a question you needed help with can appear in Practice.'
-      : topicMode ? 'Choose another topic in Practice.' : 'Finish a lesson and its questions come here.';
+      : topicMode && !learn ? 'Choose another topic in Practice.' : 'You can practise questions from each lesson you finish.';
     return (
-      <View style={[styles.empty, { backgroundColor: p.page }]}>
-        <Text accessibilityRole="header" style={[styles.emptyTitle, { color: p.ink }]}>{title}</Text>
-        <Text style={[styles.emptyText, { color: p.muted }]}>{hint}</Text>
-        <MainButton label="Back" onPress={back} />
-      </View>
+      <Folio title={titleOf(mode)} back={back}
+        footer={<MainButton label={learn ? 'Go to Learn' : 'Go to Practice'} tone="level" color={courseBlue}
+          onPress={() => router.replace(learn ? { pathname: '/learn', params: { level: level?.id ?? 'motion' } } : '/revise')} />}>
+        <ReviewLead lessonId={learn ? level?.lessons.find(r => r.ready)?.id ?? 'average-speed' : undefined} title={title} detail={hint} />
+      </Folio>
     );
   }
   // A shared old URL has no parent screen explaining that this is a review.
   // Never interrupt a saved answer, an explicit retry or a one-off transfer.
   if (!oneOff && !retryMode && !continued && !router.canGoBack()) {
+    const ordinary = items.filter(item => item.screen.kind !== 'examCard').length;
+    const selection = [ordinary && questions(ordinary), items.length > ordinary && '1 exam card'].filter(Boolean).join(' + ');
     return <Folio title={titleOf(mode)} back={back}
-      footer={<MainButton label="Start review" onPress={() => setContinued(true)} />}>
-      <Text style={[styles.emptyTitle, { color: p.ink }]}>From lessons you’ve completed</Text>
-      <Text style={[styles.emptyText, { color: p.muted }]}>These questions use familiar material. Your answers update your review schedule, not your lesson scores.</Text>
+      footer={<MainButton label="Start review" tone="level" color={courseBlue} onPress={() => setContinued(true)} />}>
+      <ReviewLead lessonId={items[0].lessonId} title={selection + ' in this set'}
+        detail="These questions come from lessons you’ve finished. Your answers update your review schedule, not your lesson scores." />
     </Folio>;
   }
   return <PracticePlayer items={items} salt={today} protectChecked={!oneOff} restored={start?.restored} onCheckpoint={checkpoint} onClose={back} onFinish={finish} />;
 }
-
-const styles = StyleSheet.create({
-  empty: { flex: 1, padding: 24, justifyContent: 'center', gap: 14 },
-  emptyTitle: { fontFamily: font.display, fontSize: 24, lineHeight: 30 },
-  emptyText: { fontFamily: font.body, fontSize: 16, lineHeight: 23 },
-});
