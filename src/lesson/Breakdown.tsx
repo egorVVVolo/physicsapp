@@ -132,7 +132,7 @@ export function Breakdown({ lesson, runAt, state, onNext, nextLabel, onDone, onR
             </Text>
             <View style={[styles.trip, { borderColor: p.line }]}>
               <Text style={[styles.tripQ, { color: p.ink }]}>{t.prompt}</Text>
-              {t.picked && <Text style={[styles.body, { color: p.muted }]}>First answer: {t.picked}</Text>}
+              {!!t.picked && <Text style={[styles.body, { color: p.muted }]}>First answer: {t.picked}</Text>}
               <Text style={[styles.body, { color: p.ink }]}>{t.note}</Text>
             </View>
           </View>

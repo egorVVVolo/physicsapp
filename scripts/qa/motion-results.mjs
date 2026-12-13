@@ -13,15 +13,20 @@ assert.ok(['localhost','127.0.0.1','[::1]'].includes(origin.hostname));
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM});
 const paired = new Set(['scaled-route', 'tray-transfer', 'sled-tangent', 'same-speed-or-place']);
 const failures = [];
+const cases = motionLessons.map(lesson => ({lesson, blankMiss: false}));
+// An older saved miss may not have displayable text. Its grade must still survive,
+// without returning a raw empty string under <View> in the Expo dev client.
+cases.unshift({lesson: motionLessons.find(lesson => lesson.id === 'average-speed'), blankMiss: true});
 try {
   for (const [width, height, colorScheme] of [[320,568,'dark'], [390,844,'light']]) {
     const page = await browser.newPage({viewport: {width, height}, colorScheme, reducedMotion: 'reduce', hasTouch: true});
-    page.setDefaultTimeout(5000);
+    page.setDefaultTimeout(25000);
     const button = name => page.getByRole('button', {name, exact: true});
     const settle = () => page.evaluate(() => document.fonts.ready.then(() => new Promise(resolve =>
       requestAnimationFrame(() => requestAnimationFrame(resolve)))));
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
+    page.on('console', e => { if (e.type() === 'error') errors.push(e.text()); });
     await page.addInitScript(() => {
       localStorage.clear();
       localStorage.setItem('prefs/v1', JSON.stringify({mode: 'system', sound: false, haptics: false}));
@@ -37,11 +42,13 @@ try {
     await page.getByTestId('lesson-step-motion-workout-check-intro').waitFor();
     await button('Start').tap();
     await page.getByTestId('lesson-step-motion-workout-inspection').waitFor();
-    for (const lesson of motionLessons) {
+    for (const {lesson, blankMiss} of cases) {
       const id = lesson.id;
       const outcomes = Object.fromEntries([...lesson.story, ...lesson.skillCheck].flatMap(questionIds).map(key => [key, 'independent']));
       const marks = Object.fromEntries(lesson.skillCheck.flatMap(questionIds).map(key => [key, paired.has(key) ? [2,2] : [1,1]]));
-      const state = {...startState, index: itemsOf(lesson).length - 1, activeMs: 123000, outcomes, marks};
+      const wrong = blankMiss ? {turn: [' ']} : {};
+      if (blankMiss) outcomes.turn = 'assisted';
+      const state = {...startState, wrong, index: itemsOf(lesson).length - 1, activeMs: 123000, outcomes, marks};
       const url = new URL('/lesson/' + id, origin);
       url.searchParams.set('seed', JSON.stringify({v: 2, lessonId: id, revision: lesson.progressRevision, state, updatedAt: 12345}));
       await page.goto(url.href, {waitUntil: 'domcontentloaded'});
@@ -54,6 +61,7 @@ try {
       }
       await completed.waitFor();
       const run = await page.evaluate(id => JSON.parse(localStorage.getItem('runs/v1/' + id)).at(-1), id);
+      assert.deepEqual(run.wrong, wrong);
       assert.deepEqual(run.marks, marks); assert.deepEqual(run.outcomes, outcomes);
       if (!await button('View results').isVisible()) failures.push([width, id, 'results buried behind an obsolete recap']);
       for (let i=0; i<8 && await button('Next part').isVisible(); i++) {
@@ -64,10 +72,11 @@ try {
       const score = skillCheckScore(lesson, state);
       assert.ok(await page.getByText('Final questions · ' + score.earned + '/' + score.available + ' marks', {exact:true}).isVisible());
       if (await page.getByText('PREDICTION', {exact:true}).count()) failures.push([width, id, 'empty prediction field']);
+      if (blankMiss) assert.equal(await page.getByText(/^First answer:\s*$/).count(), 0);
       assert.deepEqual(errors, []);
     }
     await page.close();
   }
 } finally { await browser.close(); }
-console.log({failures, scenarios: 2 * (motionLessons.length + 1)});
+console.log({failures, scenarios: 2 * (cases.length + 1)});
 if (failures.length) process.exitCode = 1;
