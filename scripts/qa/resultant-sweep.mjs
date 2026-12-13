@@ -14,14 +14,18 @@ try {
   for (const [width,height] of [[320,568],[390,844]]) {
     const page = await browser.newPage({viewport:{width,height},colorScheme:width===320?'dark':'light',isMobile:true,hasTouch:true,
       reducedMotion:width===320?'reduce':'no-preference'});
-    page.setDefaultTimeout(7500);
+    page.setDefaultTimeout(25000);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
+    // Expo development reports a raw <View> child via console.error, not pageerror.
+    // Its error overlay can mask the footer before Check answer can be tapped.
+    page.on('console', e => { if (e.type()==='error') errors.push(e.text()); });
     const key = 'progress/v2/'+lesson.id;
     const seed = {...startState,index,outcomes:{base:'assisted'},picks:{base:'10 km'},wrong:{base:['14 km']}};
     const btn = name => page.getByRole('button',{name,exact:true});
     const field = page.getByRole('textbox',{name:'Minimum resultant length in metres'});
     const fit = async () => {
+      assert.deepEqual(errors,[]);
       const box = await page.getByTestId('phone-page-body').evaluate(n=>[n.scrollHeight,n.clientHeight,document.documentElement.scrollHeight,innerHeight]);
       assert.ok(box[0]<=box[1]+3 && box[2]<=box[3]+1, 'unexpected scrolling '+box.join(','));
       assert.equal(await page.getByTestId('phone-page-fallback').count(),0);

@@ -142,7 +142,7 @@ export function ResultantSweepChallenge({ screen, onNext }: {screen:ChallengeScr
     </View>}
     {edits===0 && <SweepSketch angle={60} reveal={false}/>}
     <View style={styles.heading}>
-      {error && <Body accessibilityLiveRegion="polite">{error}</Body>}
+      {!!error && <Body accessibilityLiveRegion="polite">{error}</Body>}
       <View style={[styles.input,{backgroundColor:p.paper,borderColor:p.lineStrong}]}>
         <TextInput value={entry} onChangeText={text=>{setEntry(text);setError('');}} onSubmitEditing={()=>{if(entry.trim()) check();}}
           returnKeyType="done" accessibilityLabel="Minimum resultant length in metres" placeholder="Enter a number" placeholderTextColor={p.muted}
