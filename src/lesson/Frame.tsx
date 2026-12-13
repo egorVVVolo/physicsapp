@@ -24,6 +24,8 @@ type Props = {
   answerFooter?: ReactNode;
   center?: boolean;
   fig?: ReactNode;
+  /** A responsive drawing below the setup, sized after the text has wrapped. */
+  figAfter?: (room: number) => ReactNode;
   /** A checked state changes the physical evidence in the figure. */
   figFirst?: boolean;
   stillContent?: boolean;
@@ -57,7 +59,7 @@ const invisible = (hidden: boolean) => hidden ? {
   importantForAccessibility: 'no-hide-descendants' as const,
 } : {};
 
-export function Frame({ children, footer, answerFooter, center, fig, figFirst, stillContent, follow, endInView, hiddenTailFooter, scrollToTop, startAtEnd }: Props) {
+export function Frame({ children, footer, answerFooter, center, fig, figAfter, figFirst, stillContent, follow, endInView, hiddenTailFooter, scrollToTop, startAtEnd }: Props) {
   const { width, height: screenHeight } = useWindowDimensions();
   const phone = Math.min(width, screenHeight) <= 600;
   const reduced = useReducedMotionPref();
@@ -81,6 +83,15 @@ export function Frame({ children, footer, answerFooter, center, fig, figFirst, s
   // Use real line wrapping, actual available height *after* the sticky footer
   // (including Why?), and OS-scaled type. No estimated words-per-screen rules.
   const available = Math.max(0, space - PAD_TOP - PAD_END);
+  if (figAfter && !fig) {
+    // Use only *other* blocks. Measuring the drawing against its own last
+    // height would oscillate between two physical pages after rotation.
+    const lead = items.reduce((height, item) => {
+      const h = sizes[item.key] ?? 0;
+      return height + (h > 0 ? h + GAP : 0);
+    }, 0);
+    items.push({ key: FIG, node: figAfter(Math.max(0, available - lead)) });
+  }
   const measured = space > 0 && items.every(i => sizes[i.key] !== undefined);
   const [opening] = useState(() => new Set(items.map(x => x.key)));
   const heights = items.map(i => ({ height: sizes[i.key] ?? 0, keepWithNext: i.keepWithNext }));

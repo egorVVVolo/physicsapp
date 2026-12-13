@@ -235,9 +235,9 @@ function Panel({ fig, x }: { fig: LauncherFig; x: number }) {
   return (
     <Group {...instrumentLabel(Platform.OS, summary)}>
       <MonoLabel x={PR} y={18} text={`Δx ${fixed(cm, 1)} cm · F ${sig(F, 2)} N`} color={p.ink} size={14} anchor="end" />
-      <MonoLabel x={PR} y={41} text={`E = ½FΔx = ${hidden ? '?' : energy}`} color={p.ink} size={14} anchor="end" />
+      {fig.ask !== 'unknown' && <MonoLabel x={PR} y={41} text={`E = ½FΔx = ${hidden ? '?' : energy}`} color={p.ink} size={14} anchor="end" />}
       {axes}
-      {F > 0 && <Polygon points={tri(cm, F)} fill={soft.A.fill} opacity={0.85} />}
+      {fig.ask !== 'unknown' && F > 0 && <Polygon points={tri(cm, F)} fill={soft.A.fill} opacity={0.85} />}
       {fig.inner !== undefined && <Polygon points={tri(fig.inner * 100, fig.k * fig.inner)} fill="none" stroke={p.ink} strokeWidth={stroke.thin} strokeDasharray="3 2" />}
       <Line x1={gx(0)} y1={gy(0)} x2={gx(GB.fMax / fig.k * 100)} y2={gy(GB.fMax)} stroke={p.label} strokeWidth={stroke.thin} strokeDasharray="3 3" />
       {F > 0 && <Line x1={gx(0)} y1={gy(0)} x2={gx(cm)} y2={gy(F)} stroke={soft.A.edge} strokeWidth={stroke.force} />}

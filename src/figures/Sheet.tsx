@@ -1,6 +1,6 @@
 // The drawing sheet: every figure sits on pale drafting paper with a FIG number and its given values.
 // It sizes the SVG to the available width and lays tap targets (if any) over the drawing.
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useState, type ReactNode } from 'react';
 import { AppState, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { LessonRadio } from '@/ui/LessonRadio';
 import Svg, { Path, Rect } from 'react-native-svg';
@@ -89,6 +89,8 @@ type Props = {
   compact?: boolean;
   /** Full size but still: no pen, no motion, no taps (check pages that compare drawings). */
   still?: boolean;
+  /** A lab opening has a live observation control in place of a caption. */
+  opening?: { control: ReactNode; room: number; description: string };
 };
 
 /** Figures on squared paper of their own, where a square means something: they get no second grid. */
@@ -141,7 +143,7 @@ export function Sheet({ fig, ...props }: Props) {
   );
 }
 
-function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: stillProp = false }: Omit<Props, 'fig'> & { fig: DrawingFig }) {
+function Drawing({ fig, n, live, tap: tapIn, caption, opening, compact = false, still: stillProp = false }: Omit<Props, 'fig'> & { fig: DrawingFig }) {
   const still = compact || stillProp;
   const tap = still ? undefined : tapIn;
   const { palette: p, soft } = useTheme();
@@ -161,7 +163,7 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
   const inView = useContext(SheetVisible) && !compact && appActive;
   // the first figure of each kind in a lesson draws itself; the pen starts once the sheet knows its size
   const first = useFirstShow(fig.kind);
-  const clock = useDrawIn(!still && first && width > 0 && DRAWS_ITSELF.includes(fig.kind));
+  const clock = useDrawIn(!opening && !still && first && width > 0 && DRAWS_ITSELF.includes(fig.kind));
   const vb = { tow: TOW_VB, materialSpecimen: SPECIMEN_VB, lift: LIFT_VB, pairs: PAIRS_VB, vt: VT_VB, scales: SCALES_VB, liftPair: LIFT_PAIR_VB, throw: THROW_VB, throwVt: THROW_VT_VB, fallGraph: FALL_VB, road: ROAD_VB, brakeVt: BRAKE_VT_VB, equations: EQUATIONS_VB, graph: GRAPH_VB, chase: CHASE_VB, track: TRACK_VB, vectors: VECTORS_VB, sledge: SLEDGE_VB, hill: HILL_VB, resolve: RESOLVE_VB, bench: BENCH_VB, kick: KICK_VB, crate: CRATE_VB, ladder: LADDER_VB, particle: PARTICLE_VB, pulley: PULLEY_VB, fall: AIR_FALL_VB, fallVt: FALL_VT_VB, plot: fig.kind === 'plot' && fig.measured ? MEASURED_PLOT_VB : PLOT_VB, wall: WALL_VB, bodies: BODIES_VB, collide: COLLIDE_VB, spanner: SPANNER_VB, pole: POLE_VB, bar: BAR_VB, beam: beamViewBox(fig), broom: BROOM_VB, platform: PLATFORM_VB, ramp: RAMP_VB, kinetic: KINETIC_VB, height: HEIGHT_VB, cliff: CLIFF_VB, slide: SLIDE_VB, ride: RIDE_VB, winch: WINCH_VB, tank: TANK_VB, dunk: DUNK_VB, tube: TUBE_VB, flow: FLOW_VB, spring: SPRING_VB, wire: WIRE_VB, material: MATERIAL_VB, launcher: LAUNCHER_VB }[fig.kind];
   const aNow = fig.kind === 'lift' ? (live ?? fig.a) : 0;
   // a lift with nothing drawn beside it stands in the middle; kept from the screen before, it glides aside to make room
@@ -172,7 +174,9 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
   }, [memory, fig, aNow, compact]);
   let w = width;
   let h = (width * vb.h) / vb.w;
-  const maxH = (fig.kind === 'pairs' ? PAIRS_MAX_H : Math.min(MAX_H, Math.max(MIN_H, screenH * (phone ? 0.47 : SHARE)))) * (compact ? COMPACT : 1);
+  // Reserve the action row and its breathing room, not a second diagram
+  // caption. At large text sizes Frame can still turn to a dedicated part.
+  const maxH = opening ? Math.max(156, Math.min(MAX_H, opening.room - 62)) : (fig.kind === 'pairs' ? PAIRS_MAX_H : Math.min(MAX_H, Math.max(MIN_H, screenH * (phone ? 0.47 : SHARE)))) * (compact ? COMPACT : 1);
   if (h > maxH) {
     h = maxH;
     w = (h * vb.w) / vb.h;
@@ -197,24 +201,26 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
   // The return trace and launcher have adjacent replay and pause actions.
   // Keep the tap areas separate without changing a static drawing or reminder.
   const materialsControls = animates && !still && (fig.kind === 'material' || fig.kind === 'launcher');
-  const labControls = fig.kind === 'collide' || fig.kind === 'wall' || fig.kind === 'spanner' || energyControls || fluidsControls || materialsControls;
+  const labControls = !!opening || fig.kind === 'collide' || fig.kind === 'wall' || fig.kind === 'spanner' || energyControls || fluidsControls || materialsControls;
   const motionGraph = fig.kind === 'graph' && fig.colors === 'motion-lab';
-  const diagramDescription = !tap && live === undefined
+  const diagramDescription = opening?.description ?? (!tap && live === undefined
     ? fig.kind === 'tow' ? describeTow(fig) : motionGraph ? describeMotionGraph(fig) : fig.kind === 'materialSpecimen' ? specimenDescription(fig)
       : fig.kind === 'launcher' && fig.view === 'curve' ? rubberBandDescription(!fig.ask)
       : fig.kind === 'resolve' || fig.kind === 'vectors' || fig.kind === 'plot' ? fig.description : undefined
-    : undefined;
+    : undefined);
 
   return (
     <SheetVisible.Provider value={inView}>
     <View style={[styles.sheet, { backgroundColor: p.paper, borderColor: soft.border }, styles.cleanSheet, story && { backgroundColor: p.page, borderColor: p.page }, !compact && styles.wideSheet, phone && !compact && styles.phoneSheet, phone && fig.kind === 'pairs' && styles.pairsSheet,
-      (fluidsControls || materialsControls) && screenW <= 520 && screenH <= 680 && styles.shortLabSheet]}>
+      (fluidsControls || materialsControls) && screenW <= 520 && screenH <= 680 && styles.shortLabSheet, opening && [styles.instrument, { backgroundColor: p.page }]]}>
       {puzzle?.solved && !compact && <PuzzleSolved color={puzzle.color} reduced={reduced} />}
       {(!motionGraph || Boolean(params)) && <View style={[styles.head, labControls && styles.labHead]}>
+        {opening ? opening.control : <>
         {story || motionGraph ? null : <Text style={[styles.fig, { color: p.label }]}>FIG. {n}</Text>}
         <Text style={[styles.params, (story || motionGraph) && styles.storyParams, { color: p.label }]}>
           {params}
         </Text>
+        </>}
         {replayable && (
           <Pressable
             accessibilityRole="button"
@@ -224,7 +230,7 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
               setPlaying(true);
             }}
             hitSlop={labControls ? undefined : { top: 12, bottom: 12, left: 12, right: 6 }}
-            style={[styles.play, labControls && styles.labPlay, { borderColor: p.paperLine }]}
+            style={[styles.play, labControls && styles.labPlay, opening && [styles.instrumentPlay, { backgroundColor: p.pillBg }], { borderColor: p.paperLine }]}
           >
             <Svg width={14} height={14} viewBox="0 0 24 24">
               <Path d="M5.5,12 A6.5,6.5 0 1 0 8,7 M4.5,4.5 V8.5 H8.5" fill="none" stroke={p.label} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
@@ -237,7 +243,7 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
             accessibilityLabel={playing ? 'Pause the animation' : 'Play the animation'}
             onPress={() => setPlaying((x) => !x)}
             hitSlop={labControls ? undefined : { top: 12, bottom: 12, left: replayable ? 6 : 12, right: 12 }}
-            style={[styles.play, labControls && styles.labPlay, { borderColor: p.paperLine }]}
+            style={[styles.play, labControls && styles.labPlay, opening && [styles.instrumentPlay, { backgroundColor: p.pillBg }], { borderColor: p.paperLine }]}
           >
             <Svg width={12} height={12} viewBox="0 0 12 12">
               {playing ? (
@@ -261,11 +267,11 @@ function Drawing({ fig, n, live, tap: tapIn, caption, compact = false, still: st
         }}
       >
         {width > 0 && (
-          <View style={{ width: w, height: h, alignSelf: 'center' }} accessible={diagramDescription ? true : undefined}
+          <View testID={opening ? 'opening-instrument' : undefined} style={{ width: w, height: h, alignSelf: 'center' }} accessible={diagramDescription ? true : undefined}
             accessibilityRole={diagramDescription ? 'image' : undefined} accessibilityLabel={diagramDescription}>
             <Svg width={w} height={h} viewBox={`0 0 ${vb.w} ${vb.h}`} aria-hidden={diagramDescription ? true : undefined}>
               {/* labels grow to stay readable on a full sheet; a compact sheet is only a reminder and keeps the drawing's proportions */}
-              {!ownGrid(fig) && !story && <Grid w={vb.w} h={vb.h} />}
+              {!opening && !ownGrid(fig) && !story && <Grid w={vb.w} h={vb.h} />}
               <SheetReplay.Provider value={replays}>
               <SheetScale.Provider value={!compact ? scale : 0}>
               <SheetMinText.Provider value={compact ? TINY / scale : 0}>
@@ -477,6 +483,8 @@ function PuzzleSolved({ color, reduced }: { color: string; reduced: boolean }) {
 }
 
 const styles = StyleSheet.create({
+  instrument: { flexDirection: 'column-reverse', gap: 10, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, marginHorizontal: 0, borderWidth: 0 },
+  instrumentPlay: { width: 48, height: 48, borderRadius: 24, borderWidth: 0 },
   cleanSheet: { borderRadius: 20 },
   // a full style-3 sheet reaches nearly to the edges of the phone
   wideSheet: { marginHorizontal: -12 },

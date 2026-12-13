@@ -166,7 +166,7 @@ export function LiftFigure({ fig, a, tap, clock = STILL, prev, shift: shiftNow }
       {/* ── free-body diagram of the person ── */}
       {(showW || showN || fig.candidates) && (
         <Group opacity={room}>
-          <MonoLabel x={DOT.x} y={292} text="forces on rider" color={p.label} size={9} />
+          <MonoLabel x={DOT.x} y={291} text="on rider" color={p.label} size={9} />
           {showW && <WForce len={W * k} w={W} values={!!fig.values} drawing={drawing} from={wFrom} kept={!!prev} />}
           {showN && !fig.unknownN && <NForce n={N} k={k} values={!!fig.values} drawing={drawing} from={nPrev} fromK={prevK} kept={!!prev} />}
           {showN && fig.unknownN && (

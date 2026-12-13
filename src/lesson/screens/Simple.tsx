@@ -5,6 +5,8 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTimi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Fig, IntroScreen, PredictScreen, TextScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
+import { useTheme } from '@/theme/ThemeContext';
+import { observation } from '../opening';
 import { shuffled } from '@/session/shuffle';
 import { font, motion, type LevelColor } from '@/theme/tokens';
 import { CloseIcon, MainButton, OptionCard, OptionList } from '@/ui/parts';
@@ -15,10 +17,29 @@ import { Body, Prompt, TermCard, Title } from '../text';
 import { ReadingNav, useReadingPages } from './ReadingNav';
 
 export function IntroView({ screen, figN, onNext }: { screen: IntroScreen; figN: number; onNext: () => void }) {
+  const { palette: p } = useTheme();
+  const { width, height } = useWindowDimensions();
+  const short = width <= 520 && height <= 680;
+  const [focused, setFocused] = useState(false);
+  const scene = useMemo(() => observation(screen.fig), [screen.fig]);
+  const start = <MainButton label="Start" onPress={onNext} />;
+  if (!scene) return <Frame fig={<Sheet fig={screen.fig} n={figN} />} footer={start}>
+    <Title>{screen.title}</Title>
+    <Body>{screen.body}</Body>
+  </Frame>;
+
+  const control = <Pressable testID="opening-observation" accessibilityRole="button"
+    accessibilityState={{ selected: focused }} aria-pressed={focused}
+    onPress={() => { feedback.pick(); setFocused(!focused); }}
+    style={({ pressed }) => [styles.focus, { backgroundColor: pressed || focused ? p.selectBg : p.pillBg }]}>
+    <Text style={[styles.focusLabel, { color: p.ink }]}>{focused ? 'Back to setup' : scene.label}</Text>
+  </Pressable>;
+  const caption = focused ? scene.note : scene.setup ?? screen.body;
   return (
-    <Frame fig={<Sheet fig={screen.fig} n={figN} />} footer={<MainButton label="Start" onPress={onNext} />}>
-      <Title>{screen.title}</Title>
-      <Body>{screen.body}</Body>
+    <Frame center footer={start} figAfter={room => <Sheet fig={focused ? scene.fig : screen.fig} n={figN}
+      opening={{ control, room, description: focused ? scene.after : scene.before }} />}>
+      <Text accessibilityRole="header" style={[styles.openingTitle, short && styles.shortTitle, { color: p.ink }]}>{screen.title}</Text>
+      <Body style={short && styles.shortLead} accessibilityLiveRegion="polite">{caption}</Body>
     </Frame>
   );
 }
@@ -155,6 +176,12 @@ function Ring({ delay }: { delay: number }) {
 }
 
 const styles = StyleSheet.create({
+  openingTitle: { fontFamily: font.display, fontSize: 36, lineHeight: 40, letterSpacing: -0.75 },
+  shortTitle: { fontSize: 29, lineHeight: 33, letterSpacing: -0.5 },
+  shortLead: { fontSize: 17, lineHeight: 23 },
+  focus: { flexGrow: 1, flexShrink: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center',
+    borderRadius: 24, paddingHorizontal: 12, paddingVertical: 4 },
+  focusLabel: { fontFamily: font.bodySemi, fontSize: 16, lineHeight: 20, textAlign: 'center' },
   half: { flexBasis: '47%', flexGrow: 1 },
   splash: { flex: 1, overflow: 'hidden' },
   flood: { position: 'absolute', left: '50%' },
