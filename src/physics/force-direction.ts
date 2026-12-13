@@ -23,6 +23,8 @@ type Stage = 'force' | 'predict' | 'observe' | 'transfer' | 'check' | 'solution'
 export type DirectionDraft = {
   stage: Stage; trial: number; pullHint: boolean; option?: typeof forceOptions[number]; prediction?: Decision; entries: Entries;
 };
+// One extra editable character prevents a clipped paste from becoming a valid answer.
+export const directionEntryLimit = 21;
 const blank: Entries = { a: '', v: '', turn: '' };
 
 export function parseSignedNumber(raw: string): number | undefined {
@@ -40,7 +42,7 @@ export function inspectTransfer(inputs: Entries) {
     v: 'Calculate the change in velocity in 2 s and add it, with its sign, to the initial velocity.',
     turn: 'The cart turns at v = 0. How long does it take the positive acceleration to cancel the initial negative velocity?',
   };
-  for (const key of answers) if (parseSignedNumber(inputs[key]) === undefined) {
+  for (const key of answers) if (inputs[key].length >= directionEntryLimit || parseSignedNumber(inputs[key]) === undefined) {
     return { kind: 'incomplete', field: key, text: 'Enter a signed number in each box. The units are shown beside the boxes.' } as const;
   }
   for (const key of answers) if (Math.abs(parseSignedNumber(inputs[key])! - expected[key]) > 0.011) {
@@ -54,7 +56,7 @@ export function parseDirectionDraft(raw?: string): DirectionDraft {
   try {
     const data = JSON.parse(raw ?? 'null');
     if (!data || data.v !== 1 || typeof data.entries !== 'object' || !data.entries) return initial;
-    const entries = Object.fromEntries(answers.map(k => [k, typeof data.entries[k] === 'string' ? data.entries[k].slice(0, 20) : ''])) as Entries;
+    const entries = Object.fromEntries(answers.map(k => [k, typeof data.entries[k] === 'string' ? data.entries[k].slice(0, directionEntryLimit) : ''])) as Entries;
     const pullHint = data.pullHint === true;
     const prediction = data.prediction === 'east' || data.prediction === 'stopped' || data.prediction === 'west' ? data.prediction : undefined;
     const trial = Number.isInteger(data.trial) && data.trial >= 0 && data.trial < clock.length ? data.trial : 0;

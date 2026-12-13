@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import type { ChallengeScreen } from '@/content/types';
-import { clock, demonstration, forceOptions, forceState, independent, inspectTransfer, parseDirectionDraft, type DirectionDraft, type Field } from '@/physics/force-direction';
+import { clock, demonstration, directionEntryLimit, forceOptions, forceState, independent, inspectTransfer, parseDirectionDraft, type DirectionDraft, type Field } from '@/physics/force-direction';
 import { signed } from '@/physics/format';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius, touch } from '@/theme/tokens';
@@ -149,7 +149,7 @@ export function ForceDirectionChallenge({ screen, saved, onDraft, onNext }: { sc
       <View style={styles.fields}>{fields.map(([id,label,unit])=><View key={id} style={styles.field}>
         <Text style={[styles.label,{color:p.ink}]}>{label}</Text>
         <View style={[styles.entry,{backgroundColor:p.paper,borderColor:issue?.field===id?p.bad:p.lineStrong}]}>
-          <TextInput value={entries[id]} maxLength={20} autoCorrect={false} autoComplete="off" autoCapitalize="none"
+          <TextInput value={entries[id]} maxLength={directionEntryLimit} autoCorrect={false} autoComplete="off" autoCapitalize="none"
             accessibilityLabel={`${label} in ${unit}`} onChangeText={value=>{setInvalid(false);update({stage:'transfer',entries:{...entries,[id]:value}});}}
             style={[styles.input,{color:p.ink}]}/>
           <Text aria-hidden style={[styles.unit,{color:p.muted}]}>{unit}</Text>

@@ -19,8 +19,12 @@ export type ContactAction =
   | { direction: Direction } | { partnerOn: TransportBody } | { partnerDirection: Direction }
   | 'check' | 'why' | 'back' | 'swap' | 'parcel' | 'force' | 'pair' | 'edit' | 'suitcase';
 
+// Keep one overflow character so a pasted suffix is never silently removed and graded.
+export const forceEntryLimit = 65;
+
 /** A size and a separate arrow. Never convert a negative entry to its absolute value. */
 export function readNewtons(raw: string): number | undefined {
+  if (raw.length >= forceEntryLimit) return;
   const match = /^\+?(\d+(?:[.,]\d+)?|[.,]\d+)\s*N?$/.exec(raw.trim());
   if (!match) return;
   const n = Number(match[1].replace(',', '.'));
@@ -106,7 +110,7 @@ export function parseContactDraft(raw?: string): ContactDraft {
   }
   if (stage !== 'parcel' && stage !== 'suitcase') return start;
   const draft = transport(stage);
-  if (typeof size === 'string' && size.length <= 64) draft.size = size;
+  if (typeof size === 'string' && size.length <= forceEntryLimit) draft.size = size;
   if (direction(first)) draft.direction = first;
   const support = transferInputs[stage].support;
   if (partnerOn === stage) draft.partnerOn = stage;

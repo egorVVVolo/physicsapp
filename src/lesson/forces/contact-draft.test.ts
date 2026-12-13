@@ -123,3 +123,12 @@ test('a later support cannot be selected in the parcel case, even after editing 
   assert.equal(step(pair, { size: '0' }, { direction: 'east' }), pair);
   assert.equal(step(force, { partnerOn: 'tray' }), force);
 });
+
+test('an oversized force remains editable and cannot unlock its partner after a reload', () => {
+  const size = '2.'.padEnd(64, '0') + '0';
+  assert.equal(readNewtons(size), undefined);
+  const edit = step(force, { size });
+  assert.deepEqual(reload(edit), edit);
+  assert.equal(step(edit, 'pair'), edit);
+  assert.deepEqual(step(edit, { size: '2,0 N' }, 'pair'), step(force, 'pair'));
+});

@@ -1,5 +1,8 @@
 import { analyseSample, assessEta, ETA_INPUT_LIMIT, passesTiming, trace } from '../../physics/fluids-trace.ts';
 
+// Preserve one character beyond the grading limit while editing and on reload.
+export const etaEntryLimit = ETA_INPUT_LIMIT + 1;
+
 const order = ['log', 'eta', 'large', 'control'] as const;
 type Round = typeof order[number];
 type Trial = {
@@ -23,7 +26,7 @@ export const writeTrace = (d: TraceDraft) => JSON.stringify({ v: 1, ...d });
 function allowed(id: Round, raw: string) {
   if (typeof raw !== 'string') return false;
   if (!raw) return true;
-  if (id === 'eta') return raw.length <= ETA_INPUT_LIMIT;
+  if (id === 'eta') return raw.length <= etaEntryLimit;
   return id === 'log' ? ['R', 'S', 'both'].includes(raw) : ['low', 'fits', 'high'].includes(raw);
 }
 
