@@ -4,7 +4,8 @@ const assert = require('node:assert/strict');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const { bankOf } = require('../../src/practice/bank.ts');
 const { emptyMemory, recordAnswers } = require('../../src/practice/memory.ts');
-const { dayKey } = require('../../src/session/streak.ts');
+const { addDays, dayKey } = require('../../src/session/streak.ts');
+const { packPractice } = require('../../src/practice/tab-checkpoint.ts');
 
 const origin = new URL(process.argv[2] || 'http://127.0.0.1:8833');
 assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname));
@@ -93,7 +94,41 @@ async function run(browser, width, height, colorScheme, reducedMotion) {
     await line(/Next review:/).waitFor();
     await go('/practice/mistakes');
     await line('Nothing to fix').waitFor();
+    // A retired lesson and an unregistered card must not unlock a mock or
+    // inflate the due count. A valid pre-gate checkpoint can still be finished.
+    const pair = official.slice(0, 2);
+    const oldKeys = ['suvat/missing', 'another-seat/camera-speed'];
+    const archive = recordAnswers(emptyMemory(), oldKeys.map(key => ({ key, outcome: 'revealed' })), [], addDays(today, -30));
+    await seed([...pair, ...retired], archive);
+    await more();
+    await line('Opens after 3 lessons (2 of 3)').waitFor();
+    assert.equal(await button(/^Mock set/).count(), 0);
+    await go('/practice/mock');
+    await button('Go to Learn').or(button('Start review')).waitFor();
+    await line('Opens after 3 lessons (2 of 3)').waitFor();
+    assert.equal(await button('Start review').count(), 0);
+    const items = bankOf(pair);
+    const checkedKey = items[0].key;
+    const raw = packPractice(items, { outcomes: { [checkedKey]:'revealed' }, marks:{}, wrong:{} },
+      null, { mode:'mock', today, now:Date.now(), memory:archive });
+    assert.ok(raw);
+    await page.evaluate(value => sessionStorage.setItem('practice-tab/v1', value), raw);
+    await page.reload();
+    await button('Continue practice').tap();
+    await line('2 of 10').waitFor();
+    await button('Leave the practice').tap();
+    await button('End set').tap();
+    await page.getByRole('heading', { name:'0 of 1 right first time' }).waitFor();
+    const after = await page.evaluate(() => JSON.parse(localStorage.getItem('memory/v1')));
+    for (const key of oldKeys) assert.deepEqual(after.cards[key], archive.cards[key]);
+    assert.equal(after.cards[checkedKey].n, 1);
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('practice-tab/v1')), null);
+    assert.equal(await line(/Next review:|still due today/).innerText(), 'Next review: tomorrow');
     await seed(official, history(official, 'assisted'));
+    await go('/practice/mock');
+    await button('Start review').tap();
+    await line('1 of 10').waitFor();
+    await go('/revision-library');
     await button(/^Past mistakes. 8 questions/).waitFor();
     await more();
     await button(/^Mock set. 10 questions/).tap();
