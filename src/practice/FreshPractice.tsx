@@ -16,6 +16,7 @@ import { feedback } from '@/ui/feedback';
 import { ScreenEnter } from '@/ui/motion';
 import { MainButton, Mark, OptionCard, OptionList } from '@/ui/parts';
 import { FreshDiagram, hasFreshDiagram } from './FreshDiagram';
+import { usePracticeEscape } from './usePracticeEscape';
 import { freshFeedback, freshItem, freshOffer, freshSkillTitle, type FreshItem, type FreshOffer } from './fresh-bank';
 import { gradeFresh, parseFreshLink, practiceScore, submittedNumber, type FreshLink } from './fresh-player';
 import { FreshConflict, type FreshAction, type FreshAttempt, type FreshDraft, type FreshResult, type FreshSession } from './fresh-state';
@@ -104,16 +105,11 @@ function OpenPractice({ link, back }: {link: FreshLink | null; back: Back}) {
 }
 
 function useScreenBack(back: Back) {
+  usePracticeEscape(back);
   useFocusEffect(useCallback(() => {
-    const handler = Platform.OS === 'android' ? BackHandler.addEventListener('hardwareBackPress', () => { back(); return true; }) : undefined;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) { event.preventDefault(); back(); }
-    };
-    if (Platform.OS === 'web') document.addEventListener('keydown', onKey);
-    return () => {
-      handler?.remove();
-      if (Platform.OS === 'web') document.removeEventListener('keydown', onKey);
-    };
+    if (Platform.OS !== 'android') return;
+    const handler = BackHandler.addEventListener('hardwareBackPress', () => { back(); return true; });
+    return () => handler.remove();
   }, [back]));
 }
 

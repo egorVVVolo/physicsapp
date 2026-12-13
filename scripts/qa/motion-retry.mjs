@@ -121,6 +121,19 @@ try {
       await visit(page.getByRole('heading', { name: correct ? 'Correct!' : 'Not quite', exact: true }));
       await button('Why?').waitFor();
       assert.deepEqual(await read('memory/v1'), memory, 'checked practice is saved only when its set finishes');
+      // A history Back must offer the same choice as ×, not silently lose a checked answer.
+      await page.goBack({waitUntil:'commit'});
+      const end = page.getByRole('dialog',{ name: 'End this set?' });
+      await end.waitFor();
+      assert.match(new URL(page.url()).pathname, /practice\/retry-motion$/);
+      await button('Keep going').click();
+      await end.waitFor({state:'hidden'});
+      await page.keyboard.press('Escape');
+      await end.waitFor();
+      await page.keyboard.press('Escape');
+      await end.waitFor({state:'hidden'});
+      await button('Why?').waitFor();
+      assert.deepEqual(await read('memory/v1'), memory, 'staying in a checked set does not finish it');
       if (correct) {
         await page.reload();
         await page.getByRole('heading', { name: 'All answers checked' }).waitFor();

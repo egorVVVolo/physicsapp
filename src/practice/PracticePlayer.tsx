@@ -3,7 +3,9 @@
 // no cover, no celebration: × to leave, "3 of 5" and a segment per question on top.
 import { useEffect, useRef, useState } from 'react';
 import { BackHandler, Platform, Pressable, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
+import { usePreventRemove } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { usePracticeEscape } from './usePracticeEscape';
 import { energyDisplay } from '@/content/energy-display';
 import { materialsDisplay } from '@/content/materials-display';
 import { LEAVE_SHEET_OUT, LeaveSheet, type LeaveCopy } from '@/lesson/LeaveSheet';
@@ -57,10 +59,10 @@ export function PracticePlayer({ items, salt, protectChecked, restored, onCheckp
   const stayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const finishing = useRef(false);
   useEffect(() => () => { if (stayTimer.current) clearTimeout(stayTimer.current); }, []);
-  const hasChecked = () => protectChecked && Object.keys(result.outcomes).length !== 0;
+  const [hasChecked, setHasChecked] = useState(() => protectChecked && Object.keys(result.outcomes).length !== 0);
   const askToEnd = (event?: GestureResponderEvent) => {
     if (finishing.current) return;
-    if (!hasChecked()) return onClose();
+    if (!hasChecked) return onClose();
     if (Platform.OS === 'web' && event?.currentTarget instanceof HTMLElement) {
       event.currentTarget.focus({ preventScroll: true });
     }
@@ -77,12 +79,19 @@ export function PracticePlayer({ items, salt, protectChecked, restored, onCheckp
     finishing.current = true;
     onFinish(result);
   };
+  // The tab checkpoint covers reloads only. Back would otherwise throw away
+  // checked work before its single end-of-set write to the review schedule.
+  usePreventRemove(hasChecked, () => {
+    if (leave === 'closed') askToEnd();
+    else if (leave === 'open') keepGoing();
+  });
+  usePracticeEscape(() => { if (leave === 'closed') askToEnd(); });
   useEffect(() => {
     if (Platform.OS !== 'android') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (finishing.current || leave === 'closing') return true;
       if (leave === 'open') { keepGoing(); return true; }
-      if (!hasChecked()) return false;
+      if (!hasChecked) return false;
       askToEnd();
       return true;
     });
@@ -94,6 +103,7 @@ export function PracticePlayer({ items, salt, protectChecked, restored, onCheckp
   const record = (key: string, o: Outcome, mark?: [number, number]) => {
     if (result.outcomes[key] !== undefined) return;
     result.outcomes[key] = o;
+    if (protectChecked) setHasChecked(true);
     if (mark) result.marks[key] = mark;
     onCheckpoint?.(result, null);
   };

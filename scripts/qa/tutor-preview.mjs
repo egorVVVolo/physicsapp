@@ -96,6 +96,13 @@ try {
       await page.evaluate(()=>{delete visualViewport.height;visualViewport.dispatchEvent(new Event('resize'));});
     }
     await visit(button('Show prompts'));await button('Show prompts').click();
+    // Discard can also start on the prompts page. Keeping the draft must return
+    // to the actual editor instead of leaving the student on a truncated preview.
+    await visit(button('Discard draft'));await button('Discard draft').click();
+    await button('Keep editing').click();
+    await visit(editor);
+    assert.equal(await editor.inputValue(), 'TEST_PASTED_HOMEWORK: A runner moves west.');
+    await visit(button('Show prompts'));await button('Show prompts').click();
     await visit(button('What am I trying to find?'));await button('What am I trying to find?').click();
     await page.getByTestId('tutor-cue').waitFor();
     await visit(button('Choose another prompt'));await button('Choose another prompt').click();

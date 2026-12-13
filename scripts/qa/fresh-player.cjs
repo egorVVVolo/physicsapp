@@ -103,7 +103,19 @@ async function run(browser, width, height, colorScheme) {
       'The question advance action is a separate touch target from retry and part navigation');
     assert.ok(!(await page.locator('body').innerText()).includes(items[0].screen.why));
     await press('Why?'); await button('Back to answer').waitFor();
-    await inspect('why'); await press('Back to answer');
+    await inspect('why');
+    // Escape used to dismiss an input method or held down must not pop two screens.
+    await page.evaluate(() => {
+      for (const flags of [{ isComposing:true }, { repeat:true }, {}]) {
+        const event = new KeyboardEvent('keydown', { key:'Escape', bubbles:true, cancelable:true, ...flags });
+        if (!Object.keys(flags).length) event.preventDefault();
+        document.dispatchEvent(event);
+      }
+    });
+    await settle();
+    assert.ok(await button('Back to answer').isVisible(), 'A consumed Escape stays on Why');
+    await page.keyboard.press('Escape');
+    await button('Try again').waitFor();
     await press('Try again'); await answer(items[0], true); await press('Next question');
     const input = role('textbox', 'Value and unit');
     await (await find(input)).fill('12'); await press('Check');

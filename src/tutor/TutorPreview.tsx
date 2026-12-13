@@ -128,7 +128,7 @@ export function TutorPreview({ attempt, onClose }: { attempt?: TutorAttempt | nu
     <MainButton label={label} onPress={perform}/>;
 
   function body() {
-    if (discard) return <Frame center stillContent footer={screen('Keep editing',()=>setDiscard(undefined))}>
+    if (discard) return <Frame center stillContent footer={screen('Keep editing',()=>{setDiscard(undefined);setStage('write');})}>
       <Title>Discard your draft?</Title>
       <Body>This will erase the question and your working from this screen.</Body>
       <MarginAction label="Discard draft" onPress={confirmDiscard}/>
