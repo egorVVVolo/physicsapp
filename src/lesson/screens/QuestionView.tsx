@@ -166,7 +166,8 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
     </Frame>;
   }
   const mechanics = questionKey && /^(free-body|f-ma|normal-reaction|terminal-velocity|momentum|collisions|moments|balance)\//.test(questionKey);
-  if (shortPhone && mechanics && verdict && screen.kind === 'choice') {
+  const motionChoice = questionKey && /^(another-seat|acceleration-graph-pilot|velocity-graph)\//.test(questionKey);
+  if (shortPhone && (mechanics || motionChoice) && verdict && screen.kind === 'choice') {
     // At 320pt a read-only option stack can exceed the viewport by 190pt.
     // Explain the learner's choice instead, with checked evidence in Why.
     const reason = locked ? verdictCopy({ ...verdict, text: undefined }, 'settled').summary : verdict.text;
