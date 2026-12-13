@@ -26,3 +26,17 @@ test('remeasuring the drum preserves the selected lesson ID, but never overrides
   assert.equal(afterResize('forces').entry, 3);
   assert.equal(afterResize(undefined, 'removed').entry, 2);
 });
+
+test('a partly accessible topic opens its first available lesson, not a locked introduction', () => {
+  const available = [
+    { id: 'average-speed', levelId: 'motion', state: 'next' },
+    { id: 'free-body', levelId: 'forces', state: 'locked' },
+    { id: 'f-ma', levelId: 'forces', state: 'open' },
+    { id: 'normal-reaction', levelId: 'forces', state: 'done' },
+    { id: 'balance', levelId: 'moments', state: 'locked' },
+  ] as const;
+  const open = (level: string) => mapEntryTarget(available, 'average-speed', level, 'normal-reaction');
+  assert.deepEqual(open('forces'), { home: 0, entry: 2, requested: 2 });
+  assert.equal(open('moments').entry, 4, 'fully locked topics can still be previewed');
+  assert.equal(open('next').entry, 0, 'explicit topic browsing must not move Next');
+});

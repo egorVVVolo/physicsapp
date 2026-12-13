@@ -23,7 +23,7 @@ import { LessonRow } from '@/map/rows';
 import { dockButton, mapLessons } from '@/map/states';
 import { lessons } from '@/content/lessons';
 import { continueInfo, stampOf, type Saved } from '@/session/progress';
-import { useCourseState } from '@/session/useCourseState';
+import type { CourseState } from '@/session/useCourseState';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, levelColors } from '@/theme/tokens';
 import { Art } from '@/ui/Art';
@@ -39,11 +39,11 @@ const FADE = 24;
 const iosTrial = __DEV__ && Platform.OS === 'ios' ? process.env.EXPO_PUBLIC_DRUM_DECELERATION : undefined;
 
 /** `onBack` returns to the list of courses. */
-export function CourseMap({ onBack }: { onBack: () => void }) {
+export function CourseMap({ state: s, readOnFocus, onBack }: {
+  state: CourseState; readOnFocus: boolean; onBack: () => void;
+}) {
   const { palette: p } = useTheme();
   const insets = useSafeAreaInsets();
-  const [readOnFocus, setReadOnFocus] = useState(false);
-  const s = useCourseState(setReadOnFocus);
   const { fontScale } = useWindowDimensions();
   const selected = useRef<string | undefined>(undefined);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -107,10 +107,7 @@ function Roll({ width, height, fontScale, selected, list, next, unlockBy, finish
     return { items: m.items, ys: m.items.map((it) => it.y), contentHeight: m.height };
   }, [metrics, visible, dockH]);
 
-  const { level: askLevel, completed } = useLocalSearchParams<{ level?: string; completed?: string }>();
-  // Wait for this visit's storage read, not for the URL's claim to become true. A stale
-  // shared link (or unavailable storage) must still open the learner's actual next lesson.
-  const waitingForCompletion = askLevel === 'next' && !!completed && !readOnFocus;
+  const { level: askLevel } = useLocalSearchParams<{ level?: string }>();
   // Rebuild offsets for the current text size and viewport, never reuse the old pixel offset.
   const [restoreId] = useState(() => selected.current);
   const { home, entry, requested } = mapEntryTarget(list, next, askLevel, restoreId);
@@ -260,7 +257,7 @@ function Roll({ width, height, fontScale, selected, list, next, unlockBy, finish
   // A second section link can also arrive on a mounted tab. Position it before paint,
   // and update the return anchor before the focus effect can restore its former value.
   useLayoutEffect(() => {
-    if (!askLevel || !shown || waitingForCompletion) return;
+    if (!askLevel || !shown || !readOnFocus) return;
     if (requested >= 0 && !(askLevel === 'next' && interacted.current)) {
       cancelQueuedGlide();
       left.current = anchors[requested];
@@ -269,7 +266,7 @@ function Roll({ width, height, fontScale, selected, list, next, unlockBy, finish
       setFocus(requested);
     }
     router.setParams({ level: undefined, completed: undefined });
-  }, [askLevel, requested, shown, waitingForCompletion]);
+  }, [askLevel, requested, shown, readOnFocus]);
 
   // rows are memoised: the one thing they call back with must stay the same
   const pick = useRef((_: number) => {});
@@ -331,7 +328,7 @@ function Roll({ width, height, fontScale, selected, list, next, unlockBy, finish
         {/* what scrolls up leaves under the plate softly, not at a hard edge */}
         <TopFade />
       </View>
-      {shown && !waitingForCompletion && <Dock
+      {shown && readOnFocus && <Dock
         height={dockH}
         bottomPadding={(tight ? 8 : 16) + dockRise}
         label={button.label}

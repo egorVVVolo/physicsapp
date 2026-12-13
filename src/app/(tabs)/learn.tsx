@@ -8,6 +8,8 @@ import { CourseMap } from '@/map/CourseMap';
 import { CoursePicker } from '@/map/CoursePicker';
 import { TopicIndex } from '@/map/TopicIndex';
 import { loadCourseId, saveCourseId } from '@/session/storage';
+import { useCourseState } from '@/session/useCourseState';
+import { ProgressReadError } from '@/ui/ProgressReadError';
 import { useTheme } from '@/theme/ThemeContext';
 import { ScreenEnter } from '@/ui/motion';
 
@@ -20,6 +22,15 @@ export default function Learn() {
   const [panel, setPanel] = useState<Panel>('loading');
   const [topic, setTopic] = useState<string>();
   const [moved, setMoved] = useState(false);
+  // One snapshot for the shelf, topic list and drum. A mounted drum keeps its
+  // place on blur, but cannot consume a new link using the previous visit's data.
+  const [read, setRead] = useState<'loading' | 'ready' | 'stale' | 'error'>('loading');
+  const [attempt, setAttempt] = useState(0);
+  const onRead = useCallback((ready: boolean) => {
+    setRead(prev => ready ? 'ready' : prev === 'ready' ? 'stale' : prev);
+  }, []);
+  const onProgressError = useCallback(() => setRead('error'), []);
+  const state = useCourseState(onRead, { onProgressError, attempt, browsing: true });
 
   useEffect(() => {
     loadCourseId().then(id => setPanel(current =>
@@ -60,15 +71,19 @@ export default function Learn() {
     }
   };
 
-  if (panel === 'loading') return <View style={{ flex: 1, backgroundColor: p.page }} />;
+  if (read === 'error') return <ProgressReadError onRetry={() => {
+    setRead('loading');
+    setAttempt(n => n + 1);
+  }} />;
+  if (panel === 'loading' || read === 'loading' || !state.loaded) return <View style={{ flex: 1, backgroundColor: p.page }} />;
   return (
     <ScreenEnter key={panel} still={!moved} from={panel === 'catalog' ? -16 : 16}>
       {panel === 'catalog' ? (
-        <CoursePicker onOpen={() => openMap()} onTopics={() => { setMoved(true); setPanel('topics'); }} />
+        <CoursePicker state={state} onOpen={() => openMap()} onTopics={() => { setMoved(true); setPanel('topics'); }} />
       ) : panel === 'topics' ? (
-        <TopicIndex selected={topic} onBrowse={setTopic} onSelect={openMap} onBack={back} />
+        <TopicIndex state={state} selected={topic} onBrowse={setTopic} onSelect={openMap} onBack={back} />
       ) : (
-        <CourseMap onBack={back} />
+        <CourseMap state={state} readOnFocus={read === 'ready'} onBack={back} />
       )}
     </ScreenEnter>
   );
