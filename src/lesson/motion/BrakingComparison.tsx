@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import type { LabScreen } from '@/content/types';
 import { brakingDistance } from '@/physics/kinematics';
@@ -24,7 +24,6 @@ const xFor = (distance: number) => 63 + distance * 13.5;
 const ticks = [0, 4, 8, 12, 16, 20];
 
 export function BrakingComparison({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
-  const { palette: p } = useTheme();
   const [picked, setPicked] = useState<Ratio>();
   const [missed, setMissed] = useState<Ratio[]>([]);
   const [result, setResult] = useState(false);
@@ -47,30 +46,31 @@ export function BrakingComparison({ screen, onNext }: { screen: LabScreen; onNex
   return (
     <Frame footer={<MainButton label={result ? screen.action : limitReached ? 'Show the stops' : 'Check prediction'}
       disabled={!result && !limitReached && (picked === undefined || showHint)} onPress={check} />}>
-      <View style={styles.flow}>
-        <Title>{screen.title}</Title>
-        <Body>{screen.body}</Body>
-      </View>
-      <View style={styles.flow}>
-        <BrakingRail prediction={picked} result={result} />
-        {!result && !limitReached && <View style={styles.choices}>
-          {ratios.map(ratio => <ToolButton key={ratio} label={ratio === 1 ? 'Same distance' : ratio + '× as far'}
-            selected={picked === ratio} disabled={missed.includes(ratio)}
-            onPress={() => { feedback.pick(); setPicked(ratio); }} />)}
-        </View>}
-        {showHint && <Body accessibilityLiveRegion="polite">
-          {limitReached ? 'Both finish at 0 m/s. Compare their starting speeds squared.'
-            : picked === 1 ? 'Both slow at the same rate, but the faster tug keeps moving for longer.'
-              : 'Doubling the speed doubles the stopping time too. What happens to the distance?'}
-        </Body>}
-        {result && <View style={styles.flow} accessibilityLiveRegion="polite">
-          <Text style={[styles.key, { color: p.ink }]}>{fast.distance + ' m is ' + answer + ' × ' + slow.distance + ' m'}</Text>
-          <Body>Both finish at zero velocity.</Body>
-          <MathDisplay compact expression={[[variable('Δx'), '=', fraction([variable('u', undefined, '2')], ['−2', variable('a')])]]}
-            spoken="Stopping distance equals initial speed squared divided by negative two times the signed acceleration."/>
-          <Body>{`Here −2a = ${-2 * acceleration} m/s². Doubling u quadruples the stopping distance.`}</Body>
-        </View>}
-      </View>
+      {result ? (
+        <Title>{fast.distance + ' m is ' + answer + ' × ' + slow.distance + ' m'}</Title>
+      ) : (
+        <View style={styles.flow}>
+          <Title>{screen.title}</Title>
+          <Body>{screen.body}</Body>
+        </View>
+      )}
+      <BrakingRail prediction={picked} result={result} />
+      {!result && !limitReached && <View style={styles.choices}>
+        {ratios.map(ratio => <ToolButton key={ratio} label={ratio === 1 ? 'Same distance' : ratio + '× as far'}
+          selected={picked === ratio} disabled={missed.includes(ratio)}
+          onPress={() => { feedback.pick(); setPicked(ratio); }} />)}
+      </View>}
+      {showHint && <Body accessibilityLiveRegion="polite">
+        {limitReached ? 'Both finish at 0 m/s. Compare their starting speeds squared.'
+          : picked === 1 ? 'Both slow at the same rate, but the faster tug keeps moving for longer.'
+            : 'Doubling the speed doubles the stopping time too. What happens to the distance?'}
+      </Body>}
+      {result && <View style={styles.flow} accessibilityLiveRegion="polite">
+        <Body>Both stop, so v = 0.</Body>
+        <MathDisplay compact expression={[[variable('Δx'), '=', fraction([variable('u', undefined, '2')], ['−2', variable('a')])]]}
+          spoken="Stopping distance equals initial speed squared divided by negative two times the signed acceleration." />
+        <Body>Same braking rate, twice the speed: u² and the stopping distance both quadruple.</Body>
+      </View>}
     </Frame>
   );
 }
@@ -132,5 +132,4 @@ const styles = StyleSheet.create({
   flow: { gap: 8 },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   rail: { width: '100%', aspectRatio: 360 / 204, borderRadius: radius.m, overflow: 'hidden' },
-  key: { fontFamily: font.bodyBold, fontSize: 24, lineHeight: 31 },
 });

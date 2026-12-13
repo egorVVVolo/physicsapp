@@ -190,18 +190,20 @@ export function DropLab({ title, intro, onNext, saved, onDraft }: {
   let content;
   if (model) content = [
     <View key="apparatus" style={styles.rig}>
-      <Prompt>{title}</Prompt>
+      <View style={styles.measureHeading}>
+        <Prompt>{title}</Prompt>
+        <Text style={[styles.heights, { color: p.muted }]} accessibilityLiveRegion="polite">
+          {readings.length < 3 ? `${readings.length} / 3 heights` : `${readings.length} heights`}
+        </Text>
+      </View>
       <Apparatus height={height} clock={clock} reading={currentReading} running={running} />
-      {readings.length === 0 && !running && <Body style={styles.copy}>{intro}</Body>}
+      {readings.length === 0 && <Body style={styles.copy}>{intro}</Body>}
+    </View>,
+    <View key="drop-controls" style={styles.rig}>
       <View style={styles.options}>
         {dropHeights.map(value => <ToolButton key={value} label={keepUnitsIn(value.toFixed(2) + ' m')}
           selected={height === value} disabled={running} onPress={() => selectHeight(value)} />)}
       </View>
-      {(running || readings.length > 0) && <Body style={[styles.copy, { color: p.muted }]} accessibilityLiveRegion="polite">
-        {running ? 'Timing stops when the beam breaks.'
-          : currentReading ? `${currentReading.time.toFixed(3)} s recorded · ${Math.min(readings.length, 3)}/3 heights`
-            : `${readings.length} of 3 heights recorded.`}
-      </Body>}
       <View style={styles.options}>
         <ToolButton label={running ? 'Timing…' : currentReading ? 'Reading recorded' : 'Release the ball'}
           disabled={running || !!currentReading} selected={!currentReading && !running} onPress={release} />
@@ -230,15 +232,18 @@ export function DropLab({ title, intro, onNext, saved, onDraft }: {
       </Body>}
     </View>;
   else if (line) content = [
-    <View key="graph" style={styles.stack}>
+    <View key="graph" style={styles.rig}>
       <DropPlot readings={readings} line={line} />
-      <View style={[styles.points, { borderColor: p.paperLine }]}>
-        {line.readings.map((row, i) => <View key={row.timeSquared} style={styles.point}>
-          <Text style={[styles.pointName, { color: p.ink }]}>{i === 0 ? 'Point A' : 'Point B'}</Text>
-          <Text style={[styles.pointValue, { color: p.ink }]}>{keepUnitsIn(`${row.timeSquared.toFixed(2)} s², ${row.height.toFixed(2)} m`)}</Text>
-        </View>)}
-      </View>
+      <Body style={[styles.detail, { color: p.muted }]}>Squares mark the fitted line. Circles show your drops.</Body>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: readingsOpen }}
+        style={({ pressed }) => [styles.readingsToggle, { opacity: pressed ? 0.72 : 1 }]}
+        onPress={() => { feedback.pick(); setReadingsOpen(value => !value); }}>
+        <Text style={[styles.readingsToggleText, { color: p.forceText }]}>
+          {readingsOpen ? 'Hide recorded readings' : 'Show recorded readings'}
+        </Text>
+      </Pressable>
     </View>,
+    readingsOpen && <ReadingsTable key="squared-readings" readings={readings} showSquared />,
     result ? <View key="result" accessibilityLiveRegion="polite" style={styles.stack}>
         <Prompt>{result === 'checked' ? 'Estimate checked' : 'Worked estimate'}</Prompt>
         <Body style={styles.copy}>{keepUnitsIn(`Gradient ≈ ${line.gradient.toFixed(3)} m/s². The gradient is g ÷ 2. Double the unrounded gradient for g.`)}</Body>
@@ -258,24 +263,16 @@ export function DropLab({ title, intro, onNext, saved, onDraft }: {
           {(['m/s', 'm/s²'] as const).map(value => <ToolButton key={value} label={value} selected={unit === value}
             onPress={() => { feedback.pick(); setUnit(value); setHint(''); }} />)}
         </View>
-        <View style={styles.options}>
-          <ToolButton label={gradientResult ? 'Check estimate' : 'Check gradient'} selected disabled={!entry.trim() || !unit} onPress={check} />
-          {attempted && <ToolButton label={gradientResult ? 'Show worked estimate' : 'Show gradient'}
-            onPress={() => gradientResult ? finish('revealed') : acceptGradient('revealed')} />}
-        </View>
-        {!!hint && <Body style={[styles.copy, { color: p.badText }]} accessibilityLiveRegion="polite">{hint}</Body>}
+        {attempted && <ToolButton label={gradientResult ? 'Show worked estimate' : 'Show gradient'}
+          onPress={() => gradientResult ? finish('revealed') : acceptGradient('revealed')} />}
       </View>,
-      <Body key="guide" style={[styles.detail, { color: p.muted }]}>Use the squares on the fit for the gradient. The circles are your measurements.</Body>,
-      <Pressable key="toggle-readings" accessibilityRole="button" accessibilityState={{ expanded: readingsOpen }}
-        style={({ pressed }) => [styles.readingsToggle, { opacity: pressed ? 0.72 : 1 }]}
-        onPress={() => { feedback.pick(); setReadingsOpen(value => !value); }}>
-        <Text style={[styles.readingsToggleText, { color: p.forceText }]}>
-          {readingsOpen ? 'Hide recorded readings' : 'Show recorded readings'}
-        </Text>
-      </Pressable>,
-      readingsOpen && <ReadingsTable key="squared-readings" readings={readings} showSquared />,
+      !!hint && <Body key="hint" style={[styles.copy, { color: p.badText }]} accessibilityLiveRegion="polite">{hint}</Body>,
   ];
-  return <Frame scrollToTop={phase} footer={model ? null : <MainButton label="Continue" disabled={!result} onPress={onNext} />}>
+  // Keep the action on the same part as the calculation. A disabled Continue
+  // on a final page of supplementary notes used to strand first-time users.
+  const footer = !line ? null : result ? <MainButton label="Continue" onPress={onNext} />
+    : <MainButton label={gradientResult ? 'Check estimate' : 'Check gradient'} disabled={!entry.trim() || !unit} onPress={check} />;
+  return <Frame scrollToTop={phase} footer={footer}>
     {!model && <View style={styles.stack}><Title>{title}</Title></View>}
     {content}
   </Frame>;
@@ -293,7 +290,7 @@ function Apparatus({ height, clock, reading, running }: {
   const releaseY = releaseEdgeY - ballRadius;
   const alt = `A ball is released from a clamp ${height} metres above the light gate, measured from the bottom of the ball. ` +
     (running ? 'The timer is running.' : reading ? 'The beam broke and the timer stopped at ' + reading.time.toFixed(3) + ' seconds.' : 'The timer is ready.');
-  return <View style={[styles.apparatus, { backgroundColor: p.paper }]} accessible accessibilityRole="image" accessibilityLabel={alt}>
+  return <View style={[styles.apparatus, { backgroundColor: p.paper }]} accessible accessibilityRole="image" accessibilityLiveRegion="polite" accessibilityLabel={alt}>
     <Svg width="100%" height="100%" viewBox="0 0 340 177" aria-hidden>
       <Path d="M37 24V156H136" stroke={metal} strokeWidth={8} fill="none" strokeLinecap="round" />
       <Rect x={28} y={109} width={18} height={13} rx={3} fill={p.lineStrong} />
@@ -374,6 +371,8 @@ function DropPlot({ readings, line }: { readings: readonly Reading[]; line: Drop
 const styles = StyleSheet.create({
   stack: { gap: 12 },
   rig: { gap: 8 },
+  measureHeading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 8 },
+  heights: { fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 23 },
   copy: { fontSize: 17, lineHeight: 24 },
   detail: { fontSize: 16, lineHeight: 23 },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -383,10 +382,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 5, paddingVertical: 8, gap: 5 },
   cell: { flex: 1, textAlign: 'center', fontFamily: font.body, fontVariant: ['tabular-nums'], fontSize: 16, lineHeight: 22 },
   head: { fontFamily: font.bodySemi },
-  points: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 8, borderBottomWidth: 1, paddingBottom: 10 },
-  point: { flexGrow: 1 },
-  pointName: { fontFamily: font.bodySemi, fontSize: 16, lineHeight: 22 },
-  pointValue: { fontFamily: font.body, fontVariant: ['tabular-nums'], fontSize: 17, lineHeight: 24 },
   input: { borderWidth: 1, borderRadius: radius.s, minHeight: 48, paddingHorizontal: 13, paddingVertical: Platform.OS === 'ios' ? 8 : 5, fontFamily: font.bodyMedium, fontSize: 19 },
   readingsToggle: { minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center', paddingHorizontal: 2 },
   readingsToggleText: { fontFamily: font.bodySemi, fontSize: 16, lineHeight: 22 },

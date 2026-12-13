@@ -68,16 +68,24 @@ try {
     const g = dropLineFor([0.20,0.80,1.30].map(h=>measureDrop(h)));
     const gradient = page.getByRole('textbox',{name:'Numerical gradient',exact:true});
     await reach(gradient); await gradient.fill(g.gradient.toFixed(3));
+    await visibleAction(button('m/s')); // right number, wrong dimension
+    await visibleAction(button('Check gradient'));
+    await reach(page.getByText(/Divide those units/));
+    await reach(button('Show gradient'));
     await visibleAction(button('m/s²'));
     await visibleAction(button('Check gradient'));
     await page.getByText('Estimate g from the gradient',{exact:true}).waitFor({state:'attached'});
     await page.reload();
     const estimate = page.getByRole('textbox',{name:'Numerical estimate of g',exact:true});
-    await reach(estimate);await estimate.fill(g.estimate.toFixed(2));
-    await visibleAction(button('m/s²'));await visibleAction(button('Check estimate'));
+    await reach(estimate); await estimate.fill(g.gradient.toFixed(3));
+    await visibleAction(button('m/s²')); await visibleAction(button('Check estimate'));
+    await reach(page.getByText(/That is the gradient, not g/));
+    await reach(button('Show worked estimate'));
+    await reach(estimate); await estimate.fill(g.estimate.toFixed(2));
+    await visibleAction(button('Check estimate'));
     await reach(page.getByText('Estimate checked',{exact:true}));
     await visibleAction(button('Continue'));
-    console.log(`PASS ${width} × ${height} CP1: 3 drops, square time, graph, gradient restored, estimate, Continue`);
+    console.log(`PASS ${width} × ${height} CP1: 3 drops, square time, graph, wrong unit, gradient restored, gradient/g retry, Continue`);
     await page.close();
   }
 } finally { await browser.close(); }

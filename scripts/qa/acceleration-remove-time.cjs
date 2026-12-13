@@ -5,10 +5,11 @@ const { itemsOf, startState } = require('../../src/session/logic.ts');
 const base = new URL(process.argv[2] || 'http://127.0.0.1:8130');
 assert.ok(['localhost','127.0.0.1','[::1]'].includes(base.hostname));
 const lesson = lessons['constant-acceleration'];
-const index = itemsOf(lesson).findIndex(item => item.kind === 'screen' && item.screen.id === 'area-rule');
+const stepIndex = id => itemsOf(lesson).findIndex(item => item.kind === 'screen' && item.screen.id === id);
+const index = stepIndex('area-rule');
 const key = 'progress/v2/' + lesson.id;
 const saved = { v: 2, lessonId: lesson.id, revision: lesson.progressRevision,
-  state: { ...startState, index }, updatedAt: 1 };
+  state: { ...startState, index: stepIndex('strip') }, updatedAt: 1 };
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM || process.env.CHROMIUM_PATH });
   try {
@@ -24,9 +25,6 @@ const saved = { v: 2, lessonId: lesson.id, revision: lesson.progressRevision,
         },{key,saved});
         await p.goto(new URL('/lesson/'+lesson.id,base).href);
         const button = name => p.getByRole('button',{name,exact:true});
-        await button('Try the other split').tap();
-        await button('Remove time').tap();
-        const verify = button('Check change');
         const noScroll = async () => {
           await p.waitForFunction(() => {
             const node = document.querySelector('[data-testid=phone-page-body]');
@@ -35,6 +33,38 @@ const saved = { v: 2, lessonId: lesson.id, revision: lesson.progressRevision,
           });
           assert.equal(await p.getByTestId('phone-page-next').isVisible(), false);
         };
+        const advance = async label => {
+          const target = button(label);
+          for (let i=0; i<5; i++) {
+            await p.evaluate(() => document.fonts.ready.then(() => new Promise(resolve =>
+              requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))))));
+            assert.equal(await p.getByTestId('phone-page-fallback').count(),0, label+' clipped');
+            if (await target.isVisible()) return target.tap();
+            if (await button('Next part').isVisible()) await button('Next part').tap();
+          }
+          assert.fail(label+' not reachable');
+        };
+        await p.getByRole('img',{name:/tug starts at zero metres/i}).waitFor();
+        await noScroll();
+        if (width===320) {
+          await advance('Yes, it passes'); await advance('Check prediction');
+          await p.getByText(/18 m/).waitFor();
+        }
+        await advance('No, it falls short');
+        const lane = p.getByRole('img', {name:/tug starts at zero metres/i});
+        const start = await lane.boundingBox();
+        await advance('Check prediction');
+        const arrival = p.getByRole('img',{name:/15 metres after 3 seconds/i});
+        await arrival.waitFor();
+        await noScroll();
+        const end = await arrival.boundingBox();
+        assert.ok(start && end && Math.abs(start.y - end.y) < 2, 'The track must stay still as the tug moves');
+        await advance('Build the area under the trace.');
+        await advance('Remove the extra area'); await advance('Write the rule');
+        await advance('Continue');
+        await button('Try the other split').tap();
+        await button('Remove time').tap();
+        const verify = button('Check change');
         await verify.waitFor();
         const arrows = p.getByRole('img',{name:/start.*8.*end.*2.*forwards/i});
         assert.ok(await arrows.isVisible());
@@ -86,8 +116,18 @@ const saved = { v: 2, lessonId: lesson.id, revision: lesson.progressRevision,
         await forward.tap();
         await p.waitForFunction(({key,index}) => JSON.parse(localStorage.getItem(key)).state.index === index+1,{key,index});
         assert.deepEqual((await state()).outcomes,{});
+        await p.evaluate(({key,index}) => {
+          const progress = JSON.parse(localStorage.getItem(key));
+          progress.state.index = index; localStorage.setItem(key,JSON.stringify(progress));
+        }, {key,index:stepIndex('measure')});
+        await p.reload();
+        await p.getByTestId('lesson-step-constant-acceleration-measure').waitFor();
+        await advance('4× as far'); await advance('Check prediction');
+        await advance('Try a new stop.');
+        await p.getByTestId('lesson-step-constant-acceleration-challenge').waitFor();
+        assert.deepEqual((await state()).outcomes,{});
         assert.deepEqual(errors,[]);
-        console.log('PASS',width,'signed change, all three formulas, previous step, no overflow, no saved attempt changed by the explanation');
+        console.log('PASS',width,'tug, signed change, all three formulas, braking comparison, no overflow or spurious attempts');
       } finally { await p.close(); }
     }
   } finally { await b.close(); }

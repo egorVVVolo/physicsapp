@@ -112,7 +112,7 @@ const scanDistance = scanTurnaround + (scanTurnaround - scanDisplacement);
 
 export const acceleration = {
   ...lesson('constant-acceleration', 'v² = u² + 2aΔx', 'With constant acceleration, velocity changes linearly and displacement is the signed area under the trace.', [
-    lab('strip', 'equations', 'How far in three seconds?',
+    lab('strip', 'equations', 'How far in 3 s?',
       `A tug enters a test lane at ${tugExample.initialVelocity} m/s and slows steadily to ${tug.velocity} m/s in ${tug.time} s.`,
       'Build the area under the trace.'),
     note('area-rule',
