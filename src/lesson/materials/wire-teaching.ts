@@ -38,7 +38,7 @@ export function wireQuestion(d: WireDraft): Question {
     };
     case 'set': return {
       prompt: 'What extra length remains at zero force?',
-      detail: `The dial started at ${zero} mm. Use the displayed readings.`,
+      detail: `The dial started at ${zero} mm. Use the exact difference between the two zero-load readings.`,
     };
     case 'wout': return {
       prompt: 'How much work does the wire give back to the machine?',

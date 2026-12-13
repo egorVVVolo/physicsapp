@@ -51,7 +51,7 @@ export function wireReturn(load: WireLoad, back: readonly WirePoint[]) {
 
 export const wireFields = {
   E: { unit: 'GPa', places: 0, label: 'Young modulus' },
-  win: { unit: 'mJ', places: 1, label: 'Work in' },
+  win: { unit: 'mJ', places: 1, label: 'Work supplied' },
   set: { unit: 'mm', places: 2, label: 'Extra length' },
   wout: { unit: 'mJ', places: 1, label: 'Work returned' },
 } as const;
@@ -87,7 +87,11 @@ function retryCue(id: WireId, field: WireField, value: number) {
     if (near(pull / dial * load.lengthM / load.areaMm2)) return 'What did the dial read before any force was applied?';
     return 'Use the initial force rise per change of reading. How do length and area enter?';
   }
+  // A fixed .005 window is too wide for a value in joules (often about .02).
+  const unitSlip = (work: number) => [work / 1000, work * 1000].some(n => Math.abs(value - n) < n * .01);
+  const scaleCue = 'Check the scale. A newton times a millimetre gives a millijoule.';
   if (field === 'win') {
+    if (unitSlip(win)) return scaleCue;
     if (near(force ** 2 / (2 * k))) return 'Does the initial slope apply over the whole loading record?';
     if (near(peak * force / 2)) return 'Where does loading start? Follow the joins from there.';
     if (near((peak - start) * force)) return 'Was the force at its largest value all the way?';
@@ -105,7 +109,7 @@ function retryCue(id: WireId, field: WireField, value: number) {
   if (value < 0) return 'Whose work is negative on the way back? We want what the wire gives the machine.';
   if (near(net) || near(win)) return 'Measure the return path itself before comparing with the input.';
   if (near(force ** 2 / (2 * k))) return 'Does the measured return follow a single straight line?';
-  if (near(wout / 1000) || near(wout * 1000)) return 'Check the scale. A newton times a millimetre gives a millijoule.';
+  if (unitSlip(wout)) return scaleCue;
   return 'Use the distance travelled and the mean force for each return strip.';
 }
 

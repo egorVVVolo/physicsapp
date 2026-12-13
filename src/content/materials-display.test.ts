@@ -402,3 +402,19 @@ test('Equal slider steps are visible from the actual starting position and do no
   const k = view('hooke', 'graph', 'explore');
   assert.match(plain(k.question.right), /3\.0 N ÷ 0\.060 m/);
 });
+
+test('the vertical spring starts held, then releases the ball without attaching it to the spring', () => {
+  const lift = view('strain-energy', 'ball-up', 'examCard');
+  assert.match(plain(lift.context), /held.*releas/i);
+  assert.match(plain(lift.context), /vertical/i);
+  assert.doesNotMatch(plain(lift.context), /0\.18 J|0\.917 m|12 N/);
+  const a = lift.parts[0], b = lift.parts[1];
+  assert.ok(a.kind === 'build' && b.kind === 'build');
+  // The compressed spring pushes much harder than the weight, so this is not static equilibrium.
+  const push = 400 * .03;
+  assert.ok(push > .020 * 9.81);
+  assert.equal(a.build.result.value, push * .03 / 2);
+  assert.ok(Math.abs(b.build.result.value - push * .03 / 2 / (.020 * 9.81)) < 1e-10);
+  assert.match(plain(b.why), /includes|already counts/i);
+  assert.match(plain(b.why), /3\.0 cm/);
+});

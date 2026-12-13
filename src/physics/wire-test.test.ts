@@ -94,3 +94,18 @@ test('hints ask about the evidence, not an inferred wrong method or a later read
   assert.match(checkWire('T', 'set', '0.8').cue, /zero/);
   assert.match(checkWire('T', 'set', '1.4').cue, /back|recovered/);
 });
+
+test('energy-unit slips get the same scale cue on loading as on unloading', () => {
+  for (const [id, field, entry] of [
+    ['T', 'win', '.035'], ['T', 'win', '35000'], ['T', 'wout', '0.0196'],
+    ['U', 'win', '0.0148'], ['U', 'wout', '14800'],
+  ] as const) {
+    const feedback = checkWire(id, field, entry);
+    assert.equal(feedback.kind, 'miss');
+    assert.match(feedback.cue, /millijoule/);
+    assert.doesNotMatch(feedback.cue, /19\.6|14\.8|35\.0|15\.4/);
+  }
+  for (const raw of ['0', '.031', '.039', '1']) {
+    assert.doesNotMatch(checkWire('T', 'win', raw).cue, /millijoule/);
+  }
+});

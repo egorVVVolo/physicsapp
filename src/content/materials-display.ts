@@ -360,7 +360,7 @@ const copy = keepUnitsIn<Record<string, Copy>>({
   },
   'strain-energy/ball-up': {
     kind: 'examCard',
-    context: 'A 20 g ball rests on a spring (400 N m⁻¹) compressed by 3.0 cm. It rises vertically. Ignore losses and spring mass. Take g = 9.81 N\u00a0kg⁻¹.',
+    context: 'A 20 g ball is held down on a vertical spring (400 N m⁻¹) compressed by 3.0 cm, then released. Ignore losses and spring mass. g = 9.81 N\u00a0kg⁻¹.',
     parts: {
       a: {
         text: 'the energy stored in the spring.',
@@ -370,7 +370,7 @@ const copy = keepUnitsIn<Record<string, Copy>>({
       b: {
         text: 'the maximum rise from the ball’s starting position with the spring compressed.',
         chips: { grams: { hint: 'The mass is given in grams. A kilogram contains a thousand grams.' } },
-        why: 'The ball is at rest at both ends. The 0.18 J becomes a gain in gravitational potential energy: Δh = 0.18 ÷ (0.020 × 9.81) ≈ 0.917 m.',
+        why: 'The ball starts from rest and stops for an instant at the top. All 0.18 J goes into GPE: Δh = 0.18 ÷ (0.020 × 9.81) ≈ 0.917 m. This includes the first 3.0 cm while the spring pushes.',
       },
     },
   },
