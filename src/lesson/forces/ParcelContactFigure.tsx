@@ -91,7 +91,7 @@ function ForceDiagram(arrow: Arrow) {
       <Svg viewBox="0 0 86 36" width={76} height={36}>
         <G transform={`translate(${east ? 30 : 56} 28)`}>
           <G scale={0.48}><Cutout body={on}/></G>
-          <G scaleX={east ? 1 : -1}>
+          <G transform={east ? undefined : 'scale(-1 1)'}>
             <Circle r={3.5} fill={p.force}/>
             <Line x1={0} x2={46} y1={0} y2={0} stroke={p.force} strokeWidth={stroke.force}/>
             <Path d="M54 0L43 -5V5Z" fill={p.force}/>

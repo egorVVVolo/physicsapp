@@ -32,6 +32,7 @@ async function run(browser, width, height, legacy) {
     const page = await context.newPage(), errors = [];
     page.setDefaultTimeout(7500);
     page.on('pageerror', e => errors.push(e.message));
+    page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     const key = k => page.evaluate(k => localStorage.getItem(k), k);
     const state = async () => JSON.parse(await key(progressKey)).state;
     const finished = ready.slice(0, target + Number(legacy));
@@ -77,7 +78,20 @@ async function run(browser, width, height, legacy) {
       await find(image);
       const body = page.getByTestId('phone-page-body');
       assert.ok(await body.evaluate(e => e.scrollHeight <= e.clientHeight + 3), 'diagram is clipped or scrolls');
-      return image.getAttribute('aria-label');
+      const label = await image.getAttribute('aria-label');
+      // Check actual rendered directions, not just the spoken copy. Native
+      // scaleX leaks into the DOM even when the SVG transform looks correct.
+      const directions = Array.from(label.matchAll(/, (west|east)\b/g), m => m[1]);
+      const drawn = await image.locator('svg g > line + path').evaluateAll(heads =>
+        heads.map(head => {
+          const shaft = head.previousElementSibling;
+          const tail = shaft.getPointAtLength(0).matrixTransform(shaft.getScreenCTM());
+          const tip = head.getPointAtLength(0).matrixTransform(head.getScreenCTM());
+          return tip.x < tail.x ? 'west' : 'east';
+        }));
+      assert.deepEqual(drawn, directions);
+      assert.equal(await image.locator('svg [scaleX],svg [scalex]').count(), 0, 'native prop leaked onto SVG');
+      return label;
     };
     const focus = async i => {
       await page.locator('[data-testid="learn-puck-' + i + '"][aria-pressed=true]').waitFor();
