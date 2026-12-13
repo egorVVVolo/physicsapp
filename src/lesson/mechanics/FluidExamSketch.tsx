@@ -5,6 +5,7 @@ import { EXAM } from '@/content/viscous-drag';
 import { fixed } from '@/physics/format';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius } from '@/theme/tokens';
+import { decorativeSvg } from './decorative-svg';
 
 function Label({ x, y, children, note = false, anchor = 'start' }: { x: number; y: number; children: string; note?: boolean; anchor?: 'start' | 'middle' | 'end' }) {
   const { palette: p } = useTheme();
@@ -18,7 +19,7 @@ export function FallingBallSketch() {
   const radiusText = `${fixed(EXAM.r * 1000, 1)} mm radius`;
   const description = `Falling-ball apparatus. Release the steel ball, ${radiusText}, at the glycerol surface. Two timing marks well below the surface are ${separation} apart. The measured time between the marks is ${duration}.`;
   return <View accessible accessibilityRole="image" accessibilityLabel={description} style={[styles.paper, { backgroundColor: p.paper, borderColor: p.paperLine }]}>
-    <Svg width="100%" height={159} viewBox="0 0 300 161" accessibilityElementsHidden aria-hidden>
+    <Svg width="100%" height={159} viewBox="0 0 300 161" {...decorativeSvg}>
       <Path d="M91 46 H143 V144 C143 150 140 151 135 151 H99 C94 151 91 149 91 144 Z" fill={soft.B.fill} fillOpacity={0.65} />
       <Path d="M91 20 V143 Q91 153 101 153 H133 Q143 153 143 143 V20" fill="none" stroke={p.muted} strokeWidth={2} strokeLinecap="round" />
       <Path d="M84 153 H150 M89 47 Q94 43 101 46 T115 46 T129 46 T143 46" fill="none" stroke={p.muted} strokeWidth={1.4} />
@@ -40,7 +41,7 @@ export function FallingBallSketch() {
 export function FloatingIceSketch() {
   const { palette: p, soft } = useTheme();
   return <View accessible accessibilityRole="image" accessibilityLabel="Floating ice block. The shaded part of the block represents the volume of seawater displaced. The sketch is not to scale." style={[styles.paper, { backgroundColor: p.paper, borderColor: p.paperLine }]}>
-    <Svg width="100%" height={139} viewBox="0 0 300 140" accessibilityElementsHidden aria-hidden>
+    <Svg width="100%" height={139} viewBox="0 0 300 140" {...decorativeSvg}>
       <Path d="M16 55 H284 V119 H16 Z" fill={soft.B.fill} fillOpacity={0.62} />
       <Path d="M101 35 L117 23 H197 V97 L181 109 H101 Z" fill={soft.A.fill} stroke={soft.A.edge} strokeWidth={1.9} strokeLinejoin="round" />
       <Path d="M101 55 H181 L197 43 V97 L181 109 H101 Z" fill={soft.B.fill} fillOpacity={0.48} />

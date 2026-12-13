@@ -5,6 +5,7 @@ import { PEDAL, WHEEL } from '@/content/turning-forces';
 import { fixed } from '@/physics/format';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius } from '@/theme/tokens';
+import { decorativeSvg } from './decorative-svg';
 
 const metre = (value: number) => `${fixed(value, 2)} m`;
 const newton = (value: number) => `${value} N`;
@@ -37,7 +38,7 @@ export function PedalSketch() {
   const description = `Bicycle crank. The ${metre(PEDAL.r)} crank points ${PEDAL.below} degrees below the horizontal, to the right of the axle. A ${newton(PEDAL.F)} force acts vertically down at the pedal.`;
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={description} style={[styles.paper, { backgroundColor: p.paper, borderColor: p.paperLine }]}>
-      <Svg width="100%" height={161} viewBox="0 0 300 170" accessibilityElementsHidden aria-hidden>
+      <Svg width="100%" height={161} viewBox="0 0 300 170" {...decorativeSvg}>
         <Line x1={ax} x2={252} y1={ay} y2={ay} stroke={p.muted} strokeWidth={1.3} strokeDasharray="4 5" />
         <Label x={250} y={ay - 8} text="Horizontal" anchor="end" note />
         <Path d={`M${ax + arc} ${ay} A${arc} ${arc} 0 0 1 ${ax + arc * Math.cos(theta)} ${ay + arc * Math.sin(theta)}`} fill="none" stroke={p.ink} strokeWidth={1.5} />
@@ -67,7 +68,7 @@ export function SteeringWheelSketch() {
   const right = centre + r;
   const description = `Steering wheel. The wheel is ${metre(WHEEL.across)} across. There is a ${newton(WHEEL.F)} push up at the left rim, and a ${newton(WHEEL.F)} push down at the right rim.`;
   return <View accessible accessibilityRole="image" accessibilityLabel={description} style={[styles.paper, { backgroundColor: p.paper, borderColor: p.paperLine }]}>
-    <Svg width="100%" height={157} viewBox="0 0 300 158" accessibilityElementsHidden aria-hidden>
+    <Svg width="100%" height={157} viewBox="0 0 300 158" {...decorativeSvg}>
       <Circle cx={centre} cy={y} r={r} fill="none" stroke={soft.A.edge} strokeWidth={8} />
       <Circle cx={centre} cy={y} r={r} fill="none" stroke={soft.A.fill} strokeWidth={5} />
       <Path d={`M${centre} ${y} V${y - r + 4} M${centre - 41} ${y + 25} L${centre} ${y} L${centre + 41} ${y + 25}`} fill="none" stroke={soft.A.edge} strokeWidth={4} strokeLinecap="round" />

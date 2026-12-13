@@ -6,6 +6,7 @@ import { PAINTER } from '@/content/keeping-balance';
 import { ForceArrow } from '@/figures/draw';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius } from '@/theme/tokens';
+import { decorativeSvg } from './decorative-svg';
 
 function Label({ x, y, text, anchor = 'middle', note = false }: { x: number; y: number; text: string; anchor?: 'start' | 'middle' | 'end'; note?: boolean }) {
   const { palette: p } = useTheme();
@@ -22,7 +23,7 @@ export function PoleCheckSketch() {
   const arc = at(54);
   const description = `Forces on the sliding crate. It slides steadily across a level floor. The weight is ${n0(CRATE.weight)} down. The pole pushes ${n0(PULL)} at ${ANGLE} degrees below horizontal. Friction acts left; the normal reaction acts up and is unknown. The arrows are not to scale.`;
   return <View accessible accessibilityRole="image" accessibilityLabel={description} style={[styles.paper, { backgroundColor: p.paper, borderColor: p.paperLine }]}>
-    <Svg width="100%" height={139} viewBox="0 0 300 140" accessibilityElementsHidden aria-hidden>
+    <Svg width="100%" height={139} viewBox="0 0 300 140" {...decorativeSvg}>
       <Rect x={x - 11} y={y - 11} width={22} height={22} rx={4} fill={soft.A.fill} stroke={soft.A.edge} strokeWidth={1.5} />
       <Line x1={x} x2={x + 112} y1={y} y2={y} stroke={p.muted} strokeWidth={1.1} strokeDasharray="4 5" />
       <Label x={x + 112} y={y - 8} text="Horizontal" anchor="end" note />
@@ -51,7 +52,7 @@ export function TrestleCheckSketch() {
   const y = 61;
   const description = `Forces on the plank. The left trestle is the reference point. Both trestles push up at the ends. The painter's weight acts down ${PAINTER.at.toFixed(1)} metres from the left trestle and the plank's weight acts down at its middle. The arrows show positions and directions, not force magnitudes.`;
   return <View accessible accessibilityRole="image" accessibilityLabel={description} style={[styles.paper, { backgroundColor: p.paper, borderColor: p.paperLine }]}>
-    <Svg width="100%" height={130} viewBox="0 0 300 132" accessibilityElementsHidden aria-hidden>
+    <Svg width="100%" height={130} viewBox="0 0 300 132" {...decorativeSvg}>
       {[left, right].map(x => <Path key={x} d={`M${x - 13} 93 L${x} 65 L${x + 13} 93 Z M${x - 8} 85 H${x + 8}`} fill={soft.metal.fill} stroke={p.draw} strokeWidth={1.45} strokeLinejoin="round" />)}
       <Rect x={left - 7} y={y - 4} width={right - left + 14} height={8} rx={3} fill={soft.A.fill} stroke={soft.A.edge} strokeWidth={1.6} />
       {[left, right].map(x => <ForceArrow key={x} x1={x} y1={y} x2={x} y2={28} color={p.force} width={2.5} />)}

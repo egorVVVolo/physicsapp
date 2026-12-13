@@ -7,6 +7,7 @@ import { REBOUND } from '@/content/momentum';
 import { fixed } from '@/physics/format';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius } from '@/theme/tokens';
+import { decorativeSvg } from './decorative-svg';
 
 const speed = (value: number) => `${fixed(Math.abs(value), 1)} m s⁻¹`;
 const direction = (value: number) => value < 0 ? 'left' : 'right';
@@ -42,7 +43,7 @@ function Velocity({ x, value, scale }: { x: number; value: number; scale: number
 
 function WallTrack({ value }: { value: number }) {
   const { palette: p, soft } = useTheme();
-  return <Svg width="100%" height={48} viewBox="0 0 128 49" accessibilityElementsHidden aria-hidden>
+  return <Svg width="100%" height={48} viewBox="0 0 128 49" {...decorativeSvg}>
     <Rail end={109} />
     <Rect x={109} y={5} width={13} height={36} rx={1} stroke={p.ink} strokeWidth={1.4} fill={soft.metal.fill} />
     <Path d="M110 13 L119 5 M110 23 L122 12 M110 33 L122 22 M112 40 L122 32" stroke={p.muted} strokeWidth={0.8} />
@@ -74,7 +75,7 @@ export function ReboundSketch() {
 }
 
 function GliderTrack({ pVelocity, qVelocity }: { pVelocity?: number; qVelocity: number }) {
-  return <Svg width="100%" height={47} viewBox="0 0 260 48" accessibilityElementsHidden aria-hidden>
+  return <Svg width="100%" height={47} viewBox="0 0 260 48" {...decorativeSvg}>
     <Rail end={254} air />
     <Cart x={65} tone="A" air name="P" />
     <Cart x={195} tone="B" air name="Q" />
