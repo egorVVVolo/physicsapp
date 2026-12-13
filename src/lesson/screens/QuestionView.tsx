@@ -166,16 +166,21 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
     </Frame>;
   }
   const mechanics = questionKey && /^(free-body|f-ma|normal-reaction|terminal-velocity|momentum|collisions|moments|balance)\//.test(questionKey);
-  const motionChoice = questionKey && /^(another-seat|acceleration-graph-pilot|velocity-graph)\//.test(questionKey);
+  const motionChoice = questionKey && /^(average-speed|distance-direction|position-graph|velocity-graph|another-seat|constant-acceleration|measuring-g|adding-vectors|one-clock|motion-workout|acceleration-graph-pilot)\//.test(questionKey);
   if (shortPhone && (mechanics || motionChoice) && verdict && screen.kind === 'choice') {
     // At 320pt a read-only option stack can exceed the viewport by 190pt.
     // Explain the learner's choice instead, with checked evidence in Why.
     const reason = locked ? verdictCopy({ ...verdict, text: undefined }, 'settled').summary : verdict.text;
+    const drawing = locked && screen.fig && <View style={{ paddingHorizontal: 12 }}>
+      <Sheet fig={revealed(screen.fig)} n={figN} />
+    </View>;
+    // Keep the checked photo and its source graph together, still switchable.
+    // Retry must never mount a checked comparison or disclose a correct answer.
+    const evidence = locked && (screen.checkedEvidence && drawing
+      ? <EvidenceComparison id={screen.checkedEvidence} original={drawing} />
+      : drawing || diagram || (screen.evidence && <MotionEvidenceFigure id={screen.evidence} />));
     return <Frame key="choice-review" center footer={<VerdictFooter previewWhy={false}
-      verdict={{ ...verdict, text: undefined }} button={sheetButton}
-      explanation={locked && screen.fig && <View style={{ paddingHorizontal: 12 }}>
-        <Sheet fig={revealed(screen.fig)} n={figN} />
-      </View>} />}>
+      verdict={{ ...verdict, text: undefined }} button={sheetButton} explanation={evidence} />}>
       {picked && picked.id !== right.id && <Body>{`**Your answer:** ${picked.label}`}</Body>}
       {locked && <Body>{`**Correct answer:** ${right.label}`}</Body>}
       {reason && <Body>{reason}</Body>}
