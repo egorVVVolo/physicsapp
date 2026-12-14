@@ -269,7 +269,7 @@ function StopComparison({ fig, k2, mix, clock }: { fig: LauncherFig; k2: number;
     {stage(clock,PEN.labels,<G>
       {[0,.5,1].map(f=><Line key={f} x1={54} y1={y(f*k2*fig.x)} x2={299} y2={y(f*k2*fig.x)} stroke={guide} strokeWidth={1.2}/>)}
       <Path d="M54 111V189H306" fill="none" stroke={p.draw} strokeWidth={2}/>
-      <LabText x={8} y={105} text="F / N" quiet anchor="start" size={15}/>
+      <G transform="rotate(-90 16 153)"><LabText x={16} y={153} text="F / N" quiet size={15}/></G>
       <LabText x={45} y={y(k2*fig.x)+5} text={sig(k2*fig.x,2)} quiet anchor="end" size={16}/>
       <LabText x={45} y={y(k2*fig.x/2)+5} text={sig(k2*fig.x/2,2)} quiet anchor="end" size={16}/>
       {readings.map((row,i)=>{
