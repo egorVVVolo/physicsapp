@@ -5,7 +5,7 @@ import { G } from '@/physics/kinematics';
 import { weight } from '@/physics/dynamics';
 import { fixed, signed } from '@/physics/format';
 import type { FallFig } from '@/content/types';
-import { useMomentumTime } from './MomentumDrawing';
+import { MomentumDrawing, useMomentumTime } from './MomentumDrawing';
 import { CakeCase, Canopy, Diver } from './forces/AirRig';
 import { Note, Vector, useRig, type Clip } from './forces/Studio';
 import { VelocityTrace } from './FallVtGraph';
@@ -114,12 +114,15 @@ export function FallFigure({ fig, live, playing, still, setEnded }: Clip & { fig
   const side = !!fig.graph;
   const st = sample(table, t);
   const x = side ? fig.forces ? 53 : 65 : fig.forces ? 104 : 170;
-  const y = chute ? 141 : 114;
+  const y = chute ? 141 : live !== undefined && side ? 101 : 114;
   const size = side ? 0.91 : 1.6;
+  // Give the opening its own scale, with a second of the earlier plateau.
+  // Points still stop at the current time, including on the way back.
+  const windowStart = live === undefined ? undefined : chute ? chute.open - 1 : 0;
   // One sample in five plus the current point gives the same resolution as the
   // candidate graphs. In particular no future samples appear under the slider.
-  const points = table.filter((r, i) => i % 5 === 0 && r.t < t).concat(st);
-  return (
+  const points = table.filter((r, i) => i % 5 === 0 && r.t >= (windowStart ?? 0) && r.t < t).concat(st);
+  const artwork = (
     <Group>
       {!side && <Guides x={x} half={91} displacement={st.s * 0.62} />}
       {deployed > 0 && (
@@ -127,7 +130,7 @@ export function FallFigure({ fig, live, playing, still, setEnded }: Clip & { fig
       )}
       <Diver x={x} y={y} scale={size} suspension={deployed} />
       {fig.forces && <Forces x={side ? 108 : 246} y={y} length={chute ? 21 : side ? 56 : 68} ratio={st.dOverW} ask={!!fig.askD} />}
-      {fig.graph && <VelocityTrace side points={points} vMax={Math.ceil(fig.vt * 1.15 / 10) * 10} tEnd={fig.tEnd} change={chute} />}
+      {fig.graph && <VelocityTrace side points={points} vMax={Math.ceil(fig.vt * 1.15 / 10) * 10} tEnd={fig.tEnd} change={chute} windowStart={windowStart} />}
       {live !== undefined && side
         ? <Group>
             <Note primary x={9} y={194} anchor="start" ink={violet.text}>{`v ${signed(st.v, 1)} m/s`}</Note>
@@ -138,4 +141,7 @@ export function FallFigure({ fig, live, playing, still, setEnded }: Clip & { fig
           </Note>}
     </Group>
   );
+  if (live === undefined) return artwork;
+  const description = `Down positive. At ${t} seconds, velocity ${fixed(st.v, 1)} metres per second, acceleration ${fixed(G * (1 - st.dOverW), 2)} metres per second squared. Drag is ${fixed(st.dOverW, 2)} times the weight.`;
+  return <MomentumDrawing description={description}>{artwork}</MomentumDrawing>;
 }

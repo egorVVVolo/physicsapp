@@ -1,7 +1,7 @@
 import { Circle, G, Path, Rect } from 'react-native-svg';
 import { fixed } from '@/physics/format';
 import type { PulleyFig } from '@/content/types';
-import { useMomentumTime } from './MomentumDrawing';
+import { MomentumDrawing, useMomentumTime } from './MomentumDrawing';
 import { Cord, Note, Vector, Rail, Trolley, Wheel, useRig, type Clip } from './forces/Studio';
 import { trolleyRun } from './forces/rig';
 
@@ -14,7 +14,8 @@ export function pulleyParams(fig: PulleyFig, live?: number): string {
     if (fig.at === 'landed') return `Before landing: a = ${fixed(x.a, 2)} m/s²`;
     return `a ${fixed(x.a, 2)} m/s² · T ${fixed(x.T, 2)} N`;
   }
-  return `trolley ${fixed(fig.trolley, 2)} kg, hanger ${fixed(fig.hanging, 2)} kg`;
+  // Still frames already carry both masses directly over the objects.
+  return fig.play ? `trolley ${fixed(fig.trolley, 2)} kg, hanger ${fixed(fig.hanging, 2)} kg` : '';
 }
 
 const K = 144; // same displacement scale along the bench and down the shaft
@@ -35,7 +36,7 @@ export function PulleyFigure({ fig, live, playing, still, setEnded }: Clip & { f
   const extra = Math.max(0, s.s - fig.drop) * K;
   const cord = `M${x + 38} ${EYE} H${WHEEL} a14 14 0 0 1 14 14` +
     (extra ? ` C${DROP} 117 ${DROP + Math.sqrt(extra * 46)} 147 ${DROP} ${base - 34}` : ` V${base - 34}`);
-  return (
+  const artwork = (
     <G>
       <Path d="M30 100 V211 M217 100 V211" stroke={m.metalSide} strokeWidth={12} />
       <Path d="M29 100 V211 M214 100 V211" stroke={p.drawFill} strokeWidth={4} />
@@ -50,10 +51,23 @@ export function PulleyFigure({ fig, live, playing, still, setEnded }: Clip & { f
       </Trolley>
       <G transform={`translate(${DROP} ${base})`}>
         <Circle cy={-35} r={5} stroke={p.draw} strokeWidth={2.6} fill="none" />
-        <Rect x={-18} y={-31} width={36} height={31} rx={5} fill={sea} />
-        <Rect x={-18} y={-31} width={36} height={27} rx={5} fill={aqua} />
-        <Path d="M-14 -28 h26" stroke={light} strokeWidth={2} opacity={0.65} />
-        <Note x={0} y={-12} ink={black}>m</Note>
+        {live !== undefined && fig.at === 'landed' ?
+          <G>
+            <Path d="M0 -31 V-6" stroke={p.draw} strokeWidth={4} />
+            {/* Add the second slug above the first: the drop and string length stay fixed. */}
+            {Array.from({ length: Math.round(run.m / fig.hanging) }, (_, i) =>
+              <G key={i} transform={`translate(0 ${-16 * i})`}>
+                <Rect x={-22} y={-15} width={44} height={15} rx={4} fill={sea} />
+                <Rect x={-22} y={-15} width={44} height={11} rx={4} fill={aqua} />
+                <Path d="M-17 -12 h29" stroke={light} strokeWidth={2} opacity={0.65} />
+              </G>)}
+          </G> :
+          <G>
+            <Rect x={-18} y={-31} width={36} height={31} rx={5} fill={sea} />
+            <Rect x={-18} y={-31} width={36} height={27} rx={5} fill={aqua} />
+            <Path d="M-14 -28 h26" stroke={light} strokeWidth={2} opacity={0.65} />
+            <Note x={0} y={-12} ink={black}>m</Note>
+          </G>}
       </G>
       {moving ? (
         <G>
@@ -87,4 +101,7 @@ export function PulleyFigure({ fig, live, playing, still, setEnded }: Clip & { f
       )}
     </G>
   );
+  if (live === undefined) return artwork;
+  const description = `Trolley ${fig.trolley} kilograms, hanger ${run.m} kilograms. Acceleration before landing ${fixed(run.a, 2)} metres per second squared. After landing the dots are equally spaced.`;
+  return <MomentumDrawing description={description}>{artwork}</MomentumDrawing>;
 }

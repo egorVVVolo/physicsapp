@@ -19,7 +19,7 @@ export function ladderForces(fig: LadderFig) {
 }
 
 export function ladderParams(fig: LadderFig): string {
-  return `${fig.m} kg · ${fig.angle}° to the floor`;
+  return `${fig.m} kg ladder`; // The angle is labelled at the foot.
 }
 
 function geometry(fig: LadderFig) {

@@ -76,8 +76,8 @@ const notes: Record<string, Copy> = keepUnitsIn({
     why: 'Vertical forces cancel. Along the floor, 150 − 100 = +50 N. Dividing by 40 kg gives +1.25 m/s².',
   },
   'f-ma/lab-a': {
-    kind: 'choice', prompt: 'A 1.962 N hanger pulls the trolley on a smooth bench. Find their common acceleration magnitude while the string is taut.',
-    why: 'The hanger pulls the trolley but must accelerate too. Add the equations along the string: 1.962 = (0.80 + 0.20)a. Both gain about 1.96 m/s each second.',
+    kind: 'choice', prompt: 'The hanger weighs 1.962 N. On a smooth bench, how fast does the trolley gain speed while the string is taut?',
+    why: 'The string pulls the trolley right and the hanger up. Add T = 0.80a and 1.962 − T = 0.20a. T cancels, leaving 1.962 N to accelerate 1.00 kg.',
     hints: { 'trolley-only': 'The hanging mass is moving too. Which mass did you leave out?', free: 'Compare the two forces on the hanger. Is it in free fall?' },
   },
   'f-ma/lab-graph': {
@@ -150,7 +150,7 @@ const notes: Record<string, Copy> = keepUnitsIn({
   },
   'normal-reaction/down-slow': {
     kind: 'build', prompt: 'A 75 kg passenger rides down. The lift loses 2.0 m/s of speed each second. Find the floor’s upward push.',
-    why: 'In one second the velocity changes from −4 to −2 m/s. That gives +2.0 m/s². The floor pushes with 75(9.81 + 2.0) = 885.75 N.',
+    why: 'Watch the lift: −4 to −2 m/s in one second is a change of +2 m/s. The floor pushes harder than usual: 75(9.81 + 2.0) = 885.75 N.',
   },
   'normal-reaction/scales-sort': {
     kind: 'sort', prompt: 'Bo sits on the scales. Which body receives each force?',
@@ -200,8 +200,8 @@ const notes: Record<string, Copy> = keepUnitsIn({
     why: 'Four cases need four times the drag. Since drag scales with speed squared, the speed must double to 2.40 m/s.',
   },
   'terminal-velocity/cyclist': {
-    kind: 'build', prompt: 'On a level road, 30 N of drag acts at 8.0 m/s. The rider maintains 120 N of drive. Only drag opposes her. Use D = kv² to find her top speed.',
-    why: 'At top speed, drag equals the 120 N drive. Drag increases fourfold from 30 N, so speed doubles from 8.0 m/s to 16.0 m/s.',
+    kind: 'build', prompt: 'At 8.0 m/s the drag is 30 N. On a level road the cyclist drives with 120 N. Only drag opposes her. Find her top speed using D = kv².',
+    why: 'Read the curve: going from 4 to 8 m/s quadruples drag. To balance 120 N instead of 30 N, double the speed again to 16 m/s.',
   },
   'terminal-velocity/tuck': {
     kind: 'graphPick', prompt: 'At 15 s Ines tucks in, reducing her area at nearly 50 m/s. Down is positive. Choose the velocity trace.',
@@ -238,6 +238,10 @@ export function forcesDisplay<T extends Screen>(lessonId: string, screen: T): T 
   }
   if ('prompt' in visible) visible.prompt = edit.prompt;
   if ('why' in visible && edit.why) visible.why = edit.why;
+  // Give the cyclist’s calibration points a reading grid and separate lane for units.
+  if (visible.kind === 'build' && visible.fig?.kind === 'plot' && visible.id === 'cyclist') {
+    visible.fig = { ...visible.fig, measured: true };
+  }
   if (edit.observation) {
     if (visible.kind === 'graphPick') visible.scene = edit.observation;
     else if (visible.kind === 'choice' || visible.kind === 'sort' || visible.kind === 'order' ||

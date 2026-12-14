@@ -34,6 +34,8 @@ const sum2 = PULL2 - FRICTION;
 const labA = connectedAcceleration(LAB.trolley, LAB.hanging);
 const labT = stringTension(LAB.trolley, LAB.hanging);
 const labW = weight(LAB.hanging);
+const trialHanger = 2 * LAB.hanging;
+const nextHanger = 2 * trialHanger;
 const towA = acceleration(TOW.drive, TOW.car + TOW.trailer);
 const rocketW = weight(ROCKET.m);
 const rocketNet = ROCKET.thrust - rocketW;
@@ -205,7 +207,7 @@ export const forceAndAcceleration: Lesson = {
         ],
       },
       body: [
-        `Would the same rig work on the Moon? A weaker field means less **weight**. The ${M} kg crate weighs ${n(W, 1)} on Earth but only ${n(moonW, 1)} on the Moon.`,
+        `Take Rose’s ${M} kg crate to the Moon. The weaker gravity cuts its **weight** from ${n(W, 1)} on Earth to ${n(moonW, 1)}.`,
         `If a ${n(sum1)} horizontal resultant acts, a = ${sum1} ÷ ${M} = ${ms2(A1.right)} on either world. The **mass** is unchanged.`,
       ],
       card: { term: 'Gravitational field strength', text: `g = F / m, the force of gravity on each kilogram: ${G} N kg⁻¹ on Earth, ${MOON_G} N kg⁻¹ on the Moon.` },
@@ -224,17 +226,17 @@ export const forceAndAcceleration: Lesson = {
     },
     {
       id: 'coast', kind: 'explore',
-      instruction: 'Double the hanger mass. See how the acceleration before landing changes.',
+      instruction: 'Double the hanger mass. Does the acceleration double too?',
       fig: lab({ play: true, at: 'landed' }),
-      slider: { min: LAB.hanging, max: 2 * LAB.hanging, step: LAB.hanging, label: 'Hanger mass', unit: 'kg', symbol: 'm', dp: 2 },
+      slider: { min: LAB.hanging, max: trialHanger, step: LAB.hanging, label: 'Hanger mass', unit: 'kg', symbol: 'm', dp: 2 },
       question: {
-        prompt: 'A 0.40 kg hanger weighs twice as much as the 0.20 kg one. How does a change while the string is taut?',
+        prompt: `Double m to ${fixed(nextHanger, 2)} kg. How does a change?`,
         options: [
-          { id: 'double', label: 'It doubles', hint: 'The extra hanger mass adds to the total being accelerated.' },
-          { id: 'less-than-double', label: 'It rises, but not ×2', correct: true },
-          { id: 'unchanged', label: 'No change', hint: 'The hanger pulls harder now. Compare the two readings before landing.' },
+          { id: 'double', label: 'It doubles', hint: 'Gravity pulls twice as hard. Is it still accelerating the same total mass?' },
+          { id: 'less-than-double', label: 'It rises but doesn’t double', correct: true },
+          { id: 'unchanged', label: 'No change', hint: 'Only the hanger doubles. The 0.80 kg trolley stays the same.' },
         ],
-        right: 'The driving weight doubles, but it pulls 1.20 kg instead of 1.00 kg. So a rises from 1.96 to 3.27 m/s².',
+        right: `Twice the weight now drives ${fixed(LAB.trolley + nextHanger, 2)} kg instead of ${fixed(LAB.trolley + trialHanger, 2)} kg. So a rises by 50%.`,
       },
     },
     {
@@ -277,17 +279,17 @@ export const forceAndAcceleration: Lesson = {
     {
       id: 'pull',
       kind: 'explore',
-      instruction: `Start at 2 m/s. Match the pull to ${FRICTION} N of friction. What happens to the gaps?`,
+      instruction: `Balance ${FRICTION} N of friction. Watch the dots.`,
       fig: crate({ forces: ALL, values: true, accel: 'shown', slider: 'force', play: true }),
       slider: { min: FRICTION, max: PULL, step: PULL - FRICTION, label: "Rose's pull", unit: 'N', symbol: 'T', dp: 0, start: PULL },
       question: {
-        prompt: `At ${FRICTION} N, how does the crate move?`,
+        prompt: 'At 4 m/s with 100 N each way, what happens?',
         options: [
-          { id: 'slows', label: 'It slows down and stops', hint: 'At 100 N, is ΣF negative?' },
-          { id: 'steady', label: 'It keeps moving at a steady speed', correct: true },
-          { id: 'faster', label: 'It speeds up slowly', hint: 'The pull just matches friction.' },
+          { id: 'slows', label: 'It slows to a stop', hint: 'Slowing down needs a net force backwards. Which arrow is longer?' },
+          { id: 'steady', label: 'It keeps moving at 4 m/s', correct: true },
+          { id: 'faster', label: 'It speeds up', hint: 'How much of the pull is left after friction?' },
         ],
-        right: "At 100 N the forces balance. With a = 0, the crate keeps moving at 2 m/s.",
+        right: 'The forces still balance. The gaps double in size but stay equal, so speed stays at 4 m/s.',
       },
     },
     marsLift,

@@ -5,7 +5,7 @@
 import { dragLoad } from './forces-studies.ts';
 import { G } from '../physics/kinematics.ts';
 import { acceleration, weight } from '../physics/dynamics.ts';
-import { dragForce, dragConstantFor, fallFromRest, peakDragRatio, skydiveSamples, terminalVelocity, type Skydive } from '../physics/drag.ts';
+import { dragForce, dragConstantFor, fallFromRest, peakDragRatio, skydive, skydiveSamples, terminalVelocity, type Skydive } from '../physics/drag.ts';
 import { fixed } from '../physics/format.ts';
 import type { FallFig, FallVtFig, Lesson, PlotFig } from './types.ts';
 
@@ -27,6 +27,8 @@ export const CYCLIST = { v: 8.0, drag: 30, push: 120 }; // m s⁻¹, N, N
 export const TUCK = { vt: 60, open: 15, inflate: 4 }; // m s⁻¹ after she tucks in, s when she starts to, s to finish
 
 const sd: Skydive = { vt1: SKY.vt, vt2: CHUTE.vt, open: CHUTE.open, inflate: CHUTE.inflate };
+const gainInOneSecond = (t: number) => fixed(skydive(t + 1, sd).v - skydive(t, sd).v, 1);
+const photoGap = (t: number) => fixed(skydive(t + 0.5, sd).s - skydive(t, sd).s, 0);
 const W = weight(SKY.m);
 const kCase = dragConstantFor(1, CASE_VT); // per kilogram of one case: only the ratio of weights matters
 const stackVt = terminalVelocity(STACK, kCase);
@@ -139,24 +141,24 @@ export const fallingThroughAir: Lesson = {
       fig: diver({ at: 'end', tEnd: 5, play: true, graph: undefined, speeds: 'shown' }),
       body: [
         'At first the weight arrow stands alone. Ines speeds up and pushes air aside. The air pushes back: **drag**, D.',
-        'W stays fixed. As D grows, the gap between the arrows shrinks, and so does the downward acceleration.',
+        'Compare the arrow lengths. As D catches up to W, the net force W − D shrinks. Ines gains less speed each second.',
       ],
       card: { term: 'Drag', text: 'A force that opposes motion relative to a fluid. Drag grows with relative speed.' },
     },
     {
       id: 'speeding',
       kind: 'explore',
-      instruction: 'Drag through the first 15 s. Take down as positive. Compare the arrows with the steepness of the trace.',
-      fig: diver({}),
+      instruction: 'Slide to 15 s. Watch the slope as drag grows. Down is positive.',
+      fig: diver({ tEnd: CHUTE.open }),
       slider: { min: 0, max: CHUTE.open, step: 0.5, tick: 5, label: 'Time since she jumped', unit: 's', symbol: 't', dp: 1 },
       question: {
-        prompt: 'How does a change as v rises?',
+        prompt: 'When does Ines gain more speed in one second?',
         options: [
-          { id: 'bigger', label: 'It gets bigger', hint: 'Check the slope near 15 s.' },
-          { id: 'smaller', label: 'It gets smaller', correct: true },
-          { id: 'same', label: `It stays ${G} m s⁻²`, hint: 'As D grows, what happens to W − D?' },
+          { id: 'bigger', label: 'From 14 to 15 s', hint: 'The curve is higher here. Is it also steeper?' },
+          { id: 'smaller', label: 'From 0 to 1 s', correct: true },
+          { id: 'same', label: 'The gains are equal', hint: 'Weight stays fixed, but what happens to the upward drag?' },
         ],
-        right: 'More drag means less net force. The slope falls as a falls.',
+        right: `She gains ${gainInOneSecond(0)} m/s at first, then just ${gainInOneSecond(14)} m/s from 14 to 15 s. Drag nearly balances weight.`,
       },
     },
     {
@@ -204,17 +206,17 @@ export const fallingThroughAir: Lesson = {
     },
     {
       id: 'opening-run', kind: 'explore',
-      instruction: 'Move past 15 s. Watch v and a as the canopy opens. Down is positive.',
-      fig: chute({ at: CHUTE.open }),
-      slider: { min: 14, max: 20, step: 0.5, tick: 1, start: CHUTE.open, label: 'Time during parachute opening', unit: 's', symbol: 't', dp: 1 },
+      instruction: 'Open the canopy. Look at 15, 15.5 and 16 s. Down is positive.',
+      fig: chute({ at: CHUTE.open, tEnd: 20 }),
+      slider: { min: CHUTE.open, max: 20, step: 0.5, tick: 1, start: CHUTE.open, label: 'Time during parachute opening', unit: 's', symbol: 't', dp: 1 },
       question: {
-        prompt: 'At 16 s, which ways do v and a point?',
+        prompt: 'Photos at 15, 15.5 and 16 s. What changes?',
         options: [
-          { id: 'down-down', label: 'Both down', hint: 'Read the slope at 16 s, not the height of the curve.' },
-          { id: 'down-up', label: 'v down, a up', correct: true },
-          { id: 'up-up', label: 'Both up', hint: 'The graph really is falling, but it is still above zero.' },
+          { id: 'down-down', label: 'Lower, with wider gaps', hint: 'Wider gaps would mean more speed. Which way does the trace slope?' },
+          { id: 'down-up', label: 'Lower, with smaller gaps', correct: true },
+          { id: 'up-up', label: 'Higher, with wider gaps', hint: 'The trace slopes down. Does it ever cross zero?' },
         ],
-        right: 'The graph is above zero but slopes down. Ines is still falling, just more slowly.',
+        right: `She drops about ${photoGap(CHUTE.open)} m, then ${photoGap(CHUTE.open + 0.5)} m. The curve slopes down but stays above zero.`,
       },
     },
     {

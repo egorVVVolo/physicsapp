@@ -130,25 +130,25 @@ export const normalReaction: Lesson = {
     {
       id: 'slider',
       kind: 'explore',
-      instruction: 'Give both lifts +2 m/s². Read the scales.',
+      instruction: 'Set a = +2 m/s². Which lift slows down?',
       fig: lift({ comparisonSpeed: 3, reading: 'shown' }),
       slider: { min: 0, max: 2, step: 2, start: 0, label: 'Acceleration of both lifts', unit: 'm s⁻²', symbol: 'a', dp: 1, signed: true },
       question: {
-        prompt: 'Both lifts now accelerate upwards. Which scale jumps above 60 kg?',
+        prompt: 'Now 2 m/s² down. Who reads below 60 kg?',
         options: [
-          { id: 'up', label: 'Only the upward lift', hint: 'Moving down and slowing down is also an upward acceleration.' },
+          { id: 'up', label: 'Only the one going up', hint: 'The other lift speeds up going down. Which way must its net force point?' },
           { id: 'both', label: 'Both scales', correct: true },
-          { id: 'none', label: 'Neither scale', hint: 'To accelerate up, N must exceed W. What do the two displays do?' },
+          { id: 'none', label: 'Neither scale', hint: 'At 60 kg the push balances gravity. What would let gravity win?' },
         ],
-        right: 'The speeds are changing in opposite ways, but both accelerations are upward. Both scales push harder.',
+        right: `Gravity beats the upward push in both lifts. Both read ${kilos(normalInLift(M, -2))}, even on the way up.`,
       },
     },
     {
       id: 'what-scales-read',
       kind: 'text',
       body: [
-        'Same mass, opposite velocities. The scales matched because both lifts had the same signed acceleration.',
-        'At zero acceleration, N = W. The scales divide the push **N** by g, so they show the actual mass then, not during acceleration.',
+        'The riders went opposite ways but had the same acceleration. That is why their scales matched.',
+        'Scales divide the upward push **N** by g. They show your mass when N = mg, even in a lift cruising at constant velocity.',
       ],
       fig: lift({ forces: ['W', 'N'], reading: 'shown', values: true }),
       card: { term: 'Normal reaction', text: 'The push of a surface on an object, at right angles to the surface.' },

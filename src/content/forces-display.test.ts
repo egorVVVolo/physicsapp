@@ -6,6 +6,17 @@ import { forcesDisplay } from './forces-display.ts';
 
 const ids = ['free-body', 'f-ma', 'normal-reaction', 'terminal-velocity'];
 
+test('the cyclist uses spaced measurement axes without altering its saved calibration', () => {
+  const raw = lessons['terminal-velocity'].skillCheck.find(s => s.id === 'cyclist')!;
+  assert.ok(raw.kind === 'build' && raw.fig?.kind === 'plot');
+  const visible = forcesDisplay('terminal-velocity', raw);
+  assert.ok(visible.fig?.kind === 'plot');
+  assert.equal(visible.fig.measured, true);
+  assert.equal(raw.fig.measured, undefined);
+  assert.deepEqual(visible.fig.points, raw.fig.points);
+  assert.deepEqual(visible.fig.points.at(-1), { x: 8, y: 30 });
+});
+
 test('short alternatives are distinct and still state the same correct physics', () => {
   for (const [lesson, id, answer] of [
     ['free-body', 'foot', 'S to the right'],

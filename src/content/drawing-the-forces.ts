@@ -32,6 +32,7 @@ export const POLE_WITH_SKETCH = 'A pole pushes down at an angle. Find the suppor
 
 const W = weight(M);
 const parts = components(PULL, ANGLE);
+const STEEP = 60;
 const ladderW = weight(LADDER.m);
 const wallPush = ladderWallPush(ladderW, LADDER.angle);
 const signW = weight(SIGN.m);
@@ -137,7 +138,7 @@ export const drawingTheForces: Lesson = {
       id: 'fbd',
       kind: 'text',
       body: [
-        'Read the arrows outwards from the dot. Gravity pulls down (W), the rope pulls up and right (T), and the floor both supports (N) and rubs (F).',
+        'Start at the dot. Gravity pulls down (W) and the rope pulls up and right (T). The floor pushes up (N) and friction acts left (F).',
         'We only need the motion of the crate as a whole. Treat it as a **particle**. All four arrows start at one point, and length represents force.',
       ],
       fig: crate({ forces: ALL }),
@@ -251,17 +252,17 @@ export const drawingTheForces: Lesson = {
     {
       id: 'steeper',
       kind: 'explore',
-      instruction: 'Tilt the rope. The pull stays 120 N. Can the floor load stay within 300 N?',
+      instruction: 'Tilt the 120 N rope to get the floor load below 300 N.',
       fig: crate({ forces: ALL, values: true, floorLimit: 300 }),
-      slider: { min: 30, max: 60, step: 30, label: 'Angle of the rope above the floor', unit: '°', symbol: 'θ', dp: 0, start: ANGLE },
+      slider: { min: ANGLE, max: STEEP, step: STEEP - ANGLE, label: 'Rope angle above the floor', unit: '°', symbol: 'θ', dp: 0, start: ANGLE },
       question: {
-        prompt: 'Which rope angle keeps the crate within the 300 N floor limit?',
+        prompt: 'At 60°, how does the forward pull change?',
         options: [
-          { id: 'shallow', label: '30° only', hint: 'At 30° the floor still carries 332 N. Let more of the pull act upwards.' },
-          { id: 'steep', label: '60° only', correct: true },
-          { id: 'both', label: 'Both angles', hint: 'Check the floor load at each end. The pull stays 120 N, not its upward part.' },
+          { id: 'shallow', label: 'It gets stronger', hint: 'Trace the horizontal side of the triangle. Is it longer at 60°?' },
+          { id: 'steep', label: 'It gets weaker', correct: true },
+          { id: 'both', label: 'It stays the same', hint: 'The full pull stays at 120 N. Does the horizontal part stay fixed too?' },
         ],
-        right: 'At 60° the rope supports 104 N of the weight, leaving about 288 N on the floor.',
+        right: `More lift leaves ${n0(normalWithPull(W, PULL, STEEP))} on the floor. Forward pull falls from ${n0(parts.along)} to ${n0(components(PULL, STEEP).along)}.`,
       },
     },
     signCables,

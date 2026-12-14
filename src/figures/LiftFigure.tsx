@@ -8,7 +8,7 @@ import { liftMood, moodOf } from './story/mood';
 import { AccChevrons, DrawnFade, MotionArrow } from './draw';
 import { type TapProps, type TapTarget } from './Sheet';
 import { TapBoxes } from './kit';
-import { useMomentumTime } from './MomentumDrawing';
+import { MomentumDrawing, useMomentumTime } from './MomentumDrawing';
 import { Cabin } from './forces/LiftRig';
 import { Note, Vector, useRig, type Clip } from './forces/Studio';
 
@@ -26,10 +26,10 @@ export function liftShiftX(fig: LiftFig) {
 
 export function liftParams(fig: LiftFig, a: number, live: boolean) {
   if (fig.comparisonSpeed !== undefined) {
-    return `Both riders: ${fig.m} kg`;
+    return `Each rider: ${fig.m} kg`;
   }
   if (fig.schematicForces && fig.unknownN) return 'Direction only · not to scale';
-  return `m = ${fig.m} kg` + (fig.showG ? `, g = ${G} N kg⁻¹` : '') + (fig.showAcc && !live ? `, a = ${signed(a, 1)} m/s²` : '');
+  return `m = ${fig.m} kg` + (fig.showG ? `, g = ${G} N kg⁻¹` : '') + (fig.motion && fig.showAcc && !live ? `, a = ${signed(a, 1)} m/s²` : '');
 }
 
 export function liftTargets(fig: LiftFig): TapTarget[] {
@@ -39,26 +39,29 @@ export function liftTargets(fig: LiftFig): TapTarget[] {
   }) : [];
 }
 
-/** Snapshots at opposite v, not two runs with different mass or acceleration. */
+/** Match the one-second window of the single lift, including in still mode.
+ * The violet arrows show the final velocities; the blue pushes remain equal. */
 function LiftComparison({ speed, mass, a }: { speed: number; mass: number; a: number }) {
   const { p, violet } = useRig();
   const n = normalInLift(mass, a), kg = scaleKg(n);
-  return <Group>
-    <Path d="M170 11v232" stroke={p.paperLine} strokeWidth={2} />
-    {[speed, -speed].map((v, i) => {
+  const rides = [speed, -speed].map(u => ({ u, v: velocity(1, { s0: 0, u, a }) }));
+  const description = `In one second, velocities change from ${speed} to ${rides[0].v} and from ${-speed} to ${rides[1].v} metres per second. Both scales read ${fixed(kg, 1)} kilograms.`;
+  return <MomentumDrawing description={description}>
+    <Path d="M170 11v224" stroke={p.paperLine} strokeWidth={2} />
+    {rides.map(({ u, v }, i) => {
       const x = i === 0 ? 83 : 257;
       return <Group key={i}>
         <Group transform={`translate(${x} 15) scale(0.82)`}>
           <Cabin x={0} mood={moodOf(a)} kg={kg} inset={0.82} />
         </Group>
-        <MotionArrow x={x - 71} y={119} length={36} dir={v > 0 ? 'up' : 'down'} color={violet.text} />
+        <MotionArrow x={x - 71} y={119} length={20 * Math.abs(v)} dir={v > 0 ? 'up' : 'down'} color={violet.text} />
         <Vector x1={x + 67} y1={154} x2={x + 67} y2={154 - n * 0.095} color={p.force} />
         <Note x={x + 67} y={143 - n * 0.095} size={21} ink={p.forceText}>N</Note>
-        <Note primary x={x} y={231} ink={violet.text}>{`v = ${signed(v, 1)} m/s`}</Note>
+        <Note primary x={x} y={231} ink={violet.text}>{`${signed(u, 0)} → ${signed(v, 0)} m/s`}</Note>
       </Group>;
     })}
-    <Note primary x={170} y={262}>{`a = ${signed(a, 1)} m/s² for both`}</Note>
-  </Group>;
+    <Note x={170} y={260} size={19} ink={p.label}>Velocity over 1 s</Note>
+  </MomentumDrawing>;
 }
 
 type Props = Clip & { fig: LiftFig; a: number; tap?: TapProps; prev?: LiftFig; shift?: number };

@@ -4,7 +4,7 @@ import type { CrateFig, CrateForce } from '@/content/types';
 import { fixed, signed } from '@/physics/format';
 import { STILL } from './anim';
 import { DrawnFade } from './draw';
-import { useMomentumTime } from './MomentumDrawing';
+import { MomentumDrawing, useMomentumTime } from './MomentumDrawing';
 import { Cargo, Cord, Note, Vector, Rail, useRig, type Clip } from './forces/Studio';
 import { crateForces, crateRun } from './forces/rig';
 
@@ -20,13 +20,13 @@ export function crateParams(fig: CrateFig, live?: number): string {
     if (fig.slider === 'force') return `ΣF ${signed(f.sum, 0)} N · a ${signed(f.a, 2)} m/s²`;
     return fig.floorLimit === undefined
       ? `N ${fixed(f.N, 0)} N · forward ${fixed(f.forward, 1)} N`
-      : ''; // The force diagram already displays N.
+      : ''; // The floor gauge and projection already show both readings.
   }
   const m = `${fig.m} kg`;
+  if (fig.values && !fig.fbdAfterCheck && fig.forces.includes('T')) return `${m} crate`;
   if (fig.friction !== undefined) return `${m}, pull ${fig.force} N, friction ${fig.friction} N`;
   if (fig.by === 'none') return `${m}, released at 3 m/s`;
-  const pulling = fig.by === 'rope';
-  return `${m}, ${pulling ? 'pull' : 'push'} ${fig.force} N at ${fig.angle}° ${pulling ? 'up' : 'down'}`;
+  return `${m} crate · ${fig.force} N ${fig.by === 'rope' ? 'pull' : 'push'}`;
 }
 
 /** Grip rotates with the line of action; the two dashed legs are projections
@@ -69,8 +69,7 @@ function FreeBody({ fig, live }: { fig: CrateFig; live?: number }) {
   const scale = two ? 0.48 : 0.222;
   const pole = fig.by === 'pole';
   const ask = (k: CrateForce) => fig.ask?.some(item => item.force === k);
-  const focused = live !== undefined && fig.floorLimit !== undefined;
-  const mark = (k: CrateForce) => `${k}${ask(k) ? ' ?' : fig.values && (!focused || k === 'N') ? `  ${fixed(forces[k], 0)} N` : ''}`;
+  const mark = (k: CrateForce) => `${k}${ask(k) ? ' ?' : fig.values ? `  ${fixed(forces[k], 0)} N` : ''}`;
   const tx = x + scale * forces.forward;
   const ty = y + (pole ? 1 : -1) * scale * forces.up;
   const top = y - (ask('N') ? 62 : forces.N * scale);
@@ -88,7 +87,7 @@ function FreeBody({ fig, live }: { fig: CrateFig; live?: number }) {
       {has('F') && (
         <G>
           <Vector x1={x} y1={y} x2={fx} y2={y} color={p.force} dashed={ask('F')} />
-          <Note primary x={218} y={y + 26} anchor="end" ink={p.forceText}>{mark('F')}</Note>
+          <Note primary x={218} y={fig.friction !== undefined ? y - 12 : y + 26} anchor="end" ink={p.forceText}>{mark('F')}</Note>
         </G>
       )}
       {has('N') && (
@@ -108,18 +107,55 @@ function FreeBody({ fig, live }: { fig: CrateFig; live?: number }) {
   );
 }
 
-function LoadMeter({ load, limit }: { load: number; limit: number }) {
+/** Only this trial measures a load limit. Keep the rope at one length so a
+ * steeper angle visibly shortens its forward projection on the same scale. */
+function RopeTrial({ forces, angle, limit }: { forces: ReturnType<typeof crateForces>; angle: number; limit: number }) {
   const { p } = useRig();
-  const x = 14, width = 142, limitX = x + width * 0.74;
+  const load = forces.N;
+  const x = 18, width = 304, limitX = x + width * 0.74;
   const readingX = Math.min(x + width, x + width * load / limit * 0.74);
   const pass = load <= limit;
   const ink = pass ? p.okText : p.badText;
-  return <G>
-    <Path d={`M${x} 187H${x + width}`} stroke={p.paperLine} strokeWidth={7} strokeLinecap="round" />
-    <Path d={`M${x} 187H${readingX}`} stroke={ink} strokeWidth={5} strokeLinecap="round" />
-    <Path d={`M${limitX} 178V197`} stroke={p.draw} strokeWidth={2} />
-    <Note x={85} y={219} size={19} ink={ink}>{pass ? 'Within limit' : 'Over limit'}</Note>
-  </G>;
+  const forward = fixed(forces.forward, 0), floor = fixed(load, 0);
+  const status = pass ? 'Within limit' : 'Over limit';
+  return <MomentumDrawing description={`Rope at ${angle} degrees. Forward pull ${forward} newtons. Floor load ${floor} newtons. ${status}.`}>
+    <Rail x={11} y={166} w={318} />
+    <Cargo x={79} y={126} scale={1.25} />
+    <Handle x={134} y={126} angle={angle} length={110} pole={false} split />
+    <Path d={`M140 126 H${134 + 110 * forces.forward / forces.T}`} stroke={p.force} strokeWidth={4} strokeLinecap="round" />
+    <Note primary x={144} y={155} anchor="start" ink={p.forceText}>{`Forward ${forward} N`}</Note>
+    <Path d={`M${x} 190H${x + width}`} stroke={p.paperLine} strokeWidth={7} strokeLinecap="round" />
+    <Path d={`M${x} 190H${readingX}`} stroke={ink} strokeWidth={5} strokeLinecap="round" />
+    <Path d={`M${limitX} 181V199`} stroke={p.draw} strokeWidth={2.5} />
+    <Note primary x={14} y={222} anchor="start">{`Floor ${floor} N`}</Note>
+    <Note primary x={326} y={222} anchor="end" ink={ink}>{status}</Note>
+  </MomentumDrawing>;
+}
+
+/** Match the pull to friction. The crate and its dots use one physical
+ * origin and one distance scale for both runs; the rail stays still. */
+function PullTrial({ run, t }: { run: ReturnType<typeof crateRun>; t: number }) {
+  const { p, violet } = useRig();
+  const { f } = run;
+  const at = (time: number) => 62 + run.s(time) * 85;
+  const x = at(t);
+  const marks = Array.from({ length: 6 }, (_, i) => i * run.end / 5).filter(s => s <= t);
+  const description = `The crate starts at ${run.u} metres per second. ${f.F} newtons left, ${f.T} right. ` +
+    `Its dots every 0.15 seconds ${f.a === 0 ? 'are equally spaced' : 'get farther apart'}.`;
+  return <MomentumDrawing description={description}>
+    <Vector x1={145} y1={43} x2={145 - f.F} y2={43} color={p.force} />
+    <Vector x1={145} y1={43} x2={145 + f.T} y2={43} color={p.force} />
+    <Circle cx={145} cy={43} r={5} fill={p.draw} />
+    <Note primary x={145 - f.F / 2} y={27} ink={p.forceText}>{`${f.F} N`}</Note>
+    <Note primary x={145 + f.T / 2} y={27} ink={p.forceText}>{`${f.T} N`}</Note>
+    <Rail x={10} y={163} w={320} />
+    <Cargo x={x} y={123} scale={1.25} />
+    <Handle x={x + 55} y={123} angle={0} length={32} pole={false} split={false} />
+    <Note primary x={326} y={76} anchor="end" ink={violet.text}>{`${fixed(run.v(t), 2)} m/s →`}</Note>
+    <Path d="M56 189 H228" stroke={p.paperLine} strokeWidth={2} />
+    {marks.map(s => <Circle key={s} cx={at(s)} cy={189} r={4.5} fill={violet.text} />)}
+    <Note x={142} y={220} size={19} ink={p.label}>Every 0.15 s</Note>
+  </MomentumDrawing>;
 }
 
 type Props = Clip & { fig: CrateFig; live?: number; prev?: CrateFig };
@@ -130,6 +166,8 @@ export function CrateFigure({ fig, live, playing, still, setEnded, clock = STILL
   const moving = cratePlays(fig);
   const time = useMomentumTime(moving && playing, 2.4, `${fig.by}:${run.f.T}:${moving}`, setEnded);
   const t = !moving ? 0 : still ? run.end : run.end * time / 2.4;
+  if (live !== undefined && fig.floorLimit !== undefined) return <RopeTrial forces={run.f} angle={live} limit={fig.floorLimit} />;
+  if (live !== undefined && cratePlaysLive(fig)) return <PullTrial run={run} t={t} />;
   const diagram = fig.forces.length > 0 && !fig.fbdAfterCheck;
   const pole = fig.by === 'pole';
   const released = fig.by === 'none';
@@ -146,7 +184,7 @@ export function CrateFigure({ fig, live, playing, still, setEnded, clock = STILL
       <Rail x={10} y={162} w={w} offset={run.s(t) * 55} />
       <Cargo x={x} y={y} scale={scale} />
       {!released && <Handle x={x + (pole ? -44 : 44) * scale} y={y} length={length} angle={angle} pole={pole} split={!!fig.split} />}
-      {!released && angle > 0 && (live === undefined || fig.floorLimit === undefined) && (
+      {!released && angle > 0 && (
         <Note x={pole ? x - 65 : x + 63 * scale} y={y + 30} size={18}>{angle}°</Note>
       )}
       {fig.split && (
@@ -173,7 +211,6 @@ export function CrateFigure({ fig, live, playing, still, setEnded, clock = STILL
           {fig.accel === 'shown' ? `a = ${signed(run.f.a, 2)} m/s²` : 'a = ?'}
         </Note>
       )}
-      {fig.floorLimit !== undefined && <LoadMeter load={run.f.N} limit={fig.floorLimit} />}
       {diagram && <DrawnFade clock={clock} from={0.05} to={0.5}><FreeBody fig={fig} live={live} /></DrawnFade>}
     </G>
   );
