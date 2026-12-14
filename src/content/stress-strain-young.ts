@@ -178,11 +178,11 @@ export const stressStrainYoung: Lesson = {
     {
       id: 'press',
       kind: 'explore',
-      instruction: 'Make a spacer for a 150 N press. It may shorten by at most 0.030 mm. Try different widths without changing the material or length.',
+      instruction: 'Limit: 0.030 mm of shortening. Test a spacer under 150 N.',
       fig: wireFig({ press: 'trial', pressLimit: PRESS_LIMIT_MM, E: press.E, F: press.load, wires: [] }),
       slider: { min: 25, max: 100, step: 25, tick: 25, start: 50, unit: 'mm²', symbol: 'A', dp: 0, label: 'Original end area' },
       question: {
-        prompt: 'Which is the smallest area you tested that meets the limit?',
+        prompt: 'Which is the smallest area that meets the limit?',
         options: [
           { id: 'block', label: '75 mm²', correct: true },
           { id: 'both', label: '100 mm²', hint: 'It fits, but try the next narrower block. Does that fit too?' },
