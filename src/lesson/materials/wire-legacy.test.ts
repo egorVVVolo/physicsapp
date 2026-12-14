@@ -11,34 +11,40 @@ import { applyWire, parseWireDraft, writeWireDraft, type WireAction } from './wi
 
 const lesson = lessons['strain-energy'];
 const old: LessonState = {
-  ...startState, index: 16, activeMs: 3000, lastAt: 100,
+  ...startState, index: 18, activeMs: 3000, lastAt: 100,
   outcomes: { stretch: 'independent', 'wire-error': 'revealed', band: 'independent', 'ball-up.a': 'assisted', 'ball-up.b': 'independent' },
   marks: { 'ball-up.a': [1,2], 'ball-up.b': [2,2] },
   picks: { hook: 'twice' }, wrong: { 'ball-up.a': ['cm'] },
 };
-const restore = (state: LessonState) => parseProgress(JSON.stringify({ v: 2, lessonId: lesson.id, state }), lesson)?.state;
+const restore = (state: LessonState) => parseProgress(JSON.stringify({ v: 2, lessonId: lesson.id, revision: lesson.progressRevision, state }), lesson)?.state;
 
-test('only the last lesson appends a live 17, not a sixth key, grade, or compulsory run', () => {
+test('an unversioned challenge at 17 migrates to 19, never to a sixth key, grade or compulsory run', () => {
   const ids = ['hooke','young','material-graphs','strain-energy'];
-  assert.deepEqual(ids.map(id => itemsOf(lessons[id]).length), [17,18,18,18]);
-  assert.equal(bankOf(ids).length, 37);
+  assert.deepEqual(ids.map(id => itemsOf(lessons[id]).length), [19,20,20,20]);
+  assert.equal(bankOf(ids).length, 41);
   assert.equal(examCardsOf(ids).length, 4);
-  assert.equal(ids.flatMap(id => entriesOf(lessons[id])).length, 49);
+  assert.equal(ids.flatMap(id => entriesOf(lessons[id])).length, 53);
   assert.deepEqual(lesson.skillCheck.flatMap(questionIds), ['stretch','wire-error','band','ball-up.a','ball-up.b']);
-  assert.deepEqual(itemsOf(lesson)[16], { kind:'screen', phase:'check', screen:lesson.skillCheck.at(-1) });
+  assert.deepEqual(itemsOf(lesson)[18], { kind:'screen', phase:'check', screen:lesson.skillCheck.at(-1) });
   assert.equal(lesson.challenge?.id, 'wire-test');
-  assert.deepEqual(itemsOf(lesson)[17], { kind:'screen', phase:'story', screen:lesson.challenge });
-  assert.equal(restore({...old, index:17, finished:true})?.finished, true);
+  assert.deepEqual(itemsOf(lesson)[19], { kind:'screen', phase:'story', screen:lesson.challenge });
+  const fromLegacy = (index: number, finished = false) => parseProgress(JSON.stringify({
+    v: 2, lessonId: lesson.id, state: {...old, index, finished},
+  }), lesson)?.state;
+  assert.equal(fromLegacy(16)?.index, 18);
+  assert.equal(fromLegacy(17)?.index, 19);
+  assert.equal(fromLegacy(17, true)?.finished, true);
+  assert.equal(fromLegacy(18, true)?.index, 20);
   const exam = lesson.skillCheck.at(-1);
   assert.ok(exam?.kind === 'examCard');
   assert.deepEqual(exam.parts.map(part => old.marks?.[exam.id + '.' + part.id]?.[1]), exam.parts.map(part => part.marks));
   assert.deepEqual(skillCheckScore(lesson, old), { earned: 5, available: 7, partial: 1 });
   const optional = next(old, lesson, 100);
-  assert.equal(optional.index, 17);
+  assert.equal(optional.index, 19);
   assert.equal(optional.finished, false);
   assert.equal(restore(optional)?.finished, false);
   const skipped = next(optional, lesson, 100);
-  assert.equal(skipped.index, 18);
+  assert.equal(skipped.index, 20);
   assert.equal(skipped.finished, true);
   assert.deepEqual(runOf(lesson, skipped, 100), runOf(lesson, old, 100));
   assert.equal(restore({...optional, outcomes:{...old.outcomes, 'wire-test':'independent'}}), undefined);

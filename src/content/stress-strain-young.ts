@@ -4,6 +4,7 @@
 // Half as far: length doubles it, width (area ∝ d²) quarters it.
 // Every number below comes from src/physics; wrong options are named mistakes, recomputed by the test.
 // Format v3 (V2 task D12): build, order, spotError; the Skill check ends on an exam-style card.
+import { gaugeTest, press } from '../physics/material-trials.ts';
 import { fixed, sci } from '../physics/format.ts';
 import { circleArea, E_STEEL, strain, stress, wireExtension, youngFromGradient, youngModulus } from '../physics/young.ts';
 import type { Lesson, WireFig, WireSpec } from './types.ts';
@@ -62,13 +63,16 @@ const labFig = (over: Partial<WireFig> = {}): WireFig =>
 
 export const stressStrainYoung: Lesson = {
   id: 'young',
+  progressRevision: 1,
+  // Unversioned v2: preserve each original step, the break and the finished marker.
+  resumeFrom: { revision: undefined, indices: [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20] },
   title: 'Stress, strain, Young modulus',
   spec: [28, 31],
-  minutes: 10,
+  minutes: 14,
   chapters: [
-    { title: 'The puzzle', from: 'intro' },
-    { title: 'Stress, strain, E', from: 'strain' },
-    { title: 'Back to the wires', from: 'cp2' },
+    { title: 'Longer and thicker', from: 'intro' },
+    { title: 'One material', from: 'strain' },
+    { title: 'Test the wire', from: 'cp2' },
   ],
   cast: ['Hana'],
   story: [
@@ -76,13 +80,13 @@ export const stressStrainYoung: Lesson = {
       id: 'intro',
       kind: 'intro',
       title: 'Stress, strain, Young modulus',
-      body: 'Two wires of the same steel each carry 60 N. Before loading, B has twice A’s length and twice its diameter.',
+      body: 'Hana hangs 60 N from each steel wire. B starts twice as long as A. It’s also twice as wide.',
       fig: wireFig({ rows: ['L', 'd'], stretch: 'hidden' }),
     },
     {
       id: 'hook',
       kind: 'predict',
-      prompt: 'Both wires stay in the proportional range. How far does B stretch compared with A?',
+      prompt: 'Same steel, same pull. Both wires stay in the linear range. How far will B stretch compared with A?',
       fig: wireFig({ panel: 'section', stretch: 'afterCheck' }),
       options: [
         { id: 'quarter', label: 'A quarter as far' },
@@ -91,7 +95,7 @@ export const stressStrainYoung: Lesson = {
         { id: 'double', label: 'Twice as far' },
         { id: 'unsure', label: "I'm not sure" },
       ],
-      after: "Let's find out",
+      after: 'Measure wire A',
     },
     {
       id: 'strain',
@@ -109,11 +113,13 @@ export const stressStrainYoung: Lesson = {
     {
       id: 'law',
       kind: 'text',
+      title: 'Two fair comparisons',
+      fig: wireFig({ panel: 'section', stretch: 'hidden' }),
       body: [
-        'Spread the pull over the original cross-sectional area A. The **tensile stress** is σ = F ÷ A. One pascal (Pa) is one newton per square metre.',
-        'Compare the extension with the original length L between your marks. This **tensile strain** is ε = Δx ÷ L. The length units cancel.',
+        'One pull, two sizes of wire. Divide the pull by the original end area to get **tensile stress**: σ = F ÷ A. A pascal is one newton per square metre.',
+        'Divide the stretch by the original length to get **tensile strain**: ε = Δx ÷ L. Match the length units first. They cancel.',
       ],
-      card: { term: 'Reading stress', text: '1 N/mm² = 1\u00a0MPa = 10⁶ Pa. For larger values, 1\u00a0GPa = 10⁹ Pa.' },
+      card: { term: 'Stress units', text: '1\u00a0MPa = 10⁶ Pa = 1 N/mm². 1\u00a0GPa = 10⁹ Pa.' },
     },
     {
       id: 'stress',
@@ -143,11 +149,11 @@ export const stressStrainYoung: Lesson = {
     {
       id: 'graph',
       kind: 'explore',
-      instruction: 'Drag down to 30 N, then back to 60 N. Read both axis labels before you name the slope.',
+      instruction: 'Halve the load to 30 N, then restore 60 N. What happens to stress and strain?',
       fig: wireFig({ wires: [WA], panel: 'graph' }),
       slider: { min: 0, max: EXPLORE.max, step: 10, tick: 10, label: 'Load on the wire', unit: 'N', symbol: 'F', dp: 0, start: LOAD },
       question: {
-        prompt: 'The point traces a straight line through the origin. What does its gradient give?',
+        prompt: 'The axes read stress and strain. What does the gradient measure?',
         options: [
           { id: 'right', label: 'The Young modulus E', correct: true },
           { id: 'k', label: 'The stiffness k of the wire', hint: 'k is the gradient of force against extension. This graph is stress against strain.' },
@@ -159,13 +165,30 @@ export const stressStrainYoung: Lesson = {
     {
       id: 'material',
       kind: 'text',
+      title: 'Now push instead',
+      fig: wireFig({ press: 'readings', E: press.E, F: press.load, wires: [] }),
       body: [
-        'The **Young modulus** E is the initial stress–strain slope. Only on the proportional line through the origin can you read it as σ ÷ ε.',
-        'A short solid block (L = 20.0 mm, A = 50.0 mm²) shortens by 0.040 mm at 150 N in its linear range. Taking compression as positive, what are the (Δx, F) and (ε, σ) points?',
-        '(0.040 mm, 150 N) becomes (0.0020, 3.00\u00a0MPa). Strain is 0.040 ÷ 20.0. Stress is 150 ÷ 50.0 in N/mm². So E = 1.5\u00a0GPa. What if only the area doubles?',
-        'At the same force, twice the area halves the stress. The block shortens only 0.020 mm. The force–compression line gets steeper: k doubles but E stays the same.',
+        'Read **Young modulus** E from the initial stress–strain gradient. On a straight line through the origin you can also use σ ÷ ε.',
+        'This block shortens by 0.040 mm under 150 N. It starts at 20.0 mm with area 50.0 mm². Taking compression as positive, plot the point on both sets of axes.',
+        '(0.040 mm, 150 N) becomes (0.0020, 3.00\u00a0MPa). Divide 0.040 by 20.0 for strain and 150 by 50.0 for stress. Their ratio σ ÷ ε gives 1.5\u00a0GPa.',
       ],
-      card: { term: 'Young modulus', text: 'In the proportional range, E = (F ÷ A) ÷ (Δx ÷ L) = kL ÷ A. The dimensions affect k, not E.' },
+      card: { term: 'Two gradients', text: 'Force against shortening gives k. Stress against strain gives E = kL ÷ A.' },
+    },
+    {
+      id: 'press',
+      kind: 'explore',
+      instruction: 'Keep the push at 150 N. Double the block’s area from 50 to 100 mm².',
+      fig: wireFig({ press: 'trial', E: press.E, F: press.load, wires: [] }),
+      slider: { min: 25, max: 100, step: 25, tick: 25, start: 50, unit: 'mm²', symbol: 'A', dp: 0, label: 'Original end area' },
+      question: {
+        prompt: 'Same material, same length. Twice the area halves the shortening under 150 N. What changed?',
+        options: [
+          { id: 'block', label: 'k doubled, E stayed the same', correct: true },
+          { id: 'both', label: 'Both k and E doubled', hint: 'Compare stress and strain. Both fall by the same factor. What happens to their ratio?' },
+          { id: 'neither', label: 'Neither changed', hint: 'A block that shortens less under the same force is stiffer.' },
+        ],
+        right: 'At the same force the shortening falls from 0.040 to 0.020 mm. So k doubles. Stress and strain both halve, so E stays the same.',
+      },
     },
     {
       id: 'young',
@@ -240,6 +263,21 @@ export const stressStrainYoung: Lesson = {
       ],
       result: { symbol: 'E', value: X.gradient.right / 1e9, unit: 'GPa' },
       why: `The gradient is k = EA ÷ L, so E = kL ÷ A = ${LAB.k} × ${fixed(LAB.L, 2)} ÷ ${sci(aLab)} = ${PA(X.gradient.right)}.`,
+    },
+    {
+      id: 'micrometer',
+      kind: 'response',
+      fig: { kind: 'materialSpecimen', view: 'micrometer', readings: gaugeTest.diameters },
+      prompt: 'New 2.00 m wire. Diameters: 0.49, 0.51 and 0.50 mm. The initial slope of F against Δx is 19.6 N/mm. Find E to the nearest GPa.',
+      answer: { value: gaugeTest.modulusGPa, unit: 'GPa', tolerance: 0.5 },
+      hint: 'Average the diameters. Use the original area and convert the slope to newtons per metre before finding E.',
+      missCues: [
+        { value: 50, cue: 'The micrometer reads across the whole wire. Which length did you square in πr²?' },
+        { value: 0.2, cue: 'The fitted slope gives newtons per millimetre. How many millimetres are in a metre?' },
+        { value: 19.6, cue: 'The force–extension fit gives k. You still need the length and area to find E.' },
+      ],
+      feedback: 'Square half the mean diameter.',
+      why: 'Mean d = 0.50 mm, so r = 0.00025 m. With k = 19 600 N/m, E = kL ÷ A = 19 600 × 2.00 ÷ (π × 0.00025²) ≈ 200\u00a0GPa. The ±0.01 mm spread is 2% of d, about 4% in area.',
     },
     {
       id: 'hook-again',
@@ -359,7 +397,7 @@ export const stressStrainYoung: Lesson = {
   ],
   recap: {
     fig: wireFig({ rows: ['L', 'A', 'stress', 'ext'] }),
-    text: `Same steel, same 60 N: B has twice the length but four times the area. A stretches ≈${fixed(dxA * 1e3, 3)} mm and B ≈${fixed(dxB * 1e3, 3)} mm.`,
+    text: `B has twice the length and four times the area. Its stretch halves: ${fixed(dxA * 1e3, 3)} to ${fixed(dxB * 1e3, 3)} mm.`,
   },
   card: {
     formula: 'E = σ ÷ ε',

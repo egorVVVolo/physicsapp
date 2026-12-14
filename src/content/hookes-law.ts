@@ -5,6 +5,7 @@
 // twice as stiff: stiffness belongs to the object, not the material.
 // Every number below comes from src/physics; wrong options are named mistakes, recomputed by the test.
 // Format v3 (V2 task D11): build, graphPick, estimate, spotError; the Skill check ends on an exam-style card.
+import { stopTest } from '../physics/material-trials.ts';
 import { fixed, sig } from '../physics/format.ts';
 import { cutStiffness, extensionFor, hookeForce, parallelStiffness, stiffness, stiffnessFromPair } from '../physics/springs.ts';
 import type { Lesson, PlotFig, SpringFig, SpringHang } from './types.ts';
@@ -71,13 +72,16 @@ const lineGraph = (kk: number): PlotFig => {
 
 export const hookesLaw: Lesson = {
   id: 'hooke',
+  progressRevision: 1,
+  // Unversioned v2: preserve each original step, the break and the finished marker.
+  resumeFrom: { revision: undefined, indices: [0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18, 19] },
   title: "Hooke's law",
   spec: [27],
-  minutes: 10,
+  minutes: 12,
   chapters: [
-    { title: 'The puzzle', from: 'intro' },
-    { title: "Hooke's law", from: 'stiffness' },
-    { title: 'Back to the spring', from: 'half' },
+    { title: 'Cut the spring', from: 'intro' },
+    { title: 'Zero mark', from: 'zero-mark' },
+    { title: 'Halfway', from: 'half' },
   ],
   cast: ['Lena', 'Aisha'],
   story: [
@@ -85,13 +89,13 @@ export const hookesLaw: Lesson = {
       id: 'intro',
       kind: 'intro',
       title: "Hooke's law",
-      body: 'A uniform spring hangs at rest. Ignore its own weight. A 3.0 N load changes its length from 10.0 cm to 16.0 cm.',
+      body: 'Lena hangs 3.0 N from a light, uniform spring. Its end settles at 16.0 cm. The empty spring ended at 10.0 cm.',
       fig: pairFig(),
     },
     {
       id: 'hook',
       kind: 'predict',
-      prompt: 'Lena cuts the spring in half. The coils stay the same size. How far will one half stretch under the same 3.0 N load?',
+      prompt: 'Cut the spring in half. Hang the same 3.0 N from just one piece. How far will it stretch?',
       fig: spring({ springs: [whole({ name: 'WHOLE' }), half({ hung: 'afterCheck' })], rows: ['load', 'ext'] }),
       options: [
         { id: 'quarter', label: '1.5 cm' },
@@ -100,7 +104,23 @@ export const hookesLaw: Lesson = {
         { id: 'double', label: '12.0 cm' },
         { id: 'unsure', label: "I'm not sure" },
       ],
-      after: "Let's find out",
+      after: 'Test the whole spring',
+    },
+    {
+      id: 'zero-mark',
+      kind: 'explore',
+      instruction: 'Drag to 2 N. Read the ruler, then measure from the dashed line instead.',
+      fig: spring({ springs: [whole({ name: 'Spring' })], rows: ['length', 'ext'] }),
+      slider: { min: 0, max: 3, step: 0.5, tick: 1, start: 0, symbol: 'F', dp: 1, unit: 'N', label: 'Hanging load' },
+      question: {
+        prompt: 'At 2 N the end settles at 14 cm. Which length did the load add?',
+        options: [
+          { id: 'added', label: '4 cm', correct: true },
+          { id: 'full', label: '14 cm', hint: 'Where did the spring end before you added any load?' },
+          { id: 'empty', label: '10 cm', hint: 'That length was already there at zero load.' },
+        ],
+        right: 'From 10 to 14 cm is 4 cm of extension. Use that change to compare springs of different starting lengths.',
+      },
     },
     {
       id: 'stiffness',
@@ -131,20 +151,22 @@ export const hookesLaw: Lesson = {
     {
       id: 'law',
       kind: 'text',
+      title: 'What stays constant?',
+      fig: pairFig({ rows: ['length', 'ext'] }),
       body: [
-        '**Extension** Δx is the change from the unloaded length. Our ideal spring starts with no tension.',
-        'Each extra newton adds the same extension up to the **limit of proportionality**. Beyond it, one value of k no longer fits.',
+        'The end moves 6 cm for 3 N. Each extra newton buys another 2 cm of **extension**.',
+        'Try the same calculation between any two points on the straight section. Beyond the **limit of proportionality**, one stiffness no longer fits.',
       ],
-      card: { term: "Hooke's law", text: 'ΔF = kΔx. The spring’s stiffness k is measured in N m⁻¹.' },
+      card: { term: "Hooke’s law", text: 'ΔF = kΔx. A stiffer spring needs more force for the same change in length.' },
     },
     {
       id: 'graph',
       kind: 'explore',
-      instruction: 'Drag from 3.0 N to 6.0 N. Compare the extra force with the extra stretch.',
+      instruction: 'Drag from 3 N to 6 N. Follow the settled end of the spring across to the graph.',
       fig: spring({ springs: [whole({ name: 'SPRING' })], panel: 'graph' }),
       slider: { min: 0, max: EXPLORE.max, step: 0.5, tick: 1, label: 'Load on the spring', unit: 'N', symbol: 'F', dp: 1, start: SPRING.W },
       question: {
-        prompt: 'The point traces a straight line through the origin. What does its gradient give?',
+        prompt: 'The line rises by 3 N over another 6 cm. What does rise ÷ run measure?',
         options: [
           { id: 'right', label: 'The stiffness k', correct: true },
           { id: 'ext', label: 'The extension', hint: 'The extension is read along the bottom axis.' },
@@ -181,9 +203,11 @@ export const hookesLaw: Lesson = {
     {
       id: 'object',
       kind: 'text',
+      title: 'Watch one coil',
+      fig: spring({ springs: [whole({ mark: true, hung: undefined })], rows: ['length'] }),
       body: [
-        'The coils still carry the same pull. With fewer coils free to stretch, what happens to the spring’s stiffness k?',
-        'The same law can apply when you push. Use the amount of shortening as a positive **compression**, not the length left.',
+        'Put a paint mark halfway down. All the coils carry the same tension. Which ones can move the mark away from the support?',
+        'A push works too. In compression the spring gets shorter, so measure how much length it loses.',
       ],
     },
     {
@@ -235,6 +259,21 @@ export const hookesLaw: Lesson = {
         { id: 'same', label: '4 mm', hint: 'Equal tension gives equal strain in these cords. Does equal strain mean equal extension for different lengths?' },
       ],
       why: 'Picture the long piece as two short pieces in series. Each carries the same tension and extends by 4 mm. Their extensions add: 8 mm.',
+    },
+    {
+      id: 'bumper-test',
+      kind: 'response',
+      prompt: 'A bumper spring stays linear. At 6 N it measures 105 mm, at 15 N just 90 mm. What force holds it at 80 mm? Answer in N.',
+      fig: { kind: 'materialSpecimen', view: 'lengths', unit: 'mm', samples: stopTest.compressed },
+      answer: { value: stopTest.force, unit: 'N', tolerance: 0.05 },
+      hint: 'How much extra force shortens the spring by 15 mm? Use that rate for the next 10 mm.',
+      missCues: [
+        { value: 6, cue: 'That is the extra push for the last 10 mm. What was already pushing at 90 mm?' },
+        { value: 9, cue: 'That force change belongs to the first 15 mm. Start the next interval at 15 N.' },
+        { value: 48, cue: '80 mm is the final length. The compression is measured from the unloaded end.' },
+      ],
+      feedback: 'Add the extra push to the preload.',
+      why: '15 mm of compression adds 9 N. The next 10 mm adds 6 N. Start from the 15 N reading: 15 + 6 = 21 N.',
     },
   ],
   skillCheck: [
@@ -326,12 +365,12 @@ export const hookesLaw: Lesson = {
   ],
   youCanNow: [
     "Use Hooke's law, ΔF = kΔx, with the extension or compression",
-    'Find a stiffness from two readings or from a graph’s gradient',
+    'Predict another load from two readings, even without the unloaded length',
     'Explain why half a spring is twice as stiff',
   ],
   recap: {
     fig: spring({ springs: [whole({ name: 'WHOLE' }), half({ hung: true })], rows: ['load', 'ext', 'k'] }),
-    text: `Every coil carries the whole 3.0 N. Half the coils, half the stretch: ${CM(xHalf)}, and twice the stiffness, ${NM(kHalf)}.`,
+    text: `Same 3.0 N. Half the coils stretch ${CM(xHalf)}. Their stiffness doubles to ${NM(kHalf)}.`,
   },
   card: {
     formula: 'ΔF = kΔx',

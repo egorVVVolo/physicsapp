@@ -6,6 +6,7 @@
 // Format v3 (V2 task D13): build, estimate, spotError, order; the Skill check ends on an exam-style card.
 import { elasticEnergy, energyForForce, launchSpeed, riseHeight, springEnergy } from '../physics/elastic.ts';
 import { hookeForce } from '../physics/springs.ts';
+import { measuredStrips, stripWork } from '../physics/material-trials.ts';
 import { fixed, sig } from '../physics/format.ts';
 import type { LauncherFig, Lesson, PlotFig } from './types.ts';
 
@@ -61,13 +62,16 @@ const launcher = (over: Partial<LauncherFig> = {}): LauncherFig => ({ kind: 'lau
 
 export const elasticStrainEnergy: Lesson = {
   id: 'strain-energy',
+  progressRevision: 1,
+  // Unversioned v2: preserve each original step, the break and the finished marker.
+  resumeFrom: { revision: undefined, indices: [0, 1, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] },
   title: 'Elastic strain energy',
   spec: [32],
-  minutes: 10,
+  minutes: 13,
   chapters: [
-    { title: 'The puzzle', from: 'intro' },
-    { title: 'Energy in a spring', from: 'energy' },
-    { title: 'Back to the launcher', from: 'times' },
+    { title: 'Load the spring', from: 'intro' },
+    { title: 'Measure work', from: 'mean-push' },
+    { title: 'Let go', from: 'times' },
   ],
   cast: ['Yusuf', 'Lucia'],
   story: [
@@ -75,13 +79,13 @@ export const elasticStrainEnergy: Lesson = {
       id: 'intro',
       kind: 'intro',
       title: 'Elastic strain energy',
-      body: 'A 12 N push compresses an ideal spring by 3.0 cm. On release it sets a 20 g ball moving. Assume negligible energy losses.',
+      body: 'Yusuf presses a 20 g ball against an ideal spring. At 3.0 cm the push reaches 12 N. The spring will return that work to the ball.',
       fig: launcher({ rows: ['x', 'F'] }),
     },
     {
       id: 'hook',
       kind: 'predict',
-      prompt: 'Squash the spring twice as far, 6.0 cm. How much energy does it store, compared with 3.0 cm?',
+      prompt: 'Double the compression from 3 to 6 cm. How does the stored energy change?',
       fig: launcher({ x: DOUBLE, rows: ['x', 'F'] }),
       options: [
         { id: 'same', label: 'The same' },
@@ -90,7 +94,23 @@ export const elasticStrainEnergy: Lesson = {
         { id: 'eight', label: '8 times as much' },
         { id: 'unsure', label: "I'm not sure" },
       ],
-      after: "Let's find out",
+      after: 'Measure the push',
+    },
+    {
+      id: 'mean-push',
+      kind: 'explore',
+      instruction: 'Press slowly from 0 to 3 cm. Compare the final push with the mean push.',
+      fig: launcher({ panel: 'graph', meanPush: true }),
+      slider: { min: 0, max: 3, step: 0.5, tick: 1, start: 0, unit: 'cm', symbol: 'Δx', dp: 1, label: 'Compression' },
+      question: {
+        prompt: 'The push rises steadily from zero to 12 N. Which constant push would do the same work over 3 cm?',
+        options: [
+          { id: 'mean', label: '6 N', correct: true },
+          { id: 'last', label: '12 N', hint: '12 N acts only at the end. Imagine applying it for the whole distance.' },
+          { id: 'zero', label: '0 N', hint: 'The spring pushes back as soon as you begin to compress it.' },
+        ],
+        right: 'A 6 N rectangle and the rising triangle cover equal areas. The mean is halfway between 0 and 12 N because the line is straight.',
+      },
     },
     {
       id: 'energy',
@@ -120,16 +140,18 @@ export const elasticStrainEnergy: Lesson = {
     {
       id: 'work',
       kind: 'text',
+      title: 'A triangle of work',
+      fig: launcher({ panel: 'graph', meanPush: true }),
       body: [
-        'The area under a force–compression graph measures the work done on the spring. Our ideal spring returns all that work as it expands.',
-        'Its straight line starts at zero force. The average push is half the final force, so the triangle gives **elastic strain energy** ½FΔx.',
+        'The area under the line is the work done on the spring. An ideal spring returns it all when released.',
+        'A steady 6 N over 0.030 m does 0.18 J of work. The same area fits under the rising line from 0 to 12 N.',
       ],
-      card: { term: 'Elastic strain energy', text: 'E = ½FΔx: the area under the force–extension graph, while Hooke’s law holds.' },
+      card: { term: 'Elastic strain energy', text: 'E = ½FΔx for a linear spring measured from zero load.' },
     },
     {
       id: 'graph',
       kind: 'explore',
-      instruction: 'Drag from 3 cm to 4 cm, then to 5 cm. Watch the area added each time.',
+      instruction: 'Drag from 3 cm to 4 cm, then to 5 cm. Compare the last centimetre of shaded area.',
       fig: launcher({ panel: 'graph' }),
       slider: { min: 0, max: EXPLORE.max, step: 0.5, tick: 1, label: 'Squash of the spring', unit: 'cm', symbol: 'Δx', dp: 1, start: 3 },
       question: {
@@ -139,17 +161,20 @@ export const elasticStrainEnergy: Lesson = {
           { id: 'twice', label: 'From 3 to 4 cm', hint: 'Compare the height of each strip, not just its width.' },
           { id: 'same', label: 'They take equal work', hint: 'The distance is the same. What about the force?' },
         ],
-        right: 'Each strip is 1 cm wide. The second has a larger average force, so it adds more area and takes more work.',
+        right: 'From 3 to 4 cm the mean push is 14 N. From 4 to 5 cm it’s 18 N. For the same distance, that adds 0.18 J instead of 0.14 J.',
       },
     },
     {
       id: 'formula',
       kind: 'text',
+      title: 'Read a narrow strip',
+      fig: launcher({ panel: 'graph', x: 0.04 }),
       body: [
-        'For this spring, substitute F = kΔx into the triangle area ½FΔx. One Δx sets the width, the other sets the height. The result is **½kΔx²**.',
-        'If the loading graph bends, estimate the work with narrow strips. For each strip multiply the mean of its two end forces by its width. Then add the areas.',
+        'Substitute F = kΔx into ½FΔx. One Δx sets the width, the other the height. The energy is **½kΔx²**.',
+        'On the last centimetre, the force rises from 12 to 16 N. Mean force × width gives (12 + 16) ÷ 2 × 0.010 = 0.14 J.',
+        'On a curve, use the same idea in narrow strips. Add their areas for the work done loading the sample.',
       ],
-      card: { term: 'Work and energy', text: 'Loading area: work done on the sample. Unloading area: work returned by it. The two can differ.' },
+      card: { term: 'Work returned', text: 'Read the unloading area separately. The sample may not return all the work put in.' },
     },
     {
       id: 'curve',
@@ -163,6 +188,27 @@ export const elasticStrainEnergy: Lesson = {
         { id: 'gradient', label: 'The gradient × the extension', hint: 'The gradient tells you how fast the force changes with extension, not the work done.' },
       ],
       why: 'The loading area gives the work done stretching the band. It need not all be returned on release. The triangle ½FΔx only works for a straight line through the origin.',
+    },
+    {
+      id: 'strip-estimate',
+      kind: 'response',
+      fig: {
+        kind: 'plot', measured: true, header: 'Band readings',
+        x: { label: 'Extension / cm', max: 6, tick: 2 }, y: { label: 'Force / N', max: 6, tick: 1 },
+        points: measuredStrips,
+        description: 'Loading readings at 0, 2, 4 and 6 centimetres: 0, 3, 5 and 6 newtons respectively.',
+      },
+      prompt: 'At 0, 2, 4 and 6 cm a band pulls with 0, 3, 5 and 6 N. Use three trapezia to estimate the work put in. Answer in J.',
+      answer: { value: stripWork(measuredStrips), unit: 'J', tolerance: 0.0005 },
+      hint: 'For each pair, average the two forces and multiply by the width in metres. Then add.',
+      missCues: [
+        { value: 0.18, cue: 'One triangle would miss the bend. Use all four readings.' },
+        { value: 0.36, cue: 'The final force acted only at the end. What was the mean force in each strip?' },
+        { value: 22, cue: 'That area is in N cm. Convert each width to metres for joules.' },
+        { value: 0.11, cue: 'Check the number of strips. The final strip alone covers 4 to 6 cm.' },
+      ],
+      feedback: 'Each strip uses its own mean force.',
+      why: 'The mean forces are 1.5, 4.0 and 5.5 N. Each strip is 0.020 m wide. Their areas are 0.030, 0.080 and 0.110 J: about 0.220 J in total.',
     },
     {
       id: 'softer',

@@ -8,6 +8,7 @@ import { itemsOf, startState, type LessonState } from '../session/logic.ts';
 import { firstWrongRow } from '../session/order.ts';
 import { revealed } from '../session/reveal.ts';
 import { lessons } from './lessons.ts';
+import { specimenFor } from './material-specimen.ts';
 import { materialsDisplay, materialsUnitCue } from './materials-display.ts';
 import { questionIds, type BuildScreen, type Fig, type Lesson, type Screen } from './types.ts';
 
@@ -27,18 +28,18 @@ function reading(lessonId: string, id: string) {
   return screen.body.map(plain);
 }
 
-test('Materials: the four lessons keep their assessed questions; only a skippable investigation follows the last check', () => {
+test('Materials: each lesson adds one guided trial and one measured response; only a skippable investigation follows the last check', () => {
   const last = lessons['strain-energy'];
-  assert.deepEqual(ids.map(id => lessons[id].story.length), [12, 13, 13, 12]);
+  assert.deepEqual(ids.map(id => lessons[id].story.length), [14, 15, 15, 14]);
   assert.deepEqual(ids.map(id => lessons[id].skillCheck.length), [4, 4, 4, 4]);
-  assert.deepEqual(ids.map(id => [...lessons[id].story, ...lessons[id].skillCheck].flatMap(questionIds).length), [12, 13, 12, 12]);
-  assert.equal(bankOf(ids).length, 37);
+  assert.deepEqual(ids.map(id => [...lessons[id].story, ...lessons[id].skillCheck].flatMap(questionIds).length), [13, 14, 13, 13]);
+  assert.equal(bankOf(ids).length, 41);
   assert.equal(examCardsOf(ids).length, 4);
   const challenge = last.challenge;
   assert.ok(challenge && challenge.id === 'wire-test' && challenge.kind === 'challenge');
   assert.deepEqual(questionIds(challenge), []);
-  assert.equal(itemsOf(last).length, 18);
-  assert.deepEqual(itemsOf(last)[17], { kind: 'screen', phase: 'story', screen: challenge });
+  assert.equal(itemsOf(last).length, 20);
+  assert.deepEqual(itemsOf(last)[19], { kind: 'screen', phase: 'story', screen: challenge });
   assert.match(challenge.prompt, /graph.*bend/i);
   assert.doesNotMatch(challenge.prompt, /mJ|GPa|permanent|0\.60/);
 });
@@ -60,8 +61,13 @@ test('The spring remains a prediction; no factor is announced before the midpoin
 
 test('Compression: predict before seeing coordinates; fixed force distinguishes k from E', () => {
   const screen = raw('young', 'material');
-  assert.ok(screen.kind === 'text' && !screen.fig);
-  const [law, task, reveal, contrast] = reading('young', 'material');
+  assert.ok(screen.kind === 'text' && screen.fig?.kind === 'wire' && screen.fig.press === 'readings');
+  const [law, task, reveal] = reading('young', 'material');
+  const trial = raw('young', 'press');
+  assert.ok(trial.kind === 'explore' && trial.fig.kind === 'wire' && trial.fig.press === 'trial');
+  assert.equal(trial.slider.start, 50);
+  assert.equal(trial.slider.max, 100);
+  const contrast = trial.question.right;
   assert.match(law, /origin/);
   assert.match(task, /block/);
   for (const given of ['20.0 mm', '50.0 mm²', '150 N', '0.040 mm']) assert.ok(task.includes(given), given);
@@ -310,10 +316,11 @@ const legacyHashes = [
   'fe2cf52aceeb7352ad70148d53e80f59738d75bce0f65ed09cdb546c36bdd0c8',
 ];
 
-test('Every grade, chip, model and tag is immutable; only wire A changes the displayed row selection', () => {
+test('Unversioned bank: every raw fingerprint, grade, chip, model and tag remains immutable', () => {
   for (const [i, id] of ids.entries()) {
     const lesson = lessons[id];
-    const graded = [...lesson.story, ...lesson.skillCheck].filter(s => questionIds(s).length);
+    const added = ['bumper-test', 'micrometer', 'failure-stress', 'strip-estimate'][i];
+    const graded = [...lesson.story, ...lesson.skillCheck].filter(s => questionIds(s).length && s.id !== added);
     const snapshot = structuredClone(graded);
     const refs = graded.map(s => Object.values(s).filter(Array.isArray));
     for (const [j, s] of graded.entries()) {
@@ -325,7 +332,13 @@ test('Every grade, chip, model and tag is immutable; only wire A changes the dis
       const described = displayed.kind === 'graphPick' &&
         ['hooke/lines', 'material-graphs/brittle', 'material-graphs/unloading'].includes(id + '/' + s.id)
         ? new Set<unknown>(displayed.graphs.map(g => g.fig)) : undefined;
+      const evidence = specimenFor(id + '/' + s.id);
+      if (evidence) {
+        assert.ok(!('fig' in s) || !s.fig);
+        assert.ok('fig' in displayed && displayed.fig === evidence);
+      }
       const contract = (data: Screen) => JSON.stringify(data, function (this: unknown, key, value) {
+        if (key === 'fig' && evidence && value === evidence) return undefined;
         if (key === 'description' && described?.has(this)) return undefined;
         if (['prompt', 'why', 'hint', 'fix', 'instruction', 'text', 'context'].includes(key)) return undefined;
         if (id === 'young' && s.id === 'young' && key === 'rows') return undefined;

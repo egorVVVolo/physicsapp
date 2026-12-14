@@ -954,7 +954,7 @@ export type SpringHang = {
  * (the same steel): the wire's length is drawn to scale, its stretch magnified ×300 (the sheet says so), a dashed line
  * where the end was with no load. The load hangs on each as a weight. On the right: the cross-sections to scale, the
  * readings (one column per wire), or a stress–strain graph traced by the explore's point (the slider = the load).
- * `view: 'rig'`: the lab (Core Practical 2): a long thin wire from a clamp, a marker against a mm scale, a micrometer, weights.
+ * `view: 'rig'`: the lab (Core Practical 3): a long thin wire from a clamp, a marker against a mm scale, a micrometer, weights.
  * `view: 'plot'`: the lab's force–extension plot with a gradient triangle, gradient `k`.
  */
 export type WireFig = {
@@ -964,6 +964,8 @@ export type WireFig = {
   F: number; // the load on each wire, N (on the explore screen the slider's value)
   wires: WireSpec[];
   panel: 'section' | 'readings' | 'graph';
+  /** Compare short compression specimens at fixed force. Live value: original area in mm². */
+  press?: 'readings' | 'trial';
   /** The rows of the readings, in order. */
   rows?: ('L' | 'd' | 'A' | 'stress' | 'strain' | 'ext' | 'E')[];
   /** The asked value: a reading (row, column); "?" for good or until the question is answered. */
@@ -991,7 +993,7 @@ export type WireSpec = {
  */
 export type MaterialFig = {
   kind: 'material';
-  view: 'loop' | 'sketch' | 'compare';
+  view: 'loop' | 'sketch' | 'compare' | 'samples';
   E: number; // the Young modulus, Pa (the slope of the unloading line)
   reach?: number; // loop: the strain reached on loading, 10⁻³ (default 5.0)
   /** loop: the load is taken off; 'afterCheck': once the question is answered. */
@@ -1017,6 +1019,8 @@ export type LauncherFig = {
   x: number; // the squash, m (on the explore screen the slider's value, in cm)
   m: number; // the ball, kg
   panel: 'readings' | 'graph' | 'pair';
+  /** Show the average force over the stroke before introducing the stored energy. */
+  meanPush?: true;
   rows?: ('x' | 'F' | 'E')[];
   /** The energy "?" (and, in the pair, the shading) for good or until the question is answered. */
   ask?: 'unknown' | 'afterCheck';
@@ -1045,7 +1049,12 @@ export type EnergyTaskFig =
 export type MaterialSpecimen =
   | { kind: 'materialSpecimen'; view: 'common-load'; totalLoad: number; halfStiffness: number }
   | { kind: 'materialSpecimen'; view: 'cut-wire'; load: number }
-  | { kind: 'materialSpecimen'; view: 'wire-end'; diameter: number };
+  | { kind: 'materialSpecimen'; view: 'wire-end'; diameter: number }
+  | { kind: 'materialSpecimen'; view: 'lengths'; unit: 'mm' | 'cm'; samples: { length: number; force: number | null }[] }
+  | { kind: 'materialSpecimen'; view: 'coils'; whole: number; short: number }
+  | { kind: 'materialSpecimen'; view: 'micrometer'; readings: number[] }
+  | { kind: 'materialSpecimen'; view: 'span'; item: 'cord' | 'tensile' | 'spring' | 'wire'; start: string; end: string; force?: string; copper?: true }
+  | { kind: 'materialSpecimen'; view: 'fracture' | 'rise' | 'recovery' };
 
 export type Fig = MaterialSpecimen | EnergyTaskFig | TowFig | LiftFig | PairsFig | VtFig | ScalesFig | LiftPairFig | ThrowFig | ThrowVtFig | FallGraphFig | RoadFig | BrakeVtFig | EquationsFig | GraphFig | ChaseFig | TrackFig | VectorsFig | SledgeFig | HillFig | ResolveFig | BenchFig | KickFig | CrateFig | LadderFig | ParticleFig | PulleyFig | FallFig | FallVtFig | PlotFig | WallFig | BodiesFig | CollideFig | SpannerFig | PoleFig | BarFig | BeamFig | BroomFig | PlatformFig | RampFig | KineticFig | HeightFig | CliffFig | SlideFig | RideFig | WinchFig | TankFig | DunkFig | TubeFig | FlowFig | SpringFig | WireFig | MaterialFig | LauncherFig;
 

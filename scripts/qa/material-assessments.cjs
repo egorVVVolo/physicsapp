@@ -13,53 +13,74 @@ const questions = [
   { lesson:'strain-energy', id:'curve', image:/Rubber-band loading graph/, forbidden:/area|shad/, picks:['The area under the curve, by counting squares'], radio:true, reveal:true },
 ];
 
-async function seed(context, lesson, index, mode) {
-  await context.addInitScript(({ lesson,index,mode }) => {
-    if (sessionStorage.materialFixture) return;
-    sessionStorage.materialFixture = '1';
-    localStorage.setItem('prefs/v1',JSON.stringify({ mode, sound:false, haptics:false }));
-    localStorage.setItem('progress/v2/'+lesson,JSON.stringify({v:2,lessonId:lesson,updatedAt:1,state:{
-      index,outcomes:{},picks:{},finished:false,wrong:{},activeMs:100,lastAt:null,
-    }}));
-  }, { lesson,index,mode });
+const { open, find, press, settle } = require('./material-player.cjs');
+const responseTrials = [
+  { lesson:'hooke', id:'bumper-test', wrong:'6 N', right:'21 N' },
+  { lesson:'young', id:'micrometer', wrong:'50 GPa', right:'200 GPa' },
+  { lesson:'material-graphs', id:'failure-stress', wrong:'350 MPa', right:'250 MPa' },
+  { lesson:'strain-energy', id:'strip-estimate', wrong:'0.18 J', right:'0.22 J' },
+];
+
+async function transfer(page, q) {
+  const screen = page.getByTestId('lesson-step-' + q.lesson + '-' + q.id);
+  const state = () => page.evaluate(id => JSON.parse(localStorage['progress/v2/' + id]).state, q.lesson);
+  const submit = async (value, label) => {
+    const field = await find(page, page.getByRole('textbox', { name:'Value and unit' }));
+    await field.fill(value);
+    await field.blur();
+    await settle(page);
+    await press(page, label);
+  };
+  await submit(q.wrong, 'Check answer');
+  const before = await state();
+  assert.ok(!before.outcomes[q.id]);
+  assert.ok(before.picks[q.id]);
+  await page.reload();
+  await screen.waitFor({ state:'attached' });
+  await settle(page);
+  assert.deepEqual((await state()).picks, before.picks);
+  await submit(q.right, 'Check again');
+  assert.equal((await state()).outcomes[q.id], 'assisted');
+  await press(page, 'Why?');
+  await page.getByTestId('answer-explanation').waitFor();
+  await press(page, 'Back to lesson');
+  assert.equal((await state()).outcomes[q.id], 'assisted');
 }
 
-async function exercise(browser, q, index, width, height, mode, motion) {
+async function exercise(browser, q, width, height, mode, motion) {
   const ctx=await browser.newContext({...devices['iPhone SE'],viewport:{width,height},colorScheme:mode,reducedMotion:motion,deviceScaleFactor:1});
   try {
-    await seed(ctx,q.lesson,index,mode);
     const page=await ctx.newPage(), errors=[];
     page.on('pageerror', e=>errors.push(e.message));
-    await page.goto(new URL('/lesson/'+q.lesson,origin).toString(),{waitUntil:'domcontentloaded'});
-    const cover=page.getByRole('button',{name:/^Continue ·/});
-    await cover.waitFor();
-    await page.getByRole('button',{name:'Skip the opening animation'}).waitFor({state:'detached'});
-    // The known root-shell #418 can predate the cover in an older export. Do not ignore any errors in the exercise.
-    const bootErrors=errors.splice(0);
-    for(const error of bootErrors) assert.match(error,/Minified React error #418/);
-    if(bootErrors.length) console.warn('Root hydration warning, before entering',q.lesson,q.id);
-    await cover.click();
+    await open(page, origin, q.lesson, q.id, mode);
+    if (q.right) {
+      await transfer(page, q);
+      assert.deepEqual(errors, []);
+      console.log('PASS', width, q.lesson, q.id, 'retry and reload');
+      return;
+    }
     const diagram=page.getByRole('img',{name:q.image});
     const check=page.getByRole('button',{name:'Check',exact:true});
-    await diagram.waitFor(); await check.waitFor(); await page.evaluate(()=>document.fonts.ready);
-    // The normal player may scroll 700 ms after entry; test the settled position, not a transient frame.
-    await page.waitForTimeout(1400);
-    assert.ok(await check.isDisabled());
-    const b=await diagram.boundingBox(), footer=await check.boundingBox();
-    assert.ok(b.width>190 && b.x>=0 && b.x+b.width<=width+1 && b.y>=0 && b.y+b.height<=footer.y+1,JSON.stringify({b,footer,width,q:q.id}));
-    assert.ok(footer.height>=44 && footer.y+footer.height<=height+1);
+    await find(page, diagram);
+    const b = await diagram.boundingBox(), body = await page.getByTestId('phone-page-body').boundingBox();
+    assert.ok(b.width>190 && b.x>=0 && b.x+b.width<=width+1 && b.y>=0 &&
+      b.y+b.height<=body.y+body.height+1, JSON.stringify({b,body,width,q:q.id}));
     const description=await diagram.getAttribute('aria-label');
+    await find(page,check);
+    assert.ok(await check.isDisabled());
+    const footer=await check.boundingBox();
+    assert.ok(footer.height>=44 && footer.y+footer.height<=height+1);
     assert.doesNotMatch(description,q.forbidden);
     if(q.reveal) {
       assert.match(description,/line is curved/);
-      assert.equal(await page.getByText('each square: 2 cm × 1 N = 0.02 J').count(),0);
+      assert.equal(await page.getByText('Each cell: 2 cm × 1 N = 0.02 J').count(),0);
     }
-    for(const name of q.picks) await page.getByRole(q.radio?'radio':'button',{name,exact:true}).click();
-    await check.click();
+    for(const name of q.picks) await press(page,page.getByRole(q.radio?'radio':'button',{name,exact:true}));
+    await press(page, check);
     if(q.exam) {
-      await page.getByRole('button',{name:'Next part'}).click();
-      for(const name of ['3.0 N','0.015 m']) await page.getByRole('button',{name,exact:true}).click();
-      await check.click();
+      await press(page, 'Next part');
+      for(const name of ['3.0 N','0.015 m']) await press(page, name);
+      await press(page, check);
       await page.waitForFunction(()=>JSON.parse(localStorage.getItem('progress/v2/hooke')).state.marks['side-by-side.b']?.[0]===1);
       const marks=await page.evaluate(()=>JSON.parse(localStorage.getItem('progress/v2/hooke')).state.marks);
       assert.deepEqual(marks['side-by-side.a'],[2,2]); assert.deepEqual(marks['side-by-side.b'],[1,1]);
@@ -67,23 +88,33 @@ async function exercise(browser, q, index, width, height, mode, motion) {
       await page.waitForFunction(({lesson,id})=>JSON.parse(localStorage.getItem('progress/v2/'+lesson)).state.outcomes[id]==='independent',{lesson:q.lesson,id:q.id});
     }
     if(q.reveal) {
-      await page.getByText('each square: 2 cm × 1 N = 0.02 J',{exact:true}).waitFor();
-      assert.match(await diagram.getAttribute('aria-label'),/is shaded/);
+      const caption = 'Each cell: 2 cm × 1 N = 0.02 J';
+      const cell = page.getByText(caption, { exact:true });
+      // Narrow layouts move the checked figure into the explanation. Larger
+      // ones show it in the answer page and reserve the modal for the method.
+      if (await cell.count()) {
+        await find(page, cell);
+        assert.match(await diagram.getAttribute('aria-label'), /is shaded/);
+      }
+      await press(page, 'Why?');
+      const why = page.getByTestId('answer-explanation');
+      await why.getByText(/Each cell is 1 N × 0\.020 m = 0\.020 J/).waitFor();
+      const next = why.getByRole('button', { name:'Next part' });
+      if (await next.isVisible()) {
+        await press(page, next);
+        await why.getByText(caption, { exact:true }).waitFor();
+        assert.match(await why.getByRole('img', { name:q.image }).getAttribute('aria-label'), /is shaded/);
+      }
     }
     assert.deepEqual(errors,[]); console.log('PASS',width,q.lesson,q.id);
   } finally { await ctx.close(); }
 }
 
 (async()=>{
-  const { lessons }=await import('../../src/content/lessons.ts');
-  const { itemsOf }=await import('../../src/session/logic.ts');
   const browser=await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM?{executablePath:process.env.PLAYWRIGHT_CHROMIUM}:{});
   try {
     for(const profile of [[320,568,'dark','reduce'],[390,844,'light','no-preference']]) {
-      for(const q of questions) {
-        const index=itemsOf(lessons[q.lesson]).findIndex(item=>item.screen?.id===q.id);
-        assert.notEqual(index,-1); await exercise(browser,q,index,...profile);
-      }
+      for(const q of [...questions, ...responseTrials]) await exercise(browser,q,...profile);
     }
   } finally { await browser.close(); }
 })().catch(err=>{console.error(err);process.exitCode=1;});

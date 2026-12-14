@@ -6,6 +6,7 @@ import { useTheme } from '@/theme/ThemeContext';
 import { stroke } from '@/theme/tokens';
 import { STILL, type DrawClock } from './anim';
 import { DrawnPath } from './draw';
+import { isMaterialPlot, MaterialPlot } from './MaterialPlot';
 import { Axes } from './kit';
 
 export const PLOT_VB = { w: 340, h: 234 };
@@ -15,6 +16,7 @@ export const MEASURED_PLOT_VB = { w: 340, h: 176 };
 
 export function PlotFigure({ fig, clock = STILL }: { fig: PlotFig; clock?: DrawClock }) {
   const { palette: p, soft } = useTheme();
+  if (isMaterialPlot(fig)) return <MaterialPlot fig={fig} clock={clock} />;
   const BOX = fig.measured ? {x: 48, top: 23, w: 260, h: 105} : { x: 52, top: 26, w: 258, h: 164 };
   const X = (v: number) => BOX.x + (v / fig.x.max) * BOX.w;
   const Y = (v: number) => BOX.top + BOX.h - (v / fig.y.max) * BOX.h;

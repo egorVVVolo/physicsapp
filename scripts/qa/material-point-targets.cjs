@@ -3,35 +3,29 @@ const assert=require('node:assert/strict');
 const { chromium,devices }=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const origin=new URL(process.argv[2]||'http://127.0.0.1:8240');
 assert.ok(['localhost','127.0.0.1','[::1]'].includes(origin.hostname));
+const {open,find,press}=require('./material-player.cjs');
 const baseline=process.argv.includes('--baseline');
 
-async function player(browser,lesson,index,width) {
+async function player(browser,lesson,key,width) {
   const ctx=await browser.newContext({...devices['iPhone SE'],viewport:{width,height:width===320?568:844},deviceScaleFactor:1,
     colorScheme:width===320?'dark':'light',reducedMotion:width===320?'reduce':'no-preference'});
-  await ctx.addInitScript(({lesson,index})=>{
-    if(sessionStorage.seeded)return;sessionStorage.seeded='1';
-    localStorage.setItem('progress/v2/'+lesson,JSON.stringify({v:2,lessonId:lesson,updatedAt:1,state:{index,outcomes:{},picks:{},finished:false,wrong:{},activeMs:100,lastAt:null}}));
-  },{lesson,index});
   const page=await ctx.newPage(),errors=[];
   page.on('pageerror',err=>errors.push(err.message));
-  await page.goto(new URL('/lesson/'+lesson,origin).toString(),{waitUntil:'domcontentloaded'});
-  const cover=page.getByRole('button',{name:/Continue ·/});
-  await cover.waitFor();
-  await page.getByRole('button',{name:'Skip the opening animation'}).waitFor({state:'detached'});
-  // Earlier baseline exports can have an unrelated first-paint #418 before this existing cover.
+  await open(page,origin,lesson,key,width===320?'dark':'light',baseline);
   if(baseline)errors.splice(0);
-  await cover.click();
   return {ctx,page,errors};
 }
 
 const name=id=>new RegExp('^point '+id+'\\b','i');
 const waitGrade=(page,lesson,id,result)=>page.waitForFunction(({lesson,id,result})=>JSON.parse(localStorage.getItem('progress/v2/'+lesson)).state.outcomes[id]===result,{lesson,id,result});
 
-async function pointCheck(browser,width,screen,index) {
-  const {ctx,page,errors}=await player(browser,'material-graphs',index,width);
+async function pointCheck(browser,width,screen) {
+  const {ctx,page,errors}=await player(browser,'material-graphs',screen,width);
   try {
     await page.getByRole('radio',{name:name('E')}).waitFor();await page.evaluate(()=>document.fonts.ready);
-    await page.waitForTimeout(500);
+    // Opening motion can still cover an attached sheet on a slow client.
+    if (!baseline) await page.getByRole('radio',{name:name('E')}).tap({trial:true});
+    await page.waitForTimeout(300);
     const ownership=await page.getByRole('radio').evaluateAll(fields=>fields.map(el=>{
       const r=el.getBoundingClientRect();let hits=0,all=0;
       for(let x=r.left+1;x<r.right;x+=3)for(let y=r.top+1;y<r.bottom;y+=3){
@@ -53,31 +47,31 @@ async function pointCheck(browser,width,screen,index) {
       await page.getByRole('radio',{name:name(id),checked:true}).waitFor();
     }
     if(screen==='elastic-limit') {
-      await page.getByText(/Unloading tests find/).waitFor();
-      await page.getByRole('radio',{name:name('P')}).tap();await check.tap();
-      await page.getByRole('button',{name:'Try again'}).tap();
-      await page.getByRole('radio',{name:name('E')}).tap();await check.tap();
+      await find(page,page.getByText(/Where is the elastic limit/));
+      await press(page,page.getByRole('radio',{name:name('P')}));await press(page, check);
+      await press(page,'Try again');
+      await press(page,page.getByRole('radio',{name:name('E')}));await press(page, check);
       await waitGrade(page,'material-graphs',screen,'assisted');
       const mistakes=await page.evaluate(()=>JSON.parse(localStorage.getItem('progress/v2/material-graphs')).state.wrong['elastic-limit']);assert.ok(mistakes.includes('P'));
     } else {
-      await page.getByRole('radio',{name:name('U')}).tap();await check.tap();await waitGrade(page,'material-graphs',screen,'independent');
+      await press(page,page.getByRole('radio',{name:name('U')}));await press(page, check);await waitGrade(page,'material-graphs',screen,'independent');
     }
     await page.getByRole('button',{name:'Continue',exact:true}).waitFor();assert.deepEqual(errors,[]);
   } finally {await ctx.close();}
 }
 
 (async()=>{
-  const {lessons}=await import('../../src/content/lessons.ts');const {itemsOf}=await import('../../src/session/logic.ts');
-  const index=(lesson,key)=>itemsOf(lessons[lesson]).findIndex(it=>it.screen?.id===key);
+  const {lessons}=await import('../../src/content/lessons.ts');
+  const {materialsDisplay}=await import('../../src/content/materials-display.ts');
   const browser=await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM?{executablePath:process.env.PLAYWRIGHT_CHROMIUM}:{});
   try {for(const width of [320,390]){
-    for(const key of ['elastic-limit','uts'])await pointCheck(browser,width,key,index('material-graphs',key));
+    for(const key of ['elastic-limit','uts'])await pointCheck(browser,width,key);
     if(baseline)continue;
-    const screen=lessons.young.skillCheck.find(s=>s.id==='elastic-why');const {ctx,page,errors}=await player(browser,'young',index('young',screen.id),width);
+    const screen=materialsDisplay('young',lessons.young.skillCheck.find(s=>s.id==='elastic-why'));const {ctx,page,errors}=await player(browser,'young',screen.id,width);
     try {
-      await page.getByText(/The loading plot starts to bend/).waitFor();
-      for(const row of screen.steps) await page.getByText(row.text,{exact:true}).tap();
-      await page.getByRole('button',{name:'Check',exact:true}).tap();
+      await find(page,page.getByText(/The trace bends/));
+      for(const row of screen.steps) await press(page,page.getByRole('button',{name:row.text,exact:true}));
+      await press(page,'Check');
       await waitGrade(page,'young',screen.id,'independent');assert.deepEqual(errors,[]);
       console.log(width,'Young modulus fit order: independent');
     } finally {await ctx.close();}

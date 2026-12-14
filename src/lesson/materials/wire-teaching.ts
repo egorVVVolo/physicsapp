@@ -15,21 +15,21 @@ export function wireQuestion(d: WireDraft): Question {
   const zero = wireLoads[d.id].points[0][0].toFixed(2);
   switch (d.stage) {
     case 'span': return {
-      prompt: t ? 'How far does one gradient fit from reading 1?' : 'Which step first departs from the initial gradient?',
-      detail: t ? 'Choose the longest straight run.' : 'The numbers refer to readings.',
+      prompt: t ? 'Start at reading 1. How far does the gradient stay constant?' : 'Find the first step where the gradient changes.',
+      detail: t ? 'Compare the force added in each equal dial step.' : 'Each pair gives two consecutive readings.',
       options: [2,3,4,5].map(i => ({ id: String(i), label: `${t ? 1 : i - 1} → ${i}` })),
     };
     case 'E': return {
-      prompt: 'Use the initial gradient to find Young modulus.',
+      prompt: 'Find Young modulus from the first straight section.',
       detail: 'Original ' + dimensions(d) + '.',
     };
     case 'win': return {
-      prompt: 'How much work went into the wire?',
-      detail: 'Join neighbouring readings with straight lines. 1 N·mm = 1 mJ.',
+      prompt: 'How much work did the machine do on the wire?',
+      detail: 'Use straight joins. Step through the strips of area, then add them. 1 N·mm = 1 mJ.',
     };
     case 'decision': return {
-      prompt: 'The loading graph bends. What does that tell us about the final length?',
-      detail: 'Decide before taking the load off.',
+      prompt: 'The trace bends. Can you tell how long the wire will be after release?',
+      detail: 'The machine is still pulling. Make your prediction.',
       options: [
         { id:'longer', label:'It must stay longer' },
         { id:'same', label:'It must return to its original length' },
@@ -42,7 +42,7 @@ export function wireQuestion(d: WireDraft): Question {
     };
     case 'wout': return {
       prompt: 'How much work does the wire give back to the machine?',
-      detail: 'Use the straight joins on return. Give a positive amount.',
+      detail: 'Follow the dashed line back to zero force. Give the area as a positive amount.',
     };
   }
 }
@@ -103,16 +103,16 @@ export function wireWhy(d: WireDraft): Line[] {
       return [
         `Each step moves the dial ${(points[1][0] - zero).toFixed(2)} mm. The force rises are **${rises.join(', ')} N**.`,
         `Equal rises over equal steps give one gradient. It changes between readings ${lastLinear} and ${lastLinear + 1}.`,
-        'The points locate a change of slope, not its exact onset between readings.',
+        'More closely spaced measurements there would narrow down exactly where the line starts to bend.',
       ];
     }
     case 'E': return [
-      'The first and last readings on the straight run give the largest usable span. Subtract the starting dial reading.',
+      'Use the widest interval with a constant slope. The dial did not start at zero, so subtract its first reading.',
       {
         expression: [[variable('k'), '=', fraction(`${force} − 0`, `${dial.toFixed(2)} − ${zero.toFixed(2)}`)], [`= ${k} N/mm`]],
         spoken: `Stiffness is ${force} newtons divided by ${dial.toFixed(2)} minus ${zero.toFixed(2)} millimetres, or ${k} newtons per millimetre.`,
       },
-      'Stress divided by strain on this initial line gives Young modulus.',
+      'Divide force by area and extension by length. The ratio of those two fractions gives Young modulus.',
       {
         expression: [[variable('E'), '=', fraction([variable('k'), variable('L')], [variable('A')])],
           ['=', fraction(`${k} × ${lengthM.toFixed(2)}`, areaMm2.toFixed(3))], [`= ${E} GPa`]],
@@ -126,7 +126,7 @@ export function wireWhy(d: WireDraft): Line[] {
       'This estimates work done on the wire. The loading record alone cannot tell us how much is recoverable.',
     ];
     case 'decision': return [
-      'A changing gradient marks a departure from proportionality. It does not locate the elastic limit.',
+      'A bend means equal steps of extension now take different increases in force. That locates a change in slope, not the elastic limit.',
       'A wire can stretch nonlinearly and still recover. To check for a lasting change, compare the two settled zero-force readings.',
     ];
     case 'set': {
@@ -134,7 +134,7 @@ export function wireWhy(d: WireDraft): Line[] {
       const end = back[back.length - 1][0];
       const { set } = wireReturn(load, back);
       return [
-        'The machine is unloaded at both ends of the test. Subtract the initial reading from the final reading.',
+        'Read across at zero force. The gap between the start and end markers is the extra length left in the wire.',
         `${end.toFixed(2)} − ${zero.toFixed(2)} = **${set.toFixed(2)} mm**`,
         set === 0 ? 'No extension remains on the displayed readings. Curvature alone was not proof of plastic deformation.'
           : 'With a fixed reference, no slip and no delayed recovery in this model, the remaining extension is a permanent set.',

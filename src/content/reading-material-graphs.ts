@@ -4,6 +4,7 @@
 // retrace its curve, it unloads along a line parallel to the straight part, so only σ ÷ E = 2.0 × 10⁻³ springs back.
 // Every number below comes from src/physics; wrong options are named mistakes, recomputed by the test.
 // Format v3 (V2 task D12): sort, estimate, graphPick, build; the Skill check ends on an exam-style card.
+import { failureMPa, failureReadings } from '../physics/material-trials.ts';
 import { fixed, sci, sig } from '../physics/format.ts';
 import { breakingForce, COPPER, E_COPPER, elasticRecovery, loadingStress, permanentStrain } from '../physics/materials.ts';
 import type { Lesson, MaterialFig, PlotFig } from './types.ts';
@@ -92,13 +93,16 @@ const sketchGraph = (shape: 'ductile' | 'brittle' | 'soft'): PlotFig => ({
 
 export const readingMaterialGraphs: Lesson = {
   id: 'material-graphs',
+  progressRevision: 1,
+  // Unversioned v2: preserve each original step, the break and the finished marker.
+  resumeFrom: { revision: undefined, indices: [0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20] },
   title: 'Reading material graphs',
   spec: [29, 30],
-  minutes: 10,
+  minutes: 13,
   chapters: [
-    { title: 'The puzzle', from: 'intro' },
-    { title: 'Elastic and plastic', from: 'elastic-sort' },
-    { title: 'Back to the wire', from: 'release' },
+    { title: 'Remove the load', from: 'intro' },
+    { title: 'What stays?', from: 'unload-samples' },
+    { title: 'Release', from: 'release' },
   ],
   cast: ['Felix'],
   story: [
@@ -106,13 +110,13 @@ export const readingMaterialGraphs: Lesson = {
       id: 'intro',
       kind: 'intro',
       title: 'Reading material graphs',
-      body: 'A copper wire reaches 240\u00a0MPa at a strain of 5.0 × 10⁻³. This simplified loading graph has two slopes. Now take the load off.',
+      body: 'Felix stretches copper to a strain of 0.0050. The stress reaches 240\u00a0MPa. What will the wire keep when he lets go?',
       fig: loop(),
     },
     {
       id: 'hook',
       kind: 'predict',
-      prompt: 'Make a prediction before we see the return path. How much strain will be left?',
+      prompt: 'The copper is 0.5% longer under load. Predict the strain after release.',
       fig: loop({ unload: 'afterCheck', play: 'afterCheck' }),
       options: [
         { id: 'none', label: 'None: it returns to its original length' },
@@ -121,7 +125,23 @@ export const readingMaterialGraphs: Lesson = {
         { id: 'all', label: `${EPS(X.hook.all)}, all of it` },
         { id: 'unsure', label: "I'm not sure" },
       ],
-      after: "Let's find out",
+      after: 'Try a release test',
+    },
+    {
+      id: 'unload-samples',
+      kind: 'explore',
+      instruction: 'Test fresh strips at 2, 3 and 4 N. Compare their lengths after release.',
+      fig: { kind: 'material', view: 'samples', E: E_COPPER },
+      slider: { min: 0, max: 5, step: 1, start: 2, unit: 'N', symbol: 'F', dp: 0, label: 'Peak load on a fresh strip' },
+      question: {
+        prompt: 'A strip recovers at 3 N but keeps 0.20 mm at 4 N. Where is the elastic limit?',
+        options: [
+          { id: 'interval', label: 'At least 3 N, below 4 N', correct: true },
+          { id: 'exact', label: 'Exactly 4 N', hint: 'At 4 N there is already lasting extension. Have you tested 3.5 N?' },
+          { id: 'bend', label: 'At the first bend', hint: 'At 3 N the reading no longer follows the same slope. Check the strip after release.' },
+        ],
+        right: 'The first lasting change appears at 4 N. Test fresh samples between 3 and 4 N to narrow the range.',
+      },
     },
     {
       id: 'elastic-sort',
@@ -144,18 +164,22 @@ export const readingMaterialGraphs: Lesson = {
     {
       id: 'elastic',
       kind: 'text',
+      title: 'Two different limits',
+      fig: { kind: 'material', view: 'samples', E: E_COPPER },
       body: [
-        'Unload the specimen and let it settle. A full return to the original length shows **elastic** deformation. A permanent change is **plastic**.',
-        'A bend in the loading graph tells you the slope has changed. To locate the **elastic limit**, unload from different points and check for a lasting change.',
+        'At 4 N the strip stretches 1.10 mm. Unload it and 0.90 mm springs back. That part is **elastic**. The 0.20 mm left behind is **plastic** deformation.',
+        'Compare the earlier 3 N test. A 2 N pull gave 0.40 mm, so a proportional stretch would be 0.60 mm. We measured 0.70 mm, yet the strip still recovered fully.',
       ],
-      card: { term: 'Elastic and plastic', text: 'Elastic: springs back completely. Plastic: some strain is permanent. The elastic limit is the boundary.' },
+      card: { term: 'Elastic limit', text: 'The greatest load that still allows complete recovery in this test.' },
     },
     {
       id: 'points',
       kind: 'text',
+      title: 'Read the bends',
       body: [
-        'In this specimen, between P and E equal force steps give unequal extensions. Yet the wire still recovers fully when unloaded.',
-        'At yield (Y), plastic strain grows rapidly for little extra stress. Some materials have no sharp yield point.',
+        'Follow this metal from P to E. The slope changes, yet unloading tests show full recovery up to E.',
+        'At **yield** (Y), plastic strain grows rapidly for little extra stress. Some metals show no sharp yield point.',
+        'U is the highest point. Then the wire narrows and breaks at B. Use the original area for both stress readings.',
       ],
       fig: sketch(),
     },
@@ -192,11 +216,12 @@ export const readingMaterialGraphs: Lesson = {
     {
       id: 'ductile',
       kind: 'text',
+      title: 'Examine the break',
+      fig: { kind: 'materialSpecimen', view: 'fracture' },
       body: [
-        'A **ductile** sample can keep a large permanent stretch before it breaks. A **brittle** one fractures with little plastic strain. Either can be strong.',
-        'A short block in compression can fracture without forming a narrow neck. Read the stress at failure, even if the peak came earlier.',
+        'Fit the broken ends back together. The **ductile** sample kept a large stretch. The **brittle** one fractured with little permanent change.',
+        'Strength asks how much stress the sample survived. A brittle sample can be strong. In compression a block may fail without forming a neck.',
       ],
-      card: { term: 'Ductile and brittle', text: 'Ductile: a long plastic region. Brittle: breaks with almost none.' },
     },
     {
       id: 'brittle',
@@ -222,17 +247,37 @@ export const readingMaterialGraphs: Lesson = {
       why: `A = π(0.40 × 10⁻³)² = 5.03 × 10⁻⁷ m². F = stress × area = 340 × 10⁶ × 5.03 × 10⁻⁷ = ${NEWTON(X.load.right)}.`,
     },
     {
+      id: 'failure-stress',
+      kind: 'response',
+      fig: {
+        kind: 'plot', measured: true, header: 'Tensile test to fracture',
+        x: { label: 'Extension / mm', max: 8, tick: 2 }, y: { label: 'Force / N', max: 240, tick: 30 },
+        points: failureReadings,
+        description: 'Force peaks at 210 newtons at 6 millimetres. The trace ends at 150 newtons at 8 millimetres.',
+      },
+      prompt: 'A wire starts with area 0.60 mm². The load peaks at 210 N, then falls to 150 N at fracture. Find the breaking stress in MPa.',
+      answer: { value: failureMPa, unit: 'MPa', tolerance: 0.5 },
+      hint: 'Read the last force and use the original area. Each N/mm² is one MPa.',
+      missCues: [
+        { value: 350, cue: 'That is the stress at the highest point. At what force did the trace end?' },
+        { value: 90, cue: 'Stress is the force on each square millimetre. Should a smaller area increase or decrease it?' },
+        { value: 250000000, cue: 'That number is in pascals. How many pascals make one megapascal?' },
+      ],
+      feedback: 'Use the final point for fracture.',
+      why: 'At fracture, 150 N ÷ 0.60 mm² = 250\u00a0MPa. The earlier peak gives 210 ÷ 0.60 = 350\u00a0MPa. Both use the original area.',
+    },
+    {
       id: 'release',
       kind: 'explore',
-      instruction: 'Drag to 1.0, then 4.0 on the × 10⁻³ scale. Where does each return line reach zero stress?',
+      instruction: 'Try 1.0, then 4.0 on the × 10⁻³ scale. Where does the dashed return path meet the axis?',
       fig: loop({ unload: true }),
       slider: { min: 0, max: EXPLORE.max, step: 0.5, tick: 1, label: 'Strain reached before release', unit: '× 10⁻³', symbol: 'ε', dp: 1, start: 3 },
       question: {
         prompt: 'After the larger stretch, which path does this model follow on release?',
         options: [
-          { id: 'right', label: 'Along a line parallel to the straight part', correct: true },
-          { id: 'retrace', label: 'Back along the same curve', hint: 'Then no strain would be permanent. The curve is not retraced.' },
-          { id: 'vertical', label: 'Straight down: the strain stays the same', hint: 'The stress and the strain both fall: the elastic part springs back.' },
+          { id: 'right', label: 'Parallel to the first slope', correct: true },
+          { id: 'retrace', label: 'Retrace the curve', hint: 'Then no strain would be permanent. The curve is not retraced.' },
+          { id: 'vertical', label: 'Vertical drop', hint: 'The stress and the strain both fall: the elastic part springs back.' },
         ],
         right: 'From 1.0 × 10⁻³ the wire returns to zero strain. From 4.0 × 10⁻³ it follows a parallel line but stops short. Read what remains at zero stress.',
       },
@@ -369,7 +414,7 @@ export const readingMaterialGraphs: Lesson = {
   ],
   recap: {
     fig: loop({ unload: true }),
-    text: `Stretched to ${EPS(WIRE.reach)}, the wire comes back along a parallel line: ${EPS(back)} springs back and ${EPS(perm)} stays.`,
+    text: `Of ${EPS(WIRE.reach)}, the wire recovers ${EPS(back)}. It keeps ${EPS(perm)}.`,
   },
   card: {
     formula: 'ε left = ε peak − ε back',

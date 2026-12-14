@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Polygon, Polyline } from 'react-native-svg';
+import { useBench } from '@/figures/MaterialsBench';
 import { SheetVisible } from '@/figures/anim';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius, stroke } from '@/theme/tokens';
@@ -15,14 +16,14 @@ const dash = [6, 4];
 const diamond = 'M0 -4.5 L4.5 0 L0 4.5 L-4.5 0 Z';
 
 function Key({ back, compact = false }: { back: boolean; compact?: boolean }) {
-  const { palette: p } = useTheme();
+  const { p, trace: returned, bronze } = useBench();
   const width = compact ? 14 : 28;
   return <View style={[s.row, { columnGap: compact ? 2 : 5 }]}>
     <Svg width={width} height={16}>
-      <Line x1={0} x2={width} y1={8} y2={8} stroke={back ? p.forceText : p.muted}
+      <Line x1={0} x2={width} y1={8} y2={8} stroke={back ? returned : bronze}
         strokeWidth={back ? stroke.force : stroke.body} strokeDasharray={back ? dash : undefined} />
-      {back ? <G x={width / 2} y={8}><Path d={diamond} fill={p.forceText} /></G>
-        : <Circle cx={width / 2} cy={8} r={4.5} fill={p.paper} stroke={p.muted} strokeWidth={stroke.body} />}
+      {back ? <G x={width / 2} y={8}><Path d={diamond} fill={returned} /></G>
+        : <Circle cx={width / 2} cy={8} r={4.5} fill={p.paper} stroke={bronze} strokeWidth={stroke.body} />}
     </Svg>
     <Text style={[s.label, { color: p.ink }]}>{back ? 'Return' : 'Loading'}</Text>
   </View>;
@@ -51,7 +52,7 @@ function Cursor({ index, x, y, live }: { index: number; x: number; y: number; li
 }
 
 function Plot({ trace, scale }: { trace: Trace; scale: Scale }) {
-  const { palette: p } = useTheme();
+  const { p, trace: returned, bronze, copper, guide, leaf } = useBench();
   const reduced = useReducedMotionPref();
   const visible = useContext(SheetVisible);
   const live = visible && !reduced;
@@ -60,32 +61,35 @@ function Plot({ trace, scale }: { trace: Trace; scale: Scale }) {
   const series = (pairs: readonly WireReading[]) => pairs.map(([mm, n]) => x(mm) + ',' + y(n)).join(' ');
   const px = x(point[0]), py = y(point[1]);
   const joint = zeros?.length === 1;
+  const active = unloading ? returned : bronze;
   const marks = xTicks.flatMap(t => [0, 1, 2, 3, 4].map(i => {
     const at = x(t + dx * i / 5);
     return at > right ? '' : 'M' + at + ' ' + bottom + 'v' + (i ? 3 : 6);
   })).join('');
   return <Svg width="100%" height={scale.height}>
+    {xTicks.slice(1).map(mm => <Line key={'x'+mm} x1={x(mm)} x2={x(mm)} y1={top} y2={bottom}
+      stroke={guide} strokeWidth={stroke.hair} />)}
     {yTicks.slice(1).map(n => <Line key={n} x1={left} x2={right} y1={y(n)} y2={y(n)}
-      stroke={p.paperLine} strokeWidth={stroke.hair} />)}
+      stroke={guide} strokeWidth={stroke.hair} />)}
     <Path d={'M' + left + ' ' + top + 'V' + bottom + 'H' + right + marks}
-      fill="none" stroke={p.muted} strokeWidth={stroke.thin} />
+      fill="none" stroke={p.draw} strokeWidth={stroke.body} />
     {strip && <G>
-      <Polygon points={series(strip)} fill={p.force} fillOpacity={0.22} />
+      <Polygon points={series(strip)} fill={unloading ? leaf.inner : copper.face} fillOpacity={0.46} />
       <Path d={'M' + x(strip[1][0]) + ' ' + y(strip[1][1]) + 'V' + bottom + 'H' + px + 'V' + py}
-        fill="none" stroke={p.forceText} strokeWidth={stroke.thin} />
+        fill="none" stroke={active} strokeWidth={stroke.thin} />
     </G>}
     {emphasis === 'reading' && point[1] > 0 &&
-      <Path d={'M' + left + ' ' + py + 'H' + px + 'V' + bottom} stroke={p.forceText}
+      <Path d={'M' + left + ' ' + py + 'H' + px + 'V' + bottom} stroke={active}
         strokeWidth={stroke.thin} strokeDasharray={[2, 3]} fill="none" />}
-    <Polyline points={series(loading)} stroke={p.muted} strokeWidth={unloading ? stroke.thin : stroke.body} fill="none" />
-    {unloading && unloading.length > 1 && <Polyline points={series(unloading)} stroke={p.forceText}
+    <Polyline points={series(loading)} stroke={bronze} strokeLinejoin="round" strokeWidth={unloading ? stroke.body : stroke.force} fill="none" />
+    {unloading && unloading.length > 1 && <Polyline points={series(unloading)} stroke={returned} strokeLinejoin="round"
       strokeWidth={stroke.force + stroke.hair} strokeDasharray={dash} fill="none" />}
     {loading.map(([mm, n], i) => <Circle key={i} cx={x(mm)} cy={y(n)} r={unloading ? 5.5 : 4.5}
-      fill={(!unloading && i === index) || (joint && !i) ? p.forceText : p.paper}
-      stroke={zeros && !i ? p.forceText : p.muted} strokeWidth={stroke.body} />)}
+      fill={(!unloading && i === index) || (joint && !i) ? active : p.paper}
+      stroke={bronze} strokeWidth={stroke.body} />)}
     {unloading?.map(([mm, n], i) => joint && !n ? null :
-      <G key={i} x={x(mm)} y={y(n)}><Path d={diamond} fill={p.forceText}
-        stroke={zeros && !n ? p.forceText : 'none'} strokeWidth={stroke.body} /></G>)}
+      <G key={i} x={x(mm)} y={y(n)}><Path d={diamond} fill={returned}
+        stroke={zeros && !n ? returned : 'none'} strokeWidth={stroke.body} /></G>)}
     {!(joint && !point[1]) && <Cursor key={[live, emphasis, loading, trace.leg].join(':')}
       index={index} x={px} y={py} live={live} />}
   </Svg>;
@@ -109,7 +113,7 @@ function Caption({ trace, inline }: { trace: Trace; inline: boolean }) {
 }
 
 export function WireTraceFigure(props: WireTraceProps) {
-  const { palette: p } = useTheme();
+  const { p, trace: returned, bronze } = useBench();
   const [width, setWidth] = useState(239);
   const [line, setLine] = useState(19);
   const trace = wireTrace(props);
@@ -134,7 +138,7 @@ export function WireTraceFigure(props: WireTraceProps) {
         {!stack && key}
         <View style={[s.row, { columnGap: 12, flexWrap: 'wrap' }, stack && { flexGrow: 1 }]}>
           <Text style={[s.value, { color: p.ink }]}>{dialText(mm)}<Text style={s.unit}> mm</Text></Text>
-          <Text style={[s.value, { color: p.forceText, minWidth: line * 2.1, textAlign: 'right' }]}>{n}<Text style={s.unit}> N</Text></Text>
+          <Text style={[s.value, { color: trace.leg==='return' ? returned : bronze, minWidth: line * 2.1, textAlign: 'right' }]}>{n}<Text style={s.unit}> N</Text></Text>
         </View>
       </View>
       <View style={[s.row, { columnGap: 0, flexWrap: 'wrap' }]}>
