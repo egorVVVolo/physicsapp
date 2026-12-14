@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedProps, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
-import { scheduleOnRN } from 'react-native-worklets';
+import { useActiveTiming } from './active-timing';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Line, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import type { LabScreen } from '@/content/types';
 import { detourRoute, directRoute, eastPositions, harbourTime, lineDisplacement, routeDistance, routePosition, shortDetour, type Route } from '@/physics/displacement';
@@ -53,6 +53,7 @@ function HarbourRoutes({ screen, onNext }: { screen: LabScreen; onNext: () => vo
   const direct = useSharedValue(0);
   const detour = useSharedValue(0);
   const clocks = { direct, detour };
+  const playback = { direct: useActiveTiming(direct), detour: useActiveTiming(detour) };
   const [sailing, setSailing] = useState<Boat | null>(null);
   const [measured, setMeasured] = useState<Partial<Record<Boat, boolean>>>({});
 
@@ -62,9 +63,7 @@ function HarbourRoutes({ screen, onNext }: { screen: LabScreen; onNext: () => vo
   }
 
   function showDistance(boat: Boat) {
-    const clock = clocks[boat];
-    cancelAnimation(clock);
-    clock.set(1);
+    playback[boat].jump(1);
     arrive(boat);
   }
 
@@ -74,12 +73,8 @@ function HarbourRoutes({ screen, onNext }: { screen: LabScreen; onNext: () => vo
       showDistance(boat);
       return;
     }
-    const clock = clocks[boat];
     setSailing(boat);
-    clock.set(0);
-    clock.set(withTiming(1, { duration: boat === 'direct' ? 1550 : 2250, easing: Easing.linear }, done => {
-      if (done) scheduleOnRN(arrive, boat);
-    }));
+    playback[boat].play(0,1,boat === 'direct' ? 1550 : 2250,() => arrive(boat));
   }
 
   const ready = measured.direct && measured.detour;

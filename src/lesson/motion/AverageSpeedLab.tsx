@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import Animated, { cancelAnimation, Easing, useAnimatedProps, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
-import { scheduleOnRN } from 'react-native-worklets';
+import Animated, { useAnimatedProps, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import { useActiveTiming } from './active-timing';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Line, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import type { LabScreen } from '@/content/types';
 import { equalDistanceRun, equalTimeRun, pacePosition } from '@/physics/average-speed';
@@ -39,13 +39,13 @@ function CartRace({ screen, onNext }: { screen: LabScreen; onNext: () => void })
   const { palette: p } = useTheme();
   const reduced = useReducedMotionPref();
   const elapsed = useSharedValue(0);
+  const timing = useActiveTiming(elapsed);
   const [picked, setPicked] = useState<'A' | 'B' | null>(null);
   const [running, setRunning] = useState(false);
   const result = picked !== null && !running;
 
   function reveal() {
-    cancelAnimation(elapsed);
-    elapsed.set(runB.total);
+    timing.jump(runB.total);
     setRunning(false);
   }
 
@@ -54,11 +54,8 @@ function CartRace({ screen, onNext }: { screen: LabScreen; onNext: () => void })
       reveal();
       return;
     }
-    elapsed.set(0);
     setRunning(true);
-    elapsed.set(withTiming(runB.total, { duration: 3000, easing: Easing.linear }, finished => {
-      if (finished) scheduleOnRN(setRunning, false);
-    }));
+    timing.play(0,runB.total,3000,() => setRunning(false));
   }
 
   function pick(cart: 'A' | 'B') {
@@ -179,6 +176,7 @@ function DiamondClock({ screen, onRead }: { screen: LabScreen; onRead: (result: 
   const { palette: p } = useTheme();
   const reduced = useReducedMotionPref();
   const elapsed = useSharedValue(0);
+  const timing = useActiveTiming(elapsed);
   const [entry, setEntry] = useState('');
   const [shot, setShot] = useState<ClockReport>();
   const [lastTime, setLastTime] = useState<number>();
@@ -202,7 +200,8 @@ function DiamondClock({ screen, onRead }: { screen: LabScreen; onRead: (result: 
       feedback.wrong();
       setLastTime(reading.time);
       const time = Math.min(reading.time, runB.total);
-      elapsed.set(reduced ? time : withTiming(time, { duration: time * 100, easing: Easing.linear }));
+      if (reduced) timing.jump(time);
+      else timing.play(elapsed.get(),time,time * 100);
     }
     setShot(reading);
   }

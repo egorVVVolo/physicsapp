@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
-import { cancelAnimation, Easing, useSharedValue, withTiming } from 'react-native-reanimated';
-import { scheduleOnRN } from 'react-native-worklets';
+import { useSharedValue } from 'react-native-reanimated';
+import { useActiveTiming } from './active-timing';
 import { keepUnitsIn } from '@/content/units';
 import type { LabScreen, VelocityExperiment } from '@/content/types';
 import { tripVelocity } from '@/physics/kinematics';
@@ -285,34 +285,20 @@ function usePuckPlayback(start: number) {
   const clock = useSharedValue(start);
   const [playing, setPlaying] = useState(false);
   const [at, setAt] = useState(start);
-  const request = useRef(0);
-
-  useEffect(() => () => {
-    request.current++;
-    cancelAnimation(clock);
-  }, [clock]);
-
-  function arrive(end: number, id: number) {
-    if (id !== request.current) return;
-    setAt(end);
-    setPlaying(false);
-  }
-
+  const timing = useActiveTiming(clock);
   function jump(end: number) {
-    request.current++;
-    cancelAnimation(clock);
-    clock.set(end);
+    timing.jump(end);
     setAt(end);
     setPlaying(false);
   }
 
   function play(from: number, to: number) {
     if (reduced) return jump(to);
-    const id = ++request.current;
     setPlaying(true);
-    clock.set(from);
-    clock.set(withTiming(to, { duration: Math.max(850, (to - from) * 395), easing: Easing.linear },
-      done => { if (done) scheduleOnRN(arrive, to, id); }));
+    timing.play(from,to,Math.max(850,(to - from) * 395),() => {
+      setAt(to);
+      setPlaying(false);
+    });
   }
 
   return { clock, playing, at, play, jump, reduced };

@@ -1,8 +1,8 @@
 import { TrialRevision } from './TrialRevision';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { cancelAnimation, Easing, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
-import { scheduleOnRN } from 'react-native-worklets';
+import { useDerivedValue, useSharedValue } from 'react-native-reanimated';
+import { useActiveTiming } from './active-timing';
 import type { LabScreen } from '@/content/types';
 import { checkPlotPoint, positionAt, positionInterval, risingTrace, stoppingTrace, type PositionSample } from '@/physics/position-time';
 import { useTheme } from '@/theme/ThemeContext';
@@ -232,30 +232,15 @@ function useRailPlayback(trace: readonly PositionSample[]) {
   const time = useSharedValue(trace[0].time);
   const position = useDerivedValue(() => positionAt(trace, time.get()));
   const [playing, setPlaying] = useState(false);
-  const token = useRef(0);
-
-  useEffect(() => () => {
-    token.current++;
-    cancelAnimation(time);
-  }, [time]);
-
-  function settle(request: number) {
-    if (request === token.current) setPlaying(false);
-  }
-
+  const timing = useActiveTiming(time);
   function play(from: number, to: number) {
-    const request = ++token.current;
-    cancelAnimation(time);
     if (reduced) {
       setPlaying(false);
-      time.set(to);
+      timing.jump(to);
       return;
     }
     setPlaying(true);
-    time.set(from);
-    time.set(withTiming(to, { duration: 920, easing: Easing.linear }, done => {
-      if (done) scheduleOnRN(settle, request);
-    }));
+    timing.play(from,to,920,() => setPlaying(false));
   }
 
   return { time, position, playing, play };
