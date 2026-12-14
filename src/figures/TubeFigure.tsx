@@ -10,14 +10,12 @@ import { useTheme } from '@/theme/ThemeContext';
 import { levelColors, stroke } from '@/theme/tokens';
 import { STILL, type DrawClock } from './anim';
 import { ForceArrow } from './draw';
-import { stage } from './kit';
 import { Bead, Glass, LabLabel, Meniscus, Water, useFluidClip, type Clip } from './FluidMaterials';
 import { BALL_ZOOM, BANDS, TUBE, WARM_SECONDS, ballRadius, diagramLabel, tubeCentre, tubePanel, tubeDuration } from './fluids-layout';
 
 export { BANDS } from './fluids-layout';
 export const TUBE_VB = { w: 340, h: 242 };
 
-const PEN = { tube: [0.1, 0.5], balls: [0.5, 0.75], labels: [0.72, 0.98] } as const;
 const PX = 184;
 const Y = (cm: number) => TUBE.zero + cm * TUBE.perCm;
 type PanelData = ReturnType<typeof tubePanel>;
@@ -54,8 +52,10 @@ export function TubeFigure({ fig, live, playing, still, setEnded, clock = STILL 
   const label = `Glycerol. Ball centres measured from release. Ball markers enlarged ten times.${pair ? ' Two separate trials.' : ''}${recorded} ${data.label}`;
   const trail = data.panel === 'speeds' && !pair;
   return <Group {...diagramLabel(Platform.OS, label)}>
-    {stage(clock, PEN.tube, <Rack pair={pair} />)}
-    {stage(clock, PEN.balls, <Group>
+    {/* Show the rig before the release. The common first-draw clock may
+        delay the first movement but must never hide the starting frame. */}
+    <Rack pair={pair} />
+    <Group>
       {fig.balls.map((r, i) => <Group key={i}>
         {trail && Array.from({ length: Math.floor(t / 2) }, (_, j) =>
           <Circle key={j} cy={centre(r, 2 * (j + 1))} cx={lanes[i]} r={2.8} fill="none" stroke={c.text} strokeWidth={1.4} />)}
@@ -64,11 +64,11 @@ export function TubeFigure({ fig, live, playing, still, setEnded, clock = STILL 
         <Bead x={lanes[i]} y={centre(r, t)} r={ballRadius(r)} />
         <Circle cx={lanes[i]} cy={centre(r, t)} r={1.35} fill={p.ink} />
       </Group>)}
-    </Group>)}
-    {stage(clock, PEN.labels, <Group>
+    </Group>
+    <Group>
       <Panel data={data} t={t} reference={fig.T} />
       <LabLabel x={43} y={237} text={`Markers ×${BALL_ZOOM}`} color={p.label} size={16} anchor="start" />
-    </Group>)}
+    </Group>
   </Group>;
 }
 
