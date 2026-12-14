@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { keepUnitsIn } from '@/content/units';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Line, Path, Polygon, Rect, Text as SvgText } from 'react-native-svg';
 import { feedback } from '@/ui/feedback';
@@ -30,14 +31,14 @@ export function TrialRevision({ kind, onNext, nextLabel }: {
     <Title key="title">{trial.title}</Title>
     <TrialPicture key="picture" kind={kind} observed={observed} />
     {!observed ? <View key="choice" style={styles.group}>
-      <Body>{trial.prompt}</Body>
+      <Body>{keepUnitsIn(trial.prompt)}</Body>
       <View style={styles.options}>
         {trial.choices.map(([id, label]) => <ToolButton key={id} label={label}
           selected={id === picked} onPress={() => { feedback.pick(); setPicked(id); }} />)}
       </View>
     </View> : <Rise key="result" style={styles.group}>
       <Text accessibilityLiveRegion="polite" style={[styles.verdict, { color: p.ink }]}>{correct ? 'Your prediction fits' : 'Compare with your prediction'}</Text>
-      <Body>{trial.explain}</Body>
+      <Body>{keepUnitsIn(trial.explain)}</Body>
     </Rise>}
   </Frame>;
 }
@@ -76,12 +77,13 @@ function TrialPicture({ kind, observed }: { kind: TrialKind; observed: boolean }
         {observed && <Line x1={36} x2={276} y1={102} y2={25} stroke={contrast} strokeWidth={4} />}
         {number({x:18,y:30,text:'10'})}{number({x:21,y:105,text:'2'})}
         {number({x:156,y:140,text:'4 s'})}{observed && number({x:270,y:140,text:'8 s'})}
-        {number({x:221,y:82,text:'x (m)'})}
+        {number({x:61,y:16,text:'x (m)'})}
       </> : <>
         <Line x1={22} x2={282} y1={71} y2={71} stroke={p.muted} strokeWidth={2} />
         <Line x1={22} x2={22} y1={17} y2={127} stroke={p.muted} strokeWidth={2} />
         <Polygon points="22,71 80,19 150,71" stroke={primary} strokeWidth={3} fill={primary+'45'} />
         <Polygon points={'150,71 214,'+(observed?123:97)+' 278,71'} stroke={contrast} strokeWidth={3} fill={contrast+'45'} />
+        {number({x:246,y:24,text:'v (m/s)'})}
         {number({x:81,y:66,text:'+8 m',colour:primary})}
         {observed && number({x:216,y:90,text:'−8 m',colour:contrast})}
         {number({x:147,y:139,text:'4 s'})}{number({x:270,y:139,text:'8 s'})}

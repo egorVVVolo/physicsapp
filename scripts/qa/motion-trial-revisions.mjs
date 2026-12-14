@@ -52,6 +52,7 @@ try {
       for (const action of actions) await tap(action);
       await reach(role('img',pre));
       assert.equal(await role('img',result).count(),0,'Result cannot be read before the prediction');
+      if (shots) await page.screenshot({path:shots+'/'+width+'-'+id+'-predict.png'});
       if(await button(run).isVisible()) assert.equal(await button(run).isDisabled(),true);
       await tap(width===320?wrong:right);
       await tap(run);
