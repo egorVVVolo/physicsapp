@@ -9,6 +9,7 @@ import { Frame } from '../Frame';
 import { Body, Prompt } from '../text';
 import { formatSetting, trialEvidence, trialReading, trialSetting, type Station, type Trial } from './trials';
 import { TrialFigure } from './TrialFigure';
+import { ReversalReading } from './ReversalReading';
 
 type Props = { station: Station; screen: TextScreen; figN: number; carried?: Fig; onNext: () => void };
 
@@ -16,7 +17,9 @@ type Props = { station: Station; screen: TextScreen; figN: number; carried?: Fig
  * measurements. Resuming at this reading always restates the givens first. */
 export function MomentumLab({ station, onNext, ...reading }: Props) {
   const [round, setRound] = useState<0 | 1>();
-  if (round === undefined) return <TextView {...reading} sequential onNext={() => setRound(0)} />;
+  if (round === undefined) return station[0].kind === 'rebound'
+    ? <ReversalReading onNext={() => setRound(0)} />
+    : <TextView {...reading} sequential onNext={() => setRound(0)} />;
   return <Experiment key={round} trial={station[round]} onNext={onNext}
     repeat={round === 0 ? () => setRound(1) : undefined} />;
 }
@@ -48,7 +51,7 @@ function Experiment({ trial, onNext, repeat }: { trial: Trial; onNext: () => voi
         text: `You: ${formatSetting(trial, value)}. Target: ${formatSetting(trial, answer)}.`, why };
 
   return <Frame
-    fig={<TrialFigure t={trial} value={shown} />}
+    fig={<TrialFigure t={trial} value={shown} observed={checked} />}
     footer={<MainButton label="Check" onPress={check} disabled={checked} />}
     answerFooter={checked ? <VerdictFooter verdict={verdict} previewWhy={false}
       button={settled ? { label: 'Continue', onPress: onNext } : { label: 'Try again', onPress: () => setChecked(false) }} /> : null}

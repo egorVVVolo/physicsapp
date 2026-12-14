@@ -14,8 +14,8 @@ const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_C
 const trials = [
   ['momentum', 'change', [-1, -0.5]],
   ['collisions', 'method', [-0.3, +0.4]],
-  ['moments', 'sense', [22, 16]],
-  ['balance', 'two-rules', [3, 2.5]],
+  ['moments', 'sense', [22, 8]],
+  ['balance', 'two-rules', [3, 1.5]],
 ];
 const errors = [];
 
@@ -70,7 +70,7 @@ async function run(width, lessonId, step, action, reduce = true) {
       state: { ...startState, index, picks: { hook: 'unsure' } }, updatedAt: Date.now() });
     await page.goto(new URL('/lesson/' + lessonId + '?from=learn', origin).href);
     await ready();
-    await action({ page, ready, tap, seek, state, button, index, screen: items[index].screen });
+    await action({ page, ready, tap, seek, state, button, index, reduce, screen: items[index].screen });
     console.log('PASS', label);
   } catch (e) {
     errors.push(label + ': ' + e.message);
@@ -118,14 +118,53 @@ async function estimate(record) {
   assert.match(await board.textContent(), /1\.20 m/);
 }
 
+async function reversal({ page, tap, button, state, index, reduce }, replayShot = false) {
+  const film = page.getByTestId('reversal-film');
+  const svg = film.locator('svg');
+  const before = evidence(await state());
+  assert.doesNotMatch(await svg.textContent(), /Maximum compression|p = /);
+  if (await button('Freeze impact').isVisible()) assert(await button('Freeze impact').isDisabled());
+  // A wrong prediction still unlocks the observed evidence, with no mark.
+  await tap(page.getByRole('radio', { name: 'No, it keeps moving' }));
+  await tap('Freeze impact');
+  await svg.getByText('Maximum compression', { exact: true }).waitFor();
+  assert.match(await svg.textContent(), /v = 0 m\/s.*p = 0\.00 /);
+  assert.equal((await state()).index, index);
+  if (replayShot && !reduce) {
+    const stopped = await svg.innerHTML();
+    await page.waitForTimeout(1400);
+    assert.equal(await svg.innerHTML(), stopped, 'the contact freeze moved without a learner action');
+    await tap('Replay this shot');
+    assert.notEqual(await svg.innerHTML(), stopped);
+    await svg.getByText('Maximum compression', { exact: true }).waitFor();
+    assert.equal(await svg.innerHTML(), stopped);
+  }
+  await tap('Play rebound');
+  await svg.getByText('On the way back', { exact: true }).waitFor();
+  assert.match(await svg.textContent(), /v = −1\.0 m\/s.*p = −0\.80 /);
+  assert.deepEqual(evidence(await state()), before);
+  await tap('Try a new trolley');
+}
+
+function apparatus(page, trial) { return page.getByTestId('experiment-' + trial.kind).locator('svg'); }
+
 async function exercise(record, trial, values) {
   const { screen, state, tap, page, ready, index } = record;
   const before = evidence(await state());
   const read = async () => {
+    if (trial[0].kind === 'rebound') return reversal(record);
     for (const _ of screen.body) await tap('Continue');
   };
   await read();
+  const drawing = apparatus(page, trial[0]);
+  const undecided = await drawing.textContent();
+  if (trial[0].kind === 'gates') assert.match(undecided, /Stuck together.*A 0\.5 kgB 1\.0 kg/);
+  if (trial[0].kind === 'turn') assert.doesNotMatch(undecided, /Starts .*clockwise/);
+  if (trial[0].kind === 'bridge') assert.doesNotMatch(undecided, /[LR]: \d/);
   await tap('Check');
+  const results = await drawing.textContent();
+  if (trial[0].kind === 'turn') assert.match(results, /Starts anticlockwise/);
+  if (trial[0].kind === 'bridge') assert.match(results, /L: 380 NR: 140 NBelow limit/);
   await tap('Try again');
   await tap('Check');
   await page.getByText('The setting that works', { exact: true }).waitFor();
@@ -142,6 +181,9 @@ async function exercise(record, trial, values) {
     await setValue(record, value);
     await tap('Check');
     await page.getByText('That works!', { exact: true }).waitFor();
+    const shot = await apparatus(page, trial[i]).textContent();
+    if (trial[i].kind === 'turn') assert.match(shot, i ? /Starts anticlockwise/ : /Starts clockwise/);
+    if (trial[i].kind === 'bridge') assert.match(shot, i ? /L: 250 NR: 170 NAt limit/ : /L: 220 NR: 300 NAt limit/);
     await record.seek(page.getByText(trialEvidence(trial[i]), { exact: true }));
     assert.doesNotMatch(await page.locator('body').innerText(), /\d+\.\d{7}/);
     assert.deepEqual(evidence(await state()), before);
@@ -177,6 +219,7 @@ try {
       await run(width, lesson, id, record => exercise(record, momentumLab(lesson, id), values));
     }
   }
+  await run(390, 'momentum', 'change', record => reversal(record, true), false);
   for (const step of ['tom', 'bar']) await run(390, 'moments', step, replay, false);
 } finally {
   await browser.close();

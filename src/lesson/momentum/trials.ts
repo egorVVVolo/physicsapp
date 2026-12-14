@@ -8,7 +8,7 @@ type Setup =
   | { kind: 'rebound'; mass: number; u: number; target: number }
   | { kind: 'gates'; a: number; b: number; u: number; w: number; v: number }
   | { kind: 'turn'; left: number; d1: number; d2: number; target: number }
-  | { kind: 'bridge'; length: number; plank: number; box: number; limit: number };
+  | { kind: 'bridge'; length: number; plank: number; box: number; limit: number; support: 'left' | 'right' };
 export type Trial = Setup & {
   min: number; max: number; step: number; start: number; tick: number;
   prompt: string; caption: string; unit: string; dp: number;
@@ -30,20 +30,20 @@ const gates = (a: number, b: number, u: number, w: number, v: number): Trial => 
 const turn = (left: number, d1: number, d2: number, target: number): Trial => ({
   kind: 'turn', left, d1, d2, target,
   min: 0, max: 30, step: 1, tick: 5, start: 10, dp: 0,
-  prompt: `Set the right pull for a net ${fixed(target, 1)} N m clockwise on this light bar.`,
+  prompt: `Set the right pull for ${fixed(Math.abs(target), 1)} N m ${target < 0 ? 'anticlockwise' : 'clockwise'} on this light bar.`,
   caption: 'Right pull', unit: 'N',
 });
-const bridge = (length: number, plank: number, box: number, limit: number): Trial => ({
-  kind: 'bridge', length, plank, box, limit,
+const bridge = (length: number, plank: number, box: number, limit: number, support: 'left' | 'right'): Trial => ({
+  kind: 'bridge', length, plank, box, limit, support,
   min: 0.5, max: length - 0.5, step: 0.1, tick: 0.5, start: 1, dp: 1,
-  prompt: `How far from the left can the crate go if the right support can take at most ${limit} N?`,
+  prompt: `${support === 'left' ? 'Left' : 'Right'} support limit: ${limit} N. Set the crate as far ${support} as it can go.`,
   caption: 'Crate centre from left', unit: 'm',
 });
 const labs = new Map<string, Station>([
   ['momentum/change', [rebound(0.6, 2, -1.8), rebound(0.4, 1.5, -0.8)]],
   ['collisions/method', [gates(0.5, 1, 2, -0.4, 0.2), gates(1, 0.5, 1, -1.6, 0.4)]],
-  ['moments/sense', [turn(12, 0.3, 0.2, 0.8), turn(15, 0.2, 0.25, 1)]],
-  ['balance/two-rules', [bridge(5, 120, 400, 300), bridge(4, 100, 320, 250)]],
+  ['moments/sense', [turn(12, 0.3, 0.2, 0.8), turn(15, 0.2, 0.25, -1)]],
+  ['balance/two-rules', [bridge(5, 120, 400, 300, 'right'), bridge(4, 100, 320, 250, 'left')]],
 ]);
 
 export const momentumLab = (lesson: string, id: string) => labs.get(lesson + '/' + id);
@@ -64,7 +64,10 @@ export function trialSetting(t: Trial) {
       return after - before;
     }
     case 'turn': return (t.target + loadMoment(t.left, -t.d1)) / t.d2;
-    case 'bridge': return distanceForMoment(moment(t.limit, t.length) - moment(t.plank, t.length / 2), t.box);
+    case 'bridge': {
+      const arm = distanceForMoment(moment(t.limit, t.length) - moment(t.plank, t.length / 2), t.box);
+      return t.support === 'left' ? t.length - arm : arm;
+    }
   }
 }
 export const turnReading = (t: Trial & { kind: 'turn' }, force: number) =>
@@ -86,7 +89,8 @@ export function trialEvidence(t: Trial) {
     case 'turn': {
       const left = moment(t.left, t.d1);
       const right = moment(trialSetting(t), t.d2);
-      return `${fixed(right, 1)} − ${fixed(left, 1)} = ${fixed(right - left, 1)} N m clockwise`;
+      return right > left ? `${fixed(right, 1)} − ${fixed(left, 1)} = ${fixed(right - left, 1)} N m clockwise`
+        : `${fixed(left, 1)} − ${fixed(right, 1)} = ${fixed(left - right, 1)} N m anticlockwise`;
     }
     case 'bridge': {
       const [left, right] = bridgeReading(t, trialSetting(t));
@@ -119,13 +123,21 @@ export function trialReading(t: Trial, value: number) {
       const net = turnReading(t, value);
       const effect = Math.abs(net) < 1e-7 ? 'The two turns cancel.' : `Net: ${fixed(Math.abs(net), 1)} N m ${net > 0 ? 'anticlockwise' : 'clockwise'}.`;
       const cue = `${effect} ${value < answer ? 'Increase the clockwise pull on the right.' : 'The right pull is too strong. Reduce it.'}`;
-      const why = `The left pull gives ${fixed(moment(t.left, t.d1), 1)} N m anticlockwise. The right must supply ${fixed(moment(t.left, t.d1) + t.target, 1)} N m clockwise. Divide by its arm, ${fixed(t.d2, 2)} m.`;
+      const left = moment(t.left, t.d1);
+      const why = `The left gives ${fixed(left, 1)} N m anticlockwise. ${t.target < 0
+        ? `Keep ${fixed(-t.target, 1)} N m of that turn.` : `Cancel it and add ${fixed(t.target, 1)} N m clockwise.`} The right needs ${fixed(left + t.target, 1)} N m over ${fixed(t.d2, 2)} m.`;
       return { matches, cue, why };
     }
     case 'bridge': {
-      const [, right] = bridgeReading(t, value);
-      const cue = `The right support carries ${fixed(right, 0)} N. ${right > t.limit ? 'Move the crate left to reduce its moment.' : 'There is still room to move right. Find the limit.'}`;
-      const why = `About the left end: ${t.limit} × ${t.length} = ${t.plank} × ${fixed(t.length / 2, 1)} + ${t.box} × x. The beam uses ${t.plank / 2} N of the right support’s capacity before the crate goes on.`;
+      const [left, right] = bridgeReading(t, value);
+      const limitOnLeft = t.support === 'left';
+      const load = limitOnLeft ? left : right;
+      const away = limitOnLeft ? 'right' : 'left';
+      const toward = t.support;
+      const cue = `${limitOnLeft ? 'Left' : 'Right'} support: ${fixed(load, 0)} N. ${load > t.limit
+        ? `Move the crate ${away} to reduce that support’s load.` : `There is still room to move ${toward}. Find the limit.`}`;
+      const distance = limitOnLeft ? `(${t.length} − x)` : 'x';
+      const why = `Take moments about the ${away} end: ${t.limit} × ${t.length} = ${t.plank} × ${fixed(t.length / 2, 1)} + ${t.box} × ${distance}. The uniform beam alone uses ${t.plank / 2} N of each support’s capacity.`;
       return { matches, cue, why };
     }
   }

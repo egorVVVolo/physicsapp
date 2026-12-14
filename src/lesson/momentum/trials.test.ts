@@ -7,8 +7,8 @@ import { momentumLab, trialEvidence, trialReading, trialSetting } from './trials
 const scenarios = [
   ['momentum', 'change', 'rebound', [-1, -0.5]],
   ['collisions', 'method', 'gates', [-0.3, 0.4]],
-  ['moments', 'sense', 'turn', [22, 16]],
-  ['balance', 'two-rules', 'bridge', [3, 2.5]],
+  ['moments', 'sense', 'turn', [22, 8]],
+  ['balance', 'two-rules', 'bridge', [3, 1.5]],
 ] as const;
 for (const [lesson, id, type, answers] of scenarios) {
   test(type + ': two new ungraded trials, each independently solvable on its own ruler', () => {
@@ -25,7 +25,11 @@ for (const [lesson, id, type, answers] of scenarios) {
         case 'rebound': answer = trial.u + trial.target / trial.mass; break;
         case 'gates': answer = (trial.a + trial.b) * trial.v - (trial.a * trial.u + trial.b * trial.w); break;
         case 'turn': answer = (trial.left * trial.d1 + trial.target) / trial.d2; break;
-        case 'bridge': answer = (trial.limit - trial.plank / 2) * trial.length / trial.box; break;
+        case 'bridge': {
+          const arm = (trial.limit - trial.plank / 2) * trial.length / trial.box;
+          answer = trial.support === 'left' ? trial.length - arm : arm;
+          break;
+        }
       }
       assert.ok(Math.abs(answers[i] - answer) < 1e-8);
       assert.ok(Math.abs(trialSetting(trial) - answer) < 1e-8);
@@ -56,8 +60,8 @@ test('the confirmed setting includes both readings for each run, even after a re
   const values = [
     ['+1.20 → −0.60 kg m s⁻¹', '+0.60 → −0.20 kg m s⁻¹'],
     ['+0.60 → +0.30 kg m s⁻¹', '+0.20 → +0.60 kg m s⁻¹'],
-    ['4.4 − 3.6 = 0.8 N m clockwise', '4.0 − 3.0 = 1.0 N m clockwise'],
-    ['Left: 220 N. Right: 300 N.', 'Left: 170 N. Right: 250 N.'],
+    ['4.4 − 3.6 = 0.8 N m clockwise', '3.0 − 2.0 = 1.0 N m anticlockwise'],
+    ['Left: 220 N. Right: 300 N.', 'Left: 250 N. Right: 170 N.'],
   ];
   for (const [i, [lesson, id]] of scenarios.entries()) {
     const trials = momentumLab(lesson, id)!;

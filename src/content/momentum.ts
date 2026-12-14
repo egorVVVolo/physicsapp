@@ -163,7 +163,7 @@ export const momentumLesson: Lesson = {
       kind: 'text',
       fig: wall({ at: 'after' }),
       body: [
-        'A is moving away in this frame. Rewind to the instant of greatest spring compression. A had stopped, so its momentum was zero.',
+        'Does A come to rest even if it bounces back? Freeze the spring at maximum compression before watching the rebound.',
         'Then the spring expands. A moves away from the wall at **−1.0 m s⁻¹** if right is positive. Its momentum keeps falling, past zero.',
         'To find **Δp**, subtract the starting momentum from the final one. To work backwards, add Δp to the starting momentum.',
       ],
