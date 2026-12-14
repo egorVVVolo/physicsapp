@@ -93,8 +93,22 @@ async function test(browser, task, width, large) {
     }
     await tap(radio(task.before));
     assert.match(await reading(), task.initial);
+    // Sample the rendered readout. A single flash of the final 18 g while
+    // the whole bar is on the scale isn't visible in a settled screenshot.
+    const scale = name === 'density' && width === 390 && page.evaluate(async () => {
+      const values = [];
+      const start = performance.now();
+      while (performance.now() - start < 5000) {
+        const label = document.querySelector('svg[role="img"][aria-label] text')?.textContent;
+        if (label && label !== values.at(-1)) values.push(label);
+        if (label === '18 g') break;
+        await new Promise(resolve => requestAnimationFrame(resolve));
+      }
+      return values;
+    });
     await tap(radio(task.after));
     assert.match(await reading(), task.final);
+    if (scale) assert.deepEqual(await scale, ['54 g', '…', '18 g']);
     await page.waitForTimeout(1000);
     await captureAt('after');
     const changed = await progress();
@@ -110,22 +124,38 @@ async function test(browser, task, width, large) {
   } finally { await page.context().close(); }
 }
 
+async function openViscosity(browser, step, small) {
+  const page = await browser.newPage({ viewport: small ? { width: 320, height: 568 } : { width: 390, height: 844 },
+    isMobile: true, hasTouch: true, reducedMotion: small ? 'reduce' : 'no-preference' });
+  page.setDefaultTimeout(6000);
+  const index = itemsOf(lessons.viscosity).findIndex(it => it.screen?.id === step);
+  assert.ok(index > 0);
+  await page.addInitScript(saved => localStorage.setItem('progress/v2/viscosity', JSON.stringify(saved)),
+    { v: 2, lessonId: 'viscosity', revision: lessons.viscosity.progressRevision,
+      state: { ...startState, index }, updatedAt: Date.now() });
+  await page.goto(new URL('/lesson/viscosity?from=home', url).href);
+  await page.getByTestId('lesson-step-viscosity-' + step).waitFor();
+  return page;
+}
+
+async function checkWarm(browser) {
+  const page = await openViscosity(browser, 'warm', true);
+  try {
+    await page.getByRole('button', { name: 'Go to question', exact: true }).waitFor();
+    assert.ok(await page.getByRole('slider').isVisible(), 'temperature control left the first page');
+    assert.ok(await page.locator('svg[viewBox^="0 0 340 "]:visible').first().isVisible(), 'missing tube');
+    console.log('PASS warm: prompt, tube and slider together at 320');
+  } finally { await page.context().close(); }
+}
+
 // The optional timing comparison used to run a private wall clock under
 // the leave sheet. The pupil missed the lead change after choosing Keep going.
 async function checkReplay(browser) {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 },
-    isMobile: true, hasTouch: true, reducedMotion: 'no-preference' });
-  page.setDefaultTimeout(6000);
-  const index = itemsOf(lessons.viscosity).findIndex(it => it.screen?.id === 'viscosity-trace');
-  assert.ok(index > 0);
+  const page = await openViscosity(browser, 'viscosity-trace', false);
   const button = name => page.getByRole('button', { name, exact: true });
   const beads = page.locator('svg circle[r="1.8"]');
   const read = () => beads.evaluateAll(nodes => nodes.map(c => Number(c.getAttribute('cy'))));
   try {
-    await page.addInitScript(saved => localStorage.setItem('progress/v2/viscosity', JSON.stringify(saved)),
-      { v: 2, lessonId: 'viscosity', revision: lessons.viscosity.progressRevision,
-        state: { ...startState, index }, updatedAt: Date.now() });
-    await page.goto(new URL('/lesson/viscosity?from=home', url).href);
     await button('Compare runs').tap();
     await button('Replay 4×').waitFor();
     const end = await read();
@@ -156,6 +186,7 @@ async function checkReplay(browser) {
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM || process.env.CHROMIUM_PATH });
   try {
     await checkReplay(browser);
+    await checkWarm(browser);
     for (const [width, large] of [[320, false], [390, false], [320, true]]) {
       for (const task of cases) await test(browser, task, width, large);
     }

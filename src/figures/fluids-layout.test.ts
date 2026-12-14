@@ -103,6 +103,13 @@ test('Both band crossings and the stopwatch use the ball centre, not the top or 
   }
 });
 
+test('A changing bath keeps the original temperature ring in the accessible reading', () => {
+  const fig: TubeFig = { kind: 'tube', balls: [BALLS.small], rho: RHO_STEEL, T: TEMP, panel: 'warm' };
+  const label = tubePanel(fig, WARM.to).label;
+  assert.match(label, /glycerol at 30 °C/);
+  assert.match(label, /ring.*20 °C/i);
+});
+
 test('The terminal balance is not the drag at release; masked values are absent from labels and graphics', () => {
   const fig: TubeFig = { kind: 'tube', balls: [BALLS.small], rho: RHO_STEEL, T: TEMP, panel: 'forces' };
   const initial = tubePanel({ ...fig, ask: 'afterCheck' }, TEMP);

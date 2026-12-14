@@ -133,7 +133,7 @@ export function tubePanel(fig: TubeFig, T: number) {
     const viscosity = `${sig(eta)} Pa s`;
     const v = speed(vt(r));
     return { panel: fig.panel, T, ball, temp, viscosity, v,
-      label: `${ball} in glycerol at ${temp}. Viscosity ${viscosity}. Terminal speed ${v}.` };
+      label: `${ball} in glycerol at ${temp}. The ring tracks the same fall at ${fig.T} °C. Viscosity ${viscosity}. Terminal speed ${v}.` };
   }
   const W = sphereWeight(r, fig.rho);
   const U = sphereUpthrust(r, RHO_GLYCEROL);

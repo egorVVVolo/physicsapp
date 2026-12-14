@@ -40,7 +40,9 @@ function WaxScale({ cut }: { cut: boolean }) {
   const c = level(levelColors.fluids);
   const progress = useFluidClip({ playing: cut }, 'cut', 0.65);
   const t = cut ? progress / 0.65 : 0;
-  const moving = t > 0 && t < 1;
+  // The cut mounts at t = 0 with all of the wax still on the pan.
+  // Wait for the lift to finish before displaying the new measurements.
+  const moving = cut && t < 1;
   const reading = waxSample(cut);
   const x = 50, third = 70;
   const span = third * (cut ? 1 : 3);
@@ -273,7 +275,8 @@ function Tow({ run }: { run?: Extract<Run, { kind: 'stokes' }> }) {
   </G>;
 }
 
-const velocityWords = (v: number) => v === 0 ? 'stationary' : `${Math.abs(v)} centimetres per second ${v > 0 ? 'down' : 'up'}`;
+const velocityWords = (v: number) => v === 0 ? 'stationary'
+  : `${Math.abs(v)} ${Math.abs(v) === 1 ? 'centimetre' : 'centimetres'} per second ${v > 0 ? 'down' : 'up'}`;
 
 type LabVisual = { name: Experiment; solved: boolean; trial: RaftTrial; frame: ReferenceFrame; applied: boolean; after: boolean;
   setting: string; run?: Run };
