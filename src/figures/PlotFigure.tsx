@@ -33,6 +33,7 @@ export function PlotFigure({ fig, clock = STILL }: { fig: PlotFig; clock?: DrawC
     <Group>
       {grid && <Path d={grid} stroke={p.paperLine} strokeWidth={stroke.hair} fill="none" />}
       <Axes
+        titleSize={19}
         x0={BOX.x}
         y0={BOX.top + BOX.h}
         xEnd={BOX.x + BOX.w + 10}
@@ -44,7 +45,7 @@ export function PlotFigure({ fig, clock = STILL }: { fig: PlotFig; clock?: DrawC
         clock={clock}
         pen={[0, 0.3]}
       />
-      <DrawnPath clock={clock} len={900} from={0.4} to={0.9} d={d} fill="none" stroke={fig.traceInk ?? soft.A.edge} strokeWidth={fig.traceInk ? 3.5 : stroke.force} strokeLinejoin="round" strokeLinecap="round" />
+      <DrawnPath clock={clock} len={900} from={0.4} to={0.9} d={d} fill="none" stroke={fig.traceInk ?? soft.A.edge} strokeWidth={fig.traceInk ? 4.6 : 4.1} strokeLinejoin="round" strokeLinecap="round" />
     </Group>
   );
 }
