@@ -6,13 +6,17 @@ import { fixed, signed } from '@/physics/format';
 import type { WallFig } from '@/content/types';
 import { useTheme } from '@/theme/ThemeContext';
 import { stroke } from '@/theme/tokens';
-import { STILL, useLoopTime, type DrawClock } from './anim';
+import { STILL, type DrawClock } from './anim';
 import { ForceArrow, MonoLabel } from './draw';
 import { HollowArrow, stage, TROLLEY, Trolley } from './kit';
 import { velocityText, WALL_X, wallClip, wallFrame } from './momentum-frames';
-import { MomentumDrawing } from './MomentumDrawing';
+import { MomentumDrawing, useMomentumTime } from './MomentumDrawing';
 
-export const WALL_VB = { w: 340, h: 230 };
+// Give one lane the same scale as the first of two. Reserving the unused
+// second lane can push the entire question onto a separate phone page.
+export function wallViewBox(fig?: WallFig) {
+  return { w: 340, h: fig && !fig.ledger && fig.trolleys.length === 1 ? 134 : 230 };
+}
 
 const PEN = { track: [0, 0.35], trolleys: [0.3, 0.7], labels: [0.7, 0.95] } as const;
 
@@ -23,15 +27,15 @@ export function wallParams(fig: WallFig, live?: number): string {
 
 export const wallPlays = (fig: WallFig): boolean => fig.play === true;
 
-type Props = { fig: WallFig; live?: number; playing: boolean; still?: boolean; clock?: DrawClock };
+type Props = { fig: WallFig; live?: number; playing: boolean; still?: boolean; clock?: DrawClock; setEnded: (ended: boolean) => void };
 
-export function WallFigure({ fig, live, playing, still = false, clock = STILL }: Props) {
+export function WallFigure({ fig, live, playing, still = false, clock = STILL, setEnded }: Props) {
   const { palette: p, soft } = useTheme();
   const clip = wallClip(fig, live);
-  const loop = useLoopTime(playing && !clock.on && !still && clip.animate, clip.length, `${fig.trolleys.join('')}:${fig.play}`, 1.4);
-  const frames = wallFrame(clip, loop, still);
+  const time = useMomentumTime(playing && !clock.on && !still && clip.animate, clip.length, `${fig.trolleys.join('')}:${fig.play}`, setEnded);
+  const frames = wallFrame(clip, time, still);
   const compact = Boolean(fig.ledger) && frames.length > 1;
-  const floors = compact ? [52, 105] : frames.length > 1 ? [94, 189] : fig.ledger ? [96] : [145];
+  const floors = compact ? [52, 105] : frames.length > 1 ? [94, 189] : fig.ledger ? [96] : [94];
   const last = floors[floors.length - 1];
   const top = floors[0] - (compact ? 49 : 61);
   const initial = momentum(fig.m, fig.u);
@@ -45,8 +49,11 @@ export function WallFigure({ fig, live, playing, still = false, clock = STILL }:
     // above the cart. It remains usable when a learner pauses and edits the slider.
     const change = fig.ledger === 'shown' ? momentumChange(fig.m, fig.u, -clip.lanes[i].hit.back) : undefined;
     const phase = before ? 'Before' : after ? 'After' : 'Contact';
+    // At impact the speed changes too quickly to read (six frames). Keep the
+    // arrow live, and show the exact instantaneous reading if paused there.
+    const reading = playing && !before && !after ? phase : fig.p === 'shown' ? `${phase}: ${text}` : text;
     const desc = `${id}, ${fixed(fig.m, 2)} kg. ${phase}: ${text}`;
-    return { id, back, squash, text: fig.p === 'shown' ? `${phase}: ${text}` : text, length, change, desc: change === undefined ? desc : `${desc}. Change ${signed(change, 2)} kg m s⁻¹` };
+    return { id, back, squash, text: reading, length, change, desc: change === undefined ? desc : `${desc}. Change ${signed(change, 2)} kg m s⁻¹` };
   });
 
   return (
@@ -60,27 +67,32 @@ export function WallFigure({ fig, live, playing, still = false, clock = STILL }:
       )}
       {lanes.map(({ id, back, squash, text, length, change }, i) => {
         const y = floors[i];
-        const x = back + TROLLEY.w / 2;
-        // Centre both arrow types over the cart; at full rebound a leftwards
-        // arrow starting at its middle would lose its tip beyond the frame.
+        // A single translation carries the trolley and its signed arrow.
+        // Keep the longer momentum readout fixed above the lane.
+        const x = TROLLEY.w / 2;
         const x1 = x - length / 2;
         const x2 = x + length / 2;
         return (
           <Group key={id}>
-            {stage(clock, PEN.trolleys,
-              <Trolley rear={back} floor={y} facing={1} text={`${id} ${fixed(fig.m, 2)} kg`} buffer={id === 'A' ? 'spring' : 'putty'} squashed={squash} tone={id} />,
-            )}
-            {!compact && stage(clock, PEN.labels,
-              <Group>
-                <MonoLabel x={fig.p === 'shown' ? 164 : Math.max(92, Math.min(246, x))} y={y - 74} text={text} color={p.ink} size={14} />
-                {Math.abs(length) < 1 ? (
-                  <Circle cx={x} cy={y - 60} r={3} fill={p.ink} />
-                ) : fig.p === undefined ? (
-                  <HollowArrow from={[x1, y - 60]} to={[x2, y - 60]} color={p.ink} weight="track" />
-                ) : (
-                  <ForceArrow x1={x1} y1={y - 60} x2={x2} y2={y - 60} color={p.ink} width={3} dashed={fig.p !== 'shown'} />
-                )}
-              </Group>,
+            <Group transform={`translate(${back},0)`}>
+              {stage(clock, PEN.trolleys,
+                <Trolley rear={0} floor={y} facing={1} text={`${id} ${fixed(fig.m, 2)} kg`} buffer={id === 'A' ? 'spring' : 'putty'} squashed={squash} tone={id} />,
+              )}
+              {!compact && stage(clock, PEN.labels,
+                <Group>
+                  {fig.p !== 'shown' && <MonoLabel x={x} y={y - 74} text={text} color={p.ink} size={14} />}
+                  {Math.abs(length) < 1 ? (
+                    <Circle cx={x} cy={y - 60} r={3} fill={p.ink} />
+                  ) : fig.p === undefined ? (
+                    <HollowArrow from={[x1, y - 60]} to={[x2, y - 60]} color={p.ink} weight="track" />
+                  ) : (
+                    <ForceArrow x1={x1} y1={y - 60} x2={x2} y2={y - 60} color={p.ink} width={3} dashed={fig.p !== 'shown'} />
+                  )}
+                </Group>,
+              )}
+            </Group>
+            {!compact && fig.p === 'shown' && stage(clock, PEN.labels,
+              <MonoLabel x={164} y={y - 74} text={text} color={p.ink} size={14} />,
             )}
             {fig.ledger && stage(clock, PEN.labels,
               <LedgerRow id={id} y={compact ? 166 + 39 * i : 183} initial={initial} change={change} tickLabels={i === lanes.length - 1} />,
