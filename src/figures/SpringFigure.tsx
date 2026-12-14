@@ -7,16 +7,17 @@
 // `view: 'lines'`: only a large force–extension graph, one line per stiffness; the letters at the line ends are tap targets.
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
+import { cancelAnimation, Easing, useSharedValue, withTiming } from 'react-native-reanimated';
 import { springContact } from '@/physics/material-depth';
 import { Circle, G as Group, Line, Path, Rect } from 'react-native-svg';
 import { fixed } from '@/physics/format';
 import { bobOmega, bobStep, type Bob } from '@/physics/springs';
 import type { SpringFig, SpringHang } from '@/content/types';
 import { useTheme } from '@/theme/ThemeContext';
-import { stroke } from '@/theme/tokens';
+import { motion, stroke } from '@/theme/tokens';
 import { useReducedMotionPref } from '@/ui/parts';
 import { STILL, useFrame, type DrawClock } from './anim';
-import { DrawnFade, ForceArrow, MonoLabel } from './draw';
+import { DrawnFade, DrawnPath, ForceArrow, MonoLabel } from './draw';
 import { LabText, Helix, Mass, Rail, Bracket, useBench } from './MaterialsBench';
 import { MaterialScope } from './MaterialScope';
 import type { TapProps, TapTarget } from './Sheet';
@@ -100,21 +101,22 @@ function useBobs(targets: number[], omegas: number[], running: boolean): Bob[] {
   return still ? targets.map(x => ({ x, v: 0 })) : snapshot;
 }
 
-type Props = { fig: SpringFig; live?: number; playing: boolean; tap?: TapProps; clock?: DrawClock };
+type Props = { fig: SpringFig; live?: number; playing: boolean; tap?: TapProps; clock?: DrawClock; opening?: boolean };
 
-export function SpringFigure({ fig, live, playing, tap, clock = STILL }: Props) {
+export function SpringFigure({ fig, live, playing, tap, clock = STILL, opening }: Props) {
   if (fig.view === 'lines') return <LinesGraph fig={fig} tap={tap} clock={clock} />;
   if (fig.panel === 'graph') return <SpringScope fig={fig} live={live} playing={playing} clock={clock} />;
-  return <Hanging fig={fig} live={live} playing={playing} clock={clock} />;
+  return <Hanging fig={fig} live={live} playing={playing} clock={clock} opening={opening} />;
 }
 
-function Hanging({ fig, live, playing, clock }: { fig: SpringFig; live?: number; playing: boolean; clock: DrawClock }) {
+function Hanging({ fig, live, playing, clock, opening }: Props & { clock: DrawClock }) {
   const { guide, detail, steel } = useBench();
   const nums = springColumns(fig, live);
+  const compare = opening && nums.length === 2 && !nums[0].hung && nums[1].hung && nums[0].L0 === nums[1].L0;
   const bobs = useBobs(
     nums.map(n => n.rest),
     nums.map(n => bobOmega(n.k, Math.max(.5, n.load))),
-    playing && !clock.on,
+    playing && !clock.on && !compare,
   );
   const pair = nums.length === 2;
   const lanes = pair ? [84, 252] : [104];
@@ -133,16 +135,43 @@ function Hanging({ fig, live, playing, clock }: { fig: SpringFig; live?: number;
       {stage(clock, PEN.springs, <Group>
         {nums.map((n, i) => (
           <Hanger key={i} s={fig.springs[i]} cx={lanes[i]} n={n}
-            extension={n.hung ? (bobs[i]?.x ?? n.rest) : 0} pair={pair} />
+            extension={n.hung ? (bobs[i]?.x ?? n.rest) : 0} pair={pair} compare={compare} />
         ))}
       </Group>)}
-      {stage(clock, PEN.labels, pair ? <Group>
+      {stage(clock, PEN.labels, compare ? <Group>
+        {nums.map((n, i) => <LabText key={i} x={lanes[i]} y={198} text={n.values.length+' cm'} primary />)}
+        {fig.rows?.includes('ext')
+          ? <ExtensionGauge loaded={nums[1]} />
+          : <Path d={'M94,'+Y(nums[0].L0*100)+'H224'} stroke={detail} strokeDasharray="5 5" strokeWidth={2} />}
+      </Group> : pair ? <Group>
         {nums.map((n,i) => <PairReading key={i} x={lanes[i]} n={n} fig={fig} />)}
         <Path d="M168,52V208" stroke={guide} strokeWidth={1.4} />
       </Group> : <ReadingPlate fig={fig} n={nums[0]} />)}
       {!pair && <Path d="M18 215H149" stroke={detail} strokeWidth={2} strokeLinecap="round" />}
     </Group>
   );
+}
+
+// On “Show extension” measure only the gap between the two hooks. Leave
+// the absolute lengths and spring positions in place for comparison.
+function ExtensionGauge({ loaded }: { loaded: Reading }) {
+  const { trace, detail } = useBench();
+  const start = Y(loaded.L0 * 100);
+  const end = Y((loaded.L0 + loaded.rest) * 100);
+  const reduced = useReducedMotionPref();
+  const t = useSharedValue(reduced ? 1 : 0);
+  useEffect(() => {
+    t.set(reduced ? 1 : withTiming(1, { duration: motion.base, easing: Easing.out(Easing.quad) }));
+    return () => cancelAnimation(t);
+  }, [reduced, t]);
+  return <Group>
+    <LabText x={168} y={start-16} text={'+'+loaded.values.ext+' cm'} primary ink={trace} />
+    <Path d={'M94,'+start+'H152 M184,'+end+'H242'} stroke={detail} strokeDasharray="5 5" strokeWidth={2} />
+    <Path d={'M157,'+start+'H179 M157,'+end+'H179'} stroke={trace} strokeWidth={4} strokeLinecap="round" />
+    <DrawnPath testID="spring-extension" d={'M168,'+start+'V'+end} len={end-start}
+      clock={reduced ? STILL : { on: true, t }} from={0} to={1}
+      stroke={trace} strokeWidth={4} strokeLinecap="round" />
+  </Group>;
 }
 
 function Ruler() {
@@ -157,8 +186,8 @@ function Ruler() {
   </Group>;
 }
 
-function Hanger({ s, n, cx, extension, pair }: {
-  s: SpringHang; n: Reading; cx: number; extension: number; pair: boolean;
+function Hanger({ s, n, cx, extension, pair, compare }: {
+  s: SpringHang; n: Reading; cx: number; extension: number; pair: boolean; compare?: boolean;
 }) {
   const { p, detail, steel, trace, bronze } = useBench();
   const bottom = Y((n.L0 + extension)*100);
@@ -170,12 +199,12 @@ function Hanger({ s, n, cx, extension, pair }: {
   const pull = n.hung && s.pull;
   const weight = fixed(n.weight,1)+' N';
   return <Group>
-    <Path d={'M'+(pair?cx-57:57)+','+zero+'H'+(cx+40)+(s.mark?'M57,'+halfY+'H'+(cx+26):'')}
-      stroke={detail} strokeDasharray="4 4" strokeWidth={1.6} />
+    {!compare && <Path d={'M'+(pair?cx-57:57)+','+zero+'H'+(cx+40)+(s.mark?'M57,'+halfY+'H'+(cx+26):'')}
+      stroke={detail} strokeDasharray="4 4" strokeWidth={1.6} />}
     <Helix x={cx} y={TOP} length={bottom-TOP} turns={Math.max(2,Math.round(COILS*s.part))} radius={pair?21:18} />
     {s.mark && <Rect x={cx-20} y={markY-3} width={40} height={6} rx={3} fill={bronze} />}
     {!pair && <Path d={'M57,'+bottom+'H'+cx} stroke={trace} strokeWidth={2.2} />}
-    {!pull && n.hung && bottom>zero &&
+    {!compare && !pull && n.hung && bottom>zero &&
       <Bracket start={zero} end={bottom} at={cx+(pair?42:36)} vertical ink={trace}/>}
     <Circle cx={cx} cy={bottom+2} r={3} stroke={steel.edge} fill="none" strokeWidth={2} />
     {pending && <Group>

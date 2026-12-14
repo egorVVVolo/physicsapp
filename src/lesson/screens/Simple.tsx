@@ -3,11 +3,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions, type TextStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
 import type { Fig, IntroScreen, Lesson, PredictScreen, TextScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
 import { useTheme } from '@/theme/ThemeContext';
 import { observation } from '../opening';
+import { ObservationIcon } from '../cover/ObservationIcon';
 import { shuffled } from '@/session/shuffle';
 import { font, motion, type LevelColor } from '@/theme/tokens';
 import { CloseIcon, MainButton, OptionCard, OptionList } from '@/ui/parts';
@@ -20,17 +20,6 @@ import { ReadingNav, useReadingPages } from './ReadingNav';
 
 const APPARATUS_OVERHANG = 8;
 const balancedHeading = Platform.OS === 'web' ? { textWrap: 'balance' } as TextStyle : undefined;
-
-/** Distinguish an action on the apparatus from a label for its current state. */
-function ObservationIcon({ kind, reset, color }: { kind: Fig['kind']; reset: boolean; color: string }) {
-  const path = reset ? 'M9 5 4 10l5 5 M4 10h10a5 5 0 0 1 0 10h-3'
-    : kind === 'wall' ? 'M5 5v14 M19 5 9 12l10 7Z'
-    : kind === 'collide' ? 'M3 8h8 M7 4v8 M13 16h8'
-    : 'M3 9V5a2 2 0 0 1 2-2h4 M15 3h4a2 2 0 0 1 2 2v4 M21 15v4a2 2 0 0 1-2 2h-4 M9 21H5a2 2 0 0 1-2-2v-4 M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0';
-  return <Svg width={21} height={21} viewBox="0 0 24 24" aria-hidden>
-    <Path d={path} fill="none" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} />
-  </Svg>;
-}
 
 export function IntroView({ screen, figN, color, onNext }: {
   screen: IntroScreen; figN: number; color: LevelColor; onNext: () => void;
@@ -52,7 +41,7 @@ export function IntroView({ screen, figN, color, onNext }: {
     accessibilityState={{ selected: focused }} aria-pressed={focused}
     onPress={() => { feedback.pick(); setFocused(value => !value); }}
     style={({ pressed }) => [styles.focus, { backgroundColor: c.soft, opacity: pressed ? 0.75 : 1 }]}>
-    <ObservationIcon kind={screen.fig.kind} reset={focused} color={c.text} />
+    <ObservationIcon fig={screen.fig} reset={focused} color={c.text} />
     <Text style={[styles.focusLabel, { color: c.text }]}>{label}</Text>
   </Pressable>;
   const caption = focused ? scene.note : scene.setup ?? screen.body;

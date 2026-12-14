@@ -25,8 +25,8 @@ function Crate({ color: c, angled }: Props & { angled: boolean }) {
     </G> : <G>
       <Path d="M218 119H338M322 105L338 119L322 133M150 187H70M86 173L70 187L86 201"
         stroke={p.force} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      <Text x={279} y={95} textAnchor="middle" fill={p.forceText} fontFamily={font.displaySemi} fontSize={22}>150 N</Text>
-      <Text x={111} y={226} textAnchor="middle" fill={p.forceText} fontFamily={font.displaySemi} fontSize={22}>100 N</Text>
+      <Text x={284} y={95} textAnchor="middle" fill={p.forceText} fontFamily={font.displaySemi} fontSize={28}>150 N</Text>
+      <Text x={111} y={231} textAnchor="middle" fill={p.forceText} fontFamily={font.displaySemi} fontSize={28}>100 N</Text>
     </G>}
   </G>;
 }

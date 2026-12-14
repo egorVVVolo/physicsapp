@@ -28,7 +28,7 @@ function Cart({ id, spring = false }: { id: Trolley; spring?: boolean }) {
     <Path d="M4 -24H121V-18Q121 -14 116 -14H7Q3 -14 3 -18Z" fill={body.edge} />
     <Rect x={9} y={-52} width={37} height={4} rx={2} fill={roof} />
     <Path d="M134 -55L127 -50V-29L134 -34Z" fill={body.edge} />
-    <Text x={62} y={-29} textAnchor="middle" fill="#1C2739" fontSize={27} fontFamily={font.display}>{id}</Text>
+    <Text x={62} y={-26} textAnchor="middle" fill="#1C2739" fontSize={30} fontFamily={font.display}>{id}</Text>
     <Wheel x={23} y={-15} r={15} />
     <Wheel x={99} y={-15} r={15} />
   </G>;

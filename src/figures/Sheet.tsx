@@ -351,7 +351,7 @@ function Drawing({ fig, n, live, tap: tapIn, caption, opening, compact = false, 
               {fig.kind === 'dunk' && <DunkFigure fig={fig} live={live} clock={clock} />}
               {fig.kind === 'tube' && <TubeFigure fig={fig} live={live} {...clip} clock={clock} />}
               {fig.kind === 'flow' && <FlowFigure fig={fig} {...clip} tap={tap} clock={clock} />}
-              {fig.kind === 'spring' && <SpringFigure fig={fig} live={live} playing={run} tap={tap} clock={clock} />}
+              {fig.kind === 'spring' && <SpringFigure fig={fig} live={live} playing={run} tap={tap} clock={clock} opening={!!opening} />}
               {fig.kind === 'wire' && <WireFigure fig={fig} live={live} clock={clock} />}
               {fig.kind === 'material' && <MaterialFigure fig={fig} live={live} tap={tap} {...clip} clock={clock} />}
               {fig.kind === 'launcher' && <LauncherFigure fig={fig} live={live} {...clip} clock={clock} />}

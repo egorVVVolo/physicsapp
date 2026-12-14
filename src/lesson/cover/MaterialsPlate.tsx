@@ -1,4 +1,5 @@
 import { Circle, Ellipse, G, Path, Rect, Text } from 'react-native-svg';
+import { Ball, EndFace, Helix, Mass, Rail } from '@/figures/MaterialsBench';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, type LevelColor } from '@/theme/tokens';
 
@@ -23,7 +24,7 @@ export function Boat({ color: c }: Props) {
 
 export function Tubes({ color: c }: Props) {
   return <G>
-    {[110, 250].map((x, i) => <G key={x} transform={'translate(' + x + ' 0)'}>
+    {[98, 262].map((x, i) => <G key={x} transform={'translate(' + x + ' 0)'}>
       <Path d="M-46 60H46V179A46 46 0 0 1 -46 179Z" fill={c.soft} />
       <Ellipse cy={60} rx={46} ry={10} fill={c.inner} />
       <Path d="M-46 33V179A46 46 0 0 0 46 179V33" stroke={c.text} strokeWidth={4} fill="none" />
@@ -38,46 +39,33 @@ export function Tubes({ color: c }: Props) {
   </G>;
 }
 
-function Load({ color: c }: Props) {
-  return <G>
-    <Rect x={-34} width={68} height={37} rx={6} fill={c.side} />
-    <Rect x={-34} width={57} height={32} rx={6} fill={c.face} />
-    <Path d="M-23 8H7" stroke={c.inner} strokeWidth={4} strokeLinecap="round" />
-  </G>;
-}
-
-function Hang({ color: c, wire }: Props & { wire: boolean }) {
+function Hang({ wire }: { wire: boolean }) {
   const { palette: p } = useTheme();
   return <G>
-    <Rect x={53} y={14} width={254} height={18} rx={5} fill={p.drawFillDark} />
-    {[105, 255].map((x, i) => {
+    <Rail x={28} y={14} w={304} h={18} />
+    {[96, 264].map((x, i) => {
       // The spring is 10 cm relaxed and 16 cm under load. Wire B has
       // twice the original length and diameter of A. No extension revealed.
       const length = wire ? (i + 1) * 60 : i ? 144 : 90;
-      return <G key={x} transform={'translate(' + x + ' 32)'}>
-        {wire ? <Path d={'M0 0V' + length} stroke={p.muted} strokeWidth={4 * (i + 1)} /> :
-          <G>
-            <Path d={'M0 0V9' + Array.from({length: 9}, (_, j) =>
-              'L' + (j % 2 ? 26 : -26) + ' ' + (9 + (j + 1) * (length - 18) / 10)).join('') +
-              'L0 ' + (length - 9) + 'V' + length} stroke={c.text} strokeWidth={5} strokeLinejoin="round" fill="none" />
-          </G>}
-        {wire || i === 1 ? <G transform={'translate(0 ' + length + ')'}><Load color={c} /></G> :
-          <Path d="M30 90H109" stroke={p.muted} strokeWidth={2} strokeDasharray="5 6" />}
+      return <G key={x}>
+        {wire ? <Path d={'M' + x + ' 32v' + length} stroke={p.muted} strokeWidth={4 * (i + 1)} /> :
+          <Helix x={x} y={32} length={length} turns={10} radius={29} />}
+        <Circle cx={x} cy={34 + length} r={3.5} stroke={p.muted} fill="none" strokeWidth={2.5} />
+        {(wire || i === 1) && <Mass x={x} y={38 + length} w={76} h={37} />}
+        {wire && <EndFace x={x} y={222} radius={12 * (i + 1)} />}
       </G>;
     })}
-    {wire && <G>
-      <Circle cx={105} cy={218} r={11} fill={p.drawFillDark} stroke={p.muted} strokeWidth={3} />
-      <Circle cx={255} cy={218} r={22} fill={p.drawFillDark} stroke={p.muted} strokeWidth={3} />
-      <Path d="M94 218H116M233 218H277" stroke={p.muted} strokeWidth={2} />
-    </G>}
+    {!wire && <Path d="M108 122H225" stroke={p.muted} strokeWidth={2.5} strokeDasharray="6 6" />}
   </G>;
 }
 
-export function Spring({ color }: Props) { return <Hang color={color} wire={false} />; }
-export function Wire({ color }: Props) { return <Hang color={color} wire />; }
+export function Spring() { return <Hang wire={false} />; }
+export function Wire() { return <Hang wire />; }
 
-export function Graph({ color: c }: Props) {
+export function Graph({ color: c, height }: Props & { height: number }) {
   const { palette: p } = useTheme();
+  // Large text mode leaves just 130 pt for the plot. Keep the axes legible.
+  const size = Math.max(27, 18 * 244 / height);
   return <G>
     <Path d="M53 51V204H330M45 62L53 51L61 62M319 196L330 204L319 212"
       stroke={p.draw} strokeWidth={3.5} strokeLinejoin="round" strokeLinecap="round" fill="none" />
@@ -85,8 +73,8 @@ export function Graph({ color: c }: Props) {
     <Path d="M53 204L103 129L303 54" stroke={c.text} strokeWidth={6} fill="none" strokeLinecap="round" />
     <Circle cx={103} cy={129} r={6} fill={c.text} />
     <Circle cx={303} cy={54} r={10} fill={c.inner} stroke={c.text} strokeWidth={4} />
-    <Text x={34} y={36} fontFamily={font.bodySemi} fontSize={21} fill={p.ink}>Stress</Text>
-    <Text x={258} y={231} fontFamily={font.bodySemi} fontSize={21} fill={p.ink}>Strain</Text>
+    <Text x={34} y={36} fontFamily={font.bodySemi} fontSize={size} fill={p.ink}>Stress</Text>
+    <Text x={312} y={237} textAnchor="end" fontFamily={font.bodySemi} fontSize={size} fill={p.ink}>Strain</Text>
   </G>;
 }
 
@@ -96,11 +84,9 @@ export function Compressed({ color: c }: Props) {
     <Path d="M31 62V181H332" stroke={p.drawFillDark} strokeWidth={15} strokeLinecap="round" strokeLinejoin="round" fill="none" />
     <Path d="M39 132H54L61 99L75 165L89 99L103 165L117 99L131 165L145 99L152 132H172"
       stroke={c.text} strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-    <Circle cx={214} cy={132} r={42} fill={c.side} />
-    <Circle cx={208} cy={126} r={35} fill={c.face} />
-    <Ellipse cx={199} cy={110} rx={11} ry={8} fill={c.inner} />
+    <Ball x={214} y={132} r={42} />
     <Path d="M329 132H260M276 120L260 132L276 144" stroke={p.force} strokeWidth={6}
       strokeLinecap="round" strokeLinejoin="round" fill="none" />
-    <Text x={269} y={100} fill={p.forceText} fontFamily={font.displaySemi} fontSize={22}>12 N</Text>
+    <Text x={266} y={100} fill={p.forceText} fontFamily={font.displaySemi} fontSize={25}>12 N</Text>
   </G>;
 }

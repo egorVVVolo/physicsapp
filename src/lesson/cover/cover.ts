@@ -1,5 +1,5 @@
 import { course } from '../../content/course.ts';
-import type { Lesson } from '../../content/types.ts';
+import type { Fig, Lesson } from '../../content/types.ts';
 import { chapterOf, coverButtonLabel } from '../../session/logic.ts';
 import { continueInfo } from '../../session/progress.ts';
 
@@ -83,12 +83,15 @@ const plates = {
 
 export type CoverScene = keyof typeof plates;
 
+export function openingScene(fig?: Fig): CoverScene | null {
+  const kind = fig?.kind === 'crate' && fig.angle ? 'inclinedRope' : fig?.kind;
+  return kind && Object.hasOwn(plates, kind) ? kind as CoverScene : null;
+}
+
 export function coverFor(lesson: Lesson, index: number) {
   const section = course.levels.find(l => l.lessons.some(r => r.id === lesson.id));
   const first = lesson.story[0];
-  const fig = first?.kind === 'intro' ? first.fig : undefined;
-  const kind = fig?.kind === 'crate' && fig.angle ? 'inclinedRope' : fig?.kind;
-  const scene = kind && Object.hasOwn(plates, kind) ? kind as CoverScene : null;
+  const scene = openingScene(first?.kind === 'intro' ? first.fig : undefined);
   const [question, alt] = scene ? plates[scene] : [
     section?.lessons.find(r => r.id === lesson.id)?.about ?? lesson.youCanNow[0],
     lesson.title,

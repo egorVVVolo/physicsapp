@@ -64,6 +64,17 @@ async function see(id, width, height) {
     await check('comparison');
     assert.notEqual(await scene.getAttribute('aria-label'), first);
     assert.notEqual(await caption.innerText(), setup);
+    if (id === 'hooke') {
+      // Reading the difference must not make either endpoint disappear.
+      assert.match(await scene.textContent(), /10\.0 cm/);
+      assert.match(await scene.textContent(), /16\.0 cm/);
+      assert.match(await scene.textContent(), /\+6\.0 cm/);
+      const interval = await scene.getByTestId('spring-extension').evaluate(p => {
+        const { y, height } = p.getBBox();
+        return [y, y + height];
+      });
+      assert.deepEqual(interval, [100, 136], 'extension runs between the two hooks, not from the clamp');
+    }
     // Compare the visible drawing, not only the screen reader description.
     if (id === 'strain-energy') assert.doesNotMatch(await scene.textContent(), /½F|0\.180 J/);
     if (id === 'normal-reaction') {
@@ -79,6 +90,7 @@ async function see(id, width, height) {
     await check('original');
     assert.equal(await scene.getAttribute('aria-label'), first);
     assert.equal(await caption.innerText(), setup);
+    if (id === 'hooke') assert.equal(await scene.getByTestId('spring-extension').count(), 0);
     const after = await progress();
     for (const k of ['index', 'outcomes', 'wrong', 'picks', 'marks']) assert.deepEqual(after?.[k], before?.[k], k);
     await advance.tap();

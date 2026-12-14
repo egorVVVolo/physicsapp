@@ -36,6 +36,20 @@ try {
       assert.equal(await cover.getByRole('button').count(), 2, 'one Close and one Start');
       assert.ok(await scene.getAttribute('aria-label'), 'an equivalent description of the scene');
       assert.ok(box.width >= width * 0.7 && box.height >= 128, 'small or missing scene');
+      // Check the ink, not just the SVG container. Nested trolley transforms
+      // and the short phone's height cap can both shrink a nominal 22pt label.
+      const faults = await scene.locator('svg').first().evaluate(svg => {
+        const view = svg.getBoundingClientRect(), ink = svg.getBBox(), m = svg.getScreenCTM();
+        const bad = Array.from(svg.querySelectorAll('text')).filter(el => {
+          const t = el.getScreenCTM();
+          return parseFloat(getComputedStyle(el).fontSize) * Math.hypot(t.a, t.b) < 17.99;
+        }).map(el => el.textContent);
+        if (m.e + ink.x * m.a < view.left - 1 || m.f + ink.y * m.d < view.top - 1 ||
+            m.e + (ink.x + ink.width) * m.a > view.right + 1 || m.f + (ink.y + ink.height) * m.d > view.bottom + 1)
+          bad.push('cropped drawing');
+        return bad;
+      });
+      assert.deepEqual(faults, [], 'cover text below 18pt or artwork outside the plate: ' + faults.join(', '));
       const start = cover.getByRole('button',{name:'Start',exact:true});
       const link = await start.boundingBox();
       assert.ok(link && link.height >= 44 && link.width >= 44 && link.y + link.height <= height, 'Start unavailable');
