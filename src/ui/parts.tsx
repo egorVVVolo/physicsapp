@@ -1,6 +1,6 @@
 // Shared pieces: icons, the main button (dark pill with a bottom lip), answer cards, the verdict sheet.
 import { useLayoutEffect, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LessonRadio } from '@/ui/LessonRadio';
 import { RadioGroup } from '@/ui/RadioGroup';
 import Svg, { Path, Rect } from 'react-native-svg';
@@ -8,6 +8,7 @@ import { useTheme } from '@/theme/ThemeContext';
 import { font, LIP, palette as lightPalette, radius, touch } from '@/theme/tokens';
 import { Pop, Shake, useReducedMotionPref } from './motion';
 import { AnswerFeedbackPanel } from './AnswerFeedbackPanel';
+import { recordPrimaryPress, verdictActivation } from './verdict-activation';
 import { verdictStage, type Verdict, type VerdictStage } from './verdict-copy';
 
 const lightInk = lightPalette.ink; // ink on the white button, the same in both themes
@@ -57,21 +58,11 @@ type MainButtonProps = {
   color?: { main: string; lip: string }; shape?: 'pill' | 'soft';
 };
 
-// Check can be replaced by Try again/Continue under the same finger, even across a
-// Frame remount. Remember only the most recent pointer activation, not student data.
-let guardUntil = 0;
-function rememberPress(event: GestureResponderEvent) {
-  const input = event.nativeEvent;
-  // Web keyboard and assistive-technology clicks have no pointer click count.
-  const pointer = Platform.OS === 'web' ? 'detail' in input && Number(input.detail) > 0 : 'pageX' in input;
-  guardUntil = pointer ? performance.now() + 270 : 0;
-}
-
 /** Only newly revealed verdict actions share this short lock. Never delay the reason or Why?. */
 export function useVerdictLock(present = true) {
   const [locked, setLocked] = useState(false);
   useLayoutEffect(() => {
-    const remaining = present ? guardUntil - performance.now() : 0;
+    const remaining = present ? verdictActivation().lockMs : 0;
     setLocked(remaining > 0);
     if (remaining <= 0) return;
     const timer = setTimeout(() => setLocked(false), remaining);
@@ -101,7 +92,7 @@ export function MainButton({ buttonRef, label, onPress, disabled, keepToneWhenDi
     <Pressable ref={buttonRef} accessibilityRole="button" accessibilityState={{ disabled: blocked }} disabled={blocked}
       onPress={event => {
         if (blocked) return;
-        rememberPress(event);
+        recordPrimaryPress(event.nativeEvent, Platform.OS === 'web');
         onPress();
       }} style={[styles.buttonWrap, shape === 'soft' && styles.soft, { backgroundColor: lip }]}>
       {({ pressed }) => (
@@ -144,7 +135,7 @@ export function OptionCard({ label, state, onPress, disabled, compact, checked }
     <Shake trigger={state === 'wrong'} style={compact && { flex: 1 }}>
       <Pop trigger={state === 'right'} style={compact && { flex: 1 }}>
       <LessonRadio
-        accessibilityState={{ checked: checked ?? (state === 'selected' || state === 'wrong'), disabled }}
+        accessibilityState={{ checked: checked ?? (state === 'selected'), disabled }}
         accessibilityLabel={label + said}
         disabled={disabled}
         onPress={onPress}

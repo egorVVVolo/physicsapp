@@ -6,6 +6,7 @@ import { useTheme } from '@/theme/ThemeContext';
 import { font, radius, touch } from '@/theme/tokens';
 import { feedback } from './feedback';
 import { AnswerExplanation } from './AnswerExplanation';
+import { verdictActivation } from './verdict-activation';
 import { type Verdict, type VerdictStage, verdictCopy } from './verdict-copy';
 
 type Props = {
@@ -41,12 +42,13 @@ function Panel({ verdict, stage, previewWhy, explanation, mark, children, announ
   const { palette: p } = useTheme();
   const { height, width } = useWindowDimensions();
   const phone = width <= 520;
+  const short = phone && height <= 680;
   const { summary, detail } = verdictCopy(verdict, stage, previewWhy);
   const extra = stage !== 'retry' && explanation;
   const [open, setOpen] = useState(false);
   const panel = useRef<ComponentRef<typeof View>>(null);
   useEffect(() => {
-    if (Platform.OS !== 'web') return;
+    if (Platform.OS !== 'web' || !verdictActivation().moveFocus) return;
     // When Check unmounts, Tab should not have to start over at Close the lesson.
     // Leave an active editor or an intentional focus change alone.
     const frame = requestAnimationFrame(() => {
@@ -61,13 +63,13 @@ function Panel({ verdict, stage, previewWhy, explanation, mark, children, announ
     ...(extra ? [extra] : []),
   ];
   return (
-    <View ref={panel} testID="answer-feedback-panel" style={[s.sheet, { backgroundColor: p.paper, borderColor: p.lineStrong }]}>
+    <View ref={panel} testID="answer-feedback-panel" style={[s.sheet, short && s.shortSheet, { backgroundColor: p.paper, borderColor: p.lineStrong }]}>
       <FeedbackAnnouncement message={[verdict.title, announcement ?? summary].filter(Boolean).join(' ')} />
-      <View style={s.head}>
-        <View style={s.result}>
+      <View style={[s.head, short && s.shortHead]}>
+        <View style={[s.result, short && s.shortResult]}>
           {mark && <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-            style={[s.mark, { backgroundColor: verdict.tone === 'ok' ? p.okBg : p.badBg }]}>{mark}</View>}
-          <Text accessibilityRole="header" style={[s.title, { color: p.ink }]}>{verdict.title}</Text>
+            style={[s.mark, short && s.shortMark, { backgroundColor: verdict.tone === 'ok' ? p.okBg : p.badBg }]}>{mark}</View>}
+          <Text accessibilityRole="header" style={[s.title, short && s.shortTitle, { color: p.ink }]}>{verdict.title}</Text>
         </View>
         {!!(detail || extra) && (
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
@@ -81,7 +83,7 @@ function Panel({ verdict, stage, previewWhy, explanation, mark, children, announ
               if (!open) feedback.reveal();
               setOpen(!open);
             }}
-            style={({ pressed }) => [s.toggle, { backgroundColor: p.pillBg, opacity: pressed ? 0.75 : 1 }]}>
+            style={({ pressed }) => [s.toggle, short && s.shortToggle, { backgroundColor: p.pillBg, opacity: pressed ? 0.75 : 1 }]}>
             <Text style={[s.toggleText, { color: p.ink }]}>{open ? 'Hide' : 'Why?'}</Text>
           </Pressable>
         )}
@@ -94,7 +96,7 @@ function Panel({ verdict, stage, previewWhy, explanation, mark, children, announ
           {!phone && open && extra}
         </ScrollView>
       )}
-      <View style={s.action}>{children}</View>
+      <View style={[s.action, short && s.shortAction]}>{children}</View>
       {phone && open && pages.length > 0 && <AnswerExplanation pages={pages} onClose={() => setOpen(false)} />}
     </View>
   );
@@ -118,5 +120,14 @@ const s = StyleSheet.create({
   toggle: { minHeight: touch, minWidth: 57, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
   toggleText: { fontFamily: font.displaySemi, fontSize: 16 },
   action: { alignSelf: 'stretch', marginTop: 3 },
+  // At 320×568 keep the figure visible even with "Correct on retry".
+  // The cue keeps its full 16/23 type and the buttons retain their tap targets.
+  shortSheet: { paddingHorizontal: 12, paddingTop: 8, paddingBottom: 10, gap: 5 },
+  shortHead: { gap: 6, minHeight: 30 },
+  shortResult: { gap: 6 },
+  shortMark: { width: 26, height: 26 },
+  shortTitle: { fontSize: 20 },
+  shortToggle: { paddingHorizontal: 10 },
+  shortAction: { marginTop: 1 },
   srOnly: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 },
 });
