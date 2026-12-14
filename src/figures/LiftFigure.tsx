@@ -4,7 +4,7 @@ import { normalInLift, scaleKg, weight } from '@/physics/dynamics';
 import { fixed, signed } from '@/physics/format';
 import { CANDIDATE_IDS, type LiftFig } from '@/content/types';
 import { STILL } from './anim';
-import { liftMood } from './story/mood';
+import { liftMood, moodOf } from './story/mood';
 import { AccChevrons, DrawnFade, ForceArrow, MotionArrow } from './draw';
 import { type TapProps, type TapTarget } from './Sheet';
 import { TapBoxes } from './kit';
@@ -18,13 +18,16 @@ const CX = { shorter: 190, equal: 247, longer: 304 };
 const CHOICE = { shorter: 0.6, equal: 1, longer: 1.4 };
 
 export function liftMoves(fig: LiftFig, a: number) {
-  return !!fig.motion || Math.abs(a) > 1e-9;
+  return fig.comparisonSpeed === undefined && (!!fig.motion || Math.abs(a) > 1e-9);
 }
 export function liftShiftX(fig: LiftFig) {
   return fig.forces.length || fig.candidates ? 0 : fig.motion || fig.showAcc ? 40 : 86;
 }
 
 export function liftParams(fig: LiftFig, a: number, live: boolean) {
+  if (fig.comparisonSpeed !== undefined) {
+    return `Both riders: ${fig.m} kg · reads ${fixed(scaleKg(normalInLift(fig.m, a)), 1)} kg each`;
+  }
   if (fig.schematicForces && fig.unknownN) return 'Direction only · not to scale';
   return `m = ${fig.m} kg` + (fig.showG ? `, g = ${G} N kg⁻¹` : '') + (fig.showAcc && !live ? `, a = ${signed(a, 1)} m/s²` : '');
 }
@@ -34,6 +37,28 @@ export function liftTargets(fig: LiftFig): TapTarget[] {
     const h = WLEN * CHOICE[id];
     return { id, x: CX[id] - 28, y: UPPER - h - 15, w: 56, h: h + 24, label: `${id} N arrow` };
   }) : [];
+}
+
+/** Snapshots at opposite v, not two runs with different mass or acceleration. */
+function LiftComparison({ speed, mass, a }: { speed: number; mass: number; a: number }) {
+  const { p, violet } = useRig();
+  const n = normalInLift(mass, a), kg = scaleKg(n);
+  return <Group>
+    <Path d="M170 11v232" stroke={p.paperLine} strokeWidth={2} />
+    {[speed, -speed].map((v, i) => {
+      const x = i === 0 ? 83 : 257;
+      return <Group key={i}>
+        <Group transform={`translate(${x} 15) scale(0.82)`}>
+          <Cabin x={0} mood={moodOf(a)} kg={kg} />
+        </Group>
+        <MotionArrow x={x - 71} y={119} length={36} dir={v > 0 ? 'up' : 'down'} color={violet.text} />
+        <ForceArrow x1={x + 67} y1={154} x2={x + 67} y2={154 - n * 0.095} color={p.force} />
+        <Note x={x + 67} y={143 - n * 0.095} ink={p.forceText}>N</Note>
+        <Note x={x} y={231} ink={violet.text}>{`v = ${signed(v, 1)} m/s`}</Note>
+      </Group>;
+    })}
+    <Note x={170} y={260}>{`Both: a = ${signed(a, 1)} m/s²`}</Note>
+  </Group>;
 }
 
 type Props = Clip & { fig: LiftFig; a: number; tap?: TapProps; prev?: LiftFig; shift?: number };
@@ -61,6 +86,7 @@ export function LiftFigure({ fig, a, tap, clock = STILL, shift, playing, still, 
   const nTip = UPPER - (fig.unknownN ? 42 : N * WLEN / W);
   const wTip = UPPER + WLEN;
   const rider = fig.m !== 60 && fig.m !== 80;
+  if (fig.comparisonSpeed !== undefined) return <LiftComparison speed={fig.comparisonSpeed} mass={fig.m} a={a} />;
   return (
     <Group>
       {[-1, 1].map(side => (

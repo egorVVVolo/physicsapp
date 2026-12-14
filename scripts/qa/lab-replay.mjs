@@ -9,7 +9,7 @@ import { itemsOf, startState } from '../../src/session/logic.ts';
 
 const examples = {
   crate: ['free-body', 'hook'], pulley: ['f-ma', 'lab'], lift: ['normal-reaction', 'hook'],
-  scales: ['normal-reaction', 'spring'], fall: ['terminal-velocity', 'opening-run'],
+  scales: ['normal-reaction', 'spring'], fall: ['terminal-velocity', 'drag'],
   wall: ['momentum', 'hook'], collide: ['collisions', 'heavier'],
   spanner: ['moments', 'tom', true], bar: ['moments', 'bar', true],
   platform: ['work', 'intro'], kinetic: ['ke-gpe', 'test-track'],

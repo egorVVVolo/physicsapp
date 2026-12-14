@@ -18,7 +18,9 @@ export function crateParams(fig: CrateFig, live?: number): string {
   if (live !== undefined) {
     const f = crateForces(fig, live);
     if (fig.slider === 'force') return `ΣF ${signed(f.sum, 0)} N · a ${signed(f.a, 2)} m/s²`;
-    return `N ${fixed(f.N, 0)} N · forward ${fixed(f.forward, 1)} N`;
+    return fig.floorLimit === undefined
+      ? `N ${fixed(f.N, 0)} N · forward ${fixed(f.forward, 1)} N`
+      : `Floor load: ${fixed(f.N, 0)} N`;
   }
   const m = `${fig.m} kg`;
   if (fig.friction !== undefined) return `${m}, pull ${fig.force} N, friction ${fig.friction} N`;
@@ -106,6 +108,20 @@ function FreeBody({ fig, live }: { fig: CrateFig; live?: number }) {
   );
 }
 
+function LoadMeter({ load, limit }: { load: number; limit: number }) {
+  const { p } = useRig();
+  const x = 14, width = 142, limitX = x + width * 0.74;
+  const readingX = Math.min(x + width, x + width * load / limit * 0.74);
+  const pass = load <= limit;
+  const ink = pass ? p.okText : p.badText;
+  return <G>
+    <Path d={`M${x} 187H${x + width}`} stroke={p.paperLine} strokeWidth={7} strokeLinecap="round" />
+    <Path d={`M${x} 187H${readingX}`} stroke={ink} strokeWidth={5} strokeLinecap="round" />
+    <Path d={`M${limitX} 178V197`} stroke={p.draw} strokeWidth={2} />
+    <Note x={85} y={218} size={15} ink={ink}>{pass ? 'Within limit' : 'Over limit'}</Note>
+  </G>;
+}
+
 type Props = Clip & { fig: CrateFig; live?: number; prev?: CrateFig };
 
 export function CrateFigure({ fig, live, playing, still, setEnded, clock = STILL }: Props) {
@@ -157,6 +173,7 @@ export function CrateFigure({ fig, live, playing, still, setEnded, clock = STILL
           {fig.accel === 'shown' ? `a = ${signed(run.f.a, 2)} m/s²` : 'a = ?'}
         </Note>
       )}
+      {fig.floorLimit !== undefined && <LoadMeter load={run.f.N} limit={fig.floorLimit} />}
       {diagram && <DrawnFade clock={clock} from={0.05} to={0.5}><FreeBody fig={fig} live={live} /></DrawnFade>}
     </G>
   );

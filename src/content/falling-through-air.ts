@@ -136,10 +136,10 @@ export const fallingThroughAir: Lesson = {
     {
       id: 'drag',
       kind: 'text',
-      fig: diver({ at: 5, graph: undefined, speeds: 'shown' }),
+      fig: diver({ at: 'end', tEnd: 5, play: true, graph: undefined, speeds: 'shown' }),
       body: [
-        'Five seconds into the jump, Ines has to push air aside. The air pushes back. The upward arrow is **drag**, D.',
-        'Track the gap between W and D. With the same posture, a faster fall means more drag and a smaller downward resultant.',
+        'At first the weight arrow stands alone. Ines speeds up and pushes air aside. The air pushes back: **drag**, D.',
+        'W stays fixed. As D grows, the gap between the arrows shrinks, and so does the downward acceleration.',
       ],
       card: { term: 'Drag', text: 'A force that opposes motion relative to a fluid. Drag grows with relative speed.' },
     },
@@ -203,9 +203,19 @@ export const fallingThroughAir: Lesson = {
       why: `Ines slows but keeps falling. Growing drag flattens the graph near ${ms(SKY.vt, 0)}. As the canopy opens, drag exceeds weight. The curve falls towards ${ms(CHUTE.vt, 1)} but stays above zero.`,
     },
     {
-      id: 'opening-run', kind: 'text',
-      fig: chute({ at: 'end', play: true, forces: undefined }),
-      body: ['The parachute starts to open at 15 s. The curve drops steeply but stays above zero. **Down is positive**, so Ines is still falling as she slows down.'],
+      id: 'opening-run', kind: 'explore',
+      instruction: 'Scrub past 15 s to open the canopy. Down is positive. Watch v and a.',
+      fig: chute({ at: CHUTE.open }),
+      slider: { min: 14, max: 20, step: 0.5, tick: 1, start: CHUTE.open, label: 'Time during parachute opening', unit: 's', symbol: 't', dp: 1 },
+      question: {
+        prompt: 'At 16 s, which ways do v and a point?',
+        options: [
+          { id: 'down-down', label: 'Both down', hint: 'Read the slope at 16 s, not the height of the curve.' },
+          { id: 'down-up', label: 'v down, a up', correct: true },
+          { id: 'up-up', label: 'Both up', hint: 'The graph really is falling, but it is still above zero.' },
+        ],
+        right: 'The graph is above zero but slopes down. Ines is still falling, just more slowly.',
+      },
     },
     {
       id: 'chute-dir',

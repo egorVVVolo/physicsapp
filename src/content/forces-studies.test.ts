@@ -46,16 +46,16 @@ for (const [id, key, answer, unit, pitfall] of transfers) {
   });
 }
 
-test('force predictions remain unspoiled; the playback of the landing and canopy follows the graph choices', () => {
+test('force predictions remain unspoiled; the landing and canopy trials follow the graph choices', () => {
   const towing = lessons['f-ma'].story;
   const coupling = towing.find(s => s.id === 'coupled');
   assert.ok(coupling?.kind === 'text' && coupling.fig?.kind === 'pulley' && coupling.fig.forces && !coupling.fig.accel);
   assert.ok(towing.indexOf(coupling) < towing.findIndex(s=>s.id==='lab-a'));
   const check = towing.find(s=>s.id==='coast');
-  assert.ok(check?.kind === 'text' && check.fig?.kind === 'pulley' && check.fig.at === 'landed' && check.fig.play);
+  assert.ok(check?.kind === 'explore' && check.fig.kind === 'pulley' && check.fig.at === 'landed' && check.fig.play);
   assert.ok(towing.indexOf(check)>towing.findIndex(s=>s.id==='lab-graph'));
   const falling = lessons['terminal-velocity'].story;
   const comparison = falling.find(s=>s.id==='opening-run');
-  assert.ok(comparison?.kind === 'text' && comparison.fig?.kind === 'fall' && comparison.fig.graph && comparison.fig.play);
+  assert.ok(comparison?.kind === 'explore' && comparison.fig.kind === 'fall' && comparison.fig.graph && !comparison.fig.play);
   assert.ok(falling.indexOf(comparison)>falling.findIndex(s=>s.id==='chute-graph'));
 });

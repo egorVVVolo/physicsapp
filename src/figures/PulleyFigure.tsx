@@ -12,6 +12,7 @@ export const pulleyPlays = (fig: PulleyFig) => fig.play === true;
 export function pulleyParams(fig: PulleyFig, live?: number): string {
   if (live !== undefined) {
     const x = trolleyRun(fig, live);
+    if (fig.at === 'landed') return `Before landing: a = ${fixed(x.a, 2)} m/s²`;
     return `a ${fixed(x.a, 2)} m/s² · T ${fixed(x.T, 2)} N`;
   }
   return `trolley ${fixed(fig.trolley, 2)} kg, hanger ${fixed(fig.hanging, 2)} kg`;
@@ -60,7 +61,9 @@ export function PulleyFigure({ fig, live, playing, still, setEnded }: Clip & { f
           <Note x={13} y={26} anchor="start">{`${fixed(now, 2)} s`}</Note>
           <Note x={321} y={26} anchor="end" ink={violet.text}>{`${fixed(s.v, 2)} m/s →`}</Note>
           <Path d="M48 128 H203" stroke={p.lineStrong} strokeWidth={2} />
-          {marks.map(u => <Circle key={u} cx={START + K * run.at(u).s} cy={128} r={3.3} fill={u > run.tLand ? p.ink : violet.main} />)}
+          {now >= run.tLand && <Path d={`M${START + K * fig.drop} 117 V139`} stroke={p.label} strokeDasharray="3 3" strokeWidth={2} />}
+          {marks.map(u => <Circle key={u} cx={START + K * run.at(u).s} cy={128}
+            r={u > run.tLand ? 3.6 : 3.3} fill={u > run.tLand ? p.ink : violet.main} />)}
           <Note x={126} y={159} ink={p.label}>Every 0.10 s</Note>
           <Note x={126} y={185} ink={p.ink}>{s.landed ? 'Slack string' : 'Taut string'}</Note>
         </G>

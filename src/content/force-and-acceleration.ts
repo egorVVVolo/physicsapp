@@ -223,9 +223,19 @@ export const forceAndAcceleration: Lesson = {
       why: `The line rises at ${ms2(labA)} until the landing, then goes flat: no resultant force, so the velocity stays ${fixed(X.lab.vLand, 2)} m s⁻¹.`,
     },
     {
-      id: 'coast', kind: 'text',
+      id: 'coast', kind: 'explore',
+      instruction: 'Double the hanger mass. See how the acceleration before landing changes.',
       fig: lab({ play: true, at: 'landed' }),
-      body: ['Follow the dots. Each gap records 0.10 s. Once the hanger lands, the gaps stop growing. The trolley covers the same distance each time.'],
+      slider: { min: LAB.hanging, max: 2 * LAB.hanging, step: LAB.hanging, label: 'Hanger mass', unit: 'kg', symbol: 'm', dp: 2 },
+      question: {
+        prompt: 'A 0.40 kg hanger weighs twice as much as the 0.20 kg one. How does a change while the string is taut?',
+        options: [
+          { id: 'double', label: 'It doubles', hint: 'The extra hanger mass adds to the total being accelerated.' },
+          { id: 'less-than-double', label: 'It rises, but not ×2', correct: true },
+          { id: 'unchanged', label: 'No change', hint: 'The hanger pulls harder now. Compare the two readings before landing.' },
+        ],
+        right: 'The driving weight doubles, but it pulls 1.20 kg instead of 1.00 kg. So a rises from 1.96 to 3.27 m/s².',
+      },
     },
     {
       id: 'slack',
@@ -267,9 +277,9 @@ export const forceAndAcceleration: Lesson = {
     {
       id: 'pull',
       kind: 'explore',
-      instruction: `Each run starts at 2 m/s. Try pulls below, at and above ${FRICTION} N. Watch the gaps between marks.`,
+      instruction: `Start at 2 m/s. Match the pull to ${FRICTION} N of friction. What happens to the gaps?`,
       fig: crate({ forces: ALL, values: true, accel: 'shown', slider: 'force', play: true }),
-      slider: { min: 0, max: PULL2, step: 10, tick: 50, label: "Rose's pull", unit: 'N', symbol: 'T', dp: 0, start: PULL },
+      slider: { min: FRICTION, max: PULL, step: PULL - FRICTION, label: "Rose's pull", unit: 'N', symbol: 'T', dp: 0, start: PULL },
       question: {
         prompt: `At ${FRICTION} N, how does the crate move?`,
         options: [

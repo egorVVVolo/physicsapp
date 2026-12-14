@@ -64,6 +64,9 @@ export function describeForces(fig: Fig): string | undefined {
     case 'liftPair': return `At rest the scales show ${fig.m} kg. Starting upwards, the longer support arrow corresponds to ${fixed(scaleKg(normalInLift(fig.m, fig.a)), 1)} kg.`;
     case 'lift': {
       const N = normalInLift(fig.m, fig.a);
+      if (fig.comparisonSpeed !== undefined) {
+        return `Two ${fig.m} kilogram riders. One lift is moving up and the other down at ${fig.comparisonSpeed} metres per second. Both have the same acceleration; both displays show ${fixed(scaleKg(N), 1)} kilograms.`;
+      }
       return [
         `${fig.m} kg rider on scales in a lift${fig.motion ? ', ' + fig.motion.text : ''}.`,
         fig.forces.includes('W') && `Weight ${fig.values ? fixed(weight(fig.m), 1) + ' N ' : ''}down.`,

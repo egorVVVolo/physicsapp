@@ -27,6 +27,8 @@ export type LiftFig = {
   unknownN?: true;
   /** The question uses the arrows as direction cues, not as a scale drawing of their magnitudes. */
   schematicForces?: true;
+  /** Compare snapshots with opposite velocities and the same selected acceleration. */
+  comparisonSpeed?: number;
   /** Draw the acceleration of the lift (a double chevron). */
   showAcc?: true;
   /**
@@ -372,6 +374,8 @@ export type CrateForce = 'W' | 'N' | 'F' | 'T';
  */
 export type CrateFig = {
   kind: 'crate';
+  /** Floor-load target used only for the two rope-angle trials. */
+  floorLimit?: number;
   m: number; // kg
   /** A rope pulling at `angle` above the floor, a pole pushing at `angle` below it, or nothing: Rose has let go. */
   by: 'rope' | 'pole' | 'none';

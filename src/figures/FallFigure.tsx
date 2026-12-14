@@ -35,7 +35,7 @@ export function fallParams(fig: FallFig, t?: number): string {
   if ('skydiver' in fig.body) {
     if (t !== undefined) {
       const st = sample(skydiveSamples(skydiveOf(fig), fig.tEnd, STEP), t);
-      return `v ${fixed(st.v, 1)} m/s · a ${signed(G * (1 - st.dOverW), 2)} m/s²`;
+      return `v ${signed(st.v, 1)} m/s · a ${signed(G * (1 - st.dOverW), 2)} m/s²`;
     }
     const m = fig.body.skydiver.m;
     return `${m} kg · W = ${fixed(weight(m), 1)} N`;
@@ -85,7 +85,8 @@ export function FallFigure({ fig, live, playing, still, setEnded }: Clip & { fig
   const sky = 'skydiver' in fig.body;
   const table = useMemo(() => sky ? skydiveSamples(skydiveOf(fig), fig.tEnd, STEP) : [], [sky, fig]);
   const active = fallPlays(fig) && live === undefined;
-  const speedup = sky ? 5 : 0.5;
+  // Let the first short drop breathe enough to see the drag arrow grow.
+  const speedup = sky ? fig.tEnd <= 5 ? 2 : 5 : 0.5;
   const elapsed = useMomentumTime(active && playing, fig.tEnd / speedup, `${sky}:${fig.tEnd}:${active}`, setEnded);
   const at = fig.at === 'end' ? fig.tEnd : fig.at ?? 0;
   const t = live ?? (active && !still ? Math.min(fig.tEnd, elapsed * speedup) : at);

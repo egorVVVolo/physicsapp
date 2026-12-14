@@ -6,7 +6,7 @@ const origin = new URL(process.env.PREVIEW_ORIGIN || 'http://127.0.0.1:8081');
 assert.ok(['localhost','127.0.0.1','[::1]'].includes(origin.hostname));
 const cases = [
   { id: 'double', label: 'Acceleration of the crate', min: 0, max: 8, start: 4, step: 0.1, pages: 1, target: 5 },
-  { id: 'pull', label: "Rose's pull", min: 0, max: 300, start: 150, step: 10, pages: 10, target: 100 },
+  { id: 'pull', label: "Rose's pull", min: 100, max: 150, start: 150, step: 50, pages: 50, target: 100 },
 ];
 
 async function run(browser, layout, mode) {
@@ -21,9 +21,8 @@ async function run(browser, layout, mode) {
   try {
     await page.addInitScript(({index, revision}) => localStorage.setItem('progress/v2/f-ma', JSON.stringify({
       v: 2, lessonId: 'f-ma', revision, updatedAt: 1, state: { index, picks: {}, outcomes: {}, wrong: {}, activeMs: 100, lastAt: null, finished: false },
-    })),{index, revision:lesson.revision});
-    await page.goto(new URL('/lesson/f-ma',origin).href);
-    await page.getByRole('button',{name:/^Continue · chapter/}).click();
+    })),{index, revision:lesson.progressRevision});
+    await page.goto(new URL('/lesson/f-ma?from=home',origin).href);
     const slider = page.getByRole('slider',{name:mode.label,exact:true});
     await slider.waitFor();
     const value = async n => {
@@ -42,8 +41,11 @@ async function run(browser, layout, mode) {
     assert.ok(await slider.evaluate(e => e.matches(':focus-visible') && parseFloat(getComputedStyle(e).outlineWidth)>0),'no visible focus indication');
     const initial=await slider.boundingBox();
     const press = async (key, n) => { await page.keyboard.press(key); await value(n); assert.ok(await focused(),'Slider lost keyboard focus'); };
-    await press('ArrowRight',mode.start+mode.step);await press('ArrowDown',mode.start);
-    await press('PageUp',mode.start+mode.pages);await press('PageDown',mode.start);
+    const down = mode.start === mode.max;
+    await press(down ? 'ArrowDown' : 'ArrowRight', mode.start + (down ? -1 : 1) * mode.step);
+    await press(down ? 'ArrowRight' : 'ArrowDown', mode.start);
+    await press(down ? 'PageDown' : 'PageUp', mode.start + (down ? -1 : 1) * mode.pages);
+    await press(down ? 'PageUp' : 'PageDown', mode.start);
     await press('Home',mode.min);await press('End',mode.max);
     const updated=await slider.boundingBox();
     assert.ok(Math.abs(updated.width-initial.width)<.02 && Math.abs(updated.height-initial.height)<.02,'slider resized when operated');
@@ -58,14 +60,16 @@ async function run(browser, layout, mode) {
       assert.equal(await slider.getAttribute('tabindex'),'-1','graded slider is still tabbable');
       await slider.press('ArrowRight');await value(5);
     }else{
-      await press('Home',0);
-      for(let n=10;n<=100;n+=10)await press('PageUp',n);
+      await press('Home', mode.min);
+      const next = page.getByRole('button', { name: 'Go to question', exact: true });
+      await next.focus();
+      await page.keyboard.press('Enter');
       const right=page.getByRole('radio',{name:'It keeps moving at a steady speed',exact:true});
       // The shared Pressable activates these radio cards on Enter.
       for (let i=0;i<5 && !await right.evaluate(e=>document.activeElement===e);i++) await page.keyboard.press('Tab');
       assert.ok(await right.evaluate(e=>document.activeElement===e),'Tab did not reach the answer');
       await page.keyboard.press('Enter');
-      await page.getByText(/The crate keeps the speed it has/).waitFor();
+      await page.getByText(/the crate keeps moving at 2 m\/s/).waitFor();
     }
     console.log('PASS',width,reducedMotion,mode.id,'Tab/Arrow/Page/Home-End, stable geometry, keyboard answer');
   } finally { await page.close(); }
