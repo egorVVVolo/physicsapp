@@ -3,9 +3,14 @@ import Svg, { Circle, Ellipse, G, Line, Path, Rect } from 'react-native-svg';
 import { useTheme } from '@/theme/ThemeContext';
 import { levelColors } from '@/theme/tokens';
 import { useTween } from '@/figures/anim';
-import { Bead, Block, Glass, LabLabel, Meniscus, Water } from '@/figures/FluidMaterials';
+import { Bead, Block, Glass, LabLabel, Meniscus, useFluidClip, Water } from '@/figures/FluidMaterials';
 import { diagramLabel } from '@/figures/fluids-layout';
-import { currentTrial, raftTrial, samples, type Experiment, type RaftTrial, type ReferenceFrame } from './workbench';
+import {
+  currentTrial, displacedCm3, raftReading, raftTrial, samples, spillTarget, towReference,
+  type Experiment, type RaftTrial, type ReferenceFrame, type submittedTrial,
+} from './workbench';
+
+type Run = NonNullable<ReturnType<typeof submittedTrial>>;
 
 function Balance({ solved }: { solved: boolean }) {
   const { palette: p, material: m, level } = useTheme();
@@ -30,28 +35,49 @@ function Balance({ solved }: { solved: boolean }) {
   </G>;
 }
 
-function Overflow({ solved }: { solved: boolean }) {
+function Overflow({ solved, applied, run }: {
+  solved: boolean; applied: boolean; run?: Extract<Run, { kind: 'upthrust' }>;
+}) {
   const { palette: p, level } = useTheme();
   const c = level(levelColors.fluids);
-  const height = useTween(solved ? 36 : 0, solved ? 0 : undefined, 640);
-  const can = { x: 60, w: 126, bottom: 143, surface: 87 };
-  const vial = { x: 219, w: 40, bottom: 143, surface: 143 - height };
+  const reading = applied ? run?.volume : solved ? displacedCm3(2) : undefined;
+  const t = useTween(reading === undefined ? 0 : 1, 0, 800);
+  const can = { x: 70, w: 116, bottom: 143, surface: 87 };
+  const scale = 0.43;
+  const vial = { x: 215, w: 50, bottom: 143, surface: 143 - (reading ?? 0) * t * scale };
+  const mark = vial.bottom - spillTarget * scale;
+  // Keep the 5:6 front elevation. Use a smaller scale on the second run
+  // so even the deepest setting has clearance above the can floor.
+  const cm = applied ? 12 : 16;
+  const base = can.surface + (applied ? (run?.depth ?? 0) * t : 2) * cm;
+  const x = applied ? 95 : 85;
   return <G>
     <Water {...can} />
-    <Block x={83} y={23} w={80} h={96} depth={18} />
-    <Rect x={85} y={39} width={76} height={26} rx={3} fill={p.page} />
-    <LabLabel x={123} y={58} text="5 × 4 cm" size={19} strong />
+    <Block x={x} y={base - 6 * cm} w={5 * cm} h={6 * cm} depth={18} />
+    <Path d={[1, 2, 3, 4, 5].map(i => `M${x + 2} ${base - cm * i} h12`).join(' ')}
+      stroke={p.draw} strokeWidth={2} />
+    {!applied && <G>
+      <Path d="M81 23 h-6 V119 h6" stroke={p.label} strokeWidth={1.5} fill="none" />
+      <LabLabel x={38} y={60} text="6 cm" />
+    </G>}
     <Meniscus {...can} />
     <Glass {...can} top={71} />
     <Path d="M186 84 l44 8 v6 l-44 -9Z" stroke={p.draw} strokeWidth={1.5} fill={p.line} />
-    <Path d="M79 23 h-8 V119 h8 M72 87 H50 M72 119 H50 M54 87 V119" stroke={p.label} strokeWidth={1.5} fill="none" />
-    <LabLabel x={38} y={60} text="6 cm" />
-    <LabLabel x={27} y={109} text="2 cm" color={c.text} strong size={22} />
+    {(!applied || run && t === 1) && <G>
+      <Path d={`M${x} 87 H78 V${base} H${x}`} stroke={p.label} strokeWidth={1.7} fill="none" />
+      <LabLabel x={32} y={(base + 87) / 2 + 6} text={`${run?.depth ?? 2} cm`} color={c.text} strong size={20} />
+    </G>}
+    {t > 0 && t < 0.98 && <Path d={`M229 95 Q239 96 239 ${vial.surface}`} fill="none" stroke={c.text} strokeWidth={3} />}
     <Water {...vial} />
     <Meniscus {...vial} />
-    <Glass {...vial} top={102} />
-    <Path d="M220 107 h9 M220 116 h6 M220 125 h9 M220 134 h6" stroke={p.label} strokeWidth={1.4} />
-    <LabLabel x={250} y={66} text={solved ? '40 cm³' : '? cm³'} color={c.text} size={25} strong />
+    <Glass {...vial} top={100} />
+    <Path d={[1, 2, 3, 4].map(i => `M216 ${143 - i * 20 * scale} h8`).join(' ')}
+      stroke={p.label} strokeWidth={1.5} />
+    {applied && <G>
+      <Path d={`M208 ${mark} H272`} stroke={p.ink} strokeDasharray="5 3" strokeWidth={2} />
+      <Path d={`M273 ${mark} l10 -6 v12Z`} fill={p.ink} />
+    </G>}
+    <LabLabel x={246} y={66} text={`${t === 1 ? reading : '?'} cm³`} color={c.text} size={25} strong />
   </G>;
 }
 
@@ -90,7 +116,7 @@ function Raft({ trial, applied }: { trial: RaftTrial; applied: boolean }) {
     <Path d={`M250 ${top} h6 v${h} h-6 M256 ${top + h / 4} h-5 m5 ${h / 4} h-7 m7 ${h / 4} h-5`}
       fill="none" stroke={p.draw} strokeWidth={1.5} />
     <Rect x={260} y={55} width={59} height={53} rx={6} fill={p.paper} />
-    <LabLabel x={289} y={98} text={draftText} color={c.text} size={25} strong />
+    <LabLabel x={289} y={98} text={draftText} color={c.text} size={draftText.length > 3 ? 19 : 25} strong />
     <LabLabel x={289} y={68} text="under" color={p.label} size={16} />
   </G>;
 }
@@ -164,27 +190,58 @@ function Micrometer({ solved }: { solved: boolean }) {
   </G>;
 }
 
+// Compare equal half-second exposures, at a constant 24 diagram units/mm.
+// The motor prescribes each speed; neither bead is falling freely.
+function Tow({ run }: { run?: Extract<Run, { kind: 'stokes' }> }) {
+  const { palette: p, material: m, level } = useTheme();
+  const c = level(levelColors.fluids);
+  const clip = useFluidClip({ playing: !!run }, run?.value ?? 'ready', 0.5);
+  const elapsed = run ? clip : 0;
+  return <G>
+    {[towReference, run].map((bead, index) => {
+      const start = 32;
+      const r = 24 * (bead?.radius ?? towReference.radius / 2);
+      const x = start + 24 * (bead?.speed ?? 0) * elapsed;
+      return <G key={index} y={index * 80 + 38}>
+        <Rect x={1} y={-34} width={182} height={68} rx={9} fill={m.water} />
+        {run && <>
+          <Circle cx={start} cy={0} r={r} fill="none" stroke={p.label} strokeDasharray="3 4" strokeWidth={1.6} />
+          <Path d={`M${start} 0 H${x}`} stroke={c.text} strokeWidth={3} strokeLinecap="round" />
+        </>}
+        <Bead x={x} y={0} r={r} />
+        <LabLabel x={252} y={-11} text={bead ? `${bead.speed} mm/s` : 'Your speed'} color={p.label} size={19} />
+        <LabLabel x={252} y={22} text={bead ? `${bead.force.toFixed(1)} μN` : '? μN'} color={c.text} size={24} strong />
+      </G>;
+    })}
+  </G>;
+}
+
 const velocityWords = (v: number) => v === 0 ? 'stationary' : `${Math.abs(v)} centimetres per second ${v > 0 ? 'down' : 'up'}`;
 
 type LabVisual = { name: Experiment; solved: boolean; trial: RaftTrial; frame: ReferenceFrame; applied: boolean;
-  setting: string };
+  setting: string; run?: Run };
 
-export function BenchFigures({ name, solved, trial, frame, applied, setting }: LabVisual) {
+export function BenchFigures({ name, solved, trial, frame, applied, setting, run }: LabVisual) {
   const width = Math.max(220, Math.min(380, useWindowDimensions().width - 32));
   const motion = currentTrial(frame, applied, setting);
-  const box = raftTrial(trial);
+  const spill = run?.kind === 'upthrust' ? run : undefined;
+  const tow = run?.kind === 'stokes' ? run : undefined;
   const label = name === 'flow' ? 'A has parallel curved lines. B has two straight lines crossing in an X.'
-    : name === 'floating' ? `${trial === 'empty' ? 'No cargo aboard' : `${box.grams} grams aboard`}. At rest, ${Math.round(100 * box.fraction)} percent of the box is under water.`
+    : name === 'floating' ? raftReading(trial, applied)
+    : name === 'upthrust' && applied ? `Full can. Mark at ${spillTarget} cubic centimetres.` +
+      (spill ? ` Depth ${spill.depth} centimetres. Collected ${spill.volume} cubic centimetres.` : '')
+    : name === 'stokes' && applied ? `At ${towReference.speed} millimetres per second the original bead has ${towReference.force.toFixed(1)} micronewtons of drag.` +
+      (tow ? ` The smaller bead at ${tow.speed} millimetres per second has ${tow.force.toFixed(1)} micronewtons of drag.` : '')
     : name === 'viscosity' ? `${frame === 'bench' ? 'Seen from the bench' : 'Moving with the water'}. Bead: ${velocityWords(motion.bead)}. Water: ${velocityWords(motion.water)}.${solved ? motion.drag === 'none' ? ' No drag.' : ' Drag acts ' + motion.drag + '.' : ''}`
-    : samples[name].observation;
+    : samples[name].instrument;
   return <View style={{ width: '100%', alignItems: 'center' }}>
     <Svg width="100%" height={width * 156 / 320} viewBox="0 0 320 156" {...diagramLabel(Platform.OS, label)}>
       {name === 'density' && <Balance solved={solved} />}
-      {name === 'upthrust' && <Overflow solved={solved} />}
+      {name === 'upthrust' && <Overflow key={spill?.value} solved={solved} applied={applied} run={spill} />}
       {name === 'floating' && <Raft key={trial} trial={trial} applied={applied} />}
       {name === 'viscosity' && <Current motion={motion} solved={solved} />}
       {name === 'flow' && <Streams solved={solved} />}
-      {name === 'stokes' && <Micrometer solved={solved} />}
+      {name === 'stokes' && (applied ? <Tow key={tow?.value} run={tow} /> : <Micrometer solved={solved} />)}
     </Svg>
   </View>;
 }

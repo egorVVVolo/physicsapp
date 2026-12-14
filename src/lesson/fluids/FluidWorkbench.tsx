@@ -10,7 +10,7 @@ import { MainButton, Mark } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Body, Prompt } from '../text';
 import { BenchFigures } from './BenchFigures';
-import { checkExperiment, checkTransfer, samples, transfers, type Experiment, type ReferenceFrame } from './workbench';
+import { checkExperiment, checkTransfer, samples, submittedTrial, transfers, type Experiment, type ReferenceFrame } from './workbench';
 
 export { fluidExperiment } from './workbench';
 
@@ -65,7 +65,7 @@ const loads: [string, string][] = [['empty', 'Before loading'], ['cargo', '60 g 
  * Hints, sketch and worked answer are local; no new practice-bank attempt. */
 export function FluidWorkbench({ name, screen, onNext }: Props) {
   const { palette: p } = useTheme();
-  const extension = name === 'floating' || name === 'viscosity' ? name : undefined;
+  const extension = name === 'density' || name === 'flow' ? undefined : name;
   const [apply, setApply] = useState(false);
   const applied = apply && extension !== undefined;
   const task = applied ? transfers[extension] : samples[name];
@@ -80,6 +80,10 @@ export function FluidWorkbench({ name, screen, onNext }: Props) {
   const solved = reveal || verdict?.status === 'right';
   const canReveal = verdict?.status === 'retry';
   const invalid = verdict?.status === 'invalid' && checked === raw;
+  const run = applied && (name === 'upthrust' || name === 'stokes')
+    ? submittedTrial(name, raw, checked, reveal) : undefined;
+  const action = applied && name === 'upthrust' ? 'Lower the block'
+    : applied && name === 'stokes' ? 'Tow both beads' : canReveal ? 'Check again' : 'Check';
 
   function check() {
     Keyboard.dismiss();
@@ -100,17 +104,27 @@ export function FluidWorkbench({ name, screen, onNext }: Props) {
     setFrame('bench');
   }
 
-  return <Frame key={`${applied ? 'fresh' : 'first'}-${solved ? 'worked' : 'try'}`} center stillContent follow={solved ? undefined : checks || undefined}
-    footer={solved ? <MainButton label="Continue" onPress={onNext} /> :
-      <MainButton label={canReveal ? 'Check again' : 'Check'} disabled={!raw.trim() || checked === raw} onPress={check} />}>
+  const submit = <MainButton label={action} disabled={!raw.trim() || checked === raw} onPress={check} />;
+  const footer = solved ? <MainButton label="Continue" onPress={onNext} /> : !applied ? submit :
+    <View style={s.actions}>
+      <View style={{ flex: 1 }}>{submit}</View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Skip this trial" onPress={() => { Keyboard.dismiss(); onNext(); }}
+        style={({ pressed }) => [s.skip, { opacity: pressed ? 0.65 : 1 }]}>
+        <Text style={[s.choice, { color: p.forceText }]}>Skip</Text>
+      </Pressable>
+    </View>;
+
+  return <Frame key={`${applied ? 'fresh' : 'first'}-${solved ? 'worked' : 'try'}`} center stillContent
+    follow={solved ? undefined : checks || undefined} footer={footer}>
     {solved ? <View accessible accessibilityRole="header" accessibilityLiveRegion="polite"
       accessibilityLabel={`${reveal ? 'Worked answer' : 'Correct'}: ${task.result}`} style={s.result}>
       {!reveal && <Mark kind="ok" size={23} color={p.okText} />}
-      <View style={{ flex: 1 }}><Prompt>{task.result}</Prompt></View>
-    </View> : <Prompt>{task.prompt}</Prompt>}
+      <View style={{ flex: 1 }}><Prompt>{keepUnits(task.result)}</Prompt></View>
+    </View> : <Prompt>{keepUnits(task.prompt)}</Prompt>}
     <View style={s.evidence}>
       <BenchFigures name={name} trial={applied ? solved ? 'limit' : 'empty' : solved && loaded ? 'cargo' : 'empty'}
-        frame={frame} applied={applied} setting={solved && applied ? 'match' : raw} solved={solved} />
+        frame={frame} applied={applied} setting={solved && applied && name === 'viscosity' ? 'match' : raw}
+        run={run} solved={solved} />
       {name === 'floating' && solved && !applied && <Lens label="Inspect the box" options={loads}
         value={loaded ? 'cargo' : 'empty'} onChange={v => setLoaded(v === 'cargo')} />}
       {name === 'viscosity' && <Lens label="Choose a reference frame" options={waterViews}
@@ -124,26 +138,25 @@ export function FluidWorkbench({ name, screen, onNext }: Props) {
         <Text style={[s.choice, { color: p.forceText }]}>{transfers[extension].link}</Text>
       </Pressable>}
     </> : <>
-      <Body>{keepUnits(task.observation)}</Body>
+      {run && verdict ? <Body accessibilityLiveRegion="polite" style={s.guide}>{keepUnits(verdict.message)}</Body>
+        : <Body>{keepUnits(task.observation)}</Body>}
       {'guide' in task && <Body style={[s.guide, { color: p.muted }]}>{keepUnits(task.guide)}</Body>}
       <View style={s.attempt}>
         <BenchEntry task={task} raw={raw} invalid={invalid} edit={setRaw} />
-        {verdict && checked === raw && (canReveal || invalid) && <Body accessibilityLiveRegion="polite"
+        {!run && verdict && checked === raw && (canReveal || invalid) && <Body accessibilityLiveRegion="polite"
           style={[s.guide, { color: invalid ? p.badText : p.ink }]}>{keepUnits(verdict.message)}</Body>}
         {canReveal && <Pressable accessibilityRole="button" onPress={() => { Keyboard.dismiss(); feedback.reveal(); setReveal(true); }}
           style={({ pressed }) => [s.show, { opacity: pressed ? 0.65 : 1 }]}>
           <Text style={[s.choice, { color: p.forceText }]}>Show working</Text>
         </Pressable>}
       </View>
-      {applied && <Pressable accessibilityRole="button" onPress={() => { Keyboard.dismiss(); onNext(); }}
-        style={({ pressed }) => [s.show, { opacity: pressed ? 0.65 : 1 }]}>
-        <Text style={[s.choice, { color: p.forceText }]}>Skip this trial</Text>
-      </Pressable>}
     </>}
   </Frame>;
 }
 
 const s = StyleSheet.create({
+  actions: { flexDirection: 'row', gap: 12, alignItems: 'center' },
+  skip: { minWidth: touch, minHeight: touch, justifyContent: 'center' },
   evidence: { gap: 7 },
   lenses: { flexDirection: 'row', gap: 7, alignItems: 'stretch' },
   lens: { flex: 1, minHeight: touch, padding: 5, justifyContent: 'center', borderRadius: radius.m, borderWidth: 1.5 },

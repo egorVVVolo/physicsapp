@@ -1,21 +1,33 @@
 // Retrieval during a reading step. This is deliberately separate from the
 // practice bank: a prediction never changes a previous answer, grade or streak.
-import { floatingDisplacement } from '../../physics/fluids.ts';
+import { floatingDisplacement, RHO_WATER, submergedVolume } from '../../physics/fluids.ts';
 import { stokesDrag } from '../../physics/viscosity.ts';
+
+export const spillTarget = 70; // cm³
+export function displacedCm3(depthCm: number) {
+  return Math.round(1e6 * submergedVolume(0.05 * 0.04, 0.06, depthCm / 100));
+}
+
+const oil = 0.9; // Pa s
+const referenceBead = { radius: 0.8, speed: 5 }; // mm and mm/s
+const drag = stokesDrag(oil, referenceBead.radius / 1000, referenceBead.speed / 1000) * 1e6;
+export const towReference = { ...referenceBead, force: drag };
 
 const choice = (value: string, label: string, hint = '') => ({ value, label, hint });
 export const samples = {
   density: {
-    prompt: 'What is the density of this sealed block in kg m⁻³?',
-    observation: 'Mass 32 g. The sides measure 5 cm, 4 cm and 2 cm.',
-    guide: 'Use ρ = m ÷ V. One gram per cm³ is 1000 kg m⁻³.',
+    prompt: 'How dense is the block?',
+    instrument: 'The balance reads 32 grams. The sides measure 5, 4 and 2 centimetres.',
+    observation: 'Read the balance and use the sealed block’s outside dimensions.',
+    guide: 'ρ = m ÷ V. 1 g/cm³ = 1000 kg/m³.',
     unit: 'kg m⁻³', field: 'Density in kilograms per cubic metre',
     result: '800 kg m⁻³',
     working: 'V = 5 × 4 × 2 = 40 cm³. Average mass per cm³: 32 ÷ 40 = 0.8 g.',
   },
   upthrust: {
-    prompt: 'How much water will spill out?',
-    observation: 'The can starts full to the spout. A 6 cm tall block has a 5 cm × 4 cm base. Its bottom is 2 cm under water.',
+    prompt: 'How much water spills?',
+    instrument: 'A 6 centimetre tall block. The bottom 2 centimetres are under water.',
+    observation: 'The can starts full to the spout. The block’s base is 5 cm × 4 cm.',
     choices: [
       choice('120', '120 cm³', 'That fills the whole block. Which part actually sits in the water?'),
       choice('40', '40 cm³'),
@@ -36,20 +48,20 @@ export const samples = {
     working: '120 + 60 = 180 g, so the box displaces 180 cm³. Its straight sides put 180 ÷ 240 = ¾ of its height under water.',
   },
   viscosity: {
-    prompt: 'Which way does drag act on the bead?',
-    observation: 'From the bench, both move down. Switch views to compare their velocities at the same instant.',
+    prompt: 'Which way does drag act?',
+    observation: 'Drag opposes the bead’s motion through the water. Try both views.',
     choices: [
-      choice('up', 'Up', 'Try the water view. Which way does drag oppose that motion?'),
+      choice('up', 'Up', 'In the water view, which way does the bead move? Drag acts the other way.'),
       choice('down', 'Down'),
       choice('none', 'No drag', 'The directions match. Do the speeds match?'),
     ],
     result: 'Drag points down',
-    working: 'In the water view the bead is moving up at 1 cm/s. Drag opposes that motion, not its motion past the bench.',
+    working: 'The water overtakes the bead by 1 cm/s. Seen from the water, the bead moves up.',
   },
   flow: {
-    prompt: 'Which sketch is impossible?',
-    observation: 'Both sketches show streamlines in one plane at one instant. The fluid is moving at every marked point.',
-    guide: 'A streamline points along the local velocity.',
+    prompt: 'Which flow is impossible?',
+    observation: 'These streamlines lie in one plane. At this instant the liquid is moving at every point.',
+    guide: 'Each line follows the local flow.',
     choices: [
       choice('A', 'A', 'A smooth turn is allowed. Look for a point with two different flow directions.'),
       choice('B', 'B'),
@@ -59,12 +71,13 @@ export const samples = {
     working: 'The lines cross. One parcel of moving liquid cannot have two velocities at the same instant. In A the flow curves without crossing.',
   },
   stokes: {
-    prompt: 'Find the drag in μN to one decimal place.',
-    observation: 'A 1.6 mm diameter sphere moves at 5.0 mm/s through still oil. η = 0.90 Pa s. Assume creeping flow.',
-    guide: 'F = 6πηrv. Use SI units, then convert: 1 N = 10⁶ μN.',
+    prompt: 'Drag in μN (1 decimal place)',
+    instrument: 'The calliper measures a sphere with a diameter of 1.6 millimetres.',
+    observation: 'The sphere moves at 5.0 mm/s through still oil. η = 0.90 Pa s. Assume creeping flow.',
+    guide: 'F = 6πηrv in SI. 1 N = 10⁶ μN.',
     unit: 'μN', field: 'Drag in micronewtons',
     result: '67.9 μN',
-    working: 'Halve the diameter: r = 0.0008 m. Then 6π × 0.90 × 0.0008 × 0.005 = 0.00006786 N, or 67.9 μN.',
+    working: 'Halve the diameter: r = 0.0008 m. Then 6π × 0.90 × 0.0008 × 0.005 ≈ 0.00006786 N, or 67.9 μN.',
   },
 };
 export type Experiment = keyof typeof samples;
@@ -74,19 +87,25 @@ export function fluidExperiment(lesson: string, id: string): id is Experiment {
     || (lesson === 'viscosity' && (id === 'viscosity' || id === 'flow' || id === 'stokes'));
 }
 
-export type Extension = 'floating' | 'viscosity';
+export type Extension = keyof typeof transfers;
 export type RaftTrial = 'empty' | 'cargo' | 'limit';
 export type ReferenceFrame = 'bench' | 'water';
 
 const hullGrams = 120;
 const maxVolume = 240; // cm³
-const waterDensity = 1000; // kg m⁻³
+const waterDensity = RHO_WATER;
 const cargoLimit = maxVolume * waterDensity / 1000 - hullGrams;
 
 export function raftTrial(trial: string) {
   const grams = trial === 'limit' ? cargoLimit : trial === 'cargo' ? 60 : 0;
   const volume = floatingDisplacement((hullGrams + grams) / 1000, waterDensity) * 1e6;
   return { grams, volume, fraction: volume / maxVolume };
+}
+
+export function raftReading(trial: RaftTrial, applied: boolean) {
+  const { grams, fraction } = raftTrial(trial);
+  const next = trial === 'empty' && !applied ? ' The load above it has a mass of 60 grams.' : '';
+  return `Empty box: ${hullGrams} grams. ${grams ? grams + ' grams aboard' : 'No cargo aboard'}. At rest, ${Math.round(100 * fraction)} percent of the box is under water.${next}`;
 }
 
 /** Instantaneous velocities, down positive. Changing camera never changes the
@@ -100,6 +119,18 @@ export function currentTrial(frame: ReferenceFrame, extension: boolean, setting 
 }
 
 export const transfers = {
+  upthrust: {
+    link: 'Aim for the mark',
+    prompt: `Catch exactly ${spillTarget} cm³`,
+    observation: 'How deep should the 5 cm × 4 cm base go? Start full each time.',
+    choices: [2.5, 4.5, 3.5].map(depth => {
+      const volume = displacedCm3(depth);
+      return { kind: 'upthrust' as const, label: `${depth} cm`, value: String(depth), depth, volume,
+        matches: volume === spillTarget };
+    }),
+    result: '3.5 cm below the surface',
+    working: 'Each centimetre of depth spills 20 cm³. The dashed mark is 70 cm³, so the depth is 70 ÷ 20 = 3.5 cm.',
+  },
   floating: {
     link: 'Find the load limit',
     prompt: 'What cargo just brings the top to the waterline?',
@@ -120,11 +151,33 @@ export const transfers = {
     result: 'No motion through the water',
     working: 'Both move down at 2 cm/s. The bead is at rest in the water view, so there is no drag at this instant.',
   },
+  stokes: {
+    link: 'Match the drag',
+    prompt: 'Match the drag',
+    observation: 'Tow a bead half as wide through the same still oil. Pick its steady speed.',
+    choices: [2.5, 10, 5].map(speed => {
+      const radius = referenceBead.radius / 2;
+      const force = stokesDrag(oil, radius / 1000, speed / 1000) * 1e6;
+      return { kind: 'stokes' as const, label: `${speed} mm/s`, value: String(speed), radius, speed, force,
+        matches: Math.abs(force - drag) < 1e-10 };
+    }),
+    result: 'Same drag at twice the speed',
+    working: 'In 0.5 s the smaller bead travels twice as far. Half the radius and twice the speed keep r × v unchanged.',
+  },
 };
+
+// Do not expose a reading on selection or carry over a previous measurement
+// after an edit. A worked answer runs the matching setup, never a wrong guess.
+export function submittedTrial(name: 'upthrust' | 'stokes', raw: string, checked?: string, reveal = false) {
+  const choices = transfers[name].choices;
+  const trial = choices.find(c => c.value === checked);
+  if (!trial) return;
+  if (reveal) return choices.find(c => c.matches);
+  if (raw === checked) return trial;
+}
 
 type Check = { status: 'invalid' | 'retry' | 'right'; message: string };
 const retry = (message: string): Check => ({ status: 'retry', message });
-const drag = stokesDrag(0.9, 0.0008, 0.005) * 1e6;
 
 function readPositive(raw: string): number | undefined {
   const clean = raw.trim().replace(',', '.');
@@ -138,6 +191,19 @@ const invalidNumber: Check = { status: 'invalid', message: 'Enter the number onl
 export function checkTransfer(name: Extension, raw: string): Check {
   const sample = transfers[name];
   const right: Check = { status: 'right', message: sample.result };
+  if (name === 'upthrust' || name === 'stokes') {
+    const trial = submittedTrial(name, raw, raw);
+    if (!trial) return { status: 'invalid', message: 'Choose a setting first.' };
+    if (trial.matches) return right;
+    if (trial.kind === 'upthrust') {
+      return retry(`${trial.volume} cm³. ` + (trial.volume < spillTarget
+        ? 'You need 20 cm³ more. How much further should the 20 cm² base go?'
+        : 'That’s 20 cm³ over. How much shallower should the 20 cm² base go?'));
+    }
+    return retry(`${trial.force.toFixed(1)} μN. ` + (trial.speed < towReference.speed
+      ? 'Half the radius at half the speed gives one quarter of the drag.'
+      : 'At the same speed, half the radius gives half the drag.'));
+  }
   if (name === 'viscosity') {
     const picked = transfers.viscosity.choices.find(c => c.value === raw);
     if (!picked) return { status: 'invalid', message: 'Set the current first.' };

@@ -285,7 +285,7 @@ function TracePage({ d, screen, send, finish, invalid }: {
       return <Frame footer={check}>
         <View style={s.group}>
           <Prompt>Stokes’ drag vs W − U</Prompt>
-          <Body style={s.note}>How much drag does the law predict? Allow ±5% of the required drag.</Body>
+          <Body style={s.note}>Does 6πηrv agree within 5%?</Body>
         </View>
         {figure}
         <View style={s.group}>
@@ -318,7 +318,7 @@ function TracePage({ d, screen, send, finish, invalid }: {
       return <Frame center footer={<Actions label={label} press={finishNow ? finish : () => send('next')} />}>
         <Body accessibilityLiveRegion="polite" style={[s.verdict, { color: shown ? p.muted : p.okText }]}>{status}</Body>
         {figure}
-        {id === 'eta' && <Prompt>{`Your estimate: ${attempt(d)}`}</Prompt>}
+        {id === 'eta' && !shown && <Prompt>{`Your estimate: ${attempt(d)}`}</Prompt>}
         <Body style={s.note}>{result(d)}</Body>
         <View style={s.links}>
           <Link label="Why?" press={() => send('why')} />

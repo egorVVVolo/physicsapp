@@ -100,7 +100,7 @@ const copy: Record<string, Copy> = keepUnitsIn({
       volume: { text: `This water occupies ${cm3(D.pushed.right)}, more than the block’s own ${cm3(D.volume.right)}.` },
     },
     hint: 'Start with the empty boat.',
-    why: `The boat’s own weight cancels in the comparison. The extra water must weigh as much as the load. Extra volume = ${BLOCK.m} ÷ ${RHO_WATER} = ${sci(D.pushed.right)} m³ = ${cm3(D.pushed.right)}.`,
+    why: `Extra displacement: ${cm3(D.pushed.right)}. The boat’s own weight hasn’t changed. The extra water must weigh as much as the load. Extra volume = ${BLOCK.m} ÷ ${RHO_WATER} = ${sci(D.pushed.right)} m³ = ${cm3(D.pushed.right)}.`,
   },
   'density-upthrust/balloon': {
     kind: 'build',

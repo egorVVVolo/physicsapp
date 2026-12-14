@@ -115,3 +115,77 @@ test('solve for additional load at the full-displacement limit rather than total
   assert.match(checkTransfer('floating', '60').message, /three quarters/);
   assert.equal(checkTransfer('floating', '120 g').status, 'invalid');
 });
+
+test('instrument readings replace repeated givens without hiding them from a screen reader', () => {
+  assert.match(samples.density.instrument, /32 grams.*5, 4 and 2 centimetres/);
+  assert.match(samples.upthrust.instrument, /6 centimetre.*bottom 2 centimetres/);
+  assert.match(samples.stokes.instrument, /diameter of 1.6 millimetres/);
+  assert.doesNotMatch(samples.density.instrument, /800|40 cubic/);
+  assert.doesNotMatch(samples.upthrust.instrument, /40 cubic/);
+  assert.doesNotMatch(samples.stokes.instrument, /0\.8|67\.9/);
+});
+
+test('the raft gives both masses without sight or a premature answer', () => {
+  const reading = bench.raftReading('empty', false);
+  assert.match(reading, /120 grams/);
+  assert.match(reading, /60 grams/);
+  assert.match(reading, /50 percent/);
+  assert.doesNotMatch(reading, /180|75 percent|three quarters/);
+  assert.match(bench.raftReading('cargo', false), /60 grams aboard.*75 percent/);
+  assert.doesNotMatch(bench.raftReading('empty', true), /60 grams|100 percent/);
+  assert.match(bench.raftReading('limit', true), /120 grams aboard.*100 percent/);
+});
+
+test('refill the overflow can for each selected depth and grade the measured spill', () => {
+  const trial = bench.transfers.upthrust;
+  assert.ok(trial, 'spill challenge missing');
+  assert.match(trial.prompt, /70 cm³/);
+  for (const { value } of trial.choices) {
+    const run = bench.submittedTrial('upthrust', value, value);
+    assert.ok(run?.kind === 'upthrust');
+    const expected = 5 * 4 * Number(value);
+    assert.equal(run.volume, expected);
+    const verdict = checkTransfer('upthrust', value);
+    assert.equal(verdict.status, expected === 70 ? 'right' : 'retry');
+    if (expected !== 70) assert.ok(verdict.message.includes(expected + ' cm³'));
+  }
+  assert.equal(checkTransfer('upthrust', '3.5').status, 'right');
+  assert.equal(checkTransfer('upthrust', '70').status, 'invalid');
+});
+
+test('steady tow: halve the diameter, then match the original drag rather than the terminal speed', () => {
+  const trial = bench.transfers.stokes;
+  assert.ok(trial, 'tow challenge missing');
+  for (const { value } of trial.choices) {
+    const run = bench.submittedTrial('stokes', value, value);
+    assert.ok(run?.kind === 'stokes');
+    const speed = Number(value);
+    const expected = 3 * Math.PI * 0.9 * 0.0008 * (speed / 1000) * 1e6;
+    assert.ok(Math.abs(run.force - expected) < 1e-10);
+    const verdict = checkTransfer('stokes', value);
+    assert.equal(verdict.status, speed === 10 ? 'right' : 'retry');
+    if (speed !== 10) assert.ok(verdict.message.includes(expected.toFixed(1) + ' μN'));
+  }
+  assert.equal(checkTransfer('stokes', '10').status, 'right');
+  assert.equal(checkTransfer('stokes', '67.9').status, 'invalid');
+});
+
+test('a prediction never moves the instruments; only the checked run or a requested solution can appear', () => {
+  for (const name of ['upthrust', 'stokes'] as const) {
+    const trial = bench.transfers[name];
+    assert.ok(trial);
+    const wrong = trial.choices.filter(c => checkTransfer(name, c.value).status === 'retry');
+    const right = trial.choices.filter(c => checkTransfer(name, c.value).status === 'right');
+    assert.equal(right.length, 1);
+    assert.equal(wrong.length, 2);
+    const a = wrong[0].value, b = wrong[1].value, correct = right[0].value;
+    assert.equal(bench.submittedTrial(name, correct), undefined);
+    assert.equal(bench.submittedTrial(name, a, undefined, true), undefined);
+    assert.equal(bench.submittedTrial(name, a, 'constructor', true), undefined);
+    assert.equal(bench.submittedTrial(name, b, a), undefined);
+    assert.equal(bench.submittedTrial(name, correct, a), undefined);
+    assert.equal(bench.submittedTrial(name, a, a)?.value, a);
+    assert.equal(bench.submittedTrial(name, b, a, true)?.value, correct);
+    assert.equal(bench.submittedTrial(name, correct, correct)?.value, correct);
+  }
+});

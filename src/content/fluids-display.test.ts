@@ -6,6 +6,7 @@ import { packPractice, unpackPractice } from '../practice/tab-checkpoint.ts';
 import { checkBuild, firstHint, restoreBuild, solvedFilled, writeBuildDraft, type BuildDraft, type Filled } from '../session/build.ts';
 import { outcomeOf, parseProgress, recordOutcome, recordPick, recordWrong, startState, STORY_TRIES, type Outcome } from '../session/logic.ts';
 import { lessons } from './lessons.ts';
+import { verdictCopy } from '../ui/verdict-copy.ts';
 import type { Screen } from './types.ts';
 import { ANSWERS } from './viscous-drag.ts';
 import { FLUIDS_LAB_FILL_CUE, fluidsDisplay, shortFluidsChoice } from './fluids-display.ts';
@@ -58,6 +59,16 @@ test('Fluids display is scoped, immutable, idempotent and keeps grading, graph d
   assert.strictEqual(terminal.shown.steps[0], terminal.raw.steps[0], 'do not clone an untouched step');
   const salted = { ...lab.raw, id: 'lab|archived' };
   assert.strictEqual(fluidsDisplay(viscosity, salted), salted, 'project the real screen before salting');
+});
+
+test('a one-line boat result leaves room for the tank and keeps the calculation behind Why', () => {
+  const { shown } = question(density, 'pushed', 'order');
+  const { summary, detail } = verdictCopy({ tone: 'ok', title: 'Correct!', why: shown.why }, 'settled');
+  assert.ok(summary.length <= 30, summary);
+  assert.match(plain(summary), /780 cm³/);
+  assert.match(plain(detail), /0\.78 ÷ 1000/);
+  assert.match(plain(detail), /weight/);
+  assert.doesNotMatch(shown.hint, /780/);
 });
 
 test('the timing lab requires SI before choosing; the two wrong units get different, non-numerical coaching', () => {
