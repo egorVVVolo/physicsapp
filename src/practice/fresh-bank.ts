@@ -8,6 +8,7 @@ import { motionRefs } from '../content/motion/outline.ts';
 import { FRESH_COURSE_ID, freshBank, freshSkills, type FreshItem, type FreshSkillId } from '../content/practice/motion/fresh-items.ts';
 import type { Run } from '../session/logic.ts';
 import { responseMissCue } from '../session/measurement.ts';
+import { unresolvedAt } from './fresh-evidence.ts';
 import { bankOf } from './bank.ts';
 import { dueItems, weakSpots, type Memory } from './memory.ts';
 
@@ -123,11 +124,8 @@ function ranked(candidates: Candidate[], query: FreshQuery, finished: Set<string
     for (const key of freshSources[id]) {
       const [lessonId, qid] = key.split('/');
       if (!finished.has(lessonId)) continue;
-      const run = query.lastRuns?.[lessonId];
-      const outcome = run?.outcomes?.[qid];
-      if (run && (outcome === 'assisted' || outcome === 'revealed')) signal(id, run.at);
-      const card = memory?.cards[key];
-      if (card && card.last !== 'independent') signal(id, localStart(card.seen));
+      const at = unresolvedAt(qid, query.lastRuns?.[lessonId], memory?.cards[key]);
+      if (at !== undefined) signal(id, at);
     }
   }
   function priority({ offer: { skillId: id } }: Candidate) {
