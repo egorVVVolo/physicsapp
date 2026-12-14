@@ -5,7 +5,7 @@
 // On the right: the readings (one column per spring), the halves (a paint mark on the middle coil, read on the ruler
 // with no load and loaded), or a force–extension graph traced by the explore's point (the slider = the load).
 // `view: 'lines'`: only a large force–extension graph, one line per stiffness; the letters at the line ends are tap targets.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { cancelAnimation, Easing, useSharedValue, withTiming } from 'react-native-reanimated';
 import { springContact } from '@/physics/material-depth';
@@ -86,33 +86,37 @@ function springSummary(fig: SpringFig, nums: Reading[]) {
   }).join(' ');
 }
 
-/** Each spring's extension now: it follows its resting extension like a load on a spring, bobbing and settling. */
+const settled = (targets: number[]) => targets.map((x): Bob => ({ x, v: 0 }));
+
+/** Pause holds the current position and velocity. Changing the load while
+ * paused is a deliberate static measurement, just like reduced motion. */
 function useBobs(targets: number[], omegas: number[], running: boolean): Bob[] {
   const reduced = useReducedMotionPref();
-  const [state] = useState(() => ({ bobs: targets.map((x): Bob => ({ x, v: 0 })), calm: 0 }));
-  const [snapshot, setSnapshot] = useState(state.bobs);
   const key = targets.map((x) => x.toFixed(5)).join(',');
-  const still = reduced || !running;
+  const [frame, setFrame] = useState(() => ({ key, bobs: settled(targets) }));
+  const positions = useRef(frame.bobs);
+  const changed = frame.key !== key;
+  const moving = changed || frame.bobs.some((b, i) => b.x !== targets[i] || b.v !== 0);
+  const snap = moving && (reduced || (!running && changed));
   useEffect(() => {
-    state.calm = 0;
-    if (!still) return;
-    state.bobs = targets.map((x) => ({ x, v: 0 }));
-    setSnapshot(state.bobs);
+    if (!snap) return;
+    positions.current = settled(targets);
+    setFrame({ key, bobs: positions.current });
     // `targets` is read through `key`
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, still, state]);
+  }, [key, snap]);
   useFrame(
-    !still,
+    running && moving && !snap,
     (dt) => {
-      state.bobs = targets.map((x, i) => bobStep(state.bobs[i] ?? { x, v: 0 }, x, omegas[i], stand.damping, dt));
-      setSnapshot(state.bobs);
-      const calm = state.bobs.every((b, i) => Math.abs(b.x - targets[i]) < 1e-5 && Math.abs(b.v) < 1e-4);
-      state.calm = calm ? state.calm + 1 : 0;
-      return state.calm <= 10; // settled: stop until the target moves again
+      const next = targets.map((x, i) => bobStep(positions.current[i] ?? { x, v: 0 }, x, omegas[i], stand.damping, dt));
+      const calm = next.every((b, i) => Math.abs(b.x - targets[i]) < 1e-5 && Math.abs(b.v) < 1e-4);
+      positions.current = calm ? settled(targets) : next;
+      setFrame({ key, bobs: positions.current });
+      return !calm;
     },
     key,
   );
-  return still ? targets.map(x => ({ x, v: 0 })) : snapshot;
+  return snap ? settled(targets) : frame.bobs;
 }
 
 type Props = { fig: SpringFig; live?: number; playing: boolean; tap?: TapProps; clock?: DrawClock; opening?: boolean };
