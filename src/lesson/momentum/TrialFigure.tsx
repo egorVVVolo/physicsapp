@@ -67,17 +67,17 @@ function GuideGate({ t, value }: { t: Trial & { kind: 'gates' }; value: number }
   const { palette: p } = useTheme();
   const joined = 71 + t.v * 25;
   return <>
-    <Label x={9} y={21} text="Before" anchor="start" />
-    <Label x={331} y={21} text="Right is positive" color={p.label} anchor="end" />
-    <Rail y={80} slim />
-    <Cart rear={12} floor={80} facing={1} text={`A ${fixed(t.a, 1)} kg`} buffer="putty" tone="A" />
-    <Cart rear={328} floor={80} facing={-1} text={`B ${fixed(t.b, 1)} kg`} buffer="none" tone="B" />
-    <Label x={67} y={44} text={speed(t.u)} />
-    <Label x={273} y={44} text={speed(t.w)} />
-    <HollowArrow from={[130, 62]} to={[130 + t.u * 22, 62]} color={p.ink} minLen={3} weight="track" />
-    <HollowArrow from={[221, 62]} to={[221 + t.w * 22, 62]} color={p.ink} minLen={3} weight="track" />
-    <Label x={9} y={104} text="Stuck together" anchor="start" />
-    <Label x={331} y={104} text={speed(t.v)} anchor="end" />
+    <Label x={9} y={17} text="Before" anchor="start" />
+    <Label x={331} y={17} text="Right is positive" color={p.label} anchor="end" />
+    <Rail y={86} slim />
+    <Cart rear={12} floor={86} facing={1} text={`A ${fixed(t.a, 1)} kg`} buffer="putty" tone="A" />
+    <Cart rear={328} floor={86} facing={-1} text={`B ${fixed(t.b, 1)} kg`} buffer="none" tone="B" />
+    <Label x={67} y={36} text={speed(t.u)} />
+    <Label x={273} y={36} text={speed(t.w)} />
+    <HollowArrow from={[130, 64]} to={[130 + t.u * 22, 64]} color={p.ink} minLen={3} weight="track" />
+    <HollowArrow from={[221, 64]} to={[221 + t.w * 22, 64]} color={p.ink} minLen={3} weight="track" />
+    <Label x={9} y={106} text="Stuck together" anchor="start" />
+    <Label x={331} y={106} text={speed(t.v)} anchor="end" />
     <Rail y={157} slim />
     <Cart rear={joined} floor={157} facing={1} text={`A ${fixed(t.a, 1)} kg`}
       buffer="putty" squashed={6} tone="A" />
