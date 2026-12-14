@@ -248,7 +248,7 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
   // The straight unloading line is now visible. Keep it above the checked
   // footer and leave the subtraction and length calculation in Why.
   const seeReturn = shortBoard && locked && buildKey === 'material-graphs/hook-again';
-  if (seeReturn && verdict) {
+  if (seeReturn && verdict && verdict.tone !== 'neutral') {
     verdict = { ...verdict, text: undefined, lead: 'Recovered strain = σ ÷ E.' };
   }
   // The full-size diagram and a checked equation each need the height taken by
@@ -322,7 +322,7 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
           </OptionList>
         </View>
       ) : null}
-      {stage === 'fill' && explain && !review && !closedLiftValues && (!onPaper || !locked) ? (
+      {stage === 'fill' && status === 'answering' && explain ? (
         <Instruction>{compact ? 'Tap values to fill the boxes.' : 'Tap a value to put it in the next empty box. Tap a box to empty it.'}</Instruction>
       ) : null}
       {stage === 'fill' ? (

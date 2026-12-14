@@ -129,7 +129,7 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
     >
       {!showEvidence && <Prompt key="estimate-question">{placeRider && height <= 680
         ? 'Move Bruno to balance the light plank.' : screen.prompt}</Prompt>}
-      {!showEvidence && originalKnown && !placeRider && <Instruction key="estimate-instruction">Tap or drag to set your estimate, then Check.</Instruction>}
+      {!checked && !placeRider && <Instruction key="estimate-instruction">Tap or drag to set your estimate, then Check.</Instruction>}
       {tallReview && originalKnown && <Body>{`You: ${said} · ${sc.symbol} = ${truth}`}</Body>}
       {originalKnown ? (strainRuler ? (
         // Put the exponent in one normal-flow readout. A fixed-size bubble plus

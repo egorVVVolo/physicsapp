@@ -242,7 +242,9 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
           <Text style={[styles.earlierText, { color: p.muted }]}>You said earlier: {midSentence(earlierPick.label)}</Text>
         </View>
       )}
-      {screen.kind === 'tapFig' && <Instruction>{screen.instruction}</Instruction>}
+      {screen.kind === 'tapFig' && (status === 'answering'
+        ? <Instruction>{screen.instruction}</Instruction>
+        : screen.fig.kind === 'beam' && <Instruction>Where does the beam’s own weight act?</Instruction>)}
       {pulleyReview ? (
         <Instruction>{locked ? `Acceleration: ${right.label}` : `Your answer: ${picked?.label ?? ''}`}</Instruction>
       ) : screen.kind === 'choice' ? (

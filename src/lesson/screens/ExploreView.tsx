@@ -94,7 +94,7 @@ export function ExploreView({ screen, figN, onNext }: { screen: ExploreScreen; f
           {hint && <Text accessibilityLiveRegion="polite" style={[styles.inlineText, { color: p.badText }]}>{hint}</Text>}
           {phone
             ? <ToolButton label="Back to the model" onPress={() => setAnswering(false)} />
-            : <Instruction>Tap an answer. You can keep moving the slider.</Instruction>}
+            : <Instruction>{solved ? 'You can keep moving the slider.' : 'Tap an answer. You can keep moving the slider.'}</Instruction>}
         </>
       )}
     </Frame>

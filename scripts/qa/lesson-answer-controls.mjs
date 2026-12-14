@@ -52,10 +52,18 @@ async function run(width, id, sid, test) {
     await (await seek(typeof target === 'string' ? button(target) : target)).tap();
     await settle();
   };
-  const check = async () => { await hit('Check'); await page.getByTestId('answer-feedback-panel').waitFor(); await settle(); };
+  const check = async (twice = false) => {
+    // Deliver both activations before React can disable or unmount the button.
+    // Two awaited taps test the replacement footer instead of this race.
+    if (twice) await (await seek(button('Check'))).evaluate(el => { el.click(); el.click(); });
+    else await hit('Check');
+    await page.getByTestId('answer-feedback-panel').waitFor();
+    await settle();
+  };
   const state = () => page.evaluate(id => {
-    const { outcomes, marks, wrong, picks, index } = JSON.parse(localStorage['progress/v2/' + id]).state;
-    return { outcomes, marks, wrong, picks, index };
+    const { outcomes, marks, wrong, picks, index, orderChecks, estimateChecks, sortChecks } =
+      JSON.parse(localStorage['progress/v2/' + id]).state;
+    return { outcomes, marks, wrong, picks, index, orderChecks, estimateChecks, sortChecks };
   }, id);
   const reload = async () => {
     const before = await state();
@@ -108,7 +116,7 @@ async function verdict({ s, page, index, hit, seek, button, radio, check, state,
   const wrong = options.filter(o => !o.correct);
   const correct = options.find(o => o.correct);
   await hit(radio(label(wrong[0])));
-  await check();
+  await check(true);
   assert.equal(await (await seek(radio(label(wrong[0]) + ', incorrect'))).getAttribute('aria-checked'), 'true');
   assert.equal(await button('Why?').count(), 0);
   assert.equal(await radio(label(correct) + ', correct').count(), 0);
@@ -158,7 +166,7 @@ async function exam({ s, hit, button, check, seek, role, state, why, reload }) {
   const wrong = part.build.chips.find(c => !ids.includes(c.id));
   await hit(wrong.label);
   for (const id of ids.slice(1)) await hit(part.build.chips.find(c => c.id === id).label);
-  await check();
+  await check(true);
   assert.deepEqual((await state()).marks[s.id + '.' + part.id], [1, 2]);
   assert.deepEqual((await state()).wrong[s.id + '.' + part.id], [wrong.id]);
   assert.ok(await role('heading', 'Partly correct').isVisible(), 'partial credit must not look like zero marks');
@@ -171,7 +179,59 @@ async function exam({ s, hit, button, check, seek, role, state, why, reload }) {
   assert.ok(await (await seek(button('Continue'))).isVisible());
 }
 
+async function oneMiss({ s, hit, radio, check, button, state, reload }) {
+  if (s.kind === 'order') {
+    const [first, second, ...rest] = s.steps;
+    for (const step of [second, first, ...rest]) await hit(step.text);
+  } else if (s.kind === 'spotError') {
+    await hit(radio('Line 1: ' + s.lines[0].text));
+  } else {
+    await hit(radio(s.options.find(o => !o.correct).label.toLowerCase()));
+  }
+  await check(true);
+  assert.equal((await state()).wrong[s.id].length, 1, 'one submission can use only one attempt');
+  assert.equal((await state()).outcomes[s.id], undefined);
+  await reload();
+  assert.ok(await button('Try again').isVisible(), 'a reload must not spend the remaining attempt');
+}
+
+async function shownEquation({ s, role, hit, radio, check, state, reload }) {
+  const wrong = s.choose.options.filter(o => !o.correct);
+  await hit(radio(wrong[0].label));
+  await check(true);
+  assert.deepEqual((await state()).wrong[s.id], [wrong[0].id]);
+  await hit('Try again');
+  await hit(radio(wrong[1].label));
+  await check();
+  assert.equal((await state()).outcomes[s.id], 'revealed');
+  await hit('Continue');
+  for (const id of Object.values(s.boxes)) await hit(s.chips.find(c => c.id === id).label);
+  await check();
+  assert.ok(await role('heading', 'Values correct').isVisible(), 'only the substitutions were independent');
+  assert.equal((await state()).outcomes[s.id], 'revealed');
+  await reload();
+  await role('heading', 'Values correct').waitFor();
+}
+
+async function nearEstimate({ s, role, check, seek, state, reload, why }) {
+  const slider = await seek(role('slider', s.scale.label));
+  for (let i = 0; i < 5; ++i) await slider.press('ArrowRight');
+  assert.equal(await slider.getAttribute('aria-valuenow'), '4.5');
+  await check(true);
+  assert.equal((await state()).outcomes[s.id], 'assisted');
+  assert.ok(await role('heading', 'Nearly').isVisible());
+  await why();
+  await reload();
+  assert.ok(await (await seek(slider)).isDisabled());
+  assert.equal(await slider.getAttribute('aria-valuenow'), '4.5');
+}
+
 const tests = [
+  [390, 'free-body', 'wall', oneMiss],
+  [390, 'free-body', 'motion', oneMiss],
+  [390, 'f-ma', 'slack', oneMiss],
+  [320, 'f-ma', 'first-a', shownEquation],
+  [390, 'f-ma', 'double', nearEstimate],
   [320, 'free-body', 'forces', sort],
   [390, 'terminal-velocity', 'chute-dir', verdict],
   [390, 'f-ma', 'lab-graph', verdict],

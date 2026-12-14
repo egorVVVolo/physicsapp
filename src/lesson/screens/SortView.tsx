@@ -222,7 +222,7 @@ export function SortView({ screen, sortKey, figN, phase, diagram, restored, hist
           })}
         </View>}
       </View> : <>
-      <Instruction>Tap an item, then a box title. Tap a placed item to take it back.</Instruction>
+      {status === 'answering' && <Instruction>Tap an item, then a box title. Tap a placed item to take it back.</Instruction>}
       <View style={styles.bins}>
         {screen.bins.map((bin, b) => (
           <Bin

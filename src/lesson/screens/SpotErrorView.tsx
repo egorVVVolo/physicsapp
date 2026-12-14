@@ -172,11 +172,11 @@ export function SpotErrorView({
       answerFooter={verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
     >
       {inline ? <View style={styles.heading}>
-        <Title>Tap the wrong line</Title>
+        <Title>{status === 'answering' ? 'Tap the wrong line' : locked ? 'First mistake' : 'Your choice'}</Title>
         <Body style={[styles.context, { color: p.muted }]}>{screen.prompt}</Body>
       </View> : <Prompt>{screen.prompt}</Prompt>}
       {diagram}
-      {!inline && <Instruction>Tap the wrong line, then Check.</Instruction>}
+      {!inline && status === 'answering' && <Instruction>Tap the wrong line, then Check.</Instruction>}
       {notebook
         ? rows.map((row, i) => i % 2 === 0 && (
           <View key={row.key} accessibilityRole="radiogroup" style={paper}
