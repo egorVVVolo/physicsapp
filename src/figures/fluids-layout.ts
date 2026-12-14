@@ -88,9 +88,10 @@ export function levelOf(n: ReturnType<typeof tankNumbers>, carried: number, yb: 
 }
 
 // Zero is the release centre just under the surface. Magnify radii, never distances.
-export const TUBE = { x1: 56, x2: 112, top: 8, surface: 15, zero: 24, bottom: 206, perCm: 6 };
+export const TUBE = { top: 5, surface: 11, zero: 29, bottom: 211, perCm: 6 };
 export const BANDS = [8, 18] as const;
-export const ballRadius = (r: number, zoom = 5) => r * 100 * TUBE.perCm * zoom;
+export const BALL_ZOOM = 10;
+export const ballRadius = (r: number, zoom = BALL_ZOOM) => r * 100 * TUBE.perCm * zoom;
 
 export function tubeCentre(r: number, metres: number): number {
   return Math.min(TUBE.zero + metres * 100 * TUBE.perCm, TUBE.bottom - ballRadius(r) - 1.5);
@@ -119,7 +120,8 @@ export function tubePanel(fig: TubeFig, T: number) {
       const value = bySpeed
         ? (hidden ? '? cm s⁻¹' : speed(vt(radius)))
         : (hidden ? '? N' : newtons(sphereWeight(radius, fig.rho)));
-      return { radius, diameter: diameter(radius), value };
+      return { radius, diameter: diameter(radius), value,
+        force: bySpeed || hidden ? undefined : sphereWeight(radius, fig.rho) };
     });
     const title = bySpeed ? 'Terminal speeds' : 'Weights';
     const label = `${title}. ` + rows.map(b => `${b.diameter} diameter: ${b.value.startsWith('?') ? 'hidden' : b.value}`).join('. ');

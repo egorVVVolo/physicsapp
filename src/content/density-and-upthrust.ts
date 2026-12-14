@@ -144,7 +144,7 @@ export const densityAndUpthrust: Lesson = {
     {
       id: 'deeper',
       kind: 'explore',
-      instruction: 'Lower the 4 cm block. When does the meter stop changing? Start each trial full to the spout.',
+      instruction: 'When does the meter stop changing? Refill to the spout for each depth.',
       fig: dunk({ forces: true, reading: 'shown', overflow: 'shown', inAir: true }),
       slider: { min: DEPTH.min, max: DEPTH.max, step: 0.5, tick: 1, label: 'Depth of the block’s bottom', unit: 'cm', symbol: 'd', dp: 1, start: DEPTH.start },
       question: {
@@ -230,7 +230,7 @@ export const densityAndUpthrust: Lesson = {
     {
       id: 'denser',
       kind: 'explore',
-      instruction: `Keep the block at ${BLOCK.m} kg. Change its density until the new waterline meets the dashed one.`,
+      instruction: `Keep the block at ${BLOCK.m} kg. Tune its density to match the old waterline.`,
       fig: tank({ at: 'bottom', levels: true }),
       slider: { min: DENSITY.min, max: DENSITY.max, step: 200, tick: 2000, label: 'Density of the block', unit: 'kg m⁻³', symbol: 'ρ', dp: 0, start: BLOCK.rho },
       question: {

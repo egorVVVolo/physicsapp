@@ -15,17 +15,17 @@ function Balance({ solved }: { solved: boolean }) {
     <Path d="M37 106 H205 L265 76 H97Z" fill={m.metal} stroke={p.draw} strokeWidth={2} />
     <Path d="M37 106 H205 V137 H37Z M205 106 L265 76 V107 L205 137Z" fill={m.metalSide} stroke={p.draw} strokeWidth={2} />
     <Rect x={80} y={109} width={81} height={25} rx={4} fill={p.page} />
-    <LabLabel x={121} y={128} text="32 g" strong size={19} />
+    <LabLabel x={121} y={128} text="32 g" strong size={24} />
     <Circle cx={181} cy={121} r={5} fill={p.draw} />
     <Block x={59} y={58} w={110} h={44} depth={53} wood />
     <Path d="M112 29 V20 M112 25 H222 M222 20 V29 M52 58 H42 M47 58 V102 M42 102 H52 M177 58 l-4 -9 M175 53 L228 26 M226 22 l4 9"
       stroke={p.label} strokeWidth={1.5} fill="none" />
-    <LabLabel x={167} y={18} text="5 cm" />
-    <LabLabel x={22} y={84} text="2 cm" />
-    <LabLabel x={251} y={49} text="4 cm" />
+    <LabLabel x={167} y={23} text="5 cm" size={20} strong />
+    <LabLabel x={23} y={84} text="2 cm" size={19} strong />
+    <LabLabel x={253} y={49} text="4 cm" size={20} strong />
     {solved && <G>
       <Block x={275} y={85} w={22} h={22} depth={13} wood />
-      <LabLabel x={283} y={131} text="0.8 g" color={c.text} strong />
+      <LabLabel x={283} y={131} text="0.8 g" color={c.text} size={21} strong />
     </G>}
   </G>;
 }
@@ -40,18 +40,18 @@ function Overflow({ solved }: { solved: boolean }) {
     <Water {...can} />
     <Block x={83} y={23} w={80} h={96} depth={18} />
     <Rect x={85} y={39} width={76} height={26} rx={3} fill={p.page} />
-    <LabLabel x={123} y={58} text="5 × 4 cm" size={16} />
+    <LabLabel x={123} y={58} text="5 × 4 cm" size={19} strong />
     <Meniscus {...can} />
     <Glass {...can} top={71} />
     <Path d="M186 84 l44 8 v6 l-44 -9Z" stroke={p.draw} strokeWidth={1.5} fill={p.line} />
     <Path d="M79 23 h-8 V119 h8 M72 87 H50 M72 119 H50 M54 87 V119" stroke={p.label} strokeWidth={1.5} fill="none" />
     <LabLabel x={38} y={60} text="6 cm" />
-    <LabLabel x={27} y={109} text="2 cm" color={c.text} strong />
+    <LabLabel x={27} y={109} text="2 cm" color={c.text} strong size={22} />
     <Water {...vial} />
     <Meniscus {...vial} />
     <Glass {...vial} top={102} />
     <Path d="M220 107 h9 M220 116 h6 M220 125 h9 M220 134 h6" stroke={p.label} strokeWidth={1.4} />
-    <LabLabel x={250} y={66} text={solved ? '40 cm³' : '? cm³'} color={c.text} size={20} strong />
+    <LabLabel x={250} y={66} text={solved ? '40 cm³' : '? cm³'} color={c.text} size={25} strong />
   </G>;
 }
 
@@ -79,19 +79,19 @@ function Raft({ trial, applied }: { trial: RaftTrial; applied: boolean }) {
       return <G key={i}>
         <Block x={x} y={y} w={70} h={25} />
         <Rect x={x + 8} y={y + 1} width={55} height={23} rx={3} fill={p.page} />
-        <LabLabel x={x + 35} y={y + 18} text="60 g" />
+        <LabLabel x={x + 35} y={y + 18} text="60 g" size={21} strong />
       </G>;
     })}
     <Path d={`M84 ${top + h / 4} h16 m-16 ${h / 4} h22 m-22 ${h / 4} h16`} stroke={p.draw} strokeWidth={2} fill="none" />
     <Meniscus {...tank} />
     {trial !== 'empty' && <Path d={`M112 ${top + h / 2} H230`} stroke={p.ink} strokeWidth={1.6} strokeDasharray="4 4" />}
     <Path d={`M58 23 H68 V${top + h / 2 + 9} H78`} fill="none" stroke={p.draw} strokeWidth={1.6} />
-    <LabLabel x={31} y={28} text="120 g" />
+    <LabLabel x={31} y={28} text="120 g" size={21} strong />
     <Path d={`M250 ${top} h6 v${h} h-6 M256 ${top + h / 4} h-5 m5 ${h / 4} h-7 m7 ${h / 4} h-5`}
       fill="none" stroke={p.draw} strokeWidth={1.5} />
-    <Rect x={262} y={63} width={54} height={39} rx={6} fill={p.paper} />
-    <LabLabel x={289} y={80} text={draftText} color={c.text} size={17} strong />
-    <LabLabel x={289} y={97} text="under" color={p.label} size={14} />
+    <Rect x={260} y={55} width={59} height={53} rx={6} fill={p.paper} />
+    <LabLabel x={289} y={98} text={draftText} color={c.text} size={25} strong />
+    <LabLabel x={289} y={68} text="under" color={p.label} size={16} />
   </G>;
 }
 
@@ -102,11 +102,11 @@ function Current({ motion, solved }: { motion: ReturnType<typeof currentTrial>; 
   const arrow = (x: number, v: number, color: string) => {
     const dy = 12 * v;
     const end = y + dy;
-    const head = -Math.sign(dy) * 7;
+    const head = -Math.sign(dy) * 8;
     return v === 0
-      ? <Circle cx={x} cy={y} r={5} stroke={color} strokeWidth={2.2} fill={p.page} />
-      : <Path d={`M${x} ${y} V${end} l-5 ${head} m5 ${-head} l5 ${head}`}
-          stroke={color} strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />;
+      ? <Circle cx={x} cy={y} r={6} stroke={color} strokeWidth={3} fill={p.page} />
+      : <Path d={`M${x} ${y} V${end} l-7 ${head} m7 ${-head} l7 ${head}`}
+          stroke={color} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" fill="none" />;
   };
   return <G>
     <Rect x={112} y={4} width={96} height={143} rx={11} fill={m.water} stroke={m.waterLine} strokeWidth={1.6} />
@@ -114,16 +114,16 @@ function Current({ motion, solved }: { motion: ReturnType<typeof currentTrial>; 
     <Path d="M49 73 H129 M191 73 H271" stroke={p.label} strokeDasharray="3 5" strokeWidth={1.1} />
     {arrow(53, motion.bead, p.ink)}
     {arrow(267, motion.water, c.text)}
-    <Bead x={160} y={73} r={20} />
+    <Bead x={160} y={73} r={24} />
     <LabLabel x={53} y={18} text="Bead" strong />
     <LabLabel x={267} y={18} text="Water" strong />
-    <LabLabel x={53} y={149} text={`${Math.abs(motion.bead)} cm/s`} />
-    <LabLabel x={267} y={149} text={`${Math.abs(motion.water)} cm/s`} />
+    <LabLabel x={53} y={149} text={`${Math.abs(motion.bead)} cm/s`} size={23} strong />
+    <LabLabel x={267} y={149} text={`${Math.abs(motion.water)} cm/s`} size={23} strong color={c.text} />
     {solved && <>
       {motion.drag !== 'none' && <Path
-        d={motion.drag === 'down' ? 'M160 97 v18 l-5 -7 m5 7 l5 -7' : 'M160 49 v-18 l-5 7 m5 -7 l5 7'}
-        stroke={p.force} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" fill="none" />}
-      <LabLabel x={160} y={138} text={motion.drag === 'none' ? 'No drag' : 'Drag'} color={p.forceText} strong />
+        d={motion.drag === 'down' ? 'M160 101 v21 l-7 -7 m7 7 l7 -7' : 'M160 45 v-21 l-7 7 m7 -7 l7 7'}
+        stroke={p.forceText} strokeWidth={4.5} strokeLinecap="round" strokeLinejoin="round" fill="none" />}
+      <LabLabel x={160} y={144} size={20} text={motion.drag === 'none' ? 'No drag' : 'Drag'} color={p.forceText} strong />
     </>}
   </G>;
 }
@@ -132,13 +132,13 @@ function Streams({ solved }: { solved: boolean }) {
   const { palette: p, level } = useTheme();
   const c = level(levelColors.fluids);
   return <G>
-    <LabLabel x={80} y={24} text="A" strong size={21} />
-    <LabLabel x={240} y={24} text="B" strong size={21} />
+    <LabLabel x={80} y={24} text="A" strong size={24} />
+    <LabLabel x={240} y={24} text="B" strong size={24} />
     <Line x1={160} y1={36} x2={160} y2={143} stroke={p.line} strokeWidth={1.4} />
     <Path d="M10 73 C60 73 66 44 108 44 H146 M10 103 C60 103 66 74 108 74 H146 M10 133 C60 133 66 104 108 104 H146
-      M176 49 L304 129 M176 129 L304 49" stroke={c.text} fill="none" strokeWidth={3} strokeLinecap="round" />
+      M176 49 L304 129 M176 129 L304 49" stroke={c.text} fill="none" strokeWidth={4} strokeLinecap="round" />
     <Path d="M113 38 l9 6 l-9 6 M113 68 l9 6 l-9 6 M113 98 l9 6 l-9 6 M271 102 l5 10 l-12 -1 M271 76 l5 -10 l-12 1"
-      stroke={c.text} fill="none" strokeWidth={3} strokeLinejoin="round" />
+      stroke={c.text} fill="none" strokeWidth={3.6} strokeLinejoin="round" />
     {solved && <Circle cx={240} cy={89} r={16} fill="none" stroke={p.ink} strokeWidth={2.5} />}
   </G>;
 }
@@ -149,16 +149,18 @@ function Micrometer({ solved }: { solved: boolean }) {
   return <G>
     <Path d="M20 20 H300 V43 H20Z M29 43 H61 V107 L45 128 L29 107Z M147 43 H178 V107 L162 128 L147 107Z"
       fill={m.metal} stroke={p.draw} strokeWidth={1.8} strokeLinejoin="round" />
-    <Rect x={135} y={12} width={93} height={39} rx={5} fill={m.rubber} stroke={p.draw} strokeWidth={2} />
-    <Rect x={143} y={18} width={77} height={27} rx={3} fill={p.page} />
-    <LabLabel x={181} y={38} text="1.6 mm" size={18} strong />
+    <Rect x={129} y={12} width={106} height={39} rx={5} fill={m.rubber} stroke={p.draw} strokeWidth={2} />
+    <Rect x={136} y={17} width={92} height={27} rx={3} fill={p.page} />
+    <LabLabel x={181} y={39} text="1.6 mm" size={23} strong />
     <Path d={Array.from({ length: 10 }, (_, i) => `M${63 + i * 7} 42 v${i % 5 === 0 ? -14 : -7}`).join(' ')}
       stroke={p.draw} strokeWidth={1.4} />
     <Bead x={104} y={91} r={43} />
     <Path d={solved ? 'M104 91 H147' : 'M61 91 H147'} stroke={p.ink} strokeWidth={2.2} />
     <Circle cx={104} cy={91} r={3.5} fill={p.ink} />
-    <LabLabel x={242} y={83} text={solved ? 'Radius' : 'Diameter'} color={p.label} />
-    <LabLabel x={242} y={111} text={solved ? '0.8 mm' : '1.6 mm'} size={22} strong color={c.text} />
+    {solved ? <G>
+      <LabLabel x={242} y={84} text="Radius" color={p.label} />
+      <LabLabel x={242} y={119} text="0.8 mm" size={25} strong color={c.text} />
+    </G> : <LabLabel x={242} y={104} text="Diameter" size={21} color={p.label} />}
   </G>;
 }
 
@@ -168,7 +170,7 @@ type LabVisual = { name: Experiment; solved: boolean; trial: RaftTrial; frame: R
   setting: string };
 
 export function BenchFigures({ name, solved, trial, frame, applied, setting }: LabVisual) {
-  const width = Math.max(220, Math.min(380, useWindowDimensions().width - 48));
+  const width = Math.max(220, Math.min(380, useWindowDimensions().width - 32));
   const motion = currentTrial(frame, applied, setting);
   const box = raftTrial(trial);
   const label = name === 'flow' ? 'A has parallel curved lines. B has two straight lines crossing in an X.'

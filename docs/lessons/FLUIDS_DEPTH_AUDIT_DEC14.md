@@ -31,3 +31,22 @@ Second pass over the complete story, skill checks and CP2. The target is WPH11 p
 | CP2: viscosity, large and fresh small bead | S: 0.0400 m ÷ 4.00 s = 0.0100 m/s; η = 0.981 Pa s. Large bead: observed 0.125 m/s vs predicted terminal 0.160 m/s; predicted drag is 21.875% below the required force, not proof of turbulence. Small control: 0.015625 m/s observed vs predicted 0.015625 m/s, within 5%. All four rounds, timings and help conditions remain intact. |
 
 Changes are local to the two lessons. Existing scene/playback controls, chapter indices, old saves, hints and score IDs are retained. The transfer branches are optional ungraded lab decisions and use no data outside Physicsapp. Timing suitability is a property of the learner route, not a measured session duration.
+
+
+## Scene readability pass
+
+The main measurement now sits beside its object: water level against the tank's ruled edge, spring reading next to the fixed newtonmeter, duration beside the timing bands, and matched velocities next to their arrows. The spring meter stays dry as the block travels; both face arrows and the two marks share their own scales. Only real derived quantities enlarge. Unanswered weights, speeds, overflow and drag still display a question mark.
+
+Measured on the exported lesson at 320 CSS px, after browser layout:
+
+| Principal reading | Previously | New |
+| --- | ---: | ---: |
+| Settled waterline | 15.9 px | 22.1 px |
+| Meter tension | 16.8 px | 21.2 px |
+| Draft fraction | 14.4 px | 22.5 px |
+| Terminal speed | 15.9 px | 22.9 px |
+| CP2 gate timer | 17.6 px | 22.9 px |
+| Speed graph probe | 14.4 px | 20.3 px |
+| Bench/water velocities | 14.4 px | 20.7 px |
+
+The timing lanes label their bead-marker enlargement; the marked distances, crossing times and shared comparison scales are not enlarged independently. CP2 timed splits use 22 px numeric text. For the live immersion, density and warming rigs, the shorter directions keep controls and the instrument on the same small-phone page.

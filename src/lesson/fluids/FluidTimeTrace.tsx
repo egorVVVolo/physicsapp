@@ -21,6 +21,7 @@ export function FluidTimeTrace({ fig, inspect, caption }: Props) {
   const [ms, setMs] = useState(1);
   const v = traceSpeed(fig, ms);
   const reading = `${ms} ms: ${v.toFixed(2)} cm s⁻¹`;
+  const display = `${ms} ms · ${v.toFixed(2)} cm/s`;
   const X = (t: number) => x0 + t / fig.x.max * (x1 - x0);
   const Y = (speed: number) => y0 + speed / fig.y.max * (y1 - y0);
   const x = Array.from({ length: Math.round(fig.x.max / fig.x.tick) + 1 }, (_, i) => i * fig.x.tick);
@@ -32,17 +33,17 @@ export function FluidTimeTrace({ fig, inspect, caption }: Props) {
       <Svg width="100%" height="100%" viewBox="0 0 340 226" {...diagramLabel(Platform.OS, description)}>
         <Rect width={340} height={226} rx={15} fill={p.paper} />
         <LabLabel x={x0} y={24} text={fig.y.label} anchor="start" />
-        <LabLabel x={x1} y={24} text={reading} strong color={c.text} anchor="end" />
+        <LabLabel x={x1} y={27} text={display} size={24} strong color={c.text} anchor="end" />
         <Path d={x.map(t => `M${X(t)} ${y1} V${y0 + 5}`).join(' ') + ' ' + y.map(speed => `M${x0 - 5} ${Y(speed)} H${x1}`).join(' ')}
           stroke={p.lineStrong} strokeWidth={1} opacity={0.75} fill="none" />
         <Path d={`M${x0} ${y1} V${y0} H${x1}`} stroke={p.draw} strokeWidth={1.8} fill="none" />
         {x.map(t => <LabLabel key={t} x={X(t)} y={195} text={String(t)} color={p.label} />)}
         {y.map(speed => <LabLabel key={speed} x={x0 - 8} y={Y(speed) + 5} text={speed.toFixed(1)} anchor="end" color={p.label} />)}
         <LabLabel x={(x0 + x1) / 2} y={218} text={fig.x.label} />
-        <Path d={`M${x0} ${Y(v)} H${X(ms)} V${y0}`} stroke={p.force} strokeWidth={2} strokeDasharray="5 4" fill="none" />
-        <Path d={'M' + fig.points.map(pt => `${X(pt.x)} ${Y(pt.y)}`).join(' L')} stroke={c.text} strokeWidth={3.5}
+        <Path d={`M${x0} ${Y(v)} H${X(ms)} V${y0}`} stroke={p.force} strokeWidth={2.4} strokeDasharray="5 4" fill="none" />
+        <Path d={'M' + fig.points.map(pt => `${X(pt.x)} ${Y(pt.y)}`).join(' L')} stroke={c.text} strokeWidth={4.5}
           strokeLinecap="round" strokeLinejoin="round" fill="none" />
-        <Circle cx={X(ms)} cy={Y(v)} r={6} fill={p.force} stroke={p.paper} strokeWidth={2} />
+        <Circle cx={X(ms)} cy={Y(v)} r={8} fill={p.force} stroke={p.paper} strokeWidth={2} />
       </Svg>
     </View>
     {inspect && <View style={s.times} accessibilityRole="radiogroup" accessibilityLabel="Read speed at a time">

@@ -10,34 +10,35 @@ import { decorativeSvg } from './decorative-svg';
 
 function Label({ x, y, children, note = false, anchor = 'start' }: { x: number; y: number; children: string; note?: boolean; anchor?: 'start' | 'middle' | 'end' }) {
   const { palette: p } = useTheme();
-  return <Text x={x} y={y} fontFamily={note ? font.bodyMedium : font.bodySemi} fontSize={note ? 14 : 16} textAnchor={anchor} fill={note ? p.muted : p.ink}>{children}</Text>;
+  return <Text x={x} y={y} fontFamily={note ? font.bodyMedium : font.bodySemi} fontSize={note ? 16 : 21} textAnchor={anchor} fill={note ? p.muted : p.ink}>{children}</Text>;
 }
 
 export function FallingBallSketch() {
   const { palette: p, material: m } = useTheme();
-  const tube = { x: 92, w: 58, surface: 22, bottom: 149, top: 13 };
+  const tube = { x: 80, w: 83, surface: 22, bottom: 149, top: 13 };
   const separation = `${fixed(EXAM.gap * 100, 1)} cm`;
   const duration = `${fixed(EXAM.time, 2)} s`;
-  const radiusText = `${fixed(EXAM.r * 1000, 1)} mm radius`;
-  const description = `Falling-ball apparatus. Release the steel ball, ${radiusText}, just below the glycerol surface. Two timing marks well below the surface are ${separation} apart. The measured time between the marks is ${duration}.`;
+  const radiusText = `${fixed(EXAM.r * 1000, 1)} mm`;
+  const description = `Falling-ball apparatus. Release the steel ball, radius ${radiusText}, just below the glycerol surface. Two timing marks well below the surface are ${separation} apart. The measured time between the marks is ${duration}.`;
   return <View accessible accessibilityRole="image" accessibilityLabel={description} style={[styles.paper, { backgroundColor: p.paper, borderColor: p.paperLine }]}>
     <Svg width="100%" height={159} viewBox="0 0 300 161" {...decorativeSvg}>
       <Water {...tube} />
       <Meniscus {...tube} />
       <Glass {...tube} />
-      <Rect x={84} y={153} width={74} height={5} rx={2} fill={m.metalSide} stroke={p.draw} />
-      <Bead x={121} y={41} r={8} />
-      <Path d="M108 41 H77 L73 37" fill="none" stroke={p.muted} strokeWidth={1.4} />
-      <Label x={68} y={38} anchor="end">Release</Label>
-      <Label x={162} y={46}>{radiusText}</Label>
+      <Rect x={74} y={153} width={95} height={5} rx={2} fill={m.metalSide} stroke={p.draw} />
+      <Bead x={121.5} y={41} r={12} />
+      <Path d="M108 41 H76 L73 37" fill="none" stroke={p.muted} strokeWidth={1.4} />
+      <Label x={68} y={38} note anchor="end">Release</Label>
+      <Label x={194} y={19} note>Radius</Label>
+      <Label x={194} y={49}>{radiusText}</Label>
       {[88, 131].map((y, i) => <G key={y}>
-        <Line x1={92} x2={150} y1={y} y2={y} stroke={p.draw} strokeWidth={1.2}
+        <Line x1={80} x2={163} y1={y} y2={y} stroke={p.draw} strokeWidth={1.2}
           strokeDasharray="3 3" testID={i ? 'lower-timing-mark' : 'upper-timing-mark'} />
-        <Path d={`M89 ${y} h19 M134 ${y} h19`} stroke={p.draw} strokeWidth={5} />
-        <Label x={81} y={y + 5} note anchor="end">{i ? 'Lower mark' : 'Upper mark'}</Label>
+        <Path d={`M76 ${y} h25 M142 ${y} h25`} stroke={p.draw} strokeWidth={5} />
+        <Label x={71} y={y + 5} note anchor="end">{i ? 'Stop' : 'Start'}</Label>
       </G>)}
-      <Path d="M159 88 H173 M166 88 V131 M159 131 H173" fill="none" stroke={p.ink} strokeWidth={1.5} />
-      <Label x={183} y={103}>{separation}</Label>
+      <Path d="M174 88 H186 M180 88 V131 M174 131 H186" fill="none" stroke={p.ink} strokeWidth={1.5} />
+      <Label x={194} y={103}>{separation}</Label>
       <Label x={183} y={129}>{duration}</Label>
     </Svg>
   </View>;
@@ -55,10 +56,10 @@ export function FloatingIceSketch() {
       <Path d="M102 20 H172 L189 9 M172 20 V105" fill="none" stroke={p.draw} strokeWidth={1.4} />
       <Path d="M104 46 H132 L104 79 M162 47 H171 V61 L143 103 H123Z" fill={p.page} opacity={0.45} />
       <Meniscus {...tank} />
-      <Path d="M84 75 H112 L127 87 H143" fill="none" stroke={p.draw} strokeWidth={1.5} />
+      <Path d="M93 75 H112 L127 87 H143" fill="none" stroke={p.draw} strokeWidth={1.5} />
       <Circle cx={143} cy={87} r={2.8} fill={p.draw} />
-      <Label x={80} y={72} anchor="end">Displaced</Label>
-      <Label x={80} y={93} anchor="end">volume</Label>
+      <Label x={90} y={70} note anchor="end">Displaced</Label>
+      <Label x={90} y={94} note anchor="end">volume</Label>
       <Label x={137} y={38} anchor="middle">Ice</Label>
       <Label x={238} y={88} anchor="middle">Sea water</Label>
       <Path d="M212 65 H243 M224 69 H252 M246 98 H271" stroke={c.text} opacity={0.55} strokeLinecap="round" strokeWidth={1.7} />

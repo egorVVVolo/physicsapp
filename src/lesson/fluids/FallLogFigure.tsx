@@ -28,7 +28,7 @@ type Rails = { gap: number; top: number };
 export function GateSketch({ gapCm }: { gapCm: number }) {
   const { palette: p, level } = useTheme();
   const c = level(levelColors.fluids);
-  const tank = { x: 74, w: 87, top: 2, surface: 10, bottom: 177 };
+  const tank = { x: 62, w: 115, top: 2, surface: 10, bottom: 177 };
   const description = `Four timing gates ${sig(gapCm)} centimetres apart. The first interval starts when the centre crosses A and stops at B.`;
   return <View style={s.sketch} accessible accessibilityRole="image" accessibilityLabel={description} aria-label={description}>
     <Svg width="100%" height="100%" viewBox="0 0 310 184" aria-hidden>
@@ -36,17 +36,17 @@ export function GateSketch({ gapCm }: { gapCm: number }) {
       <Meniscus {...tank} />
       <Glass {...tank} />
       {marks.map((mark, i) => <G key={mark} y={31 + i * 42}>
-        <LabLabel x={47} y={6} text={mark} strong />
-        <Path d="M66 -3 H83 L87 0 L83 3 H66Z M169 -3 H152 L148 0 L152 3 H169Z" fill={p.draw} />
-        <Path d="M87 0 H148" stroke={p.draw} strokeWidth={1.5} strokeDasharray="4 4" />
+        <LabLabel x={37} y={7} text={mark} size={21} strong />
+        <Path d="M55 -4 H86 L91 0 L86 4 H55Z M184 -4 H153 L148 0 L153 4 H184Z" fill={p.draw} />
+        <Path d="M91 0 H148" stroke={p.draw} strokeWidth={1.5} strokeDasharray="4 4" />
       </G>)}
-      <Circle cx={117.5} cy={31} r={13} stroke={c.text} strokeWidth={2} strokeDasharray="4 3" fill="none" />
-      <Bead x={117.5} y={73} r={13} ceramic />
+      <Circle cx={117.5} cy={31} r={16} stroke={c.text} strokeWidth={2} strokeDasharray="4 3" fill="none" />
+      <Bead x={117.5} y={73} r={16} ceramic />
       <Circle cx={117.5} cy={73} r={2.25} fill={p.ink} />
-      <Path d="M179 31 H192 M179 73 H192 M186 31 V73" stroke={c.text} strokeWidth={2} fill="none" />
-      <LabLabel x={205} y={37} text="Start" color={c.text} strong anchor="start" />
-      <LabLabel x={205} y={79} text="Stop" color={c.text} strong anchor="start" />
-      <LabLabel x={205} y={120} text={`${sig(gapCm)} cm`} anchor="start" />
+      <Path d="M186 31 H199 M186 73 H199 M193 31 V73" stroke={c.text} strokeWidth={2} fill="none" />
+      <LabLabel x={211} y={38} text="Start" size={20} color={c.text} strong anchor="start" />
+      <LabLabel x={211} y={80} text="Stop" size={20} color={c.text} strong anchor="start" />
+      <LabLabel x={205} y={120} text={`${sig(gapCm)} cm`} size={24} strong anchor="start" />
       <LabLabel x={205} y={143} text="per gap" anchor="start" />
     </Svg>
   </View>;
@@ -89,8 +89,8 @@ function Beads({ trace, replay, gap, top }: Rails & { trace: Trace; replay: numb
       {/* These are separate exposures at measured gates, never a string
           tethering the sphere to a point at the top of the column. */}
       {marks.map((mark, j) => y > top + gap * j + 12 &&
-        <Circle key={mark} cx={x} cy={top + gap * j} r={5} fill={p.paper} stroke={fluid.text} strokeWidth={1.7} />)}
-      <Bead x={x} y={y} r={8.5} ceramic />
+        <Circle key={mark} cx={x} cy={top + gap * j} r={6} fill={p.paper} stroke={fluid.text} strokeWidth={1.7} />)}
+      <Bead x={x} y={y} r={10.5} ceramic />
       <Circle cx={x} cy={y} r={1.8} fill={p.draw} />
     </G>;
   });
@@ -123,7 +123,7 @@ export function FallLogFigure(props: FallLogProps) {
   const { palette: p } = useTheme();
   const reduced = useReducedMotionPref();
   const visible = useContext(SheetVisible);
-  const [line, setLine] = useState(20);
+  const [line, setLine] = useState(22);
   const { R, S, replay, gapCm } = props;
   const trace = gateTrace(R, S);
   if (!trace || !Number.isFinite(gapCm) || gapCm <= 0) return null;
@@ -131,7 +131,7 @@ export function FallLogFigure(props: FallLogProps) {
   const largeType = line > 30;
   const headingWidth = Math.max(railWidth, (largeType ? 3.35 : 4.65) * line);
   const top = line / 2 + 1;
-  const gap = Math.max(30, line + 6);
+  const gap = Math.max(32, line + 6);
   const height = 2 * top + 3 * gap;
   const caption = reduced ? 'Time for each gap.' :
     largeType ? '4× · schematic' : '4× replay · motion is schematic.';
@@ -183,10 +183,10 @@ const s = StyleSheet.create({
   column: { flex: 1 },
   rail: { width: railWidth },
   marks: { ...StyleSheet.absoluteFill, paddingVertical: 1, justifyContent: 'space-between', alignItems: 'center' },
-  mark: { fontFamily: font.bodySemi, fontSize: 15, lineHeight: 20 },
+  mark: { fontFamily: font.bodySemi, fontSize: 17, lineHeight: 22 },
   cell: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  number: { fontFamily: font.bodySemi, fontSize: 18, lineHeight: 22, fontVariant: ['tabular-nums'] },
-  heading: { fontFamily: font.bodySemi, fontSize: 16, lineHeight: 21, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  number: { fontFamily: font.bodyBold, fontSize: 22, lineHeight: 27, fontVariant: ['tabular-nums'] },
+  heading: { fontFamily: font.bodySemi, fontSize: 18, lineHeight: 23, textAlign: 'center', fontVariant: ['tabular-nums'] },
   caption: { fontFamily: font.bodyMedium, fontSize: 15, lineHeight: 20, textAlign: 'center' },
   repeat: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly', flexWrap: 'wrap', columnGap: 6,
     marginTop: 1, paddingTop: 1, borderTopWidth: StyleSheet.hairlineWidth },

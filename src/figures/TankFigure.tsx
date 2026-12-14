@@ -10,7 +10,7 @@ import { Circle, Ellipse, G as Group, Line, Path, Rect } from 'react-native-svg'
 import { fixed, sig } from '@/physics/format';
 import type { TankFig } from '@/content/types';
 import { useTheme } from '@/theme/ThemeContext';
-import { levelColors, stroke } from '@/theme/tokens';
+import { levelColors } from '@/theme/tokens';
 import { phaseOf, STILL, type DrawClock } from './anim';
 import { Block, Glass, LabLabel, Meniscus, Water, useFluidClip, type Clip } from './FluidMaterials';
 import { Dim, stage } from './kit';
@@ -18,10 +18,10 @@ import { diagramLabel, HULL, levelOf, tankNumbers } from './fluids-layout';
 
 export { tankNumbers } from './fluids-layout';
 
-export const TANK_VB = { w: 340, h: 230 };
+export const TANK_VB = { w: 340, h: 251 };
 
 const PEN = { ground: [0, 0.25], tank: [0.1, 0.5], water: [0.35, 0.65], boat: [0.5, 0.8], labels: [0.75, 0.98] } as const;
-const FLOOR = 204; // the tank's inside bottom
+const FLOOR = 218; // the tank's inside bottom
 const TANK_H = 20; // cm
 const DROP = { lift: [0.3, 0.6], fall: [0.95, 1.1], end: 2.05 } as const; // s: lifted off the deck, then into the water
 
@@ -52,7 +52,7 @@ export function TankFigure({ fig, live, playing, still, setEnded, clock = STILL 
   const t = useFluidClip({ playing: playing && !clock.on, still, setEnded }, 'drop', tankPlays(fig) ? DROP.end : 0);
   const resting = { carried: 0, block: { x: n.floorX, y: n.blockY } };
   if (fig.compare) {
-    const k = 5.4;
+    const k = 5.72;
     const onBoard = `${sig(n.withBlock - n.boatOnly)} cm³`;
     const inWater = `${sig(n.V)} cm³`;
     const title = n.neutral ? 'Suspended' : 'On the bottom';
@@ -60,7 +60,7 @@ export function TankFigure({ fig, live, playing, still, setEnded, clock = STILL 
     return (
       <Group {...diagramLabel(Platform.OS, label)}>
         <TankScene n={n} k={k} x0={18} state={{ carried: 1, block: 'deck' }} clock={clock} title="On board" note={onBoard} />
-        <TankScene n={n} k={k} x0={184} state={resting} clock={clock} title={title} note={inWater} levels />
+        <TankScene n={n} k={k} x0={181} state={resting} clock={clock} title={title} note={inWater} levels />
       </Group>
     );
   }
@@ -83,8 +83,8 @@ export function TankFigure({ fig, live, playing, still, setEnded, clock = STILL 
   const label = `${setup} ${title}. ${values}.`;
   return (
     <Group {...diagramLabel(Platform.OS, label)}>
-      <TankScene n={n} k={7.2} x0={39} state={state} clock={clock} levels={levels} ruler />
-      {stage(clock, PEN.labels, <Panel title={title} rows={rows} />)}
+      <TankScene n={n} k={8.15} x0={35} state={state} clock={clock} levels={levels} ruler />
+      {stage(clock, PEN.labels, <Panel title={title} rows={rows} waterY={FLOOR - level * 8.15} />)}
     </Group>
   );
 }
@@ -123,7 +123,7 @@ function TankScene({ n, k, x0, state, clock, levels, ruler, title, note }: { n: 
         <Group>
           <Meniscus {...water} />
           {/* The moving tick reads the FRONT meniscus, never the reflection. */}
-          <Path d={`M${x0 + w} ${Y(L)} l6 -4 v8Z`} fill={c.text} />
+          <Path d={`M${x0 + w} ${Y(L)} l8 -5 v10Z`} fill={c.text} />
         </Group>,
       )}
       {stage(clock, PEN.tank,
@@ -136,7 +136,7 @@ function TankScene({ n, k, x0, state, clock, levels, ruler, title, note }: { n: 
         stage(clock,
           PEN.labels,
           <Group>
-            <Line x1={x0 - 2} y1={Y(oldLevel)} x2={x0 + w + 2} y2={Y(oldLevel)} stroke={p.ink} strokeWidth={stroke.thin} strokeDasharray="5 3" />
+            <Line x1={x0 - 2} y1={Y(oldLevel)} x2={x0 + w + 2} y2={Y(oldLevel)} stroke={p.ink} strokeWidth={1.6} strokeDasharray="5 3" />
             {!sameLevel && <Dim a={[x0 + w + 10, Y(oldLevel)]} b={[x0 + w + 10, Y(L)]} />}
           </Group>,
         )}
@@ -144,9 +144,9 @@ function TankScene({ n, k, x0, state, clock, levels, ruler, title, note }: { n: 
         stage(clock,
           PEN.labels,
           <Group>
-            <LabLabel x={x0 + w / 2} y={24} text={title} color={p.label} size={16} />
-            <LabLabel x={x0 + w / 2} y={48} text={note ?? ''} color={p.ink} size={17} />
-            <LabLabel x={x0 + w / 2} y={FLOOR + 22} text={`Level ${fixed(L, 2)} cm`} color={p.ink} size={16} />
+            <LabLabel x={x0 + w / 2} y={39} text={title} color={p.label} size={18} />
+            <LabLabel x={x0 + w / 2} y={71} text={note ?? ''} color={c.text} size={26} strong />
+            <LabLabel x={x0 + w / 2} y={FLOOR + 27} text={`${fixed(L, 2)} cm`} color={p.ink} size={22} strong />
           </Group>,
         )}
     </Group>
@@ -164,7 +164,7 @@ function Pontoon({ x, y, w, h }: { x: number; y: number; w: number; h: number })
     <Rect x={-2} y={-1} width={104} height={5} rx={2} fill={m.rubber} stroke={p.draw} strokeWidth={1} />
     <Rect x={1} y={5} width={98} height={2} fill={light} opacity={0.75} />
     <Path d="M0 47 H100 V56 H0Z" fill={m.rubber} opacity={0.72} />
-    {[16, 36, 56, 76].map(cx => <Group key={cx}>
+    {[18, 50, 82].map(cx => <Group key={cx}>
       <Circle cx={cx} cy={24} r={6} fill={m.rubber} stroke={light} strokeWidth={1.4} />
       <Circle cx={cx - 1} cy={22} r={2.2} fill={m.waterLine} />
     </Group>)}
@@ -179,10 +179,10 @@ function Pontoon({ x, y, w, h }: { x: number; y: number; w: number; h: number })
 function TankRuler({ x, k }: { x: number; k: number }) {
   const { palette: p } = useTheme();
   return <Group>
-    <LabLabel x={x - 6} y={FLOOR - TANK_H * k - 20} text="cm" color={p.label} size={16} anchor="end" />
+    <LabLabel x={x + 5} y={FLOOR - TANK_H * k - 20} text="cm" color={p.label} size={16} anchor="end" />
     <Path d={Array.from({ length: TANK_H + 1 }, (_, c) => `M${x} ${FLOOR - c * k} h${c % 5 === 0 ? -6 : -3}`).join(' ')}
-      stroke={p.label} strokeWidth={1.2} />
-    {[0, 5, 10, 15, 20].map(c => <LabLabel key={c} x={x - 8} y={FLOOR - c * k + 5} color={p.label}
+      stroke={p.label} strokeWidth={1.5} />
+    {[0, 10, 20].map(c => <LabLabel key={c} x={x - 8} y={FLOOR - c * k + 5} color={p.label}
       size={16} anchor="end" text={String(c)} />)}
   </Group>;
 }
@@ -214,21 +214,29 @@ function readings(fig: TankFig, n: Num, levels: boolean, level: number, status: 
   ] };
 }
 
-function Panel({ title, rows }: ReturnType<typeof readings>) {
+function Panel({ title, rows, waterY }: ReturnType<typeof readings> & { waterY: number }) {
   const { palette: p, level } = useTheme();
-  const x = 238;
+  const x = 250;
   const c = level(levelColors.fluids);
   const four = rows.length === 4;
+  const liveLevel = rows[0][0] === 'Level';
+  const display = liveLevel ? rows.slice(0, 1) : rows;
+  // Put the unit with each label rather than squeeze it next to the number.
+  // The actual waterline calls out the single measured level.
   return (
     <Group>
-      <LabLabel x={x} y={four ? 19 : 29} text={title} strong color={c.text} size={17} anchor="start" />
-      {rows.map(([name, value, sample], i) => {
-        const y = four ? 43 + i * 49 : 64 + i * 58;
+      <LabLabel x={x} y={19} text={title} strong color={c.text} size={16} anchor="start" />
+      {display.map(([name, value], i) => {
+        const y = liveLevel ? waterY - 23 : four ? 38 + i * 57 : 53 + i * 65;
+        const split = value.lastIndexOf(' ');
+        const reading = value.slice(0, split);
+        const unit = value.slice(split + 1);
+        const heading = name === 'Block adds' ? 'Load' : name;
+        const emphasis = i === 0 || name === 'After' || name === 'Fall' || name === 'Block adds';
         return (
           <Group key={name}>
-            <LabLabel x={x} y={y} text={name} color={p.label} size={16} anchor="start" />
-            {sample && <Line x1={306} y1={y - 5} x2={333} y2={y - 5} stroke={sample === 'dashed' ? p.ink : c.text} strokeWidth={sample === 'dashed' ? stroke.thin : 2} strokeDasharray={sample === 'dashed' ? '5 3' : undefined} />}
-            <LabLabel x={x} y={y + 26} text={value} color={p.ink} size={18} strong anchor="start" />
+            <LabLabel x={x} y={y} text={`${heading} (${unit})`} color={p.label} size={16} anchor="start" />
+            <LabLabel x={x} y={y + 32} text={reading} color={emphasis ? c.text : p.ink} size={25} strong anchor="start" />
           </Group>
         );
       })}

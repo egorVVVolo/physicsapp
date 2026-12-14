@@ -19,15 +19,15 @@ import { Bead, LabLabel, useFluidClip, type Clip } from './FluidMaterials';
 import type { TapProps, TapTarget } from './Sheet';
 import { stage, TapBoxes } from './kit';
 
-export const FLOW_VB = { w: 340, h: 230 };
+export const FLOW_VB = { w: 340, h: 234 };
 
 const PEN = { lines: [0, 0.6], ball: [0.3, 0.7], labels: [0.7, 0.98] } as const;
-const A = 18; // the ball's radius in the drawing
-const CY = 134; // the ball's centre
-const TOP = 44;
-const BOTTOM = 192;
+const A = 22; // the ball's radius in the drawing
+const CY = 142; // the ball's centre
+const TOP = 48;
+const BOTTOM = 199;
 const CX = { glycerol: 88, water: 252 } as const;
-const OFFSETS = [0.36, 0.9, 1.4, 2.06, 2.76]; // far upstream, in ball radii
+const OFFSETS = [0.42, 0.92, 1.67, 2.43]; // far upstream, in ball radii
 const DASH = 28; // the dashes' period
 const LOOP = 2.4; // s
 
@@ -39,7 +39,7 @@ export function flowTargets(): TapTarget[] {
     glycerol: 'The ball in glycerol: smooth lines bend upwards around the ball',
     water: 'The ball in water: water flows upwards with curling swirls behind the ball',
   };
-  return FLOW_IDS.map((id) => ({ id, x: CX[id] - 80, y: 8, w: 160, h: 214, label: names[id] }));
+  return FLOW_IDS.map((id) => ({ id, x: CX[id] - 80, y: 8, w: 160, h: 226, label: names[id] }));
 }
 
 /** A streamline of Stokes flow, `offset` radii from the axis far away, on one side (±1), from the bottom up. */
@@ -131,8 +131,8 @@ export function FlowFigure({ fig, playing, still, setEnded, tap, clock = STILL }
         return (
           <Group key={`${o}${side}`}>
             <Path d={d} stroke={c.face} strokeWidth={6} fill="none" opacity={0.14} />
-            <Path d={d} stroke={c.text} strokeWidth={1.6} fill="none" opacity={0.76} />
-            <Path d={d} stroke={c.text} strokeWidth={3} fill="none" strokeLinecap="round" strokeDasharray={`4 ${DASH - 4}`} strokeDashoffset={shift} />
+            <Path d={d} stroke={c.text} strokeWidth={2} fill="none" opacity={0.8} />
+            <Path d={d} stroke={c.text} strokeWidth={3.5} fill="none" strokeLinecap="round" strokeDasharray={`5 ${DASH - 5}`} strokeDashoffset={shift} />
           </Group>
         );
       }),
@@ -148,12 +148,14 @@ export function FlowFigure({ fig, playing, still, setEnded, tap, clock = STILL }
           {lines(CX.water, true)}
           {/* Arrows survive Pause and reduced motion. The incoming liquid rises in both panels. */}
           {FLOW_IDS.map(id => (
-            <Path key={id} d={`M${CX[id]},188 v-21 m-5,6 l5,-6 l5,6`} fill="none" stroke={p.ink} strokeWidth={2.2} strokeLinejoin="round" />
+            <Path key={id} d={`M${CX[id]},195 v-25 m-7,8 l7,-8 l7,8`} fill="none" stroke={p.ink} strokeWidth={4} strokeLinejoin="round" />
           ))}
           {[0, 1, 2, 3].map(i => {
             const e = eddyGeometry(i, t / LOOP);
-            const d = eddy(CX.water + e.across * A, CY - e.behind * A, e.radius * A, e.angle, e.side);
-            return <Path key={i} d={d} stroke={c.text} strokeWidth={2.2} opacity={e.opacity} fill="none" />;
+            const y = CY - e.behind * A;
+            const d = eddy(CX.water + e.across * A, y, e.radius * A, e.angle, e.side);
+            const fade = Math.max(0, Math.min(1, (y - TOP - 5) / 18));
+            return <Path key={i} d={d} stroke={c.text} strokeWidth={2.6} opacity={e.opacity * fade} fill="none" />;
           })}
         </Group>,
       )}
@@ -164,7 +166,7 @@ export function FlowFigure({ fig, playing, still, setEnded, tap, clock = STILL }
           {FLOW_IDS.map((id) => (
             <Bead key={id} x={CX[id]} y={CY} r={A} />
           ))}
-          <Line x1={170} y1={20} x2={170} y2={214} stroke={p.paperLine} strokeWidth={stroke.thin} />
+          <Line x1={170} y1={18} x2={170} y2={219} stroke={p.paperLine} strokeWidth={stroke.thin} />
         </Group>,
       )}
 
@@ -176,8 +178,8 @@ export function FlowFigure({ fig, playing, still, setEnded, tap, clock = STILL }
             const x = CX[id] - 61;
             return (
               <Group key={id}>
-                <LabLabel x={CX[id]} y={31} strong text={id === 'glycerol' ? 'Glycerol' : 'Water'} color={p.ink} size={18} />
-                <LabLabel x={CX[id]} y={212} strong text={`${id === 'glycerol' ? g : '≈' + w} cm s⁻¹`} color={p.ink} size={18} />
+                <LabLabel x={CX[id]} y={31} strong text={id === 'glycerol' ? 'Glycerol' : 'Water'} color={p.ink} size={21} />
+                <LabLabel x={CX[id]} y={224} strong text={`${id === 'glycerol' ? g : '≈' + w} cm/s`} color={c.text} size={26} />
                 {mark === 'right'
                   ? <Path d={`M${x - 6},25 l4,4 l8,-9`} fill="none" stroke={p.ok} strokeWidth={2.5} />
                   : mark === 'wrong'

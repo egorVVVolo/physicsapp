@@ -79,10 +79,12 @@ test('The moving tank conserves water, including the dip while the block is airb
 test('The tube ruler and both enlargements agree; a ball never clips the base or surface', () => {
   for (const r of [BALLS.small, BALLS.big]) {
     const radius = r * 100 * TUBE.perCm;
-    near(ballRadius(r), radius * 5);
+    // The marker is easier to follow but must not move either timing gate.
+    near(ballRadius(r), radius * 10);
     near(ballRadius(r, 20), radius * 20);
     assert.ok(tubeCentre(r, 0) - ballRadius(r) > TUBE.surface);
-    assert.ok(tubeCentre(r, 10) + ballRadius(r) < TUBE.bottom);
+    assert.ok(tubeCentre(r, 30) + ballRadius(r) < TUBE.bottom);
+    assert.ok(TUBE.zero + BANDS[1] * TUBE.perCm + ballRadius(r) < TUBE.bottom);
   }
 });
 
@@ -124,6 +126,16 @@ test('Neither of the two diameter comparisons reveals the large ball’s result 
     }
     assert.match(tubePanel(fig, TEMP).label, answer);
   }
+});
+
+test('Numeric micro-newton readouts use the same weight but keep the guess sealed', () => {
+  const fig: TubeFig = { kind: 'tube', balls: [BALLS.small, BALLS.big], rho: RHO_STEEL, T: TEMP, panel: 'weights' };
+  const mask = tubePanel({ ...fig, ask: 'afterCheck' }, TEMP);
+  const reveal = tubePanel(fig, TEMP);
+  assert.ok(mask.panel === 'weights' && reveal.panel === 'weights');
+  near(mask.rows[0].force!, 4 / 3 * Math.PI * BALLS.small ** 3 * RHO_STEEL * G);
+  assert.equal(mask.rows[1].force, undefined);
+  near(reveal.rows[1].force! / reveal.rows[0].force!, 8);
 });
 
 test('Wake eddies stay behind the sphere and hand over to the next pair without a jump', () => {

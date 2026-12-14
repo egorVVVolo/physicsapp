@@ -14,7 +14,7 @@ const intervals = ['AB', 'BC', 'CD'];
 /** The dimension spans the whole bead. Its thumbnail is not a scale comparison between trials. */
 function Diameter() {
   const { palette: p, material: m } = useTheme();
-  return <Svg width={50} height={42} viewBox="0 0 50 42">
+  return <Svg width={64} height={52} viewBox="0 0 50 42">
     <Path d="M3 2 H47 V7 H3Z M6 7 H13 V27 L6 24Z M37 7 H44 V24 L37 27Z"
       fill={m.metalSide} stroke={p.draw} strokeWidth={1.3} strokeLinejoin="round" />
     <Bead x={25} y={19} r={11.5} ceramic />
@@ -32,7 +32,7 @@ function DragBar({ value, share, stacked, model }: { value: number; share: numbe
       <Text style={[s.label, s.name, { color: p.ink }]}>{label}</Text>
       <Text style={[s.number, { color: p.ink }]}>{!stacked && '≈'}{sig(value)} mN</Text>
     </View>
-    <Svg width="100%" height={14} viewBox="0 0 256 14" preserveAspectRatio="none">
+    <Svg width="100%" height={17} viewBox="0 0 256 14" preserveAspectRatio="none">
       <Rect y={2} width={256} height={10} fill={p.drawFill} />
       <Rect y={2} width={end} height={10} fill={p.force} />
       {model && <Line x1={0} x2={end} y1={7} y2={7} stroke={p.paper} strokeWidth={stroke.force} strokeDasharray="3 6" />}
@@ -47,9 +47,9 @@ export function FallModelFigure(props: FallModelProps) {
   const [line, setLine] = useState(20);
   const { diameterMm, gapCm, times } = props;
   if (!Array.isArray(times) || times.length !== 3 || ![diameterMm, gapCm, ...times].every(n => Number.isFinite(n) && n > 0)) return null;
-  // When both unit-bearing columns no longer fit around the 50 pt caliper,
+  // When both unit-bearing columns no longer fit around the 64 pt caliper,
   // stack the two dimensions. Keep all three timed gaps on the same row.
-  const stacked = width < 50 + 20 + 7.6 * line;
+  const stacked = width < 64 + 20 + 7.6 * line;
   const cell = stacked ? s.row : s.column;
   const bars = dragLengths(props);
   const summary = 'Diameter ' + sig(diameterMm) + ' millimetres. Each gap is ' + sig(gapCm) + ' centimetres. ' +
@@ -92,7 +92,7 @@ const s = StyleSheet.create({
   column: { flex: 1, alignItems: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   times: { paddingTop: 4, marginTop: 5, borderTopWidth: StyleSheet.hairlineWidth },
-  number: { fontFamily: font.bodySemi, fontSize: 17, lineHeight: 22, fontVariant: ['tabular-nums'] },
+  number: { fontFamily: font.bodyBold, fontSize: 22, lineHeight: 27, fontVariant: ['tabular-nums'] },
   label: { fontFamily: font.bodyMedium, fontSize: 15, lineHeight: 20 },
   name: { flexShrink: 1, marginRight: 6 },
   bar: { gap: 2 },

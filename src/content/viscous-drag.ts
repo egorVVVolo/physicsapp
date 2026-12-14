@@ -258,7 +258,7 @@ export const viscousDrag: Lesson = {
     {
       id: 'warm',
       kind: 'explore',
-      instruction: 'Compare 5 s falls with the 20 °C ring. Warming the liquid changes only its viscosity in this model.',
+      instruction: 'Compare 5 s falls. The ring marks 20 °C. Only viscosity changes in the model.',
       fig: tube({ balls: [BALLS.small], panel: 'warm' }),
       slider: { min: WARM.min, max: WARM.max, step: 1, tick: 5, label: 'Temperature of the glycerol', unit: '°C', symbol: 'T', dp: 0, start: TEMP },
       question: {
