@@ -204,7 +204,7 @@ export const fallingThroughAir: Lesson = {
     },
     {
       id: 'opening-run', kind: 'explore',
-      instruction: 'Scrub past 15 s to open the canopy. Down is positive. Watch v and a.',
+      instruction: 'Move past 15 s. Watch v and a as the canopy opens. Down is positive.',
       fig: chute({ at: CHUTE.open }),
       slider: { min: 14, max: 20, step: 0.5, tick: 1, start: CHUTE.open, label: 'Time during parachute opening', unit: 's', symbol: 't', dp: 1 },
       question: {

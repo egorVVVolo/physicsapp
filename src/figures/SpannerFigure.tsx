@@ -81,7 +81,7 @@ export function SpannerFigure({ fig, live, playing = false, clock = STILL, still
                 <Circle cx={nx} cy={ny} r={head * .16} fill="#E5EBF5" />
                 {x && !right && pull.angle > 0 && <Path d={`M${nx} ${ny}L${hand[0]} ${ny}L${foot[0]} ${foot[1]}Z`}
                   fill={tone.edge} opacity={progress * .16} />}
-                <Label x={left} y={22} text={`${name} · ${pull.angle}°`} color={p.ink} size={20} anchor="start" />
+                {live === undefined && <Label x={left} y={22} text={`${name} · ${pull.angle}°`} color={p.ink} size={20} anchor="start" />}
               </Group>,
             )}
             {stage(clock, PEN.pulls,
@@ -94,8 +94,10 @@ export function SpannerFigure({ fig, live, playing = false, clock = STILL, still
             )}
             {stage(clock, PEN.marks,
               <Group>
-                <Dim a={[nx, dimY]} b={[hand[0], dimY]} />
-                <Label x={(nx + hand[0]) / 2} y={dimY + 21} text={r.replace('r = ', '')} color={p.ink} size={19} />
+                {live === undefined && <>
+                  <Dim a={[nx, dimY]} b={[hand[0], dimY]} />
+                  <Label x={(nx + hand[0]) / 2} y={dimY + 21} text={r.replace('r = ', '')} color={p.ink} size={19} />
+                </>}
                 {pull.angle > 0 && !right && (!x || pull.angle < 75) && (
                   <AngleArc at={hand} r={pair ? 24 : 38} from={180} sweep={pull.angle} color={p.label} />
                 )}

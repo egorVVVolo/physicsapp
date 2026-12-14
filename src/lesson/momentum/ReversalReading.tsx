@@ -20,7 +20,7 @@ import { closeTrolley, movementCue, REVERSAL_CAMERA as camera } from './camera';
 
 type Phase = 0 | 1 | 2;
 const W = 340;
-const H = 189;
+const H = 186;
 const FLOOR = 127;
 type FilmProps = { phase: Phase; reduce: boolean; ended: boolean; end: (ended: boolean) => void };
 
@@ -34,8 +34,8 @@ function ReversalFilm({ phase, reduce, ended, end }: FilmProps) {
   const { rear, squeezed } = closeTrolley(frame, camera);
   const dir = movementCue(frame.v);
   const endSpeed = dir === 'still' ? '0 m/s' : `${signed(frame.v, 1)} m/s`;
-  const mode = phase === 0 ? 'Approach' : !completed ? 'Slow motion' : phase === 1 ? 'Maximum compression' : 'On the way back';
-  const picture = phase === 0 ? `Trolley A moves at +${U} metres per second towards a wall.`
+  const mode = phase === 0 ? 'Approach' : !completed ? 'Slow motion' : phase === 1 ? 'Fully compressed' : 'Rebound';
+  const picture = phase === 0 ? `Trolley A moves right at ${U} metres per second towards a wall.`
     : !completed ? 'Slow-motion replay.' : phase === 1
       ? 'The spring is fully compressed. Trolley A is at rest for an instant. Its momentum is zero.'
       : `The spring has expanded. Trolley A moves left at ${BACK} metre per second, with momentum ${signed(-M * BACK, 2)} kilogram metres per second.`;
@@ -45,7 +45,7 @@ function ReversalFilm({ phase, reduce, ended, end }: FilmProps) {
     <SheetScale.Provider value={.84}>
       <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} aria-hidden>
         <Label x={12} y={24} text={mode} size={17} anchor="start" />
-        <Label x={326} y={24} text={`${fixed(M, 2)} kg`} size={17} color={p.label} anchor="end" />
+        {phase === 2 && completed && <Label x={326} y={24} text={`${fixed(M, 2)} kg`} size={17} color={p.label} anchor="end" />}
         <Rail x={15} y={FLOOR} end={camera.wall} />
         <EndStop x={camera.wall} y={FLOOR} h={79} />
         <G transform={`translate(${rear} ${FLOOR}) scale(${camera.scale})`}>
@@ -59,8 +59,8 @@ function ReversalFilm({ phase, reduce, ended, end }: FilmProps) {
               <Circle r={5} fill={color} /></>
             : <Path d="M-25 -5H7V-13L24 0 7 13V5H-25Z" fill={color} />}
         </G>
-        <Label x={12} y={186} text={phase === 0 ? 'Right is positive' : `p = ${signed(frame.p, 2)} kg m s⁻¹`}
-          size={17} color={p.label} anchor="start" />
+        {phase === 2 && completed && <Label x={12} y={182} text={`p = ${signed(frame.p, 2)} kg m s⁻¹`}
+          size={17} color={p.label} anchor="start" />}
       </Svg>
     </SheetScale.Provider>
   </View>;

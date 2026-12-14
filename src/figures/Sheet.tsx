@@ -253,9 +253,9 @@ function Drawing({ fig, n, live, tap: tapIn, caption, opening, compact = false, 
         onLayout={fitPlayback ? e => setHeaderH(e.nativeEvent.layout.height) : undefined}>
         {opening ? opening.control : <>
         {lab ? celebration : story || motionGraph ? null : <Text style={[styles.fig, { color: p.label }]}>FIG. {n}</Text>}
-        <Text style={[styles.params, (lab || story || motionGraph) && styles.storyParams, { color: p.label }]}>
-          {params}
-        </Text>
+        {params
+          ? <Text style={[styles.params, (lab || story || motionGraph) && styles.storyParams, { color: p.label }]}>{params}</Text>
+          : (action || separateReplay) && <View style={styles.headSpacer} />}
         </>}
         {separateReplay && (
           <Pressable
@@ -444,7 +444,7 @@ function paramsOf(fig: DrawingFig, a: number, live: number | undefined): string 
     case 'collide':
       return collideParams(fig, live);
     case 'spanner':
-      return spannerParams(fig);
+      return live === undefined ? spannerParams(fig) : '';
     case 'pole':
       return poleParams(fig);
     case 'bar':

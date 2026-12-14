@@ -9,7 +9,7 @@ import { Datum, Deck, Gauge, Instrument, Label, useCopper, Vector, Wheel } from 
 export const RAMP_VB = { w: 340, h: 230 };
 
 export function rampParams(fig: RampFig, live?: number): string {
-  return live === undefined ? `${fig.m} kg · no friction` : `${fig.m} kg · constant rise and speed`;
+  return live === undefined ? `${fig.m} kg · no friction` : '';
 }
 
 export function RampFigure({ fig, live }: { fig: RampFig; live?: number; clock?: DrawClock }) {
@@ -28,11 +28,11 @@ export function RampFigure({ fig, live }: { fig: RampFig; live?: number; clock?:
   return <Instrument label={`A ${fig.m} kg washing machine goes up a smooth ${fixed(L, 1)} metre ramp to the van floor, ${fixed(fig.h, 1)} metres up. Push along the ramp: ${force}. ${rows.join('. ')}${spoken}`}>
     <Label x={12} y={21} anchor="start" color={p.label}>Push along ramp</Label>
     <Datum x={12} y={54} anchor="start" color={p.forceText} size={29}>{force}</Datum>
-    {rows.length > 0 && <>
+    {!fit && rows.length > 0 && <>
       <Label x={329} y={21} anchor="end" color={p.label}>Work either way</Label>
       <Datum x={329} y={54} anchor="end" color={c.text} size={29}>{`${sig(work)} J`}</Datum>
     </>}
-    {fit && <Label x={12} y={78} anchor="start" size={16} color={p.label}>{`Limits ${rampSlot.push} N · ${rampSlot.floor.toFixed(1)} m of floor`}</Label>}
+    {fit && <Label x={12} y={78} anchor="start" size={16} color={p.label}>{`Max ${rampSlot.push} N · ${rampSlot.floor.toFixed(1)} m floor`}</Label>}
     <Deck y={ground} />
     <Path d="M248 124V77H278Q288 77 293 89L309 120L328 128V169H248Z" fill={m.metal} />
     <Path d="M257 86H278L296 119H257Z" fill={m.rubber} />

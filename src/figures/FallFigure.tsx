@@ -32,7 +32,7 @@ function sample(table: Sample[], t: number): Sample {
 
 export function fallParams(fig: FallFig, t?: number): string {
   if ('skydiver' in fig.body) {
-    if (t !== undefined) return 'Down is positive';
+    if (t !== undefined) return ''; // The live prompt supplies the sign convention.
     const m = fig.body.skydiver.m;
     return `${m} kg · W = ${fixed(weight(m), 1)} N`;
   }

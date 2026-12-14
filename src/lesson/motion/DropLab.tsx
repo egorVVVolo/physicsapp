@@ -304,15 +304,13 @@ function Apparatus({ height, clock, reading, running }: {
       <Line x1={104} y1={gateY} x2={136} y2={gateY} stroke={beam} strokeWidth={2.2}
         strokeDasharray={reading ? '4 5' : undefined} />
       <AnimatedBall cx={120} cy={releaseY} animatedProps={ballProps} r={ballRadius} fill={ball} stroke={p.ink} strokeWidth={1} />
-      <SvgText x={168} y={38} fill={p.muted} fontFamily={font.bodySemi} fontSize={17}>Release height</SvgText>
+      <SvgText x={168} y={38} fill={p.muted} fontFamily={font.bodySemi} fontSize={17}>Height</SvgText>
       <SvgText x={168} y={63} fill={p.ink} fontFamily={font.bodyBold} fontSize={23}>{height.toFixed(2)} m</SvgText>
-      <SvgText x={168} y={92} fill={p.muted} fontFamily={font.bodySemi} fontSize={17}>Light-gate timer</SvgText>
+      <SvgText x={168} y={92} fill={p.muted} fontFamily={font.bodySemi} fontSize={17}>Timer</SvgText>
       <SvgText x={168} y={120} fill={p.ink} fontFamily={font.bodyBold} fontSize={24}>
         {running ? 'Timing…' : reading ? reading.time.toFixed(3) + ' s' : '0.000 s'}
       </SvgText>
-      <SvgText x={168} y={145} fill={p.muted} fontFamily={font.bodySemi} fontSize={16}>
-        {reading ? 'Beam broken · stopped' : 'Beam at the bottom'}
-      </SvgText>
+
     </Svg>
   </View>;
 }

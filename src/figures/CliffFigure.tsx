@@ -14,6 +14,7 @@ const launch = (fig: CliffFig, angle: number) => ({ u: fig.u, angle, h: fig.h, m
 
 export function cliffParams(fig: CliffFig, live?: number) {
   const follow = fig.stones.find(s => s.id === fig.follow);
+  if (follow && live !== undefined && fig.u === 0) return '';
   if (follow) return `${fig.stones.length > 1 ? follow.id + ' · ' : ''}${fixed(fig.m, 2)} kg · no drag`;
   return fig.u ? `${fig.u} m s⁻¹ · no drag` : 'Dropped from rest · no drag';
 }
@@ -51,15 +52,16 @@ function Stores({ probe, halfway }: { probe: ReturnType<typeof cliffProbe>; half
   const top = sea - total * k, mid = (top + sea) / 2;
   const compare = Math.abs(ek - ep) < 1e-8 ? 'Stores match' : ek < ep ? 'Less in motion' : 'More in motion';
   return <G>
-    <Label x={328} y={16} color={p.label} size={16} anchor="end">Total</Label>
-    <Datum x={331} y={51} size={26} anchor="end">{`${sig(total)} J`}</Datum>
+    {!halfway && <>
+      <Label x={328} y={16} color={p.label} size={16} anchor="end">Total</Label>
+      <Datum x={331} y={51} size={26} anchor="end">{`${sig(total)} J`}</Datum>
+    </>}
     {ep > 0 && <Rect x={x} y={sea - ep * k} width={w} height={ep * k} fill={m.clothB} />}
     {ek > 0 && <Rect x={x} y={top} width={w} height={ek * k} fill={c.face} />}
     <Path d={`M${x - 3} ${top}h${w + 6}M${x - 3} ${sea}h${w + 6}`} stroke={p.label} strokeWidth={1.6} />
     {halfway && <>
       <Path d={`M${x - 13} ${mid}h${w + 17}`} stroke={p.ink} strokeDasharray="3 2" strokeWidth={2} />
-      <Label x={x - 16} y={mid + 5} size={16} color={p.label} anchor="end">Half</Label>
-      <Label x={331} y={207} size={16} strong color={ek >= ep ? p.okText : p.ink} anchor="end">{compare}</Label>
+      {compare === 'Stores match' && <Label x={331} y={207} size={16} strong color={p.okText} anchor="end">{compare}</Label>}
     </>}
     <Label x={331} y={73} anchor="end" color={c.text} size={16}>Motion</Label>
     <Datum x={331} y={103} anchor="end" size={25} color={c.text}>{`${sig(ek)} J`}</Datum>
@@ -122,7 +124,7 @@ export function CliffFigure({ fig, live, ...clip }: { fig: CliffFig; live?: numb
     })}
     {!followed && <Stone x={edge} y={sea - perMetre * fig.h} />}
     {probe ? <>
-      <Datum x={13} y={218} anchor="start" size={25}>{`${fixed(probe.speed, 1)} m s⁻¹`}</Datum>
+      {!halfway && <Datum x={13} y={218} anchor="start" size={25}>{`${fixed(probe.speed, 1)} m s⁻¹`}</Datum>}
       <Stores probe={probe} halfway={halfway} />
     </> : <>
       <Label x={278} y={30} color={p.label} size={16}>{fig.landing ? 'At the sea' : 'At release'}</Label>

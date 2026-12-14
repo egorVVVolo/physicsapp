@@ -12,6 +12,7 @@ import { DrawnFade, ForceArrow } from './draw';
 import { stage } from './kit';
 import { Bracket, EndFace, LabText, Mass, Rail, useBench } from './MaterialsBench';
 import { MaterialScope } from './MaterialScope';
+import { spacerFitDisplay } from './spacer-fit-display';
 import { instrumentLabel, wireColumns } from './materials-readings';
 
 export const WIRE_VB = { w: 340, h: 230 };
@@ -23,7 +24,7 @@ const MAGNIFY = 300;
 const PRESS_ZOOM = 60;
 
 export function wireParams(fig: WireFig): string {
-  if (fig.press) return 'Compression · shortening drawn × '+PRESS_ZOOM;
+  if (fig.press) return 'Shortening drawn × '+PRESS_ZOOM;
   if (fig.view === 'rig') return 'Core Practical 3: steel wire';
   if (fig.view === 'plot') return 'L = '+fixed(fig.wires[0].L,2)+' m · d = '+fixed(fig.wires[0].d*1e3,2)+' mm';
   return fig.stretch ? 'Original dimensions · extension hidden' : 'Extension drawn × '+MAGNIFY;
@@ -105,7 +106,7 @@ function Hanging({ fig, F, clock }: { fig: WireFig; F: number; clock: DrawClock 
 // with sqrt(A) and the top moves by the computed, magnified shortening.
 function Press({ trial, area, limit, clock }: { trial: boolean; area: number; limit?: number; clock: DrawClock }) {
   const { p, detail, guide, trace, copper, bronze } = useBench();
-  const { stress, shortening, fits } = fitReading(area,limit);
+  const { stress, shortening } = fitReading(area,limit);
   const x = 89;
   const w = Math.sqrt(area)*8.4;
   const h = 100;
@@ -113,16 +114,17 @@ function Press({ trial, area, limit, clock }: { trial: boolean; area: number; li
   const zero = base-h;
   const travel = (mm:number) => zero+h*PRESS_ZOOM*mm/press.length;
   const y = travel(shortening);
-  const fitInk = limit!==undefined&&!fits ? bronze : trace;
-  const rows = [
+  const fit = limit === undefined ? null : spacerFitDisplay(area, limit);
+  const fitInk = fit && !fit.fits ? bronze : trace;
+  const rows = fit ? [['Shortening', fit.travel], ['', fit.verdict]] : [
     ['Area', area+' mm²'],
     [trial?'Stress':'Original length', trial?fixed(stress,2)+' MPa':fixed(press.length,1)+' mm'],
     ['Shortening', fixed(shortening,3)+' mm'],
-    ...(limit!==undefined ? [['Fit limit: '+fixed(limit,3)+' mm',fits ? 'Fits' : 'Too much travel']] : []),
     ...(trial && limit===undefined ? [['Strain', fixed(shortening/press.length*1e3,2)+' × 10⁻³']] : []),
   ];
   const summary = 'A '+press.length+' mm block between plates under '+press.load+' N. '+
-    rows.map(([l,v])=>l+' '+v).join('. ')+'. Compression is positive.';
+    (fit ? 'Area '+area+' mm². Limit '+fixed(limit!,3)+' mm. ' : '') +
+    rows.map(([l,v])=>[l,v].filter(Boolean).join(' ')).join('. ')+'. Compression is positive.';
   return <Group {...instrumentLabel(Platform.OS,summary)}>
     {stage(clock,PEN.top,<Group>
       <Rail x={24} y={base} w={129} />
@@ -142,15 +144,15 @@ function Press({ trial, area, limit, clock }: { trial: boolean; area: number; li
       </Group>}
       <ForceArrow x1={x} y1={y-49} x2={x} y2={y-15} color={p.force} width={5.5}/>
       <ForceArrow x1={x} y1={225} x2={x} y2={191} color={p.force} width={5.5}/>
-      <LabText x={x} y={y-57} text={press.load+' N'} primary/>
+      {!fit && <LabText x={x} y={y-57} text={press.load+' N'} primary/>}
     </Group>)}
     {stage(clock,PEN.labels,<Group>
       {rows.map(([label,value],i) => {
-        const row = trial ? 21+i*55 : 39+i*69;
+        const row = fit ? 75+i*59 : trial ? 21+i*55 : 39+i*69;
         return <Group key={label}>
-          <LabText x={246} y={row} text={label} quiet />
-          <LabText x={246} y={row+25} text={value} primary ink={label==='Shortening'||(limit!==undefined&&i===3)?fitInk:undefined}/>
-          {i<rows.length-1 && <Path d={'M186,'+(row+34)+'H308'} stroke={guide} strokeWidth={1.4} />}
+          {label && <LabText x={246} y={row} text={label} quiet />}
+          <LabText x={246} y={row+(label ? 25 : 0)} text={value} primary={label ? true : undefined} size={label ? undefined : 19} ink={label==='Shortening'||fit?fitInk:undefined}/>
+          {!fit && i<rows.length-1 && <Path d={'M186,'+(row+34)+'H308'} stroke={guide} strokeWidth={1.4} />}
         </Group>;
       })}
     </Group>)}

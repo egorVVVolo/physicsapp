@@ -93,7 +93,7 @@ const puzzle = (over: Partial<CollideFig>): CollideFig => ({
 
 const stickFig: CollideFig = {
   kind: 'collide',
-  header: 'putty on A · + →',
+  header: '',
   bodies: [body('A', A.m, A.u, vStick), body('B', B.m, 0, vStick)],
   join: 'stick',
   play: 'afterCheck',
@@ -212,7 +212,7 @@ export const collisions: Lesson = {
     {
       id: 'heavier',
       kind: 'explore',
-      instruction: 'Make B heavier, then lighter. Compare the speed of the pair with the total marked Σp.',
+      instruction: 'Change B’s mass. Compare their speed and total momentum (Σp).',
       fig: { ...stickFig, play: true, ledger: 'shown', massRange: MASS_RANGE },
       slider: { min: MASS_RANGE[0], max: MASS_RANGE[1], step: 0.2, tick: 0.4, label: "B's mass", unit: 'kg', symbol: 'm', dp: 1, start: B.m },
       question: {

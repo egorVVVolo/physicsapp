@@ -26,7 +26,7 @@ export const samples = {
   },
   floating: {
     prompt: 'Where will the waterline settle after loading?',
-    observation: 'Add 60 g to a sealed 120 g box. Its straight sides enclose 240 cm³. Water: 1 g/cm³.',
+    observation: 'The box has straight sides and a volume of 240 cm³. Water: 1 g/cm³.',
     choices: [
       choice('cargo', '¼ under', 'The load alone needs this much. Include the mass of its box.'),
       choice('empty', '½ under', 'That supports the empty box. What else has to stay afloat?'),

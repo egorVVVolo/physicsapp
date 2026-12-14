@@ -153,7 +153,7 @@ export const workDoneLesson: Lesson = {
     {
       id: 'ramp',
       kind: 'explore',
-      instruction: `Push along a frictionless ramp at steady speed. Fit the van bay: at most ${rampSlot.push} N and ${rampSlot.floor.toFixed(1)} m of floor.`,
+      instruction: `Push steadily along the frictionless ramp. Limits: ${rampSlot.push} N and ${rampSlot.floor.toFixed(1)} m of floor.`,
       fig: van({}),
       slider: { min: 1.6, max: 4.0, step: 0.4, tick: 0.8, label: 'Length of the ramp', unit: 'm', symbol: 'L', dp: 1, start: 1.6 },
       question: {

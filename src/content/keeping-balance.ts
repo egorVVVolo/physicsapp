@@ -85,7 +85,7 @@ const broom = (over: Partial<BroomFig>): BroomFig => ({ kind: 'broom', ...BROOM,
 const person = (id: string, name: string, W: number, at: number, extra: Partial<BeamLoad> = {}): BeamLoad => ({ id, look: 'person', name, W, at, ...extra });
 const plankFig = (loads: BeamLoad[], header: string, over: Partial<BeamFig> = {}): BeamFig => ({ kind: 'beam', header, L: PLANK.L, supports: [PLANK.pivot], loads, moments: true, ...over });
 const sanaOn = person('sana', 'SANA', SANA.W, sanaLoad.at);
-const PLANK_HEADER = `light plank, Sana ${N(SANA.W)}, Bruno ${N(BRUNO.W)}`;
+const PLANK_HEADER = ''; // The diagram already labels both loads.
 const beamFig = (over: Partial<BeamFig>): BeamFig => ({
   kind: 'beam',
   header: `uniform beam ${m(BEAM.L, 1)}, W = ${N(BEAM.W)}`,

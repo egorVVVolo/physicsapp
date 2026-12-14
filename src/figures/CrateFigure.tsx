@@ -20,7 +20,7 @@ export function crateParams(fig: CrateFig, live?: number): string {
     if (fig.slider === 'force') return `ΣF ${signed(f.sum, 0)} N · a ${signed(f.a, 2)} m/s²`;
     return fig.floorLimit === undefined
       ? `N ${fixed(f.N, 0)} N · forward ${fixed(f.forward, 1)} N`
-      : `Floor load: ${fixed(f.N, 0)} N`;
+      : ''; // The force diagram already displays N.
   }
   const m = `${fig.m} kg`;
   if (fig.friction !== undefined) return `${m}, pull ${fig.force} N, friction ${fig.friction} N`;
@@ -69,7 +69,8 @@ function FreeBody({ fig, live }: { fig: CrateFig; live?: number }) {
   const scale = two ? 0.48 : 0.222;
   const pole = fig.by === 'pole';
   const ask = (k: CrateForce) => fig.ask?.some(item => item.force === k);
-  const mark = (k: CrateForce) => `${k}${ask(k) ? ' ?' : fig.values ? `  ${fixed(forces[k], 0)} N` : ''}`;
+  const focused = live !== undefined && fig.floorLimit !== undefined;
+  const mark = (k: CrateForce) => `${k}${ask(k) ? ' ?' : fig.values && (!focused || k === 'N') ? `  ${fixed(forces[k], 0)} N` : ''}`;
   const tx = x + scale * forces.forward;
   const ty = y + (pole ? 1 : -1) * scale * forces.up;
   const top = y - (ask('N') ? 62 : forces.N * scale);
@@ -145,7 +146,7 @@ export function CrateFigure({ fig, live, playing, still, setEnded, clock = STILL
       <Rail x={10} y={162} w={w} offset={run.s(t) * 55} />
       <Cargo x={x} y={y} scale={scale} />
       {!released && <Handle x={x + (pole ? -44 : 44) * scale} y={y} length={length} angle={angle} pole={pole} split={!!fig.split} />}
-      {!released && angle > 0 && (
+      {!released && angle > 0 && (live === undefined || fig.floorLimit === undefined) && (
         <Note x={pole ? x - 65 : x + 63 * scale} y={y + 30} size={18}>{angle}°</Note>
       )}
       {fig.split && (

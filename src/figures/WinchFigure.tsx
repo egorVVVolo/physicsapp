@@ -19,7 +19,7 @@ export function winchNumbers(fig: WinchFig, live?: number) {
 
 export function winchParams(fig: WinchFig, live?: number): string {
   const n = winchNumbers(fig, live);
-  return live !== undefined ? `${n.m} kg · rise ${fixed(fig.h, 1)} m`
+  return live !== undefined ? `Useful power: ${fixed(n.useful, 1)} W`
     : `${fig.m} kg · ${fixed(fig.h, 1)} m in ${fig.t} s`;
 }
 
@@ -44,22 +44,13 @@ function PowerMeter({ fig, n }: { fig: WinchFig; n: ReturnType<typeof winchNumbe
   </G>;
 }
 
-function LoadMeter({ n, time }: { n: ReturnType<typeof winchNumbers>; time: number }) {
-  const { c, p } = useCopper();
-  const readings = [
-    { title: 'Pull   mg', result: `${sig(n.T)} N`, color: p.forceText },
-    { title: 'Lift speed', result: `${sig(n.v)} m s⁻¹`, color: p.ink },
-    { title: 'Useful power', result: `${fixed(n.useful, 1)} W`, color: c.text },
-  ];
+function LoadMeter({ time }: { time: number }) {
+  const { p } = useCopper();
   const fit = liftFit(time);
   return <G>
-    {readings.map((item, i) => <G key={item.title}>
-      <Label x={207} y={18 + 52 * i} size={16} anchor="start" color={p.label}>{item.title}</Label>
-      <Datum x={207} y={48 + 52 * i} size={i === 1 ? 24 : 25} anchor="start" color={item.color}>{item.result}</Datum>
-    </G>)}
-    <Label x={198} y={178} anchor="start" size={16} color={p.label}>{`${liftSlot.seconds} s slot`}</Label>
-    <Datum x={198} y={213} anchor="start" size={24}>{`${sig(time)} s`}</Datum>
-    <Label x={331} y={213} anchor="end" size={15} strong color={fit.fits ? p.okText : p.badText}>{fit.state}</Label>
+    <Label x={207} y={128} anchor="start" size={16} color={p.label}>{`Time / ${liftSlot.seconds} s limit`}</Label>
+    <Datum x={207} y={168} anchor="start" size={29}>{`${sig(time)} s`}</Datum>
+    <Label x={207} y={198} anchor="start" size={17} strong color={fit.fits ? p.okText : p.badText}>{fit.state}</Label>
   </G>;
 }
 
@@ -104,7 +95,7 @@ export function WinchFigure({ fig, live, ...clip }: { fig: WinchFig; live?: numb
     {Array.from({ length: 9 }, (_, i) =>
       <Path key={i} d={`M84 ${ground - i * perMetre}h${i % 2 ? 10 : 17}`} stroke={p.label} strokeWidth={1.5} />)}
     <Path d={`M81 ${y}H106`} stroke={c.face} strokeWidth={3.5} />
-    <Datum x={42} y={84} size={23}>{`${n.m} kg`}</Datum>
+    {!probe && <Datum x={42} y={84} size={23}>{`${n.m} kg`}</Datum>}
     <Label x={42} y={112} size={15} color={p.label}>Rise</Label>
     <Datum x={42} y={138} size={23}>{`${fixed(lift, 1)} m`}</Datum>
     {(!probe || seconds < time - 1e-8) && <>
@@ -112,6 +103,6 @@ export function WinchFigure({ fig, live, ...clip }: { fig: WinchFig; live?: numb
       <Datum x={42} y={189} size={23}>{`${fixed(seconds, 1)} s`}</Datum>
     </>}
     {moving && !clip.still && <Label x={101} y={226} color={p.label} size={15}>Playback ×4</Label>}
-    {probe ? <LoadMeter n={n} time={time} /> : <PowerMeter fig={fig} n={n} />}
+    {probe ? <LoadMeter time={time} /> : <PowerMeter fig={fig} n={n} />}
   </Instrument>;
 }

@@ -143,7 +143,7 @@ export const turningForces: Lesson = {
     {
       id: 'angle',
       kind: 'explore',
-      instruction: 'Turn Priya’s pull from 90° to 0°. What happens to x while her hand stays still?',
+      instruction: 'Turn the 40 N pull. Watch x as Priya’s hand stays put.',
       fig: nut({ pulls: [{ who: 'PRIYA', r: PRIYA.r, angle: 90 }], perp: 'shown' }),
       slider: { min: 0, max: 90, step: 5, tick: 15, label: "Priya's angle to the handle", unit: '°', symbol: 'θ', dp: 0, start: 90 },
       question: {

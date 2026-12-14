@@ -251,7 +251,7 @@ export const drawingTheForces: Lesson = {
     {
       id: 'steeper',
       kind: 'explore',
-      instruction: 'The floor can take 300 N. Try the steeper rope without pulling any harder.',
+      instruction: 'Tilt the rope. The pull stays 120 N. Can the floor load stay within 300 N?',
       fig: crate({ forces: ALL, values: true, floorLimit: 300 }),
       slider: { min: 30, max: 60, step: 30, label: 'Angle of the rope above the floor', unit: '°', symbol: 'θ', dp: 0, start: ANGLE },
       question: {

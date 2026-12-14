@@ -122,13 +122,15 @@ async function reversal({ page, tap, button, state, index, reduce }, replayShot 
   const film = page.getByTestId('reversal-film');
   const svg = film.locator('svg');
   const before = evidence(await state());
-  assert.doesNotMatch(await svg.textContent(), /Maximum compression|p = /);
+  assert.doesNotMatch(await svg.textContent(), /Fully compressed|p = |Right is positive|0\.80 kg/);
   if (await button('Freeze impact').isVisible()) assert(await button('Freeze impact').isDisabled());
   // A wrong prediction still unlocks the observed evidence, with no mark.
   await tap(page.getByRole('radio', { name: 'No, it keeps moving' }));
   await tap('Freeze impact');
-  await svg.getByText('Maximum compression', { exact: true }).waitFor();
-  assert.match(await svg.textContent(), /v = 0 m\/s.*p = 0\.00 /);
+  await svg.getByText('Fully compressed', { exact: true }).waitFor();
+  assert.match(await svg.textContent(), /v = 0 m\/s/);
+  assert.doesNotMatch(await svg.textContent(), /p = /);
+  assert.match(await film.getAttribute('aria-label'), /Its momentum is zero/);
   assert.equal((await state()).index, index);
   if (replayShot && !reduce) {
     const stopped = await svg.innerHTML();
@@ -136,11 +138,11 @@ async function reversal({ page, tap, button, state, index, reduce }, replayShot 
     assert.equal(await svg.innerHTML(), stopped, 'the contact freeze moved without a learner action');
     await tap('Replay this shot');
     assert.notEqual(await svg.innerHTML(), stopped);
-    await svg.getByText('Maximum compression', { exact: true }).waitFor();
+    await svg.getByText('Fully compressed', { exact: true }).waitFor();
     assert.equal(await svg.innerHTML(), stopped);
   }
   await tap('Play rebound');
-  await svg.getByText('On the way back', { exact: true }).waitFor();
+  await svg.getByText('Rebound', { exact: true }).waitFor();
   assert.match(await svg.textContent(), /v = −1\.0 m\/s.*p = −0\.80 /);
   assert.deepEqual(evidence(await state()), before);
   await tap('Try a new trolley');

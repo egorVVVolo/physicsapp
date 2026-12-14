@@ -203,7 +203,7 @@ export const powerAndEfficiency: Lesson = {
     {
       id: 'heavier',
       kind: 'explore',
-      instruction: `At fixed useful power, find the heaviest load that reaches the top in the ${liftSlot.seconds} s slot.`,
+      instruction: `Find the heaviest load that reaches the top in ${liftSlot.seconds} s. Keep power fixed.`,
       fig: winch({ useful: 'shown' }),
       slider: { min: LOAD.min, max: LOAD.max, step: 10, tick: 40, label: 'Load on the pallet', unit: 'kg', symbol: 'm', dp: 0, start: WINCH.m },
       question: {
