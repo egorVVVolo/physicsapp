@@ -170,6 +170,9 @@ async function reversal({ page, tap, button, state, index, reduce }, replayShot 
     await svg.getByText('Fully compressed', { exact: true }).waitFor();
     assert.equal(await svg.innerHTML(), stopped);
   }
+  assert.ok(await button('Play rebound').isDisabled());
+  await tap(page.getByRole('radio', { name: 'No', exact: true }));
+  assert.match(await page.locator('body').innerText(), /still pushes left/);
   await tap('Play rebound');
   await svg.getByText('Rebound', { exact: true }).waitFor();
   assert.match(await svg.textContent(), /v = −1\.0 m\/s.*p = −0\.80 /);
@@ -243,11 +246,31 @@ const liveReadings = {
 };
 
 async function exercise(record, trial, values) {
-  const { screen, state, tap, page, ready, index } = record;
+  const { button, state, tap, page, ready, index } = record;
   const before = evidence(await state());
+  let pass = 0;
   const read = async () => {
     if (trial[0].kind === 'rebound') return reversal(record);
-    for (const _ of screen.body) await tap('Continue');
+    const [wrong, right, action, toggle, test, other] = {
+      gates: ['At the stripe', 'Past the stripe', 'Remove the push', 'Show the gate run', /No push.*\+0\.50 m\/s/, /Gate.*\+0\.25 m\/s/],
+      turn: ['12 N', '10 N', 'Release the bar', 'Slide 12 N to 0.30 m', /0\.6 N m anticlockwise/, /0\.6 N m clockwise/],
+      bridge: ['Right', 'Left', 'Move the crate', 'Centre the crate', /L: 200 NR: 400 N/, /L: 300 NR: 300 N/],
+    }[trial[0].kind];
+    const img = apparatus(page, trial[0]);
+    assert.doesNotMatch(await img.textContent(), test);
+    if (trial[0].kind === 'gates') {
+      assert.match(await page.getByTestId('experiment-gates').getAttribute('aria-label'), /Together: \+0\.25 m\/s/);
+    }
+    assert.ok(await button(action).isDisabled());
+    await tap(page.getByRole('radio', { name: pass++ ? right : wrong, exact: true }));
+    await tap(action);
+    await page.waitForTimeout(460);
+    assert.match(await img.textContent(), test);
+    await tap(toggle);
+    await page.waitForTimeout(460);
+    assert.match(await img.textContent(), other);
+    assert.deepEqual(evidence(await state()), before);
+    await tap('Try new numbers');
   };
   await read();
   const drawing = apparatus(page, trial[0]);

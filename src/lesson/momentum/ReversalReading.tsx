@@ -13,7 +13,7 @@ import { fixed, signed } from '@/physics/format';
 import { useTheme } from '@/theme/ThemeContext';
 import { feedback } from '@/ui/feedback';
 import { useReducedMotionPref } from '@/ui/motion';
-import { MainButton, OptionCard, PillButton } from '@/ui/parts';
+import { MainButton, OptionCard, OptionList, PillButton } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { ReadingNav } from '../screens/ReadingNav';
 import { Body, Prompt, TermCard } from '../text';
@@ -78,20 +78,23 @@ export function ReversalReading({ onNext }: { onNext: () => void }) {
   const reduce = useReducedMotionPref();
   const [phase, setPhase] = useState<Phase>(0);
   const [picked, setPicked] = useState<boolean>();
+  const [push, setPush] = useState<boolean>();
   const [ended, setEnded] = useState(false);
   const [replay, setReplay] = useState(0);
   const ready = phase === 0 ? picked !== undefined : ended || reduce;
+  const canGo = ready && (phase !== 1 || push !== undefined);
   const go = () => {
-    if (!ready) return;
+    if (!canGo) return;
     if (phase === 2) return onNext();
     setEnded(false);
+    if (phase === 0) setPush(undefined);
     setPhase(phase === 0 ? 1 : 2);
     feedback.step(.45);
   };
   return <Frame key={phase} fig={<ReversalFilm key={`${phase}:${replay}`} phase={phase} reduce={reduce} ended={ended} end={setEnded} />}
     footer={<ReadingNav back={phase > 0 ? () => { setEnded(false); setPhase(phase === 2 ? 1 : 0); } : undefined}>
       <MainButton label={phase === 0 ? 'Freeze impact' : phase === 1 ? 'Play rebound' : 'Try a new trolley'}
-        onPress={go} disabled={!ready} />
+        onPress={go} disabled={!canGo} />
     </ReadingNav>}>
     {phase === 0 && <>
       <Prompt>Does A ever stop when it bounces back?</Prompt>
@@ -99,10 +102,18 @@ export function ReversalReading({ onNext }: { onNext: () => void }) {
         label={stop ? 'Yes, for an instant' : 'No, it keeps moving'}
         onPress={() => { feedback.pick(); setPicked(stop); }} state={picked === stop ? 'selected' : 'idle'} />)}
     </>}
-    {phase === 1 && <Body>{ready ? picked
-      ? 'Yes. At zero speed, p = 0. The spring still pushes left, so A starts moving back.'
-      : 'A stops for an instant. The spring still pushes left, so A reverses.'
-      : 'Watch the spring squeeze as the trolley slows.'}</Body>}
+    {phase === 1 && (!ready ? <Body>Watch the spring squeeze as the trolley slows.</Body>
+      : push === undefined ? <>
+        <Prompt>{picked ? 'At rest. Is the wall still pushing?' : 'A did stop. Is the wall still pushing?'}</Prompt>
+        <OptionList grid>
+          {[true, false].map(answer => <View key={String(answer)} style={{ flexBasis: '47%', flexGrow: 1 }}>
+            <OptionCard compact label={answer ? 'Yes' : 'No'} state="idle"
+              onPress={() => { feedback.pick(); setPush(answer); }} />
+          </View>)}
+        </OptionList>
+      </> : <Body>{push
+        ? 'Yes. The wall pushes left on the squeezed spring. Another instant of that push gives A momentum to the left.'
+        : 'Zero speed means zero momentum, not zero force. The wall still pushes left on the compressed spring.'}</Body>)}
     {phase === 2 && (ready
       ? <TermCard term="Change in momentum" text={keepUnits(`Δp = mv − mu. Add Δp to the starting ${signed(momentum(M, U), 2)} to get ${signed(momentum(M, -BACK), 2)} kg m s⁻¹.`)} />
       : <Body>The spring expands. Watch the arrow change direction.</Body>)}

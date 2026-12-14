@@ -8,7 +8,7 @@ import { fixed, signed } from '@/physics/format';
 import { useTheme } from '@/theme/ThemeContext';
 import { formatSetting, momentText, type Trial } from './trials';
 
-import { useTween } from '@/figures/anim';
+import { useTween, useTweens } from '@/figures/anim';
 import { TurnArc } from '@/figures/turning';
 import { measuredRun } from './observations';
 
@@ -17,7 +17,7 @@ const speed = (x: number) => x === 0 ? '0 m/s' : `${signed(x, 1)} m/s`;
 function setup(t: Trial, value: number) {
   switch (t.kind) {
     case 'rebound': return `Right is positive. ${t.mass} kg moving at ${speed(t.u)}.`;
-    case 'gates': return `Right is positive. A: ${t.a} kg, ${speed(t.u)}. B: ${t.b} kg, ${speed(t.w)}. Together: ${speed(t.v)}.`;
+    case 'gates': return `Right is positive. A: ${t.a} kg, ${speed(t.u)}. B: ${t.b} kg, ${speed(t.w)}. Together: ${signed(t.v, 2)} m/s.`;
     case 'turn': return `Left: ${t.left} N down, ${t.d1} m from pivot. Right: ${fixed(value, 0)} N down, ${t.d2} m from pivot.`;
     case 'bridge': return `Uniform ${t.length} m beam weighing ${t.plank} N, supported at both ends. Crate: ${t.box} N.`;
   }
@@ -25,21 +25,32 @@ function setup(t: Trial, value: number) {
 
 // A retry turns the same drawing into an instrument. Never draw the winning
 // setting or give it away via the accessible name before a check.
-export function TrialFigure({ t, value, observed, guided }: { t: Trial; value: number; observed: boolean; guided: boolean }) {
+export function TrialFigure({ t, value, observed, guided, comparison = false }: {
+  t: Trial; value: number; observed: boolean; guided: boolean; comparison?: boolean;
+}) {
   const run = observed || guided ? measuredRun(t, value) : null;
   const detail = run?.kind === 'turn' ? run.direction === 'balanced' ? ' The moments cancel.' : ` Net moment: ${momentText(run.arm)} ${run.direction}.`
     : run?.kind === 'bridge' ? ` Load cells: left ${fixed(run.left, 0)} newtons, right ${fixed(run.right, 0)} newtons, ${run.support} support: ${limitLabel(run.status)}.`
     : guided && run?.kind === 'rebound' ? ` Momentum change: ${signed(run.change, 2)} kg m s⁻¹.`
     : guided && run?.kind === 'gates' ? ` Your prediction: ${signed(run.prediction, 2)} m/s.` : '';
-  const description = `${setup(t, value)} ${t.caption}: ${formatSetting(t, value)}.${detail}`;
+  const description = comparison && t.kind === 'gates'
+    ? `${setup(t, value)} The stripe marks the front of the joined pair after one second in the gate run.` +
+      (run?.kind === 'gates' ? ` With no outside push they reach ${signed(run.prediction, 2)} metres per second and pass the stripe.` : '')
+    : comparison && run?.kind === 'bridge'
+      ? `${setup(t, value)} Crate ${value} metres from the left. Left scale: ${run.left} newtons. Right scale: ${run.right} newtons.`
+      : `${setup(t, value)} ${t.caption}: ${formatSetting(t, value)}.${detail}`;
   return <View style={{ width: '100%', maxWidth: 430, aspectRatio: 340 / 188, alignSelf: 'center' }}
     testID={'experiment-' + t.kind} accessible accessibilityLabel={description} accessibilityRole="image">
     <SheetScale.Provider value={.84}>
       <Svg width="100%" height="100%" viewBox="0 0 340 188" aria-hidden>
         {t.kind === 'rebound' && <BounceExposure t={t} value={value} change={guided && run?.kind === 'rebound' ? run.change : undefined} />}
-        {t.kind === 'gates' && <GuideGate t={t} prediction={guided && run?.kind === 'gates' ? run.prediction : undefined} />}
+        {t.kind === 'gates' && (comparison
+          ? <GateComparison t={t} free={run?.kind === 'gates' ? run.prediction : undefined} />
+          : <GuideGate t={t} prediction={guided && run?.kind === 'gates' ? run.prediction : undefined} />)}
         {t.kind === 'turn' && <StartTurning t={t} value={value} report={run?.kind === 'turn' ? run : undefined} guided={guided} />}
-        {t.kind === 'bridge' && <LoadBridge t={t} value={value} report={run?.kind === 'bridge' ? run : undefined} guided={guided} />}
+        {t.kind === 'bridge' && (comparison
+          ? <BridgeComparison t={t} value={value} />
+          : <LoadBridge t={t} value={value} report={run?.kind === 'bridge' ? run : undefined} guided={guided} />)}
       </Svg>
     </SheetScale.Provider>
   </View>;
@@ -72,13 +83,24 @@ function BounceExposure({ t, value, change }: { t: Trial & { kind: 'rebound' }; 
   </>;
 }
 
+// Compare two exposures taken one second after impact. Only the marker for
+// the gate run stays fixed when the outside impulse is removed.
+function GateComparison({ t, free }: { t: Trial & { kind: 'gates' }; free?: number }) {
+  const distance = useTween(free ?? t.v, undefined, 360);
+  return <GuideGate t={t} prediction={free} distance={distance} />;
+}
+
 /** Two exposures of one experiment. The joined cart body is not a third
  * object: its painted halves carry the exact same masses as in the before shot. */
-function GuideGate({ t, prediction }: { t: Trial & { kind: 'gates' }; prediction?: number }) {
+function GuideGate({ t, prediction, distance }: { t: Trial & { kind: 'gates' }; prediction?: number; distance?: number }) {
+  const { palette: p } = useTheme();
   const zoom = 1.14;
   const v = prediction ?? t.v;
-  const joined = 60 + v * 27;
+  const photoX = (metres: number) => 14 + 144 * metres;
+  const joined = distance === undefined ? 60 + v * 27 : photoX(distance);
   const gap = 2 * 90 * zoom + 9 * zoom;
+  const label = distance === undefined ? prediction === undefined ? 'Stuck together' : 'Your prediction'
+    : prediction === undefined ? 'Gate at 1 s' : 'No push at 1 s';
   return <>
     <Label x={73} y={22} text={speed(t.u)} size={22} />
     <Label x={267} y={22} text={speed(t.w)} size={22} />
@@ -87,9 +109,10 @@ function GuideGate({ t, prediction }: { t: Trial & { kind: 'gates' }; prediction
     <Cart rear={328} floor={84} facing={-1} text={`B ${fixed(t.b, 1)} kg`} buffer="none" tone="B" scale={zoom} />
     <Direction x={157} y={53} v={t.u} />
     <Direction x={200} y={53} v={t.w} />
-    <Label x={12} y={113} text={prediction === undefined ? 'Stuck together' : 'Your prediction'} size={19} anchor="start" />
+    <Label x={12} y={113} text={label} size={19} anchor="start" />
     <Label x={328} y={113} text={`${signed(v, 2)} m/s`} size={22} anchor="end" />
     <Rail y={178} slim />
+    {distance !== undefined && <Path d={`M${photoX(t.v) + gap} 119v68`} stroke={p.ink} strokeWidth={4} strokeDasharray="7 3" />}
     <Cart rear={joined} floor={178} facing={1} text={`A ${fixed(t.a, 1)} kg`}
       buffer="putty" squashed={6} tone="A" scale={zoom} />
     <Cart rear={joined + gap} floor={178} facing={-1} text={`B ${fixed(t.b, 1)} kg`} buffer="none" tone="B" scale={zoom} />
@@ -105,14 +128,20 @@ function StartTurning({ t, value, report, guided }: { t: Trial & { kind: 'turn' 
   const { palette: p } = useTheme();
   const direction = report?.direction;
   const target = direction === 'clockwise' ? 7 : direction === 'anticlockwise' ? -7 : 0;
-  const shown = useTween(target, 0, 420);
+  // The attachment slides along the bar. Moving it and the beam on the
+  // same clock puts the beam level as the two moments become equal.
+  const [shown, rightArm] = useTweens([
+    { to: target, from: 0, ms: 420 },
+    { to: t.d2, ms: 420 },
+  ]);
+  const moving = Math.abs(rightArm - t.d2) > .005;
   const a = shown * Math.PI / 180;
   const cy = 67;
   const cx = 170;
   const k = 440;
   return <G>
     <Dim a={[cx - t.d1 * k, 24]} b={[cx, 24]} text={`${fixed(t.d1, 2)} m`} />
-    <Dim a={[cx, 24]} b={[cx + t.d2 * k, 24]} text={`${fixed(t.d2, 2)} m`} />
+    <Dim a={[cx, 24]} b={[cx + rightArm * k, 24]} text={`${fixed(rightArm, 2)} m`} />
     <Stand x={cx} top={cy + 3} base={106} />
     <Path d="M25 92V112M316 92V112" stroke={p.label} strokeWidth={3} strokeLinecap="round" />
     <G transform={`rotate(${shown} ${cx} ${cy})`}>
@@ -120,7 +149,7 @@ function StartTurning({ t, value, report, guided }: { t: Trial & { kind: 'turn' 
     </G>
     <Bearing x={cx} y={cy} />
     {[-1, 1].map(side => {
-      const arm = (side < 0 ? -t.d1 : t.d2) * k;
+      const arm = (side < 0 ? -t.d1 : rightArm) * k;
       const x = cx + arm * Math.cos(a);
       const y = cy + arm * Math.sin(a) + 6;
       const strength = side < 0 ? t.left : value;
@@ -132,9 +161,9 @@ function StartTurning({ t, value, report, guided }: { t: Trial & { kind: 'turn' 
           color={p.forceText} anchor={side < 0 ? 'start' : 'end'} />
       </G>;
     })}
-    {report && <Label x={170} y={172} text={direction === 'balanced' ? 'No net turn' :
+    {report && !moving && <Label x={170} y={172} text={direction === 'balanced' ? 'No net turn' :
       guided ? `${momentText(report.arm)} ${direction}` : `Starts ${direction}`} size={22} />}
-    {direction && direction !== 'balanced' &&
+    {!moving && direction && direction !== 'balanced' &&
       <TurnArc cx={cx} cy={cy + 1} r={42} from={direction === 'clockwise' ? 19 : 161}
         sweep={direction === 'clockwise' ? 125 : -125} color={p.ink} />}
   </G>;
@@ -143,7 +172,15 @@ function StartTurning({ t, value, report, guided }: { t: Trial & { kind: 'turn' 
 type LoadReport = Extract<NonNullable<ReturnType<typeof measuredRun>>, { kind: 'bridge' }>;
 const limitLabel = (state: LoadReport['status']) => state === 'over' ? 'Over limit' : state === 'limit' ? 'At limit' : 'Below limit';
 
-function LoadBridge({ t, value, report, guided }: { t: Trial & { kind: 'bridge' }; value: number; report?: LoadReport; guided: boolean }) {
+function BridgeComparison({ t, value }: { t: Trial & { kind: 'bridge' }; value: number }) {
+  const distance = useTween(value, undefined, 420);
+  const report = measuredRun(t, distance);
+  return <LoadBridge t={t} value={distance} report={report.kind === 'bridge' ? report : undefined} guided comparison />;
+}
+
+function LoadBridge({ t, value, report, guided, comparison = false }: {
+  t: Trial & { kind: 'bridge' }; value: number; report?: LoadReport; guided: boolean; comparison?: boolean;
+}) {
   const { palette: p } = useTheme();
   const x = 28 + value * 284 / t.length;
   const frame = p.lineStrong;
@@ -169,10 +206,11 @@ function LoadBridge({ t, value, report, guided }: { t: Trial & { kind: 'bridge' 
     <ForceArrow x1={170} x2={170} y1={93} y2={124} color={p.force} />
     <Circle cx={170} cy={93} r={3.5} fill={p.force} />
     {load(80, report ? fill * report.left / total : 0, report ? `L: ${fixed(report.left, 0)} N`
-      : t.support === 'left' ? `Limit: ${t.limit} N` : 'Left scale', t.support === 'left')}
+      : t.support === 'left' ? `Limit: ${t.limit} N` : 'Left scale', !comparison && t.support === 'left')}
     {load(260, report ? fill * report.right / total : 0, report ? `R: ${fixed(report.right, 0)} N`
-      : t.support === 'right' ? `Limit: ${t.limit} N` : 'Right scale', t.support === 'right')}
-    {report ? <Label x={t.support === 'left' ? 80 : 260} y={181} text={limitLabel(report.status)} color={limitInk} size={16} />
+      : t.support === 'right' ? `Limit: ${t.limit} N` : 'Right scale', !comparison && t.support === 'right')}
+    {comparison ? <Label x={170} y={183} text={`${fixed(value, 1)} m from left`} size={17} />
+      : report ? <Label x={t.support === 'left' ? 80 : 260} y={181} text={limitLabel(report.status)} color={limitInk} size={16} />
       : <Dim a={[28, 176]} b={[312, 176]} text={`${fixed(t.length, 1)} m`} />}
   </>;
 }
