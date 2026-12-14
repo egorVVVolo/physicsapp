@@ -39,7 +39,7 @@ try {
         window.__lessonMotion = { rows: [] };
         let begin, firstElement;
         function box(el) {
-          if (!el) return null;
+          if (!el?.checkVisibility({opacityProperty:true,visibilityProperty:true})) return null;
           const r = el.getBoundingClientRect();
           return [r.x, r.y, r.width, r.height];
         }
@@ -48,12 +48,12 @@ try {
           if (stage) {
             begin ??= t;
             const anchors = [...stage.querySelectorAll('svg')]
-              .filter(el => el.checkVisibility() && el.getBoundingClientRect().width > 95);
+              .filter(el => el.checkVisibility({opacityProperty:true,visibilityProperty:true}) && el.getBoundingClientRect().width > 95);
             firstElement ??= anchors[0];
             const blocks = [...stage.querySelectorAll('[data-testid="phone-page-block"]')]
-              .filter(el => el.checkVisibility() && el.getBoundingClientRect().height > 0);
+              .filter(el => el.checkVisibility({opacityProperty:true,visibilityProperty:true}) && el.getBoundingClientRect().height > 0);
             const buttons = [...stage.querySelectorAll('[role="button"]')]
-              .filter(el => el.checkVisibility() && !el.closest('[aria-hidden="true"]'));
+              .filter(el => el.checkVisibility({opacityProperty:true,visibilityProperty:true}) && !el.closest('[aria-hidden="true"]'));
             window.__lessonMotion.rows.push({
               t: t - begin, viewport: [innerWidth, innerHeight, scrollX, scrollY],
               header: box(document.querySelector('[aria-label="Close the lesson"]')),

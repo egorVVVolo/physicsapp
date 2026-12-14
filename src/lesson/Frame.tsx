@@ -113,6 +113,23 @@ export function Frame({ children, footer, answerFooter, center, fig, figAfter, f
     ? space - (items.length > 1 ? RAIL : 0) - 2 * MIN_PAD
     : undefined;
   const measured = space > 0 && items.every(i => sizes[i.key] !== undefined);
+  // The compact pager can insert its rail only after the actual font and
+  // instrument heights have arrived. Publish the initial composition together
+  // rather than showing the temporary unpaged layout and moving it a frame later.
+  // This gate never re-arms on answers, page turns, or text-size changes.
+  const fitBeforeFirstPaint = phone && !!(fig || figAfter) && !shared;
+  const [firstLayoutReady, setFirstLayoutReady] = useState(!fitBeforeFirstPaint);
+  useEffect(() => {
+    if (firstLayoutReady) return;
+    const fallback = setTimeout(() => setFirstLayoutReady(true), 180);
+    return () => clearTimeout(fallback);
+  }, [firstLayoutReady]);
+  useEffect(() => {
+    if (firstLayoutReady || !measured) return;
+    let second = 0;
+    const first = requestAnimationFrame(() => { second = requestAnimationFrame(() => setFirstLayoutReady(true)); });
+    return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); };
+  }, [firstLayoutReady, measured, sizes, space]);
   const [opening] = useState(() => new Set(items.map(x => x.key)));
   const heights = items.map(i => ({ height: sizes[i.key] ?? 0, keepWithNext: i.keepWithNext }));
   const pages = phone && measured ? fitPhonePages(heights, available, GAP, RAIL)
@@ -236,7 +253,7 @@ export function Frame({ children, footer, answerFooter, center, fig, figAfter, f
     <KeyboardAvoidingView style={[styles.root, keyboardInset ? { paddingBottom: keyboardInset } : undefined]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined} enabled={Platform.OS === 'ios'}
       testID={phone ? 'phone-lesson-frame' : undefined}>
-      <View style={styles.body} onLayout={e => setSpace(e.nativeEvent.layout.height)}>
+      <View {...invisible(!firstLayoutReady)} style={[styles.body, !firstLayoutReady && [styles.measuring, webHidden]]} onLayout={e => setSpace(e.nativeEvent.layout.height)}>
         {paged && <View style={styles.rail}>
           <Pressable testID="phone-page-back" accessibilityRole="button" accessibilityLabel="Previous part"
             accessibilityState={{ disabled: index === 0 }} disabled={!index} style={styles.partArrow}
@@ -279,13 +296,13 @@ export function Frame({ children, footer, answerFooter, center, fig, figAfter, f
                 {...invisible(!active)}
                 style={!active ? [styles.offPage, webHidden] : separated ? { marginTop: GAP } : undefined}>
                 <View collapsable={false} onLayout={e => record(item.key,e.nativeEvent.layout.height)} style={styles.measure}>
-                  {item.key === FIG ? <SheetVisible.Provider value={active && figureVisible}>
+                  {item.key === FIG ? <SheetVisible.Provider value={firstLayoutReady && active && figureVisible}>
                     <CheckedSheetRoom.Provider value={sheetRoom}>
                       <LessonFigureColumn.Provider value={Math.max(0, Math.min(CONTENT_MAX, width - CONTENT_GUTTER * 2))}>
                         {shared ? <Glide fromY={shared.fromY}>{item.node}</Glide> : item.node}
                       </LessonFigureColumn.Provider>
                     </CheckedSheetRoom.Provider>
-                  </SheetVisible.Provider> : <SheetVisible.Provider value={active}>
+                  </SheetVisible.Provider> : <SheetVisible.Provider value={firstLayoutReady && active}>
                     {/* Inline instruments such as the timing gate also have a clock. */}
                     {!stillContent && !opening.has(item.key) ? <Rise>{item.node}</Rise>
                       : shared && !stillContent ? <ScreenEnter style={styles.measure} from={10}>{item.node}</ScreenEnter> : item.node}
@@ -296,7 +313,7 @@ export function Frame({ children, footer, answerFooter, center, fig, figAfter, f
           </View>
         </ScrollView>
       </View>
-      <View style={[styles.footer, hasVerdict && { backgroundColor: p.page, borderTopColor: p.line, borderTopWidth: 1 }]}>
+      <View {...invisible(!firstLayoutReady)} style={[styles.footer, !firstLayoutReady && [styles.measuring, webHidden], hasVerdict && { backgroundColor: p.page, borderTopColor: p.line, borderTopWidth: 1 }]}>
         <View style={styles.footerColumn}>
           <View {...invisible(nextPart)} style={nextPart && [styles.covered, webHidden]}>
             {hasVerdict ? answerFooter : legacyTail && hiddenTailFooter ? hiddenTailFooter(jumpTail) : footer}
@@ -314,6 +331,7 @@ export function Frame({ children, footer, answerFooter, center, fig, figAfter, f
 const styles = StyleSheet.create({
   root: { flex: 1, minHeight: 0 },
   body: { flex: 1, minHeight: 0 },
+  measuring: { opacity: 0 },
   scroll: { flex: 1, minHeight: 0 },
   content: { paddingHorizontal: CONTENT_GUTTER, paddingTop: PAD_TOP, paddingBottom: PAD_END, flexGrow: 1 },
   tight: { paddingTop: MIN_PAD, paddingBottom: MIN_PAD },
