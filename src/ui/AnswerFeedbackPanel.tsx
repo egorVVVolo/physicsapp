@@ -1,6 +1,6 @@
 // The first course's VerdictSheet (5c4b9cd) used three distinct rows: result + Why?,
 // a teaching sentence, then the full-width next action. Frame owns bottom positioning.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius, touch } from '@/theme/tokens';
@@ -8,7 +8,11 @@ import { feedback } from './feedback';
 import { AnswerExplanation } from './AnswerExplanation';
 import { type Verdict, type VerdictStage, verdictCopy } from './verdict-copy';
 
-type Props = { verdict: Verdict; stage: VerdictStage; previewWhy?: boolean; explanation?: ReactNode; mark: ReactNode; children: ReactNode };
+type Props = {
+  verdict: Verdict; stage: VerdictStage; previewWhy?: boolean; explanation?: ReactNode; mark: ReactNode; children: ReactNode;
+  /** A short phone review may put its teaching sentence in the body instead. */
+  announcement?: string;
+};
 
 /** Callers keep their grading, hint selection, persistence and navigation. This view cannot grade. */
 export function AnswerFeedbackPanel(props: Props) {
@@ -17,14 +21,9 @@ export function AnswerFeedbackPanel(props: Props) {
   return <Panel key={JSON.stringify([stage, verdict.tone, verdict.title, verdict.text, verdict.why, verdict.lead, props.previewWhy])} {...props} />;
 }
 
-function Panel({ verdict, stage, previewWhy, explanation, mark, children }: Props) {
-  const { palette: p } = useTheme();
-  const { height, width } = useWindowDimensions();
-  const phone = width <= 520;
-  const { summary, detail } = verdictCopy(verdict, stage, previewWhy);
-  const extra = stage !== 'retry' && explanation;
-  const [open, setOpen] = useState(false);
-  const announcement = [verdict.title, summary].filter(Boolean).join(' ');
+/** Announce the same outcome and cue once, without the markup, hidden solution or button names. */
+export function FeedbackAnnouncement({ message }: { message: string }) {
+  const announcement = message.replace(/\*\*([^*]+)\*\*/g, '$1');
   const [live, setLive] = useState('');
   useEffect(() => {
     // RN Web's announceForAccessibility is a no-op. An already mounted status region
@@ -35,13 +34,35 @@ function Panel({ verdict, stage, previewWhy, explanation, mark, children }: Prop
     }
     AccessibilityInfo.announceForAccessibility(announcement);
   }, [announcement]);
+  return Platform.OS === 'web' ? <Text aria-live="polite" aria-atomic={true} style={s.srOnly}>{live}</Text> : null;
+}
+
+function Panel({ verdict, stage, previewWhy, explanation, mark, children, announcement }: Props) {
+  const { palette: p } = useTheme();
+  const { height, width } = useWindowDimensions();
+  const phone = width <= 520;
+  const { summary, detail } = verdictCopy(verdict, stage, previewWhy);
+  const extra = stage !== 'retry' && explanation;
+  const [open, setOpen] = useState(false);
+  const panel = useRef<ComponentRef<typeof View>>(null);
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    // When Check unmounts, Tab should not have to start over at Close the lesson.
+    // Leave an active editor or an intentional focus change alone.
+    const frame = requestAnimationFrame(() => {
+      if (document.activeElement !== document.body || !(panel.current instanceof HTMLElement)) return;
+      if (panel.current.closest('[aria-hidden="true"], [inert]')) return;
+      panel.current.querySelector<HTMLElement>('[role="button"]:not([aria-disabled="true"])')?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
   const pages = [
     ...(detail ? [<Text key="reason" style={[s.reading, { color: p.ink }]}>{emphasis(detail)}</Text>] : []),
     ...(extra ? [extra] : []),
   ];
   return (
-    <View testID="answer-feedback-panel" style={[s.sheet, { backgroundColor: p.paper, borderColor: p.lineStrong }]}>
-      {Platform.OS === 'web' && <Text aria-live="polite" aria-atomic={true} style={s.srOnly}>{live}</Text>}
+    <View ref={panel} testID="answer-feedback-panel" style={[s.sheet, { backgroundColor: p.paper, borderColor: p.lineStrong }]}>
+      <FeedbackAnnouncement message={[verdict.title, announcement ?? summary].filter(Boolean).join(' ')} />
       <View style={s.head}>
         <View style={s.result}>
           {mark && <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
@@ -51,7 +72,15 @@ function Panel({ verdict, stage, previewWhy, explanation, mark, children }: Prop
         {!!(detail || extra) && (
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
             accessibilityLabel={open ? 'Hide explanation' : 'Why?'}
-            onPress={() => { if (!open) feedback.reveal(); setOpen(!open); }}
+            onPress={event => {
+              // Safari can leave focus outside a pointer-activated button. The
+              // dialog restores the focused invoker on Close, Back or Escape.
+              if (!open && phone && Platform.OS === 'web' && event.currentTarget instanceof HTMLElement) {
+                event.currentTarget.focus({ preventScroll: true });
+              }
+              if (!open) feedback.reveal();
+              setOpen(!open);
+            }}
             style={({ pressed }) => [s.toggle, { backgroundColor: p.pillBg, opacity: pressed ? 0.75 : 1 }]}>
             <Text style={[s.toggleText, { color: p.ink }]}>{open ? 'Hide' : 'Why?'}</Text>
           </Pressable>
