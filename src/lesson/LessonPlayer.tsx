@@ -276,7 +276,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
           onOutcome={o => grade(s.id, o)} onNext={go} />;
       }
     }
-    if (s.kind === 'intro') body = <IntroView screen={s} figN={n} onNext={go} />;
+    if (s.kind === 'intro') body = <IntroView screen={s} figN={n} color={c} onNext={go} />;
     if (s.kind === 'text') {
       const phoneReading = motionReading(lesson.id, s.id);
       if (lesson.id === 'motion-workout' && s.id === 'brief') {

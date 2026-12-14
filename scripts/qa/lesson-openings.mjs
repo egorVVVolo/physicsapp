@@ -22,6 +22,9 @@ async function see(id, width, height) {
   const lesson = lessons[id];
   const button = name => page.getByRole('button', { name, exact: true });
   const control = page.getByTestId('opening-observation');
+  const advance = button('Make a prediction');
+  const scene = page.getByTestId('opening-instrument');
+  const caption = page.getByTestId('opening-caption');
   const title = page.getByRole('heading', { name: lesson.story[0].title, exact: true });
   const progress = () => page.evaluate(key => JSON.parse(localStorage[key] || 'null')?.state, 'progress/v2/' + id);
   const settle = async () => {
@@ -31,10 +34,16 @@ async function see(id, width, height) {
   async function check(label) {
     await settle();
     if (!await title.isVisible()) note(label + ': title not on first page');
-    if (!await button('Start').isVisible()) note(label + ': primary action on another page');
+    if (await button('Start').isVisible()) note(label + ': second Start after entering a lesson');
+    if (!await advance.isVisible()) note(label + ': prediction on another page');
+    const [heading, diagram, interaction, lead, action] = await Promise.all(
+      [title, scene, control, caption, advance].map(el => el.boundingBox()));
+    if (!heading || !diagram || !interaction || !lead || !action || heading.y + heading.height > diagram.y + 1
+        || diagram.y + diagram.height > interaction.y + 1 || interaction.y + interaction.height > lead.y + 1
+        || lead.y + lead.height > action.y + 1) note(label + ': expected title, apparatus, observation, caption, prediction');
     const d = await page.getByTestId('phone-page-body').evaluate(el => el.scrollHeight - el.clientHeight);
     if (d > 1) note(label + ': +' + d + 'px overflow');
-    for (const [name, el] of [['inspect', control], ['replay', button('Replay')], ['pause', button('Pause the animation')]]) {
+    for (const [name, el] of [['advance', advance], ['inspect', control], ['replay', button('Replay')], ['pause', button('Pause the animation')]]) {
       if (!await el.isVisible()) continue;
       const b = await el.boundingBox();
       if (b.height < 44 || b.width < 44 || b.y < 0 || b.y + b.height > height) note(label + ': ' + name + ' target');
@@ -47,13 +56,14 @@ async function see(id, width, height) {
     await check('opening');
     if (!await control.isVisible()) return note('no hands-on observation');
     const before = await progress();
-    const scene = page.getByTestId('opening-instrument');
     const first = await scene.getAttribute('aria-label');
+    const setup = await caption.innerText();
     assert(first);
     assert.notEqual(first, lesson.story[0].body);
     await control.tap();
     await check('comparison');
     assert.notEqual(await scene.getAttribute('aria-label'), first);
+    assert.notEqual(await caption.innerText(), setup);
     // Compare the visible drawing, not only the screen reader description.
     if (id === 'strain-energy') assert.doesNotMatch(await scene.textContent(), /½F|0\.180 J/);
     if (id === 'normal-reaction') {
@@ -68,9 +78,10 @@ async function see(id, width, height) {
     await control.tap();
     await check('original');
     assert.equal(await scene.getAttribute('aria-label'), first);
+    assert.equal(await caption.innerText(), setup);
     const after = await progress();
     for (const k of ['index', 'outcomes', 'wrong', 'picks', 'marks']) assert.deepEqual(after?.[k], before?.[k], k);
-    await button('Start').tap();
+    await advance.tap();
     await page.getByTestId('lesson-step-' + id + '-' + lesson.story[1].id).waitFor();
     assert.equal((await progress()).index, 1);
     tapped++;

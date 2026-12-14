@@ -27,6 +27,8 @@ type Props = {
   fig?: ReactNode;
   /** A responsive drawing below the setup, sized after the text has wrapped. */
   figAfter?: (room: number) => ReactNode;
+  /** Show the measured drawing between the heading and its caption. */
+  figAfterHeading?: boolean;
   /** A checked state changes the physical evidence in the figure. */
   figFirst?: boolean;
   stillContent?: boolean;
@@ -70,7 +72,7 @@ function PartArrow({ forward = false }: { forward?: boolean }) {
   </Svg>;
 }
 
-export function Frame({ children, footer, answerFooter, center, fig, figAfter, figFirst, stillContent, follow, endInView, hiddenTailFooter, scrollToTop, startAtEnd }: Props) {
+export function Frame({ children, footer, answerFooter, center, fig, figAfter, figAfterHeading, figFirst, stillContent, follow, endInView, hiddenTailFooter, scrollToTop, startAtEnd }: Props) {
   const { width, height: screenHeight } = useWindowDimensions();
   const phone = Math.min(width, screenHeight) <= 600;
   const reduced = useReducedMotionPref();
@@ -101,7 +103,7 @@ export function Frame({ children, footer, answerFooter, center, fig, figAfter, f
       const h = sizes[item.key] ?? 0;
       return height + (h > 0 ? h + GAP : 0);
     }, 0);
-    items.push({ key: FIG, node: figAfter(Math.max(0, available - lead)) });
+    items.splice(figAfterHeading ? 1 : items.length, 0, { key: FIG, node: figAfter(Math.max(0, available - lead)) });
   }
   // Keep the full playback targets. Only a checked drawing can use this
   // ceiling; interactive answers must retain their original target geometry.

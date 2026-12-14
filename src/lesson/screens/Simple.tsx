@@ -1,8 +1,9 @@
 // Screens without a graded answer: intro, text, prediction and the Skill check splash.
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions, type TextStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 import type { Fig, IntroScreen, Lesson, PredictScreen, TextScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
 import { useTheme } from '@/theme/ThemeContext';
@@ -16,30 +17,59 @@ import { Frame } from '../Frame';
 import { Body, Prompt, TermCard, Title } from '../text';
 import { ReadingNav, useReadingPages } from './ReadingNav';
 
-export function IntroView({ screen, figN, onNext }: { screen: IntroScreen; figN: number; onNext: () => void }) {
-  const { palette: p } = useTheme();
-  const { width, height } = useWindowDimensions();
-  const short = width <= 520 && height <= 680;
+const balancedHeading = Platform.OS === 'web' ? { textWrap: 'balance' } as TextStyle : undefined;
+
+/** Distinguish an action on the apparatus from a label for its current state. */
+function ObservationIcon({ kind, reset, color }: { kind: Fig['kind']; reset: boolean; color: string }) {
+  const path = reset ? 'M9 5 4 10l5 5 M4 10h10a5 5 0 0 1 0 10h-3'
+    : kind === 'wall' ? 'M5 5v14 M19 5 9 12l10 7Z'
+    : kind === 'collide' ? 'M3 8h8 M7 4v8 M13 16h8'
+    : 'M3 9V5a2 2 0 0 1 2-2h4 M15 3h4a2 2 0 0 1 2 2v4 M21 15v4a2 2 0 0 1-2 2h-4 M9 21H5a2 2 0 0 1-2-2v-4 M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0';
+  return <Svg width={21} height={21} viewBox="0 0 24 24" aria-hidden>
+    <Path d={path} fill="none" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} />
+  </Svg>;
+}
+
+export function IntroView({ screen, figN, color, onNext }: {
+  screen: IntroScreen; figN: number; color: LevelColor; onNext: () => void;
+}) {
+  const { palette: p, level } = useTheme();
+  const c = level(color);
+  const { width, height, fontScale } = useWindowDimensions();
+  const safe = useSafeAreaInsets();
+  const short = width <= 520 && (height - safe.top - safe.bottom) / Math.max(1, fontScale) <= 680;
   const [focused, setFocused] = useState(false);
   const scene = useMemo(() => observation(screen.fig), [screen.fig]);
-  const start = <MainButton label="Start" onPress={onNext} />;
-  if (!scene) return <Frame fig={<Sheet fig={screen.fig} n={figN} />} footer={start}>
+  if (!scene) return <Frame fig={<Sheet fig={screen.fig} n={figN} />} footer={<MainButton label="Continue" onPress={onNext} />}>
     <Title>{screen.title}</Title>
     <Body>{screen.body}</Body>
   </Frame>;
 
-  const control = <Pressable testID="opening-observation" accessibilityRole="button"
+  const label = focused ? 'Back to setup' : scene.label;
+  const control = <Pressable testID="opening-observation" accessibilityRole="button" accessibilityLabel={label}
     accessibilityState={{ selected: focused }} aria-pressed={focused}
-    onPress={() => { feedback.pick(); setFocused(!focused); }}
-    style={({ pressed }) => [styles.focus, { backgroundColor: pressed || focused ? p.selectBg : p.pillBg }]}>
-    <Text style={[styles.focusLabel, { color: p.ink }]}>{focused ? 'Back to setup' : scene.label}</Text>
+    onPress={() => { feedback.pick(); setFocused(value => !value); }}
+    style={({ pressed }) => [styles.focus, { backgroundColor: c.soft, opacity: pressed ? 0.75 : 1 }]}>
+    <ObservationIcon kind={screen.fig.kind} reset={focused} color={c.text} />
+    <Text style={[styles.focusLabel, { color: c.text }]}>{label}</Text>
   </Pressable>;
   const caption = focused ? scene.note : scene.setup ?? screen.body;
+  // When the caption needs its own part, keep at least 188 pt of track plus
+  // the Sheet's 62 pt control row. Each mass must still fit inside its trolley.
+  const track = screen.fig.kind === 'wall' || screen.fig.kind === 'collide';
+  const advance = <View style={styles.advance}>
+    <MainButton label="Make a prediction" tone="level" color={c} onPress={onNext} />
+  </View>;
   return (
-    <Frame center footer={start} figAfter={room => <Sheet fig={focused ? scene.fig : screen.fig} n={figN}
-      opening={{ control, room, description: focused ? scene.after : scene.before }} />}>
-      <Text accessibilityRole="header" style={[styles.openingTitle, short && styles.shortTitle, { color: p.ink }]}>{screen.title}</Text>
-      <Body style={short && styles.shortLead} accessibilityLiveRegion="polite">{caption}</Body>
+    <Frame center figAfterHeading footer={advance}
+      figAfter={room => <View style={styles.apparatus}>
+        <Sheet fig={focused ? scene.fig : screen.fig} n={figN}
+          opening={{ control, room: track ? Math.max(room, 250) : room, description: focused ? scene.after : scene.before }} />
+      </View>}>
+      <Text accessibilityRole="header" textBreakStrategy="balanced" lineBreakStrategyIOS="standard"
+        style={[styles.openingTitle, balancedHeading, short && styles.shortTitle,
+          short && !screen.title.includes(' ') && styles.singleTitle, { color: p.ink }]}>{screen.title}</Text>
+      <Body testID="opening-caption" style={[styles.lead, short && styles.shortLead]} accessibilityLiveRegion="polite">{caption}</Body>
     </Frame>
   );
 }
@@ -183,12 +213,17 @@ function Station({ label, delay, color }: { label: string; delay: number; color:
 }
 
 const styles = StyleSheet.create({
-  openingTitle: { fontFamily: font.display, fontSize: 36, lineHeight: 40, letterSpacing: -0.75 },
-  shortTitle: { fontSize: 29, lineHeight: 33, letterSpacing: -0.5 },
-  shortLead: { fontSize: 17, lineHeight: 23 },
-  focus: { flexGrow: 1, flexShrink: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center',
-    borderRadius: 24, paddingHorizontal: 12, paddingVertical: 4 },
-  focusLabel: { fontFamily: font.bodySemi, fontSize: 16, lineHeight: 20, textAlign: 'center' },
+  openingTitle: { fontFamily: font.display, fontSize: 42, lineHeight: 47, letterSpacing: -1.2, textAlign: 'center', marginBottom: 8 },
+  shortTitle: { fontSize: 29, lineHeight: 32, letterSpacing: -0.7, marginBottom: 0 },
+  singleTitle: { fontSize: 36, lineHeight: 40, letterSpacing: -1 },
+  apparatus: { marginHorizontal: -8 },
+  advance: { marginHorizontal: -4 },
+  // Reserve four lines for the two readings so the controls stay under the finger.
+  lead: { minHeight: 4 * 28 + 6, paddingTop: 6, fontSize: 20, lineHeight: 28 },
+  shortLead: { minHeight: 4 * 23, paddingTop: 0, fontSize: 17, lineHeight: 23 },
+  focus: { flexDirection: 'row', gap: 8, flexGrow: 1, flexShrink: 1, minHeight: 48,
+    alignItems: 'center', justifyContent: 'center', borderRadius: 24, paddingHorizontal: 10, paddingVertical: 4 },
+  focusLabel: { flexShrink: 1, fontFamily: font.bodySemi, fontSize: 16, lineHeight: 20, textAlign: 'center' },
   half: { flexBasis: '47%', flexGrow: 1 },
   splash: { flex: 1, overflow: 'hidden' },
   flood: { position: 'absolute', left: '50%', opacity: 0.46 },
