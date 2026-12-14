@@ -166,8 +166,9 @@ async function twoStage(browser) {
     await page.goto(new URL('/lesson/f-ma', origin).href);
     const resume = () => press(page, /^Continue · chapter [12]$/);
     await resume();
-    await select(page, 'a = pull ÷ m'); await press(page, 'Check'); await press(page, 'Try again');
-    await select(page, 'a = (pull − friction) ÷ m'); await press(page, 'Check');
+    // The crate diagram calls the pull T and friction F. The stored choice id stays 'pull'.
+    await select(page, 'a = T ÷ m'); await press(page, 'Check'); await press(page, 'Try again');
+    await select(page, 'a = (T − F) ÷ m'); await press(page, 'Check');
     const first = page.locator('[aria-label="Values"]').getByRole('button').first();
     await (await reach(page, first)).click();
     const draft = await draftFor(page, key, 'first-a');
