@@ -30,7 +30,7 @@ type Props = { fig: DunkFig; live?: number; clock?: DrawClock };
 export function DunkFigure({ fig, live, clock = STILL }: Props) {
   const { palette: p, material: m, level } = useTheme();
   const c = level(levelColors.fluids);
-  const { depth, side, meter, overflow, rows } = dunkReadout(fig, live);
+  const { depth, side, meter, overflow, rows, faces } = dunkReadout(fig, live);
   const bw = side * K;
   const bh = fig.h * 100 * K;
   const bottom = CAN.surface + depth * 100 * K;
@@ -38,7 +38,8 @@ export function DunkFigure({ fig, live, clock = STILL }: Props) {
   const arm = top - 80;
   const trial = live === undefined ? 'Block fully under water.' : `Fresh trial. Bottom depth d: ${fixed(live, 1)} cm.`;
   const readings = rows.map(r => `${r.name}: ${r.value.startsWith('?') ? 'hidden' : r.value}${r.force && r.direction ? ' ' + r.direction : ''}`);
-  const description = `Block on a newtonmeter, can filled to its spout. ${trial} ${readings.join('. ')}.`;
+  const waterForces = faces ? ` Water on base: ${sig(faces.base)} N up. Water on top: ${sig(faces.top)} N down.` : '';
+  const description = `Block on a newtonmeter, can filled to its spout. ${trial} ${readings.join('. ')}.${waterForces}`;
   const vial = { ...CYL, surface: CYL.bottom - (overflow ?? 0) * CYL.perCm3 };
   return <G {...diagramLabel(Platform.OS, description)}>
     {stage(clock, PEN.stand, <G>
@@ -74,8 +75,25 @@ export function DunkFigure({ fig, live, clock = STILL }: Props) {
       {bottom > CAN.surface && <Dim a={[43, CAN.surface]} b={[43, bottom]} />}
       <LabLabel x={30} y={(CAN.surface + bottom) / 2 + 5} text="d" color={c.text} size={17} strong />
     </G>)}
+    {faces && stage(clock, PEN.labels, <G>
+      <FacePush x={CX - 13} y={bottom} force={faces.base} up />
+      <FacePush x={CX + 13} y={top} force={faces.top} />
+      <LabLabel x={104} y={226} text="Water on top and base" color={p.label} size={16} />
+    </G>)}
     {stage(clock, PEN.labels, <Panel rows={rows} />)}
   </G>;
+}
+
+/** The two water forces share a scale, with no minimum nonzero arrow size. */
+function FacePush({ x, y, force, up }: { x: number; y: number; force: number; up?: boolean }) {
+  const { palette: p } = useTheme();
+  if (force <= 0) return null;
+  const length = force * 16;
+  const direction = up ? -1 : 1;
+  const end = y + direction * length;
+  const head = -direction * Math.min(5, length * 0.5);
+  return <Path d={`M${x} ${y} V${end} l${-Math.abs(head) * 0.72} ${head} m${Math.abs(head) * 0.72} ${-head} l${Math.abs(head) * 0.72} ${head}`}
+    fill="none" stroke={p.forceText} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />;
 }
 
 /** Masking a reading also removes the pointer; its position would give T away. */

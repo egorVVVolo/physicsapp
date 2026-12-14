@@ -17,9 +17,13 @@ export function dunkNumbers(fig: DunkFig, live?: number) {
   const V = volumeOf(fig.m, fig.rho);
   const base = V / fig.h;
   const under = submergedVolume(base, fig.h, depth);
+  // Gauge pressure only: ordinary air pressure acts on both faces and
+  // cancels. Depths are measured from the surface to each face in metres.
+  const faceBase = weight(RHO_WATER * base * Math.max(0, depth));
+  const faceTop = weight(RHO_WATER * base * Math.max(0, depth - fig.h));
   const W = weight(fig.m);
   const U = upthrust(RHO_WATER, under);
-  return { depth, V, base, under, W, U, reading: apparentWeight(W, U), side: Math.sqrt(base) * 100 };
+  return { depth, V, base, under, W, U, faceBase, faceTop, reading: apparentWeight(W, U), side: Math.sqrt(base) * 100 };
 }
 
 type DunkRow = { name: string; value: string; force?: number; direction?: 'up' | 'down' };
@@ -43,7 +47,9 @@ export function dunkReadout(fig: DunkFig, live?: number) {
       : { name: 'Density', value: `${fig.rho} kg m⁻³` });
   }
   rows.push({ name: 'Overflow', value: overflow === undefined ? '? cm³' : `${sig(overflow)} cm³` });
-  return { depth: n.depth, side: n.side, meter, overflow, rows };
+  const faces = fig.forces && meter !== undefined && overflow !== undefined && live !== undefined
+    ? { base: n.faceBase, top: n.faceTop } : undefined;
+  return { depth: n.depth, side: n.side, meter, overflow, rows, faces };
 }
 
 export const HULL = { len: 14, foot: 168, h: 8 }; // cm, cm², cm

@@ -23,6 +23,7 @@ test('Before Check: no cylinder level or meter position leaks through a masked r
   const weigh = dunkReadout({ ...dunk, inAir: true, reading: 'afterCheck', overflow: 'shown' });
   near(weigh.overflow!, 100);
   assert.equal(weigh.meter, undefined);
+  assert.equal(weigh.faces, undefined);
   assert.doesNotMatch(JSON.stringify(weigh.rows), /6\.67|0\.981/);
 });
 
@@ -30,7 +31,7 @@ test('Fresh depth trials: one common force scale, no minimum bar, volume saturat
   const fig: DunkFig = { ...dunk, reading: 'shown', overflow: 'shown', forces: true, inAir: true };
   for (let d = DEPTH.max; d >= DEPTH.min; d -= 0.5) {
     const n = dunkNumbers(fig, d);
-    const { meter, overflow, rows } = dunkReadout(fig, d);
+    const { meter, overflow, rows, faces } = dunkReadout(fig, d);
     const [w, t, u] = rows.map(row => row.force!);
     near(overflow!, Math.min(100, 25 * d));
     near(w, 0.78 * G);
@@ -38,6 +39,12 @@ test('Fresh depth trials: one common force scale, no minimum bar, volume saturat
     near(t, meter!);
     near(t + u, w);
     near(n.reading, n.W - n.U);
+    // Area = 25 cm². Positive magnitudes, with the two arrows pointing into
+    // opposite faces. Relative to air; atmospheric pressure cancels.
+    near(n.faceBase, 1000 * G * d / 100 * 25e-4);
+    near(n.faceTop, 1000 * G * Math.max(d - 4, 0) / 100 * 25e-4);
+    near(n.faceBase - n.faceTop, u);
+    near(faces!.base - faces!.top, u);
   }
   assert.equal(dunkReadout(fig, 0).rows[2].force, 0);
 });

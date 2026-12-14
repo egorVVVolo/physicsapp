@@ -10,16 +10,16 @@ import { MainButton, Mark } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Body, Prompt } from '../text';
 import { BenchFigures } from './BenchFigures';
-import { checkExperiment, samples, type Experiment } from './workbench';
+import { checkExperiment, checkTransfer, samples, transfers, type Experiment, type ReferenceFrame } from './workbench';
 
 export { fluidExperiment } from './workbench';
 
 type Props = { screen: TextScreen; name: Experiment; onNext: () => void };
-type Entry = { name: Experiment; raw: string; invalid: boolean; edit: (value: string) => void };
+type Exercise = typeof samples[Experiment] | typeof transfers[keyof typeof transfers];
+type Entry = { task: Exercise; raw: string; invalid: boolean; edit: (value: string) => void };
 
-function BenchEntry({ name, raw, invalid, edit }: Entry) {
+function BenchEntry({ task, raw, invalid, edit }: Entry) {
   const { palette: p } = useTheme();
-  const task = samples[name];
   if ('choices' in task) {
     return <View style={s.options} accessibilityRole="radiogroup" accessibilityLabel={task.prompt}>
       {task.choices.map(({ label, value }) => {
@@ -42,30 +42,65 @@ function BenchEntry({ name, raw, invalid, edit }: Entry) {
   </View>;
 }
 
+function Lens({ label, options, value, onChange }: { label: string; options: [string, string][];
+  value: string; onChange: (value: string) => void }) {
+  const { palette: p } = useTheme();
+  return <View style={s.lenses} accessibilityRole="radiogroup" accessibilityLabel={label}>
+    {options.map(([id, label]) => {
+      const picked = id === value;
+      return <LessonRadio key={id} accessibilityLabel={label} accessibilityState={{ checked: picked }}
+        onPress={() => { if (!picked) { feedback.pick(); onChange(id); } }}
+        style={({ pressed }) => [s.lens, { backgroundColor: picked || pressed ? p.selectBg : p.page,
+          borderColor: picked ? p.select : p.lineStrong }]}>
+        <Text style={[s.choice, { color: picked ? p.forceText : p.ink }]}>{label}</Text>
+      </LessonRadio>;
+    })}
+  </View>;
+}
+
+const waterViews: [ReferenceFrame, string][] = [['bench', 'Bench view'], ['water', 'Water view']];
+const loads: [string, string][] = [['empty', 'Before loading'], ['cargo', '60 g aboard']];
+
 /** Each original reading page now starts with an independent bench decision.
  * Hints, sketch and worked answer are local; no new practice-bank attempt. */
 export function FluidWorkbench({ name, screen, onNext }: Props) {
   const { palette: p } = useTheme();
-  const task = samples[name];
+  const extension = name === 'floating' || name === 'viscosity' ? name : undefined;
+  const [apply, setApply] = useState(false);
+  const applied = apply && extension !== undefined;
+  const task = applied ? transfers[extension] : samples[name];
+  const [frame, setFrame] = useState<ReferenceFrame>('bench');
+  const [loaded, setLoaded] = useState(true);
   const [raw, setRaw] = useState('');
   const [checked, setChecked] = useState<string>();
   const [reveal, setReveal] = useState(false);
   const [checks, setChecks] = useState(0);
-  const verdict = checked === undefined ? undefined : checkExperiment(name, checked);
+  const verify = (value: string) => applied ? checkTransfer(extension, value) : checkExperiment(name, value);
+  const verdict = checked === undefined ? undefined : verify(checked);
   const solved = reveal || verdict?.status === 'right';
   const canReveal = verdict?.status === 'retry';
   const invalid = verdict?.status === 'invalid' && checked === raw;
 
   function check() {
     Keyboard.dismiss();
-    const result = checkExperiment(name, raw);
+    const result = verify(raw);
     if (result.status === 'right') feedback.right();
     if (result.status === 'retry') feedback.wrong();
     setChecked(raw);
     setChecks(n => n + 1);
   }
 
-  return <Frame key={solved ? 'worked' : 'try'} center stillContent follow={solved ? undefined : checks || undefined}
+  function startTransfer() {
+    feedback.pick();
+    setApply(true);
+    setRaw('');
+    setChecked(undefined);
+    setReveal(false);
+    setChecks(0);
+    setFrame('bench');
+  }
+
+  return <Frame key={`${applied ? 'fresh' : 'first'}-${solved ? 'worked' : 'try'}`} center stillContent follow={solved ? undefined : checks || undefined}
     footer={solved ? <MainButton label="Continue" onPress={onNext} /> :
       <MainButton label={canReveal ? 'Check again' : 'Check'} disabled={!raw.trim() || checked === raw} onPress={check} />}>
     {solved ? <View accessible accessibilityRole="header" accessibilityLiveRegion="polite"
@@ -73,15 +108,26 @@ export function FluidWorkbench({ name, screen, onNext }: Props) {
       {!reveal && <Mark kind="ok" size={23} color={p.okText} />}
       <View style={{ flex: 1 }}><Prompt>{task.result}</Prompt></View>
     </View> : <Prompt>{task.prompt}</Prompt>}
-    <BenchFigures name={name} raw={raw} solved={solved} />
+    <View style={s.evidence}>
+      <BenchFigures name={name} trial={applied ? solved ? 'limit' : 'empty' : solved && loaded ? 'cargo' : 'empty'}
+        frame={frame} applied={applied} setting={solved && applied ? 'match' : raw} solved={solved} />
+      {name === 'floating' && solved && !applied && <Lens label="Inspect the box" options={loads}
+        value={loaded ? 'cargo' : 'empty'} onChange={v => setLoaded(v === 'cargo')} />}
+      {name === 'viscosity' && <Lens label="Choose a reference frame" options={waterViews}
+        value={frame} onChange={v => setFrame(v === 'water' ? 'water' : 'bench')} />}
+    </View>
     {solved ? <>
       <Body>{keepUnits(task.working)}</Body>
-      {screen.body.map((paragraph, i) => <Body key={i}>{keepUnits(paragraph)}</Body>)}
+      {!applied && screen.body.map((paragraph, i) => <Body key={i}>{keepUnits(paragraph)}</Body>)}
+      {!applied && extension && <Pressable accessibilityRole="button" onPress={startTransfer}
+        style={({ pressed }) => [s.show, { opacity: pressed ? 0.65 : 1 }]}>
+        <Text style={[s.choice, { color: p.forceText }]}>{transfers[extension].link}</Text>
+      </Pressable>}
     </> : <>
       <Body>{keepUnits(task.observation)}</Body>
       {'guide' in task && <Body style={[s.guide, { color: p.muted }]}>{keepUnits(task.guide)}</Body>}
       <View style={s.attempt}>
-        <BenchEntry name={name} raw={raw} invalid={invalid} edit={setRaw} />
+        <BenchEntry task={task} raw={raw} invalid={invalid} edit={setRaw} />
         {verdict && checked === raw && (canReveal || invalid) && <Body accessibilityLiveRegion="polite"
           style={[s.guide, { color: invalid ? p.badText : p.ink }]}>{keepUnits(verdict.message)}</Body>}
         {canReveal && <Pressable accessibilityRole="button" onPress={() => { Keyboard.dismiss(); feedback.reveal(); setReveal(true); }}
@@ -89,11 +135,18 @@ export function FluidWorkbench({ name, screen, onNext }: Props) {
           <Text style={[s.choice, { color: p.forceText }]}>Show working</Text>
         </Pressable>}
       </View>
+      {applied && <Pressable accessibilityRole="button" onPress={() => { Keyboard.dismiss(); onNext(); }}
+        style={({ pressed }) => [s.show, { opacity: pressed ? 0.65 : 1 }]}>
+        <Text style={[s.choice, { color: p.forceText }]}>Skip this trial</Text>
+      </Pressable>}
     </>}
   </Frame>;
 }
 
 const s = StyleSheet.create({
+  evidence: { gap: 7 },
+  lenses: { flexDirection: 'row', gap: 7, alignItems: 'stretch' },
+  lens: { flex: 1, minHeight: touch, padding: 5, justifyContent: 'center', borderRadius: radius.m, borderWidth: 1.5 },
   result: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   attempt: { gap: 10 },
   guide: { fontSize: 17, lineHeight: 23 },

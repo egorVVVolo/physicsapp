@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fluidExperiment, checkExperiment, draftFraction, samples } from './workbench.ts';
+import * as bench from './workbench.ts';
+const { fluidExperiment, checkExperiment, raftTrial, currentTrial, checkTransfer, samples } = bench;
 import { lessons } from '../../content/lessons.ts';
 
 test('only the six Fluids text pages run an experiment; no new graded keys', () => {
@@ -35,9 +36,16 @@ test('displacement follows only the wetted portion; draft changes on loading', (
   assert.equal(checkExperiment('upthrust', String(displaced)).status, 'right');
   for (const wrong of ['80', '120']) assert.equal(checkExperiment('upthrust', wrong).status, 'retry');
   const volume = (120 + 60) / 1;
-  assert.equal(draftFraction('loaded'), volume / 240);
-  assert.equal(draftFraction('empty'), 120 / 240);
-  assert.equal(draftFraction('cargo'), 60 / 240);
+  assert.ok(raftTrial, 'A physical trial is not a forecast');
+  const before = raftTrial('empty');
+  const after = raftTrial('cargo');
+  assert.ok(Math.abs(before.fraction - 120 / 240) < 1e-12);
+  assert.ok(Math.abs(after.fraction - volume / 240) < 1e-12);
+  assert.equal(after.grams, 60);
+  assert.ok(Math.abs(after.volume - before.volume - 60) < 1e-12);
+  // A guess never becomes a model configuration or an apparent equilibrium.
+  assert.equal(raftTrial('loaded').fraction, before.fraction);
+  assert.ok(Math.abs(raftTrial('limit').fraction - 1) < 1e-12);
   assert.equal(checkExperiment('floating', 'loaded').status, 'right');
 });
 
@@ -80,4 +88,30 @@ test('depth, density and temperature transfers require consistent paired reading
   assert.notEqual(duration, '9.89');
   assert.match(plain(temp.question.prompt), /30 °C.*10[.]0 cm/);
   assert.ok(plain(temp.question.options.find(o => o.correct)?.label).includes(duration + ' s'));
+});
+
+test('flipping the reference frame changes the velocity arrow but never changes drag', () => {
+  assert.ok(currentTrial, 'The viewport needs a physical reference frame');
+  const standing = currentTrial('bench', false);
+  const riding = currentTrial('water', false);
+  assert.deepEqual(standing, { bead: 2, water: 3, drag: 'down' });
+  assert.deepEqual(riding, { bead: -1, water: 0, drag: 'down' });
+});
+
+test('immediately rerun the model with a genuine change to the current', () => {
+  assert.equal(typeof currentTrial, 'function', 'The new settings must run a fresh model');
+  assert.equal(typeof checkTransfer, 'function');
+  assert.deepEqual(currentTrial('water', true, 'up'), { bead: 4, water: 0, drag: 'up' });
+  assert.deepEqual(currentTrial('bench', true, 'match'), { bead: 2, water: 2, drag: 'none' });
+  assert.equal(checkTransfer('viscosity', 'match').status, 'right');
+  assert.match(checkTransfer('viscosity', 'up').message, /opposite/i);
+  assert.equal(checkTransfer('viscosity', 'None').status, 'invalid');
+});
+
+test('solve for additional load at the full-displacement limit rather than total mass', () => {
+  assert.ok(checkTransfer, 'The lab needs a fresh transfer');
+  assert.equal(checkTransfer('floating', '120,0').status, 'right');
+  assert.match(checkTransfer('floating', '240').message, /box weighs/);
+  assert.match(checkTransfer('floating', '60').message, /three quarters/);
+  assert.equal(checkTransfer('floating', '120 g').status, 'invalid');
 });

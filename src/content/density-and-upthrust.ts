@@ -110,7 +110,7 @@ export const densityAndUpthrust: Lesson = {
       id: 'upthrust',
       kind: 'text',
       body: [
-        'Pressure increases with depth. Sideways forces cancel in pairs. The water pushes up on the base, giving **upthrust**.',
+        'Water pressure grows with depth. The bottom face gets a stronger upward push than the downward push on top. The difference is **upthrust**; sideways pushes cancel.',
         'The spilled water weighs just as much as that upward force. In **U = ρVg**, use the fluid’s density and the volume under water.',
       ],
       card: { term: 'Upthrust', text: 'The upward push of a fluid: the weight of the fluid displaced. U = ρVg, with ρ the fluid’s density.' },
@@ -144,7 +144,7 @@ export const densityAndUpthrust: Lesson = {
     {
       id: 'deeper',
       kind: 'explore',
-      instruction: 'Lower the 4 cm block. When does the meter stop changing? Each trial starts full to the spout.',
+      instruction: 'Lower the 4 cm block. When does the meter stop changing? Start each trial full to the spout.',
       fig: dunk({ forces: true, reading: 'shown', overflow: 'shown', inAir: true }),
       slider: { min: DEPTH.min, max: DEPTH.max, step: 0.5, tick: 1, label: 'Depth of the block’s bottom', unit: 'cm', symbol: 'd', dp: 1, start: DEPTH.start },
       question: {
@@ -154,7 +154,7 @@ export const densityAndUpthrust: Lesson = {
           { id: 'right', label: `${CM3(V)} and ${N(X.weigh.reading)}`, correct: true },
           { id: 'rises', label: `${CM3(V / 2)} and ${N(W - U / 2)}`, hint: 'That amount spilled when just half the block was wet. How much is wet now?' },
         ],
-        right: `Fully submerged, the block displaces ${CM3(V)}. Going deeper raises pressure equally at the top and bottom. Upthrust stays at ${N(U)} and the meter still reads ${N(X.weigh.reading)}.`,
+        right: `Fully submerged, the block displaces ${CM3(V)}. More depth adds the same water pressure at the top and bottom faces, so both pushes grow equally. Upthrust stays at ${N(U)} and the meter at ${N(X.weigh.reading)}.`,
       },
     },
     {
