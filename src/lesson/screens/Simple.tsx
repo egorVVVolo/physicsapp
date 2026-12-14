@@ -48,16 +48,19 @@ export function IntroView({ screen, figN, color, onNext }: {
   // When the caption needs its own part, keep at least 188 pt of track plus
   // the Sheet's 62 pt control row. Each mass must still fit inside its trolley.
   const track = screen.fig.kind === 'wall' || screen.fig.kind === 'collide';
-  const room = openingInstrumentRoom(height - safe.top - safe.bottom, fontScale, short, !screen.title.includes(' '));
+  const firstRoom = openingInstrumentRoom(height - safe.top - safe.bottom, fontScale, short, !screen.title.includes(' '));
   const advance = <View style={styles.advance}>
     <MainButton label="Make a prediction" tone="level" color={c} onPress={onNext} />
   </View>;
   return (
     <Frame center figAfterHeading footer={advance}
-      figAfter={() => <View style={styles.apparatus}>
+      figAfter={measuredRoom => {
+        const room = measuredRoom > 0 ? measuredRoom : firstRoom;
+        return <View style={styles.apparatus}>
         <Sheet fig={focused ? scene.fig : screen.fig} n={figN}
           opening={{ control, widthHint: openingInstrumentWidth(width, CONTENT_MAX, CONTENT_GUTTER, APPARATUS_OVERHANG), room: track ? Math.max(room, 250) : room, description: focused ? scene.after : scene.before }} />
-      </View>}>
+        </View>;
+      }}>
       <Text accessibilityRole="header" textBreakStrategy="balanced" lineBreakStrategyIOS="standard"
         style={[styles.openingTitle, balancedHeading, short && styles.shortTitle,
           short && !screen.title.includes(' ') && styles.singleTitle, { color: p.ink }]}>{screen.title}</Text>
