@@ -9,18 +9,20 @@ import { LessonRadio } from '@/ui/LessonRadio';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import type { GraphPickScreen } from '@/content/types';
+import { levelIdOf } from '@/content/course';
 import { Sheet } from '@/figures/Sheet';
 import { cueFor, readingGraph, type GraphCue } from '@/figures/graph-cues';
 import { outcomeOf, STORY_TRIES, type Outcome, type Phase } from '@/session/logic';
 import { resumeQuestion } from '@/session/question-resume';
 import { useTheme } from '@/theme/ThemeContext';
-import { font, LIP, radius, touch } from '@/theme/tokens';
+import { font, levelColors, LIP, radius, touch } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
 import { useRightSound } from '../puzzle';
 import { Pop, Shake } from '@/ui/motion';
 import { MainButton, Mark, VerdictFooter, type Verdict } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Prompt } from '../text';
+import { FluidTimeTrace } from '../fluids/FluidTimeTrace';
 
 type Props = {
   /** Stable lesson/screen identity: the rendered Practice id also carries a daily salt. */
@@ -73,7 +75,12 @@ export function GraphPickView({ screen, graphKey, figN, phase, restoredMisses, r
   // changing the stored question or its Practice checkpoint fingerprint.
   const isStick = graphKey === 'collisions/stick-graph' && shown.fig.kind === 'graph';
   const forceGraph = (graphKey === 'f-ma/lab-graph' || graphKey === 'f-ma/book-graph') && shown.fig.kind === 'graph';
-  const graph = readingGraph(graphKey, screen, shown);
+  const { level } = useTheme();
+  const section = shown.fig.kind === 'plot' && graphKey ? levelIdOf(graphKey.split('/')[0]) : '';
+  const traceInk = section === 'energy' || section === 'materials' || section === 'fluids'
+    ? level(levelColors[section]).text : undefined;
+  const chart = readingGraph(graphKey, screen, shown);
+  const graph = chart.kind === 'plot' && traceInk ? { ...chart, traceInk } : chart;
   const timeReview = shortReview && (isStick || forceGraph);
 
   const choose = (id: string) => {
@@ -189,18 +196,22 @@ export function GraphPickView({ screen, graphKey, figN, phase, restoredMisses, r
         <Sheet key="stick-review" fig={graph} n={figN} still caption={locked
           ? `${sel && sel !== shownId ? 'You: ' + sel + ' · ' : ''}Correct graph ${shownId}`
           : `Your graph ${shownId}`} />
+      ) : graphKey === 'viscosity/vt-graph' && review?.kind === 'plot' ? (
+        <FluidTimeTrace fig={review} caption={`${locked ? 'Correct' : 'Your'} graph ${shownId}${suffix}`} />
       ) : review ? (
-        <Sheet key="graph-review" fig={review} n={screen.scene ? figN + 1 : figN} still
+        <Sheet key="graph-review" fig={graph} n={screen.scene ? figN + 1 : figN} still
           caption={`${locked ? 'Correct' : 'Your'} graph ${shownId}${suffix}`} />
       ) : <View key="graph-picker" style={styles.figs}>
         <View style={styles.segments} accessibilityRole="radiogroup" accessibilityLabel="Pick a graph">
           {ids.map((id, i) => (
-            <Segment key={id} id={id} cue={cues[i]} state={segState(id)} disabled={status !== 'answering' || wrong.includes(id)} onPress={() => choose(id)} />
+            <Segment key={id} id={id} cue={cues[i]} traceInk={traceInk} state={segState(id)} disabled={status !== 'answering' || wrong.includes(id)} onPress={() => choose(id)} />
           ))}
         </View>
         <GestureDetector gesture={swipe}>
           <View collapsable={false}>
-            <Sheet fig={graph} n={screen.scene ? figN + 1 : figN} />
+            {graphKey === 'viscosity/vt-graph' && graph.kind === 'plot'
+              ? <FluidTimeTrace fig={graph} inspect={status === 'answering'} />
+              : <Sheet fig={graph} n={screen.scene ? figN + 1 : figN} />}
           </View>
         </GestureDetector>
       </View>}
@@ -210,14 +221,14 @@ export function GraphPickView({ screen, graphKey, figN, phase, restoredMisses, r
 
 type SegState = 'idle' | 'viewing' | 'selected' | 'right' | 'wrong' | 'dim';
 
-function TraceCue({ lines }: { lines: GraphCue }) {
+function TraceCue({ lines, traceInk }: { lines: GraphCue; traceInk?: string }) {
   const { soft, palette: p } = useTheme();
   return (
     <Svg width={42} height={26} viewBox="0 0 42 26" pointerEvents="none" accessible={false}>
       <Path d="M2 1V24H41" stroke={p.lineStrong} strokeWidth={1.2} fill="none" />
       {lines.map((points, i) => (
         <Path key={i} d={'M' + points.map(({ x, y }) => (2 + 38 * x).toFixed(2) + ',' + (24 - 22 * y).toFixed(2)).join(' L')}
-          stroke={i === 0 ? soft.A.edge : soft.B.edge} strokeWidth={2.2}
+          stroke={i === 0 ? traceInk ?? soft.A.edge : soft.B.edge} strokeWidth={2.2}
           strokeDasharray={i === 1 ? '3 3' : undefined} strokeLinecap="round" strokeLinejoin="round" fill="none" />
       ))}
     </Svg>
@@ -225,7 +236,7 @@ function TraceCue({ lines }: { lines: GraphCue }) {
 }
 
 /** One of the three segments: the graph's letter. Blue lip when chosen; green or red only after Check, with a mark. */
-function Segment({ id, cue, state, disabled, onPress }: { id: string; cue?: GraphCue; state: SegState; disabled: boolean; onPress: () => void }) {
+function Segment({ id, cue, traceInk, state, disabled, onPress }: { id: string; cue?: GraphCue; traceInk?: string; state: SegState; disabled: boolean; onPress: () => void }) {
   const { palette: p } = useTheme();
   const border = state === 'selected' ? p.select : state === 'right' ? p.ok : state === 'wrong' ? p.bad : state === 'viewing' ? p.lineStrong : p.line;
   const bg = state === 'selected' ? p.selectBg : state === 'right' ? p.okBg : state === 'wrong' ? p.badBg : p.page;
@@ -243,7 +254,7 @@ function Segment({ id, cue, state, disabled, onPress }: { id: string; cue?: Grap
             cue && state !== 'selected' && { paddingBottom: LIP }]}
         >
           <Text style={[styles.segText, { color }]}>{cue ? id : 'Graph ' + id}</Text>
-          {cue && <TraceCue lines={cue} />}
+          {cue && <TraceCue lines={cue} traceInk={traceInk} />}
         </LessonRadio>
         {(state === 'right' || state === 'wrong') && (
           <View style={styles.mark} pointerEvents="none">

@@ -21,7 +21,7 @@ async function visit(lesson, index, { screen, phase }, width, height) {
   const key = 'progress/v2/' + lesson.id;
   const tag = [width, lesson.id, screen.id].join('-');
   const button = name => page.getByRole('button', { name, exact: true });
-  const tabs = page.getByRole('radio');
+  const tabs = page.getByRole('radiogroup', { name: 'Pick a graph' }).getByRole('radio');
   page.on('pageerror', e => failures.push([tag, e.message]));
   const settle = async () => {
     await page.evaluate(() => document.fonts.ready);
@@ -69,8 +69,18 @@ async function visit(lesson, index, { screen, phase }, width, height) {
     await showPicker();
     const initial = await bounds();
     assert.ok(initial.every(([x, y, w, h]) => w >= 44 && h >= 44 && x >= 0 && y >= 0 && x + w <= width && y + h <= height));
+    const trace = lesson.id === 'viscosity' && screen.id === 'vt-graph';
+    const at = ms => page.getByRole('radio', { name: new RegExp('^Read at ' + ms + ' ms:') });
+    if (trace) {
+      for (const ms of [1, 6, 3]) {
+        await at(ms).tap();
+        assert.equal(await at(ms).getAttribute('aria-checked'), 'true');
+        assert.ok(await button('Check').isDisabled(), 'moving the cursor selected an answer');
+      }
+    }
     for (const { id } of screen.graphs) {
       await choose(id);
+      if (trace) assert.equal(await at(3).getAttribute('aria-checked'), 'true');
       await fit(id);
       assert.deepEqual(await bounds(), initial, id + ' shifted selector');
     }

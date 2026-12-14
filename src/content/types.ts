@@ -507,6 +507,8 @@ export type FallVtFig = {
  */
 export type PlotFig = {
   kind: 'plot';
+  /** Display only: the instrument’s high-contrast ink, set at render time. */
+  traceInk?: string;
   /** Description of the given curve, not a worked answer. */
   description?: string;
   /** Compact measurement axes; grid lines align with the labelled readings. */

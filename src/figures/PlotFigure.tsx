@@ -42,7 +42,7 @@ export function PlotFigure({ fig, clock = STILL }: { fig: PlotFig; clock?: DrawC
         clock={clock}
         pen={[0, 0.3]}
       />
-      <DrawnPath clock={clock} len={900} from={0.4} to={0.9} d={d} fill="none" stroke={soft.A.edge} strokeWidth={stroke.force} strokeLinejoin="round" strokeLinecap="round" />
+      <DrawnPath clock={clock} len={900} from={0.4} to={0.9} d={d} fill="none" stroke={fig.traceInk ?? soft.A.edge} strokeWidth={fig.traceInk ? 3.5 : stroke.force} strokeLinejoin="round" strokeLinecap="round" />
     </Group>
   );
 }
