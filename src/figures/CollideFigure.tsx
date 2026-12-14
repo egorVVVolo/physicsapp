@@ -102,8 +102,8 @@ const sumText = (ps: number[]) => Math.abs(sum(ps)) < 0.005 ? '0' : signed(sum(p
  * Direction and the labelled row distinguish the two bodies even in monochrome. */
 function Ledger({ ids, initial, final }: { ids: string[]; initial?: number[]; final?: number[] }) {
   const { palette: p } = useTheme();
-  // Reserve enough room for both the signed total and the cart ID at
-  // 14 pt, even when the physical sheet is narrower than 270 pt.
+  // Set the signed number on its own line. The extra size does not take
+  // horizontal room from the cart IDs or from their shared momentum scale.
   const scale = useContext(SheetScale);
   const narrow = scale > 0 && scale < 0.8;
   const x0 = narrow ? 135 : 110, x1 = narrow ? 313 : 319;
@@ -116,8 +116,8 @@ function Ledger({ ids, initial, final }: { ids: string[]; initial?: number[]; fi
         const y = first + (narrow ? 2 * row : 52) * i;
         return (
           <Group key={i}>
-            <Label x={6} y={y + 5} text={i ? 'After' : 'Before'} color={p.label} size={14} anchor="start" />
-            <Label x={6} y={y + row + 5} text={ps ? `Σp ${sumText(ps)}` : initial ? 'Σp …' : 'Σp ?'} color={p.ink} size={14} anchor="start" />
+            <Label x={6} y={y + 5} text={i ? 'Σp after' : 'Σp before'} color={p.label} size={15} anchor="start" />
+            <Label x={6} y={y + row + 7} text={ps ? sumText(ps) : initial ? '…' : '?'} color={p.ink} size={23} anchor="start" />
             {ids.map((id, j) => (
               <Group key={id}>
                 <Label x={x0 - 19} y={y + j * row + 5} text={id} color={p.ink} size={14} />

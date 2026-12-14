@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { font } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeContext';
 import type { Fig, TextScreen } from '@/content/types';
 import { feedback } from '@/ui/feedback';
@@ -63,7 +64,9 @@ function Experiment({ trial, onNext, repeat }: { trial: Trial; onNext: () => voi
         feedback.step((v - trial.min) / (trial.max - trial.min));
         setValue(v);
       }} />}
-    {settled && <Body>{trialEvidence(trial)}</Body>}
+    {settled && <Body style={trial.kind === 'gates' ? {
+      fontFamily: font.displaySemi, fontSize: 22, lineHeight: 31,
+    } : undefined}>{trialEvidence(trial)}</Body>}
     {settled && repeat && <PillButton label="Another setup" onPress={repeat} color={p.ink} bg={p.selectBg} />}
   </Frame>;
 }
