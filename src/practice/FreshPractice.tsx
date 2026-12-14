@@ -311,6 +311,8 @@ const takeaway = {
   'average-speed': 'Count the whole distance and all the time, including stops.',
   'signed-area': 'The return trip counts against the outward trip.',
   'braking-signs': 'When speed falls, velocity and acceleration have opposite signs.',
+  displacement: 'Subtract the starting position from the finish. For distance, count every leg.',
+  'position-slope': 'The graph’s height gives position. Its slope gives velocity.',
 };
 const label = {
   independent: 'On your own', corrected: 'Corrected on retry', assisted: 'With a hint',
