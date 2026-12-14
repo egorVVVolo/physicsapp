@@ -14,6 +14,7 @@ import { Frame } from '../Frame';
 import { Body, Title } from '../text';
 import { feedback } from '@/ui/feedback';
 import { ToolButton } from './Controls';
+import { TrialRevision } from './TrialRevision';
 
 const AnimatedGroup = Animated.createAnimatedComponent(G);
 const web = Platform.OS === 'web';
@@ -103,8 +104,10 @@ function EndpointExample({ screen, onNext }: { screen: LabScreen; onNext: () => 
   const { palette: p } = useTheme();
   const [drawn, setDrawn] = useState(false);
   const [cut, setCut] = useState(false);
+  const [testing, setTesting] = useState(false);
+  if (testing) return <TrialRevision kind="route" onNext={onNext} nextLabel={screen.action} />;
   return (
-    <Frame footer={<MainButton label={drawn ? screen.action : 'Draw the displacement'} onPress={drawn ? onNext : () => setDrawn(true)} />}>
+    <Frame footer={<MainButton label={drawn ? 'Predict a shortcut' : 'Draw the displacement'} onPress={drawn ? () => setTesting(true) : () => setDrawn(true)} />}>
       <Title>{screen.title}</Title>
       <Harbour showArrow={drawn} cut={cut} />
       {drawn ? (

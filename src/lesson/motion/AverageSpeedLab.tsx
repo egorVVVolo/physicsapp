@@ -15,6 +15,7 @@ import { MainButton } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Body, Title } from '../text';
 import { ToolButton } from './Controls';
+import { TrialRevision } from './TrialRevision';
 import { diamondTime } from './diamondTime';
 import { clockNumber } from './finishClockVerdict';
 
@@ -253,6 +254,8 @@ function WorkedRace({ screen, onNext }: { screen: LabScreen; onNext: () => void 
   const [detail, setDetail] = useState(false);
   const [reading, setReading] = useState<'solved' | 'shown'>();
   const [metres, setMetres] = useState(false);
+  const [testing, setTesting] = useState(false);
+  if (testing) return <TrialRevision kind="speed" onNext={onNext} nextLabel={screen.action} />;
   if (screen.id === 'compare-times' && !reading) return <DiamondClock screen={screen} onRead={setReading} />;
   const distances = screen.id === 'whole-distance';
   const formula = screen.id === 'average-rule';
@@ -263,7 +266,7 @@ function WorkedRace({ screen, onNext }: { screen: LabScreen; onNext: () => void 
     : detail ? 'Cart B spends 2 s longer at 3 m/s but saves only 1 s at 6 m/s.'
     : (reading === 'solved' ? 'Correct. ' : '') + 'B takes ' + runB.change + ' m ÷ (' + runB.slow + ' m/s) = ' + runB.first + ' s.';
   return (
-    <Frame footer={<MainButton label={detail ? screen.action : firstAction} onPress={detail ? onNext : () => setDetail(true)} />}>
+    <Frame footer={<MainButton label={detail && formula ? 'Test a delayed run' : detail ? screen.action : firstAction} onPress={detail ? formula ? () => setTesting(true) : onNext : () => setDetail(true)} />}>
       <Title>{detail && reading ? (metres ? 'Compare distance' : 'Compare time') : screen.title}</Title>
       {formula && !detail ? <AverageFormula /> :
         <RaceBars distances={distances || metres} detail={detail} showAverages={formula} />}

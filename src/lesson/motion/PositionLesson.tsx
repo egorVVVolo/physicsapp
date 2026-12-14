@@ -1,3 +1,4 @@
+import { TrialRevision } from './TrialRevision';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { cancelAnimation, Easing, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -106,10 +107,12 @@ const slope = positionInterval(slopeStart, slopeEnd);
 function ReadSlope({ screen, onNext }: Props) {
   const [pick, setPick] = useState<number | null>(null);
   const [checked, setChecked] = useState(false);
+  const [testing, setTesting] = useState(false);
   const right = checked && pick === slope.displacement;
+  if (testing) return <TrialRevision kind="slope" onNext={onNext} nextLabel={screen.action} />;
 
   function advance() {
-    if (right) return onNext();
+    if (right) return setTesting(true);
     if (checked) {
       setChecked(false);
       setPick(null);
@@ -122,7 +125,7 @@ function ReadSlope({ screen, onNext }: Props) {
   }
 
   return <Frame follow={checked ? 1 : undefined}
-    footer={<MainButton label={right ? screen.action : checked ? 'Try again' : 'Check'} disabled={pick === null} onPress={advance} />}>
+    footer={<MainButton label={right ? 'Try a slower run' : checked ? 'Try again' : 'Check'} disabled={pick === null} onPress={advance} />}>
     {!checked && <Heading title={screen.title} body={screen.body} />}
     <PositionPlot trace={risingTrace} intervalIndex={slopeInterval} triangle={right}
       misread={checked && !right ? (pick === slopeEnd.position ? 'height' : 'time') : undefined} />
