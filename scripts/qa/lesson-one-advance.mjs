@@ -33,6 +33,7 @@ try {
     const panel = page.getByTestId('answer-feedback-panel');
     await panel.getByRole('heading', { name: 'Correct · 1/1', exact: true }).waitFor();
     const go = panel.getByRole('button', { name: 'Continue', exact: true });
+    await go.click({ trial: true }); // Wait past the newly revealed verdict's tap-through lock.
     // Deliver both activations in one browser turn, before React swaps out
     // this question. The second activation belongs to the old button.
     await go.evaluate(el => { el.click(); el.click(); });
