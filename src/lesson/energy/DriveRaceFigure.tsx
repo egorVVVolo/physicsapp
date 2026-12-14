@@ -160,7 +160,7 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', columnGap: 6 },
   label: { fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 22, flexShrink: 1 },
   heading: { maxWidth: '50%' },
-  number: { flexShrink: 0, fontFamily: font.bodySemi, fontSize: 17, lineHeight: 22, fontVariant: ['tabular-nums'] },
+  number: { flexShrink: 0, fontFamily: font.bodyBold, fontSize: 20, lineHeight: 25, fontVariant: ['tabular-nums'] },
   table: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   identity: { width: 65, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   letterOnly: { width: 26 },

@@ -4,7 +4,7 @@ import { speedAfterDrop } from '@/physics/energy';
 import { fixed, sig } from '@/physics/format';
 import type { CliffFig } from '@/content/types';
 import { cliffMap, cliffProbe } from './energy-layout';
-import { Instrument, Label, useCopper, useEnergyClip, Vector, type Clip } from './energy-kit';
+import { Datum, Instrument, Label, useCopper, useEnergyClip, Vector, type Clip } from './energy-kit';
 
 export const CLIFF_VB = { w: 340, h: 230 };
 export const cliffPlays = (fig: CliffFig) => fig.play === true;
@@ -14,10 +14,7 @@ const launch = (fig: CliffFig, angle: number) => ({ u: fig.u, angle, h: fig.h, m
 
 export function cliffParams(fig: CliffFig, live?: number) {
   const follow = fig.stones.find(s => s.id === fig.follow);
-  if (follow) {
-    const { speed } = cliffProbe(launch(fig, follow.angle), live ?? 0);
-    return `${fig.stones.length > 1 ? follow.id + ' · ' : ''}${fixed(fig.m, 2)} kg · ${fixed(speed, 1)} m s⁻¹`;
-  }
+  if (follow) return `${fig.stones.length > 1 ? follow.id + ' · ' : ''}${fixed(fig.m, 2)} kg · no drag`;
   return fig.u ? `${fig.u} m s⁻¹ · no drag` : 'Dropped from rest · no drag';
 }
 
@@ -39,9 +36,9 @@ function Coast({ h }: { h: number }) {
     <Path d={`M7 ${top + 7}L32 ${top + 7}L17 ${top + 28}L8 158Z`} fill={p.drawFill} />
     <Path d={`M6 ${top}H53L49 ${top + 6}H6Z`} fill={c.face} />
     <Path d={`M9 ${top - 4}H45`} stroke={c.inner} strokeWidth={3} strokeLinecap="round" />
-    <Label x={29} y={top - 16} size={16}>{`${h} m`}</Label>
-    <Path d="M6 180H214V212Q168 223 97 214T6 221Z" fill={m.water} />
-    <Path d="M6 180H214" stroke={m.waterLine} strokeWidth={3} />
+    <Datum x={33} y={top - 11} size={22}>{`${h} m`}</Datum>
+    <Path d={`M6 ${sea}H232V212Q178 223 100 214T6 221Z`} fill={m.water} />
+    <Path d={`M6 ${sea}H232`} stroke={m.waterLine} strokeWidth={3} />
     <Path d="M20 190H42M50 198H71M119 193H139M99 201H115M21 211H38M153 207H173"
       stroke={m.waterLine} strokeWidth={2} strokeLinecap="round" />
   </G>;
@@ -54,7 +51,8 @@ function Stores({ probe, halfway }: { probe: ReturnType<typeof cliffProbe>; half
   const top = sea - total * k, mid = (top + sea) / 2;
   const compare = Math.abs(ek - ep) < 1e-8 ? 'Stores match' : ek < ep ? 'Less in motion' : 'More in motion';
   return <G>
-    <Label x={333} y={23} size={17} anchor="end" strong>{`${sig(total)} J total`}</Label>
+    <Label x={328} y={16} color={p.label} size={16} anchor="end">Total</Label>
+    <Datum x={331} y={51} size={26} anchor="end">{`${sig(total)} J`}</Datum>
     {ep > 0 && <Rect x={x} y={sea - ep * k} width={w} height={ep * k} fill={m.clothB} />}
     {ek > 0 && <Rect x={x} y={top} width={w} height={ek * k} fill={c.face} />}
     <Path d={`M${x - 3} ${top}h${w + 6}M${x - 3} ${sea}h${w + 6}`} stroke={p.label} strokeWidth={1.6} />
@@ -63,18 +61,18 @@ function Stores({ probe, halfway }: { probe: ReturnType<typeof cliffProbe>; half
       <Label x={x - 16} y={mid + 5} size={16} color={p.label} anchor="end">Half</Label>
       <Label x={331} y={207} size={16} strong color={ek >= ep ? p.okText : p.ink} anchor="end">{compare}</Label>
     </>}
-    <Label x={254} y={73} anchor="start" color={c.text} size={16}>Motion</Label>
-    <Label x={254} y={98} anchor="start" strong size={18}>{`${sig(ek)} J`}</Label>
-    <Label x={254} y={141} anchor="start" color={p.label} size={16}>GPE</Label>
-    <Label x={254} y={166} anchor="start" strong size={18}>{`${sig(ep)} J`}</Label>
+    <Label x={331} y={73} anchor="end" color={c.text} size={16}>Motion</Label>
+    <Datum x={331} y={103} anchor="end" size={25} color={c.text}>{`${sig(ek)} J`}</Datum>
+    <Label x={331} y={133} anchor="end" color={p.label} size={16}>GPE</Label>
+    <Datum x={331} y={163} anchor="end" size={25}>{`${sig(ep)} J`}</Datum>
   </G>;
 }
 
 function Stone({ x, y }: { x: number; y: number }) {
   const { c } = useCopper();
   return <G transform={`translate(${x} ${y})`}>
-    <Circle r={7.3} fill={c.lip} />
-    <Circle cx={-1} cy={-1.3} r={5.8} fill={c.face} />
+    <Circle r={9.1} fill={c.lip} />
+    <Circle cx={-1} cy={-1.3} r={7.4} fill={c.face} />
     <Ellipse cx={-2} cy={-3} rx={2.7} ry={1.7} fill={c.inner} />
   </G>;
 }
@@ -108,7 +106,7 @@ export function CliffFigure({ fig, live, ...clip }: { fig: CliffFig; live?: numb
       const splash = animate && at >= s.end;
       return <G key={s.id} opacity={active ? 1 : 0.22}>
         <Path d={trail(s.l, s.end)} stroke={p.label} strokeWidth={1.6} strokeDasharray="4 4" fill="none" />
-        {traversed && at > 0 && <Path d={trail(s.l, at)} stroke={c.text} strokeWidth={2.4} fill="none" />}
+        {traversed && at > 0 && <Path d={trail(s.l, at)} stroke={c.text} strokeWidth={3.2} fill="none" />}
         {!followed && s.id !== '' && <Label x={s.angle > 0 ? 111 : s.angle < 0 ? 73 : 112}
           y={s.angle > 0 ? 35 : s.angle < 0 ? 133 : 72} color={p.ink} size={16} strong>{s.id}</Label>}
         {(followed === s || exposed) && <Vector x={ball.x} y={ball.y} dx={ball.tip[0] - ball.x} dy={ball.tip[1] - ball.y} />}
@@ -123,15 +121,18 @@ export function CliffFigure({ fig, live, ...clip }: { fig: CliffFig; live?: numb
       return <Vector key={s.id} x={v.x} y={v.y} dx={v.tip[0] - v.x} dy={v.tip[1] - v.y} />;
     })}
     {!followed && <Stone x={edge} y={sea - perMetre * fig.h} />}
-    {probe ? <Stores probe={probe} halfway={halfway} /> : <>
+    {probe ? <>
+      <Datum x={13} y={218} anchor="start" size={25}>{`${fixed(probe.speed, 1)} m s⁻¹`}</Datum>
+      <Stores probe={probe} halfway={halfway} />
+    </> : <>
       <Label x={278} y={30} color={p.label} size={16}>{fig.landing ? 'At the sea' : 'At release'}</Label>
       {fig.landing && <Label x={278} y={52} color={p.label} size={16}>m s⁻¹</Label>}
       {paths.map((s, i) => <G key={s.id}>
         <Label x={235} y={82 + i * 36} anchor="start" color={c.text} strong>{s.id}</Label>
-        <Label x={329} y={82 + i * 36} anchor="end" size={18}>{fig.landing
-          ? exposed ? fixed(speed, 1) : '?' : `${s.angle > 0 ? '+' : ''}${s.angle}°`}</Label>
+        <Datum x={331} y={82 + i * 36} anchor="end" size={25}>{fig.landing
+          ? exposed ? fixed(speed, 1) : '?' : `${s.angle > 0 ? '+' : ''}${s.angle}°`}</Datum>
       </G>)}
-      {animate && <Label x={278} y={207} size={18} strong>{`${fixed(t, 2)} s`}</Label>}
+      {animate && <Datum x={331} y={214} size={24} anchor="end">{`${fixed(t, 2)} s`}</Datum>}
       {!animate && single && fig.u === 0 && <Label x={285} y={122} color={p.label} size={16}>Free fall</Label>}
     </>}
   </Instrument>;

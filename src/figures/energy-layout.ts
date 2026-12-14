@@ -40,8 +40,8 @@ export function slideNumbers(fig: SlideFig, live?: number) {
 
 // Reserve space for the descending velocity arrow below sea level, and the energy column beyond its tip.
 export const cliffMap = {
-  sea: 180, edge: 54, perMetre: 5.6, perSpeed: 2,
-  column: { x: 224, w: 20, k: 1.25 },
+  sea: 173, edge: 51, perMetre: 6.3, perSpeed: 2.15,
+  column: { x: 240, w: 19, k: 1.18 },
 } as const;
 
 export function cliffProbe(launch: Launch & { m: number }, time: number) {

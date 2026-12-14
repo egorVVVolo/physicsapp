@@ -6,7 +6,7 @@ import { fixed, sig } from '@/physics/format';
 import type { WinchFig } from '@/content/types';
 import { winchMap, winchVectors } from './energy-layout';
 import { liftFit, liftSlot } from '@/physics/energy-trials';
-import { Deck, Instrument, Label, useCopper, useEnergyClip, Vector, Wheel, type Clip } from './energy-kit';
+import { Datum, Deck, Instrument, Label, useCopper, useEnergyClip, Vector, Wheel, type Clip } from './energy-kit';
 
 export const WINCH_VB = { w: 340, h: 230 };
 export const winchPlays = (fig: WinchFig) => fig.play === true;
@@ -19,7 +19,7 @@ export function winchNumbers(fig: WinchFig, live?: number) {
 
 export function winchParams(fig: WinchFig, live?: number): string {
   const n = winchNumbers(fig, live);
-  return live !== undefined ? `${n.m} kg · ${fixed(fig.h, 1)} m in ${sig(fig.h / n.v)} s`
+  return live !== undefined ? `${n.m} kg · rise ${fixed(fig.h, 1)} m`
     : `${fig.m} kg · ${fixed(fig.h, 1)} m in ${fig.t} s`;
 }
 
@@ -28,19 +28,18 @@ function PowerMeter({ fig, n }: { fig: WinchFig; n: ReturnType<typeof winchNumbe
   const shown = fig.useful === 'shown';
   // A single, unsplit input until checked. Never encode a hidden answer by width.
   return <G>
-    <Label x={268} y={24} size={16} color={p.label}>Mains input</Label>
-    <Label x={268} y={49} strong size={21}>{`${fig.input} W`}</Label>
+    <Label x={207} y={20} anchor="start" size={16} color={p.label}>Mains input</Label>
+    <Datum x={207} y={53} anchor="start" size={29}>{`${fig.input} W`}</Datum>
     {shown ? <>
       <Rect x={207} y={61} width={122 * n.eff} height={15} fill={c.face} />
       <Rect x={207 + 122 * n.eff} y={61} width={122 * (1 - n.eff)} height={15} fill={m.clothB} />
     </> : <Rect x={207} y={61} width={122} height={15} fill={m.metalSide} />}
-    <Label x={207} y={101} anchor="start" size={16} color={c.text}>Lifting</Label>
-    <Label x={207} y={124} anchor="start" size={20} strong>{shown ? `${fixed(n.useful, 1)} W` : '? W'}</Label>
-    <Label x={207} y={151} anchor="start" size={16} color={p.label}>Heating</Label>
-    <Label x={207} y={174} anchor="start" size={20} strong>{shown ? `${fixed(n.heat, 1)} W` : '? W'}</Label>
+    <Label x={207} y={91} anchor="start" size={16} color={c.text}>Lifting</Label>
+    <Datum x={207} y={125} anchor="start" color={c.text} size={28}>{shown ? `${fixed(n.useful, 1)} W` : '? W'}</Datum>
+    <Datum x={207} y={156} anchor="start" size={21}>{shown ? `Heat ${fixed(n.heat, 1)} W` : 'Heat ? W'}</Datum>
     {fig.efficiency && <>
-      <Label x={207} y={198} anchor="start" size={16} color={p.label}>Efficiency</Label>
-      <Label x={207} y={222} anchor="start" strong color={c.text} size={20}>{fig.efficiency === 'shown' ? `${sig(n.eff * 100)}%` : '? %'}</Label>
+      <Label x={207} y={181} anchor="start" size={16} color={p.label}>Efficiency</Label>
+      <Datum x={207} y={216} anchor="start" color={c.text} size={26}>{fig.efficiency === 'shown' ? `${sig(n.eff * 100)}%` : '? %'}</Datum>
     </>}
   </G>;
 }
@@ -55,12 +54,12 @@ function LoadMeter({ n, time }: { n: ReturnType<typeof winchNumbers>; time: numb
   const fit = liftFit(time);
   return <G>
     {readings.map((item, i) => <G key={item.title}>
-      <Label x={207} y={24 + 55 * i} size={16} anchor="start" color={p.label}>{item.title}</Label>
-      <Label x={207} y={47 + 55 * i} size={19} anchor="start" color={item.color} strong>{item.result}</Label>
+      <Label x={207} y={18 + 52 * i} size={16} anchor="start" color={p.label}>{item.title}</Label>
+      <Datum x={207} y={48 + 52 * i} size={i === 1 ? 24 : 25} anchor="start" color={item.color}>{item.result}</Datum>
     </G>)}
-    <Label x={207} y={181} anchor="start" size={16} color={p.label}>{`${liftSlot.seconds} s loading slot`}</Label>
-    <Label x={207} y={203} anchor="start" size={19} strong>{`${sig(time)} s`}</Label>
-    <Label x={207} y={225} anchor="start" size={17} strong color={fit.fits ? p.okText : p.badText}>{fit.state}</Label>
+    <Label x={198} y={178} anchor="start" size={16} color={p.label}>{`${liftSlot.seconds} s slot`}</Label>
+    <Datum x={198} y={213} anchor="start" size={24}>{`${sig(time)} s`}</Datum>
+    <Label x={331} y={213} anchor="end" size={15} strong color={fit.fits ? p.okText : p.badText}>{fit.state}</Label>
   </G>;
 }
 
@@ -92,10 +91,10 @@ export function WinchFigure({ fig, live, ...clip }: { fig: WinchFig; live?: numb
       fill="none" stroke={p.label} strokeWidth={2.2} />
     <Wheel x={pulley[0]} y={pulley[1]} r={radius} turn={lift * perMetre * 8} />
     <G transform={`translate(${x} ${y})`}>
-      <Rect x={-31} y={-5} width={62} height={5} rx={1} fill={m.woodSide} />
-      <Rect x={-27} y={-23} width={54} height={18} rx={2} fill={c.face} />
-      <Path d="M-25 -22H24" stroke={c.inner} strokeWidth={2} />
-      <Path d="M-27 -14H27M-10 -23V-14M10 -23V-14M0 -14V-5" stroke={c.lip} strokeWidth={2} />
+      <Rect x={-37} y={-6} width={74} height={6} rx={2} fill={m.woodSide} />
+      <Rect x={-34} y={-26} width={68} height={20} rx={3} fill={c.face} />
+      <Path d="M-31 -25H31" stroke={c.inner} strokeWidth={2.5} />
+      <Path d="M-34 -16H34M-12 -26V-16M12 -26V-16M0 -16V-6" stroke={c.lip} strokeWidth={2} />
       <Circle cy={-hookOffset} r={3.5} fill={m.metalSide} />
       {probe && <>
         <Vector x={0} y={-hookOffset} dy={-arrows.tension} force />
@@ -105,11 +104,11 @@ export function WinchFigure({ fig, live, ...clip }: { fig: WinchFig; live?: numb
     {Array.from({ length: 9 }, (_, i) =>
       <Path key={i} d={`M84 ${ground - i * perMetre}h${i % 2 ? 10 : 17}`} stroke={p.label} strokeWidth={1.5} />)}
     <Path d={`M81 ${y}H106`} stroke={c.face} strokeWidth={3.5} />
-    <Label x={42} y={83} size={16} strong>{`${n.m} kg`}</Label>
-    <Label x={42} y={112} size={16} color={p.label}>Height</Label>
-    <Label x={42} y={132} size={17} strong>{`${fixed(lift, 1)} m`}</Label>
-    <Label x={42} y={162} size={16} color={p.label}>Time</Label>
-    <Label x={42} y={183} size={17} strong>{`${fixed(seconds, 1)} s`}</Label>
+    <Datum x={42} y={84} size={23}>{`${n.m} kg`}</Datum>
+    <Label x={42} y={112} size={15} color={p.label}>Rise</Label>
+    <Datum x={42} y={138} size={23}>{`${fixed(lift, 1)} m`}</Datum>
+    <Label x={42} y={163} size={15} color={p.label}>Elapsed</Label>
+    <Datum x={42} y={189} size={23}>{`${fixed(seconds, 1)} s`}</Datum>
     {moving && !clip.still && <Label x={101} y={226} color={p.label} size={15}>Playback ×4</Label>}
     {probe ? <LoadMeter n={n} time={time} /> : <PowerMeter fig={fig} n={n} />}
   </Instrument>;

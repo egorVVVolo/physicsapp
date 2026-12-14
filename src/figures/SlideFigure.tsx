@@ -4,7 +4,7 @@ import { fixed, sig } from '@/physics/format';
 import type { SlideFig } from '@/content/types';
 import { slideNumbers } from './energy-layout';
 import { chuteWindow, slideFit } from '@/physics/energy-trials';
-import { Deck, Instrument, Label, useCopper, useEnergyClip, Vector, type Clip } from './energy-kit';
+import { Datum, Deck, Instrument, Label, useCopper, useEnergyClip, Vector, type Clip } from './energy-kit';
 
 export { slideNumbers };
 export const SLIDE_VB = { w: 340, h: 230 };
@@ -61,7 +61,7 @@ export function SlideFigure({ fig, live, ...clip }: { fig: SlideFig; live?: numb
     <G transform={`translate(${left} ${top - 5}) rotate(${angle})`}>
       {known && fraction > 0 && <Path d={`M0 5H${L * scale * fraction}`} stroke={c.face} strokeWidth={3.5} />}
       <G transform={`translate(${L * scale * fraction} 0)`}>
-        <Rider />
+        <G transform="scale(1.15)"><Rider /></G>
         {forceShown && <Vector x={0} y={0} dx={-fig.F * 0.62} force />}
       </G>
     </G>
@@ -69,20 +69,20 @@ export function SlideFigure({ fig, live, ...clip }: { fig: SlideFig; live?: numb
       <Label x={12} y={23} anchor="start" size={16} color={p.label}>{`Target ${chuteWindow.min}–${chuteWindow.max} m/s`}</Label>
       <Label x={12} y={47} anchor="start" strong color={fit.fits ? p.okText : p.badText}>{fit.state}</Label>
     </>}
-    <Label x={326} y={23} anchor="end" strong>{`Exit  ${fixed(v, 2)} m s⁻¹`}</Label>
-    <Label x={326} y={47} anchor="end" size={16} color={p.label}>{`${fixed(L, 1)} m chute`}</Label>
-    {forceShown && <Label x={326} y={71} anchor="end" size={16} color={p.forceText}>{`Friction  ${force}`}</Label>}
+    <Label x={328} y={20} anchor="end" size={16} color={p.label}>Exit speed</Label>
+    <Datum x={328} y={52} anchor="end" size={28}>{`${fixed(v, 2)} m s⁻¹`}</Datum>
+    {forceShown && <Label x={328} y={76} anchor="end" size={17} color={p.forceText}>{`Friction  ${force}`}</Label>}
     {known ? <>
-      <Label x={15} y={182} size={16} anchor="start">{`Motion  ${sig(ek)} J`}</Label>
-      <Label x={325} y={182} size={16} anchor="end" color={c.text}>{`Heating  ${sig(heat)} J`}</Label>
-      <Rect x={15} y={190} width={310 * ek / ep} height={12} fill={m.clothB} />
-      <Rect x={15 + 310 * ek / ep} y={190} width={310 * heat / ep} height={12} fill={c.face} />
+      <Datum x={12} y={184} size={22} anchor="start">{`Motion  ${sig(ek)} J`}</Datum>
+      <Datum x={328} y={184} size={22} anchor="end" color={c.text}>{`Heat  ${sig(heat)} J`}</Datum>
+      <Rect x={12} y={191} width={316 * ek / ep} height={14} fill={m.clothB} />
+      <Rect x={12 + 316 * ek / ep} y={191} width={316 * heat / ep} height={14} fill={c.face} />
       <Label x={170} y={222} size={16} color={p.label}>{`GPE lost  ${sig(ep)} J`}</Label>
     </> : <>
       <Label x={17} y={188} anchor="start" color={p.label}>At the top</Label>
-      <Label x={17} y={213} anchor="start" strong>At rest</Label>
-      <Label x={323} y={188} anchor="end" color={p.label}>At the foot</Label>
-      <Label x={323} y={213} anchor="end" color={c.text} strong>Heating ?</Label>
+      <Datum x={17} y={218} anchor="start" size={23}>At rest</Datum>
+      <Label x={323} y={187} anchor="end" color={p.label}>At the foot</Label>
+      <Datum x={326} y={218} anchor="end" color={c.text} size={26}>Heat ?</Datum>
     </>}
   </Instrument>;
 }

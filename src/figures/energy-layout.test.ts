@@ -82,3 +82,24 @@ test('Winch: doubling the mass halves the actual velocity arrow, even at the lar
     assert.ok(ground - WINCH.h * perMetre - hookOffset - tension > pulley[1] + radius + 4);
   }
 });
+
+// Guard the bigger stage as a single isotropic mapping. The downwards throw
+// and late fall must not clip a velocity arrow just to fill more of the view.
+test('the enlarged cliff fits every endpoint and velocity arrow with room for the instrument', () => {
+  const cases = [
+    ...STONES.map(s => ({ ...CLIFF, angle: s.angle })),
+    { m: 1, h: 10, u: 0, angle: -90 },
+  ];
+  for (const launch of cases) {
+    const end = flightTime(launch);
+    for (let i = 0; i <= 100; i++) {
+      const t = end * i / 100;
+      const frame = cliffProbe(launch, t);
+      assert.ok(frame.x >= 40 && frame.x <= cliffMap.column.x - 8);
+      assert.ok(frame.y >= 11 && frame.y <= cliffMap.sea);
+      assert.ok(frame.tip[0] + 6 < cliffMap.column.x);
+      assert.ok(frame.tip[1] > 4 && frame.tip[1] < 225);
+      near(frame.ek + frame.ep, frame.total);
+    }
+  }
+});

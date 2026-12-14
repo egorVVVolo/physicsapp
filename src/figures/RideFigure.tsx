@@ -3,7 +3,7 @@ import { dragForce } from '@/physics/drag';
 import { powerFromForce } from '@/physics/power';
 import { fixed, sig } from '@/physics/format';
 import type { RideFig } from '@/content/types';
-import { Deck, Instrument, Label, useCopper, useEnergyClip, Vector, type Clip } from './energy-kit';
+import { Datum, Deck, Instrument, Label, useCopper, useEnergyClip, Vector, type Clip } from './energy-kit';
 
 export const RIDE_VB = { w: 340, h: 230 };
 export const rideSpeed = (fig: RideFig, live?: number) => live ?? fig.v;
@@ -66,41 +66,47 @@ function Cyclist({ distance }: { distance: number }) {
 
 function Lane({ fig, v, t, compact }: { fig: RideFig; v: number; t: number; compact: boolean }) {
   const { p, c } = useCopper();
-  const D = dragForce(fig.k, v), force = D * 2.15;
+  const D = dragForce(fig.k, v), force = D * 2.3, work = powerFromForce(D, v);
   const drawPower = fig.power === 'shown' || compact;
   const distance = v * t, length = 17 * v;
-  const frame = compact ? 'translate(-11 2) scale(0.61)' : 'translate(0 0)';
-  return <G>
-    <G transform={frame}>
-      <Deck y={153} width={compact ? 340 : 326} travel={distance * 31 / 0.35} />
+  if (compact) return <G>
+    <G transform="translate(-12 2) scale(0.66)">
+      <Deck y={153} width={340} travel={distance * 31 / 0.35} />
       <Cyclist distance={distance} />
-      <Path d={`M142 62H${145 - force}M103 153H${108 + force}`} stroke={p.paper} strokeWidth={6} />
       <Vector x={145} y={62} dx={-force} force />
       <Vector x={105} y={153} dx={force} force />
-      {!compact && <>
-        <Label x={10} y={24} anchor="start" color={p.forceText} size={16}>Drag</Label>
-        <Label x={10} y={48} anchor="start" color={p.forceText} strong size={18}>{`${fixed(D, 1)} N`}</Label>
-        <Label x={331} y={115} color={p.forceText} anchor="end" size={16}>Drive</Label>
-        <Label x={331} y={140} color={p.forceText} anchor="end" strong size={18}>{`${fixed(D, 1)} N`}</Label>
-        <Vector x={244} y={59} dx={v * 5.85} />
-      </>}
     </G>
-    <Label x={328} y={compact ? 31 : 42} size={compact ? 18 : 20} anchor="end" strong>{speedText(v)}</Label>
-    {compact && <Label x={328} y={58} size={16} color={p.forceText} anchor="end">{`Drag  ${fixed(D, 1)} N`}</Label>}
-    {!compact && fig.perSecond && <>
-      <Path d={`M18 215H${18 + length}`} stroke={p.drawFillDark} strokeWidth={4} />
-      <Path d={`M18 215H${18 + 17 * distance}`} stroke={c.face} strokeWidth={4} />
-      <Path d={`M18 201V224M${18 + length} 201V224`} stroke={p.label} strokeWidth={2.4} />
-      <Circle cx={18 + 17 * distance} cy={215} r={5} fill={c.face} />
-      <Label x={17} y={190} anchor="start" size={16}>{`${fixed(v, 1)} m in 1 s`}</Label>
-      <Label x={329} y={220} anchor="end" size={17}>{`${fixed(t, 2)} s`}</Label>
+    <Datum x={330} y={28} size={25} anchor="end">{speedText(v)}</Datum>
+    <Label x={330} y={57} size={17} color={p.forceText} anchor="end">{`Drag  ${fixed(D, 1)} N`}</Label>
+    <Datum x={330} y={93} color={c.text} size={28} anchor="end">{`${sig(work)} W`}</Datum>
+  </G>;
+
+  return <G>
+    <Deck x={7} y={164} width={326} travel={distance * 31 / 0.35} />
+    <G transform="translate(-20 -7) scale(1.12)"><Cyclist distance={distance} /></G>
+    <Path d={`M128 63H${143 - force}M103 164H${103 + force}`} stroke={p.paper} strokeWidth={8} />
+    <Vector x={143} y={63} dx={-force} force subtle={force < 9} />
+    <Vector x={103} y={164} dx={force} force subtle={force < 9} />
+    <Label x={10} y={24} anchor="start" color={p.forceText} size={16}>Drag</Label>
+    <Datum x={10} y={54} anchor="start" color={p.forceText} size={23}>{`${fixed(D, 1)} N`}</Datum>
+    <Label x={330} y={112} color={p.forceText} anchor="end" size={16}>Drive</Label>
+    <Datum x={330} y={144} color={p.forceText} anchor="end" size={23}>{`${fixed(D, 1)} N`}</Datum>
+    <Datum x={329} y={36} size={29} anchor="end">{speedText(v)}</Datum>
+    <Vector x={229} y={63} dx={v * 6.85} />
+    {fig.perSecond && <>
+      <Path d={`M18 219H${18 + length}`} stroke={p.drawFillDark} strokeWidth={5} />
+      <Path d={`M18 219H${18 + 17 * distance}`} stroke={c.face} strokeWidth={5} />
+      <Path d={`M18 209V228M${18 + length} 209V228`} stroke={p.label} strokeWidth={2.4} />
+      <Circle cx={18 + 17 * distance} cy={219} r={5} fill={c.face} />
+      <Datum x={14} y={199} anchor="start" size={22}>{`${fixed(v, 1)} m in 1 s`}</Datum>
+      <Label x={329} y={224} anchor="end" size={16}>{`${fixed(t, 2)} s`}</Label>
     </>}
-    {(drawPower || fig.power) && <Label x={327} y={compact ? 89 : fig.perSecond ? 190 : 208}
-      anchor="end" color={c.text} size={compact || fig.perSecond ? 19 : 23} strong>
-      {drawPower ? `${sig(powerFromForce(D, v))} ${fig.perSecond ? 'J' : 'W'}` : fig.perSecond ? 'Work ?' : 'P = ?'}
-    </Label>}
-    {!compact && !fig.perSecond && !fig.power &&
-      <Label x={170} y={205} color={p.label} size={18}>Equal forces, steady speed</Label>}
+    {fig.power && <Datum x={328} y={fig.perSecond ? 199 : 219}
+      anchor="end" color={c.text} size={fig.perSecond ? 25 : 31}>
+      {drawPower ? `${sig(work)} ${fig.perSecond ? 'J' : 'W'}` : fig.perSecond ? 'Work ?' : 'Power ?'}
+    </Datum>}
+    {!fig.perSecond && !fig.power &&
+      <Label x={170} y={213} color={p.label} size={18}>Equal forces, steady speed</Label>}
   </G>;
 }
 

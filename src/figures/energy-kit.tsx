@@ -40,29 +40,35 @@ export function Instrument({ label, children }: { label: string; children: React
 
 type Readout = {
   x: number; y: number; children: string | number; anchor?: 'start' | 'middle' | 'end';
-  size?: number; color?: string; strong?: boolean;
+  size?: number; color?: string; strong?: boolean; metric?: boolean;
 };
 
-export function Label({ x, y, children, anchor = 'middle', size = 17, color, strong }: Readout) {
+export function Label({ x, y, children, anchor = 'middle', size = 17, color, strong, metric }: Readout) {
   const { palette: p } = useTheme();
   return <SvgText x={x} y={y} fontFamily={strong ? font.bodyBold : font.bodySemi}
-    fontSize={size} textAnchor={anchor} fill={color ?? p.ink}>{children}</SvgText>;
+    fontSize={size} textAnchor={anchor} fill={color ?? p.ink} testID={metric ? 'energy-reading' : undefined}>{children}</SvgText>;
 }
 
-/** All blue arrows are forces. Thin open heads indicate motion; lengths are
- * the supplied, signed components, even when a slider brings them close to zero. */
-export function Vector({ x, y, dx = 0, dy = 0, force = false, color }: {
-  x: number; y: number; dx?: number; dy?: number; force?: boolean; color?: string;
+/** Reserve the larger type for readings used in the next reasoning step. */
+export function Datum({ size = 26, ...props }: Omit<Readout, 'strong' | 'metric'>) {
+  return <Label {...props} size={size} strong metric />;
+}
+
+/** Blue filled heads indicate forces; open heads indicate motion. Strengthen
+ * the stroke without changing the signed length or exaggerating weak forces. */
+export function Vector({ x, y, dx = 0, dy = 0, force = false, color, subtle = false }: {
+  x: number; y: number; dx?: number; dy?: number; force?: boolean; color?: string; subtle?: boolean;
 }) {
   const { palette: p } = useTheme();
   const length = Math.hypot(dx, dy);
   if (length < 0.3) return null;
-  const size = Math.min(length * 0.4, force ? 10 : 8);
+  const size = Math.min(length * 0.42, subtle ? 9 : force ? 15 : 12);
+  const weight = subtle ? 2.45 : force ? 4.8 : 3.6;
   const ink = color ?? (force ? p.force : p.ink);
   return <G transform={`translate(${x} ${y}) rotate(${Math.atan2(dy, dx) * 180 / Math.PI})`}>
-    <Path d={`M0 0H${length - (force ? size * 0.8 : 0)}`} fill="none" stroke={ink} strokeWidth={force ? 3.6 : 2.4} />
+    <Path d={`M0 0H${length - (force ? size * 0.8 : 0)}`} fill="none" stroke={ink} strokeWidth={weight} strokeLinecap="round" />
     <Path d={`M${length - size} ${-0.57 * size}L${length} 0l${-size} ${0.57 * size}${force ? 'Z' : ''}`}
-      fill={force ? ink : 'none'} stroke={force ? 'none' : ink} strokeWidth={2.4} strokeLinejoin="round" />
+      fill={force ? ink : 'none'} stroke={force ? 'none' : ink} strokeWidth={weight} strokeLinejoin="round" strokeLinecap="round" />
   </G>;
 }
 
