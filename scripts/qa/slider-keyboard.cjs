@@ -11,7 +11,7 @@ const cases = [
 
 async function run(browser, layout, mode) {
   const [width,height,colorScheme,reducedMotion] = layout;
-  const page = await browser.newPage({ viewport: { width, height }, colorScheme, reducedMotion });
+  const page = await browser.newPage({ viewport: { width, height }, colorScheme, reducedMotion, hasTouch: true });
   page.setDefaultTimeout(7500);
   const { itemsOf } = await import('../../src/session/logic.ts');
   const { lessons } = await import('../../src/content/lessons.ts');
@@ -42,6 +42,24 @@ async function run(browser, layout, mode) {
     assert.equal(await slider.getAttribute('aria-valuemin'), String(mode.min));
     assert.equal(await slider.getAttribute('aria-valuemax'), String(mode.max));
     await value(mode.start);
+    if (mode.id === 'double') {
+      const check = page.getByRole('button', { name: 'Check', exact: true });
+      assert.ok(await check.isDisabled(), 'an untouched slider is not an estimate');
+      if (width === 320) {
+        const bounds = await slider.boundingBox();
+        await slider.tap({ position: { x: bounds.width / 2, y: 56 } });
+      } else {
+        await slider.press('Enter');
+      }
+      await page.waitForFunction(() => Array.from(document.querySelectorAll('[role="button"]'))
+        .some(node => node.innerText === 'Check' && node.getAttribute('aria-disabled') !== 'true'));
+      await value(mode.start);
+      assert.ok(await check.isEnabled(), 'choosing the initial estimate should enable Check');
+      assert.equal(await page.getByTestId('answer-feedback-panel').count(), 0, 'choosing never submits');
+    } else {
+      await slider.press('Space');
+      assert.ok(await page.getByRole('button', { name: 'Go to question', exact: true }).isDisabled(), 'exploration still requires movement');
+    }
     const close = page.getByRole('button',{name:'Close the lesson',exact:true});
     await close.focus();
     const focused = () => slider.evaluate(e => document.activeElement === e);
@@ -77,12 +95,13 @@ async function run(browser, layout, mode) {
       const next = page.getByRole('button', { name: 'Go to question', exact: true });
       await next.focus();
       await page.keyboard.press('Enter');
-      const right=page.getByRole('radio',{name:'It keeps moving at a steady speed',exact:true});
+      const question=itemsOf(lesson)[index].screen.question;
+      const right=page.getByRole('radio',{name:question.options.find(o=>o.correct).label,exact:true});
       // The shared Pressable activates these radio cards on Enter.
       for (let i=0;i<5 && !await right.evaluate(e=>document.activeElement===e);i++) await page.keyboard.press('Tab');
       assert.ok(await right.evaluate(e=>document.activeElement===e),'Tab did not reach the answer');
       await page.keyboard.press('Enter');
-      const reason = page.getByText(/the crate keeps moving at 2\s*m\/s/);
+      const reason = page.getByText(question.right,{exact:true});
       for (let part = 0; part < 4 && !await reason.isVisible() && await turn.isVisible(); part++) {
         await turn.click();
         await page.waitForTimeout(130);

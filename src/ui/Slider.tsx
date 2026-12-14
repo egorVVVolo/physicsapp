@@ -19,6 +19,8 @@ type Props = {
   format: (v: number) => string; // the bubble text
   formatEnd?: (v: number) => string; // the numbers at both ends of the ruler
   onChange: (v: number) => void;
+  /** An estimate may deliberately equal its initial value. Explorations still require movement. */
+  commitCurrent?: boolean;
   /** Show the ruler without a value bubble when time is already displayed alongside it. */
   compact?: boolean;
   /** Locked: the thumb no longer moves (an estimate after Check). */
@@ -32,7 +34,7 @@ const THUMB = 30;
 const BUBBLE_W = 190;
 const TRUTH_ROW = 40; // room under the ruler for the true value
 
-export function Slider({ value, min, max, step, tick = step, label, format, formatEnd = format, onChange, compact = false, disabled = false, truth }: Props) {
+export function Slider({ value, min, max, step, tick = step, label, format, formatEnd = format, onChange, commitCurrent = false, compact = false, disabled = false, truth }: Props) {
   const { palette: p } = useTheme();
   const [width, setWidth] = useState(0);
   const span = Math.max(1, width - THUMB);
@@ -41,14 +43,12 @@ export function Slider({ value, min, max, step, tick = step, label, format, form
     const raw = min + (Math.min(Math.max(x, 0), span) / span) * (max - min);
     return Math.round(raw / step) * step;
   };
-  const set = (x: number) => {
-    const v = Number(snap(x).toFixed(6));
-    if (v !== value) onChange(v);
-  };
   const clamp = (v: number) => Number(Math.min(max, Math.max(min, v)).toFixed(6));
-  const adjust = (v: number) => {
-    if (!disabled) onChange(clamp(v));
+  const adjust = (v: number, confirm = false) => {
+    const next = clamp(v);
+    if (!disabled && (next !== value || (commitCurrent && confirm))) onChange(next);
   };
+  const set = (x: number, begin = false) => adjust(snap(x), begin);
   // Both visual variants use the same keyboard and announced range values on web.
   const pageStep = Math.max(step, Math.round(1 / step) * step);
   const keyboard: ViewProps | undefined = Platform.OS === 'web' ? {
@@ -60,6 +60,14 @@ export function Slider({ value, min, max, step, tick = step, label, format, form
     'aria-valuetext': format(value),
     onKeyDown: (event) => {
       const key = 'key' in event && typeof event.key === 'string' ? event.key : event.nativeEvent.key;
+      const { altKey, ctrlKey, metaKey, shiftKey, isComposing, repeat } = event.nativeEvent;
+      if (disabled || isComposing || altKey || ctrlKey || metaKey || shiftKey) return;
+      if (commitCurrent && (key === 'Enter' || key === ' ' || key === 'Spacebar')) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!repeat) adjust(value, true);
+        return;
+      }
       const byKey: Record<string, number> = {
         ArrowLeft: value - step, ArrowDown: value - step,
         ArrowRight: value + step, ArrowUp: value + step,
@@ -67,8 +75,7 @@ export function Slider({ value, min, max, step, tick = step, label, format, form
       };
       if (Object.hasOwn(byKey, key)) {
         event.preventDefault();
-        const next = clamp(byKey[key]);
-        if (next !== value) adjust(next);
+        adjust(byKey[key]);
       }
     },
   } : undefined;
@@ -78,7 +85,7 @@ export function Slider({ value, min, max, step, tick = step, label, format, form
     .minDistance(0)
     .onBegin((e) => {
       'worklet';
-      scheduleOnRN(set, e.x - THUMB / 2);
+      scheduleOnRN(set, e.x - THUMB / 2, true);
     })
     .onUpdate((e) => {
       'worklet';
@@ -96,9 +103,14 @@ export function Slider({ value, min, max, step, tick = step, label, format, form
       accessibilityRole="adjustable"
       accessibilityLabel={label}
       accessibilityValue={{ min, max, now: value, text: format(value) }}
-      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      accessibilityActions={disabled ? [] : [{ name: 'increment' }, { name: 'decrement' },
+        ...(commitCurrent ? [{ name: 'activate', label: 'Use current estimate' }] : [])]}
       accessibilityState={{ disabled }}
-      onAccessibilityAction={(e) => adjust(value + (e.nativeEvent.actionName === 'increment' ? step : -step))}
+      onAccessibilityAction={({ nativeEvent: { actionName } }) => {
+        if (actionName === 'increment') adjust(value + step);
+        if (actionName === 'decrement') adjust(value - step);
+        if (actionName === 'activate' && commitCurrent) adjust(value, true);
+      }}
     >
       <GestureDetector gesture={pan}>
         <View style={[styles.area, compact && styles.compactArea, truth && { height: 76 + TRUTH_ROW }]} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
