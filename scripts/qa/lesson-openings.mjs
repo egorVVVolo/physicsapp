@@ -76,6 +76,12 @@ async function see(id, width, height) {
       assert.deepEqual(interval, [100, 136], 'extension runs between the two hooks, not from the clamp');
     }
     // Compare the visible drawing, not only the screen reader description.
+    if (id === 'material-graphs') {
+      assert.match(first, /0\.0015.*180 MPa/);
+      assert.match(await scene.getAttribute('aria-label'), /0\.0015.*180 MPa/);
+      assert.match(await scene.textContent(), /180 MPa/);
+      assert.doesNotMatch(await scene.textContent(), /Recovered|Released/);
+    }
     if (id === 'strain-energy') {
       const readings = await scene.textContent();
       assert.match(readings, /12 N/);

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lessons } from '../content/lessons.ts';
 import { course } from '../content/course.ts';
+import { COPPER, loadingStress } from '../physics/materials.ts';
 import { observation } from './opening.ts';
 
 const ids = course.levels.filter(l => l.id !== 'motion').flatMap(l => l.lessons.filter(t => t.ready).map(t => t.id));
@@ -51,6 +52,19 @@ test('pre-prediction comparisons stop before the result the learner needs to wor
   const spring = view('strain-energy');
   assert.equal(spring.kind, 'launcher');
   assert(!spring.rows?.includes('E') && !spring.speed);
+});
+
+test('the first straight copper segment reaches the same bend as the full trace', () => {
+  const intro = lessons['material-graphs'].story[0];
+  assert.equal(intro.kind, 'intro');
+  const view = observation(intro.fig)!;
+  assert.equal(view.fig.kind, 'material');
+  assert.equal(view.fig.reach, 1.5);
+  const strain = view.fig.reach / 1000;
+  assert.equal(strain, COPPER.yieldStrain);
+  assert.equal(loadingStress(strain, view.fig.E), 180e6);
+  assert.equal(180e6 / strain, 120e9);
+  for (const alt of [view.before, view.after]) assert.match(alt, /0\.0015.*180 MPa/);
 });
 
 test('the diagrams describe measurements and directions instead of repeating their captions', () => {

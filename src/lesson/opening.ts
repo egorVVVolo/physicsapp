@@ -1,4 +1,5 @@
 import type { Fig } from '../content/types.ts';
+import { COPPER } from '../physics/materials.ts';
 
 export type Observation = {
   label: string;
@@ -130,13 +131,17 @@ export function observation(fig: Fig): Observation | undefined {
       note: 'Both wire ends are drawn on the same scale. The full width is a diameter, not a radius.',
       fig: { ...fig, panel: 'section' },
     };
-    case 'material': return {
-      label: 'First slope only',
-      before: 'Stress against strain: the straight line becomes less steep at strain 0.001 and stress 120 MPa. No unloading path is drawn.',
-      after: 'The line goes from the origin to strain 0.001 and stress 120 MPa. The rest of the curve is hidden.',
-      note: 'Read the initial straight section first. Its gradient gives the Young modulus of the wire.',
-      fig: { ...fig, reach: 1 },
-    };
+    case 'material': {
+      const { yieldStrain, yieldStress } = COPPER;
+      const bend = `strain ${yieldStrain} and stress ${yieldStress / 1e6} MPa`;
+      return {
+        label: 'First slope only',
+        before: `The line becomes less steep at ${bend}. No unloading path is drawn.`,
+        after: `The straight line runs from the origin to ${bend}. The rest of the curve is hidden.`,
+        note: `${yieldStress / 1e6} MPa ÷ ${yieldStrain} = ${fig.E / 1e9} GPa. This initial slope gives the Young modulus of the wire.`,
+        fig: { ...fig, reach: yieldStrain * 1000 },
+      };
+    }
     case 'launcher': return {
       label: 'Plot force',
       before: 'A ball compresses a horizontal spring. A leftward force of 12 N holds it 3.0 cm from the unloaded position.',

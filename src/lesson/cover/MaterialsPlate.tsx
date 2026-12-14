@@ -1,5 +1,6 @@
 import { Circle, Ellipse, G, Path, Rect, Text } from 'react-native-svg';
 import { Ball, EndFace, Helix, Mass, Rail } from '@/figures/MaterialsBench';
+import { COPPER } from '@/physics/materials';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, type LevelColor } from '@/theme/tokens';
 
@@ -66,12 +67,15 @@ export function Graph({ color: c, height }: Props & { height: number }) {
   const { palette: p } = useTheme();
   // Large text mode leaves just 130 pt for the plot. Keep the axes legible.
   const size = Math.max(27, 18 * 244 / height);
+  const bendX = 53 + 250 * COPPER.yieldStrain / COPPER.endStrain;
+  const bendY = 204 - 150 * COPPER.yieldStress / COPPER.endStress;
   return <G>
     <Path d="M53 51V204H330M45 62L53 51L61 62M319 196L330 204L319 212"
       stroke={p.draw} strokeWidth={3.5} strokeLinejoin="round" strokeLinecap="round" fill="none" />
-    <Path d="M103 129V204M53 129H103M303 54V204M53 54H303" stroke={p.lineStrong} strokeWidth={2.5} strokeDasharray="5 6" fill="none" />
-    <Path d="M53 204L103 129L303 54" stroke={c.text} strokeWidth={6} fill="none" strokeLinecap="round" />
-    <Circle cx={103} cy={129} r={6} fill={c.text} />
+    <Path d={`M${bendX} ${bendY}V204M53 ${bendY}H${bendX}M303 54V204M53 54H303`}
+      stroke={p.lineStrong} strokeWidth={2.5} strokeDasharray="5 6" fill="none" />
+    <Path d={`M53 204L${bendX} ${bendY}L303 54`} stroke={c.text} strokeWidth={6} fill="none" strokeLinecap="round" />
+    <Circle cx={bendX} cy={bendY} r={6} fill={c.text} />
     <Circle cx={303} cy={54} r={10} fill={c.inner} stroke={c.text} strokeWidth={4} />
     <Text x={34} y={36} fontFamily={font.bodySemi} fontSize={size} fill={p.ink}>Stress</Text>
     <Text x={312} y={237} textAnchor="end" fontFamily={font.bodySemi} fontSize={size} fill={p.ink}>Strain</Text>
