@@ -4,10 +4,10 @@
 
 Predict which piece of the balanced broom is heavier. On the light plank, moving Bruno's ruler moves his actual seat before submission. The plank stays level as a placement diagram, with no tilt or moment totals to reveal the answer. After checking, show the balancing position (1.20 m) separately from the learner’s stored guess; a later load changes the balancing position to 1.35 m.
 
-At `two-rules` the new question reverses the usual support calculation. A crate moves right on a uniform beam with supports at the two ends. Where is the furthest safe centre? The beam alone uses half its weight at each support. The right reaction grows linearly with crate distance from the left (WPH11 16).
+At `two-rules` the new question reverses the usual support calculation. A crate moves right on a uniform beam with supports at the two ends. What is the extreme safe position for the crate’s centre? The beam alone uses half its weight at each support. As the crate moves right, the right reaction grows and the left falls by the same amount (WPH11 16).
 
 - Run 1: (300 − 120/2) × 5 ÷ 400 = **3.0 m**. The left carries 220 N, the right 300 N.
-- Run 2: (250 − 100/2) × 4 ÷ 320 = **2.5 m**. The left carries 170 N, the right 250 N.
+- Run 2 caps the left support. The arm from the right is (250 − 100/2) × 4 ÷ 320 = 2.5 m, so the crate centre is at least **1.5 m from the left**. The left carries 250 N, the right 170 N.
 
 The November plan below is historical. Current order and data live in `src/content/keeping-balance.ts`; `src/content/momentum-display.ts` supplies standalone wording and targeted feedback. Stored grades and assessment IDs are unchanged.
 
