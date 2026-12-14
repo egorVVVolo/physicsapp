@@ -64,6 +64,30 @@ test('the real writer checks eligibility at the point of reservation, not the ag
   assert.equal(raw, null);
 });
 
+test('a numeric retry preserves the editable value, but reformatting it is not another attempt', async () => {
+  let raw: string | null = null;
+  const connect = () => createFreshPractice({
+    async getItem() { return raw; }, async setItem(_, value) { raw = value; },
+  }, async () => new Set(['average-speed']), async () => {});
+  const service = connect();
+  const active = (await service.start({ courseId: FRESH_COURSE_ID, skillId: 'average-speed' })).active!;
+  assert.equal(active.itemIds[0], 'pace-wait');
+  const check = (value: string, correct = false) => ({ type: 'check' as const, draft: { value }, correct });
+  const wrong = (await service.act(active, check('45 s'))).active!;
+  const retry = (await service.act(wrong, { type: 'retry' })).active!;
+  const saved = raw;
+  assert.deepEqual((await connect().load()).active?.attempts[0].draft, { value: '45 s' });
+  for (const value of ['45 s', '45,00 s', '+4.5e1s', '45', '45 kg', '']) {
+    await assert.rejects(connect().act(retry, check(value)), FreshConflict, value);
+    assert.equal(raw, saved);
+  }
+  const answer = (await service.act(retry, check('15 s', true))).active!.attempts[0];
+  assert.equal(answer.checks, 2);
+  assert.equal(answer.firstAnswer?.value, '45 s');
+  assert.equal(answer.submitted?.value, '15 s');
+  assert.equal(answer.outcome, 'corrected');
+});
+
 test('a saved v1 attempt from the original catalogue continues unchanged after the new skills unlock', async () => {
   // Fixed legacy wire data, not generated from the current bank.
   const families = ['kinematics/infer-stationary-time', 'kinematics/turning-mark-mean-speed', 'kinematics/infer-weights-from-midpoint'];

@@ -2,6 +2,7 @@
 // Only IDs, bounded learner inputs and receipts go to disk; prompts and answers live in the bank.
 import type { FreshSkillId } from './fresh-bank.ts';
 import { dayKey } from '../session/streak.ts';
+import { sameFreshAnswer } from './fresh-player.ts';
 
 export const FRESH_KEY = 'progress/fresh/v1';
 export type FreshDraft = { choice?: string; value?: string };
@@ -190,7 +191,7 @@ export function createFreshStore(io: FreshIO, services: Services) {
         break;
       case 'check':
         requireCurrent(!a.checked && validDraft(action.draft) && typeof action.correct === 'boolean'
-          && grade(a.itemId, action.draft) === action.correct);
+          && grade(a.itemId, action.draft) === action.correct && !sameFreshAnswer(a.submitted, action.draft));
         a.draft = a.submitted = { ...action.draft };
         a.firstAnswer ??= a.submitted;
         a.firstTryCorrect ??= action.correct;
@@ -204,7 +205,7 @@ export function createFreshStore(io: FreshIO, services: Services) {
         a.checked = false;
         break;
       case 'hint':
-        requireCurrent(!a.correct);
+        requireCurrent(!a.checked && !a.usedHint && !a.solutionSeen);
         a.usedHint = true;
         break;
       case 'why':

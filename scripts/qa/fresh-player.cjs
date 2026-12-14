@@ -42,7 +42,7 @@ async function run(browser, width, height, colorScheme) {
       await page.screenshot({path: path.join(process.env.FRESH_SHOTS, width + '-' + name + '.png')});
     }
   }
-  async function answer(item, good) {
+  async function answer(item, good, doubleAt) {
     if (item.screen.kind === 'choice') {
       const option = item.screen.options.find(o => !!o.correct === good);
       await (await find(role('radio', option.label))).tap();
@@ -50,8 +50,17 @@ async function run(browser, width, height, colorScheme) {
       const { value, unit } = item.screen.answer;
       await (await find(role('textbox', 'Value and unit'))).fill((good ? value : value + 100) + ' ' + unit);
     }
-    await press('Check');
+    if (doubleAt) {
+      // Tap the same screen coordinate, not the same locator: the second tap
+      // can hit a new button after the local writer resolves.
+      const box = await (await find(button('Check'))).boundingBox();
+      const tap = () => page.touchscreen.tap(box.x + box.width * doubleAt, box.y + box.height / 2);
+      await tap(); await tap(); await settle();
+    } else await press('Check');
     await role('heading', good ? 'Correct' : 'Not quite').waitFor();
+    const active = (await state()).active;
+    assert.equal(active?.itemIds[active.index], item.id, 'one Check cannot also advance or finish the set');
+    assert.ok(active.attempts[active.index].checked, 'one Check cannot also trigger Try again');
   }
   async function interrupted() {
     await page.goto(new URL('/practice/fresh?courseId=mechanics-materials&skillId=braking-signs&count=3', origin).href);
@@ -93,7 +102,11 @@ async function run(browser, width, height, colorScheme) {
       await input.fill('2'); await input.fill(finalValue);
     }
     await press('Check');
-    if (queued) await page.evaluate(() => window.releaseWriter());
+    if (queued) {
+      assert.ok(await button('Finish now').isDisabled());
+      assert.ok(await button('Back').isDisabled());
+      await page.evaluate(() => window.releaseWriter());
+    }
     await button('Try again').waitFor();
     assert.equal((await state()).active.attempts[1].checks, 0);
     await retry();
@@ -138,7 +151,8 @@ async function run(browser, width, height, colorScheme) {
     await press('Try 1 question');
     await page.waitForURL(/sessionId=/);
     const starter = freshBank.find(item => item.starter);
-    await answer(starter, true);
+    assert.ok(await (await find(button('Check'))).isDisabled(), 'no answer selected');
+    await answer(starter, true, 0.7);
     await press('Why?'); await press('Back to answer');
     await press('See result');
     await role('heading', '1 of 1 on your own').waitFor();
@@ -154,7 +168,7 @@ async function run(browser, width, height, colorScheme) {
     const initial = (await state()).active;
     const items = initial.itemIds.map(freshItem);
     await inspect('signed');
-    await answer(items[0], false);
+    await answer(items[0], false, width === 320 ? 0.07 : 0.7);
     await inspect('miss');
     const advance = await button('Next question').boundingBox();
     const retry = await button('Try again').boundingBox();
@@ -176,11 +190,21 @@ async function run(browser, width, height, colorScheme) {
     assert.ok(await button('Back to answer').isVisible(), 'A consumed Escape stays on Why');
     await page.keyboard.press('Escape');
     await button('Try again').waitFor();
-    await press('Try again'); await answer(items[0], true); await press('Next question');
+    await press('Try again');
+    assert.ok(await (await find(button('Check'))).isDisabled());
+    assert.equal(await page.getByRole('radio', { checked: true }).and(here).count(), 0);
+    await page.reload();
+    assert.ok(await (await find(button('Check'))).isDisabled(), 'restored retry must still require a new pick');
+    assert.equal((await state()).active.attempts[0].checks, 1);
+    await answer(items[0], true); await press('Next question');
     const input = role('textbox', 'Value and unit');
-    await (await find(input)).fill('12'); await press('Check');
-    await page.getByRole('alert').and(here).filter({hasText: /unit|Use |number/i}).waitFor();
-    assert.equal((await state()).active.attempts[1].checks, 0);
+    await (await find(input)).press('Enter');
+    assert.equal(await page.getByRole('alert').and(here).filter({hasText: /unit|Use |number/i}).count(), 0);
+    for (const value of ['abc', '12 kg', '12']) {
+      await (await find(input)).fill(value); await press('Check');
+      await page.getByRole('alert').and(here).filter({hasText: /unit|Use |number/i}).waitFor();
+      assert.equal((await state()).active.attempts[1].checks, 0);
+    }
     await press('Back'); await press('Continue practice');
     assert.equal(await (await find(input)).inputValue(), '12');
     await press('Hint'); await answer(items[1], true); await press('Next question');
@@ -192,7 +216,16 @@ async function run(browser, width, height, colorScheme) {
     await page.goto(new URL('/practice/fresh?courseId=mechanics-materials&skillId=average-speed&count=3',origin).href);
     await page.waitForURL(/sessionId=/);
     const item = freshItem((await state()).active.itemIds[0]);
-    await answer(item, false); await press('Try again'); await answer(item, true); await press('Next question');
+    await answer(item, false); await press('Try again');
+    const { value, unit } = item.screen.answer;
+    assert.equal(await (await find(input)).inputValue(), (value + 100) + ' ' + unit);
+    assert.ok(await (await find(button('Check'))).isDisabled());
+    await input.fill((value + 100) + ',00 ' + unit);
+    assert.ok(await button('Check').isDisabled(), 'a different number format is not a new answer');
+    await input.press('Enter'); await settle();
+    assert.equal((await state()).active.attempts[0].checks, 1);
+    await inspect('retry');
+    await answer(item, true); await press('Next question');
     await press('Finish now'); await press('End set');
     await role('heading','1 of 3 checked').waitFor();
     const partial = (await state()).history[0];
@@ -204,7 +237,7 @@ async function run(browser, width, height, colorScheme) {
     assert.equal(JSON.stringify(await state()), before);
     await interrupted();
     assert.deepEqual(errors, []);
-    console.log('PASS', width, colorScheme, 'starter, Why, missing units, draft, history, early finish, malformed link, storage retry');
+    console.log('PASS', width, colorScheme, 'double taps, Why, changed retries, invalid input, draft, history, early finish, malformed link, storage retry');
   } catch (error) {
     console.error(page.url(), (await page.locator('body').innerText()).slice(-800));
     throw error;

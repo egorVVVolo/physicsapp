@@ -130,6 +130,21 @@ test('early finish uses only checks and retains last submission rather than pend
   assert.deepEqual(rest.active!.itemIds, ['c','d']);
 });
 
+test('a retry needs a new answer, and a stale hint cannot change a checked attempt', async () => {
+  const d = device(), s = d.connect();
+  const first = (await s.start(request)).active!;
+  const wrong = (await s.act(first, check('no'))).active!;
+  await assert.rejects(s.act(wrong, { type: 'hint' }), FreshConflict);
+  const retry = (await s.act(wrong, { type: 'retry' })).active!;
+  await assert.rejects(s.act(retry, check('no')), FreshConflict);
+  assert.deepEqual((await d.connect().load()).active, retry);
+  const corrected = (await s.act(retry, check())).active!.attempts[0];
+  assert.deepEqual(corrected.firstAnswer, { choice: 'no' });
+  assert.deepEqual(corrected.submitted, { choice: 'yes' });
+  assert.equal(corrected.checks, 2);
+  assert.equal(corrected.outcome, 'corrected');
+});
+
 test('bad input, racing writes, stale navigation, failed checks and failed reads cannot spend another question', async () => {
   const d = device(), a = d.connect(), b = d.connect();
   d.fail.lessons = true;

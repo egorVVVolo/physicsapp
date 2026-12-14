@@ -8,7 +8,7 @@ import type { FreshItem } from './fresh-bank';
 import { FreshPlot } from './FreshPlot';
 
 type Mode = FreshItem['representation'];
-type Props = { item: FreshItem; checked: boolean; selected?: string; onSelect?: (id: string) => void };
+type Props = { item: FreshItem; checked: boolean; selected?: string; rejected?: string; onSelect?: (id: string) => void };
 
 const diagrams = {
   timeline: [106, 'Moving speed 6 metres per second. Average including the wait 4 metres per second.'],
@@ -31,7 +31,7 @@ export function hasFreshDiagram(item: FreshItem) {
   return !!item.visual || isDiagram(item.representation);
 }
 
-export function FreshDiagram({ item, checked, selected, onSelect }: Props) {
+export function FreshDiagram({ item, checked, selected, rejected, onSelect }: Props) {
   const { palette: p, dark, material } = useTheme();
   if (item.visual) return <FreshPlot visual={item.visual} reveal={checked} />;
   const mode = item.representation;
@@ -218,7 +218,7 @@ export function FreshDiagram({ item, checked, selected, onSelect }: Props) {
       </Svg>
     </View>
     {mode === 'intervals' && onSelect && !checked && ['a','b'].map((id, i) => <Pressable key={id}
-      accessibilityRole="button" accessibilityState={{selected: selected === id}}
+      accessibilityRole="button" disabled={rejected === id} accessibilityState={{selected: selected === id, disabled: rejected === id}}
       accessibilityLabel={i ? 'Select stretch B, 3 to 5 seconds' : 'Select stretch A, 0 to 3 seconds'}
       onPress={() => onSelect(id)}
       style={{ position:'absolute', left:i ? '56%' : '14%', width:i ? '28%' : '42%', top:'14%', height:'72%', minHeight:44 }} />)}

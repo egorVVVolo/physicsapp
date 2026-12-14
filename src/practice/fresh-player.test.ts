@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { FreshItem } from './fresh-bank.ts';
-import { gradeFresh, parseFreshLink, practiceScore, submittedNumber } from './fresh-player.ts';
+import { freshEntryError, gradeFresh, parseFreshLink, practiceScore, submittedNumber } from './fresh-player.ts';
 
 const question = { screen: { kind: 'response', answer: { value: -2, unit: 'm/s²', tolerance: 0.001 } } } as FreshItem;
 const choice = { screen: { kind: 'choice', options: [{ id: 'a', label: 'Slow' }, { id: 'b', label: 'Fast', correct: true }] } } as FreshItem;
@@ -18,6 +18,16 @@ test('fresh inputs: invalid format, absent or different units never consume a ch
   assert.equal(gradeFresh(choice, { choice: 'answer' }), null);
   assert.equal(gradeFresh(choice, { choice: 'a' }), false);
   assert.equal(gradeFresh(choice, { choice: 'b' }), true);
+});
+
+test('format cues explain the input, not whether the learner has the correct number', () => {
+  assert.equal(freshEntryError('−2,001 m/s²', 'm/s²'), undefined);
+  assert.equal(freshEntryError('400 m s⁻²', 'm/s²'), undefined);
+  assert.equal(freshEntryError('-2', 'm/s²'), 'Add the unit m/s².');
+  assert.equal(freshEntryError('4e2', 'm/s²'), 'Add the unit m/s².');
+  assert.equal(freshEntryError('4 m', 'm/s²'), 'Use m/s² as the unit.');
+  assert.equal(freshEntryError('1e500 m/s²', 'm/s²'), 'Enter one number followed by m/s².');
+  assert.equal(freshEntryError('hi', 'm/s²'), 'Enter one number followed by m/s².');
 });
 
 test('fresh links never turn a stale result or malformed session into a new start', () => {

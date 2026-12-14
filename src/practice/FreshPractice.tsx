@@ -14,12 +14,13 @@ import { font } from '@/theme/tokens';
 import { Art } from '@/ui/Art';
 import { feedback } from '@/ui/feedback';
 import { ScreenEnter } from '@/ui/motion';
-import { MainButton, Mark, OptionCard, OptionList } from '@/ui/parts';
+import { FeedbackAnnouncement } from '@/ui/AnswerFeedbackPanel';
+import { MainButton, Mark, OptionCard, OptionList, useVerdictLock } from '@/ui/parts';
 import { FinishStatus } from '@/ui/ProgressReadError';
 import { FreshDiagram, hasFreshDiagram } from './FreshDiagram';
 import { usePracticeEscape } from './usePracticeEscape';
 import { freshFeedback, freshItem, freshOffer, freshSkillTitle, type FreshItem, type FreshOffer } from './fresh-bank';
-import { gradeFresh, parseFreshLink, practiceScore, submittedNumber, type FreshLink } from './fresh-player';
+import { freshEntryError, gradeFresh, parseFreshLink, practiceScore, sameFreshAnswer, submittedNumber, type FreshLink } from './fresh-player';
 import { FreshConflict, type FreshAction, type FreshAttempt, type FreshDraft, type FreshResult, type FreshSession } from './fresh-state';
 
 type Back = () => void;
@@ -187,12 +188,15 @@ function Active({ initial, back, onFinish, onConflict }: {
   const compatible = (entry: FreshItem | undefined, index: number) => entry && entry.familyId === session.familyIds[index]
     && entry.skillId === session.skillId && entry.starter === session.starter && entry.courseIds.includes(session.courseId);
   const unavailable = session.itemIds.some((id, i) => i >= session.index && !compatible(freshItem(id), i));
-  const finish = () => { Keyboard.dismiss(); setOverlay('finish'); };
+  const finish = () => {
+    if (locked.current || overlay) return;
+    Keyboard.dismiss(); setOverlay('finish');
+  };
   if (item && overlay === 'why') return <Explanation item={item} attempt={attempt} back={leave} />;
   return <>
     <View style={styles.fill} accessibilityElementsHidden={overlay === 'finish'} importantForAccessibility={overlay === 'finish' ? 'no-hide-descendants' : 'auto'}>
       <View style={styles.nav}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={leave} style={styles.back}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Back" disabled={saving} onPress={leave} style={styles.back}>
           <Art xml={uiIcon('back')} width={24} color={p.ink} />
         </Pressable>
         <View style={styles.segments} accessible={false}
@@ -200,7 +204,7 @@ function Active({ initial, back, onFinish, onConflict }: {
           {showSegments && session.itemIds.map((id, i) => <View key={id} style={[styles.segment, {backgroundColor: i <= session.index ? p.select : p.disabled}]} />)}
         </View>
         <Text accessibilityLiveRegion="polite" style={[styles.label, { color: p.muted }]}>{session.index + 1} of {session.itemIds.length}</Text>
-        <Link label="Finish now" onPress={finish} />
+        <Link label="Finish now" disabled={saving} onPress={finish} />
       </View>
       {unavailable || !item
         ? <Frame center footer={<MainButton label="Back" onPress={leave} />}>
@@ -211,13 +215,13 @@ function Active({ initial, back, onFinish, onConflict }: {
             <Question item={item} attempt={attempt} last={session.index + 1 === session.itemIds.length} send={send} saving={saving} />
           </ScreenEnter>}
     </View>
-    {overlay === 'finish' && <LeaveSheet closing={false} copy={confirmation} onStay={() => setOverlay(null)} onLeave={() => send({type: 'finish'})} />}
+    {overlay === 'finish' && <LeaveSheet closing={false} copy={confirmation} onStay={leave} onLeave={() => send({type: 'finish'})} />}
   </>;
 }
 
-function Link({ label, onPress, besideRetry }: { label: string; onPress: Back; besideRetry?: boolean }) {
+function Link({ label, onPress, besideRetry, disabled }: { label: string; onPress: Back; besideRetry?: boolean; disabled?: boolean }) {
   const { palette: p } = useTheme();
-  return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.link, besideRetry && styles.besideRetry, { opacity: pressed ? 0.6 : 1 }]}>
+  return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.link, besideRetry && styles.besideRetry, { opacity: pressed ? 0.6 : 1 }]}>
     <Text style={[styles.label, { textAlign: 'center', color: p.forceText }]}>{label}</Text>
   </Pressable>;
 }
@@ -238,66 +242,78 @@ function Question({ item, attempt, last, send, saving }: {
   const [cueHeight, setCueHeight] = useState(0);
   const { checked, correct } = attempt;
   const { screen } = item;
+  const locked = useVerdictLock(checked);
+  const rejected = !checked ? attempt.submitted?.choice : undefined;
+  const selected = rejected === draft.choice ? undefined : draft.choice;
+  const empty = screen.kind === 'response' ? !draft.value?.trim() : !selected;
+  const formatError = screen.kind === 'response' ? freshEntryError(draft.value ?? '', screen.answer.unit) : undefined;
+  const unchanged = !checked && !formatError && sameFreshAnswer(attempt.submitted, draft);
   function edit(next: FreshDraft) {
     if (saving || checked) return;
     setInvalid(false); setDraft(next); send({ type: 'draft', draft: next });
   }
-  const pick = (choice: string) => { feedback.pick(); edit({ choice }); };
+  const pick = (choice: string) => {
+    if (saving || checked || choice === rejected || choice === selected) return;
+    feedback.pick(); edit({ choice });
+  };
   function check() {
+    // The keyboard's Done key bypasses the disabled button.
+    if (checked || empty || saving || unchanged) return;
     const result = gradeFresh(item, draft);
     if (result === null) { Keyboard.dismiss(); setInvalid(true); return; }
     send({ type: 'check', draft, correct: result });
   }
   const next = () => send({type: 'next'});
   const nextLabel = last ? 'See result' : 'Next question';
-  const empty = screen.kind === 'response' ? !draft.value?.trim() : !draft.choice;
+  const verdict = correct ? 'Correct' : 'Not quite';
   const cue = checked ? correct ? item.feedback : freshFeedback(item, draft.choice ?? submittedNumber(draft.value ?? '')) : '';
   // A large-text correction must not leave the graph behind a tall fixed footer.
   // Keep the verdict and both actions pinned; page the cue with the answer if needed.
   const pageCue = checked && cueHeight > (height - safe.top - safe.bottom) * 0.18;
   const showHint = !checked && attempt.usedHint;
-  const follow = invalid ? 1 : showHint ? 2 : pageCue ? 3 : 0;
-  const correction = <Text key="cue" accessibilityLiveRegion="polite" style={[styles.cue, { color: p.ink }]}
+  const follow = invalid ? 1 : showHint ? 2 : pageCue ? 3 : !checked && attempt.submitted ? 4 : 0;
+  const correction = <Text key="cue" style={[styles.cue, { color: p.ink }]}
     onLayout={e => setCueHeight(e.nativeEvent.layout.height)}>{cue}</Text>;
   const row = screen.kind === 'choice' && screen.options.length === 2 && screen.options.every(o => o.label.length <= 13);
   return (
-    <Frame center stillContent follow={follow}
+    <Frame center stillContent follow={follow} startAtEnd={!!attempt.submitted}
       footer={<View style={styles.actions}>
-        {!attempt.usedHint && !attempt.solutionSeen && <Link label="Hint" onPress={() => send({type: 'hint'})} />}
-        <View style={styles.fill}><MainButton label="Check" onPress={check} disabled={empty || saving} /></View>
+        {!attempt.usedHint && !attempt.solutionSeen && <Link label="Hint" disabled={saving} onPress={() => send({type: 'hint'})} />}
+        <View style={styles.fill}><MainButton label="Check" onPress={check} disabled={empty || unchanged || saving} /></View>
       </View>}
       answerFooter={checked && <View testID="answer-feedback-panel" style={styles.verdict}>
+        <FeedbackAnnouncement message={verdict + '. ' + cue} />
         <View style={styles.actions}>
           <Mark kind={correct ? 'ok' : 'bad'} size={20} color={correct ? p.okText : p.badText} />
-          <Text accessibilityRole="header" style={[styles.verdictTitle, { color: p.ink }]}>{correct ? 'Correct' : 'Not quite'}</Text>
-          <Link label="Why?" onPress={() => send({type:'why'})} />
+          <Text accessibilityRole="header" style={[styles.verdictTitle, { color: p.ink }]}>{verdict}</Text>
+          <Link label="Why?" disabled={saving} onPress={() => send({type:'why'})} />
         </View>
         {!pageCue && correction}
         <View style={styles.actions}>
-          {!correct && <Link besideRetry label={nextLabel} onPress={next} />}
-          <View style={styles.fill}><MainButton label={correct ? nextLabel : 'Try again'} disabled={saving} keepToneWhenDisabled
+          {!correct && <Link besideRetry label={nextLabel} disabled={locked || saving} onPress={next} />}
+          <View style={styles.fill}><MainButton label={correct ? nextLabel : 'Try again'} disabled={locked || saving} keepToneWhenDisabled
             onPress={correct ? next : () => send({ type: 'retry' })} /></View>
         </View>
       </View>}>
       <Prompt key="prompt">{screen.prompt}</Prompt>
       {hasFreshDiagram(item) && <FreshDiagram key="figure" item={item} checked={correct || attempt.solutionSeen}
-        selected={draft.choice} onSelect={checked || saving || screen.kind !== 'choice' ? undefined : pick} />}
+        selected={selected} rejected={rejected} onSelect={checked || saving || screen.kind !== 'choice' ? undefined : pick} />}
       {showHint && <Body key="hint" accessibilityLiveRegion="polite">{item.hint}</Body>}
       {pageCue && correction}
       {checked ? <Body key="submitted">{`Your answer: **${answerText(item, draft)}**`}</Body>
         : screen.kind === 'choice'
         ? <OptionList key="options" grid={row}>
-            {screen.options.map(option => <OptionCard key={option.id} label={option.label} compact={row} disabled={saving}
-              state={draft.choice === option.id ? 'selected' : 'idle'} onPress={() => pick(option.id)} />)}
+            {screen.options.map(option => <OptionCard key={option.id} label={option.label} compact={row}
+              checked={selected === option.id} disabled={saving || option.id === rejected}
+              state={rejected === option.id ? 'wrong' : selected === option.id ? 'selected' : 'idle'} onPress={() => pick(option.id)} />)}
           </OptionList>
         : <View key="input" style={styles.entry}>
             <TextInput value={draft.value ?? ''} accessibilityLabel="Value and unit" editable={!saving} maxLength={120}
               autoCorrect={false} autoCapitalize="none" returnKeyType="done" onChangeText={value => edit({value})}
               placeholder="Value and unit" placeholderTextColor={p.muted} onSubmitEditing={check}
               style={[styles.field, { color: p.ink, backgroundColor: p.paper, borderColor: invalid ? p.bad : p.lineStrong }]} />
-            {invalid && <Text accessibilityRole="alert" style={[styles.cue, { color: p.badText }]}>
-              {`Use a number and the unit ${screen.answer.unit}.`}
-            </Text>}
+            {invalid && <Text accessibilityRole="alert" style={[styles.cue, { color: p.badText }]}>{formatError}</Text>}
+            {unchanged && <Text style={[styles.cue, { color: p.muted }]}>Change the number to try again.</Text>}
           </View>}
     </Frame>
   );
@@ -369,7 +385,7 @@ function Receipt({result, back, allowNext, from}: {
       {attempts.map((a, i) => {
         const item = freshItem(a.itemId);
         const title = item?.title ?? `Question ${i + 1}`;
-        const outcome = a.outcome ? label[a.outcome] : 'Checked';
+        const outcome = a.correct && a.outcome === 'revealed' ? 'Correct after seeing the solution' : a.outcome ? label[a.outcome] : 'Checked';
         return <Pressable key={a.itemId} accessibilityRole={item ? 'button' : 'text'} disabled={!item}
           accessibilityLabel={`${title}. ${outcome}`} onPress={() => setDetail(a)}
           style={({pressed}) => [styles.receiptRow, { borderTopColor: p.line, opacity: pressed ? 0.62 : 1 }]}>

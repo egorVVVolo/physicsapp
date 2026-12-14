@@ -30,10 +30,28 @@ export function parseFreshLink(params: Record<string, string | string[] | undefi
   return { kind: 'start', courseId, skillId, lessonId, from, expectedCount: count ? Number(count) : undefined };
 }
 
+const numericPrefix = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/i;
+const normalise = (text: string) => text.trim().replace(/−/g, '-').replace(',', '.');
+
 export function submittedNumber(text: string): number | undefined {
-  const value = text.trim().replace(/−/g, '-').replace(',', '.')
-    .match(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/i)?.[0];
+  const value = normalise(text).match(numericPrefix)?.[0];
   return value && Number.isFinite(Number(value)) ? Number(value) : undefined;
+}
+
+/** Only the requested format matters here. Do not query the correct value before Check. */
+export function freshEntryError(text: string, unit: string): string | undefined {
+  const tail = normalise(text).replace(numericPrefix, '').trim();
+  if (submittedNumber(text) === undefined || /^[+\-.,\d×*]/.test(tail)) return 'Enter one number followed by ' + unit + '.';
+  if (!tail) return 'Add the unit ' + unit + '.';
+  if (hasMissingOrDifferentUnit(text, unit)) return 'Use ' + unit + ' as the unit.';
+}
+
+/** Call after format validation. Extra spaces, decimals or a different spelling of the same unit aren't a retry. */
+export function sameFreshAnswer(previous: FreshDraft | undefined, draft: FreshDraft) {
+  if (previous?.choice !== undefined) return previous.choice === draft.choice;
+  if (!previous?.value || !draft.value) return false;
+  const number = submittedNumber(previous.value);
+  return number !== undefined && number === submittedNumber(draft.value);
 }
 
 /** null is not a wrong answer. Missing/invalid units and stale option IDs cost no attempt. */
@@ -43,7 +61,7 @@ export function gradeFresh({ screen }: FreshItem, draft: FreshDraft): boolean | 
     return picked ? !!picked.correct : null;
   }
   const value = draft.value?.trim() ?? '';
-  if (!('unit' in screen.answer) || submittedNumber(value) === undefined || hasMissingOrDifferentUnit(value, screen.answer.unit)) return null;
+  if (!('unit' in screen.answer) || freshEntryError(value, screen.answer.unit)) return null;
   return checkMeasurement(value, screen.answer);
 }
 
