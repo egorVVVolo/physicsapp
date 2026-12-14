@@ -3,6 +3,7 @@
 // up they say 69.2 kg. Did Bo gain 9 kg?
 // The answer: scales measure the push N (and show N ÷ g), not your weight.
 // Every number below comes from src/physics; wrong options are named mistakes, recomputed by the test.
+import { liftLog } from './forces-studies.ts';
 import { G } from '../physics/kinematics.ts';
 import { normalInLift, resultant, scaleKg, weight } from '../physics/dynamics.ts';
 import { fixed } from '../physics/format.ts';
@@ -77,10 +78,13 @@ export const normalReaction: Lesson = {
   title: 'The push from the floor',
   spec: [8, 9, 10, 12],
   minutes: 12,
+  // Pre-lab v2 saves had no revision. Keep their exact next question, check and completion.
+  progressRevision: 1,
+  resumeFrom: { revision: undefined, indices: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21] },
   chapters: [
-    { title: 'The puzzle', from: 'intro' },
-    { title: 'Weight and the push', from: 'at-rest' },
-    { title: 'Back to the lift', from: 'reading' },
+    { title: 'A moving scale', from: 'intro' },
+    { title: 'Read the push', from: 'at-rest' },
+    { title: 'Brake the lift', from: 'reading' },
   ],
   cast: ['Bo', 'Momo'],
   story: [
@@ -88,16 +92,16 @@ export const normalReaction: Lesson = {
       id: 'intro',
       kind: 'intro',
       title: 'The push from the floor',
-      body: `Bo the panda is moving house, scales and all. At home they read ${k.home}. In the lift, the number won't sit still.`,
+      body: `Bo weighs in before the lift leaves. The scales read ${k.home}. Can a lift ride change that number?`,
       fig: lift({ reading: 'shown' }),
     },
     {
       id: 'hook',
       kind: 'predict',
-      prompt: 'Bo sits on the scales in the lift. The lift starts moving up. What happens to the reading?',
+      prompt: 'The lift starts upward. What happens to the reading in that first second?',
       fig: lift({ a: PUZZLE.a, motion: { u: 0, text: 'starting up' } }),
       options: [...hookOptions, { id: 'unsure', label: "I'm not sure" }],
-      after: "Let's find out",
+      after: 'Check at rest',
     },
     {
       id: 'at-rest',
@@ -114,19 +118,19 @@ export const normalReaction: Lesson = {
     {
       id: 'weight',
       kind: 'text',
-      body: [`Gravity pulls Bo down. This force is Bo’s **weight**: W = mg = ${M} × ${G} = ${forceN(ANSWERS.weight)} ≈ ${newtons(ANSWERS.weight)}.`],
+      body: [`One arrow is fixed throughout the ride. Earth pulls Bo down with **weight** W = mg = ${M} × ${G} = ${forceN(ANSWERS.weight)}.`],
       fig: lift({ forces: ['W'], values: true, showG: true }),
     },
     {
       id: 'spring',
       kind: 'text',
-      body: ['Springs inside the scales squash. The harder they push back on Bo, the bigger the number.'],
+      body: ['Look inside a spring scale. Bo presses the top plate down. Greater compression means a larger upward push.'],
       fig: { kind: 'scales', m: M },
     },
     {
       id: 'slider',
       kind: 'explore',
-      instruction: 'Take up as positive. Change the lift’s acceleration.',
+      instruction: 'Up is positive. Try −2, 0 and +2 m/s². Watch N.',
       fig: lift({ forces: ['W', 'N'], showAcc: true, reading: 'shown', values: true }),
       slider: { min: -3, max: 3, step: 0.1, tick: 0.5, label: 'Acceleration of the lift', unit: 'm s⁻²', symbol: 'a', dp: 1, signed: true },
       question: {
@@ -143,9 +147,10 @@ export const normalReaction: Lesson = {
       id: 'what-scales-read',
       kind: 'text',
       body: [
-        'The scales sense how hard Bo pushes down. They push up on Bo just as hard, with force **N**.',
-        'The display shows N ÷ g in kilograms. It changes with the push, even when Bo’s mass stays the same.',
+        'The display is marked in kilograms, but its sensor responds to a **force**. Bo pushes down just as hard as the scales push up on him.',
+        'The scales divide their push N by g. At rest N = mg, so N ÷ g gives Bo’s mass. During acceleration the same calculation can mislead.',
       ],
+      fig: lift({ forces: ['W', 'N'], reading: 'shown', values: true }),
       card: { term: 'Normal reaction', text: 'The push of a surface on an object, at right angles to the surface.' },
     },
     {
@@ -164,9 +169,10 @@ export const normalReaction: Lesson = {
     {
       id: 'second-law',
       kind: 'text',
+      fig: lift({ a: SLOW.a, forces: ['N', 'W'], values: true, showAcc: true }),
       body: [
-        "Take **up as positive**. The scales push Bo up; gravity pulls down. The sum is N − W = ma.",
-        'When the lift accelerates downwards, a is negative. Then N − W is negative too: the scales push less than Bo’s weight.',
+        "Start with both forces on Bo. With **up positive**, ΣF = N − W. Setting this equal to ma gives N = mg + ma.",
+        'As the lift brakes on the way up, a is negative. For Bo, N = 60 × (9.81 − 1.2) = 516.6 N. Compare this with his weight.',
       ],
     },
     {
@@ -198,7 +204,7 @@ export const normalReaction: Lesson = {
     {
       id: 'reading',
       kind: 'estimate',
-      prompt: `Bo sits on the scales as the lift starts up at ${acc(PUZZLE.a)}. Drag to the number they show.`,
+      prompt: `Bo’s mass is 60 kg. The lift starts at ${acc(PUZZLE.a)}. Set the display in kilograms, not newtons.`,
       fig: lift({ a: PUZZLE.a, motion: { u: 0, text: 'starting up' } }),
       after: lift({ a: PUZZLE.a, motion: { u: 0, text: 'starting up' }, reading: 'shown' }),
       scale: { min: 40, max: 90, step: 0.5, tick: 10, unit: 'kg', symbol: 'reading', dp: 1, label: 'Reading of the scales' },
@@ -223,8 +229,8 @@ export const normalReaction: Lesson = {
       id: 'pairs',
       kind: 'text',
       body: [
-        'Back at rest, N and W balance on Bo. **N**: the scales push Bo up. **P**: Bo pushes the scales down.',
-        '**W**: Earth pulls Bo down. **E**: Bo pulls Earth up. The forces in each **third-law pair** are equal in size and opposite in direction.',
+        'At rest N and W balance on Bo. Now swap the bodies: **N**, the scales push Bo up. **P**, Bo pushes the scales down.',
+        '**W**, Earth pulls Bo down. **E**, Bo pulls Earth up. A **third-law pair** is equal and opposite even when the lift accelerates, because it describes one interaction.',
       ],
       fig: { kind: 'pairs', m: M, explode: true },
     },
@@ -245,6 +251,7 @@ export const normalReaction: Lesson = {
       ],
       why: 'A third-law pair comes from one interaction: swap the giver and receiver of the force. Balanced forces act on the same body and give a zero resultant.',
     },
+    liftLog,
   ],
   skillCheck: [
     {
@@ -349,7 +356,7 @@ export const normalReaction: Lesson = {
   ],
   recap: {
     fig: { kind: 'liftPair', m: PUZZLE.m, a: PUZZLE.a },
-    text: `Same Bo, same mass. Starting up at ${acc(PUZZLE.a)}, the scales push harder, so they show ${k.startingUp}.`,
+    text: `The extra force accelerates Bo upwards. The display jumps to ${k.startingUp} while Bo’s mass stays ${M} kg.`,
   },
   card: {
     formula: 'N = m(g + a)',

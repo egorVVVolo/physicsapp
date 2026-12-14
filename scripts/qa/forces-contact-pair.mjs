@@ -21,7 +21,7 @@ const prior = { ...startState, index: 18, activeMs: 120000, picks: { hook: 'unsu
 const oldEnd = { ...prior, index: 19, finished: true, marks: { 'passenger.a': [1, 1], 'passenger.b': [2, 2] },
   outcomes: { ...prior.outcomes, 'passenger.a': 'independent', 'passenger.b': 'independent' } };
 const history = [runOf(lesson, oldEnd, 1704200000000)];
-const tail = itemsOf(lesson).slice(18);
+const tail = itemsOf(lesson).slice(-2);
 assert.deepEqual(tail.map(x => x.screen?.id), ['passenger', 'contact-pair']);
 
 async function run(browser, width, height, legacy) {
@@ -36,7 +36,8 @@ async function run(browser, width, height, legacy) {
     const key = k => page.evaluate(k => localStorage.getItem(k), k);
     const state = async () => JSON.parse(await key(progressKey)).state;
     const finished = ready.slice(0, target + Number(legacy));
-    const progress = { v: 2, lessonId: id, revision: lesson.progressRevision,
+    // Both fixtures predate the optional puzzle and the extra lift-log story step.
+    const progress = { v: 2, lessonId: id,
       state: legacy ? oldEnd : prior, updatedAt: 1704200000000 };
     await page.addInitScript(seed => {
       if (sessionStorage.getItem('seeded')) return; // a real reload, not another fixture injection
@@ -122,7 +123,7 @@ async function run(browser, width, height, legacy) {
     for (const value of ['55 kg', '9.81 N kg⁻¹', '−1.0 m s⁻²']) await act(value);
     await act('Check'); await button('Continue').waitFor(); await act('Continue');
     const before = await state();
-    assert.equal(before.index, 19); assert.equal(before.finished, false);
+    assert.equal(before.index, itemsOf(lesson).length - 1); assert.equal(before.finished, false);
     assert.deepEqual(before.marks, oldEnd.marks);
     assert.deepEqual(before.outcomes, oldEnd.outcomes);
     await act('Try the parcel');
@@ -171,7 +172,7 @@ async function run(browser, width, height, legacy) {
     await page.waitForFunction(k => JSON.parse(localStorage.getItem(k))?.state?.finished, progressKey);
     await settle();
     const final = await state(), runs = JSON.parse(await key(runsKey));
-    assert.equal(final.index, 20); assert.equal(runs.length, 1);
+    assert.equal(final.index, itemsOf(lesson).length); assert.equal(runs.length, 1);
     assert.deepEqual(JSON.parse(await key('finished/v1')), [...finished, id]);
     for (const k of ['outcomes', 'wrong', 'marks']) assert.deepEqual(runs[0][k], before[k]);
     assert.doesNotMatch(JSON.stringify(runs), /contact-pair/);

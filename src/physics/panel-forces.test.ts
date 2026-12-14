@@ -23,7 +23,7 @@ test('unfinished and revealed diagrams survive saved progress without awarding m
   for(const reveal of [false,true]) {
     const key=lesson.challenge!.id, json=JSON.stringify({v:1,drawing:{G:model.G},checked:true,model:reveal});
     const old = {...startState,index:last,picks:{[key]:json},outcomes:{ice:'independent'},marks:{'ladder-card.a':[1,1]}};
-    const loaded=parseProgress(JSON.stringify({v:2,lessonId:lesson.id,state:old,updatedAt:10}),lesson)!.state;
+    const loaded=parseProgress(JSON.stringify({v:2,lessonId:lesson.id,revision:lesson.progressRevision,state:old,updatedAt:10}),lesson)!.state;
     assert.deepEqual(loaded,old);
     assert.deepEqual(parsePanelDraft(loaded.picks[key]),{drawing:{G:model.G},checked:true,model:reveal});
   }
@@ -32,12 +32,12 @@ test('unfinished and revealed diagrams survive saved progress without awarding m
 });
 test('old finished marks, old next-screen indices and existing skill check keys stay intact', () => {
   const oldLength=18; // 13 story screens, skill-check intro, four skill checks
-  assert.equal(itemsOf(lesson).length,oldLength+1);
+  assert.equal(itemsOf(lesson).length,oldLength+2); // plus sign-cables and the optional sketch
   assert.deepEqual(lesson.skillCheck.map(s=>s.id),['table','pole','ice','ladder-card']);
   for (const [index,finished] of [[8,false],[17,false],[oldLength,true]] as const) {
     const old={...startState,index,finished,picks:{hook:'equal'},outcomes:{'ladder-card.b':'assisted'},marks:{'ladder-card.b':[1,2]}};
     const restored=parseProgress(JSON.stringify({v:2,lessonId:lesson.id,state:old}),lesson);
-    assert.deepEqual(restored?.state,old);
+    assert.deepEqual(restored?.state, { ...old, index: index < 13 ? index : index + 1 });
   }
 });
 

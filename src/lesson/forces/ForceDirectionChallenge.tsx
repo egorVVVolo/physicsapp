@@ -4,6 +4,7 @@ import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg
 import type { ChallengeScreen } from '@/content/types';
 import { clock, demonstration, directionEntryLimit, forceOptions, forceState, independent, inspectTransfer, parseDirectionDraft, toggleSign, type DirectionDraft, type Field } from '@/physics/force-direction';
 import { signed } from '@/physics/format';
+import { Rail, Trolley, useRig } from '@/figures/forces/Studio';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius, touch } from '@/theme/tokens';
 import { MainButton } from '@/ui/parts';
@@ -23,11 +24,11 @@ const spokenSigned = (n: number) => (n > 0 ? 'positive ' : n < 0 ? 'negative ' :
 
 /** The paper holds the force diagram still while the same cart's marker moves on the rail. */
 function CartSheet({ cart, time, showTrack = false }: { cart: Cart; time: number; showTrack?: boolean }) {
-  const { palette: p } = useTheme();
+  const { p, light, shade, violet } = useRig();
   const {x,v} = forceState(cart,time);
   const xStart = 42, xEnd = 274;
   const marker = xStart + Math.max(0, Math.min(1, x / 2.5)) * (xEnd-xStart);
-  const eastLength=24+cart.east*4, westLength=24+cart.west*4;
+  const eastLength=cart.east*7, westLength=cart.west*7;
   const viewHeight = showTrack ? 163 : 114;
   const dir = v < 0 ? 'moving left' : v > 0 ? 'moving right' : 'still for an instant';
   const accessibleSummary = `Forces on the ${cart.mass} kilogram cart on a smooth rail. Right is positive. Left cable: ${cart.west} newtons left. Right cable: ${cart.east} newtons right. Both pulls stay constant. Weight down and the track’s normal force up balance. Arrows are not to scale.`
@@ -43,21 +44,22 @@ function CartSheet({ cart, time, showTrack = false }: { cart: Cart; time: number
       <Svg viewBox={`0 0 300 ${viewHeight}`} width="100%" height="100%">
         <SvgText x={9} y={16} fontFamily={font.bodySemi} fontSize={15} fill={p.ink}>Forces on the cart</SvgText>
         <SvgText x={291} y={16} textAnchor="end" fontFamily={font.bodyMedium} fontSize={14} fill={p.ink}>+ is right →</SvgText>
-        <Rect x={119} y={47} width={62} height={25} rx={4} fill={p.drawFill} stroke={p.draw} strokeWidth={1.6} />
-        <Circle cx={132} cy={75} r={4.5} fill={p.draw}/><Circle cx={169} cy={75} r={4.5} fill={p.draw}/>
-        {arrow(119,59,119-westLength,59,p.force)}{arrow(181,59,181+eastLength,59,p.force)}
-        {arrow(150,47,150,26,p.force)}{arrow(150,72,150,93,p.force)}
-        <SvgText x={115-westLength/2} y={48} textAnchor="middle" fontFamily={font.bodySemi} fontSize={17} fill={p.forceText}>{`${cart.west} N`}</SvgText>
-        <SvgText x={Math.max(228,185+eastLength/2)} y={48} textAnchor="middle" fontFamily={font.bodySemi} fontSize={17} fill={p.forceText}>{`${cart.east} N`}</SvgText>
-        <SvgText x={159} y={33} fontFamily={font.bodyMedium} fontSize={14} fill={p.forceText}>Normal</SvgText>
-        <SvgText x={159} y={100} fontFamily={font.bodyMedium} fontSize={14} fill={p.forceText}>Weight</SvgText>
-        <SvgText x={150} y={64} textAnchor="middle" fontFamily={font.bodySemi} fontSize={15} fill={p.ink}>{`${cart.mass} kg`}</SvgText>
+        <Trolley x={150} y={88} w={76}>
+          <Rect x={-25} y={-40} width={50} height={20} rx={4} fill={shade}/>
+          <SvgText x={0} y={-25} textAnchor="middle" fontFamily={font.bodySemi} fontSize={16} fill={light}>{`${cart.mass} kg`}</SvgText>
+        </Trolley>
+        {arrow(112,59,112-westLength,59,p.force)}{arrow(188,59,188+eastLength,59,p.force)}
+        {arrow(150,43,150,22,p.force)}{arrow(150,77,150,98,p.force)}
+        <SvgText x={74} y={48} textAnchor="middle" fontFamily={font.bodySemi} fontSize={17} fill={p.forceText}>{`${cart.west} N`}</SvgText>
+        <SvgText x={227} y={48} textAnchor="middle" fontFamily={font.bodySemi} fontSize={17} fill={p.forceText}>{`${cart.east} N`}</SvgText>
+        <SvgText x={160} y={32} fontFamily={font.bodyMedium} fontSize={14} fill={p.forceText}>Normal</SvgText>
+        <SvgText x={160} y={100} fontFamily={font.bodyMedium} fontSize={14} fill={p.forceText}>Weight</SvgText>
         {showTrack && <>
-          <Line x1={19} x2={284} y1={135} y2={135} stroke={p.lineStrong} strokeWidth={1.5} />
-          <Line x1={xStart} x2={xStart} y1={128} y2={143} stroke={p.draw} strokeWidth={1.3} />
-          <Rect x={marker-7} y={125} width={14} height={8} rx={2} fill={p.ink} />
-          <Circle cx={marker-4} cy={134} r={1.8} fill={p.ink}/><Circle cx={marker+4} cy={134} r={1.8} fill={p.ink}/>
-          {v !== 0 && arrow(marker,117,marker+(v>0?22:-22),117,p.ink)}
+          <Rail x={14} y={132} w={272} />
+          <Line x1={xStart} x2={xStart} y1={128} y2={145} stroke={p.draw} strokeWidth={2} />
+          <Rect x={marker-12} y={117} width={24} height={12} rx={4} fill={violet.main} />
+          <Circle cx={marker-7} cy={129} r={3} fill={p.draw}/><Circle cx={marker+7} cy={129} r={3} fill={p.draw}/>
+          {v !== 0 && arrow(marker,110,marker+(v>0?22:-22),110,p.ink)}
           <SvgText x={19} y={157} fontFamily={font.bodyMedium} fontSize={14} fill={p.ink}>{`${time} s`}</SvgText>
           <SvgText x={283} y={157} textAnchor="end" fontFamily={font.bodySemi} fontSize={16} fill={p.ink}>{`v = ${signedText(v)} m/s`}</SvgText>
         </>}

@@ -1,6 +1,7 @@
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { useTween } from '@/figures/anim';
+import { Rail, Wheel, useRig } from '@/figures/forces/Studio';
 import { ForceArrow } from '@/figures/draw';
 import type { Cart, CartBoundary, CartInput, CartSolution } from '@/physics/contact-pair';
 import { fixed } from '@/physics/format';
@@ -26,21 +27,20 @@ function useLabelScale() {
 }
 
 function Trolley({ x, id, mass }: { x: number; id: Cart; mass: number }) {
-  const { palette: p, material: m, soft } = useTheme();
+  const { p, black, light, shade, enamel, aqua, sea } = useRig();
   const textScale = useLabelScale();
-  const paint = soft[id];
+  const front = id === 'A' ? enamel : aqua;
+  const edge = id === 'A' ? shade : sea;
   return <G x={x}>
-    <Rect y={86} width={span} height={19} rx={2} fill={m.rubber} stroke={soft.metal.edge} strokeWidth={stroke.thin} />
-    <Rect x={6} y={70} width={span - 12} height={51} rx={8} fill={paint.fill} stroke={paint.edge} strokeWidth={stroke.body} />
-    <Path d="M14 74 H92" stroke={p.page} strokeOpacity={0.55} strokeWidth={stroke.body} strokeLinecap="round" />
-    <Rect x={4} y={117} width={span - 8} height={7} rx={3} fill={paint.edge} />
-    {[24, span - 24].map(cx => <G key={cx}>
-      <Circle cx={cx} cy={127} r={8} fill={m.rubber} stroke={soft.metal.edge} strokeWidth={stroke.thin} />
-      <Circle cx={cx} cy={127} r={4.5} fill={m.metal} />
-      <Circle cx={cx} cy={127} r={1.8} fill={m.rubber} />
-    </G>)}
-    <SvgText x={span / 2} y={88} textAnchor="middle" fontFamily={font.display} fontSize={19} fill={p.ink}>{id}</SvgText>
-    <SvgText x={span / 2} y={113} textAnchor="middle" fontFamily={font.bodySemi} fontSize={17 * textScale} fill={p.ink}>{`${fixed(mass, 2)} kg`}</SvgText>
+    <Rect y={87} width={span} height={17} rx={2} fill={black} stroke={p.muted} strokeWidth={stroke.thin} />
+    <Rect x={6} y={65} width={span - 12} height={51} rx={8} fill={edge} />
+    <Rect x={6} y={65} width={span - 12} height={46} rx={8} fill={front} />
+    <Path d="M13 68 H93" stroke={light} strokeOpacity={0.65} strokeWidth={2} strokeLinecap="round" />
+    <Rect x={4} y={114} width={span - 8} height={7} rx={3} fill={black} />
+    {[24, span - 24].map(cx => <Wheel key={cx} x={cx} y={126} r={9} />)}
+    <Rect x={11} y={70} width={span - 22} height={42} rx={5} fill={black} />
+    <SvgText x={span / 2} y={85} textAnchor="middle" fontFamily={font.display} fontSize={18} fill={light}>{id}</SvgText>
+    <SvgText x={span / 2} y={107} textAnchor="middle" fontFamily={font.bodySemi} fontSize={16 * textScale} fill={light}>{`${fixed(mass, 2)} kg`}</SvgText>
   </G>;
 }
 
@@ -126,8 +126,7 @@ export function ContactCartsFigure(props: Props) {
       <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <View style={s.track}>
           <Svg width="100%" height="100%" viewBox="0 0 288 152">
-            <Rect x={12} y={135} width={265} height={7} rx={3} fill={p.drawFillDark} />
-            <Line x1={12} y1={135} x2={277} y2={135} stroke={p.draw} strokeWidth={stroke.body} />
+            <Rail x={12} y={135} w={265} />
             <Push />
             <Trolley x={hand} id={input.rear} mass={input.mass[input.rear]} />
             <Trolley x={joint} id={input.front} mass={input.mass[input.front]} />

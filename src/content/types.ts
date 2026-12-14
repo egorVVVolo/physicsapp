@@ -451,6 +451,8 @@ export type LadderFig = {
  */
 export type ParticleFig = {
   kind: 'particle';
+  /** A Forces observation before vector construction. A study draws just the apparatus and givens. */
+  study?: 'sign-cables' | 'mars-lift' | 'lift-log' | 'drag-load' | 'glide' | 'book' | 'shuttle' | 'box' | 'drop' | 'lamp' | 'tuck' | 'fan';
   header: string;
   scale: number;
   forces: { size: number; angle: number; text: string }[];

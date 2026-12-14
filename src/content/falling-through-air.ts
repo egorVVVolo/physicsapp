@@ -2,6 +2,7 @@
 // The puzzle: one paper cake case falls at a steady 1.20 m s⁻¹. Four stacked cases (four times the weight, same shape)?
 // Twice as fast, 2.40 m s⁻¹: four times the weight needs four times the drag, and drag grows as the square of the speed.
 // Every number below comes from src/physics; wrong options are named mistakes, recomputed by the test.
+import { dragLoad } from './forces-studies.ts';
 import { G } from '../physics/kinematics.ts';
 import { acceleration, weight } from '../physics/dynamics.ts';
 import { dragForce, dragConstantFor, fallFromRest, peakDragRatio, skydiveSamples, terminalVelocity, type Skydive } from '../physics/drag.ts';
@@ -89,10 +90,13 @@ export const fallingThroughAir: Lesson = {
   title: 'Falling through air',
   spec: [9],
   minutes: 12,
+  // Pre-lab v2 saves had no revision. Keep their exact next question, check and completion.
+  progressRevision: 1,
+  resumeFrom: { revision: undefined, indices: [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21] },
   chapters: [
-    { title: 'The puzzle', from: 'intro' },
-    { title: 'Drag and the parachute', from: 'start-a' },
-    { title: 'Back to the cases', from: 'square' },
+    { title: 'One case or four?', from: 'intro' },
+    { title: 'Read the fall', from: 'start-a' },
+    { title: 'Change the load', from: 'square' },
   ],
   cast: ['Ines'],
   story: [
@@ -100,22 +104,22 @@ export const fallingThroughAir: Lesson = {
       id: 'intro',
       kind: 'intro',
       title: 'Falling through air',
-      body: `Drop a paper cake case in still air. Within a moment it stops speeding up and falls at a steady ${ms(CASE_VT)}.`,
+      body: `A single paper case settles into a steady fall at ${ms(CASE_VT)}. Watch the two force arrows as it drops.`,
       fig: cases({ forces: true, speeds: 'shown', play: true }),
     },
     {
       id: 'hook',
       kind: 'predict',
-      prompt: `Stack ${STACK} cases inside each other: ${STACK} times the weight, the same shape. How fast does the stack fall once it is steady?`,
+      prompt: `Nest ${STACK} cases. Same shape, ${STACK} times the weight. How fast will they fall compared with one case once the speed settles?`,
       fig: both({ speeds: 'unknown' }),
       options: [
         { id: 'same', label: 'The same speed' },
         { id: 'twice', label: 'Twice as fast', correct: true },
         { id: 'four', label: `${STACK} times as fast` },
-        { id: 'slower', label: 'Slower than one case' },
+        { id: 'slower', label: 'Slower' },
         { id: 'unsure', label: "I'm not sure" },
       ],
-      after: "Let's find out",
+      after: 'Follow a skydiver',
     },
     {
       id: 'start-a',
@@ -134,25 +138,25 @@ export const fallingThroughAir: Lesson = {
       kind: 'text',
       fig: diver({ at: 5, graph: undefined, speeds: 'shown' }),
       body: [
-        'As Ines falls through still air, she pushes air aside. The air pushes upwards on her: this is **drag**.',
-        'Drag opposes motion **relative to the air**. Keep the same posture and fall faster: the drag grows.',
+        'Five seconds into the jump, Ines has to push air aside. The air pushes back. The upward arrow is **drag**, D.',
+        'Track the gap between W and D. With the same posture, a faster fall means more drag and a smaller downward resultant.',
       ],
       card: { term: 'Drag', text: 'A force that opposes motion relative to a fluid. Drag grows with relative speed.' },
     },
     {
       id: 'speeding',
       kind: 'explore',
-      instruction: 'Take down as positive. Explore the first 15 s of her fall.',
+      instruction: 'Drag through the first 15 s. Take down as positive. Compare the arrows with the steepness of the trace.',
       fig: diver({}),
       slider: { min: 0, max: CHUTE.open, step: 0.5, tick: 5, label: 'Time since she jumped', unit: 's', symbol: 't', dp: 1 },
       question: {
-        prompt: 'As she speeds up, what happens to her acceleration?',
+        prompt: 'How does a change as v rises?',
         options: [
-          { id: 'bigger', label: 'It gets bigger', hint: 'Watch a in the header, and the slope of the graph.' },
+          { id: 'bigger', label: 'It gets bigger', hint: 'Check the slope near 15 s.' },
           { id: 'smaller', label: 'It gets smaller', correct: true },
-          { id: 'same', label: `It stays ${G} m s⁻²`, hint: 'Look at D: it grows, so ΣF = W − D shrinks.' },
+          { id: 'same', label: `It stays ${G} m s⁻²`, hint: 'As D grows, what happens to W − D?' },
         ],
-        right: 'Right: D grows, so ΣF = W − D shrinks, and so does a. The graph gets flatter.',
+        right: 'More drag means less net force. The slope falls as a falls.',
       },
     },
     {
@@ -173,8 +177,9 @@ export const fallingThroughAir: Lesson = {
     {
       id: 'terminal',
       kind: 'text',
+      fig: diver({ at: CHUTE.open }),
       body: [
-        'When drag balances weight, ΣF = 0 and a = 0. **Terminal velocity** is the steady speed approached in this position.',
+        'The gap between W and D closes. At balance the acceleration is zero. The steady speed approached in this position is the magnitude of the **terminal velocity**.',
         `For Ines it is ${ms(SKY.vt, 0)} downwards, about ${fixed(SKY.vt * 3.6, 0)} km/h. A heavier body of the same size and shape needs more drag to balance its weight.`,
       ],
       card: { term: 'Terminal velocity', text: 'With upthrust neglected, a falling body’s steady speed when drag balances weight.' },
@@ -182,7 +187,7 @@ export const fallingThroughAir: Lesson = {
     {
       id: 'chute',
       kind: 'text',
-      body: [`At ${CHUTE.open} s Ines opens her parachute. Half a second later the canopy is still spreading and drag has risen sharply.`],
+      body: [`At ${CHUTE.open} s the parachute starts to open. This frame is half a second later. More fabric meets the air. Would the velocity graph go up or down?`],
       fig: opening,
     },
     {
@@ -196,6 +201,11 @@ export const fallingThroughAir: Lesson = {
         { id: 'C', fig: chuteGraph('stop'), hint: 'At v = 0, would Ines still be falling?' },
       ],
       why: `Ines slows but keeps falling. Growing drag flattens the graph near ${ms(SKY.vt, 0)}. As the canopy opens, drag exceeds weight. The curve falls towards ${ms(CHUTE.vt, 1)} but stays above zero.`,
+    },
+    {
+      id: 'opening-run', kind: 'text',
+      fig: chute({ at: 'end', play: true, forces: undefined }),
+      body: ['The parachute starts to open at 15 s. The curve drops steeply but stays above zero. **Down is positive**, so Ines is still falling as she slows down.'],
     },
     {
       id: 'chute-dir',
@@ -230,7 +240,7 @@ export const fallingThroughAir: Lesson = {
     {
       id: 'square',
       kind: 'text',
-      body: [`Before the parachute opens, Ines keeps the same posture. In this model, **D = kv²**. From ${ms(comparisonSpeed / 3, 0)} to ${ms(comparisonSpeed, 0)}, speed triples. Drag grows by a factor of **3² = 9**.`],
+      body: [`Keep the same posture so k stays fixed. At ${ms(comparisonSpeed / 3, 0)} and ${ms(comparisonSpeed, 0)}, speeds differ by a factor of three. In the model **D = kv²**, that makes the drag ratio **3² = 9**.`, `What if we change the canopy instead? Doubling k doubles drag at the same speed. At terminal speed the new drag must still match the load’s weight.`],
       fig: diver({ at: compareAt, graph: undefined, speeds: 'shown' }),
     },
     {
@@ -263,7 +273,7 @@ export const fallingThroughAir: Lesson = {
       id: 'hook-again',
       kind: 'estimate',
       revisitOf: 'hook',
-      prompt: `One case falls at a steady ${ms(CASE_VT)}. Stack ${STACK} cases with the same shape and drag constant. Drag to the stack’s terminal speed.`,
+      prompt: `One paper case settles at ${ms(CASE_VT)}. Nest ${STACK} without changing k. Set the new terminal speed.`,
       fig: both({ speeds: 'unknown' }),
       after: both({ speeds: 'shown' }),
       scale: { min: 0, max: 6, step: 0.1, tick: 1, unit: 'm s⁻¹', symbol: 'v', dp: 1, label: 'Terminal velocity of the stack' },
@@ -271,6 +281,7 @@ export const fallingThroughAir: Lesson = {
       tolerance: 0.2,
       why: `The stack needs ${STACK} times the drag. Drag goes as v², and 2² = ${STACK}, so twice the speed: ${ms(X.stack.right)}.`,
     },
+    dragLoad,
   ],
   skillCheck: [
     {
@@ -363,7 +374,7 @@ export const fallingThroughAir: Lesson = {
   ],
   recap: {
     fig: both({ speeds: 'shown', play: true }),
-    text: `${STACK} times the weight needs ${STACK} times the drag, and that takes only twice the speed: ${ms(X.stack.right)}.`,
+    text: `Four times the weight needs four times the drag. Since D grows as v², twice the speed is enough: ${ms(X.stack.right)}.`,
   },
   card: {
     formula: 'D = W at terminal v',

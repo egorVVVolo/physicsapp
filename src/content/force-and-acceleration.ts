@@ -2,6 +2,7 @@
 // The puzzle: Rose drags her 40 kg crate with a flat rope, 150 N against 100 N of friction. She pulls twice as hard.
 // The acceleration is four times bigger, not twice: the resultant goes from 50 N to 200 N (1.25 → 5.00 m s⁻²).
 // Every number below comes from src/physics; wrong options are named mistakes, recomputed by the test.
+import { marsLift } from './forces-studies.ts';
 import { G } from '../physics/kinematics.ts';
 import { acceleration, connectedAcceleration, fieldStrength, pulleyRun, stringTension, weight } from '../physics/dynamics.ts';
 import { fixed } from '../physics/format.ts';
@@ -96,10 +97,13 @@ export const forceAndAcceleration: Lesson = {
   title: 'Force and acceleration',
   spec: [9, 10],
   minutes: 12,
+  // Pre-lab v2 saves had no revision. Keep their exact next question, check and completion.
+  progressRevision: 1,
+  resumeFrom: { revision: undefined, indices: [0, 1, 2, 3, 4, 6, 7, 8, 10, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21] },
   chapters: [
-    { title: 'The puzzle', from: 'intro' },
-    { title: 'The resultant force', from: 'first-a' },
-    { title: 'Back to the crate', from: 'hook-again' },
+    { title: 'Double the pull', from: 'intro' },
+    { title: 'What accelerates?', from: 'first-a' },
+    { title: 'Test the rule', from: 'hook-again' },
   ],
   cast: ['Rose'],
   story: [
@@ -107,22 +111,22 @@ export const forceAndAcceleration: Lesson = {
       id: 'intro',
       kind: 'intro',
       title: 'Force and acceleration',
-      body: `Rose drags her ${M} kg crate again, with the rope flat: ${PULL} N against ${FRICTION} N of friction. The crate speeds up.`,
+      body: `Rose pulls a sliding ${M} kg crate with ${PULL} N along the floor. Friction pulls back with ${FRICTION} N.`,
       fig: crate({ play: true }),
     },
     {
       id: 'hook',
       kind: 'predict',
-      prompt: `Rose pulls twice as hard, ${PULL2} N. Friction stays ${FRICTION} N. What happens to the crate's acceleration?`,
+      prompt: `The pull jumps from ${PULL} N to ${PULL2} N. Friction stays at ${FRICTION} N. How does acceleration change?`,
       fig: crate({ force: PULL2 }),
       options: [
         { id: 'twice', label: 'It doubles' },
-        { id: 'more', label: 'It more than doubles', correct: true },
-        { id: 'less', label: 'It less than doubles' },
-        { id: 'same', label: 'It stays the same: only the speed is bigger' },
+        { id: 'more', label: 'More than doubles', correct: true },
+        { id: 'less', label: 'Rises to under 2×' },
+        { id: 'same', label: 'No change' },
         { id: 'unsure', label: "I'm not sure" },
       ],
-      after: "Let's find out",
+      after: 'Test the first pull',
     },
     {
       id: 'first-a',
@@ -154,19 +158,28 @@ export const forceAndAcceleration: Lesson = {
       id: 'law',
       kind: 'text',
       body: [
-        "**ΣF = ma** uses the resultant force, not the pull alone. A larger mass needs a larger force for the same acceleration.",
-        `Take forward as positive. Pull minus friction gives ${PULL} − ${FRICTION} = ${n(sum1)}. With no resultant force, velocity stays constant.`,
+        "Take right as positive. Friction contributes −100 N against the +150 N pull. The **resultant force** is +50 N, to the right.",
+        `What if friction exactly matched the pull? Then a = 0. A crate already moving would keep its speed and direction. That is Newton’s first law.`,
       ],
-      card: { term: 'Resultant force', text: 'The one force that would have the same effect as all the forces on the body together.' },
+      fig: crate({ forces: ALL, values: true, accel: 'shown' }),
+      card: { term: 'Newton’s second law', text: 'For a constant mass, ΣF = ma. Add the forces with signs before dividing by mass.' },
     },
     {
       id: 'lab',
       kind: 'text',
       body: [
-        `A falling ${fixed(LAB.hanging, 2)} kg mass pulls a ${fixed(LAB.trolley, 2)} kg trolley along a smooth, level bench.`,
-        'The light, taut string runs over a smooth, light pulley. It is **inextensible**: each centimetre the mass falls pulls the trolley one centimetre.',
+        `As the ${fixed(LAB.hanging, 2)} kg hanger falls, the ${fixed(LAB.trolley, 2)} kg trolley speeds up along the smooth, level bench.`,
+        'A light, taut string runs over a light, smooth pulley. It is **inextensible**, so each centimetre down pulls the trolley one centimetre right.',
       ],
       fig: lab({ play: true }),
+    },
+    {
+      id: 'coupled', kind: 'text',
+      fig: lab({ forces: true }),
+      body: [
+        'Follow the string. Right for the trolley and down for the hanger are the two **positive** directions. The arrows show the forces along those directions.',
+        'On the trolley, T = Ma. On the hanger, W − T = ma. Add the equations. The two T terms cancel, leaving both masses on the acceleration side.',
+      ],
     },
     {
       id: 'lab-a',
@@ -192,8 +205,8 @@ export const forceAndAcceleration: Lesson = {
         ],
       },
       body: [
-        `Take Rose’s crate to the Moon. Its **weight**, W = mg, falls from ${n(W, 1)} to ${n(moonW, 1)}. Its **mass** stays ${M} kg.`,
-        `If a ${n(sum1)} horizontal resultant now acts, a = ${sum1} ÷ ${M} = ${ms2(A1.right)}, just as on Earth. Mass sets how hard it is to accelerate the crate.`,
+        `Would the same rig work on the Moon? A weaker field means less **weight**. The ${M} kg crate weighs ${n(W, 1)} on Earth but only ${n(moonW, 1)} on the Moon.`,
+        `If a ${n(sum1)} horizontal resultant acts, a = ${sum1} ÷ ${M} = ${ms2(A1.right)} on either world. The **mass** is unchanged.`,
       ],
       card: { term: 'Gravitational field strength', text: `g = F / m, the force of gravity on each kilogram: ${G} N kg⁻¹ on Earth, ${MOON_G} N kg⁻¹ on the Moon.` },
     },
@@ -208,6 +221,11 @@ export const forceAndAcceleration: Lesson = {
         { id: 'C', fig: labOf('C', slows), hint: 'The bench is smooth. Nothing slows the trolley down.' },
       ],
       why: `The line rises at ${ms2(labA)} until the landing, then goes flat: no resultant force, so the velocity stays ${fixed(X.lab.vLand, 2)} m s⁻¹.`,
+    },
+    {
+      id: 'coast', kind: 'text',
+      fig: lab({ play: true, at: 'landed' }),
+      body: ['Follow the dots. Each gap records 0.10 s. Once the hanger lands, the gaps stop growing. The trolley covers the same distance each time.'],
     },
     {
       id: 'slack',
@@ -225,7 +243,7 @@ export const forceAndAcceleration: Lesson = {
     {
       id: 'double',
       kind: 'estimate',
-      prompt: `Rose now pulls with ${PULL2} N. Friction is still ${FRICTION} N. Drag to the crate's acceleration.`,
+      prompt: `Back on Earth, the ${M} kg crate slides right. With ${PULL2} N pulling and ${FRICTION} N resisting, set its acceleration.`,
       fig: crate({ force: PULL2, forces: ALL, values: true }),
       after: crate({ force: PULL2, forces: ALL, values: true, accel: 'shown' }),
       scale: { min: 0, max: 8, step: 0.1, tick: 1, unit: 'm s⁻²', symbol: 'a', dp: 1, label: 'Acceleration of the crate' },
@@ -249,19 +267,20 @@ export const forceAndAcceleration: Lesson = {
     {
       id: 'pull',
       kind: 'explore',
-      instruction: `Drag the slider to change Rose's pull. Friction stays ${FRICTION} N.`,
+      instruction: `Each run starts at 2 m/s. Try pulls below, at and above ${FRICTION} N. Watch the gaps between marks.`,
       fig: crate({ forces: ALL, values: true, accel: 'shown', slider: 'force', play: true }),
       slider: { min: 0, max: PULL2, step: 10, tick: 50, label: "Rose's pull", unit: 'N', symbol: 'T', dp: 0, start: PULL },
       question: {
-        prompt: `What does the crate do while Rose pulls with exactly ${FRICTION} N?`,
+        prompt: `At ${FRICTION} N, how does the crate move?`,
         options: [
-          { id: 'slows', label: 'It slows down and stops', hint: 'Set the slider to 100 N and look at ΣF and a.' },
+          { id: 'slows', label: 'It slows down and stops', hint: 'At 100 N, is ΣF negative?' },
           { id: 'steady', label: 'It keeps moving at a steady speed', correct: true },
-          { id: 'faster', label: 'It speeds up slowly', hint: 'ΣF is zero there, so a is zero. Nothing changes its speed.' },
+          { id: 'faster', label: 'It speeds up slowly', hint: 'The pull just matches friction.' },
         ],
-        right: "Right: ΣF = 0, so a = 0. The crate keeps the speed it has: Newton's first law.",
+        right: "At 100 N the forces balance. With a = 0, the crate keeps moving at 2 m/s.",
       },
     },
+    marsLift,
   ],
   skillCheck: [
     {
@@ -364,6 +383,6 @@ export const forceAndAcceleration: Lesson = {
   },
   card: {
     formula: 'ΣF = ma',
-    idea: 'Only the resultant force accelerates a body, and it has to accelerate all the mass it moves.',
+    idea: 'Choose a positive direction. Add the forces on the chosen mass. A zero sum means constant velocity.',
   },
 };

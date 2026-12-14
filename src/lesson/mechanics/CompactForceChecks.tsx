@@ -14,30 +14,38 @@ function Label({ x, y, text, anchor = 'middle', note = false }: { x: number; y: 
 }
 
 export function PoleCheckSketch() {
-  const { palette: p, soft } = useTheme();
-  const x = 137;
-  const y = 62;
+  const { palette: p, soft, material: m } = useTheme();
+  const x = 180, y = 58;
   const theta = ANGLE * Math.PI / 180;
   const at = (length: number) => [x + length * Math.cos(theta), y + length * Math.sin(theta)] as const;
-  const tip = at(88);
-  const arc = at(54);
+  const tip = at(61);
+  const arc = at(40);
   const description = `Forces on the sliding crate. It slides steadily across a level floor. The weight is ${n0(CRATE.weight)} down. The pole pushes ${n0(PULL)} at ${ANGLE} degrees below horizontal. Friction acts left; the normal reaction acts up and is unknown. The arrows are not to scale.`;
   return <View accessible accessibilityRole="image" accessibilityLabel={description} style={[styles.paper, { backgroundColor: p.paper, borderColor: p.paperLine }]}>
     <Svg width="100%" height={139} viewBox="0 0 300 140" {...decorativeSvg}>
-      <Rect x={x - 11} y={y - 11} width={22} height={22} rx={4} fill={soft.A.fill} stroke={soft.A.edge} strokeWidth={1.5} />
-      <Line x1={x} x2={x + 112} y1={y} y2={y} stroke={p.muted} strokeWidth={1.1} strokeDasharray="4 5" />
-      <Label x={x + 112} y={y - 8} text="Horizontal" anchor="end" note />
-      <Path d={`M${x + 54} ${y} A54 54 0 0 1 ${arc[0]} ${arc[1]}`} fill="none" stroke={p.ink} strokeWidth={1.2} />
-      <ForceArrow x1={x} y1={y} x2={tip[0]} y2={tip[1]} color={p.force} width={2.5} />
+      <Rect x={6} y={105} width={110} height={8} rx={2} fill={m.metalSide} />
+      <Path d="M6 105 H116" stroke={p.muted} strokeWidth={2} />
+      <Path d="M7 46 L61 77" stroke={p.draw} strokeWidth={8} strokeLinecap="round" />
+      <Path d="M7 44 L61 75" stroke={m.metal} strokeWidth={4} strokeLinecap="round" />
+      <Path d="M38 61 l10 -7 h61 l-10 7Z" fill={soft.A.fill} stroke={soft.A.edge} strokeWidth={1.6} />
+      <Path d="M99 61 l10 -7 v43 l-10 7Z" fill={soft.A.edge} />
+      <Rect x={38} y={61} width={61} height={43} rx={3} fill={soft.A.edge} />
+      <Rect x={40} y={63} width={56} height={36} rx={2} fill={soft.A.fill} />
+      <Path d="M49 103 V61 l10 -7 M84 103 V61 l10 -7" stroke={m.woodSide} strokeWidth={6} fill="none" />
+      <Path d="M58 93 H76 M62 88 V74 l-4 4 M62 74 l4 4 M72 88 V74 l-4 4 M72 74 l4 4" stroke={soft.A.edge} strokeWidth={2} fill="none" />
+      <Label x={51} y={27} text="Push" />
+      <Line x1={x} x2={x + 101} y1={y} y2={y} stroke={p.muted} strokeWidth={1.4} strokeDasharray="4 4" />
+      <Path d={`M${x + 40} ${y} A40 40 0 0 1 ${arc[0]} ${arc[1]}`} fill="none" stroke={p.ink} strokeWidth={1.5} />
+      <ForceArrow x1={x} y1={y} x2={tip[0]} y2={tip[1]} color={p.force} />
       <Label x={x + 60} y={y + 22} text={`${ANGLE}°`} anchor="start" />
-      <Label x={tip[0] + 8} y={tip[1] + 13} text={n0(PULL)} anchor="start" />
-      <ForceArrow x1={x} y1={y} x2={x} y2={119} color={p.force} width={2.5} />
-      <Label x={x - 8} y={112} text={`${n0(CRATE.weight)} weight`} anchor="end" />
-      <ForceArrow x1={x} y1={y} x2={x} y2={20} color={p.force} width={2.5} dashed />
-      <Label x={x + 12} y={27} text="Normal ?" anchor="start" />
-      <ForceArrow x1={x} y1={y} x2={56} y2={y} color={p.force} width={2.5} />
-      <Label x={83} y={y - 9} text="Friction" note />
-      <Circle cx={x} cy={y} r={2.2} fill={p.ink} />
+      <Label x={tip[0] + 1} y={tip[1] + 15} text={n0(PULL)} anchor="start" />
+      <ForceArrow x1={x} y1={y} x2={x} y2={113} color={p.force} />
+      <Label x={x} y={134} text={`W = ${n0(CRATE.weight)}`} />
+      <ForceArrow x1={x} y1={y} x2={x} y2={14} color={p.force} dashed />
+      <Label x={x + 12} y={24} text="N ?" anchor="start" />
+      <ForceArrow x1={x} y1={y} x2={121} y2={y} color={p.force} />
+      <Label x={146} y={46} text="Friction" note />
+      <Circle cx={x} cy={y} r={4} fill={p.draw} stroke={p.paper} strokeWidth={1.5} />
     </Svg>
   </View>;
 }

@@ -71,7 +71,7 @@ test('invalid checked payloads are stripped without resetting progress or scores
   const state = { ...startState, index: itemsOf(lesson).findIndex(i => i.kind === 'screen' && i.screen.id === estimate.id),
     outcomes: { slack: 'assisted', double: 'independent' }, wrong: { slack: [right[2]] },
     orderChecks: { slack: right, double: wrong, legacy: right }, estimateChecks: { double: 5, slack: 999 }, };
-  const reload = (raw: object) => parseProgress(JSON.stringify({ v: 2, lessonId: 'f-ma', state: raw }), lesson)?.state;
+  const reload = (raw: object) => parseProgress(JSON.stringify({ v: 2, lessonId: 'f-ma', revision: lesson.progressRevision, state: raw }), lesson)?.state;
   const resumed = reload(state)!;
   assert.deepEqual(resumed.orderChecks, { slack: right });
   assert.deepEqual(resumed.estimateChecks, { double: 5 });

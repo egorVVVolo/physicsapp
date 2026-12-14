@@ -16,11 +16,13 @@ test('Skill check: one try, so a miss shows the answer', () => {
   assert.equal(outcomeOf(1, 'check'), 'revealed');
 });
 
-test('items: the optional challenge follows the unchanged story, Skill check splash and questions', () => {
+test('items: the optional challenge follows the lift-log story, Skill check splash and questions', () => {
   const prior = itemsOf({ ...L, challenge: undefined });
   assert.equal(prior.length, L.story.length + 1 + L.skillCheck.length);
   assert.equal(prior[L.story.length].kind, 'checkIntro');
-  assert.equal(prior.length, 19);
+  assert.equal(prior.length, 20);
+  assert.equal(L.story.at(-1)?.id, 'lift-log');
+  assert.equal(L.resumeFrom?.indices[18], 19, 'the former passenger card stays the passenger card');
   assert.equal(L.skillCheck.at(-1)?.id, 'passenger');
   assert.deepEqual(prior.at(-1), { kind: 'screen', phase: 'check', screen: L.skillCheck.at(-1) });
   assert.equal(L.challenge?.id, 'contact-pair');

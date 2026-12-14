@@ -13,7 +13,7 @@ import { fixed } from '@/physics/format';
 import { PuzzleContext } from '@/lesson/puzzle';
 import { SheetMinText, SheetScale, TINY } from './draw';
 import { sheetPlayback } from './sheet-playback';
-import { LIFT_VB, LiftFigure, liftMoves, liftParams, liftShiftX, liftTargets, ShaftMarks } from './LiftFigure';
+import { LIFT_VB, LiftFigure, liftMoves, liftParams, liftShiftX, liftTargets } from './LiftFigure';
 import { LIFT_PAIR_VB, LiftPairFigure } from './LiftPairFigure';
 import { SCALES_VB, ScalesFigure } from './ScalesFigure';
 import { PAIRS_MAX_H, PAIRS_VB, PairsFigure, pairsTargets } from './PairsFigure';
@@ -27,6 +27,7 @@ import { EQUATIONS_VB, EquationsFigure, equationsTargets } from './EquationsFigu
 import { GRAPH_VB, GraphFigure, graphTargets } from './GraphFigure';
 import { EnergyTaskFigure } from './EnergyTaskFigure';
 import { describeMotionGraph } from './motion-graph-description';
+import { describeForces } from './forces/describe';
 import { CHASE_VB, ChaseFigure, chaseParams, chasePlays } from './ChaseFigure';
 import { TRACK_VB, TrackFigure, trackParams, trackPlays } from './TrackFigure';
 import { VECTORS_VB, VectorsFigure } from './VectorsFigure';
@@ -235,7 +236,7 @@ function Drawing({ fig, n, live, tap: tapIn, caption, opening, compact = false, 
   const diagramDescription = opening?.description ?? (!tap && live === undefined
     ? fig.kind === 'tow' ? describeTow(fig) : (motionGraph || timedPlot) ? describeMotionGraph(fig) : fig.kind === 'materialSpecimen' ? specimenDescription(fig)
       : fig.kind === 'launcher' && fig.view === 'curve' ? rubberBandDescription(!fig.ask)
-      : fig.kind === 'resolve' || fig.kind === 'vectors' || fig.kind === 'plot' ? fig.description : undefined
+      : fig.kind === 'resolve' || fig.kind === 'vectors' || fig.kind === 'plot' ? fig.description : describeForces(fig)
     : undefined);
 
   return (
@@ -358,7 +359,6 @@ function Drawing({ fig, n, live, tap: tapIn, caption, opening, compact = false, 
               </SheetScale.Provider>
               </SheetReplay.Provider>
             </Svg>
-            {fig.kind === 'lift' && !compact && <ShaftMarks fig={fig} a={aNow} scale={scale} playing={run} clock={clock} shift={shift} />}
             {targets.map((t) => (
               <LessonRadio
                 key={t.id}

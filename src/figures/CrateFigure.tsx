@@ -1,352 +1,163 @@
-// FIG: Rose moves a crate across a level floor. On the left the scene: the crate, a hatched floor, Rose's gloved hand on
-// a rope (pulling at θ above the floor) or a pole (pushing at θ below it). On the right the crate's free-body diagram:
-// the crate shrunk to a dot (it slides without turning), one arrow per force, all to one scale (KF). N comes from
-// normalWithPull and friction from what balances the forward push (src/physics/dynamics), so every arrow is the model's.
-// Played, the floor slides past at a steady speed; once Rose lets go the crate slides on and stops (friction μN).
-// A force the question asks about is a dashed "?" stub until Check; arrows grow when they first appear and change
-// smoothly when the sheet is kept for the next screen.
-import { useEffect, useState } from 'react';
-import { Circle, G as Group, Line, Path, Rect } from 'react-native-svg';
-import { acceleration, normalWithPull, weight, frictionCoefficient } from '@/physics/dynamics';
-import { brakingPosition, G, stoppingTime } from '@/physics/kinematics';
-import { components } from '@/physics/vectors';
-import { fixed } from '@/physics/format';
+import { memo } from 'react';
+import { Circle, G, Path, Rect } from 'react-native-svg';
 import type { CrateFig, CrateForce } from '@/content/types';
-import { useTheme } from '@/theme/ThemeContext';
-import { stroke } from '@/theme/tokens';
-import { CHANGE_DELAY, STILL, useFrame, useLoopTime, useTweens, type DrawClock } from './anim';
-import { CgMark, ForceArrow, ForceLetter, MonoLabel, useLineStep } from './draw';
-import { Mitten } from './SledgeFigure';
-import { stage, Tag } from './kit';
+import { fixed, signed } from '@/physics/format';
+import { STILL } from './anim';
+import { DrawnFade, ForceArrow } from './draw';
+import { useMomentumTime } from './MomentumDrawing';
+import { Cargo, Cord, Note, Rail, useRig, type Clip } from './forces/Studio';
+import { crateForces, crateRun } from './forces/rig';
 
+export { crateForces };
 export const CRATE_VB = { w: 340, h: 230 };
-
-const PEN = { floor: [0, 0.3], crate: [0.2, 0.5], hand: [0.4, 0.62], fbd: [0.58, 0.8], labels: [0.78, 0.95] } as const;
+export const cratePlays = (fig: CrateFig) => fig.play === true;
+export const cratePlaysLive = (fig: CrateFig) => cratePlays(fig) && fig.slider === 'force';
 const RAD = Math.PI / 180;
 
-const FLOOR = 190; // the floor line of the scene
-const BOX = { w: 76, h: 56 }; // the crate's front face
-const ROPE = 78; // from the hitch to Rose's hand
-const POLE = 64; // from Rose's hand to the crate
-const DOT = { x: 266, y: 124 }; // the crate as a particle
-const DIVIDE = 212; // the dashed line between the scene and the free-body diagram
-const KF = 0.25; // viewBox units per newton on the free-body diagram
-// A flat rope (the crate accelerates, `friction` set): a shorter rope and a narrower scene leave room for a 300 N pull
-const FLAT = { rope: 50, dot: { x: 236, y: 116 }, divide: 182 };
-const ACC_PX_PER_M = 24; // the scene of an accelerating crate: the floor goes by faster, so a smaller scale
-const ACC_U = 2; // m s⁻¹, the crate's speed when an accelerating clip starts
-const ACC_RUN = 2; // s, how long an accelerating clip runs before it starts again
-const ACC_MARK = { x: 292, y: 62 }; // the acceleration chevrons on the free-body diagram (upper right, clear of N and T)
-const LEGEND = { x: 14, y: 18, step: 13 }; // the list of sizes: top left, above the scene
-const PX_PER_M = 60; // the scene: metres of floor to viewBox units
-const STEADY_V = 1; // m s⁻¹, how fast the floor slides past while Rose pulls
-const LET_GO_V = 3; // m s⁻¹, the crate's speed when Rose lets go
-const TICK = 24; // gap between the marks under the floor: they show it sliding past
-
-/** Where the back of the crate stands (before the sheet is centred), for each way of moving it. */
-const BACK = { rope: 34, pole: 66, none: 14 };
-
-/**
- * Every force on the crate, from the model, and its acceleration. `live` is the explore slider: the rope's angle, or the
- * pull when `slider: 'force'`.
- */
-export function crateForces(fig: CrateFig, live?: number) {
-  const angle = fig.slider === 'force' ? fig.angle : (live ?? fig.angle);
-  const force = fig.slider === 'force' ? (live ?? fig.force) : fig.force;
-  const w = weight(fig.m);
-  const signed = fig.by === 'pole' ? -angle : angle; // a pole pushes down: below the horizontal
-  const c = components(force, angle);
-  if (fig.by === 'none') {
-    // Rose has let go: sliding friction is μN, with μ from the steady pull that came before
-    const mu = frictionCoefficient(c.along, normalWithPull(w, force, angle));
-    return { W: w, N: w, F: mu * w, T: 0, forward: 0, up: 0, mu, sum: -mu * w, a: acceleration(-mu * w, fig.m) };
-  }
-  // a fixed sliding friction: the forces need not balance, the crate accelerates; otherwise friction balances the pull
-  const F = fig.friction ?? c.along;
-  const sum = c.along - F;
-  return { W: w, N: normalWithPull(w, force, signed), F, T: force, forward: c.along, up: c.across, mu: 0, sum, a: acceleration(sum, fig.m) };
-}
-
-/** "1.25 m s⁻²", with a minus sign when the crate slows down. */
-const accText = (a: number) => `${fixed(a, 2)} m s⁻²`;
-
-/** The given values in the sheet header; on the explore screen it reads N and the forward part of the pull. */
 export function crateParams(fig: CrateFig, live?: number): string {
   if (live !== undefined) {
     const f = crateForces(fig, live);
-    if (fig.slider === 'force') return `ΣF ${fixed(f.sum, 0)} N · a ${accText(f.a)}`;
+    if (fig.slider === 'force') return `ΣF ${signed(f.sum, 0)} N · a ${signed(f.a, 2)} m/s²`;
     return `N ${fixed(f.N, 0)} N · forward ${fixed(f.forward, 1)} N`;
   }
-  const m = `m = ${fig.m} kg`;
-  if (fig.friction !== undefined) return `${m}, T = ${fixed(fig.force, 0)} N, F = ${fixed(fig.friction, 0)} N`;
-  if (fig.by === 'rope') return `${m}, pull ${fixed(fig.force, 0)} N at ${fixed(fig.angle, 0)}°`;
-  if (fig.by === 'pole') return `${m}, push ${fixed(fig.force, 0)} N at ${fixed(fig.angle, 0)}° down`;
-  return `${m}, let go at ${LET_GO_V} m s⁻¹`;
+  const m = `${fig.m} kg`;
+  if (fig.friction !== undefined) return `${m}, pull ${fig.force} N, friction ${fig.friction} N`;
+  if (fig.by === 'none') return `${m}, released at 3 m/s`;
+  const pulling = fig.by === 'rope';
+  return `${m}, ${pulling ? 'pull' : 'push'} ${fig.force} N at ${fig.angle}° ${pulling ? 'up' : 'down'}`;
 }
 
-export const cratePlays = (fig: CrateFig): boolean => fig.play === true;
-/** It keeps playing while the explore slider moves (the slider sets the pull, the floor follows). */
-export const cratePlaysLive = (fig: CrateFig): boolean => fig.play === true && fig.slider === 'force';
-
-/** The free-body diagram is drawn (otherwise the scene stands alone, in the middle of the sheet). */
-const hasFbd = (fig: CrateFig) => fig.forces.length > 0 || fig.fbdAfterCheck === true;
-/** How far the whole scene is moved right: to the middle when there is no free-body diagram. */
-const sceneShift = (fig: CrateFig) => (hasFbd(fig) ? 0 : 57) + BACK[fig.by];
-/** Alone on the sheet, the scene is drawn larger (about the middle of the crate and rope, on the floor). */
-const sceneZoom = (fig: CrateFig) => (hasFbd(fig) ? 1 : 1.4);
-
-type Props = { fig: CrateFig; live?: number; playing: boolean; clock?: DrawClock; prev?: CrateFig };
-
-export function CrateFigure({ fig, live, playing, clock = STILL, prev }: Props) {
-  const { palette: p, soft, stroke } = useTheme();
-  const step9 = useLineStep(9); // two-line labels: the distance between their lines
-  const angle = fig.slider === 'force' ? fig.angle : (live ?? fig.angle);
-  const f = crateForces(fig, live);
-  const flat = fig.friction !== undefined;
-  const dot = flat ? FLAT.dot : DOT;
-  const divide = flat ? FLAT.divide : DIVIDE;
-  const rope = flat ? FLAT.rope : ROPE;
-  const kf = KF;
-  const fbd = hasFbd(fig) && !fig.fbdAfterCheck;
-  const asked = (k: CrateForce) => (fig.ask ?? []).some((a) => a.force === k);
-  const shown = (k: CrateForce, of: CrateFig) => hasFbd(of) && !of.fbdAfterCheck && of.forces.includes(k) && !(of.ask ?? []).some((a) => a.force === k);
-  const prevF = prev ? crateForces(prev) : undefined;
-
-  // each arrow eases to its length: grows from nothing when it first appears (one after another), follows the slider
-  const kept = prev !== undefined;
-  const target = (k: CrateForce) => (shown(k, fig) ? f[k] * kf : 0);
-  const from = (k: CrateForce) => (prev && prevF && shown(k, prev) ? prevF[k] * kf : 0);
-  const ms = live !== undefined ? 160 : 420;
-  const wait = (i: number) => (kept ? CHANGE_DELAY : 300 + i * 220);
-  // everything that changes on the sheet eases on one clock: the arrows, the split, the scene sliding aside and zooming
-  const change = kept ? CHANGE_DELAY : 0;
-  const floorTo = (of: CrateFig) => (hasFbd(of) ? divide - 8 : 332);
-  const [lW, lN, lF, lT, split, shift, zoom, floorEnd] = useTweens([
-    { to: target('W'), from: from('W'), ms, delay: wait(0) },
-    { to: target('N'), from: from('N'), ms, delay: wait(1) },
-    { to: target('F'), from: from('F'), ms, delay: wait(2) },
-    { to: target('T'), from: from('T'), ms, delay: wait(3) },
-    { to: fig.split ? 1 : 0, from: prev?.split ? 1 : 0, delay: kept ? CHANGE_DELAY : 1100 },
-    { to: sceneShift(fig), from: prev ? sceneShift(prev) : undefined, delay: change },
-    { to: sceneZoom(fig), from: prev ? sceneZoom(prev) : undefined, delay: change },
-    { to: floorTo(fig), from: prev ? floorTo(prev) : undefined, delay: change },
-  ]);
-  const len = { W: lW, N: lN, F: lF, T: lT };
-
-  // the motion: the floor slides past (steady), or the crate slides on and stops (let go)
-  const braking = { u: LET_GO_V, a: -f.mu * G, react: 0 };
-  const tStop = fig.by === 'none' ? stoppingTime(braking) : 0;
-  const accelerates = fig.friction !== undefined && fig.by !== 'none';
-  const t = useLoopTime(playing && fig.play === true && !accelerates, fig.by === 'none' ? tStop : TICK / (STEADY_V * PX_PER_M), fig.by, fig.by === 'none' ? 0.9 : 0);
-  const run = useAccelerating(playing && fig.play === true && accelerates, f.a);
-  const slid = fig.by === 'none' ? brakingPosition(fig.play ? t : 0, braking) * PX_PER_M : 0;
-  const scroll = accelerates ? run.s * ACC_PX_PER_M : fig.by === 'none' ? 0 : t * STEADY_V * PX_PER_M;
-
-  const x0 = shift + slid; // the back of the crate
-  const top = FLOOR - BOX.h;
-  const cg: [number, number] = [x0 + BOX.w / 2, FLOOR - BOX.h / 2];
-  const d: [number, number] = [Math.cos(angle * RAD), (fig.by === 'pole' ? 1 : -1) * Math.sin(angle * RAD)]; // the force's direction
-  const hitch: [number, number] = [x0 + BOX.w, FLOOR - BOX.h / 2];
-  const mitten: [number, number] = [hitch[0] + d[0] * rope, hitch[1] + d[1] * rope];
-  const poleEnd: [number, number] = [x0, top + 18];
-  const hand: [number, number] = [poleEnd[0] - d[0] * POLE, poleEnd[1] - d[1] * POLE];
-
-  // the floor: a line with hatch ticks that slide back while the crate is pulled along
-  const ticks: string[] = [];
-  const off = scroll % TICK;
-  for (let x = 8 - off; x + 8 < floorEnd; x += TICK) if (x >= 8) ticks.push(`M${x},${FLOOR + 7} L${x + 7},${FLOOR}`);
-
-  // free-body diagram tips
-  const tip = {
-    W: [dot.x, dot.y + len.W] as const,
-    N: [dot.x, dot.y - len.N] as const,
-    F: [dot.x - len.F, dot.y] as const,
-    T: [dot.x + d[0] * len.T, dot.y + d[1] * len.T] as const,
-  };
-  const fwdTip: [number, number] = [dot.x + d[0] * len.T, dot.y];
-  const letters = { W: 'W', N: 'N', F: 'F', T: fig.by === 'pole' ? 'P' : 'T' };
-  const legend: string[] = [];
-  if (fbd && fig.values) {
-    for (const k of ['W', 'N', 'F', 'T'] as const) {
-      if (!fig.forces.includes(k)) continue;
-      legend.push(`${letters[k]} ${asked(k) ? '?' : `${fixed(f[k], 0)} N`}`);
-    }
-    if (fig.split) legend.push(`T forward ${fixed(f.forward, 1)} N`, `T up ${fixed(f.up, 1)} N`);
-    // The live header already reports the resultant. Repeating it as
-    // a fifth line puts it directly on the moving velocity tag at 320 pt.
-    if (fig.friction !== undefined && !(fig.slider === 'force' && live !== undefined)) legend.push(`ΣF ${fixed(f.sum, 0)} N`);
-  }
-  const accLabel = fig.accel === 'shown' ? accText(f.a) : fig.accel ? '?' : null;
-
+/** Grip rotates with the line of action; the two dashed legs are projections
+ * of T, never two extra blue arrows. For a push, the handle is behind the box. */
+const Handle = memo(function Handle({ x, y, angle, length, pole, split }: {
+  x: number; y: number; angle: number; length: number; pole: boolean; split: boolean;
+}) {
+  const { p, m, gold, light, black, aqua, sea } = useRig();
+  const dx = length * Math.cos(angle * RAD);
+  const dy = length * Math.sin(angle * RAD);
   return (
-    <Group>
-      {stage(clock, 
-        PEN.floor,
-        <Group>
-          <Line x1={8} y1={FLOOR} x2={floorEnd} y2={FLOOR} stroke={p.draw} strokeWidth={stroke.body} />
-          <Path d={ticks.join(' ')} stroke={p.draw} strokeWidth={stroke.thin} opacity={0.4} />
-        </Group>,
+    <G transform={`translate(${x} ${y}) scale(${pole ? -1 : 1} 1)`}>
+      {angle > 0 && (
+        <G>
+          <Path d={`M0 0 H${dx}${split ? ` V${-dy}` : ''}`} stroke={p.muted} strokeWidth={1.6} strokeDasharray="4 3" fill="none" />
+          {split && <Path d={`M${dx - 7} 0 v-7 h7`} stroke={p.muted} strokeWidth={1.4} fill="none" />}
+          <Path d={`M26 0 A26 26 0 0 0 ${26 * Math.cos(angle * RAD)} ${-26 * Math.sin(angle * RAD)}`} stroke={p.draw} strokeWidth={1.8} fill="none" />
+        </G>
       )}
+      <G transform={`rotate(${-angle})`}>
+        {pole ? <Rect x={0} y={-3} width={length} height={6} rx={2} fill={m.metal} stroke={p.draw} strokeWidth={1.6} />
+          : <Cord d={`M0 0 H${length + 5}`} />}
+        <G transform={`translate(${length} 0)`}>
+          <Path d="M1 -8 L24 -8 L24 8 L1 8Z" fill={aqua} />
+          <Rect x={6} y={-11} width={6} height={22} rx={2} fill={sea} />
+          <Path d="M8 -8 L-4 -13 Q-10 -14 -9 -6 L-9 4 Q-9 10 -4 10 L7 8Z" fill={gold} stroke={black} strokeWidth={1.5} />
+          <Path d="M-8 -3 H-3 M-8 2 H-3 M-8 6 H-3" stroke={black} strokeWidth={1.3} />
+          <Path d="M6 -3 L-1 -8 Q-6 -9 -5 -5 L-1 0Z" fill={light} />
+        </G>
+      </G>
+    </G>
+  );
+});
 
-      <Group transform={`translate(${x0 + 79} ${FLOOR}) scale(${zoom}) translate(${-(x0 + 79)} ${-FLOOR})`}>
-      {/* the crate, and its centre of gravity */}
-      {stage(clock, 
-        PEN.crate,
-        <Group>
-          <Rect x={x0} y={top} width={BOX.w} height={BOX.h} rx={6} fill={soft.A.fill} stroke={soft.A.edge} strokeWidth={2} />
-          <CgMark x={cg[0]} y={cg[1]} color={p.draw} />
-        </Group>,
+function FreeBody({ fig, live }: { fig: CrateFig; live?: number }) {
+  const { p } = useRig();
+  const forces = crateForces(fig, live);
+  const two = fig.forces.length === 2;
+  const x = 239, y = 114;
+  const scale = two ? 0.48 : 0.207;
+  const pole = fig.by === 'pole';
+  const ask = (k: CrateForce) => fig.ask?.some(item => item.force === k);
+  const mark = (k: CrateForce) => `${k}${ask(k) ? ' ?' : fig.values ? `  ${fixed(forces[k], 0)} N` : ''}`;
+  const horizontal = fig.friction !== undefined;
+  const tx = x + scale * forces.forward;
+  const ty = y + (pole ? 1 : -1) * scale * forces.up;
+  const top = y - (ask('N') ? 62 : forces.N * scale);
+  const bottom = y + forces.W * scale;
+  const fx = x - (ask('F') ? 32 : forces.F * scale);
+  const has = (k: CrateForce) => fig.forces.includes(k);
+  return (
+    <G>
+      {has('T') && (
+        <G>
+          <ForceArrow x1={x} y1={y} x2={tx} y2={ty} color={p.force} />
+          <Note x={horizontal ? 286 : 264} y={ty + (pole ? 21 : -10)} anchor={horizontal ? 'middle' : 'start'} ink={p.forceText}>{mark('T')}</Note>
+        </G>
       )}
-
-      {/* Rose's hand: on the rope, on the pole, or gone (the rope lies slack on the floor) */}
-      {stage(clock, 
-        PEN.hand,
-        <Group>
-          {fig.by === 'rope' && (
-            <Group>
-              <Line x1={hitch[0]} y1={hitch[1]} x2={mitten[0]} y2={mitten[1]} stroke={p.draw} strokeWidth={stroke.body} />
-              <Circle cx={hitch[0]} cy={hitch[1]} r={2.4} fill={p.draw} />
-              <Mitten x={mitten[0]} y={mitten[1]} dx={d[0]} dy={d[1]} who="B" />
-              <MonoLabel x={mitten[0] + (angle < 15 ? -2 : 6)} y={mitten[1] + (angle < 15 ? -14 : 18)} text="Rose" color={p.label} size={9} anchor={angle < 15 ? 'middle' : 'start'} />
-            </Group>
-          )}
-          {fig.by === 'pole' && (
-            <Group>
-              <Line x1={hand[0]} y1={hand[1]} x2={poleEnd[0]} y2={poleEnd[1]} stroke={p.draw} strokeWidth={stroke.force} strokeLinecap="round" />
-              <Mitten x={hand[0]} y={hand[1]} dx={-d[0]} dy={-d[1]} who="B" />
-              <MonoLabel x={hand[0] + 4} y={hand[1] - 16} text="Rose" color={p.label} size={9} anchor="start" />
-            </Group>
-          )}
-          {fig.by === 'none' && (
-            <Path
-              d={`M${hitch[0]},${hitch[1]} Q${hitch[0] + 10},${FLOOR - 2} ${hitch[0] + 22},${FLOOR - 1.2} H${hitch[0] + 38}`}
-              fill="none"
-              stroke={p.draw}
-              strokeWidth={stroke.body}
-            />
-          )}
-          {fig.play && <MotionTag x={Math.max(cg[0], 66)} y={top - 14} text={accelerates ? (run.v === 0 ? 'stopped' : `v = ${fixed(run.v, 1)} m s⁻¹`) : fig.by === 'none' ? 'slowing down' : 'steady speed'} />}
-          {fig.floorPush && (
-            <Group>
-              <ForceArrow x1={cg[0]} y1={FLOOR} x2={cg[0]} y2={FLOOR + 32} color={p.force} width={2.8} />
-              <Circle cx={cg[0]} cy={FLOOR} r={3} fill={p.force} />
-              <ForceLetter x={cg[0] + 9} y={FLOOR + 30} text="P" color={p.force} size={14} anchor="start" />
-            </Group>
-          )}
-        </Group>,
+      {has('F') && (
+        <G>
+          <ForceArrow x1={x} y1={y} x2={fx} y2={y} color={p.force} dashed={ask('F')} />
+          <Note x={233} y={y + 22} anchor="end" ink={p.forceText}>{mark('F')}</Note>
+        </G>
       )}
-      </Group>
-
-      {/* the free-body diagram: the crate as a dot */}
-      {hasFbd(fig) &&
-        stage(clock, 
-          PEN.fbd,
-          <Group>
-            <Line x1={divide} y1={14} x2={divide} y2={216} stroke={p.paperLine} strokeWidth={stroke.thin} strokeDasharray="4 4" />
-            <MonoLabel x={334} y={209} text="crate" color={p.label} size={9} anchor="end" />
-            <Rect x={dot.x - 7} y={dot.y - 7} width={14} height={14} rx={2} fill="none" stroke={p.label} strokeWidth={stroke.thin} strokeDasharray="3 3" />
-            {!fbd && <MonoLabel x={dot.x + 18} y={dot.y - 14} text="?" color={p.ink} size={12} />}
-            {fig.split && split > 0 && (
-              <Path
-                d={`M${tip.T[0]},${tip.T[1]} V${fwdTip[1]} M${tip.T[0]},${tip.T[1]} H${dot.x}`}
-                fill="none"
-                stroke={p.label}
-                strokeWidth={stroke.thin}
-                strokeDasharray="3 3"
-                opacity={split}
-              />
-            )}
-            {(['W', 'N', 'F', 'T'] as const).map((k) => (
-              <ForceArrow key={k} x1={dot.x} y1={dot.y} x2={tip[k][0]} y2={tip[k][1]} color={p.force} width={fig.split && k === 'T' ? 3.6 : 3.2} />
-            ))}
-            {fbd && (fig.ask ?? []).map((a) => <AskStub key={a.force} force={a.force} />)}
-            <Circle cx={dot.x} cy={dot.y} r={3.6} fill={p.force} />
-          </Group>,
-        )}
-
-      {fbd &&
-        stage(clock, 
-          PEN.labels,
-          <Group>
-            {len.W > 4 && <ForceLetter x={dot.x - 8} y={tip.W[1] - 2} text={letters.W} color={p.force} size={14} anchor="end" />}
-            {len.N > 4 && <ForceLetter x={dot.x - 8} y={tip.N[1] + 11} text={letters.N} color={p.force} size={14} anchor="end" />}
-            {len.F > 4 && <ForceLetter x={tip.F[0] - 4} y={dot.y - 6} text={letters.F} color={p.force} size={14} anchor="end" />}
-            {len.T > 4 && <ForceLetter x={tip.T[0] + 5} y={tip.T[1] + (d[1] < 0 ? 2 : 12)} text={letters.T} color={p.force} size={14} anchor="start" />}
-            {accLabel !== null && Math.abs(f.a) > 0.005 && <AccMark x={ACC_MARK.x} y={ACC_MARK.y} back={f.a < 0} />}
-            {accLabel !== null && (
-              <Group>
-                <MonoLabel x={ACC_MARK.x} y={ACC_MARK.y + 24} text={accLabel === '?' ? 'a = ?' : `a = ${fixed(f.a, 2)}`} color={p.ink} size={10} />
-                {accLabel !== '?' && <MonoLabel x={ACC_MARK.x} y={ACC_MARK.y + 24 + step9} text="m s⁻²" color={p.label} size={9} />}
-              </Group>
-            )}
-            {legend.map((line, i) => (
-              <MonoLabel key={line} x={LEGEND.x} y={LEGEND.y + i * Math.max(LEGEND.step, step9)} text={line} color={p.ink} size={9} anchor="start" />
-            ))}
-          </Group>,
-        )}
-    </Group>
+      {has('N') && (
+        <G>
+          <ForceArrow x1={x} y1={y} x2={x} y2={top} color={p.force} dashed={ask('N')} />
+          <Note x={250} y={top + 7} anchor="start" ink={p.forceText}>{mark('N')}</Note>
+        </G>
+      )}
+      {has('W') && (
+        <G>
+          <ForceArrow x1={x} y1={y} x2={x} y2={bottom} color={p.force} />
+          <Note x={250} y={bottom} anchor="start" ink={p.forceText}>{mark('W')}</Note>
+        </G>
+      )}
+      <Circle cx={x} cy={y} r={5} fill={p.draw} stroke={p.paper} strokeWidth={1.5} />
+    </G>
   );
 }
 
-/** The force a question asks about: a short dashed arrow from the dot with its letter and "?". */
-function AskStub({ force }: { force: 'N' | 'F' }) {
-  const { palette: p } = useTheme();
-  const up = force === 'N';
-  const end: [number, number] = up ? [DOT.x, DOT.y - 30] : [DOT.x - 26, DOT.y];
+type Props = Clip & { fig: CrateFig; live?: number; prev?: CrateFig };
+
+export function CrateFigure({ fig, live, playing, still, setEnded, clock = STILL }: Props) {
+  const { p, violet } = useRig();
+  const run = crateRun(fig, live);
+  const moving = cratePlays(fig);
+  const time = useMomentumTime(moving && playing, 2.4, `${fig.by}:${run.f.T}:${moving}`, setEnded);
+  const t = !moving ? 0 : still ? run.end : run.end * time / 2.4;
+  const diagram = fig.forces.length > 0 && !fig.fbdAfterCheck;
+  const pole = fig.by === 'pole';
+  const released = fig.by === 'none';
+  const angle = fig.slider === 'force' ? 0 : (live ?? fig.angle);
+  const scale = diagram ? 0.94 : 1.48;
+  const x = diagram ? (pole ? 124 : released ? 85 : 53) : released ? 170 : 96;
+  const w = diagram ? 158 : 310;
+  const y = 162 - 32 * scale;
+  const length = diagram ? fig.friction === undefined ? 54 : 39 : 119;
+  const strobe = moving && fig.friction !== undefined;
+  const marks = Array.from({ length: 6 }, (_, i) => i * run.end / 5).filter(s => s <= t);
   return (
-    <Group>
-      <ForceArrow x1={DOT.x} y1={DOT.y} x2={end[0]} y2={end[1]} color={p.force} width={2.4} dashed />
-      <ForceLetter x={up ? DOT.x - 8 : end[0] - 4} y={up ? end[1] + 11 : DOT.y - 6} text={`${force} ?`} color={p.force} size={14} anchor="end" />
-    </Group>
+    <G>
+      <Rail x={10} y={162} w={w} offset={run.s(t) * 55} />
+      <Cargo x={x} y={y} scale={scale} />
+      {!released && <Handle x={x + (pole ? -44 : 44) * scale} y={y} length={length} angle={angle} pole={pole} split={!!fig.split} />}
+      {!released && angle > 0 && (
+        <Note x={pole ? x - 65 : x + 72 * scale} y={y + 22}>{angle}°</Note>
+      )}
+      {fig.split && (
+        <G>
+          <Note x={88} y={32} size={15} ink={p.muted}>up: T sin θ</Note>
+          <Path d="M130 38 L153 62 V105" fill="none" stroke={p.label} strokeWidth={1.4} />
+          <Note x={88} y={203} size={15} ink={p.muted}>forward: T cos θ</Note>
+        </G>
+      )}
+      {moving && (
+        <G>
+          <Note x={10 + w / 2} y={diagram ? 38 : 28} ink={violet.text} size={18}>{`${fixed(run.v(t), 2)} m/s →`}</Note>
+          {strobe && (
+            <G>
+              <Path d={`M10 192 h${w}`} stroke={p.paperLine} strokeWidth={2} />
+              {marks.map(s => <Circle key={s} cx={14 + run.s(s) * (w - 8) / 3} cy={192} r={3.3} fill={violet.text} />)}
+              <Note x={10 + w / 2} y={218} size={15} ink={p.label}>Every 0.15 s</Note>
+            </G>
+          )}
+        </G>
+      )}
+      {!moving && fig.accel && (
+        <Note x={88} y={46} size={17} ink={violet.text}>
+          {fig.accel === 'shown' ? `a = ${signed(run.f.a, 2)} m/s²` : 'a = ?'}
+        </Note>
+      )}
+      {diagram && <DrawnFade clock={clock} from={0.05} to={0.5}><FreeBody fig={fig} live={live} /></DrawnFade>}
+    </G>
   );
-}
-
-/** "steady speed →": an outline arrow along the motion with a tag above it. */
-function MotionTag({ x, y, text }: { x: number; y: number; text: string }) {
-  const { palette: p } = useTheme();
-  const [a, b] = [x - 24, x + 24];
-  const d = `M${a},${y - 3} H${b - 10} V${y - 8} L${b},${y} L${b - 10},${y + 8} V${y + 3} H${a} Z`;
-  return (
-    <Group>
-      <Path d={d} fill="none" stroke={p.label} strokeWidth={stroke.body} strokeLinejoin="round" />
-      <Tag x={x} y={y - 12} text={text} />
-    </Group>
-  );
-}
-
-/** The acceleration on the free-body diagram: two chevrons pointing forward (or back, when the crate slows down). */
-function AccMark({ x, y, back }: { x: number; y: number; back: boolean }) {
-  const { palette: p } = useTheme();
-  const d = back ? -4 : 4; // half the width of one chevron, signed by its direction
-  const one = (cx: number) => `M${cx - d},${y - 7} L${cx + d},${y} L${cx - d},${y + 7}`;
-  return (
-    <Group>
-      <Path d={one(x - 5)} fill="none" stroke={p.draw} strokeWidth={stroke.force} strokeLinecap="round" strokeLinejoin="round" />
-      <Path d={one(x + 5)} fill="none" stroke={p.draw} strokeWidth={stroke.force} strokeLinecap="round" strokeLinejoin="round" />
-    </Group>
-  );
-}
-
-/**
- * The accelerating crate's clip: it starts at ACC_U and its speed follows v' = a (a from the model, so the slider changes it
- * smoothly mid-clip); it cannot slide backwards, so a slowing crate stops and stays. After ACC_RUN seconds it starts again.
- * Returns how far it has slid (m) and its speed.
- */
-function useAccelerating(running: boolean, a: number): { s: number; v: number } {
-  const [state, setState] = useState({ s: 0, v: ACC_U });
-  // stopped: when a slowing crate came to rest; it waits a moment, then the clip starts again
-  const [clip] = useState(() => ({ t: 0, s: 0, v: ACC_U, stopped: -1 }));
-  useEffect(() => {
-    if (running) Object.assign(clip, { t: 0, s: 0, v: ACC_U, stopped: -1 });
-  }, [running, clip]);
-  useFrame(running, (dt) => {
-    clip.t += dt;
-    if (clip.t > ACC_RUN || (clip.stopped >= 0 && clip.t - clip.stopped > 0.6)) Object.assign(clip, { t: 0, v: ACC_U, stopped: -1 });
-    const v1 = Math.max(0, clip.v + a * dt);
-    clip.s += ((clip.v + v1) / 2) * dt; // exact for a constant a
-    clip.v = v1;
-    if (v1 === 0 && clip.stopped < 0) clip.stopped = clip.t;
-    setState({ s: clip.s, v: clip.v });
-  });
-  return state;
 }

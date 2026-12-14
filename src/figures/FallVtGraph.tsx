@@ -1,54 +1,64 @@
-// FIG: the v–t graph of a skydiver, on its own. Three curves are drawn for "which graph?": the model of the fall
-// (skydiveSamples, src/physics/drag) and two named mistakes — the parachute stops her dead, and a = g until the speed
-// suddenly stops changing. All three share the same axes, so only the shape tells them apart.
-import { G as Group, Line } from 'react-native-svg';
+import { Circle, G, Path, Rect } from 'react-native-svg';
 import { fallVtCurve } from '@/physics/drag';
 import type { FallVtFig } from '@/content/types';
-import { useTheme } from '@/theme/ThemeContext';
-import { stroke } from '@/theme/tokens';
 import { STILL, type DrawClock } from './anim';
-import { DrawnFade, DrawnPath, MonoLabel } from './draw';
+import { DrawnFade } from './draw';
+import { Note, useRig } from './forces/Studio';
 
 export const FALL_VT_VB = { w: 340, h: 234 };
+export const fallVtPoints = (fig: FallVtFig) => fallVtCurve(fig.curve, fig.vt, fig.chute, fig.tEnd, 0.25);
 
-const PLOT = { x: 52, top: 26, w: 258, h: 164 };
-const STEP = 0.25; // s between the points of a curve
+type TraceProps = {
+  points: { t: number; v: number }[]; vMax: number; tEnd: number;
+  change?: { open: number; inflate: number }; side?: boolean;
+};
 
-/** The points (t, v) of the curve of this figure. */
-export const fallVtPoints = (fig: FallVtFig) => fallVtCurve(fig.curve, fig.vt, fig.chute, fig.tEnd, STEP);
+/** A shared axis and time band for the actual fall and each proposed trace.
+ * A shaded interval marks a change of posture, never the 'right' graph. */
+export function VelocityTrace({ points, vMax, tEnd, change, side }: TraceProps) {
+  const { p, violet } = useRig();
+  const x = side ? 164 : 43, w = side ? 154 : 272;
+  const bottom = 181, top = 33;
+  const X = (t: number) => x + w * t / tEnd;
+  const Y = (v: number) => bottom - (bottom - top) * v / vMax;
+  const d = points.map(({ t, v }, i) => `${i ? 'L' : 'M'}${X(t).toFixed(2)} ${Y(v).toFixed(2)}`).join('');
+  const endpoint = points[points.length - 1];
+  const yStep = side ? 20 : 10;
+  const xStep = side ? 15 : 5;
+  return (
+    <G>
+      {change && (
+        <G>
+          <Rect x={X(change.open)} y={top} width={w * change.inflate / tEnd} height={bottom - top} fill={violet.main} opacity={0.12} />
+          <Path d={`M${X(change.open)} ${top} V${bottom}`} stroke={p.muted} strokeWidth={1.6} strokeDasharray="4 4" />
+        </G>
+      )}
+      {Array.from({ length: Math.floor(vMax / yStep) }, (_, i) => (i + 1) * yStep).map(v => (
+        <G key={v}>
+          <Path d={`M${x - 3} ${Y(v)} H${x + w}`} stroke={p.paperLine} strokeWidth={1.2} />
+          <Note x={x - 9} y={Y(v) + 5} ink={p.label} size={15} anchor="end">{String(v)}</Note>
+        </G>
+      ))}
+      <Path d={`M${x} ${top - 4} V${bottom} h${w + 5}`} fill="none" stroke={p.draw} strokeWidth={2} />
+      {Array.from({ length: Math.floor(tEnd / xStep) + 1 }, (_, i) => i * xStep).map(t => (
+        <G key={t}>
+          <Path d={`M${X(t)} ${bottom} v5`} stroke={p.draw} strokeWidth={1.6} />
+          <Note x={X(t)} y={202} size={15} ink={p.label}>{String(t)}</Note>
+        </G>
+      ))}
+      <Note x={x} y={18} anchor="start">v (m/s)</Note>
+      <Note x={x + w} y={223} anchor="end">t (s)</Note>
+      {points.length > 1 && <Path d={d} fill="none" stroke={violet.text} strokeWidth={3.5} strokeLinejoin="round" strokeLinecap="round" />}
+      {endpoint && <Circle cx={X(endpoint.t)} cy={Y(endpoint.v)} r={5} fill={violet.text} stroke={p.paper} strokeWidth={1.8} />}
+    </G>
+  );
+}
 
 export function FallVtFigure({ fig, clock = STILL }: { fig: FallVtFig; clock?: DrawClock }) {
-  const { palette: p, soft } = useTheme();
-  const vMax = Math.ceil((Math.max(fig.vt, fig.chute.vt) * 1.15) / 10) * 10;
-  const X = (t: number) => PLOT.x + (t / fig.tEnd) * PLOT.w;
-  const Y = (v: number) => PLOT.top + PLOT.h - (v / vMax) * PLOT.h;
-  const pts = fallVtPoints(fig);
-  const d = `M${pts.map((r) => `${X(r.t).toFixed(1)},${Y(r.v).toFixed(1)}`).join(' L')}`;
-  const tTicks: number[] = [];
-  for (let k = 5; k <= fig.tEnd + 1e-9; k += 5) tTicks.push(k);
-  const vTicks: number[] = [];
-  for (let k = 10; k <= vMax + 1e-9; k += 10) vTicks.push(k);
+  const max = Math.ceil(Math.max(fig.vt, fig.chute.vt) * 1.15 / 10) * 10;
   return (
-    <Group>
-      <DrawnPath clock={clock} len={PLOT.h + 10} from={0} to={0.3} d={`M${PLOT.x},${PLOT.top + PLOT.h} V${PLOT.top - 8}`} stroke={p.draw} strokeWidth={stroke.body} />
-      <DrawnPath clock={clock} len={PLOT.w + 14} from={0.1} to={0.3} d={`M${PLOT.x},${PLOT.top + PLOT.h} H${PLOT.x + PLOT.w + 10}`} stroke={p.draw} strokeWidth={stroke.body} />
-      <DrawnFade clock={clock} from={0.25} to={0.4}>
-        {tTicks.map((k) => (
-          <Group key={`t${k}`}>
-            <Line x1={X(k)} y1={Y(0)} x2={X(k)} y2={Y(0) + 5} stroke={p.draw} strokeWidth={stroke.thin} />
-            <MonoLabel x={X(k)} y={Y(0) + 17} text={`${k}`} color={p.label} />
-          </Group>
-        ))}
-        {vTicks.map((k) => (
-          <Group key={`v${k}`}>
-            <Line x1={PLOT.x - 5} y1={Y(k)} x2={PLOT.x} y2={Y(k)} stroke={p.draw} strokeWidth={stroke.thin} />
-            <MonoLabel x={PLOT.x - 8} y={Y(k) + 3.5} text={`${k}`} color={p.label} anchor="end" />
-          </Group>
-        ))}
-        <MonoLabel x={PLOT.x + PLOT.w + 10} y={Y(0) + 35} text="t / s" color={p.label} anchor="end" />
-        <MonoLabel x={PLOT.x + 6} y={PLOT.top - 6} text="v / m s⁻¹" color={p.label} anchor="start" />
-      </DrawnFade>
-      <DrawnPath clock={clock} len={900} from={0.4} to={0.9} d={d} fill="none" stroke={soft.A.edge} strokeWidth={stroke.force} strokeLinejoin="round" strokeLinecap="round" />
-    </Group>
+    <DrawnFade clock={clock} from={0} to={0.42}>
+      <VelocityTrace points={fallVtPoints(fig)} vMax={max} tEnd={fig.tEnd} change={fig.chute} />
+    </DrawnFade>
   );
 }

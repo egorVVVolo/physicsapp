@@ -8,13 +8,13 @@ import {
 import { contactResult, parseContactDraft } from './contact-draft.ts';
 
 const last: LessonState = {
-  ...startState, index: 18, activeMs: 1800, lastAt: 100,
+  ...startState, index: 19, activeMs: 1800, lastAt: 100,
   picks: { hook: 'more' }, wrong: { 'passenger.a': ['up'] },
   marks: { 'passenger.a': [0, 1], 'passenger.b': [1, 2] },
   outcomes: { 'at-rest': 'independent', 'passenger.a': 'revealed', 'passenger.b': 'assisted' },
 };
-const restore = (state: LessonState) => parseProgress(
-  JSON.stringify({ v: 2, lessonId: 'normal-reaction', state, updatedAt: 100 }), lesson,
+const restore = (state: LessonState, legacy = false) => parseProgress(
+  JSON.stringify({ v: 2, lessonId: 'normal-reaction', revision: legacy ? undefined : lesson.progressRevision, state, updatedAt: 100 }), lesson,
 )?.state;
 
 test('Whose force is it? extends only the end of the lesson; historical saves stay at the same checkpoint', () => {
@@ -22,25 +22,25 @@ test('Whose force is it? extends only the end of the lesson; historical saves st
     'intro', 'hook', 'at-rest', 'weight', 'spring', 'slider', 'what-scales-read', 'slowing', 'second-law',
     'calc', 'reading', 'hook-again', 'pairs', 'pair-sort', 'checkIntro', 'down-slow', 'scales-sort', 'free-fall', 'passenger',
   ];
-  assert.deepEqual(itemsOf(lesson).map(x => x.kind === 'screen' ? x.screen.id : x.kind), [...prior, 'contact-pair']);
-  assert.deepEqual(lesson.story.flatMap(questionIds), ['at-rest', 'slowing', 'calc', 'reading', 'hook-again', 'pair-sort']);
+  assert.deepEqual(itemsOf(lesson).map(x => x.kind === 'screen' ? x.screen.id : x.kind), [...prior.slice(0, 14), 'lift-log', ...prior.slice(14), 'contact-pair']);
+  assert.deepEqual(lesson.story.flatMap(questionIds), ['at-rest', 'slowing', 'calc', 'reading', 'hook-again', 'pair-sort', 'lift-log']);
   assert.deepEqual(lesson.skillCheck.flatMap(questionIds), ['down-slow', 'scales-sort', 'free-fall', 'passenger.a', 'passenger.b']);
   assert.deepEqual(questionIds(lesson.challenge!), []);
   for (let index = 0; index <= prior.length; index++) {
     const saved = { ...last, index, finished: index === prior.length };
-    assert.deepEqual(restore(saved), saved);
+    assert.deepEqual(restore(saved, true), { ...saved, index: index < 14 ? index : index + 1 });
   }
-  assert.equal(coverButtonLabel(lesson, 18), 'Continue · Skill check');
-  assert.equal(coverButtonLabel(lesson, 19), 'Continue · Optional challenge');
+  assert.equal(coverButtonLabel(lesson, 19), 'Continue · Skill check');
+  assert.equal(coverButtonLabel(lesson, 20), 'Continue · Optional challenge');
 });
 
 test('wrong, revealed, corrected and skipped extra work leave all scored evidence unchanged', () => {
   const open = next(last, lesson, 100);
-  assert.equal(open.index, 19);
+  assert.equal(open.index, 20);
   assert.equal(open.finished, false);
   const miss = { v: 1, stage: 'parcel', view: 'checked', size: '2,0 N', direction: 'west', partnerOn: 'parcel', partnerDirection: 'east' };
   const skipped = next(open, lesson, 150);
-  assert.equal(skipped.index, 20);
+  assert.equal(skipped.index, 21);
   assert.equal(skipped.finished, true);
   assert.equal(skipped.activeMs, 1850);
   for (const [draft, verdict] of [[miss, 'partner-on'], [{ ...miss, view: 'why' }, 'partner-on'],

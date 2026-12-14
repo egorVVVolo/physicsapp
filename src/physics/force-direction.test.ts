@@ -26,20 +26,21 @@ test('editing partial/invalid syntax is not graded as misunderstanding; unicode 
   assert.equal(inspectTransfer({...result,v:'-'}).kind,'incomplete');
 });
 
-test('the extension adds no marks or question IDs, and legacy checkpoints retain the precise original index', () => {
+test('the extension adds no marks and pre-lab tow and challenge saves reopen at the same task', () => {
   assert.deepEqual(lesson.skillCheck.map(s=>s.id),['rocket','book-graph','puck','tow']);
-  const oldFinishedIndex=lesson.story.length+1+lesson.skillCheck.length;
-  assert.equal(itemsOf(lesson).length,oldFinishedIndex+1);
+  const oldFinishedIndex=17;
+  const challengeIndex=lesson.story.length+1+lesson.skillCheck.length;
+  assert.equal(itemsOf(lesson).length,challengeIndex+1);
   const old={...startState,index:oldFinishedIndex,picks:{hook:'more'},outcomes:{puck:'independent','tow.a':'assisted'},marks:{'tow.a':[1,2]},finished:true};
   const progress=(state:unknown)=>parseProgress(JSON.stringify({v:2,lessonId:lesson.id,state,updatedAt:10}),lesson)?.state;
-  assert.deepEqual(progress(old),old);
-  assert.deepEqual(progress({...old,index:oldFinishedIndex-1,finished:false}),{...old,index:oldFinishedIndex-1,finished:false});
-  assert.equal(coverButtonLabel(lesson,oldFinishedIndex-1),'Continue · Skill check');
-  assert.equal(coverButtonLabel(lesson,oldFinishedIndex),'Continue · Optional challenge');
+  assert.deepEqual(progress(old),{...old,index:challengeIndex});
+  assert.deepEqual(progress({...old,index:oldFinishedIndex-1,finished:false}),{...old,index:challengeIndex-1,finished:false});
+  assert.equal(coverButtonLabel(lesson,challengeIndex-1),'Continue · Skill check');
+  assert.equal(coverButtonLabel(lesson,challengeIndex),'Continue · Optional challenge');
   const draft={stage:'check',trial:2,pullHint:true,prediction:'west',entries:{...result,v:'0.75'}};
   const checking={...old,finished:false,picks:{...old.picks,'force-direction':JSON.stringify({...draft,v:1})}};
   const restored=progress(checking);
-  assert.deepEqual(restored,checking);
+  assert.deepEqual(restored,{...checking,index:challengeIndex});
   assert.deepEqual(parseDirectionDraft(restored?.picks['force-direction']),draft);
   assert.equal(parseDirectionDraft('{"v":4}').stage,'force');
 });

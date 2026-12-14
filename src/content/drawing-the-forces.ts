@@ -2,6 +2,7 @@
 // The puzzle: Rose drags a 40 kg crate at a steady speed with a rope at 30°, 120 N. Does the floor push up with the
 // crate's weight? No: the rope holds up 60.0 N, so the floor pushes only 332 N against a weight of 392 N.
 // Every number below comes from src/physics; wrong options are named mistakes, recomputed by the test.
+import { signCables } from './forces-studies.ts';
 import { G } from '../physics/kinematics.ts';
 import { ladderWallPush, normalWithPull, weight } from '../physics/dynamics.ts';
 import { components, onSlope } from '../physics/vectors.ts';
@@ -27,7 +28,7 @@ export const SLOPE = { m: 5, angle: 25 }; // a box at rest on a rough slope
 export const BOOK = { m: 1.2, press: 30 }; // a book pressed on a wall
 
 /** The figure carries the givens in the lesson; the standalone question retains the original wording. */
-export const POLE_WITH_SKETCH = 'Level floor, steady speed. Find the normal reaction.';
+export const POLE_WITH_SKETCH = 'A pole pushes down at an angle. Find the support force on the sliding crate.';
 
 const W = weight(M);
 const parts = components(PULL, ANGLE);
@@ -83,10 +84,13 @@ export const drawingTheForces: Lesson = {
   title: 'Drawing the forces',
   spec: [8],
   minutes: 12,
+  // Pre-lab v2 saves had no revision. Keep their exact next question, check and completion.
+  progressRevision: 1,
+  resumeFrom: { revision: undefined, indices: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20] },
   chapters: [
-    { title: 'The puzzle', from: 'intro' },
-    { title: 'Every force', from: 'forces' },
-    { title: 'Back to the crate', from: 'hook-again' },
+    { title: 'The lightening crate', from: 'intro' },
+    { title: 'Which body?', from: 'forces' },
+    { title: 'Share the load', from: 'hook-again' },
   ],
   cast: ['Rose', 'Hugo'],
   story: [
@@ -94,21 +98,21 @@ export const drawingTheForces: Lesson = {
       id: 'intro',
       kind: 'intro',
       title: 'Drawing the forces',
-      body: `Rose drags a ${M} kg crate across the floor with a rope. The crate slides along at a steady speed.`,
+      body: `A ${M} kg crate slides steadily. Rose pulls with ${PULL} N at ${ANGLE}° above the floor.`,
       fig: crate({ play: true }),
     },
     {
       id: 'hook',
       kind: 'predict',
-      prompt: "The floor pushes up on the crate. How does that push compare with the crate's weight?",
+      prompt: "As Rose pulls, how does the floor’s upward push compare with the crate’s weight?",
       fig: crate({ play: true }),
       options: [
-        { id: 'bigger', label: 'It is bigger than the weight' },
-        { id: 'equal', label: 'It is equal to the weight' },
-        { id: 'smaller', label: 'It is smaller than the weight', correct: true },
+        { id: 'bigger', label: 'Greater' },
+        { id: 'equal', label: 'Equal' },
+        { id: 'smaller', label: 'Smaller', correct: true },
         { id: 'unsure', label: "I'm not sure" },
       ],
-      after: "Let's find out",
+      after: 'Isolate the crate',
     },
     {
       id: 'forces',
@@ -133,10 +137,11 @@ export const drawingTheForces: Lesson = {
       id: 'fbd',
       kind: 'text',
       body: [
-        'Isolate the crate. Draw an arrow for **each force on it**. A longer arrow means a larger force.',
-        'Here the crate slides without turning. Model it as a **particle**: all the arrows can start at one dot.',
+        'Read the arrows outwards from the dot. Gravity pulls down (W), the rope pulls up and right (T), and the floor both supports (N) and rubs (F).',
+        'We only need the motion of the crate as a whole. Treat it as a **particle**. All four arrows start at one point, and length represents force.',
       ],
-      card: { term: 'Free-body diagram', text: 'One object on its own, with every force acting on it, and nothing else.' },
+      fig: crate({ forces: ALL }),
+      card: { term: 'Free-body diagram', text: 'Choose a body. For every arrow, name what pushes or pulls that body.' },
     },
     {
       id: 'motion',
@@ -154,13 +159,16 @@ export const drawingTheForces: Lesson = {
     {
       id: 'balance',
       kind: 'text',
-      body: ['The crate moves at steady speed **in a straight line**. Its velocity is constant, so the resultant force is zero. Balance the horizontal and vertical forces separately.'],
+      body: [
+        'Rose takes the rope again. At constant speed in a **straight line**, the crate has zero acceleration. Its forces must cancel along each axis.',
+        'Trace the triangle. The horizontal side is T cos θ. The vertical side is T sin θ. These are parts of the same tension, not two extra forces.',
+      ],
       fig: crate({ forces: ALL, values: true, split: true, ask: [{ force: 'N', answer: 'unknown' }, { force: 'F', answer: 'unknown' }] }),
     },
     {
       id: 'body',
       kind: 'text',
-      body: ['Where a force acts matters for a **rigid body**. The uniform ladder’s weight acts at its centre; the floor and wall push where they touch it.'],
+      body: ['Now keep the ladder’s shape. A push at the top can turn it differently from one at the foot. On a **rigid body**, mark the actual contacts.', 'The ladder is uniform. Gravity acts through its centre of gravity, halfway along the rails. The two supports act at opposite ends.'],
       fig: ladder({}),
     },
     {
@@ -243,19 +251,20 @@ export const drawingTheForces: Lesson = {
     {
       id: 'steeper',
       kind: 'explore',
-      instruction: 'Drag the slider to change the angle of the rope.',
+      instruction: 'Keep the pull at 120 N. Compare the support force N at 0°, 30° and 60°.',
       fig: crate({ forces: ALL, values: true }),
       slider: { min: 0, max: 60, step: 1, tick: 15, label: 'Angle of the rope above the floor', unit: '°', symbol: 'θ', dp: 0, start: ANGLE },
       question: {
-        prompt: 'As the rope gets steeper, what happens to N?',
+        prompt: 'Which way does N change as the rope rises?',
         options: [
           { id: 'bigger', label: 'It gets bigger', hint: 'Watch the N arrow as you drag to the right.' },
           { id: 'smaller', label: 'It gets smaller', correct: true },
           { id: 'same', label: 'It stays equal to W', hint: 'Only at 0°. Try a steeper rope.' },
         ],
-        right: 'Right: a steeper rope lifts more, so the floor pushes less.',
+        right: 'A larger upward component leaves less load on the floor.',
       },
     },
+    signCables,
   ],
   skillCheck: [
     {
@@ -371,10 +380,10 @@ export const drawingTheForces: Lesson = {
   ],
   recap: {
     fig: crate({ forces: ALL, values: true, split: true }),
-    text: `The rope holds up ${n1(X.up)} of the crate's ${n0(W)} weight, so the floor pushes with only ${n0(N.right)}.`,
+    text: `The weight stays ${n0(W)}. The rope supplies ${n1(X.up)} of support, leaving ${n0(N.right)} for the floor.`,
   },
   card: {
-    formula: 'ΣF = 0 each way',
-    idea: 'Draw only forces on the chosen body. A rough contact can exert both a normal force and friction.',
+    formula: 'Balance: ΣF = 0',
+    idea: 'Isolate one body. Keep the points of contact if it can turn. Balance each axis only when a = 0.',
   },
 };

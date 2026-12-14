@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import type { ChallengeScreen } from '@/content/types';
 import { assessPanel, directions, model, names, parsePanelDraft, siteNames, sites, type Arrow, type Direction, type Draft, type Drawing, type Kind, type Site } from '@/physics/panel-forces';
+import { useRig, Wheel } from '@/figures/forces/Studio';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, touch } from '@/theme/tokens';
 import { MainButton } from '@/ui/parts';
@@ -20,7 +21,7 @@ type SheetProps = {
 };
 
 function PanelSheet({ drawing, active, balanced, modelVisible, onSelect }: SheetProps) {
-  const { palette: p } = useTheme();
+  const { p, enamel, shade, rim, gold, brass, light, black } = useRig();
   const [width, setWidth] = useState(0);
   const label = (modelVisible ? 'Model: ' : 'Your diagram: ') + (summary(drawing) || 'no arrows yet') + '.';
   // The closest pins are 48 units apart. Keep all four touch targets distinct
@@ -30,13 +31,22 @@ function PanelSheet({ drawing, active, balanced, modelVisible, onSelect }: Sheet
   return <View style={[s.sheet, { backgroundColor: p.paper }]} onLayout={e => setWidth(e.nativeEvent.layout.width)}>
     <View accessible accessibilityRole="image" accessibilityLabel={label} aria-label={label} style={s.svg}>
       <Svg aria-hidden width="100%" height="100%" viewBox="0 0 300 130">
-        <Rect x={18} y={65} width={264} height={14} rx={2} fill={p.drawFill} stroke={p.draw} strokeWidth={2} />
+        <Path d="M18 65 L28 57 H292 L282 65Z" fill={rim} />
+        <Path d="M282 65 L292 57 V70 L282 79Z" fill={shade} />
+        <Rect x={18} y={65} width={264} height={14} rx={2} fill={shade} />
+        <Rect x={18} y={64} width={264} height={12} rx={2} fill={enamel} />
+        <Path d="M21 65 H280" stroke={light} strokeWidth={1.6} opacity={0.75} />
+        {/* A denser insert on the right explains why G is offset from M. */}
+        <Path d="M220 64 L229 57 H269 L260 64Z" fill={gold} />
+        <Rect x={220} y={64} width={40} height={15} rx={1} fill={brass} />
+        {[225, 233, 241, 249, 257].map(x => <Rect key={x} x={x - 2} y={65} width={5} height={11} rx={1} fill={gold} />)}
         {(['A','B'] as const).map(site => {
           const [x,y]=coordinates[site];
           return <G key={site}>
-            <Path d={`M${x-12} ${y} h24 M${x-10} ${y+2} l10 12 10 -12 M${x-15} ${y+19} h30`} stroke={p.draw} strokeWidth={1.6} fill="none" />
-            <Circle cx={x-5} cy={y+16} r={2.2} stroke={p.draw} fill={p.paper} />
-            <Circle cx={x+5} cy={y+16} r={2.2} stroke={p.draw} fill={p.paper} />
+            <Path d={`M${x-13} ${y} h26 l-7 12 h-12Z`} fill={rim} stroke={shade} strokeWidth={2} />
+            <Path d={`M${x-17} ${y+22} h34`} stroke={p.draw} strokeWidth={3} strokeLinecap="round" />
+            <Wheel x={x-6} y={y+16} r={5} />
+            <Wheel x={x+6} y={y+16} r={5} />
           </G>;
         })}
         {sites.map(site => {
@@ -50,7 +60,7 @@ function PanelSheet({ drawing, active, balanced, modelVisible, onSelect }: Sheet
             {active===site && <Circle cx={x} cy={y} r={9} fill="none" stroke={p.draw} strokeDasharray="3 2" />}
             {site==='G' ? <G><Circle cx={x} cy={y} r={5} fill={p.paper} stroke={p.draw} strokeWidth={1.5} />
               <Path d={`M${x-5} ${y}h10 M${x} ${y-5}v10`} stroke={p.draw} /></G>
-              : <Circle cx={x} cy={y} r={2.6} fill={p.draw} />}
+              : <Circle cx={x} cy={y} r={3.5} fill={black} stroke={light} strokeWidth={1.2} />}
             {a && <G>
               <Line x1={x} y1={y} x2={x2} y2={y2} stroke={p.force} strokeWidth={2.8}/>
               <Path d={`M${x2-ux*8-uy*4} ${y2-uy*8+ux*4} L${x2} ${y2} L${x2-ux*8+uy*4} ${y2-uy*8-ux*4}`} stroke={p.force} strokeWidth={2.8} fill="none" />
@@ -152,14 +162,14 @@ export function PanelChallenge({ screen, saved, onDraft, onNext }: { screen: Cha
       </> : <>
         {checking ? <Body style={s.review} accessibilityLiveRegion="polite">{assessment.feedback}</Body>
           : <Body style={[s.note,{ color: p.muted }]} accessibilityLiveRegion="polite">{hasArrows
-            ? summary(draft.drawing) + '.' : 'Tap a letter. M is the midpoint, G the centre of gravity.'}</Body>}
+            ? summary(draft.drawing) + '.' : 'Tap a letter to add a force. M marks the middle. G marks the centre of gravity.'}</Body>}
         {checking && <ToolButton label="Compare with model" onPress={()=>save({...draft,model:true})} />}
         {!checking && <View style={s.links}>
           <Pressable accessibilityRole="button" onPress={() => setSetup(true)} style={s.link}>
             <Text style={[s.linkText,{color:p.muted}]}>Setup</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={onNext} style={s.link}>
-            <Text style={[s.linkText,{color:p.muted}]}>Skip optional challenge</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Skip optional challenge" onPress={onNext} style={s.link}>
+            <Text style={[s.linkText,{color:p.muted}]}>Skip challenge</Text>
           </Pressable>
         </View>}
       </>}

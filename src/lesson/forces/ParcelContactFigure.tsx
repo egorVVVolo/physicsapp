@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import type { Direction, TransferAnswer, TransferInput, TransferSolution, TransportBody } from '@/physics/contact-pair';
+import { Cargo, useRig } from '@/figures/forces/Studio';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius } from '@/theme/tokens';
 
@@ -32,34 +33,28 @@ function arrowsFor(props: Props): Arrow[] {
 
 // All four silhouettes use the same local origin: the point of contact.
 function Cutout({ body }: { body: TransportBody }) {
-  const { palette: p, material: m, soft, stroke } = useTheme();
-  const outline = { stroke: p.draw, strokeWidth: stroke.body, strokeLinejoin: 'round' } as const;
+  const { palette: p, material: m, stroke } = useTheme();
+  const { sea, aqua, black, shade, rim, gold, light } = useRig();
   switch (body) {
-    case 'parcel': return <>
-      <Path d="M-35 0V-40L-27-48H41V-8L33 0Z" fill={m.woodSide} {...outline}/>
-      <Path d="M-35-40L-27-48H41L33-40Z" fill={m.plastic} {...outline}/>
-      <Rect x={-35} y={-40} width={68} height={40} fill={m.wood} {...outline}/>
-      <Path d="M-6-40L2-48H14L6-40V-27L3-29L0-27L-3-29L-6-27Z" fill={m.ball} stroke={m.hairB} strokeWidth={stroke.hair}/>
-      <Rect x={-28} y={-24} width={18} height={15} rx={1.5} fill={m.ball}/>
-      <Path d="M-25-20h11M-25-17h7M-25-13h4M-19-13h5" stroke={m.rubber} strokeWidth={stroke.thin}/>
-      <Path d="M-5-1v-8H5v8" fill={m.ball}/>
-    </>;
+    case 'parcel': return <Cargo x={0} y={-24} scale={0.75} />;
     case 'suitcase': return <>
       <Path d="M-13-37v-10q0-4 4-4H9q4 0 4 4v10" fill="none" stroke={p.draw} strokeWidth={4}/>
-      <Rect x={-35} y={-40} width={70} height={40} rx={8} fill={soft.A.fill} stroke={soft.A.edge} strokeWidth={2}/>
-      <Path d="M-23-33v25M-12-33v25M0-33v17M12-33v25M23-33v25" stroke={soft.A.edge} strokeWidth={3} strokeLinecap="round"/>
+      <Rect x={-35} y={-40} width={70} height={40} rx={8} fill={sea} />
+      <Rect x={-35} y={-42} width={67} height={38} rx={8} fill={aqua} />
+      <Path d="M-25 -37 H24" stroke={light} strokeWidth={2} opacity={0.65} />
+      <Path d="M-21 -31 V-10 M-8 -31 V-10 M6 -31 V-10 M19 -31 V-10" stroke={sea} strokeWidth={4} strokeLinecap="round" />
       <Path d="M15-38l9-2 4 6 3 12-10 3-4-12Z" fill={m.ball} stroke={m.rubber} strokeWidth={stroke.thin}/>
       <Circle cx={21} cy={-35} r={1.8} fill={m.rubber}/>
       <Path d="M-5-1v-8H5v8" fill={m.ball}/>
     </>;
     case 'tray': return <>
-      <Path d="M-57 0H57L52 11H-52Z" fill={m.metalSide} {...outline}/>
-      <Path d="M-55 1H55L53 5H-53Z" fill={m.metal}/>
+      <Path d="M-57 0H57L52 11H-52Z" fill={shade} />
+      <Path d="M-55 1H55L53 5H-53Z" fill={rim} />
       <Path d="M-5 1H5V10H-5Z" fill={m.ball}/>
     </>;
     case 'floor': return <>
-      <Rect x={-57} y={0} width={114} height={12} rx={1} fill={m.floor} {...outline}/>
-      <Path d="M-50 11l9-10m4 10 9-10m4 10 9-10m23 10 9-10m4 10 9-10m4 10 9-10m4 10 9-10" stroke={p.muted} strokeWidth={stroke.thin}/>
+      <Rect x={-57} y={0} width={114} height={12} rx={1} fill={gold} stroke={black} strokeWidth={1.5} />
+      <Path d="M-50 11l9-10m4 10 9-10m4 10 9-10m4 10 9-10m23 10 9-10m4 10 9-10m4 10 9-10m4 10 9-10" stroke={black} strokeWidth={2.2} />
       <Path d="M-5 1H5V11H-5Z" fill={m.ball}/>
     </>;
   }
@@ -68,6 +63,7 @@ function Cutout({ body }: { body: TransportBody }) {
 // The zero line belongs to the velocity plot, not to the moving support.
 function Trace({ v0, v1 }: Pick<TransferInput, 'v0' | 'v1'>) {
   const { palette: p, stroke } = useTheme();
+  const { violet } = useRig();
   const high = Math.max(0, v0, v1), low = Math.min(0, v0, v1);
   const y = (v: number) => 8 + (high - v) * 32 / (high - low || 1);
   return <Svg width="100%" height={48} style={StyleSheet.absoluteFill}>
@@ -75,7 +71,7 @@ function Trace({ v0, v1 }: Pick<TransferInput, 'v0' | 'v1'>) {
     <Line x1="16%" x2="92%" y1={y(0)} y2={y(0)} stroke={p.muted} strokeWidth={stroke.thin}/>
     <Line x1="25%" x2="25%" y1={y(v0)} y2={y(0)} stroke={p.muted} strokeWidth={stroke.thin} strokeDasharray="3 3"/>
     <Line x1="75%" x2="75%" y1={y(v1)} y2={y(0)} stroke={p.muted} strokeWidth={stroke.thin} strokeDasharray="3 3"/>
-    <Line x1="25%" x2="75%" y1={y(v0)} y2={y(v1)} stroke={p.draw} strokeWidth={stroke.force}/>
+    <Line x1="25%" x2="75%" y1={y(v0)} y2={y(v1)} stroke={violet.text} strokeWidth={stroke.force}/>
     <Circle cx="25%" cy={y(v0)} r={4} fill={p.draw}/>
     <Circle cx="75%" cy={y(v1)} r={4} fill={p.draw}/>
   </Svg>;
