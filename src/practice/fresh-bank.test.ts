@@ -13,14 +13,14 @@ import { emptyMemory, answer } from './memory.ts';
 import type { Run } from '../session/logic.ts';
 
 const baseline = { courseId: 'mechanics-materials', registeredFinished: new Set<string>(), seenFamilyIds: [] as string[] };
-const complete = new Set(['average-speed', 'velocity-graph', 'constant-acceleration']);
+const complete = new Set(['average-speed', 'velocity-graph', 'constant-acceleration', 'distance-direction', 'position-graph']);
 const ordinary = { ...baseline, registeredFinished: complete };
-const skills = ['average-speed', 'signed-area', 'braking-signs'] as const;
+const skills = ['average-speed', 'signed-area', 'braking-signs', 'displacement', 'position-slope'] as const;
 
-test('one distinct starter, then 3 × 2 × 3 regular families; selection does not consume stock', () => {
-  assert.equal(freshBank.length, 19);
+test('one distinct starter, then 5 × 2 × 3 regular families; selection does not consume stock', () => {
+  assert.equal(freshBank.length, 31);
   for (const key of ['familyId', 'canonicalId', 'id'] as const) {
-    assert.equal(new Set(freshBank.map(it => it[key])).size, 19);
+    assert.equal(new Set(freshBank.map(it => it[key])).size, 31);
   }
   const starter = freshItems(baseline);
   assert.equal(starter.length, 1);
@@ -93,7 +93,7 @@ test('a pair of later independent successes removes priority until a newer linke
   assert.equal(freshOffer({ ...ordinary, lastRuns })?.skillId, 'signed-area', 'a recent lesson breaks an otherwise even tie');
 });
 
-test('all nineteen items use the advertised course and independently checked answer keys', () => {
+test('all thirty-one items use the advertised course and independently checked answer keys', () => {
   // Compute from the actual readings, independently of the helpers used to author the items.
   const numerical: Record<string, [number, string]> = {
     'pace-wait': [180 / 4 - 180 / 6, 's'],
@@ -108,11 +108,23 @@ test('all nineteen items use the advertised course and independently checked ans
     'brake-ferry': [(0 - (-6)) / 3, 'm/s²'],
     'brake-crossing': [6 / ((4 - (-6)) / 5), 's'],
     'brake-rewind': [0 - 4 * 1.5, 'm/s'],
+    'route-left': [2 - 6, 'm'],
+    'route-leg': [7 + 0.5 * 12, 'm'],
+    'route-origin': [(1 - 5) - (-3 - 5), 'm'],
+    'route-corner': [Math.sqrt(6 ** 2 + 8 ** 2) / 5, 'm/s'],
+    'slope-basement': [(-2 + 8) / 3, 'm/s'],
+    'slope-tangent': [2 * (1 - 3), 'm/s'], // derivative of (t − 3)² at t = 1 s
+    'slope-whole': [(-1 + 4) / 6, 'm/s'],
+    'slope-parallel': [18 * (5 - 2) / (8 + 1), 's'],
   };
   const choices: Record<string, string> = {
     'pace-whistle': 'Jo', 'pace-share': 'Times', 'area-back': 'B · 3 to 5 s',
     'area-order': 'Furthest point to the right', 'brake-flashes': 'Velocity −, acceleration +',
     'brake-pair': 'A left, B right', 'brake-equation': '−3t',
+    'route-home': '0 m', // returns to 2 m
+    'route-pair': '2 m/s, +1 m/s', // 9 m then 3 m back in 6 s: 12/6 vs 6/6
+    'slope-post': 'Crosses towards +x', // both neighbouring slopes are +2 m/s
+    'slope-stop': 'At rest at +5 m', // x = 5 m throughout the first two seconds
   };
   for (const { id, screen, skillId, lessonId, courseIds, prerequisites, starter, hint, feedback, mistake } of freshBank) {
     assert.equal(screen.id, id);
@@ -191,11 +203,11 @@ test('no repeat of a lesson, exam, retry, pilot, transfer or Tutor stem even aft
 });
 
 test('a timestamp-only run can rank a recent skill without a fabricated answer or a crash', () => {
-  for (const lessonId of ['average-speed', 'velocity-graph', 'constant-acceleration', 'motion-workout']) {
+  for (const lessonId of [...complete, 'motion-workout']) {
     const saved = { at: 12345, ms: 123 } as Run;
     const offers = freshOffers({ ...ordinary, registeredFinished: new Set([...complete, 'motion-workout']),
       lastRuns: { [lessonId]: saved } });
-    assert.equal(offers.length, 3);
+    assert.equal(offers.length, skills.length);
     if (lessonId !== 'motion-workout') assert.equal(offers[0].skillId, freshSkillForLesson(lessonId));
     assert.deepEqual(saved, { at: 12345, ms: 123 });
   }
@@ -221,4 +233,42 @@ test('only observed, gradeable Motion questions can link a lesson to a fresh ski
   }
   assert.equal(freshOffer({ ...ordinary, lessonId: 'velocity-graph', skillId: 'average-speed' }), null);
   assert.equal(freshOffer({ ...ordinary, lessonId: 'velocity-graph', skillId: 'braking-signs' })?.count, 3);
+});
+
+test('the first nineteen slots retain their item, canonical and family IDs in order', () => {
+  const identities = [
+    ['pace-whistle', 'equal-clock-final-snapshot'], ['pace-wait', 'infer-stationary-time'],
+    ['pace-turn', 'turning-mark-mean-speed'], ['pace-share', 'infer-weights-from-midpoint'],
+    ['pace-laps', 'cumulative-lap-clock'], ['pace-gap', 'recover-missing-section-distance'],
+    ['pace-switch', 'find-speed-change-position'], ['area-back', 'identify-return-interval'],
+    ['area-belt', 'opposing-belt-intervals'], ['area-duration', 'infer-negative-interval'],
+    ['area-order', 'permuting-signed-intervals'], ['area-odometer', 'split-total-and-net-areas'],
+    ['area-return', 'first-return-balanced-triangles'], ['brake-flashes', 'strobe-sign-pair'],
+    ['brake-ferry', 'southbound-stop-rate'], ['brake-pair', 'closing-carts-common-axis'],
+    ['brake-crossing', 'end-of-braking-at-reversal'], ['brake-equation', 'audit-sign-in-velocity-formula'],
+    ['brake-rewind', 'reconstruct-signed-initial-velocity'],
+  ];
+  assert.deepEqual(freshBank.slice(0, 19).map(item => [item.id, item.canonicalId, item.familyId]),
+    identities.map(([id, family]) => [id, 'motion/' + id, 'kinematics/' + family]));
+});
+
+test('each early lesson unlocks only its two fresh sets and cannot consume the other topic', () => {
+  for (const [skillId, lessonId, kind] of [
+    ['displacement', 'distance-direction', 'route'], ['position-slope', 'position-graph', 'position'],
+  ]) {
+    const query = { ...baseline, registeredFinished: new Set([lessonId]) };
+    assert.deepEqual(freshOffers(query).map(o => o.skillId), [skillId]);
+    assert.equal(freshOffer({ ...ordinary, skillId, registeredFinished: new Set([...complete].filter(id => id !== lessonId)) }), null);
+    assert.equal(freshOffer({ ...ordinary, skillId, lessonId: 'motion-workout',
+      registeredFinished: new Set([...complete, 'motion-workout']) }), null);
+    for (let set = 0; set < 2; set++) {
+      const items = freshItems(query);
+      assert.equal(items.length, 3);
+      assert.ok(items.filter(item => item.visual?.kind === kind).length >= 2, skillId);
+      assert.ok(items.every(item => !item.starter && item.lessonId === lessonId && item.skillId === skillId));
+      query.seenFamilyIds = query.seenFamilyIds.concat(items.map(i => i.familyId));
+    }
+    assert.equal(new Set(query.seenFamilyIds).size, 6);
+    assert.equal(freshOffer(query), null);
+  }
 });
