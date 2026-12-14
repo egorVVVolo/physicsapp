@@ -1,4 +1,5 @@
 // Fixed authoring identities: changing a label, unit style, course or transport must never replenish a family.
+import { freshSkills, type FreshSkillId } from './fresh-skills.ts';
 import type { FreshVisual } from '../../../practice/fresh-visual.ts';
 import { MECHANICS_ID } from '../../courses.ts';
 import type { ChoiceScreen, ResponseScreen } from '../../types.ts';
@@ -7,12 +8,7 @@ import { position, timeAtRest, velocity } from '../../../physics/kinematics.ts';
 import { gradient, rate, travelTime } from '../../../physics/motion-lab.ts';
 
 export const FRESH_COURSE_ID = MECHANICS_ID;
-export const freshSkills = [
-  { id: 'average-speed', title: 'Average speed', lessonId: 'average-speed', reason: 'Connect the distance to the whole journey time.' },
-  { id: 'signed-area', title: 'Signed area', lessonId: 'velocity-graph', reason: 'Try reading a different velocity graph.' },
-  { id: 'braking-signs', title: 'Braking signs', lessonId: 'constant-acceleration', reason: 'Choose a direction, then track the change in velocity.' },
-] as const;
-export type FreshSkillId = (typeof freshSkills)[number]['id'];
+export { freshSkills, type FreshSkillId };
 type Numeric = ResponseScreen & { answer: { value: number; unit: string; tolerance: number } };
 type Mode = 'word' | 'reasoning' | 'timeline' | 'route' | 'lap-clock' | 'intervals' | 'belt' |
   'unknown-width' | 'return-time' | 'strobe' | 'opposing' | 'reversal';

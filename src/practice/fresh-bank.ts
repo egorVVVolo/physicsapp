@@ -1,5 +1,6 @@
 // Fresh practice is a finite catalogue, not a resampling of previously marked lesson screens.
 // The caller owns draft recovery and holds the write lock when it rechecks the offer at launch.
+import { freshSources, supportsFreshLesson } from '../content/practice/motion/fresh-skills.ts';
 import { lessons } from '../content/lessons.ts';
 import { pickables, questionOf } from '../content/mistakes.ts';
 import { readyRefs } from '../session/progress.ts';
@@ -49,24 +50,8 @@ export function freshSkillForLesson(id: string): FreshSkillId | undefined {
   return freshSkills.find(skill => skill.lessonId === id)?.id;
 }
 
-// Never infer a particular misconception from a lesson-wide percentage or from a sibling question.
-const links: Record<FreshSkillId, readonly string[]> = {
-  'average-speed': [
-    'average-speed/build-the-method', 'average-speed/turn', 'average-speed/recall-scale-trip',
-    'average-speed/photo-speed-si', 'average-speed/inspection-window', 'motion-workout/inspection',
-  ],
-  'signed-area': [
-    'velocity-graph/area-reasoning', 'velocity-graph/greenhouse-cart.displacement',
-    'velocity-graph/greenhouse-cart.distance', 'motion-workout/encoder',
-  ],
-  'braking-signs': [
-    'velocity-graph/carriage-acceleration', 'constant-acceleration/without-time',
-    'constant-acceleration/gate', 'constant-acceleration/westbound-gate',
-  ],
-};
-
 export function freshSkillForQuestion(key: string): FreshSkillId | undefined {
-  return freshSkills.find(skill => links[skill.id].includes(key))?.id;
+  return freshSkills.find(skill => freshSources[skill.id].includes(key))?.id;
 }
 
 type Candidate = { offer: FreshOffer; items: FreshItem[] };
@@ -81,6 +66,7 @@ function available(query: FreshQuery): Candidate[] {
   const candidates: Candidate[] = [];
   for (const skill of freshSkills) {
     if (skillId !== undefined && skillId !== skill.id) continue;
+    if (lessonId !== undefined && !supportsFreshLesson(skill.id, lessonId)) continue;
     const items: FreshItem[] = [];
     for (const it of freshBank) {
       if (it.skillId !== skill.id || !it.courseIds.includes(courseId) || seen.has(it.familyId)) continue;
@@ -134,7 +120,7 @@ function ranked(candidates: Candidate[], query: FreshQuery, finished: Set<string
     }
   }
   for (const { offer: { skillId: id } } of candidates) {
-    for (const key of links[id]) {
+    for (const key of freshSources[id]) {
       const [lessonId, qid] = key.split('/');
       if (!finished.has(lessonId)) continue;
       const run = query.lastRuns?.[lessonId];

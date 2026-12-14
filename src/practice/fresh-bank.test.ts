@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { FRESH_COURSE_ID, freshBank, freshItem, freshItems, freshOffer, freshOffers, freshFeedback, freshSkillForLesson, freshSkillForQuestion } from './fresh-bank.ts';
+import { freshSources } from '../content/practice/motion/fresh-skills.ts';
+import { questionIds } from '../content/types.ts';
 import { lessons } from '../content/lessons.ts';
 import { accelerationGraphPilot } from '../content/motion/acceleration-graph-pilot.ts';
 import { velocityAdaptiveEntry, velocityAdaptiveRetry, velocityAdaptiveTransfer } from '../content/motion/adaptive-velocity-cases.ts';
@@ -197,4 +199,26 @@ test('a timestamp-only run can rank a recent skill without a fabricated answer o
     if (lessonId !== 'motion-workout') assert.equal(offers[0].skillId, freshSkillForLesson(lessonId));
     assert.deepEqual(saved, { at: 12345, ms: 123 });
   }
+});
+
+test('only observed, gradeable Motion questions can link a lesson to a fresh skill', () => {
+  const sources = Object.values(freshSources).flat();
+  assert.equal(new Set(sources).size, sources.length);
+  for (const key of sources) {
+    const [lessonId, qid] = key.split('/');
+    const lesson = lessons[lessonId];
+    assert.ok([...lesson.story, ...lesson.skillCheck].flatMap(questionIds).includes(qid), key);
+  }
+  for (const id of ['turn', 'recall-crossing', 'yard-distance', 'yard-velocity', 'vector-pair']) {
+    assert.equal(freshSkillForQuestion('distance-direction/' + id), 'displacement');
+  }
+  for (const id of ['same-height-log', 'stop-at-seven', 'sled-tangent', 'turn-or-cross']) {
+    assert.equal(freshSkillForQuestion('position-graph/' + id), 'position-slope');
+  }
+  for (const key of ['distance-direction/positive-axis', 'distance-direction/turn/extra', 'position-graph/turn',
+    'position-graph/westbound-reader', 'position-graph/yard-distance', 'motion-workout/beacon']) {
+    assert.equal(freshSkillForQuestion(key), undefined, key);
+  }
+  assert.equal(freshOffer({ ...ordinary, lessonId: 'velocity-graph', skillId: 'average-speed' }), null);
+  assert.equal(freshOffer({ ...ordinary, lessonId: 'velocity-graph', skillId: 'braking-signs' })?.count, 3);
 });

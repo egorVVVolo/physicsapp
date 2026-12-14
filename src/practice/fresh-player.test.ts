@@ -40,3 +40,31 @@ test('receipt keeps first-try success distinct and never calls unseen items wron
   assert.equal(practiceScore(['independent'], 3), '1 of 3 checked');
   assert.equal(practiceScore([], 3), '0 of 3 checked');
 });
+
+test('fresh links accept registered skills and their exact source lessons, not another completed topic', () => {
+  const valid = { courseId: 'mechanics-materials', from: 'me', count: '3' };
+  const pairs = [
+    ['average-speed', 'average-speed'], ['average-speed', 'motion-workout'],
+    ['braking-signs', 'constant-acceleration'], ['braking-signs', 'velocity-graph'],
+    ['signed-area', 'motion-workout'], ['signed-area', 'velocity-graph'],
+    ['displacement', 'distance-direction'], ['position-slope', 'position-graph'],
+  ];
+  for (const [skillId, lessonId] of pairs) {
+    const params = { ...valid, skillId, lessonId };
+    assert.deepEqual(parseFreshLink(params), {
+      kind: 'start', courseId: valid.courseId, skillId, lessonId, from: 'me', expectedCount: 3,
+    });
+    assert.equal(parseFreshLink({ ...params, sessionId: 'f-7e38-wz3' })?.kind, 'resume');
+    assert.equal(parseFreshLink({ courseId: valid.courseId, skillId })?.kind, 'start');
+  }
+  for (const [skillId, lessonId] of [
+    ['displacement', 'position-graph'], ['position-slope', 'motion-workout'],
+    ['average-speed', 'velocity-graph'], ['signed-area', 'constant-acceleration'],
+    ['position-graph', 'position-graph'], ['__proto__', 'distance-direction'],
+  ]) {
+    const params = { ...valid, skillId, lessonId };
+    assert.equal(parseFreshLink(params), null);
+    assert.equal(parseFreshLink({ ...params, sessionId: 'f-7e38-wz3' }), null);
+  }
+  assert.equal(parseFreshLink({ ...valid, skillId: ['position-slope'] }), null);
+});
