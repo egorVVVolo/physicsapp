@@ -5,6 +5,7 @@
 // Every number below comes from src/physics; wrong options are named mistakes, recomputed by the test.
 // Format v3 (V2 task D9): build, sort, estimate, spotError; the Skill check ends on an exam-style card.
 import { studioRoute, dropBench, bufferStrip } from './energy-studios.ts';
+import { chuteWindow } from '../physics/energy-trials.ts';
 import { energyToFriction, heightForSpeed, kineticEnergy, potentialChange, slideSpeed, speedAfterDrop } from '../physics/energy.ts';
 import { forceFromWork, workDone } from '../physics/work.ts';
 import { G } from '../physics/kinematics.ts';
@@ -130,17 +131,17 @@ export const whereTheEnergyGoes: Lesson = {
     {
       id: 'flight',
       kind: 'explore',
-      instruction: 'Scrub to the top of A’s path, near 0.85 s. Which way does it still move? Follow the column as it falls.',
+      instruction: 'Stop near A’s highest point (0.85 s). Does its motion energy vanish when the arrow is sideways?',
       fig: cliff({ follow: 'A' }),
       slider: { min: 0, max: 3.05, step: 0.05, tick: 0.5, label: 'Time since the throw', unit: 's', symbol: 't', dp: 2, start: 0 },
       question: {
-        prompt: 'What happens to the total energy of stone A and Earth?',
+        prompt: 'What change would make the stone actually stop for a moment at its highest point?',
         options: [
-          { id: 'top', label: 'It peaks at the top', hint: 'Look at the column at the top: Ep has grown, and Ek has shrunk just as much.' },
-          { id: 'right', label: `It stays at ${J(X.flight.total)}`, correct: true },
-          { id: 'slows', label: 'It dips as A slows down', hint: 'Ek shrinks as A rises, but Ep grows by the same amount.' },
+          { id: 'top', label: 'Use a heavier stone', hint: 'Weight does not turn the sideways velocity. Without drag, sideways motion continues.' },
+          { id: 'right', label: 'Throw it straight up', correct: true },
+          { id: 'slows', label: 'Throw more slowly at 45°', hint: 'At the top the vertical velocity is zero. Does a slower angled throw still start with some sideways speed?' },
         ],
-        right: 'The upward speed falls to zero, but A still moves sideways. Even at the top it has 14.4 J of kinetic energy. The column still totals about 107 J.',
+        right: 'A still moves sideways and has 14.4 J of kinetic energy. A straight-up throw starts with no sideways motion, so at the top all its energy is GPE.',
       },
     },
     {
@@ -194,17 +195,17 @@ export const whereTheEnergyGoes: Lesson = {
     {
       id: 'longer',
       kind: 'explore',
-      instruction: 'Keep the drop and friction force fixed. Lengthen the slide until less than 50 J reaches the foot as motion.',
+      instruction: `The test target is ${chuteWindow.min}–${chuteWindow.max} m/s at exit. Change the slide length until the exit meter is in range.`,
       fig: slide({ heat: 'shown', friction: 'shown' }),
       slider: { min: LONGER.min, max: LONGER.max, step: 0.1, tick: 1, label: 'Length of the slide', unit: 'm', symbol: 'L', dp: 1, start: SLIDE.L },
       question: {
-        prompt: 'Why does a longer slide give a different result with the same drop?',
+        prompt: `A slicker surface drops the friction to ${chuteWindow.slickFriction} N. Even with the longest slide, 7.0 m, can you keep the exit speed at or below 3 m/s?`,
         options: [
-          { id: 'faster', label: 'Less steep means less heating', hint: 'Watch the bottom bar: the heating part grows as the slide gets longer.' },
-          { id: 'same', label: 'Only the height matters', hint: 'Only with no friction. Friction does work over every metre of the slide.' },
-          { id: 'right', label: 'More distance for friction to act', correct: true },
+          { id: 'faster', label: 'Yes, extra length always fixes it', hint: 'The length is capped. What is the most 70 N can take out over 7.0 m?' },
+          { id: 'same', label: 'Yes, the same drop gives the same speed', hint: 'The drop fixes the GPE lost, not the share left after heating.' },
+          { id: 'right', label: 'No, even 7.0 m is still too fast', correct: true },
         ],
-        right: `At 7.0 m, heating takes ${J(slideEp - X.longer.ekLong)} of the original ${J(slideEp)}. That leaves ${J(X.longer.ekLong)} of kinetic energy, so Ella leaves at ${MS(X.longer.long)}.`,
+        right: 'The 70 N force removes at most 490 J. From 613 J that leaves 123 J, but at 3 m/s the 25 kg rider should have only 112.5 J. Even the longest slide misses the target.',
       },
     },
     {

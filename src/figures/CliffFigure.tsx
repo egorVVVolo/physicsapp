@@ -47,16 +47,22 @@ function Coast({ h }: { h: number }) {
   </G>;
 }
 
-function Stores({ probe }: { probe: ReturnType<typeof cliffProbe> }) {
+function Stores({ probe, halfway }: { probe: ReturnType<typeof cliffProbe>; halfway: boolean }) {
   const { c, p, m } = useCopper();
   const { ep, ek, total } = probe;
   const { x, k, w } = column;
-  const top = sea - total * k;
+  const top = sea - total * k, mid = (top + sea) / 2;
+  const compare = Math.abs(ek - ep) < 1e-8 ? 'Stores match' : ek < ep ? 'Less in motion' : 'More in motion';
   return <G>
     <Label x={333} y={23} size={17} anchor="end" strong>{`${sig(total)} J total`}</Label>
     {ep > 0 && <Rect x={x} y={sea - ep * k} width={w} height={ep * k} fill={m.clothB} />}
     {ek > 0 && <Rect x={x} y={top} width={w} height={ek * k} fill={c.face} />}
     <Path d={`M${x - 3} ${top}h${w + 6}M${x - 3} ${sea}h${w + 6}`} stroke={p.label} strokeWidth={1.6} />
+    {halfway && <>
+      <Path d={`M${x - 13} ${mid}h${w + 17}`} stroke={p.ink} strokeDasharray="3 2" strokeWidth={2} />
+      <Label x={x - 16} y={mid + 5} size={16} color={p.label} anchor="end">Half</Label>
+      <Label x={331} y={207} size={16} strong color={ek >= ep ? p.okText : p.ink} anchor="end">{compare}</Label>
+    </>}
     <Label x={254} y={73} anchor="start" color={c.text} size={16}>Motion</Label>
     <Label x={254} y={98} anchor="start" strong size={18}>{`${sig(ek)} J`}</Label>
     <Label x={254} y={141} anchor="start" color={p.label} size={16}>GPE</Label>
@@ -84,11 +90,13 @@ export function CliffFigure({ fig, live, ...clip }: { fig: CliffFig; live?: numb
   const t = useEnergyClip(clip, animate ? duration : 0);
   const followed = paths.find(s => s.id === fig.follow);
   const probe = followed && cliffProbe(followed.l, live ?? 0);
+  const halfway = fig.u === 0 && live !== undefined;
   const speed = speedAfterDrop(fig.u, fig.h), exposed = fig.landing === 'shown';
   const single = paths.length === 1;
   const motion = fig.u ? paths.map(s => `${s.id} at ${s.angle} degrees`).join(', ') : 'Dropped from rest';
   const label = `${fig.h} m above sea level. No drag. Initial speed ${fig.u} metres per second. ${motion}.`
     + (probe ? ` At ${fixed(live ?? 0, 2)} seconds, speed ${fixed(probe.speed, 1)} metres per second; kinetic energy ${sig(probe.ek)} J and GPE ${sig(probe.ep)} J. Total ${sig(probe.total)} J.` : '')
+    + (probe && halfway ? ` Motion energy is ${Math.abs(probe.ek - probe.ep) < 1e-8 ? 'equal to' : probe.ek < probe.ep ? 'below' : 'above'} half the total.` : '')
     + (exposed ? ` Impact speed ${fixed(speed, 1)} metres per second for each stone.` : '');
   return <Instrument label={label}>
     <Coast h={fig.h} />
@@ -115,7 +123,7 @@ export function CliffFigure({ fig, live, ...clip }: { fig: CliffFig; live?: numb
       return <Vector key={s.id} x={v.x} y={v.y} dx={v.tip[0] - v.x} dy={v.tip[1] - v.y} />;
     })}
     {!followed && <Stone x={edge} y={sea - perMetre * fig.h} />}
-    {probe ? <Stores probe={probe} /> : <>
+    {probe ? <Stores probe={probe} halfway={halfway} /> : <>
       <Label x={278} y={30} color={p.label} size={16}>{fig.landing ? 'At the sea' : 'At release'}</Label>
       {fig.landing && <Label x={278} y={52} color={p.label} size={16}>m s⁻¹</Label>}
       {paths.map((s, i) => <G key={s.id}>

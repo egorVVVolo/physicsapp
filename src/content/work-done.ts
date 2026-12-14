@@ -3,6 +3,7 @@
 // 600 J; Nadia's 147 N lift does no work at all: it is at right angles to the motion.
 // Every number below comes from src/physics; wrong options are named mistakes, recomputed by the test.
 import { studioRoute, turnPull, returnTug } from './energy-studios.ts';
+import { rampSlot } from '../physics/energy-trials.ts';
 import { weight } from '../physics/dynamics.ts';
 import { fixed, sig } from '../physics/format.ts';
 import { forceFromWork, liftWork, rampPush, workDone } from '../physics/work.ts';
@@ -59,7 +60,7 @@ export const workDoneLesson: Lesson = {
   chapters: [
     { title: 'Two suitcases', from: 'intro' },
     { title: 'Turn the pull', from: 'turn-pull' },
-    { title: 'Same height, less force', from: 'ramp' },
+    { title: 'Fit the loading bay', from: 'ramp' },
   ],
   cast: ['Nadia', 'Omar', 'Pia', 'Jonas'],
   story: [
@@ -136,33 +137,33 @@ export const workDoneLesson: Lesson = {
     {
       id: 'handle',
       kind: 'explore',
-      instruction: 'Tilt Omar’s 40 N handle until the forward pull is 20 N. Now try to make the forward pull vanish.',
+      instruction: 'Compare Omar’s work at 0° and 60°. Both pulls are 40 N and act over the same 30 m.',
       fig: { kind: 'platform', header: `pull ${OMAR.F} N`, lanes: [{ ...omar, angle: 0 }], dist: TRIP.s, forces: true, split: true, work: 'shown' },
       slider: { min: 0, max: 90, step: 5, tick: 15, label: 'Angle of the handle to the floor', unit: '°', symbol: 'θ', dp: 0, start: 0 },
       question: {
-        prompt: 'From 0° to 90°, what happens to the work done by the pull?',
+        prompt: 'Omar pulls at 60° for 30 m. What flat pull with the same 40 N force would transfer just as much energy?',
         options: [
-          { id: 'grows', label: 'It increases', hint: 'The case stays at the same height. Look for the shrinking horizontal arrow.' },
-          { id: 'right', label: 'It falls to zero', correct: true },
-          { id: 'same', label: `It stays ${J(X.explore.flat)}: the pull is always ${OMAR.F}${NB}N`, hint: 'Only the forward part counts, and it shrinks as the handle tilts.' },
+          { id: 'grows', label: '40 N over 60 m', hint: 'The flat pull has a bigger forward component. It does not need to act as far.' },
+          { id: 'right', label: '40 N over 15 m', correct: true },
+          { id: 'same', label: '40 N over 30 m', hint: 'Compare the horizontal force at 60° and 0°. Does the full force act along the floor in both?' },
         ],
-        right: 'At 60° only 20 N points forwards. At 90° the pull is entirely upward, so it transfers no energy along the floor.',
+        right: 'The angled pull is like 20 N acting over 30 m. A flat 40 N pull transfers those same 600 J in half the distance.',
       },
     },
     {
       id: 'ramp',
       kind: 'explore',
-      instruction: 'Push 40 kg along a frictionless ramp at steady speed. Double its length from 1.6 m to 3.2 m. Compare the readings.',
+      instruction: `Push along a frictionless ramp at steady speed. Fit the van bay: at most ${rampSlot.push} N and ${rampSlot.floor.toFixed(1)} m of floor.`,
       fig: van({}),
       slider: { min: 1.6, max: 4.0, step: 0.4, tick: 0.8, label: 'Length of the ramp', unit: 'm', symbol: 'L', dp: 1, start: 1.6 },
       question: {
-        prompt: 'Which change gets the machine into the van with less work?',
+        prompt: `The strongest push is now ${rampSlot.reducedPush} N. Can any ramp fit the same floor space and still reach the van?`,
         options: [
-          { id: 'less', label: 'Use a longer ramp', hint: 'The push shrinks. What happens to the distance it acts over?' },
-          { id: 'more', label: 'Use a shorter ramp', hint: 'A short ramp needs a stronger push. Compare the two products.' },
-          { id: 'right', label: `The same, ${J(lift)}, whatever the ramp`, correct: true },
+          { id: 'less', label: 'Yes, use a longer ramp', hint: 'A longer ramp reduces the push, but its horizontal footprint also grows.' },
+          { id: 'more', label: 'Yes, use a shorter ramp', hint: 'A shorter ramp saves floor space but needs more force.' },
+          { id: 'right', label: 'No, the limits conflict', correct: true },
         ],
-        right: 'From 1.6 m to 3.2 m, the force halves while the distance doubles. Both routes transfer 471 J, the same as lifting straight up.',
+        right: 'The height fixes the work at 471 J. A 140 N push needs over 3.36 m of ramp, but 3.0 m of floor and a 1.2 m rise allow only 3.23 m.',
       },
     },
     {

@@ -3,7 +3,7 @@
 14 December 2026 · WPH11, Unit 1, points 17–22. This update supersedes the
 screen order, timing and drawing notes in the four original lesson specs.
 The section uses original questions. Allow roughly 13 minutes per lesson,
-plus the optional cargo challenge.
+plus the optional cargo challenge. The [second learning pass](energy-depth-dec14.md) supersedes the first-draft activities below.
 
 ## Four experiments, four new problems
 

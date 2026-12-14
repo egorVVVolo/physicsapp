@@ -64,7 +64,7 @@ test('the ramp: 471 J for every length; Jonas divided by the height (392 N inste
   near(X.ramp.work / VAN.h, X.rampPush.weight, 1e-9);
   const e = L.story.find((x) => x.id === 'ramp')!;
   assert.ok(e.kind === 'explore');
-  assert.ok(e.question.options.find((o) => o.correct)!.label.includes(`471${NB}J`));
+  assert.match(e.question.right, /471[  ]J/);
   assert.ok(e.slider.min > VAN.h, 'the shortest ramp is still longer than the height');
 });
 

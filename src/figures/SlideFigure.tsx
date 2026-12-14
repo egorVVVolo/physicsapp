@@ -3,6 +3,7 @@ import { slideAcceleration } from '@/physics/energy';
 import { fixed, sig } from '@/physics/format';
 import type { SlideFig } from '@/content/types';
 import { slideNumbers } from './energy-layout';
+import { chuteWindow, slideFit } from '@/physics/energy-trials';
 import { Deck, Instrument, Label, useCopper, useEnergyClip, Vector, type Clip } from './energy-kit';
 
 export { slideNumbers };
@@ -43,9 +44,11 @@ export function SlideFigure({ fig, live, ...clip }: { fig: SlideFig; live?: numb
   const angle = Math.asin(fig.h / L) * 180 / Math.PI;
   const slideEnd = left + scale * Math.sqrt(L ** 2 - fig.h ** 2);
   const force = forceShown ? `${sig(fig.F)} N` : 'Friction';
+  const fit = live === undefined ? undefined : slideFit(v);
   const summary = `Ella, ${fig.m} kg, slides from rest. Drop ${fixed(fig.h, 1)} m, path ${fixed(L, 1)} m. Exit speed ${sig(v)} m s⁻¹.`
     + (forceShown ? ` Friction ${force} up the chute.` : '')
-    + (known ? ` Of the initial ${sig(ep)} J of GPE, ${sig(ek)} J finish as motion and ${sig(heat)} J go to heating.` : '');
+    + (known ? ` Of the initial ${sig(ep)} J of GPE, ${sig(ek)} J finish as motion and ${sig(heat)} J go to heating.` : '')
+    + (fit ? ` Target ${chuteWindow.min} to ${chuteWindow.max} metres per second. ${fit.state}.` : '');
   return <Instrument label={summary}>
     <Deck y={foot} />
     <Path d={`M16 ${foot}V${top}H${left}V${foot}M20 88H52M20 112H52M20 136H52`}
@@ -62,6 +65,10 @@ export function SlideFigure({ fig, live, ...clip }: { fig: SlideFig; live?: numb
         {forceShown && <Vector x={0} y={0} dx={-fig.F * 0.62} force />}
       </G>
     </G>
+    {fit && <>
+      <Label x={12} y={23} anchor="start" size={16} color={p.label}>{`Target ${chuteWindow.min}–${chuteWindow.max} m/s`}</Label>
+      <Label x={12} y={47} anchor="start" strong color={fit.fits ? p.okText : p.badText}>{fit.state}</Label>
+    </>}
     <Label x={326} y={23} anchor="end" strong>{`Exit  ${fixed(v, 2)} m s⁻¹`}</Label>
     <Label x={326} y={47} anchor="end" size={16} color={p.label}>{`${fixed(L, 1)} m chute`}</Label>
     {forceShown && <Label x={326} y={71} anchor="end" size={16} color={p.forceText}>{`Friction  ${force}`}</Label>}

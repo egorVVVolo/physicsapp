@@ -20,66 +20,66 @@ export function studioRoute(oldStoryLength: number, withChallenge = false) {
 
 export const turnPull: ExploreScreen = {
   id: 'turn-pull', kind: 'explore',
-  instruction: 'A moving case slides right. Swing the pull past 90°. Find a setting where the pull takes energy out.',
+  instruction: 'A moving case slides right. Swing the pull past 90°. Compare 60° with 120°. Read both work values.',
   fig: { kind: 'platform', header: 'Fixed pull', lanes: [{ name: 'TEST', how: 'pull', load: 'suitcase', angle: 30, F: 20 }],
     dist: 4, forces: true, split: true, work: 'shown' },
   slider: { min: 0, max: 180, step: 5, tick: 30, label: 'Pull from the direction of travel', unit: '°', symbol: 'θ', dp: 0, start: 30 },
   question: {
-    prompt: 'At 120° the case still slides right. What is the sign of the work done by the pull?',
+    prompt: 'The case moves 4 m right in both trials. How does the work at 60° compare with the work at 120°?',
     options: [
-      { id: 'zero', label: 'Zero', hint: 'At 90° the pull is vertical. At 120° which way does its horizontal part point?' },
-      { id: 'positive', label: 'Positive', hint: 'The case goes right. Compare that with the horizontal part of the force.' },
-      { id: 'negative', label: 'Negative', correct: true },
+      { id: 'zero', label: 'Zero at both angles', hint: 'Only the setting at 90° has no horizontal part. Check where each arrow points along the floor.' },
+      { id: 'positive', label: 'Equal and both positive', hint: 'At 120° the horizontal part pulls left, but the case goes right.' },
+      { id: 'negative', label: 'Equal size, opposite signs', correct: true },
     ],
-    right: 'The pull has a 10 N component to the left. Over 4 m to the right it does −40 J of work.',
+    right: 'The upward parts match. Along the floor, 10 N right does +40 J, while 10 N left does −40 J. It is the horizontal part that changes sign.',
   },
 };
 
 export const testTrack: ExploreScreen = {
   id: 'test-track', kind: 'explore',
-  instruction: 'Tune this 400 kg test car to 20 kJ of kinetic energy. Now halve its speed. How much energy remains?',
-  fig: { kind: 'kinetic', m: 400, v: 4, square: 'shown' },
-  slider: { min: 0, max: 20, step: 1, tick: 5, label: 'Test speed', unit: 'm s⁻¹', symbol: 'v', dp: 0, start: 4 },
+  instruction: 'The barrier has a 25 kJ limit. Find the fastest whole-number speed within it.',
+  fig: { kind: 'kinetic', m: 400, v: 10, square: 'shown' },
+  slider: { min: 0, max: 20, step: 1, tick: 5, label: 'Test speed', unit: 'm s⁻¹', symbol: 'v', dp: 0, start: 10 },
   question: {
-    prompt: 'At 10 m s⁻¹ the test car has 20 kJ. How much does it have at 5 m s⁻¹?',
+    prompt: 'Each cell is worth half as much for a 200 kg car. What is its fastest whole-number speed within 25 kJ?',
     options: [
-      { id: 'half', label: '10 kJ', hint: 'Both sides of the square shrink. Compare the area, not just its width.' },
-      { id: 'fourth', label: '5 kJ', correct: true },
-      { id: 'lost', label: '15 kJ', hint: 'That is the energy removed. Look at the area still filled.' },
+      { id: 'half', label: '11 m s⁻¹', hint: 'That was best at 400 kg. At each speed the 200 kg car carries half as much energy.' },
+      { id: 'fourth', label: '15 m s⁻¹', correct: true },
+      { id: 'lost', label: '16 m s⁻¹', hint: 'Set the 400 kg car to 16. Half of its reading still exceeds 25 kJ.' },
     ],
-    right: 'Half the width and half the height leave a quarter of the area: 5 kJ. For mass m and speed v, Ek = ½mv².',
+    right: 'The 400 kg car can reach 11 m/s: 24.2 kJ. Halve the mass and the same square has half the energy. At 15 m/s the lighter car has 22.5 kJ; at 16 m/s it has 25.6 kJ.',
   },
 };
 
 export const dropBench: ExploreScreen = {
   id: 'drop-bench', kind: 'explore',
-  instruction: 'Drop a stone from rest without air resistance. Stop at 1.00 s and compare its two energy stores.',
+  instruction: 'No drag. The camera triggers when the stores match. Scrub to where motion energy crosses the halfway mark.',
   fig: { kind: 'cliff', h: 10, u: 0, m: 1, stones: [{ id: 'D', angle: -90 }], follow: 'D' },
   slider: { min: 0, max: 1.4, step: 0.05, tick: 0.2, label: 'Time since release', unit: 's', symbol: 't', dp: 2, start: 0 },
   question: {
-    prompt: 'At 1.00 s the stone is about halfway down. What happened to the energy it lost in height?',
+    prompt: 'Double the stone’s mass, not the height. When will the camera trigger now?',
     options: [
-      { id: 'lost', label: 'It left the system', hint: 'Compare the top of the combined column now and at release.' },
-      { id: 'ke', label: 'It became kinetic energy', correct: true },
-      { id: 'heat', label: 'It warmed the air', hint: 'This model leaves out drag. Which store gains as the speed rises?' },
+      { id: 'lost', label: 'Earlier', hint: 'A heavier stone has more weight but also more mass to accelerate. The fall is still at g.' },
+      { id: 'ke', label: 'At the same time', correct: true },
+      { id: 'heat', label: 'Later', hint: 'Both energy stores double at every point. Does that change when they are equal?' },
     ],
-    right: 'The 1 kg stone loses about 48 J of gravitational potential energy (GPE) and gains the same amount of kinetic energy.',
+    right: 'The stores are equal after about 1.01 s: the stone has fallen halfway. Both stores double for the heavier stone. The ratio and the fall time stay the same.',
   },
 };
 
 export const gatePair: ExploreScreen = {
   id: 'gate-pair', kind: 'explore',
-  instruction: 'Place the next road marker 8 m away by changing the speed. The rider passes one marker each second.',
+  instruction: 'Set the speed so the rider covers 8 m in one second. Note the drag, then plan a second timing gate.',
   fig: { kind: 'ride', k: 0.25, v: 4, perSecond: true },
   slider: { min: 2, max: 12, step: 1, tick: 2, label: 'Steady speed', unit: 'm s⁻¹', symbol: 'v', dp: 0, start: 4 },
   question: {
-    prompt: 'At 8 m s⁻¹ the drag is 16 N. How much work must the rider do against it each second?',
+    prompt: 'At 8 m/s the drag is 16 N. The next gate is 16 m away, not 8 m. How do work and power (work per second) change?',
     options: [
-      { id: 'force', label: '16 J', hint: 'That would cover one metre. How far does she go in a second?' },
-      { id: 'steady', label: '0 J', hint: 'The forces balance, but she still moves against the air.' },
-      { id: 'work', label: '128 J', correct: true },
+      { id: 'force', label: 'Twice the work and power', hint: 'Doubling the distance also doubles the time. Compare joules per second.' },
+      { id: 'steady', label: 'Same work and power', hint: 'The drag stays fixed, but it acts for 16 m instead of 8 m.' },
+      { id: 'work', label: 'Twice the work, same power', correct: true },
     ],
-    right: 'Each metre costs 16 J. In one second she covers 8 m, so she transfers 128 J. That rate is 128 watts.',
+    right: 'The longer trip draws 16 × 16 = 256 J in 2 s. The shorter trip draws 128 J in 1 s. The work doubles, but both need 128 W.',
   },
 };
 

@@ -22,11 +22,12 @@ export function heightParams(fig: HeightFig): string {
   return fig.match !== undefined ? `${fig.m} kg · compare with ${vText(fig.match)}` : `${fig.m} kg · vertical lift`;
 }
 
-// Each 2 m/s grid interval adds a strip on BOTH sides. The heavy cross shows
-// which area belonged to the first 10 m/s; the L-shaped band is the extra work.
-function SpeedSquare({ fig, v }: { fig: KineticFig; v: number }) {
+// Each 2 m/s grid interval adds a strip on both sides. A pinned square
+// preserves the reference area even when the learner turns the speed down.
+function SpeedSquare({ fig, v, pinned }: { fig: KineticFig; v: number; pinned: boolean }) {
   const { p, c } = useCopper();
-  const previous = fig.stages?.[0] ?? 10, cell = 10.4;
+  const previous = fig.stages?.[0] ?? fig.v, cell = 10.4;
+  const outline = previous * cell / 2;
   const side = v * cell / 2, original = Math.min(previous, v) * cell / 2;
   const total = kineticEnergy(fig.m, v), before = kineticEnergy(fig.m, previous);
   let grid = '';
@@ -39,7 +40,8 @@ function SpeedSquare({ fig, v }: { fig: KineticFig; v: number }) {
         <Rect y={-original} width={original} height={original} fill={c.face} />
       </>}
       <Path d={grid} stroke={p.paper} strokeWidth={1} strokeOpacity={0.85} />
-      <Path d="M52 0V-104M0 -52H104" stroke={p.label} strokeDasharray="4 3" strokeWidth={1.5} />
+      {pinned && <Path d={`M0 ${-outline}H${outline}V0`} stroke={p.ink}
+        strokeDasharray="4 3" strokeWidth={2} fill="none" />}
       <Rect y={-104} width={104} height={104} stroke={p.label} strokeWidth={1.5} fill="none" />
       {side > 0 && <Rect y={-side} width={side} height={side} stroke={c.text} strokeWidth={2} fill="none" />}
     </G>
@@ -49,7 +51,9 @@ function SpeedSquare({ fig, v }: { fig: KineticFig; v: number }) {
       <Label x={154} y={185} anchor="start" size={16}>{`First stage   ${kJ(before)}`}</Label>
       <Label x={154} y={209} anchor="start" size={16}>{`Added   ${kJ(total - before)}`}</Label>
     </> : <>
-      <Label x={154} y={186} anchor="start">{`v² = ${fixed(v * v, Number.isInteger(v * v) ? 0 : 2)} m² s⁻²`}</Label>
+      <Label x={154} y={186} anchor="start" size={16}>{pinned
+        ? `Start (dashed)  ${kJ(before)}`
+        : `v² = ${fixed(v * v, Number.isInteger(v * v) ? 0 : 2)} m² s⁻²`}</Label>
       <Label x={154} y={210} anchor="start" color={p.label} size={15}>{`1 cell = ${kineticEnergy(fig.m, 2)} J`}</Label>
     </>}
   </G>;
@@ -67,16 +71,18 @@ export function KineticFigure({ fig, live, ...clip }: { fig: KineticFig; live?: 
   const big = !square;
   const scale = big ? 1.52 : 1.08, x = big ? 157 : 98, y = big ? 166 : 89;
   const shown = square || fig.energy === 'shown';
+  const pinned = square && live !== undefined;
   const description = `A ${fig.m} kg car on level ground. ${accelerate ? 'From rest through 10 to ' : ''}${vText(target)}.`
     + (shown ? ` Kinetic energy ${kJ(kineticEnergy(fig.m, target))}.` : '')
-    + (square ? ` Square side ${target} on a grid from 0 to 20 metres per second. Each cell side is 2 metres per second.` : '')
+    + (square ? ` Square side ${target} on a grid from 0 to 20 metres per second. Each cell represents ${kineticEnergy(fig.m, 2)} joules.` : '')
+    + (pinned ? ` The dashed square marks the starting speed ${vText(fig.v)} and energy ${kJ(kineticEnergy(fig.m, fig.v))}.` : '')
     + (square && fig.stages ? ` First stage ${kJ(kineticEnergy(fig.m, fig.stages[0]))}; additional work ${kJ(kineticEnergy(fig.m, target) - kineticEnergy(fig.m, fig.stages[0]))}.` : '');
   return <Instrument label={description}>
     <Deck y={y} travel={distance * 14} />
     <Car x={x} y={y} scale={scale} turn={distance * 14 / (13 * scale) * 180 / Math.PI} />
     <Vector x={big ? 90 : 196} y={big ? 61 : 65} dx={v * (big ? 8 : 6)} />
     <Label x={big ? 170 : 255} y={big ? 39 : 44} size={big ? 26 : 20} strong>{vText(Number(v.toFixed(1)))}</Label>
-    {square ? <SpeedSquare fig={fig} v={v} /> : accelerate ? <>
+    {square ? <SpeedSquare fig={fig} v={v} pinned={pinned} /> : accelerate ? <>
       <Rect x={34} y={188} width={272} height={6} rx={3} fill={p.drawFillDark} />
       {v > 0 && <Rect x={34} y={188} width={272 * v / target} height={6} rx={3} fill={c.face} />}
       {[0, 10, 20].map(mark => <G key={mark}>

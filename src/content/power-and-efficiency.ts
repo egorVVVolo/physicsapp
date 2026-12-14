@@ -6,6 +6,7 @@
 // mistakes, recomputed by the test.
 // Format v3 (V2 task D10): build, order, estimate, graphPick; the Skill check ends on an exam-style card.
 import { studioRoute, gatePair, pumpAudit } from './energy-studios.ts';
+import { liftSlot } from '../physics/energy-trials.ts';
 import { dragForce } from '../physics/drag.ts';
 import { potentialChange } from '../physics/energy.ts';
 import { weight } from '../physics/dynamics.ts';
@@ -22,7 +23,7 @@ const KW = (x: number): string => `${sig(x / 1000)}${NB}kW`;
 const N = (x: number): string => `${sig(x)}${NB}N`;
 const KN = (x: number): string => `${sig(x / 1000)}${NB}kN`;
 const PC = (x: number): string => `${sig(x * 100)}%`;
-const MS = (x: number): string => `${sig(x)}${NB}m s⁻¹`;
+
 const G9 = `9.81${NB}N${NB}kg⁻¹`;
 
 // The puzzle: Kira on a level road, against air resistance D = kv² only.
@@ -142,17 +143,17 @@ export const powerAndEfficiency: Lesson = {
     {
       id: 'faster',
       kind: 'explore',
-      instruction: 'Compare steady rides at 6 and 12 m s⁻¹. Track the drag arrow and the distance covered in one second.',
+      instruction: 'Compare steady rides at 6 and 12 m/s. Note the drag and how much road passes in one second.',
       fig: ride({ perSecond: true }),
       slider: { min: SPEEDS.min, max: SPEEDS.max, step: 0.5, tick: 2, label: 'Her speed', unit: 'm s⁻¹', symbol: 'v', dp: 1, start: RIDE.v },
       question: {
-        prompt: `When Kira rides twice as fast, from ${fixed(RIDE.v, 1)} to ${RIDE.fast} m s⁻¹, what happens to the air resistance?`,
+        prompt: 'Kira takes the same 24 m stretch at 12 m/s instead of 6 m/s. How does her total work against drag change?',
         options: [
-          { id: 'double', label: 'It doubles', hint: 'Watch D: it grows as v², not as v.' },
-          { id: 'right', label: 'It becomes four times as big', correct: true },
-          { id: 'same', label: `It stays ${fixed(D1, 1)} N: her speed is steady`, hint: 'Compare two steady rides. Does D stay the same between them?' },
+          { id: 'double', label: 'It doubles', hint: 'The drag rises from 9.0 N to 36.0 N. Multiply by the same 24 m in each run.' },
+          { id: 'right', label: 'It is four times as big', correct: true },
+          { id: 'same', label: 'It is eight times as big', hint: 'The rate also depends on the seconds taken. Work is drag times the distance, which stays 24 m.' },
         ],
-        right: `Doubling v makes v² four times as large, so drag rises from ${fixed(D1, 1)} N to ${fixed(D2, 1)} N. Each second she also travels twice as far.`,
+        right: 'On the same distance, 36 N does four times the work of 9 N. Kira makes the trip in half the time, so she works at eight times the rate.',
       },
     },
     {
@@ -202,17 +203,17 @@ export const powerAndEfficiency: Lesson = {
     {
       id: 'heavier',
       kind: 'explore',
-      instruction: 'Keep the useful power at 784.8 W. Double the load from 120 to 240 kg. How does the lift time change?',
+      instruction: `At fixed useful power, find the heaviest load that reaches the top in the ${liftSlot.seconds} s slot.`,
       fig: winch({ useful: 'shown' }),
       slider: { min: LOAD.min, max: LOAD.max, step: 10, tick: 40, label: 'Load on the pallet', unit: 'kg', symbol: 'm', dp: 0, start: WINCH.m },
       question: {
-        prompt: `The winch now lifts twice the load, ${2 * WINCH.m} kg. How fast does the pallet rise?`,
+        prompt: `You can lift 180 kg in ${liftSlot.seconds} s. If useful power falls to half, which load can still rise 8 m in that time?`,
         options: [
-          { id: 'same', label: `As before, ${MS(X.heavier.v)}: it is the same motor`, hint: 'Check how long the same 8 m rise now takes.' },
-          { id: 'right', label: 'At half the speed', correct: true },
-          { id: 'quarter', label: 'At a quarter of the speed', hint: 'The pull T = mg only doubles, so v = P ÷ T halves.' },
+          { id: 'same', label: '180 kg', hint: 'Keeping the same mass and height needs the same work. A slower motor needs twice as long.' },
+          { id: 'right', label: '90 kg', correct: true },
+          { id: 'quarter', label: '45 kg', hint: 'With the same slot and lift height only the mass has to halve. There is no second factor of two.' },
         ],
-        right: 'The lift now takes 24 s instead of 12 s. At fixed useful power P = Tv, doubling the tension halves the speed.',
+        right: 'In 18 s, half the power supplies half the useful energy. For the same height, mgh is proportional to mass. The 90 kg load fits.',
       },
     },
     {

@@ -5,6 +5,7 @@ import { efficiency, liftSpeed, power } from '@/physics/power';
 import { fixed, sig } from '@/physics/format';
 import type { WinchFig } from '@/content/types';
 import { winchMap, winchVectors } from './energy-layout';
+import { liftFit, liftSlot } from '@/physics/energy-trials';
 import { Deck, Instrument, Label, useCopper, useEnergyClip, Vector, Wheel, type Clip } from './energy-kit';
 
 export const WINCH_VB = { w: 340, h: 230 };
@@ -50,13 +51,16 @@ function LoadMeter({ n, time }: { n: ReturnType<typeof winchNumbers>; time: numb
     { title: 'Pull   mg', result: `${sig(n.T)} N`, color: p.forceText },
     { title: 'Lift speed', result: `${sig(n.v)} m s⁻¹`, color: p.ink },
     { title: 'Useful power', result: `${fixed(n.useful, 1)} W`, color: c.text },
-    { title: 'Lift time', result: `${sig(time)} s`, color: p.ink },
   ];
+  const fit = liftFit(time);
   return <G>
     {readings.map((item, i) => <G key={item.title}>
       <Label x={207} y={24 + 55 * i} size={16} anchor="start" color={p.label}>{item.title}</Label>
       <Label x={207} y={47 + 55 * i} size={19} anchor="start" color={item.color} strong>{item.result}</Label>
     </G>)}
+    <Label x={207} y={181} anchor="start" size={16} color={p.label}>{`${liftSlot.seconds} s loading slot`}</Label>
+    <Label x={207} y={203} anchor="start" size={19} strong>{`${sig(time)} s`}</Label>
+    <Label x={207} y={225} anchor="start" size={17} strong color={fit.fits ? p.okText : p.badText}>{fit.state}</Label>
   </G>;
 }
 
@@ -73,7 +77,7 @@ export function WinchFigure({ fig, live, ...clip }: { fig: WinchFig; live?: numb
   const arrows = winchVectors(n.T, n.v);
   const label = `The ${n.m} kg pallet rises ${fixed(fig.h, 1)} m in ${sig(time)} seconds at constant speed.`
     + (moving && !clip.still ? ' The animation runs at four times actual speed.' : '')
-    + (probe ? ` Upward pull ${sig(n.T)} N; speed ${sig(n.v)} m s⁻¹; useful power ${fixed(n.useful, 1)} W.`
+    + (probe ? ` Upward pull ${sig(n.T)} N; speed ${sig(n.v)} m s⁻¹; useful power ${fixed(n.useful, 1)} W. Limit ${liftSlot.seconds} seconds. ${liftFit(time).state}.`
       : ` Input ${fig.input} W.` + (fig.useful === 'shown' ? ` Useful ${fixed(n.useful, 1)} W. Heating ${fixed(n.heat, 1)} W.` : '')
       + (fig.efficiency === 'shown' ? ` Efficiency ${sig(n.eff * 100)} percent.` : ''));
   return <Instrument label={label}>

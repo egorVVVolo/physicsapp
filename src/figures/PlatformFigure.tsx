@@ -48,7 +48,7 @@ function PullLab({ lane, distance }: { lane: ReturnType<typeof platformLanes>[nu
       <Path key={i} d={i % 3 ? 'M277 124H282' : 'M272 124H285'} stroke={p.label} strokeWidth={i % 3 ? 1 : 2}
         transform={`rotate(${-15 * i} 170 124)`} />)}
     <Label x={9} y={25} anchor="start" size={20} strong>{`${angle}°`}</Label>
-    <Label x={331} y={25} anchor="end" color={c.text} size={20} strong>{`${fixed(work, 0)} J`}</Label>
+    <Label x={331} y={25} anchor="end" color={c.text} size={20} strong>{`${lane.name === 'TEST' && work > 0 ? '+' : ''}${fixed(work, 0)} J`}</Label>
     <Deck y={192} />
     <Case x={x} y={192} scale={68 / 76} />
     <Path d="M39 124H303" stroke={p.label} strokeWidth={1.2} strokeDasharray="4 4" />

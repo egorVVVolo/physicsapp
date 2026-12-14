@@ -91,7 +91,9 @@ test('explore: a longer slide is slower, and friction never takes more than the 
   assert.ok(X.longer.ekLong > 0);
   const s = L.story.find((x) => x.id === 'longer')!;
   assert.ok(s.kind === 'explore' && s.slider.min === LONGER.min && s.slider.max === LONGER.max && s.slider.start === SLIDE.L);
-  assert.ok(s.question.right.includes(`1.67${NB}m s⁻¹`) && s.question.right.includes(`578${NB}J`));
+  near(X.longer.long, 1.67, 0.005);
+  assert.equal(Math.round(X.longer.ekLong), 35);
+  assert.match(s.question.right, /490 J.*123 J.*112\.5 J/);
 });
 
 test('Skill check: coaster 18.8 m s⁻¹, skater 1.83 m, ramps, cyclist 3.30 kJ and 11.0 N', () => {

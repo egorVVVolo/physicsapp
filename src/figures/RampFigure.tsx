@@ -3,6 +3,7 @@ import { fixed } from '@/physics/format';
 import type { RampFig } from '@/content/types';
 import type { DrawClock } from './anim';
 import { rampNumbers, rampWorkRows } from './energy-layout';
+import { rampFit, rampSlot } from '@/physics/energy-trials';
 import { Deck, Gauge, Instrument, Label, useCopper, Vector, Wheel } from './energy-kit';
 
 export const RAMP_VB = { w: 340, h: 230 };
@@ -21,12 +22,16 @@ export function RampFigure({ fig, live }: { fig: RampFig; live?: number; clock?:
   const angle = Math.atan2(-rise, run) * 180 / Math.PI;
   const ground = 195, edge = 247, top = ground - rise;
   const force = known ? `${fixed(F, 1)} N` : 'F = ?';
-  return <Instrument label={`A ${fig.m} kg washing machine goes up a smooth ${fixed(L, 1)} metre ramp to the van floor, ${fixed(fig.h, 1)} metres up. Push along the ramp: ${force}. ${rows.join('. ')}`}>
+  const fit = live === undefined ? undefined : rampFit(F, fig.h, L);
+  const mark = edge - rampSlot.floor * scale;
+  const spoken = fit ? ` Floor used ${fixed(fit.floor, 2)} metres of ${rampSlot.floor.toFixed(1)}. Push limit ${rampSlot.push} N. ${fit.state}.` : '';
+  return <Instrument label={`A ${fig.m} kg washing machine goes up a smooth ${fixed(L, 1)} metre ramp to the van floor, ${fixed(fig.h, 1)} metres up. Push along the ramp: ${force}. ${rows.join('. ')}${spoken}`}>
     {rows.length ? rows.map((row, i) =>
       <Label key={i} x={12} y={22 + i * 22} color={i ? p.label : c.text} size={16} anchor="start">{row}</Label>) :
       <><Label x={14} y={26} anchor="start" color={p.label}>Along the ramp</Label>
         <Label x={14} y={57} size={25} strong anchor="start" color={p.forceText}>{force}</Label></>}
     <Deck y={ground} />
+    {fit && <Label x={328} y={70} anchor="end" size={16} color={p.label}>{`Push limit ${rampSlot.push} N`}</Label>}
     <Path d="M248 124V77H278Q288 77 293 89L309 120L328 128V169H248Z" fill={m.metal} />
     <Path d="M257 86H278L296 119H257Z" fill={m.rubber} />
     <Path d="M263 112L280 92L283 99L270 112Z" fill={m.metalSide} />
@@ -50,8 +55,15 @@ export function RampFigure({ fig, live }: { fig: RampFig; live?: number; clock?:
       </G>
     </G>
     <Gauge x={edge - 7} y={top + 8} length={rise - 8} vertical />
-    <Label x={11} y={224} anchor="start" size={16}>{`Ramp  ${fixed(L, 1)} m`}</Label>
-    <Label x={167} y={224} size={16}>{`Rise  ${fixed(fig.h, 1)} m`}</Label>
-    <Label x={328} y={224} anchor="end" color={p.forceText}>{force}</Label>
+    {fit ? <>
+      <Path d={`M${mark} ${ground - 9}v22M${mark} ${ground + 6}H${edge}`}
+        stroke={fit.overFloor ? p.badText : p.label} strokeDasharray="4 3" strokeWidth={2} fill="none" />
+      <Label x={11} y={224} anchor="start" size={16}>{`Floor ${fixed(fit.floor, 2)} / ${rampSlot.floor.toFixed(1)} m`}</Label>
+      <Label x={329} y={224} anchor="end" strong size={17} color={fit.fits ? p.okText : p.badText}>{fit.state}</Label>
+    </> : <>
+      <Label x={11} y={224} anchor="start" size={16}>{`Ramp  ${fixed(L, 1)} m`}</Label>
+      <Label x={167} y={224} size={16}>{`Rise  ${fixed(fig.h, 1)} m`}</Label>
+      <Label x={328} y={224} anchor="end" color={p.forceText}>{force}</Label>
+    </>}
   </Instrument>;
 }
