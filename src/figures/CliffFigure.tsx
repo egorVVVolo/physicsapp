@@ -1,215 +1,130 @@
-// FIG: stones thrown from the top of a sea cliff (src/physics/projectile, src/physics/energy). Every point of every
-// path comes from projectilePosition; the launch arrows are all the same length (the same speed), only their angles
-// differ. Played, the stones fly together in real time and splash. With `landing`, each stone's velocity just before
-// it hits the sea is an outline arrow and the speeds are listed: all the same, because energy has no direction.
-// With `follow` (the explore), one stone sits at the slider's time with its velocity, and a column on the right stacks
-// its kinetic energy on its GPE above the sea: the column's top never moves.
-import { Platform } from 'react-native';
-import { Circle, G as Group, Line, Path, Rect } from 'react-native-svg';
-import { flightTime, projectilePosition, projectileVelocity, type Launch } from '@/physics/projectile';
+import { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
+import { flightTime, launchParts, type Launch } from '@/physics/projectile';
 import { speedAfterDrop } from '@/physics/energy';
-import { cliffMap, cliffProbe, diagramLabel } from './energy-layout';
 import { fixed, sig } from '@/physics/format';
 import type { CliffFig } from '@/content/types';
-import { useTheme } from '@/theme/ThemeContext';
-import { stroke } from '@/theme/tokens';
-import { useReducedMotionPref } from '@/ui/parts';
-import { STILL, useLoopTime, type DrawClock } from './anim';
-import { DrawnFade, DrawnPath, FILLS, MonoLabel } from './draw';
-import { HollowArrow, stage, Tag } from './kit';
+import { cliffMap, cliffProbe } from './energy-layout';
+import { Instrument, Label, useCopper, useEnergyClip, Vector, type Clip } from './energy-kit';
 
 export const CLIFF_VB = { w: 340, h: 230 };
+export const cliffPlays = (fig: CliffFig) => fig.play === true;
 
-const PEN = { cliff: [0, 0.3], launch: [0.28, 0.5], path: [0.45, 0.78], labels: [0.78, 0.97] } as const;
-const { sea: SEA, edge: EDGE, perMetre: K, perSpeed: KV, column: COL } = cliffMap;
-const R = 6;
-const HOLD = 1.3;
+const { sea, edge, perMetre, column } = cliffMap;
+const launch = (fig: CliffFig, angle: number) => ({ u: fig.u, angle, h: fig.h, m: fig.m });
 
-const launchOf = (fig: CliffFig, angle: number): Launch => ({ u: fig.u, angle, h: fig.h });
-const top = (fig: CliffFig) => SEA - fig.h * K;
-
-/** Where a stone is drawn at time t (it rests where it landed). */
-function pointAt(l: Launch, t: number): [number, number] {
-  const pos = projectilePosition(Math.min(t, flightTime(l)), l);
-  return [EDGE + pos.x * K, SEA - Math.max(0, pos.y) * K];
-}
-
-export const cliffPlays = (fig: CliffFig): boolean => fig.play === true;
-
-export function cliffParams(fig: CliffFig, live?: number): string {
-  if (fig.follow !== undefined) {
-    const s = fig.stones.find((x) => x.id === fig.follow)!;
-    const { speed } = cliffProbe({ ...launchOf(fig, s.angle), m: fig.m }, live ?? 0);
-    return `stone ${s.id}, ${fixed(fig.m, 2)} kg · v = ${fixed(speed, 1)} m s⁻¹`;
+export function cliffParams(fig: CliffFig, live?: number) {
+  const follow = fig.stones.find(s => s.id === fig.follow);
+  if (follow) {
+    const { speed } = cliffProbe(launch(fig, follow.angle), live ?? 0);
+    return `${fig.stones.length > 1 ? follow.id + ' · ' : ''}${fixed(fig.m, 2)} kg · ${fixed(speed, 1)} m s⁻¹`;
   }
-  return fig.u > 0 ? `u = ${fig.u} m s⁻¹, h = ${fig.h} m, no air` : `dropped from rest, h = ${fig.h} m, no air`;
+  return fig.u ? `${fig.u} m s⁻¹ · no drag` : 'Dropped from rest · no drag';
 }
 
-type Props = { fig: CliffFig; live?: number; playing: boolean; clock?: DrawClock };
-
-export function CliffFigure({ fig, live, playing, clock = STILL }: Props) {
-  const { palette: p, soft } = useTheme();
-  const reduced = useReducedMotionPref();
-  // A motion-free preview is a labelled launch, not a row of splashes next to a clock at zero.
-  const plays = cliffPlays(fig) && live === undefined && !reduced;
-  const length = Math.max(...fig.stones.map((s) => flightTime(launchOf(fig, s.angle))));
-  const loop = useLoopTime(plays && playing && !clock.on, length, fig.stones.map((s) => s.id).join(''), HOLD);
-  const followed = fig.stones.find((s) => s.id === fig.follow);
-  const probe = followed && cliffProbe({ ...launchOf(fig, followed.angle), m: fig.m }, live ?? 0);
-  const label = [
-    cliffParams(fig, live) + '.',
-    probe ? `At ${fixed(live ?? 0, 2)} s, kinetic energy ${sig(probe.ek)} J, gravitational potential energy ${sig(probe.ep)} J. Total ${sig(probe.total)} J.`
-      : fig.u > 0 && fig.stones.map(s => s.id + (s.angle === 0 ? ' horizontal' : ` ${Math.abs(s.angle)}° ${s.angle > 0 ? 'up' : 'down'}`)).join(', ') + '.',
-    fig.landing === 'shown' && `Speed at the sea ${fixed(speedAfterDrop(fig.u, fig.h), 1)} m/s.`,
-  ].filter(Boolean).join(' ');
-  const showLanding = fig.landing === 'shown';
-  const T = top(fig);
-  // the cliff: a flat top, a rough face down to the sea, a few strata lines
-  const face = `M6,${T} H${EDGE - 5} L${EDGE - 6},${T + 26} L${EDGE - 12},${T + 52} L${EDGE - 8},${T + 84} L${EDGE - 15},${T + 98} L${EDGE - 12},${SEA}`;
-  const waves: string[] = [];
-  // Keep the waves under the flight paths, out of the landing readings and the last few joules of Ep.
-  const shore = fig.landing || followed ? 210 : 334;
-  for (let x = EDGE - 12; x + 12 <= shore; x += 12) waves.push(`M${x},${SEA} q3,-3 6,0 q3,3 6,0`);
-
-  return (
-    <Group {...diagramLabel(Platform.OS, label)}>
-      {/* the cliff and the sea */}
-      <DrawnFade clock={clock} from={PEN.cliff[0]} to={PEN.cliff[1]}>
-        <Path d={`${face} L6,${SEA} Z`} fill={soft.metal.fill} />
-        <Path d={face} stroke={p.draw} strokeWidth={stroke.body} fill="none" strokeLinejoin="round" />
-        <Path d={waves.join(' ')} stroke={p.draw} strokeWidth={stroke.thin} fill="none" />
-        {/* the height of the cliff */}
-        <Path d={`M16,${T + 4} V${SEA - 4} M12,${T + 4} H20 M12,${SEA - 4} H20`} stroke={p.label} strokeWidth={stroke.thin} fill="none" />
-        <Rect x={6} y={(T + SEA) / 2 - 12} width={41} height={21} rx={2} fill={soft.metal.fill} />
-        <MonoLabel x={26} y={(T + SEA) / 2 + 2} text={`${fig.h} m`} color={p.ink} size={9} />
-      </DrawnFade>
-
-      {/* the paths: whole, or as far as each stone has got while it plays */}
-      {fig.stones.map((s) => {
-        const l = launchOf(fig, s.angle);
-        const until = plays ? Math.min(loop, flightTime(l)) : flightTime(l);
-        if (until <= 0 || (fig.u === 0 && !plays && fig.landing === undefined)) return null;
-        const { d, len } = pathOf(l, until);
-        const faint = followed && s.id !== followed.id;
-        return <DrawnPath key={`p${s.id}`} clock={clock} len={len} from={PEN.path[0]} to={PEN.path[1]} d={d} fill="none" stroke={p.label} strokeWidth={stroke.thin} strokeDasharray="4 4" opacity={faint ? 0.4 : 1} />;
-      })}
-
-      {/* the throw: the same speed every way */}
-      {fig.u > 0 && !followed && (!plays || loop === 0) && (
-        <DrawnFade clock={clock} from={PEN.launch[0]} to={PEN.launch[1]}>
-          {fig.stones.map((s) => {
-            const a = (s.angle * Math.PI) / 180;
-            // from the edge of the stone, so the three arrows do not crowd its centre
-            const from: [number, number] = [EDGE + (R + 1) * Math.cos(a), T - (R + 1) * Math.sin(a)];
-            const tip: [number, number] = [from[0] + fig.u * KV * Math.cos(a), from[1] - fig.u * KV * Math.sin(a)];
-            return (
-              <Group key={`a${s.id}`}>
-                <HollowArrow from={from} to={tip} color={p.draw} weight="thin" />
-                <Tag x={tip[0] + (s.angle === 0 ? 17 : -4)} y={tip[1] + (s.angle > 0 ? -12 : s.angle < 0 ? 24 : 0)} text={s.id} size={12} />
-              </Group>
-            );
-          })}
-        </DrawnFade>
-      )}
-
-      {/* the stones, and a splash where each has landed */}
-      {!followed && fig.stones.map((s, i) => {
-        const l = launchOf(fig, s.angle);
-        const t = plays ? loop : 0;
-        const [x, y] = pointAt(l, t);
-        const landed = plays && t >= flightTime(l) - 1e-6;
-        if (t === 0 && i > 0) return null; // all at the throw: one stone
-        return (
-          <DrawnFade key={`s${s.id}`} clock={clock} from={FILLS[0]} to={FILLS[1]}>
-            {landed ? (
-              <Group>
-                <Path d={`M${x - 9},${SEA - 2} q4,-7 6,-11 M${x + 9},${SEA - 2} q-4,-7 -6,-11 M${x},${SEA - 4} v-12`} stroke={p.draw} strokeWidth={stroke.thin} fill="none" strokeLinecap="round" />
-                {fig.stones.length > 1 && <MonoLabel x={x + (s.angle > 0 ? 12 : s.angle === 0 ? -9 : 0)} y={SEA + 23} text={s.id} color={p.ink} size={11} />}
-              </Group>
-            ) : (
-              <Group>
-                <Circle cx={x} cy={y} r={R} fill={soft.A.fill} stroke={soft.A.edge} strokeWidth={2} />
-                {/* the letters wait until the stones have parted: at the throw all three are in one place */}
-                {plays && fig.stones.length > 1 && t > 0.16 && <Tag x={x + (s.angle === 0 ? 18 : 0)} y={y + (s.angle > 0 ? -11 : s.angle < 0 ? 24 : 5)} text={s.id} size={11} />}
-              </Group>
-            )}
-          </DrawnFade>
-        );
-      })}
-
-      {probe && stage(clock, PEN.labels, <Followed probe={probe} />)}
-      {fig.landing && stage(clock, PEN.labels, <SpeedTable fig={fig} shown={showLanding} />)}
-      {plays && stage(clock, PEN.labels, <MonoLabel x={fig.landing ? 201 : 330} y={21} text={`t = ${fixed(Math.min(loop, length), 2)} s`} color={p.label} size={9} anchor="end" />)}
-    </Group>
-  );
+// A quadratic Bézier with the true initial tangent and the physical endpoint.
+// Its parameter runs in time, so progress and the stone agree at every instant.
+function trail(l: Launch & { m: number }, t: number) {
+  const { ux, uy } = launchParts(l);
+  const x = edge, y = sea - l.h * perMetre;
+  const tip = cliffProbe(l, t), half = 0.5 * t * perMetre;
+  return `M${x} ${y}Q${x + ux * half} ${y - uy * half} ${tip.x} ${tip.y}`;
 }
 
-/** The path from the throw to time `until`, as a smooth polyline, with its length. */
-function pathOf(l: Launch, until: number): { d: string; len: number } {
-  const n = 48;
-  let d = '';
-  let len = 0;
-  let prev: [number, number] | null = null;
-  for (let i = 0; i <= n; i++) {
-    const pt = pointAt(l, (until * i) / n);
-    d += `${i === 0 ? 'M' : ' L'}${pt[0].toFixed(1)},${pt[1].toFixed(1)}`;
-    if (prev) len += Math.hypot(pt[0] - prev[0], pt[1] - prev[1]);
-    prev = pt;
-  }
-  return { d, len };
+function Coast({ h }: { h: number }) {
+  const { m, p, c } = useCopper();
+  const top = sea - h * perMetre;
+  return <G>
+    <Path d={`M6 ${top}H52L44 ${top + 18}L50 ${top + 31}L39 167L49 185H6Z`} fill={m.metalSide} />
+    <Path d={`M6 ${top}H45L29 ${top + 23}L32 151L22 179H6Z`} fill={m.metal} />
+    <Path d={`M7 ${top + 7}L32 ${top + 7}L17 ${top + 28}L8 158Z`} fill={p.drawFill} />
+    <Path d={`M6 ${top}H53L49 ${top + 6}H6Z`} fill={c.face} />
+    <Path d={`M9 ${top - 4}H45`} stroke={c.inner} strokeWidth={3} strokeLinecap="round" />
+    <Label x={29} y={top - 16} size={16}>{`${h} m`}</Label>
+    <Path d="M6 180H214V212Q168 223 97 214T6 221Z" fill={m.water} />
+    <Path d="M6 180H214" stroke={m.waterLine} strokeWidth={3} />
+    <Path d="M20 190H42M50 198H71M119 193H139M99 201H115M21 211H38M153 207H173"
+      stroke={m.waterLine} strokeWidth={2} strokeLinecap="round" />
+  </G>;
 }
 
-/** At the sea: once shown, every stone's velocity just before it lands, to the throws' scale; the speeds, "?" until answered. */
-function SpeedTable({ fig, shown }: { fig: CliffFig; shown: boolean }) {
-  const { palette: p } = useTheme();
-  const x = 218;
-  const v = speedAfterDrop(fig.u, fig.h);
-  const many = fig.stones.length > 1;
-  const listY = 139;
-  return (
-    <Group>
-      <MonoLabel x={x} y={28} text="At the sea" color={p.label} size={8.5} anchor="start" />
-      {/* each stone's velocity just before it lands, side by side, to the throws' scale */}
-      {shown &&
-        fig.stones.map((s, i) => {
-          const l = launchOf(fig, s.angle);
-          const vel = projectileVelocity(flightTime(l), l);
-          const o: [number, number] = [x + 10 + i * 34, 66];
-          return (
-            <Group key={s.id}>
-              {many && <MonoLabel x={o[0]} y={o[1] - 7} text={s.id} color={p.ink} size={9} />}
-              <HollowArrow from={o} to={[o[0] + vel.vx * KV, o[1] - vel.vy * KV]} color={p.draw} weight="thin" />
-            </Group>
-          );
-        })}
-      {fig.stones.map((s, i) => (
-        <MonoLabel key={s.id} x={x} y={listY + i * 24} text={`${many ? `${s.id}  ` : 'v = '}${shown ? `${fixed(v, 1)} m s⁻¹` : '?'}`} color={p.ink} size={9.5} anchor="start" />
-      ))}
-    </Group>
-  );
+function Stores({ probe }: { probe: ReturnType<typeof cliffProbe> }) {
+  const { c, p, m } = useCopper();
+  const { ep, ek, total } = probe;
+  const { x, k, w } = column;
+  const top = sea - total * k;
+  return <G>
+    <Label x={333} y={23} size={17} anchor="end" strong>{`${sig(total)} J total`}</Label>
+    {ep > 0 && <Rect x={x} y={sea - ep * k} width={w} height={ep * k} fill={m.clothB} />}
+    {ek > 0 && <Rect x={x} y={top} width={w} height={ek * k} fill={c.face} />}
+    <Path d={`M${x - 3} ${top}h${w + 6}M${x - 3} ${sea}h${w + 6}`} stroke={p.label} strokeWidth={1.6} />
+    <Label x={254} y={73} anchor="start" color={c.text} size={16}>Motion</Label>
+    <Label x={254} y={98} anchor="start" strong size={18}>{`${sig(ek)} J`}</Label>
+    <Label x={254} y={141} anchor="start" color={p.label} size={16}>GPE</Label>
+    <Label x={254} y={166} anchor="start" strong size={18}>{`${sig(ep)} J`}</Label>
+  </G>;
 }
 
-/** The followed stone's velocity, and its energy column: GPE above the sea, kinetic energy stacked on it. */
-function Followed({ probe }: { probe: ReturnType<typeof cliffProbe> }) {
-  const { palette: p, soft } = useTheme();
-  const { x, y, tip, ep, ek, total } = probe;
-  const hEp = ep * COL.k;
-  const hEk = ek * COL.k;
-  const yTotal = SEA - total * COL.k;
-  // the labels sit by the middle of their parts, never closer than one line apart
-  const yEp = SEA - hEp / 2 + 3;
-  const yEk = Math.min(SEA - hEp - hEk / 2 + 3, yEp - 24);
-  const lx = COL.x + COL.w + 6; // the final stone and velocity arrow pass to the left of the column
-  return (
-    <Group>
-      <HollowArrow from={[x, y]} to={tip} color={p.draw} weight="thin" />
-      <Circle cx={x} cy={y} r={R} fill={soft.A.fill} stroke={soft.A.edge} strokeWidth={2} />
-      <Rect x={COL.x} y={SEA - hEp} width={COL.w} height={hEp} fill={soft.B.fill} stroke={soft.B.edge} strokeWidth={1.6} />
-      <Rect x={COL.x} y={SEA - hEp - hEk} width={COL.w} height={hEk} fill={soft.A.fill} stroke={soft.A.edge} strokeWidth={1.6} />
-      <Line x1={COL.x - 6} y1={yTotal} x2={COL.x + COL.w + 6} y2={yTotal} stroke={p.lineStrong} strokeWidth={stroke.thin} strokeDasharray="3 3" />
-      <MonoLabel x={COL.x} y={yTotal - 12} text={`total ${sig(total)} J`} color={p.ink} size={12} anchor="start" />
-      <MonoLabel x={lx} y={yEp} text={`Ep ${sig(ep)} J`} color={p.ink} size={11} anchor="start" />
-      <MonoLabel x={lx} y={yEk} text={`Ek ${sig(ek)} J`} color={p.ink} size={11} anchor="start" />
-    </Group>
-  );
+function Stone({ x, y }: { x: number; y: number }) {
+  const { c } = useCopper();
+  return <G transform={`translate(${x} ${y})`}>
+    <Circle r={7.3} fill={c.lip} />
+    <Circle cx={-1} cy={-1.3} r={5.8} fill={c.face} />
+    <Ellipse cx={-2} cy={-3} rx={2.7} ry={1.7} fill={c.inner} />
+  </G>;
+}
+
+export function CliffFigure({ fig, live, ...clip }: { fig: CliffFig; live?: number } & Clip) {
+  const { p, c, m } = useCopper();
+  const paths = fig.stones.map(s => {
+    const l = launch(fig, s.angle);
+    return { ...s, l, end: flightTime(l) };
+  });
+  const duration = Math.max(...paths.map(s => s.end));
+  const animate = fig.play && live === undefined;
+  const t = useEnergyClip(clip, animate ? duration : 0);
+  const followed = paths.find(s => s.id === fig.follow);
+  const probe = followed && cliffProbe(followed.l, live ?? 0);
+  const speed = speedAfterDrop(fig.u, fig.h), exposed = fig.landing === 'shown';
+  const single = paths.length === 1;
+  const motion = fig.u ? paths.map(s => `${s.id} at ${s.angle} degrees`).join(', ') : 'Dropped from rest';
+  const label = `${fig.h} m above sea level. No drag. Initial speed ${fig.u} metres per second. ${motion}.`
+    + (probe ? ` At ${fixed(live ?? 0, 2)} seconds, speed ${fixed(probe.speed, 1)} metres per second; kinetic energy ${sig(probe.ek)} J and GPE ${sig(probe.ep)} J. Total ${sig(probe.total)} J.` : '')
+    + (exposed ? ` Impact speed ${fixed(speed, 1)} metres per second for each stone.` : '');
+  return <Instrument label={label}>
+    <Coast h={fig.h} />
+    {paths.map(s => {
+      const active = !followed || s === followed;
+      const at = animate ? Math.min(t, s.end) : followed ? Math.min(live ?? 0, s.end) : s.end;
+      const ball = cliffProbe(s.l, at);
+      const traversed = (animate || followed) && active;
+      const splash = animate && at >= s.end;
+      return <G key={s.id} opacity={active ? 1 : 0.22}>
+        <Path d={trail(s.l, s.end)} stroke={p.label} strokeWidth={1.6} strokeDasharray="4 4" fill="none" />
+        {traversed && at > 0 && <Path d={trail(s.l, at)} stroke={c.text} strokeWidth={2.4} fill="none" />}
+        {!followed && s.id !== '' && <Label x={s.angle > 0 ? 111 : s.angle < 0 ? 73 : 112}
+          y={s.angle > 0 ? 35 : s.angle < 0 ? 133 : 72} color={p.ink} size={16} strong>{s.id}</Label>}
+        {(followed === s || exposed) && <Vector x={ball.x} y={ball.y} dx={ball.tip[0] - ball.x} dy={ball.tip[1] - ball.y} />}
+        {splash ? <G transform={`translate(${ball.x} ${sea})`}>
+          <Ellipse rx={11} ry={3.5} fill={m.waterLine} />
+          <Path d="M-10 -2L-15 -8M-5 -6L-7 -16M2 -6L7 -14" stroke={m.waterLine} strokeWidth={3} strokeLinecap="round" />
+        </G> : active && <Stone x={ball.x} y={ball.y} />}
+      </G>;
+    })}
+    {!followed && !animate && fig.u > 0 && paths.map(s => {
+      const v = cliffProbe(s.l, 0);
+      return <Vector key={s.id} x={v.x} y={v.y} dx={v.tip[0] - v.x} dy={v.tip[1] - v.y} />;
+    })}
+    {!followed && <Stone x={edge} y={sea - perMetre * fig.h} />}
+    {probe ? <Stores probe={probe} /> : <>
+      <Label x={278} y={30} color={p.label} size={16}>{fig.landing ? 'At the sea' : 'At release'}</Label>
+      {fig.landing && <Label x={278} y={52} color={p.label} size={16}>m s⁻¹</Label>}
+      {paths.map((s, i) => <G key={s.id}>
+        <Label x={235} y={82 + i * 36} anchor="start" color={c.text} strong>{s.id}</Label>
+        <Label x={329} y={82 + i * 36} anchor="end" size={18}>{fig.landing
+          ? exposed ? fixed(speed, 1) : '?' : `${s.angle > 0 ? '+' : ''}${s.angle}°`}</Label>
+      </G>)}
+      {animate && <Label x={278} y={207} size={18} strong>{`${fixed(t, 2)} s`}</Label>}
+      {!animate && single && fig.u === 0 && <Label x={285} y={122} color={p.label} size={16}>Free fall</Label>}
+    </>}
+  </Instrument>;
 }

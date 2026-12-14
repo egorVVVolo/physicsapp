@@ -1,8 +1,8 @@
 # Lesson spec — "Power and efficiency"
 
-20 Nov 2026 · status: **spec and lesson built together** (the owner: "make the lessons, I'll go through them all later"); not yet seen by the owner · format: story + Skill check (`docs/LESSON_FRAMEWORK.md`, 1b)
+[Current lesson order, experiments and independent checks](energy-studios.md) · 14 Dec 2026. The original November spec below records the starting design.
 
-- **id:** `power` · level 4 "Energy", fourth and last lesson · WPH11 points **21** (power as the rate of doing work, P = ΔW ÷ Δt, P = E ÷ t) and **22** (efficiency = useful energy output ÷ total energy input, and the same with powers) · ~11 min
+- **id:** `power` · level 4 "Energy", fourth and last lesson · WPH11 points **21** (power as the rate of doing work, P = ΔW ÷ Δt, P = E ÷ t) and **22** (efficiency = useful energy output ÷ total energy input, and the same with powers) · ~13 min
 - **Idea:** power is how fast work is done: P = ΔW ÷ Δt, in watts (1 W = 1 J s⁻¹). For a force moving its point of application at speed v, the work done each second is F × v, so P = Fv. A cyclist at a steady speed pushes as hard as the air pushes back, and air resistance grows as v²: twice the speed costs eight times the power. Efficiency is the useful share of what goes in, useful output ÷ total input, for energies or powers; it is never more than 100 %, and the rest mostly heats the machine.
 - **Not in this lesson:** the kilowatt-hour, electrical power (P = IV, Unit 2), the efficiency of human muscles, rolling resistance.
 - **Misconceptions** (bank, `docs/LESSON_FRAMEWORK.md`, 12d):

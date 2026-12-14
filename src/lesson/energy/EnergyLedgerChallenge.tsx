@@ -112,10 +112,10 @@ function Response({ kind, text }: { kind: 'ok' | 'bad' | 'shown' | 'format'; tex
 }
 
 const task: Record<Stage, string> = {
-  lift: 'The lift starts and ends at rest. Only the **crate’s gain in GPE** is useful. No other energy changes.',
-  carrier: 'The carrier speeds up on level ground. Only the **parcel’s gain in KE** is useful. No other energy changes.',
-  drives: 'Both start together. Each runs at constant useful power until it stops. Only electricity supplies energy.',
-  pumps: 'Both lift water from the same start time, each at constant useful power. Only electricity supplies energy.',
+  lift: 'The lift begins and ends at rest. The tray goes up too, but the job is to raise the **crate alone**. Account for all the input.',
+  carrier: 'A carrier accelerates on level ground. Count only the **parcel’s gain in kinetic energy** as useful. The meter shows all transfers.',
+  drives: 'The drives use the same electrical energy. They start together and each runs at its own constant useful power. Which one delivers energy faster?',
+  pumps: 'Two pumps start together. They use equal electrical energy, each at a constant useful power. Will the more powerful pump be more efficient?',
 };
 
 function Entry({ d, send, finish, screen }: Page & { screen: ChallengeScreen }) {
@@ -135,7 +135,7 @@ function Entry({ d, send, finish, screen }: Page & { screen: ChallengeScreen }) 
       {retry && <Link label="Show answer" press={() => send('show')} />}
     </View> : <Body key="prompt" style={s.prose}>{task[scene]}</Body>}
     {pair && <View style={s.rate}>
-      <Body style={s.rateLabel}>More useful joules per second?</Body>
+      <Body style={s.rateLabel}>Higher useful power?</Body>
       <View style={s.rateChoice}>
         <Choice name="Higher useful power" options={[{ id: 'A', label: 'A' }, { id: 'B', label: 'B' }]}
           value={faster} choose={faster => send({ faster })} />
@@ -162,11 +162,11 @@ function reviewText(d: EnergyDraft) {
   if (!isPair(scene)) {
     const { percent } = solveLoad(loads[scene]);
     const [cargo, support] = scene === 'lift' ? ['crate', 'tray'] : ['parcel', 'carrier'];
-    return tolerance(readPercent(d.a) !== percent) + `The ${cargo} gains **${percent}%** of the input. The ${support} gains energy too, but that is not the job.`;
+    return tolerance(readPercent(d.a) !== percent) + `For every 100 J supplied, the ${cargo} gains **${percent} J**. Moving the ${support} accounts for part of the rest.`;
   }
   const { a, b, faster, moreEfficient } = solvePair(pairs[scene]);
-  if (moment === 'first-stop') return faster + ' stops. Its total stays fixed while ' + moreEfficient + ' keeps working.';
-  if (moment === 'level') return 'They have delivered the same useful energy so far. Only ' + moreEfficient + ' is still running.';
+  if (moment === 'first-stop') return faster + ' stops first. Follow its strip as the clock advances: no more useful energy is added.';
+  if (moment === 'level') return 'Both have delivered the same number of joules. Only ' + moreEfficient + ' is still running, so its total will overtake the other.';
   return tolerance(readPercent(d.a) !== a.percent || readPercent(d.b) !== b.percent)
     + `**A: ${a.percent}%. B: ${b.percent}%.** ${faster} delivers more per second while running. ${moreEfficient} delivers more from the same input.`;
 }
@@ -197,8 +197,8 @@ function loadWorking(scene: Load) {
   const support = scene === 'lift' ? 'tray' : 'carrier';
   const load = scene === 'lift' ? 'crate' : 'parcel';
   return <>
-    <Prompt>Follow the input</Prompt>
-    <Body>{keepUnits(`${sig(inputJ / 1000)} kJ is ${inputJ} J. The ${support} stores ${supportJ} J. Heating takes another ${dissipatedJ} J.`)}</Body>
+    <Prompt>Where did each joule go?</Prompt>
+    <Body>{keepUnits(`${sig(inputJ / 1000)} kJ is ${inputJ} J. Set aside ${supportJ} J for the ${support} and ${dissipatedJ} J for heating.`)}</Body>
     <View style={s.working}>
       <Body>{`The ${load} gains the rest:`}</Body>
       <MathDisplay compact expression={[[`${inputJ} − ${supportJ} − ${dissipatedJ}`], [`= ${usefulJ} J`]]}
@@ -209,7 +209,7 @@ function loadWorking(scene: Load) {
       <MathDisplay compact expression={[[variable('η'), '=', fraction(String(usefulJ), String(inputJ))], [`= ${sig(percent / 100)} = ${percent}%`]]}
         spoken={`Efficiency is ${usefulJ} divided by ${inputJ}, or ${percent} percent.`} />
     </View>
-    <Body>{`If moving the ${support} counted too, the same machine would score **${includingSupport}%**. The job changed, not the machine.`}</Body>
+    <Body>{`If moving the ${support} counted too, the same machine would score **${includingSupport}%**. Efficiency depends on which output you need.`}</Body>
   </>;
 }
 
@@ -218,7 +218,7 @@ function pairWorking(scene: Pair) {
   const solved = solvePair(run);
   const shorter = scene === 'drives' ? solvePair({ ...run, b: { ...run.b, seconds: 7 } }) : null;
   return <>
-    <Prompt>Rate or total?</Prompt>
+    <Prompt>Faster or more efficient?</Prompt>
     <Body>{keepUnits(`A watt is one joule per second. Multiply by each run’s own time, then compare the useful energy with its ${run.inputJ} J input.`)}</Body>
     {(['a','b'] as const).map(key => {
       const { usefulW, seconds } = run[key];

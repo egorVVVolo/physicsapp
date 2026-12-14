@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { useTween } from '@/figures/anim';
+import { useCopper, Wheel } from '@/figures/energy-kit';
 import { fixed, sig } from '@/physics/format';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, levelColors, motion, radius, stroke } from '@/theme/tokens';
@@ -14,25 +15,22 @@ type Reading = ReturnType<Timeline['at']>['a'];
 
 // Both nameplates have the same silhouette. No time, rate or output scale until disclosure.
 function Machine({ pump }: { pump: boolean }) {
-  const { material: m, palette: p, level } = useTheme();
-  const copper = level(levelColors.energy);
-  return <Svg width={42} height={34} viewBox="0 0 42 34">
-    <G stroke={p.draw} strokeWidth={stroke.thin} strokeLinejoin="round" strokeLinecap="round">
-      <Path d="M8 26H30L33 31H6Z" fill={m.metalSide} />
-      {pump ? <>
-        <Path d="M19 6h13V3h7v11h-9A12 12 0 1 1 19 6Z" fill={copper.inner} />
-        <Path d="M31 3H40" strokeWidth={stroke.body} />
-        <Circle cx={19} cy={18} r={8} fill={m.water} />
-        <Path d="M19 10q5 4 0 8q-5 4 0 8M11 18q4-5 8 0t8 0" fill="none" />
-        <Circle cx={19} cy={18} r={2} fill={p.draw} />
-      </> : <>
-        <Rect x={28} y={14} width={12} height={6} rx={1} fill={m.metal} />
-        <Rect x={3} y={9} width={30} height={17} rx={5} fill={m.metal} />
-        <Rect x={11} y={4} width={13} height={5} rx={1} fill={m.metalSide} />
-        <Rect x={8} y={8} width={20} height={19} rx={3} fill={copper.inner} />
-        <Path d="M12 12V23M16 12V23M20 12V23M24 12V23" stroke={copper.lip} />
-      </>}
-    </G>
+  const { m, c } = useCopper();
+  return <Svg width={45} height={34} viewBox="0 0 45 34">
+    <Path d="M7 25H31L34 32H4Z" fill={m.metalSide} />
+    {pump ? <>
+      <Path d="M20 19V8H38V3" stroke={m.metalSide} strokeWidth={10} fill="none" strokeLinejoin="round" />
+      <Path d="M20 19V8H38V3" stroke={m.waterLine} strokeWidth={5} fill="none" strokeLinejoin="round" />
+      <Circle cx={19} cy={17} r={14} fill={c.side} />
+      <Circle cx={17} cy={15} r={12} fill={c.face} />
+      <Wheel x={17} y={15} r={8} />
+    </> : <>
+      <Rect x={28} y={14} width={15} height={6} rx={2} fill={m.metalSide} />
+      <Rect x={3} y={7} width={32} height={21} rx={6} fill={c.side} />
+      <Rect x={3} y={6} width={28} height={19} rx={5} fill={c.face} />
+      <Path d="M9 10V21M15 10V21M21 10V21" stroke={c.inner} strokeWidth={3} strokeLinecap="round" />
+      <Wheel x={32} y={17} r={8} />
+    </>}
   </Svg>;
 }
 
@@ -99,8 +97,9 @@ function Strip({ id, reading, short }: { id: string; reading: Reading; short: bo
       <Text style={[s.number, { color: p.ink }]}>{display(reading.joules, 0)} J</Text>
     </View>
     <Svg height={16} width="100%" viewBox="0 0 260 16" preserveAspectRatio="none">
-      <Rect y={2} width={260} height={12} fill={p.drawFill} stroke={p.muted} strokeWidth={stroke.thin} />
-      <Rect y={2} width={end} height={12} fill={copper.text} />
+      <Rect y={1} width={260} height={14} rx={3} fill={p.drawFill} />
+      <Rect y={1} width={end} height={14} rx={2} fill={copper.text} />
+      <Path d="M65 1V15M130 1V15M195 1V15" stroke={p.paper} strokeOpacity={0.75} strokeWidth={stroke.thin} />
       {end >= 13 && <Path d={reading.stopped ? `M${end - 9} 5h5v6h-5Z` : `M${end - 9} 4l5 4-5 4Z`} fill={p.paper} />}
       <Path d={`M${end} 0v16`} stroke={p.ink} strokeWidth={stroke.body} />
     </Svg>

@@ -1,113 +1,57 @@
-// FIG: movers raise a washing machine into a van along a smooth ramp. The ramp runs from the van's floor, h above the
-// road, down to the road; the machine sits halfway up with the movers' push along the ramp from its centre of gravity.
-// The push is rampPush (mg h ÷ L) and its work over L is the same as lifting the machine straight up (src/physics/work):
-// both sums appear once the push is known. On the explore screen the slider sets the ramp's length.
-import { Platform } from 'react-native';
-import { Circle, G as Group, Line, Path, Rect } from 'react-native-svg';
-import { diagramLabel, rampNumbers, rampWorkRows } from './energy-layout';
-import { fixed, sig } from '@/physics/format';
+import { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
+import { fixed } from '@/physics/format';
 import type { RampFig } from '@/content/types';
-import { useTheme } from '@/theme/ThemeContext';
-import { stroke } from '@/theme/tokens';
-import { STILL, type DrawClock } from './anim';
-import { ForceArrow, Hatch, MonoLabel } from './draw';
-import { Mitten } from './SledgeFigure';
-import { Dim, stage } from './kit';
+import type { DrawClock } from './anim';
+import { rampNumbers, rampWorkRows } from './energy-layout';
+import { Deck, Gauge, Instrument, Label, useCopper, Vector, Wheel } from './energy-kit';
 
 export const RAMP_VB = { w: 340, h: 230 };
 
-const PEN = { ground: [0, 0.3], van: [0.2, 0.5], ramp: [0.45, 0.7], forces: [0.68, 0.86], labels: [0.82, 0.98] } as const;
-const GROUND = 198;
-const K = 64; // viewBox units per metre: a 4.0 m ramp just fits
-const VX = 270; // the van's back edge
-const SLAB = 6;
-const MACHINE = 32;
-const KF = 0.25; // viewBox units per newton
-const STUB = 26;
-
-export { rampNumbers };
-
 export function rampParams(fig: RampFig, live?: number): string {
-  if (live === undefined || fig.push !== 'shown') return `m = ${fig.m} kg, h = ${fixed(fig.h, 1)} m, no friction`;
-  const r = rampNumbers(fig, live);
-  return `push ${fixed(r.F, 1)} N · ΔW ${sig(r.work)} J`;
+  return live === undefined ? `${fig.m} kg · no friction` : `${fig.m} kg · constant rise and speed`;
 }
 
-export function RampFigure({ fig, live, clock = STILL }: { fig: RampFig; live?: number; clock?: DrawClock }) {
-  const { palette: p, soft } = useTheme();
-  const r = rampNumbers(fig, live);
-  const { L } = r;
-  const rows = rampWorkRows(fig, live);
-  const floorY = GROUND - fig.h * K;
-  const run = Math.sqrt(Math.max(0, L * L - fig.h * fig.h)) * K;
-  const foot: [number, number] = [VX - run, GROUND];
-  const top: [number, number] = [VX, floorY];
-  const len = Math.hypot(top[0] - foot[0], top[1] - foot[1]);
-  const u: [number, number] = [(top[0] - foot[0]) / len, (top[1] - foot[1]) / len]; // up the ramp
-  const nrm: [number, number] = [u[1], -u[0]]; // out of the ramp, upwards
-  const mid: [number, number] = [(foot[0] + top[0]) / 2, (foot[1] + top[1]) / 2];
-  const measure: [number, number] = [mid[0] - nrm[0] * 12, mid[1] - nrm[1] * 12];
-  const cg: [number, number] = [mid[0] + nrm[0] * (MACHINE / 2 + 2), mid[1] + nrm[1] * (MACHINE / 2 + 2)];
-  const angle = (Math.atan2(u[1], u[0]) * 180) / Math.PI;
-  const back: [number, number] = [cg[0] - u[0] * (MACHINE / 2), cg[1] - u[1] * (MACHINE / 2)];
+export function RampFigure({ fig, live }: { fig: RampFig; live?: number; clock?: DrawClock }) {
+  const { p, m, c } = useCopper();
+  const { L, F } = rampNumbers(fig, live);
   const known = fig.push === 'shown';
-  const arrow = known ? r.F * KF : STUB;
-  const tip: [number, number] = [cg[0] + u[0] * arrow, cg[1] + u[1] * arrow];
-
-  const push = known ? `F = ${fixed(r.F, 1)} N` : 'F = ?';
-  const label = `${fig.m} kg on a smooth ramp, length ${fixed(L, 1)} m, rise ${fixed(fig.h, 1)} m. Push up the ramp: ${push}. ${rows.join('. ')}`;
-  return (
-    <Group {...diagramLabel(Platform.OS, label)}>
-      {stage(clock, PEN.ground, <Hatch x1={8} x2={332} y={GROUND} color={p.draw} clock={clock} from={PEN.ground[0]} to={PEN.ground[1]} />)}
-
-      {stage(clock, 
-        PEN.van,
-        <Group>
-          {/* the back of a van: its floor, the open body above it, a wheel */}
-          <Rect x={VX} y={floorY} width={340 - VX} height={SLAB} fill={soft.metal.fill} stroke={p.draw} strokeWidth={stroke.body} />
-          <Path d={`M${VX + 4},${floorY} V${floorY - 82} H340 M${VX + 4},${floorY - 82} V${floorY - 88} H340`} fill="none" stroke={p.draw} strokeWidth={stroke.body} />
-          <Circle cx={VX + 30} cy={GROUND - 12} r={12} fill={soft.metal.fill} stroke={p.draw} strokeWidth={stroke.body} />
-          <Circle cx={VX + 30} cy={GROUND - 12} r={2.4} fill={p.draw} />
-          <MonoLabel x={VX + 16} y={floorY - 64} text="Van" color={p.label} size={9} anchor="start" />
-        </Group>,
-      )}
-
-      {stage(clock, 
-        PEN.ramp,
-        <Group>
-          <Line x1={foot[0]} y1={foot[1]} x2={top[0]} y2={top[1]} stroke={p.draw} strokeWidth={stroke.force} strokeLinecap="round" />
-          {/* the washing machine, square on the ramp */}
-          <Group transform={`rotate(${angle} ${cg[0]} ${cg[1]})`}>
-            <Rect x={cg[0] - MACHINE / 2} y={cg[1] - MACHINE / 2} width={MACHINE} height={MACHINE} rx={6} fill={soft.A.fill} stroke={soft.A.edge} strokeWidth={2} />
-            <Circle cx={cg[0]} cy={cg[1] + 2} r={9} fill={soft.metal.fill} stroke={p.draw} strokeWidth={stroke.thin} />
-          </Group>
-          <Mitten who="B" x={back[0]} y={back[1]} dx={-u[0] * 0.7 + nrm[0] * 0.7} dy={-u[1] * 0.7 + nrm[1] * 0.7} />
-          <MonoLabel x={back[0] - 28} y={back[1] + 4} text="Movers" color={p.label} size={9} anchor="end" />
-        </Group>,
-      )}
-
-      {stage(clock, 
-        PEN.forces,
-        <Group>
-          <ForceArrow x1={cg[0]} y1={cg[1]} x2={tip[0]} y2={tip[1]} color={p.force} dashed={!known} />
-          <Circle cx={cg[0]} cy={cg[1]} r={3} fill={p.force} />
-        </Group>,
-      )}
-
-      {stage(clock, 
-        PEN.labels,
-        <Group>
-          <MonoLabel x={tip[0] - 5} y={tip[1] - 14} text={push} color={p.forceText} size={11} anchor="end" />
-          {/* On a steep ramp even a short L label would cover the contact and the slope. */}
-          <Dim a={foot} b={top} offset={-12} />
-          <Line x1={measure[0]} y1={measure[1]} x2={measure[0]} y2={205} stroke={p.label} strokeDasharray="3 3" strokeWidth={stroke.thin} />
-          <MonoLabel x={measure[0]} y={222} text={`L = ${fixed(L, 1)} m`} color={p.ink} size={11} />
-          <Dim a={[318, GROUND]} b={[318, floorY + SLAB]} within={[276, 338]} text={`${fixed(fig.h, 1)} m`} />
-          {rows.map((row, i) => (
-            <MonoLabel key={i} x={12} y={23 + i * 25} text={row} color={i ? p.label : p.ink} size={12} anchor="start" />
-          ))}
-        </Group>,
-      )}
-    </Group>
-  );
+  const rows = rampWorkRows(fig, live);
+  const scale = 60, length = L * scale, rise = fig.h * scale;
+  const run = Math.sqrt(length ** 2 - rise ** 2);
+  const angle = Math.atan2(-rise, run) * 180 / Math.PI;
+  const ground = 195, edge = 247, top = ground - rise;
+  const force = known ? `${fixed(F, 1)} N` : 'F = ?';
+  return <Instrument label={`A ${fig.m} kg washing machine goes up a smooth ${fixed(L, 1)} metre ramp to the van floor, ${fixed(fig.h, 1)} metres up. Push along the ramp: ${force}. ${rows.join('. ')}`}>
+    {rows.length ? rows.map((row, i) =>
+      <Label key={i} x={12} y={22 + i * 22} color={i ? p.label : c.text} size={16} anchor="start">{row}</Label>) :
+      <><Label x={14} y={26} anchor="start" color={p.label}>Along the ramp</Label>
+        <Label x={14} y={57} size={25} strong anchor="start" color={p.forceText}>{force}</Label></>}
+    <Deck y={ground} />
+    <Path d="M248 124V77H278Q288 77 293 89L309 120L328 128V169H248Z" fill={m.metal} />
+    <Path d="M257 86H278L296 119H257Z" fill={m.rubber} />
+    <Path d="M263 112L280 92L283 99L270 112Z" fill={m.metalSide} />
+    <Path d="M247 123H304L328 131V168H247Z" fill={c.face} />
+    <Path d="M247 124H308" stroke={c.inner} strokeWidth={4} />
+    <Rect x={247} y={152} width={81} height={19} rx={4} fill={c.side} />
+    <Wheel x={295} y={172} r={23} />
+    <G transform={`translate(${edge - run} ${ground}) rotate(${angle})`}>
+      <Path d={`M0 0H${length}v7H4Z`} fill={m.metalSide} />
+      <Path d={`M0 -1H${length}`} stroke={p.label} strokeWidth={2} />
+      <G transform={`translate(${length * 0.51} -2)`}>
+        <Ellipse rx={28} ry={3.5} fill={p.ink} opacity={0.14} />
+        <Path d="M14 -51L24 -56V-5L14 0Z" fill={c.side} />
+        <Path d="M-25 -51L-15 -56H24L14 -51Z" fill={c.inner} />
+        <Rect x={-25} y={-51} width={40} height={51} rx={2} fill={c.face} />
+        <Path d="M-20 -45H-8" stroke={m.ball} strokeWidth={3} />
+        <Circle cx={8} cy={-45} r={2.5} fill={c.lip} />
+        <Wheel x={-5} y={-23} r={14} />
+        <Path d="M-15 -22Q-15 -33 -4 -33" stroke={m.ball} strokeWidth={2} fill="none" />
+        <Vector x={-26} y={-30} dx={known ? F * 0.21 : 47} force />
+      </G>
+    </G>
+    <Gauge x={edge - 7} y={top + 8} length={rise - 8} vertical />
+    <Label x={11} y={224} anchor="start" size={16}>{`Ramp  ${fixed(L, 1)} m`}</Label>
+    <Label x={167} y={224} size={16}>{`Rise  ${fixed(fig.h, 1)} m`}</Label>
+    <Label x={328} y={224} anchor="end" color={p.forceText}>{force}</Label>
+  </Instrument>;
 }

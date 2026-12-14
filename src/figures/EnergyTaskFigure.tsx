@@ -1,129 +1,297 @@
-import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
+import { View } from 'react-native';
+import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 import type { EnergyTaskFig } from '@/content/types';
-import { useTheme } from '@/theme/ThemeContext';
-import { font, levelColors, type Palette } from '@/theme/tokens';
+import { Car, Deck, Freight, Gauge, Label, useCopper, Vector, Wheel } from './energy-kit';
 import { brakeGeometry, coasterGeometry, describeEnergyTask, stairsGeometry } from './energy-task';
 
-type Ink = { p: Palette; accent: string; tint: string };
-type LabelProps = { x: number; y: number; text: string; fill: string; size?: number; anchor?: 'start'|'middle'|'end'; bold?: boolean };
-function Label({x,y,text,fill,size=15,anchor='start',bold=false}: LabelProps) {
-  return <SvgText x={x} y={y} fill={fill} fontFamily={bold?font.displaySemi:font.bodyMedium} fontSize={size} textAnchor={anchor}>{text}</SvgText>;
-}
-function bracket(x1:number,y1:number,x2:number,y2:number) {
-  return x1===x2 ? `M${x1-4} ${y1}h8 M${x1} ${y1}V${y2} M${x2-4} ${y2}h8`
-    : `M${x1} ${y1-4}v8 M${x1} ${y1}H${x2} M${x2} ${y2-4}v8`;
-}
-function arrow(x:number,y:number,dx:number) {
-  const end=x+dx, head=dx>0?-6:6;
-  return `M${x} ${y}H${end} M${end+head} ${y-4} L${end} ${y}l${head} 4`;
+// A field note keeps the data visible without a computed answer, a moving
+// target or a scale that would tell the learner the missing quantity.
+function Observation({ fig: f }: { fig: EnergyTaskFig }) {
+  const { p, m, c } = useCopper();
+  switch (f.scene) {
+    case 'stairs': {
+      const { left, base, right, top, points } = stairsGeometry(f.rise, f.run);
+      const flight = points.map(pt => `L${pt.x} ${pt.y}`).join('');
+      return <>
+        <Path d={`M11 ${base}H${left}${flight}H${right + 41}V${base + 3}H11Z`} fill={p.drawFill} />
+        <Path d={`M11 ${base}H${left}${flight}H${right + 41}`} fill="none" stroke={m.metalSide} strokeWidth={3} />
+        <G transform={`translate(${left + (right - left) / 2 - 9} ${(base + top) / 2})`}>
+          <Path d="M-5 -3H3L7 -25H19L21 -15H29" fill="none" stroke={p.trousers} strokeWidth={7} strokeLinejoin="round" />
+          <Path d="M4 -24L10 -49" stroke={c.face} strokeWidth={16} strokeLinecap="round" />
+          <Path d="M8 -46L15 -33L26 -38" fill="none" stroke={c.side} strokeWidth={7} strokeLinecap="round" />
+          <Circle cx={14} cy={-62} r={8} fill={m.skinA} />
+          <Path d="M5 -57Q-1 -76 18 -71L23 -66L9 -63L8 -57Z" fill={m.hairA} />
+        </G>
+        <Label x={48} y={45}>{`${f.mass} kg`}</Label>
+        <Gauge x={left} y={134} length={right - left} />
+        <Label x={(left + right) / 2} y={153}>{`${f.run.toFixed(1)} m`}</Label>
+        <Gauge x={right + 51} y={top} length={base - top} vertical />
+        <Label x={right + 63} y={(base + top) / 2 + 5} anchor="start">{`${f.rise.toFixed(1)} m`}</Label>
+      </>;
+    }
+    case 'orbit':
+      return <>
+        <Path d="M61 108A76 76 0 0 1 213 108" stroke={p.drawFillDark} strokeWidth={2} fill="none" strokeDasharray="5 5" />
+        <Path d="M137 32A76 76 0 0 1 213 108" stroke={c.text} strokeWidth={3} fill="none" />
+        <G transform="translate(0 -22)"><Circle cx={137} cy={130} r={24} fill={m.water} />
+        <Path d="M114 126Q127 101 145 109L139 118L128 121L142 128L129 143Z" fill={m.clothB} />
+        <Path d="M142 152Q154 130 158 120Q168 143 142 152Z" fill={m.waterLine} />
+        </G>
+        <Vector x={137} y={32} dy={44} force />
+        <Vector x={213} y={108} dx={-44} force />
+        <Vector x={137} y={32} dx={39} />
+        <Vector x={213} y={108} dy={39} />
+        <Circle cx={137} cy={32} r={8} fill={c.face} />
+        <Circle cx={213} cy={108} r={8} fill={c.face} />
+        <Label x={117} y={24}>A</Label>
+        <Label x={232} y={114}>B</Label>
+        <Label x={126} y={71} anchor="end" color={p.forceText}>Gravity</Label>
+        <Label x={190} y={30} anchor="start">Velocity</Label>
+      </>;
+    case 'mower': {
+      const a = f.angle * Math.PI / 180;
+      return <>
+        <Deck y={115} x={12} width={296} />
+        <Path d="M74 23L173 106" stroke={m.metalSide} strokeWidth={6} />
+        <Path d="M73 23H205" stroke={p.label} strokeDasharray="4 4" strokeWidth={1.4} />
+        <Path d="M119 23A45 45 0 0 1 108.5 52" stroke={p.label} strokeWidth={1.5} fill="none" />
+        <Vector x={74} y={23} dx={92 * Math.cos(a)} dy={92 * Math.sin(a)} force />
+        <Label x={64} y={30} anchor="end" color={p.forceText}>{`${f.force} N`}</Label>
+        <Label x={146} y={50}>{`${f.angle}°`}</Label>
+        <Path d="M148 101V86H177L185 68H221L236 98Z" fill={c.face} />
+        <Rect x={142} y={92} width={107} height={15} rx={6} fill={c.side} />
+        <Path d="M184 78H216" stroke={c.inner} strokeWidth={4} />
+        <Wheel x={162} y={101} r={14} /><Wheel x={231} y={104} r={11} />
+        <Vector x={213} y={141} dx={78} /><Label x={199} y={147} anchor="end">{`${f.distance} m`}</Label>
+      </>;
+    }
+    case 'return-tug': {
+      const a = f.angle * Math.PI / 180;
+      return <>
+        <Deck y={121} x={8} width={304} />
+        <Freight x={131} y={108} scale={1.08} />
+        <Path d="M83 106H184Q192 106 192 99M96 117H178Q186 117 186 106M109 117V106"
+          fill="none" stroke={m.metalSide} strokeWidth={6} strokeLinecap="round" />
+        <Path d="M163 99H299M197 99A34 34 0 0 0 180 69.55" stroke={p.label} strokeDasharray="4 3" fill="none" />
+        <Vector x={163} y={99} dx={96 * Math.cos(a)} dy={-96 * Math.sin(a)} force />
+        <Vector x={109} y={117} dx={-96 * f.drag / f.force} force />
+        <Label x={219} y={24} color={p.forceText} anchor="start">{`${f.force} N`}</Label>
+        <Label x={214} y={82}>{`${f.angle}°`}</Label>
+        <Label x={62} y={105} color={p.forceText}>{`${f.drag} N`}</Label>
+        <Vector x={166} y={144} dx={92} /><Label x={150} y={150} anchor="end">{`${f.distance} m`}</Label>
+      </>;
+    }
+    case 'braking':
+    case 'vehicles':
+      return <>
+        {brakeGeometry.map(({ x, speed, force }, i) => {
+          const velocity = f.scene === 'braking' ? speed : 60 * (i ? f.speedRatio : 1);
+          const title = f.scene === 'braking' ? (i ? 'Twice the speed' : 'First run') : (i ? `Van   ${f.massRatio}m` : 'Car   m');
+          const v = f.scene === 'braking' ? (i ? '2v' : 'v') : (i && f.speedRatio === 0.5 ? '½v' : 'v');
+          return <G key={i}>
+            <Label x={x + 8} y={23}>{title}</Label>
+            <Vector x={x - 12} y={45} dx={velocity} />
+            <Label x={x - 22} y={50} anchor="end">{v}</Label>
+            <Deck x={x - 62} y={118} width={139} />
+            <Car x={x + 6} y={118} scale={0.88} van={f.scene === 'vehicles' && i === 1} />
+            {f.scene === 'braking' && <><Vector x={x + 2} y={140} dx={force} force /><Label x={x + 19} y={146} color={p.forceText}>F</Label></>}
+          </G>;
+        })}
+      </>;
+    case 'parking':
+      return <>
+        <Path d="M8 121H91L229 44H309V130H8Z" fill={p.drawFill} />
+        <Path d="M8 121H91L229 44H309" stroke={m.metalSide} strokeWidth={4} fill="none" />
+        <Car x={50} y={121} scale={0.55} />
+        <G opacity={0.46}><Car x={269} y={43} scale={0.55} /></G>
+        <G transform="translate(143 74) rotate(-29.16)"><Label x={0} y={-3}>{`${f.route} m`}</Label></G>
+        <Gauge x={235} y={48} length={73} vertical />
+        <Label x={249} y={90} anchor="start">{`${f.rise.toFixed(1)} m`}</Label>
+        <Label x={308} y={151} anchor="end" color={p.label} size={15}>Not to scale</Label>
+      </>;
+    case 'motor-boost':
+      return <>
+        <Deck y={115} x={10} width={300} />
+        <Freight x={65} y={99} scale={0.93} />
+        <Wheel x={46} y={105} r={10} /><Wheel x={84} y={105} r={10} />
+        <Path d="M32 94H98" stroke={m.metalSide} strokeWidth={6} />
+        <Vector x={29} y={43} dx={56} />
+        <Label x={59} y={28}>{`${f.speed} m s⁻¹`}</Label>
+        <Rect x={131} y={57} width={48} height={48} rx={12} fill={m.metalSide} />
+        <Wheel x={155} y={81} r={17} />
+        <Path d="M155 81H214L225 93H250" stroke={c.face} strokeWidth={6} strokeLinejoin="round" fill="none" />
+        <Label x={165} y={45} color={c.text}>{`+${f.work} J`}</Label>
+        <Path d="M272 114V43H285" stroke={p.label} strokeWidth={4} fill="none" />
+        <Label x={269} y={28}>v = ?</Label>
+        <Label x={66} y={149}>{`${f.mass} kg`}</Label>
+        <Label x={159} y={149} color={p.label}>Motor</Label>
+      </>;
+    case 'serve':
+    case 'bowl': {
+      const serve = f.scene === 'serve';
+      return <>
+        {serve ? <>
+          <Path d="M28 129H139M78 40V86" stroke={p.label} strokeWidth={1.6} strokeDasharray="4 4" />
+          <Vector x={78} y={82} dy={-55} />
+          <Circle cx={78} cy={22} r={16} stroke={p.label} strokeDasharray="3 4" strokeWidth={2} fill="none" />
+          <Label x={161} y={61} anchor="start">At release</Label>
+          <Label x={161} y={117} anchor="start" color={c.text} size={20}>{`Ek = ${f.kinetic} J`}</Label>
+        </> : <>
+          <Path d="M20 93H43M11 108H37M16 123H51" stroke={c.text} opacity={0.6} strokeWidth={3} strokeLinecap="round" />
+          <Path d="M128 123V65M116 132H140" stroke={m.metalSide} strokeWidth={7} strokeLinecap="round" />
+          <Rect x={116} y={75} width={24} height={31} rx={5} fill={m.rubber} />
+          <Circle cx={128} cy={89} r={6} fill={m.metal} />
+          <Vector x={62} y={54} dx={82} />
+          <Label x={163} y={60} anchor="start" color={c.text} size={20}>{`${f.speed} m s⁻¹`}</Label>
+        </>}
+        <Circle cx={78} cy={107} r={22} fill={c.side} />
+        <Circle cx={75} cy={104} r={19} fill={c.face} />
+        <Path d="M63 92Q92 90 91 123M60 96Q87 93 86 127" stroke={m.ball} fill="none" strokeWidth={2.2} />
+        <Label x={161} y={88} anchor="start">{`${f.mass} kg`}</Label>
+      </>;
+    }
+    case 'coaster': {
+      const { base, startY, crestY } = coasterGeometry(f.start, f.crest);
+      const path = `M13 ${startY}H64C122 ${startY} 108 116 156 116S201 ${crestY} 239 ${crestY}H304`;
+      return <>
+        <Path d={path + `V${base}H13Z`} fill={p.drawFill} />
+        <Path d={path} fill="none" stroke={m.metalSide} strokeWidth={4} />
+        <Car x={44} y={startY} scale={0.45} />
+        <Path d={`M8 ${base}H310`} stroke={p.label} strokeDasharray="4 4" />
+        <Label x={90} y={35}>A</Label>
+        <Circle cx={239} cy={crestY} r={5} fill={c.face} />
+        <Label x={239} y={crestY - 12}>B</Label>
+        <Gauge x={34} y={startY + 5} length={base - startY - 5} vertical />
+        <Label x={46} y={89} anchor="start">{`${f.start} m`}</Label>
+        <Gauge x={292} y={crestY + 4} length={base - crestY - 4} vertical />
+        <Label x={282} y={114} anchor="end">{`${f.crest} m`}</Label>
+        <Label x={160} y={149} color={p.label} size={15}>Reference level</Label>
+      </>;
+    }
+    case 'skater':
+      return <>
+        <Path d="M12 126H117Q209 126 222 39H262V131H12Z" fill={p.drawFill} />
+        <Path d="M12 126H117Q209 126 222 39H262" stroke={m.metalSide} strokeWidth={4} fill="none" />
+        <Gauge x={272} y={39} length={87} vertical />
+        <Label x={284} y={90} anchor="start">h?</Label>
+        <Label x={239} y={23}>At rest</Label>
+        <Path d="M36 115H87" stroke={c.face} strokeWidth={6} strokeLinecap="round" />
+        <Wheel x={44} y={121} r={5} /><Wheel x={79} y={121} r={5} />
+        <Path d="M46 109L62 91L52 76L79 92L76 109" stroke={m.trousers} strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        <Path d="M50 76L69 56" stroke={c.face} strokeWidth={16} strokeLinecap="round" />
+        <Path d="M72 57L88 71L99 61M65 57L46 58L34 71" stroke={c.side} strokeWidth={6} strokeLinecap="round" fill="none" />
+        <Circle cx={77} cy={41} r={10} fill={m.skinB} />
+        <Path d="M65 43Q63 27 77 28Q88 28 89 37Z" fill={m.rubber} />
+        <Vector x={107} y={50} dx={63} />
+        <Label x={135} y={37}>{`${f.speed.toFixed(1)} m s⁻¹`}</Label>
+      </>;
+    case 'ramps':
+      return <>
+        <Path d="M12 57H309M12 132H309" stroke={p.label} strokeDasharray="5 5" />
+        {[{ x: 30, run: 55, id: 'A' }, { x: 169, run: 131, id: 'B' }].map(({ x, run, id }) =>
+          <G key={id} transform={`translate(${x} 57)`}>
+            <Path d={`M0 0L${run} 75H0Z`} fill={p.drawFill} />
+            <Path d={`M0 0L${run} 75`} fill="none" stroke={m.metalSide} strokeWidth={4} />
+            <G transform={`rotate(${Math.atan2(75, run) * 180 / Math.PI})`}><Freight x={0} y={-2} scale={0.55} /></G>
+            <Label x={run * 0.26} y={63}>{id}</Label>
+          </G>)}
+        <Gauge x={131} y={57} length={75} vertical /><Label x={132} y={45}>H</Label>
+      </>;
+    case 'coasting':
+      return <>
+        <Path d="M14 54L302 130V138L14 62Z" fill={m.metalSide} />
+        <Path d="M14 54H302" stroke={p.label} strokeDasharray="4 4" />
+        <Gauge x={289} y={54} length={72} vertical />
+        <Label x={279} y={83} anchor="end">{`${f.drop} m`}</Label>
+        <G transform="translate(49 63) rotate(14.78)">
+          <Circle cx={-16} cy={-11} r={10} fill="none" stroke={p.draw} strokeWidth={3} />
+          <Circle cx={16} cy={-11} r={10} fill="none" stroke={p.draw} strokeWidth={3} />
+          <Path d="M-16 -11L-8 -25L-1 -11L10 -25H-8L-1 -11H-16M16 -11L8 -31H15" stroke={c.face} strokeWidth={3} fill="none" />
+          <Path d="M-1 -12L-11 -26L1 -40L9 -31" stroke={m.trousers} strokeWidth={6} fill="none" />
+          <Circle cx={6} cy={-47} r={5} fill={c.side} />
+        </G>
+        <Vector x={94} y={44} dx={24} dy={6.33} />
+        <Vector x={193} y={87} dx={78} dy={20.58} />
+        <Label x={90} y={30} anchor="start">{`${f.start.toFixed(1)} m s⁻¹`}</Label>
+        <Label x={202} y={79}>{`${f.end} m s⁻¹`}</Label>
+        <Label x={241} y={30}>{`${f.mass} kg`}</Label>
+        <G transform="translate(123 107) rotate(14.78)"><Label x={0} y={0}>{`${f.path} m`}</Label></G>
+        <Label x={17} y={147} anchor="start" color={p.label} size={15}>Not to scale</Label>
+      </>;
+    case 'buffer-strip':
+      return <>
+        <Path d="M16 53H68L176 115H303V123H16Z" fill={p.drawFill} />
+        <Path d="M16 53H68L176 115" stroke={m.metalSide} strokeWidth={4} fill="none" />
+        <Freight x={42} y={51} scale={0.72} />
+        <Vector x={76} y={46} dx={57} />
+        <Label x={105} y={32}>{`${f.speed} m s⁻¹`}</Label>
+        <Label x={54} y={145}>{`${f.mass} kg`}</Label>
+        <Gauge x={30} y={57} length={58} vertical />
+        <Label x={42} y={96} anchor="start">{`${f.rise} m`}</Label>
+        <Path d="M176 115H303" stroke={c.side} strokeWidth={7} strokeDasharray="6 3" />
+        <Gauge x={176} y={127} length={127} />
+        <Label x={239} y={150}>{`${f.distance} m`}</Label>
+        <G opacity={0.55}><Freight x={247} y={111} scale={0.72} /></G>
+        <Vector x={240} y={110} dx={-54} force />
+        <Label x={203} y={91} color={p.forceText}>{`${f.drag} N`}</Label>
+        <Label x={244} y={47} color={c.text}>Rough strip</Label>
+      </>;
+    case 'engine':
+      return <>
+        <Car x={165} y={119} scale={1.23} />
+        <Deck y={119} x={12} width={296} />
+        <Vector x={242} y={58} dx={60} />
+        <Label x={270} y={45}>{`${f.speed} m s⁻¹`}</Label>
+        <Path d="M47 54V84H79M217 103L250 141H268" stroke={p.label} fill="none" strokeWidth={1.6} />
+        <Label x={23} y={25} anchor="start" color={p.label}>Input</Label>
+        <Label x={23} y={46} anchor="start">{`${f.input / 1000} kW`}</Label>
+        <Label x={21} y={150} anchor="start" color={c.text}>{`At the wheels   ${f.output / 1000} kW`}</Label>
+      </>;
+    case 'lift':
+    case 'crane': {
+      const crane = f.scene === 'crane';
+      return <>
+        <Path d="M13 18H160M23 18V134" stroke={m.metalSide} strokeWidth={10} strokeLinecap="round" fill="none" />
+        <Path d="M27 67L77 23M134 18V47L111 64M134 47L158 64" stroke={p.label} strokeWidth={2} fill="none" />
+        <Wheel x={134} y={18} r={12} />
+        <Deck x={9} y={133} width={208} />
+        <Freight x={134} y={94} scale={0.76} />
+        <Gauge x={183} y={94} length={39} vertical />
+        <Label x={196} y={119} anchor="start">{crane ? `${f.rise.toFixed(1)} m` : 'h'}</Label>
+        <Label x={205} y={45} anchor="start" color={p.label}>{crane ? 'Input' : 'Lift time'}</Label>
+        <Label x={205} y={70} anchor="start" size={20}>{crane ? `${f.inputW / 1000} kW` : 't'}</Label>
+        <Label x={134} y={118}>{crane ? `${f.mass} kg` : 'm'}</Label>
+        {crane ? <Label x={34} y={102} anchor="start">{`${f.time.toFixed(1)} s`}</Label> :
+          <><Vector x={83} y={96} dy={-43} /><Label x={66} y={80}>v</Label></>}
+      </>;
+    }
+    case 'pump-audit':
+      return <>
+        <Path d="M16 106H102V31H183" stroke={m.metalSide} strokeWidth={18} fill="none" strokeLinejoin="round" />
+        <Path d="M16 104H100V29H183" stroke={m.water} strokeWidth={9} fill="none" strokeLinejoin="round" />
+        <Path d="M14 46H65V119H14Z" fill={m.water} />
+        <Path d="M13 46H66" stroke={m.waterLine} strokeWidth={4} />
+        <Circle cx={101} cy={79} r={29} fill={c.side} />
+        <Circle cx={98} cy={76} r={26} fill={c.face} />
+        <Wheel x={98} y={76} r={17} />
+        <Vector x={149} y={32} dx={32} />
+        <Label x={192} y={36} anchor="start" strong>Useful ?</Label>
+        <Label x={15} y={144} anchor="start">{`In  ${f.input} J`}</Label>
+        <Label x={167} y={76} anchor="start" color={c.text}>{`Heat  ${f.heating} J`}</Label>
+        <Label x={167} y={108} anchor="start" color={p.label}>{`Sound  ${f.sound} J`}</Label>
+        <Path d="M136 75L157 70M129 97L157 104" stroke={p.label} strokeWidth={1.6} strokeDasharray="4 3" />
+      </>;
+  }
 }
 
-function Stairs({f,p,accent,tint}:Ink & {f:Extract<EnergyTaskFig,{scene:'stairs'}>}) {
-  const {left,base,right,top,points}=stairsGeometry(f.rise,f.run);
-  const stair=points.map(({x,y})=>`L${x} ${y}`).join(' ');
-  const landing=right+38, dim=landing+18;
-  return <>
-    <Path d={`M${left-29} ${base} ${stair} H${landing} V${base} Z`} fill={p.drawFill} />
-    <Path d={`M${left-29} ${base} ${stair} H${landing}`} fill="none" stroke={p.ink} strokeWidth={2.8} strokeLinejoin="round" />
-    <Line x1={left-29} x2={dim+5} y1={base} y2={base} stroke={p.lineStrong} strokeWidth={1} />
-    {/* The figure establishes which two levels a student's mass actually moves between. */}
-    <G transform={`translate(${right+19} ${top})`} strokeLinejoin="round" strokeLinecap="round">
-      <Circle cx={0} cy={-25} r={4.3} fill={p.draw} />
-      <Path d="M-1 -19q-4 0 -5 5l-2 6 4 1 4-7 4 5 5 1" stroke={p.draw} strokeWidth={3} fill="none"/>
-      <Path d="M-1 -17l-3 9 2 6 -4 1 M-2 -8l6 7h4" stroke={p.draw} strokeWidth={3} fill="none"/>
-      <Path d="M-1 -18l-3 8 6 1 2-7z" fill={tint} stroke={accent} strokeWidth={1.4}/>
-    </G>
-    <Label x={right-1} y={top-15} anchor="end" text={`${f.mass} kg`} fill={p.ink} bold />
-    <Path d={bracket(dim,top,dim,base)} stroke={accent} strokeWidth={1.6} fill="none" />
-    <Path d={bracket(left,base+12,right,base+12)} stroke={accent} strokeWidth={1.6} fill="none" />
-    <Label x={dim+9} y={(base+top)/2+5} text={`${f.rise.toFixed(1)} m`} fill={accent} bold />
-    <Label x={(left+right)/2} y={base+28} anchor="middle" text={`${f.run.toFixed(1)} m`} fill={accent} bold />
-  </>;
-}
-
-function Braking({p,accent,tint}:Ink) {
-  return <>
-    <Line x1={157} y1={11} x2={157} y2={122} stroke={p.line} strokeWidth={1}/>
-    {brakeGeometry.map(({x,speed,force},i)=><G key={i}>
-      <Label x={x} y={23} anchor="middle" size={14} text={`Trial ${i+1}`} fill={p.muted} />
-      <Path d={arrow(x-11,49,speed)} fill="none" stroke={p.ink} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"/>
-      <Label x={x-11+speed/2} y={43} anchor="middle" size={14} bold text={i?'2v':'v'} fill={p.ink} />
-      {/* Identical body and tire dimensions: the two lanes are trials of the same car. */}
-      <G transform={`translate(${x} 78)`}>
-        <Path d="M-29 1l2-8 9-2 8-8H7l12 9 11 2 3 6-1 5h-60z" fill={tint} stroke={p.ink} strokeWidth={1.7} strokeLinejoin="round"/>
-        <Path d="M-12 -9l5-6H6l8 6z" fill={p.page} stroke={accent} strokeWidth={1.1}/>
-        <Line x1={2} y1={-15} x2={2} y2={-9} stroke={accent} strokeWidth={1.1}/>
-        {[-17,19].map(w=><G key={w}><Circle cx={w} cy={5} r={5} fill={p.ink}/><Circle cx={w} cy={5} r={2} fill={p.page}/></G>)}
-      </G>
-      <Line x1={x-37} x2={x+40} y1={88} y2={88} stroke={p.lineStrong}/>
-      <Path d={arrow(x+6,104,force)} fill="none" stroke={p.forceText} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"/>
-      <Label x={x+13} y={109} text="F" bold fill={p.forceText}/>
-    </G>)}
-    <Label x={158} y={141} text="Same car · same braking force" anchor="middle" size={14} fill={p.muted}/>
-  </>;
-}
-
-function Coaster({f,p,accent,tint}:Ink & {f:Extract<EnergyTaskFig,{scene:'coaster'}>}) {
-  const {base,startY,crestY}=coasterGeometry(f.start,f.crest);
-  const left=66,peak=222;
-  const rail=`M45 ${startY}H${left} C96 ${startY},108 ${base},141 ${base} S189 ${crestY},${peak} ${crestY} Q238 ${crestY},252 ${crestY+16}`;
-  return <>
-    <Path d={rail+` V${base} H45 Z`} fill={tint}/>
-    <Path d={rail} fill="none" stroke={p.ink} strokeWidth={2.9} strokeLinecap="round"/>
-    <Path d={`M18 ${base}H306`} stroke={p.muted} strokeWidth={1.4}/>
-    <G transform={`translate(${left-5} ${startY})`}>
-      <Path d="M-11 -12h21l-2 7h-16z" fill={accent} stroke={p.ink} strokeWidth={1.1}/>
-      <Circle cx={-6} cy={-2.7} r={2.5} fill={p.ink}/><Circle cx={5} cy={-2.7} r={2.5} fill={p.ink}/>
-    </G>
-    <Circle cx={peak} cy={crestY} r={3.5} fill={accent} stroke={p.page} strokeWidth={1}/>
-    <Label x={left+10} y={startY-12} bold text="A" fill={p.ink} />
-    <Label x={peak-2} y={crestY-11} bold text="B" fill={p.ink} />
-    <Path d={bracket(31,startY,31,base)} stroke={accent} strokeWidth={1.7} fill="none"/>
-    <Line x1={35} y1={startY} x2={46} y2={startY} stroke={p.lineStrong} strokeDasharray="3 3"/>
-    <Label x={40} y={(base+startY)/2+5} text={f.start+' m'} bold fill={accent} />
-    <Path d={bracket(263,crestY,263,base)} stroke={accent} strokeWidth={1.7} fill="none"/>
-    <Line x1={peak+5} y1={crestY} x2={259} y2={crestY} stroke={p.lineStrong} strokeDasharray="3 3"/>
-    <Label x={273} y={(base+crestY)/2+5} text={f.crest+' m'} bold fill={accent} />
-    <Label x={158} y={147} text="Reference level" anchor="middle" size={14} fill={p.muted}/>
-  </>;
-}
-
-function Crane({f,p,accent,tint}:Ink & {f:Extract<EnergyTaskFig,{scene:'crane'}>}) {
-  const x=184;
-  return <>
-    {/* Supply reading is connected to the hoist. The clock is a separate observation, not an energy flow. */}
-    <Rect x={16} y={22} width={88} height={45} rx={6} fill={p.page} stroke={p.lineStrong} strokeWidth={1.3}/>
-    <Label x={26} y={39} text="Mains input" fill={p.muted} size={13}/>
-    <Label x={26} y={59} text={f.inputW/1000+' kW'} fill={p.ink} bold size={18}/>
-    <Path d={`M104 44 H121 V28 H${x-13}`} fill="none" stroke={p.muted} strokeWidth={1.6} strokeLinejoin="round"/>
-    <Line x1={148} x2={225} y1={18} y2={18} stroke={p.ink} strokeWidth={3} strokeLinecap="round"/>
-    <Rect x={x-14} y={21} width={28} height={18} rx={3} fill={tint} stroke={p.ink} strokeWidth={1.7}/>
-    <Circle cx={x} cy={30} r={5} fill={p.page} stroke={accent} strokeWidth={1.5}/>
-    <Path d={`M${x} 36V52l-16 12m16-12 16 12`} fill="none" stroke={p.ink} strokeWidth={1.5}/>
-    <Rect x={x-26} y={64} width={52} height={24} rx={2} fill={tint} stroke={accent} strokeWidth={1.7}/>
-    <Label x={x} y={81} text={f.mass+' kg'} anchor="middle" fill={p.ink} bold size={14}/>
-    <Path d={`M${x-28} 90h56`} fill="none" stroke={p.ink} strokeWidth={2.5}/>
-    <Rect x={x-26} y={117} width={52} height={24} rx={2} stroke={p.muted} strokeDasharray="4 4" fill="none"/>
-    <Line x1={140} y1={143} x2={232} y2={143} stroke={p.lineStrong}/>
-    <Path d={bracket(237,90,237,143)} fill="none" stroke={accent} strokeWidth={1.6}/>
-    <Label x={246} y={120} text={f.rise.toFixed(1)+' m'} bold fill={accent}/>
-    <Circle cx={27} cy={109} r={8} stroke={p.muted} strokeWidth={1.5} fill="none"/>
-    <Path d="M24 98h6m-3 11 3-4" stroke={p.muted} strokeWidth={1.5} fill="none" strokeLinecap="round"/>
-    <Label x={43} y={114} text={f.time.toFixed(1)+' s'} bold fill={p.ink}/>
-  </>;
-}
-
-export function EnergyTaskFigure({fig,compact=false}:{fig:EnergyTaskFig;compact?:boolean}) {
-  const {palette:p,level}=useTheme();
-  const c=level(levelColors.energy), ink={p,accent:c.text,tint:c.soft};
-  const height=fig.scene==='braking'?150:158;
-  return <View style={[styles.paper,{backgroundColor:p.paper,borderColor:p.paperLine,maxWidth:compact?340:500}]} accessible accessibilityRole="image" accessibilityLabel={describeEnergyTask(fig)} testID={'energy-task-'+fig.scene}>
-    <View pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{width:'100%',aspectRatio:320/height}}>
-      <Svg viewBox={`0 0 320 ${height}`} width="100%" height="100%">
-        {fig.scene==='stairs'?<Stairs f={fig} {...ink}/>:fig.scene==='braking'?<Braking {...ink}/>:fig.scene==='coaster'?<Coaster f={fig} {...ink}/>:<Crane f={fig} {...ink}/>}
-      </Svg>
+export function EnergyTaskFigure({ fig, compact = false }: { fig: EnergyTaskFig; compact?: boolean }) {
+  const { p } = useCopper();
+  return <View style={{ alignSelf: 'center', width: '100%', maxWidth: compact ? 340 : 480,
+    backgroundColor: p.paper, borderRadius: 16, overflow: 'hidden' }}
+    accessible accessibilityRole="image" accessibilityLabel={describeEnergyTask(fig)} testID={'energy-task-' + fig.scene}>
+    <View pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+      style={{ width: '100%', aspectRatio: 320 / 158 }}>
+      <Svg viewBox="0 0 320 158" width="100%" height="100%"><Observation fig={fig} /></Svg>
     </View>
   </View>;
 }
-const styles=StyleSheet.create({paper:{alignSelf:'center',width:'100%',borderWidth:1,borderRadius:15,overflow:'hidden'}});

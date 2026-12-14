@@ -2,6 +2,7 @@
 // The puzzle: Nadia carries her suitcase 30 m along a platform, Omar pulls his on its wheels. Omar's 40 N pull does
 // 600 J; Nadia's 147 N lift does no work at all: it is at right angles to the motion.
 // Every number below comes from src/physics; wrong options are named mistakes, recomputed by the test.
+import { studioRoute, turnPull, returnTug } from './energy-studios.ts';
 import { weight } from '../physics/dynamics.ts';
 import { fixed, sig } from '../physics/format.ts';
 import { forceFromWork, liftWork, rampPush, workDone } from '../physics/work.ts';
@@ -53,11 +54,12 @@ export const workDoneLesson: Lesson = {
   id: 'work',
   title: 'Work done',
   spec: [17],
-  minutes: 11,
+  ...studioRoute(12),
+  minutes: 13,
   chapters: [
-    { title: 'The puzzle', from: 'intro' },
-    { title: 'What work is', from: 'mover' },
-    { title: 'Ramps, then the platform', from: 'ramp' },
+    { title: 'Two suitcases', from: 'intro' },
+    { title: 'Turn the pull', from: 'turn-pull' },
+    { title: 'Same height, less force', from: 'ramp' },
   ],
   cast: ['Nadia', 'Omar', 'Pia', 'Jonas'],
   story: [
@@ -65,22 +67,23 @@ export const workDoneLesson: Lesson = {
       id: 'intro',
       kind: 'intro',
       title: 'Work done',
-      body: `Nadia and Omar take identical ${TRIP.m}${NB}kg suitcases ${TRIP.s}${NB}m along a platform. Nadia carries hers at a fixed height. Omar wheels his.`,
+      body: 'Two 15 kg cases travel 30 m along a level platform. Nadia carries hers. Omar pulls his on wheels.',
       fig: platform({ play: true }),
     },
     {
       id: 'hook',
       kind: 'predict',
-      prompt: `Both walk steadily along the level platform. Whose hand does more work on the suitcase?`,
+      prompt: 'The cases move at steady speed. Whose hand transfers more energy to a case?',
       fig: platform({ forces: true }),
       options: [
-        { id: 'nadia', label: `Nadia: she holds up all ${N(caseWeight)}` },
-        { id: 'omar', label: 'Omar: his pull moves the suitcase along', correct: true },
-        { id: 'same', label: `The same: both suitcases go ${TRIP.s}${NB}m` },
+        { id: 'nadia', label: 'Nadia’s stronger lift' },
+        { id: 'omar', label: 'Omar’s angled pull', correct: true },
+        { id: 'same', label: 'Equal work over 30 m' },
         { id: 'unsure', label: "I'm not sure" },
       ],
-      after: "Let's find out",
+      after: 'Test my prediction',
     },
+    turnPull,
     {
       id: 'mover',
       kind: 'choice',
@@ -98,20 +101,20 @@ export const workDoneLesson: Lesson = {
       id: 'work',
       kind: 'text',
       body: [
-        'The push does **positive work** on the box. Friction does just as much negative work. The net work is zero, so the box keeps its speed.',
-        'A force of 1 N moving an object 1 m in its own direction transfers **one joule** of energy.',
+        'For every metre, the push gives the box **150 J**. Friction takes out the same amount. The speed stays constant.',
+        'We call that transfer **work**. Along the motion it is positive; against the motion it is negative. Here the two transfers cancel, so the net work is zero.',
       ],
-      card: { term: 'Work done', text: 'For a constant force along the motion, ΔW = FΔs. 1 J = 1 N m.' },
+      card: { term: 'Work done', text: 'For a constant force along the motion, W = Fs. One joule is 1 N acting through 1 m.' },
     },
     {
       id: 'angle',
       kind: 'text',
       fig: platform({ header: 'Nadia carries the case level', lanes: [nadia], forces: true }),
       body: [
-        'Only the force component **along the displacement** does work.',
-        'Nadia can get tired even though her upward force does **no work** on the case. It moves horizontally: cos 90° = 0.',
+        'Trace Nadia’s upward arrow. How far does its base move upwards while she walks?',
+        'Zero metres. Her muscles can tire, but her upward force does **no work on the case**. Only the part along the displacement counts.',
       ],
-      card: { term: 'Force at an angle', text: 'ΔW = FΔs cos θ. F is constant; θ is the angle between the force and the displacement.' },
+      card: { term: 'Force at an angle', text: 'W = Fs cos θ for constant force F. Measure θ from the displacement. At 90°, cos θ = 0.' },
     },
     {
       id: 'which',
@@ -133,33 +136,33 @@ export const workDoneLesson: Lesson = {
     {
       id: 'handle',
       kind: 'explore',
-      instruction: `Drag the slider to tilt Omar's handle. Watch the work his ${OMAR.F}${NB}N pull does over ${TRIP.s}${NB}m.`,
+      instruction: 'Tilt Omar’s 40 N handle until the forward pull is 20 N. Now try to make the forward pull vanish.',
       fig: { kind: 'platform', header: `pull ${OMAR.F} N`, lanes: [{ ...omar, angle: 0 }], dist: TRIP.s, forces: true, split: true, work: 'shown' },
       slider: { min: 0, max: 90, step: 5, tick: 15, label: 'Angle of the handle to the floor', unit: '°', symbol: 'θ', dp: 0, start: 0 },
       question: {
-        prompt: 'What happens to the work as the handle gets steeper?',
+        prompt: 'From 0° to 90°, what happens to the work done by the pull?',
         options: [
-          { id: 'grows', label: 'It grows: a steeper pull lifts as well', hint: 'The suitcase never goes up, so lifting does no work. Watch ΔW.' },
-          { id: 'right', label: 'It falls, down to zero at 90°', correct: true },
+          { id: 'grows', label: 'It increases', hint: 'The case stays at the same height. Look for the shrinking horizontal arrow.' },
+          { id: 'right', label: 'It falls to zero', correct: true },
           { id: 'same', label: `It stays ${J(X.explore.flat)}: the pull is always ${OMAR.F}${NB}N`, hint: 'Only the forward part counts, and it shrinks as the handle tilts.' },
         ],
-        right: `Right: ΔW = ${OMAR.F} × ${TRIP.s} × cos θ. Straight up, the pull is at right angles to the motion and does no work.`,
+        right: 'At 60° only 20 N points forwards. At 90° the pull is entirely upward, so it transfers no energy along the floor.',
       },
     },
     {
       id: 'ramp',
       kind: 'explore',
-      instruction: `Drag to lengthen the frictionless ramp. Movers push ${VAN.m}${NB}kg along it at steady speed.`,
+      instruction: 'Push 40 kg along a frictionless ramp at steady speed. Double its length from 1.6 m to 3.2 m. Compare the readings.',
       fig: van({}),
       slider: { min: 1.6, max: 4.0, step: 0.4, tick: 0.8, label: 'Length of the ramp', unit: 'm', symbol: 'L', dp: 1, start: 1.6 },
       question: {
-        prompt: 'What happens to the work needed to get the machine into the van?',
+        prompt: 'Which change gets the machine into the van with less work?',
         options: [
-          { id: 'less', label: 'Less with a longer ramp: the push is smaller', hint: 'The push shrinks. What happens to the distance it acts over?' },
-          { id: 'more', label: 'More with a longer ramp: it goes further', hint: 'It goes further, but with a smaller push. Watch the sums.' },
+          { id: 'less', label: 'Use a longer ramp', hint: 'The push shrinks. What happens to the distance it acts over?' },
+          { id: 'more', label: 'Use a shorter ramp', hint: 'A short ramp needs a stronger push. Compare the two products.' },
           { id: 'right', label: `The same, ${J(lift)}, whatever the ramp`, correct: true },
         ],
-        right: `The height stays fixed. A smaller push over a longer ramp still transfers about ${J(lift)}.`,
+        right: 'From 1.6 m to 3.2 m, the force halves while the distance doubles. Both routes transfer 471 J, the same as lifting straight up.',
       },
     },
     {
@@ -204,7 +207,7 @@ export const workDoneLesson: Lesson = {
     {
       id: 'energy',
       kind: 'text',
-      body: [`The suitcase keeps its speed. Omar’s ${J(omarWork)} warms the wheels, the ground and the surroundings as he overcomes resistance.`],
+      body: ['Omar supplies **600 J**. The suitcase gains no speed, so where does that energy go?', 'Resistance transfers the 600 J to the wheels, the ground and the surrounding air. They warm up.'],
       fig: platform({ forces: true, work: 'shown' }),
     },
     {
@@ -218,6 +221,7 @@ export const workDoneLesson: Lesson = {
       ],
       why: 'At each instant gravity points in and motion is tangent to the circle. Gravity turns the velocity without changing its size: no kinetic energy is transferred, even over part of an orbit.',
     },
+    returnTug,
   ],
   skillCheck: [
     {
@@ -313,12 +317,12 @@ export const workDoneLesson: Lesson = {
   youCanNow: [
     'Calculate work as force × distance in the direction of the force',
     'Use ΔW = FΔs cos θ for a force at an angle',
-    'Spot forces that do no work',
-    'Treat work done as energy transferred',
+    'Use the sign of each force’s work to find the net transfer',
+    'Explain how a longer ramp can cut the force without saving energy',
   ],
   recap: {
     fig: platform({ forces: true, work: 'shown' }),
-    text: `Nadia's ${N(caseWeight)} lift is at right angles to the motion and does no work. Omar's ${OMAR.F}${NB}N pull does ${J(omarWork)}.`,
+    text: `Nadia moves the case 0 m upwards. Omar supplies 20 N along 30 m of floor. Only his hand transfers energy to the case.`,
   },
   card: {
     formula: 'ΔW = FΔs cos θ',

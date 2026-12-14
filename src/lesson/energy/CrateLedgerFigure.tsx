@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
+import Svg, { G, Path, Rect } from 'react-native-svg';
+import { Deck, Freight, useCopper, Vector, Wheel } from '@/figures/energy-kit';
 import { sig } from '@/physics/format';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, levelColors, radius, stroke } from '@/theme/tokens';
@@ -12,47 +13,28 @@ type Part = 'cargo' | 'support' | 'heating';
 
 /** Neither the height of the lift nor the position of the moving parcel encodes a reading. */
 function Load({ lift }: { lift: boolean }) {
-  const { material: m, palette: p, level } = useTheme();
-  const copper = level(levelColors.energy);
+  const { p, m, c } = useCopper();
   return <Svg width="100%" height="100%" viewBox="0 0 90 104">
-    <G stroke={p.draw} strokeWidth={stroke.thin} strokeLinejoin="round" strokeLinecap="round">
-      {lift ? <>
-        <Rect x={77} y={5} width={7} height={94} rx={2} fill={m.metal} />
-        <Path d="M81 11v80" stroke={p.muted} />
-        <Path d="M15 22h56v-9h9v12H15Z" fill={m.metalSide} />
-        <Rect x={24} y={7} width={32} height={15} rx={4} fill={copper.inner} />
-        <Path d="M30 11v7m5-7v7m5-7v7m5-7v7" stroke={copper.lip} />
-        <Circle cx={59} cy={14} r={10} fill={m.metal} />
-        <Circle cx={59} cy={14} r={5} fill={copper.face} />
-        <Path d="M69 14v65" strokeWidth={stroke.body} />
-        <Rect x={66} y={66} width={11} height={20} rx={2} fill={m.metalSide} />
-        <Path d="M71 99h17" strokeWidth={stroke.body} />
-      </> : <>
-        <Path d="M4 49h17M9 55h9M2 61h17" stroke={p.muted} strokeWidth={stroke.body} />
-        <Path d="M4 88h82l-5 5H9Z" fill={m.metal} />
-        {[31, 69].map(cx => <G key={cx}>
-          <Circle cx={cx} cy={80} r={8} fill={m.rubber}/>
-          <Circle cx={cx} cy={80} r={4} fill={m.metal} stroke={p.muted}/>
-        </G>)}
-      </>}
-      <G x={lift ? 12 : 27} y={lift ? 36 : 28}>
-        <Path d="M0 5 7 0H46L39 5Z" fill={copper.soft} />
-        <Path d="M39 5 46 0V37L39 42Z" fill={m.woodSide} />
-        <Rect y={5} width={39} height={37} fill={lift ? m.wood : m.plastic} />
-        {lift ? <>
-          <Path d="M4 10H35V37H4ZM4 19H35M4 28H35" fill="none" stroke={p.muted} />
-          <Path d="M0 36 33 5H39V10L6 42H0Z" fill={copper.inner} />
-          <Path d="M2 7h1m33 33h1" strokeWidth={stroke.body} />
-        </> : <>
-          <Path d="M15 42V5L22 0H31L24 5V42Z" fill={copper.inner}/>
-          <Rect x={27} y={28} width={9} height={8} rx={1} fill={p.page}/>
-        </>}
-      </G>
-      <G x={lift ? 5 : 17} y={lift ? 78 : 70}>
-        <Rect width={69} height={9} rx={2} fill={m.metal} strokeWidth={stroke.body}/>
-        <Path d="M5 5H64" stroke={p.muted} strokeWidth={stroke.body} />
-      </G>
-    </G>
+    {lift ? <>
+      <Path d="M81 97V9H38M77 36L55 12" stroke={m.metalSide} strokeWidth={6} fill="none" strokeLinecap="round" />
+      <Rect x={43} y={5} width={34} height={17} rx={4} fill={c.side} />
+      <Path d="M55 8V18M61 8V18M67 8V18" stroke={c.inner} strokeWidth={3} />
+      <Wheel x={42} y={15} r={10} />
+      <Path d="M41 25V35L15 71M41 35L66 71" stroke={p.label} strokeWidth={2} fill="none" />
+      <Freight x={40} y={72} scale={0.72} />
+      <Rect x={12} y={72} width={58} height={7} rx={2} fill={m.metalSide} />
+      <Path d="M15 73H65" stroke={m.metal} strokeWidth={2} />
+      <Deck x={5} y={94} width={81} />
+      <Vector x={8} y={56} dy={-32} />
+    </> : <>
+      <Vector x={25} y={23} dx={48} />
+      <Path d="M5 45H16M3 53H20M8 61H16" stroke={c.text} strokeWidth={2.5} strokeLinecap="round" />
+      <Freight x={49} y={75} scale={0.83} />
+      <Rect x={17} y={72} width={65} height={9} rx={2} fill={m.metalSide} />
+      <Path d="M20 74H78" stroke={m.metal} strokeWidth={2} />
+      <Wheel x={31} y={84} r={9} /><Wheel x={68} y={84} r={9} />
+      <Deck x={4} y={93} width={82} />
+    </>}
   </Svg>;
 }
 

@@ -5,6 +5,7 @@
 // twice the load at half the speed (P = Tv). Every number below comes from src/physics; wrong options are named
 // mistakes, recomputed by the test.
 // Format v3 (V2 task D10): build, order, estimate, graphPick; the Skill check ends on an exam-style card.
+import { studioRoute, gatePair, pumpAudit } from './energy-studios.ts';
 import { dragForce } from '../physics/drag.ts';
 import { potentialChange } from '../physics/energy.ts';
 import { weight } from '../physics/dynamics.ts';
@@ -78,11 +79,12 @@ export const powerAndEfficiency: Lesson = {
   id: 'power',
   title: 'Power and efficiency',
   spec: [21, 22],
-  minutes: 11,
+  ...studioRoute(14, true),
+  minutes: 13,
   chapters: [
-    { title: 'The puzzle', from: 'intro' },
-    { title: 'Power', from: 'per-second' },
-    { title: 'Back to Kira', from: 'why-cube' },
+    { title: 'A faster ride', from: 'intro' },
+    { title: 'One second at a time', from: 'gate-pair' },
+    { title: 'Doubling the speed', from: 'why-cube' },
   ],
   cast: ['Kira'],
   story: [
@@ -90,13 +92,13 @@ export const powerAndEfficiency: Lesson = {
       id: 'intro',
       kind: 'intro',
       title: 'Power and efficiency',
-      body: `Kira cycles at a steady ${fixed(RIDE.v, 1)} m s⁻¹ on a straight, level road. In still air, her only resistance is ${fixed(D1, 1)} N of drag.`,
+      body: 'Kira rides at a steady 6.0 m s⁻¹ on level ground. In still air, 9.0 N of drag is her only resistance.',
       fig: ride({}),
     },
     {
       id: 'hook',
       kind: 'predict',
-      prompt: `Drag grows as v². Kira doubles her steady speed to ${RIDE.fast} m s⁻¹. How much power does she need against drag?`,
+      prompt: 'Drag grows as v². Kira doubles her steady speed to 12 m s⁻¹. How does the power against drag change?',
       fig: ride({}),
       options: [
         { id: 'twice', label: 'Twice as much' },
@@ -104,8 +106,9 @@ export const powerAndEfficiency: Lesson = {
         { id: 'eight', label: 'Eight times as much', correct: true },
         { id: 'unsure', label: "I'm not sure" },
       ],
-      after: "Let's find out",
+      after: 'Test my prediction',
     },
+    gatePair,
     {
       id: 'per-second',
       kind: 'choice',
@@ -123,8 +126,8 @@ export const powerAndEfficiency: Lesson = {
       id: 'power',
       kind: 'text',
       body: [
-        '**Power** measures how fast energy is transferred. Two motors can do the same work; the one that finishes sooner has the higher average power.',
-        'Power is measured in **watts**. A 600 W blender transfers 600 J each second.',
+        'Kira transfers **54 J** in one second. In three seconds at the same speed she transfers 162 J. Which reading changed?',
+        'The energy triples. The **power** stays at 54 watts: 162 J ÷ 3 s. A watt means one joule transferred each second.',
       ],
       card: { term: 'Power', text: 'Average power = energy transferred ÷ time taken. 1 W = 1 J s⁻¹.' },
     },
@@ -132,15 +135,15 @@ export const powerAndEfficiency: Lesson = {
       id: 'fv',
       kind: 'text',
       body: [
-        'Pull a load along its motion with a constant force F. At steady speed v it moves v metres each second: P = FΔs ÷ Δt = **Fv**.',
-        'Kira rides steadily. Her driving force balances drag D. To maintain her speed she must supply **Dv** of mechanical power against drag.',
+        'At steady speed, divide the work done against drag by the time: P = D × distance ÷ time.',
+        'Distance ÷ time is speed, so **P = Dv**. More generally, a force F acting along the motion delivers power Fv.',
       ],
     },
     {
       id: 'faster',
       kind: 'explore',
-      instruction: 'Drag to compare steady speeds. Watch the drag D and the force needed to balance it.',
-      fig: ride({}),
+      instruction: 'Compare steady rides at 6 and 12 m s⁻¹. Track the drag arrow and the distance covered in one second.',
+      fig: ride({ perSecond: true }),
       slider: { min: SPEEDS.min, max: SPEEDS.max, step: 0.5, tick: 2, label: 'Her speed', unit: 'm s⁻¹', symbol: 'v', dp: 1, start: RIDE.v },
       question: {
         prompt: `When Kira rides twice as fast, from ${fixed(RIDE.v, 1)} to ${RIDE.fast} m s⁻¹, what happens to the air resistance?`,
@@ -149,7 +152,7 @@ export const powerAndEfficiency: Lesson = {
           { id: 'right', label: 'It becomes four times as big', correct: true },
           { id: 'same', label: `It stays ${fixed(D1, 1)} N: her speed is steady`, hint: 'Compare two steady rides. Does D stay the same between them?' },
         ],
-        right: `Right: D = kv², so ${fixed(D1, 1)} N becomes ${fixed(D2, 1)} N. She also travels twice as far each second.`,
+        right: `Doubling v makes v² four times as large, so drag rises from ${fixed(D1, 1)} N to ${fixed(D2, 1)} N. Each second she also travels twice as far.`,
       },
     },
     {
@@ -157,8 +160,8 @@ export const powerAndEfficiency: Lesson = {
       kind: 'text',
       fig: winch({ useful: 'afterCheck' }),
       body: [
-        'A winch lifts bricks and heats its motor. **Efficiency** tells us what fraction of the electrical input goes into raising the bricks.',
-        'Divide both energies by the same time. You now have a ratio of average powers, with exactly the same value.',
+        'The winch draws power from the mains. Some raises bricks. Some heats the motor. Which transfer helps lift the load?',
+        'The useful share is the **efficiency**. Divide both energy readings by the same time and you get the same ratio using powers.',
       ],
       card: { term: 'Efficiency', text: 'Useful energy out ÷ total energy in. Use the same interval for both. Multiply by 100 for a percentage.' },
     },
@@ -199,17 +202,17 @@ export const powerAndEfficiency: Lesson = {
     {
       id: 'heavier',
       kind: 'explore',
-      instruction: `Drag to change the load. The useful power stays at about ${W(useful)}.`,
+      instruction: 'Keep the useful power at 784.8 W. Double the load from 120 to 240 kg. How does the lift time change?',
       fig: winch({ useful: 'shown' }),
       slider: { min: LOAD.min, max: LOAD.max, step: 10, tick: 40, label: 'Load on the pallet', unit: 'kg', symbol: 'm', dp: 0, start: WINCH.m },
       question: {
         prompt: `The winch now lifts twice the load, ${2 * WINCH.m} kg. How fast does the pallet rise?`,
         options: [
-          { id: 'same', label: `As before, ${MS(X.heavier.v)}: it is the same motor`, hint: 'The power is the same, and P = Tv: twice the pull leaves less speed.' },
+          { id: 'same', label: `As before, ${MS(X.heavier.v)}: it is the same motor`, hint: 'Check how long the same 8 m rise now takes.' },
           { id: 'right', label: 'At half the speed', correct: true },
           { id: 'quarter', label: 'At a quarter of the speed', hint: 'The pull T = mg only doubles, so v = P ÷ T halves.' },
         ],
-        right: `Right: P = Tv, and T = mg is twice as big, so v halves to ${MS(X.heavier.double)}. The same power: twice the force, half the speed.`,
+        right: 'The lift now takes 24 s instead of 12 s. At fixed useful power P = Tv, doubling the tension halves the speed.',
       },
     },
     {
@@ -240,7 +243,8 @@ export const powerAndEfficiency: Lesson = {
     {
       id: 'at-12',
       kind: 'estimate',
-      prompt: `Kira needs ${W(X.puzzle.same)} against drag at ${fixed(RIDE.v, 1)} m s⁻¹. Estimate the power at a steady ${RIDE.fast} m s⁻¹.`,
+      showEvidenceAfterCheck: true,
+      prompt: 'At 6.0 m s⁻¹ Kira supplies 54 W against drag. Estimate the power needed at 12 m s⁻¹.',
       fig: ride({ v: RIDE.fast }),
       after: ride({ v: RIDE.fast, power: 'shown' }),
       scale: { min: 0, max: 600, step: 10, tick: 100, unit: 'W', symbol: 'P', dp: 0, label: 'Power at 12 m s⁻¹' },
@@ -273,6 +277,7 @@ export const powerAndEfficiency: Lesson = {
       result: { symbol: 'P', value: X.puzzle.right, unit: 'W' },
       why: `P = Dv = ${fixed(D2, 1)} × ${RIDE.fast} = ${W(X.puzzle.right)}: eight times ${W(X.puzzle.same)}. Four times the force, twice the distance each second.`,
     },
+    pumpAudit,
   ],
   skillCheck: [
     {
@@ -376,11 +381,11 @@ export const powerAndEfficiency: Lesson = {
     'Define power as the rate of doing work, in watts',
     'Use P = ΔW ÷ Δt and P = Fv',
     'Explain why a faster ride costs far more power',
-    'Compare useful output with total input over the same interval',
+    'Check efficiency using energies or powers for the same interval',
   ],
   recap: {
     fig: ride({ compare: RIDE.fast }),
-    text: `Twice the speed: four times the drag and twice the distance each second. Eight times the power: ${W(X.puzzle.same)} → ${W(X.puzzle.right)}.`,
+    text: 'In one second Kira goes twice as far against four times the drag. The power rises from 54 W to 432 W.',
   },
   card: {
     formula: 'P = ΔW/Δt = Fv',

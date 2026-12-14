@@ -1,249 +1,131 @@
-// FIG: kinetic and gravitational potential energy (src/physics/energy).
-// KineticFigure: an electric car on a level road, seen from the side. The car stays put and the road slides past at
-// its speed. Played, it speeds up from rest at a steady 5 m s⁻² (v = at, the road moves ½at²) and holds. With the
-// square, the road moves up and Ek = ½mv² is drawn under it as a square of side v, one cell per 2 m s⁻¹, so twice the
-// speed is four times the cells. With two stages, the square of the first speed and the band around it carry their
-// own energies.
-// HeightFigure: a tower crane holds the car over the road by a height ruler; two bars to one scale compare its gain in
-// GPE, mgh, with its kinetic energy at a given speed.
-import { useState } from 'react';
-import { Circle, G as Group, Line, Path, Rect } from 'react-native-svg';
+import { Ellipse, G, Path, Rect } from 'react-native-svg';
 import { kineticEnergy, potentialChange } from '@/physics/energy';
 import { fixed, sig } from '@/physics/format';
 import type { HeightFig, KineticFig } from '@/content/types';
-import { useTheme } from '@/theme/ThemeContext';
-import { stroke } from '@/theme/tokens';
-import { useReducedMotionPref } from '@/ui/parts';
-import { STILL, useFrame, useLoopTime, useTween, type DrawClock } from './anim';
-import { Hatch, MonoLabel } from './draw';
-import { Car, WHEEL_R, HollowArrow, stage, Tag } from './kit';
+import type { DrawClock } from './anim';
+import { Car, Deck, Instrument, Label, useCopper, useEnergyClip, Vector, Wheel, type Clip } from './energy-kit';
 
 export const KINETIC_VB = { w: 340, h: 230 };
 export const HEIGHT_VB = { w: 340, h: 230 };
 
-const PEN = { road: [0, 0.3], car: [0.2, 0.6], square: [0.5, 0.8], labels: [0.78, 0.98] } as const;
-const ACC = 5; // m s⁻², a brisk electric car pulling away
-const PX_PER_M = 3; // how fast the road slides past
-const KV = 1.9; // viewBox units per m s⁻¹ of the velocity arrow
-const HATCH = 24; // gap between the marks under the road: they show it sliding past
-const CELL = 2; // m s⁻¹ per cell of the energy square
-const SQ = { x: 54, y: 212, k: 5.8, max: 20 }; // the square's corner, viewBox units per m s⁻¹, the axes' length
-
-const kJ = (E: number) => `${sig(E / 1000)} kJ`;
-
-/** The car's speed: the explore slider's, or the figure's. */
 export const kineticSpeed = (fig: KineticFig, live?: number) => live ?? fig.v;
-
-export function kineticParams(fig: KineticFig, live?: number): string {
-  return live !== undefined ? `car ${fig.m} kg` : `car ${fig.m} kg, no friction or air`;
-}
-
-/** The road always slides past a moving car, so the figure always has a pause button. */
-export const kineticPlays = (fig: KineticFig): boolean => fig.v > 0;
-
-/** Distance (viewBox units) the road has slid, at a speed that may change, while `running`. */
-function useScroll(speed: number, running: boolean): number {
-  const [x, setX] = useState(0);
-  const [road] = useState(() => ({ pos: 0 }));
-  useFrame(running, (dt) => {
-    road.pos += speed * dt;
-    setX(road.pos);
-  });
-  return x;
-}
-
-type KProps = { fig: KineticFig; live?: number; playing: boolean; clock?: DrawClock };
-
-export function KineticFigure({ fig, live, playing, clock = STILL }: KProps) {
-  const { palette: p } = useTheme();
-  const reduced = useReducedMotionPref();
-  const vTop = kineticSpeed(fig, live);
-  const plays = fig.play === true && live === undefined;
-  const run = playing && !reduced && !clock.on;
-  const t = useLoopTime(plays && run, vTop / ACC, 'pull-away', 1.4);
-  const v = plays && !reduced ? Math.min(vTop, ACC * t) : vTop;
-  const steady = useScroll(vTop * PX_PER_M, run && !plays);
-  const scroll = plays ? 0.5 * ACC * t * t * PX_PER_M : steady;
-  const sq = useTween(fig.square === 'shown' ? 1 : 0, undefined, 520);
-  const roadY = 166 - 100 * sq;
-  const scale = 1.7 - 0.7 * sq;
-  const front = 222;
-  const mid = front - 32 * scale;
-  const ticks: string[] = [];
-  for (let x = 6 - (scroll % HATCH); x < 334; x += HATCH) if (x >= 6) ticks.push(`M${x},${roadY + 7} L${x + 7},${roadY}`);
-  const arrowY = roadY - 40 * scale + 6 * sq;
-  const len = KV * v * scale;
-  const E = kineticEnergy(fig.m, v);
-
-  return (
-    <Group>
-      {stage(clock, 
-        PEN.road,
-        <Group>
-          <Line x1={6} y1={roadY} x2={334} y2={roadY} stroke={p.draw} strokeWidth={stroke.body} />
-          <Path d={ticks.join(' ')} stroke={p.draw} strokeWidth={stroke.thin} opacity={0.4} />
-        </Group>,
-      )}
-      <Group transform={`translate(${front}, ${roadY}) scale(${scale}) translate(${-front}, ${-roadY})`}>
-        <Car front={front} y={roadY} id="" roll={scroll / (WHEEL_R * scale)} clock={clock} />
-      </Group>
-      {stage(clock, 
-        PEN.labels,
-        <Group>
-          {len > 2 && <HollowArrow from={[mid - len / 2, arrowY]} to={[mid - len / 2 + len, arrowY]} color={p.draw} weight="track" />}
-          <Tag x={mid} y={arrowY - 13} text={v < 0.05 ? 'v = 0' : `v = ${fixed(v, 1)} m s⁻¹`} />
-          {fig.energy && sq < 0.5 && <MonoLabel x={mid} y={52} text={fig.energy === 'shown' ? `Ek = ${kJ(E)}` : 'Ek = ?'} color={p.ink} size={12} />}
-        </Group>,
-      )}
-      {sq > 0.01 && (
-        <Group opacity={sq}>
-          <EnergySquare fig={fig} v={v} />
-        </Group>
-      )}
-    </Group>
-  );
-}
-
-/** Ek as a square of side v (one cell per 2 m s⁻¹), with its energy; with stages, the first square and the band. */
-function EnergySquare({ fig, v }: { fig: KineticFig; v: number }) {
-  const { palette: p, soft } = useTheme();
-  const { x: X0, y: Y0, k } = SQ;
-  const side = v * k;
-  const cellE = kineticEnergy(fig.m, CELL);
-  const grid: string[] = [];
-  for (let s = CELL; s < v - 1e-9; s += CELL) grid.push(`M${X0 + s * k},${Y0} V${Y0 - side} M${X0},${Y0 - s * k} H${X0 + side}`);
-  const axis = SQ.max * k + 8;
-  const u = fig.stages?.[0];
-  const top = fig.stages?.[1] ?? v;
-  const cx = 214;
-  return (
-    <Group>
-      <Rect x={X0} y={Y0 - side} width={side} height={side} fill={soft.A.fill} />
-      {u !== undefined && <Rect x={X0} y={Y0 - u * k} width={u * k} height={u * k} fill={soft.B.fill} />}
-      <Path d={grid.join(' ')} stroke={p.draw} strokeWidth={stroke.hair} opacity={0.3} />
-      <Rect x={X0} y={Y0 - side} width={side} height={side} fill="none" stroke={p.draw} strokeWidth={stroke.body} />
-      {u !== undefined && <Path d={`M${X0},${Y0 - u * k} H${X0 + u * k} V${Y0}`} fill="none" stroke={p.draw} strokeWidth={stroke.body} />}
-      {/* the axes: speed along both sides */}
-      <Path d={`M${X0},${Y0} H${X0 + axis} M${X0},${Y0} V${Y0 - axis}`} stroke={p.label} strokeWidth={stroke.thin} />
-      {[0, 10, 20].map((s) => (
-        <Group key={s}>
-          <Line x1={X0 + s * k} y1={Y0} x2={X0 + s * k} y2={Y0 + 4} stroke={p.label} strokeWidth={stroke.thin} />
-          <MonoLabel x={X0 + s * k} y={Y0 + 14} text={s === 20 ? '20 m s⁻¹' : String(s)} color={p.label} size={8.5} />
-          {s > 0 && <MonoLabel x={X0 - 6} y={Y0 - s * k + 3} text={String(s)} color={p.label} size={8.5} anchor="end" />}
-        </Group>
-      ))}
-      <MonoLabel x={X0} y={Y0 - axis - 3} text="v" color={p.label} size={9} />
-      {u !== undefined ? (
-        <Group>
-          <Tag x={X0 + (u * k) / 2} y={Y0 - (u * k) / 2 + 3} text={kJ(kineticEnergy(fig.m, u))} />
-          {v > u + 2 && <Tag x={X0 + side / 2} y={Y0 - (u * k + side) / 2 + 3} text={`+${kJ(kineticEnergy(fig.m, top) - kineticEnergy(fig.m, u))}`} />}
-          <MonoLabel x={cx} y={104} text={`0 → ${u}: ${kJ(kineticEnergy(fig.m, u))}`} color={p.ink} size={10.5} anchor="start" />
-          <MonoLabel x={cx} y={128} text={`${u} → ${top}: ${kJ(kineticEnergy(fig.m, top) - kineticEnergy(fig.m, u))}`} color={p.ink} size={10.5} anchor="start" />
-        </Group>
-      ) : (
-        <Group>
-          <MonoLabel x={cx} y={104} text="Ek = ½mv²" color={p.ink} size={11} anchor="start" />
-          <MonoLabel x={cx} y={127} text={`= ½×${fig.m}×${fixed(v, 1)}²`} color={p.label} size={9.5} anchor="start" />
-          <MonoLabel x={cx} y={150} text={`= ${kJ(kineticEnergy(fig.m, v))}`} color={p.ink} size={11} anchor="start" />
-        </Group>
-      )}
-      <Rect x={cx} y={168} width={9} height={9} fill={soft.A.fill} stroke={soft.A.edge} strokeWidth={stroke.hair} />
-      <MonoLabel x={cx + 14} y={176} text={`= ${kJ(cellE)}`} color={p.label} size={9} anchor="start" />
-    </Group>
-  );
-}
-
-// ── The crane ──
-
-const GROUND = 196;
-const KH = 5.3; // viewBox units per metre of height
-const RULER_X = 30;
-const HOOK_X = 112;
-const MAST_X = 196;
-const JIB_Y = 14;
-const CAR_SCALE = 0.85;
-const BAR = { w: 30, ep: 238, ek: 288, k: 140 / 300000 }; // bars: x of each, viewBox units per joule
-
+export const kineticPlays = (fig: KineticFig, live?: number) => kineticSpeed(fig, live) > 0;
 export const heightNow = (fig: HeightFig, live?: number) => live ?? fig.h;
+const kJ = (joules: number) => `${sig(joules / 1000)} kJ`;
+const vText = (speed: number) => `${fixed(speed, Number.isInteger(speed) ? 0 : 1)} m s⁻¹`;
+
+export function kineticParams(fig: KineticFig, live?: number) {
+  return live !== undefined ? `${fig.m} kg · level track` : `${fig.m} kg · no resistance`;
+}
 
 export function heightParams(fig: HeightFig): string {
-  return fig.match !== undefined ? `car ${fig.m} kg, Ek at ${fig.match} m s⁻¹` : `car ${fig.m} kg`;
+  return fig.match !== undefined ? `${fig.m} kg · compare with ${vText(fig.match)}` : `${fig.m} kg · vertical lift`;
 }
 
-export function HeightFigure({ fig, live, clock = STILL }: { fig: HeightFig; live?: number; clock?: DrawClock }) {
-  const { palette: p, soft } = useTheme();
-  const h = useTween(heightNow(fig, live), undefined, live !== undefined ? 160 : 420);
-  const carY = GROUND - h * KH; // the car's wheels
-  const carTop = carY - 26 * CAR_SCALE;
-  const ep = potentialChange(fig.m, h);
-  const ek = fig.match !== undefined ? kineticEnergy(fig.m, fig.match) : undefined;
-  const ticks = [0, 5, 10, 15, 20, 25];
-
-  return (
-    <Group>
-      {stage(clock, PEN.road, <Hatch x1={8} x2={332} y={GROUND} color={p.draw} clock={clock} from={PEN.road[0]} to={PEN.road[1]} />)}
-      {stage(clock, 
-        PEN.car,
-        <Group>
-          {/* the tower crane: a mast and a jib reaching out over the car */}
-          <Path d={`M${MAST_X - 5},${GROUND} V${JIB_Y} M${MAST_X + 5},${GROUND} V${JIB_Y} M60,${JIB_Y} H${MAST_X + 22} M60,${JIB_Y + 8} H${MAST_X + 22}`} stroke={p.draw} strokeWidth={stroke.body} fill="none" />
-          <Rect x={HOOK_X - 7} y={JIB_Y + 8} width={14} height={6} fill={soft.metal.fill} stroke={p.draw} strokeWidth={stroke.thin} />
-          {/* the cable, the hook and two slings to the car's roof */}
-          <Line x1={HOOK_X} y1={JIB_Y + 14} x2={HOOK_X} y2={carTop - 12} stroke={p.draw} strokeWidth={stroke.thin} />
-          <Circle cx={HOOK_X} cy={carTop - 12} r={2.4} fill={p.draw} />
-          <Path d={`M${HOOK_X},${carTop - 12} L${HOOK_X - 12},${carTop + 2} M${HOOK_X},${carTop - 12} L${HOOK_X + 12},${carTop + 2}`} stroke={p.draw} strokeWidth={stroke.thin} fill="none" />
-          <Group transform={`translate(${HOOK_X + 27}, ${carY}) scale(${CAR_SCALE}) translate(${-(HOOK_X + 27)}, ${-carY})`}>
-            <Car front={HOOK_X + 27} y={carY} id="" roll={0} clock={clock} />
-          </Group>
-        </Group>,
-      )}
-      {stage(clock, 
-        PEN.labels,
-        <Group>
-          {/* the height ruler */}
-          <Line x1={RULER_X} y1={GROUND} x2={RULER_X} y2={GROUND - 25 * KH - 6} stroke={p.draw} strokeWidth={stroke.thin} />
-          {/* the unit once, over the top of the ruler (written by each number it would run off the sheet) */}
-          <MonoLabel x={RULER_X} y={GROUND - 25 * KH - 24} text="m" color={p.label} size={8.5} />
-          {ticks.map((m) => (
-            <Group key={m}>
-              <Line x1={RULER_X} y1={GROUND - m * KH} x2={RULER_X + 5} y2={GROUND - m * KH} stroke={p.draw} strokeWidth={stroke.thin} />
-              <MonoLabel x={RULER_X - 4} y={GROUND - m * KH + 3} text={m === 0 ? '' : String(m)} color={p.label} size={8.5} anchor="end" />
-            </Group>
-          ))}
-          {h > 0.3 && (
-            <Group>
-              <Line x1={RULER_X + 6} y1={carY} x2={HOOK_X - 28} y2={carY} stroke={p.lineStrong} strokeWidth={stroke.thin} strokeDasharray="3 3" />
-              {ek === undefined && <Tag x={60} y={carY - 34} text={`h = ${fixed(h, 1)} m`} />}
-            </Group>
-          )}
-          {/* One fixed reading below the moving car keeps every tick visible. */}
-          {ek !== undefined && <MonoLabel x={HOOK_X} y={GROUND + 22} text={`h = ${fixed(h, 1)} m`} color={p.ink} size={9} />}
-          {/* the energy bars, one scale */}
-          <EnergyBar x={BAR.ep} E={ep} name="ΔEp" tone="A" paired={ek !== undefined} />
-          {ek !== undefined && (
-            <Group>
-              <EnergyBar x={BAR.ek} E={ek} name="Ek" tone="B" paired />
-              <Line x1={BAR.ep - 6} y1={GROUND - ek * BAR.k} x2={BAR.ek + BAR.w + 4} y2={GROUND - ek * BAR.k} stroke={p.lineStrong} strokeWidth={stroke.thin} strokeDasharray="3 3" />
-            </Group>
-          )}
-        </Group>,
-      )}
-    </Group>
-  );
+// Each 2 m/s grid interval adds a strip on BOTH sides. The heavy cross shows
+// which area belonged to the first 10 m/s; the L-shaped band is the extra work.
+function SpeedSquare({ fig, v }: { fig: KineticFig; v: number }) {
+  const { p, c } = useCopper();
+  const previous = fig.stages?.[0] ?? 10, cell = 10.4;
+  const side = v * cell / 2, original = Math.min(previous, v) * cell / 2;
+  const total = kineticEnergy(fig.m, v), before = kineticEnergy(fig.m, previous);
+  let grid = '';
+  for (let i = 1; i < 10; i++) grid += `M${i * cell} 0v-104M0 ${-i * cell}h104`;
+  return <G>
+    <G transform="translate(24 217)">
+      <Rect y={-104} width={104} height={104} fill={p.drawFill} />
+      {side > 0 && <>
+        <Rect y={-side} width={side} height={side} fill={c.inner} />
+        <Rect y={-original} width={original} height={original} fill={c.face} />
+      </>}
+      <Path d={grid} stroke={p.paper} strokeWidth={1} strokeOpacity={0.85} />
+      <Path d="M52 0V-104M0 -52H104" stroke={p.label} strokeDasharray="4 3" strokeWidth={1.5} />
+      <Rect y={-104} width={104} height={104} stroke={p.label} strokeWidth={1.5} fill="none" />
+      {side > 0 && <Rect y={-side} width={side} height={side} stroke={c.text} strokeWidth={2} fill="none" />}
+    </G>
+    <Label x={154} y={128} anchor="start" color={p.label} size={16}>Kinetic energy</Label>
+    <Label x={154} y={158} anchor="start" color={c.text} size={25} strong>{kJ(total)}</Label>
+    {fig.stages ? <>
+      <Label x={154} y={185} anchor="start" size={16}>{`First stage   ${kJ(before)}`}</Label>
+      <Label x={154} y={209} anchor="start" size={16}>{`Added   ${kJ(total - before)}`}</Label>
+    </> : <>
+      <Label x={154} y={186} anchor="start">{`v² = ${fixed(v * v, Number.isInteger(v * v) ? 0 : 2)} m² s⁻²`}</Label>
+      <Label x={154} y={210} anchor="start" color={p.label} size={15}>{`1 cell = ${kineticEnergy(fig.m, 2)} J`}</Label>
+    </>}
+  </G>;
 }
 
-function EnergyBar({ x, E, name, tone, paired }: { x: number; E: number; name: string; tone: 'A' | 'B'; paired: boolean }) {
-  const { palette: p, soft } = useTheme();
-  const hBar = Math.max(0, E * BAR.k);
-  // Align the readings away from the centre gap. At 20.5 m the rounded
-  // readings are 241 and 240 kJ: keep the common bar scale and both values.
-  const reading = !paired ? x + BAR.w / 2 : tone === 'A' ? x + BAR.w + 5 : x - 8;
-  return (
-    <Group>
-      <Rect x={x} y={GROUND - hBar} width={BAR.w} height={hBar} rx={3} fill={soft[tone].fill} stroke={soft[tone].edge} strokeWidth={2} />
-      <MonoLabel x={reading} y={GROUND - hBar - 6} text={kJ(E)} color={p.ink} size={9}
-        anchor={!paired ? 'middle' : tone === 'A' ? 'end' : 'start'} />
-      <MonoLabel x={x + BAR.w / 2} y={GROUND + 22} text={name} color={p.label} size={9.5} />
-    </Group>
-  );
+export function KineticFigure({ fig, live, ...clip }: { fig: KineticFig; live?: number } & Clip) {
+  const { p, c } = useCopper();
+  const target = kineticSpeed(fig, live);
+  const accelerate = fig.play && live === undefined;
+  const duration = target === 0 ? 0 : accelerate ? target / 5 : 2;
+  const time = useEnergyClip(clip, duration, target);
+  const v = accelerate ? Math.min(target, time * 5) : target;
+  const distance = (accelerate ? 0.5 : 1) * v * time;
+  const square = fig.square === 'shown';
+  const big = !square;
+  const scale = big ? 1.52 : 1.08, x = big ? 157 : 98, y = big ? 166 : 89;
+  const shown = square || fig.energy === 'shown';
+  const description = `A ${fig.m} kg car on level ground. ${accelerate ? 'From rest through 10 to ' : ''}${vText(target)}.`
+    + (shown ? ` Kinetic energy ${kJ(kineticEnergy(fig.m, target))}.` : '')
+    + (square ? ` Square side ${target} on a grid from 0 to 20 metres per second. Each cell side is 2 metres per second.` : '')
+    + (square && fig.stages ? ` First stage ${kJ(kineticEnergy(fig.m, fig.stages[0]))}; additional work ${kJ(kineticEnergy(fig.m, target) - kineticEnergy(fig.m, fig.stages[0]))}.` : '');
+  return <Instrument label={description}>
+    <Deck y={y} travel={distance * 14} />
+    <Car x={x} y={y} scale={scale} turn={distance * 14 / (13 * scale) * 180 / Math.PI} />
+    <Vector x={big ? 90 : 196} y={big ? 61 : 65} dx={v * (big ? 8 : 6)} />
+    <Label x={big ? 170 : 255} y={big ? 39 : 44} size={big ? 26 : 20} strong>{vText(Number(v.toFixed(1)))}</Label>
+    {square ? <SpeedSquare fig={fig} v={v} /> : accelerate ? <>
+      <Rect x={34} y={188} width={272} height={6} rx={3} fill={p.drawFillDark} />
+      {v > 0 && <Rect x={34} y={188} width={272 * v / target} height={6} rx={3} fill={c.face} />}
+      {[0, 10, 20].map(mark => <G key={mark}>
+        <Path d={`M${34 + 13.6 * mark} 183v16`} stroke={p.label} strokeWidth={2} />
+        <Label x={34 + 13.6 * mark} y={220} size={16}>{mark}</Label>
+      </G>)}
+    </> : fig.energy || fig.stages ?
+      <Label x={170} y={212} color={c.text} size={20} strong>{fig.stages
+        ? `${fig.stages[0]} → ${fig.stages[1]} m s⁻¹    Work ?`
+        : fig.energy === 'shown' ? `Ek = ${kJ(kineticEnergy(fig.m, v))}` : 'Ek = ?'}</Label>
+      : <Label x={170} y={211} color={p.label}>End of the first stage</Label>}
+  </Instrument>;
+}
+
+export function HeightFigure({ fig, live }: { fig: HeightFig; live?: number; clock?: DrawClock }) {
+  const { p, m, c } = useCopper();
+  const h = heightNow(fig, live);
+  const potential = potentialChange(fig.m, h);
+  const compare = fig.match === undefined ? undefined : kineticEnergy(fig.m, fig.match);
+  const limit = potentialChange(fig.m, 25);
+  const base = 193, height = h * 4.36, carriage = base - height;
+  const bars = compare === undefined ? [{ x: 254, label: 'GPE', value: potential, shade: c.face }]
+    : [{ x: 225, label: 'GPE', value: potential, shade: c.face }, { x: 301, label: 'KE', value: compare, shade: m.clothB }];
+  return <Instrument label={`The ${fig.m} kg car is ${fixed(h, 1)} m above the road. GPE gained: ${kJ(potential)}.`
+    + (compare === undefined ? '' : ` At ${vText(fig.match!)} its kinetic energy is ${kJ(compare)}. Both bars have the same energy scale.`)}>
+    <Path d="M21 193V16H166" stroke={m.metalSide} strokeWidth={10} strokeLinecap="round" fill="none" />
+    <Path d="M21 190V14H163" stroke={m.metal} strokeWidth={4} fill="none" />
+    <Path d="M25 67L71 21" stroke={m.metalSide} strokeWidth={4} />
+    <Wheel x={113} y={16} r={13} turn={height * 3} />
+    <Path d={`M113 28V${carriage - 60}l-39 49M113 ${carriage - 60}l39 49`} stroke={p.label} strokeWidth={2} fill="none" />
+    <Deck y={base} width={181} />
+    <Ellipse cx={115} cy={base} rx={56} ry={4} opacity={0.06 + 0.14 * (1 - h / 25)} fill={p.ink} />
+    <Car x={113} y={carriage} scale={0.88} />
+    <Path d={`M50 ${carriage}H176`} stroke={c.lip} strokeWidth={4.5} strokeLinecap="round" />
+    {[0, 5, 10, 15, 20, 25].map(mark =>
+      <Path key={mark} d={`M14 ${base - mark * 4.36}H29`} stroke={p.label} strokeWidth={1.6} />)}
+    <Path d={`M5 ${carriage}H49`} stroke={c.face} strokeWidth={3} />
+    <Label x={95} y={222} strong size={19}>{`h = ${fixed(h, 1)} m`}</Label>
+    {bars.map(bar => {
+      const shown = 132 * bar.value / limit;
+      return <G key={bar.label}>
+        <Label x={bar.x} y={24} size={16} color={p.label}>{bar.label}</Label>
+        <Label x={bar.x} y={47} size={17} strong>{kJ(bar.value)}</Label>
+        <Rect x={bar.x - 19} y={61} width={38} height={132} rx={4} fill={p.drawFill} />
+        {shown > 0 && <Rect x={bar.x - 19} y={193 - shown} width={38} height={shown} fill={bar.shade} />}
+      </G>;
+    })}
+    {compare !== undefined && <Path d={`M193 ${193 - 132 * compare / limit}H325`} stroke={p.ink} strokeDasharray="5 4" strokeWidth={1.6} />}
+    <Path d="M194 193H329" stroke={p.label} strokeWidth={1.6} />
+    <Label x={261} y={220} color={p.label} size={15}>Energy in kJ</Label>
+  </Instrument>;
 }

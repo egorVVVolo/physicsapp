@@ -1035,6 +1035,7 @@ export type TowFig = { kind: 'tow'; car: number; trailer: number; drive: number 
 
 /** Static exam evidence: the supplied measurements only, never the derived result. */
 export type EnergyTaskFig =
+  | import('./energy-task-spec.ts').EnergyEvidence
   | { kind: 'energyTask'; scene: 'stairs'; mass: number; rise: number; run: number }
   | { kind: 'energyTask'; scene: 'braking' }
   | { kind: 'energyTask'; scene: 'coaster'; start: number; crest: number }

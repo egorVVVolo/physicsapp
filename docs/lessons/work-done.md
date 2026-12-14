@@ -1,8 +1,8 @@
 # Lesson spec — "Work done"
 
-20 Nov 2026 · status: **spec and lesson built together** (the owner: "make the lessons, I'll go through them all later"); not yet seen by the owner · format: story + Skill check (`docs/LESSON_FRAMEWORK.md`, 1b)
+[Current lesson order, experiments and independent checks](energy-studios.md) · 14 Dec 2026. The original November spec below records the starting design.
 
-- **id:** `work` · level 4 "Energy", first lesson · WPH11 point **17** (ΔW = FΔs, including a force that is not along the line of motion) · ~11 min
+- **id:** `work` · level 4 "Energy", first lesson · WPH11 point **17** (ΔW = FΔs, including a force that is not along the line of motion) · ~13 min
 - **Idea:** a force does **work** when what it acts on moves in the direction of the force: work done = force × distance moved in the direction of the force, ΔW = FΔs, in joules (1 J = 1 N m). Only the part of a force along the motion counts: at an angle θ, ΔW = FΔs cos θ, so a force at right angles to the motion does **no work**. Work done is **energy transferred**.
 - **Not in this lesson:** kinetic and gravitational potential energy by name (next lesson; the ramp only hints at it), power, the area under a force–distance graph (materials).
 - **Misconceptions** (bank, `docs/LESSON_FRAMEWORK.md`, 12d):

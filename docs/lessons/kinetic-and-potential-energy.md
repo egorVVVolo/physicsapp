@@ -1,8 +1,8 @@
 # Lesson spec — "Kinetic and potential energy"
 
-20 Nov 2026 · status: **spec and lesson built together** (the owner: "make the lessons, I'll go through them all later"); not yet seen by the owner · format: story + Skill check (`docs/LESSON_FRAMEWORK.md`, 1b)
+[Current lesson order, experiments and independent checks](energy-studios.md) · 14 Dec 2026. The original November spec below records the starting design.
 
-- **id:** `ke-gpe` · level 4 "Energy", second lesson · WPH11 points **18** (Ek = ½mv²) and **19** (ΔEgrav = mgΔh) · ~11 min
+- **id:** `ke-gpe` · level 4 "Energy", second lesson · WPH11 points **18** (Ek = ½mv²) and **19** (ΔEgrav = mgΔh) · ~13 min
 - **Idea:** a moving body has **kinetic energy**, the work needed to bring it from rest to its speed: Ek = ½mv². Speed counts twice, so the same gain in speed costs more energy the faster the body already goes. Lifting a body stores **gravitational potential energy**, the work done against its weight: ΔEp = mgΔh, where only the change in height counts.
 - **Not in this lesson:** energy changing from one form to another and losses (next lesson, "Where the energy goes"), power, elastic strain energy.
 - **Misconceptions** (bank, `docs/LESSON_FRAMEWORK.md`, 12d):

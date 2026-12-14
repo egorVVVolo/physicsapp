@@ -103,11 +103,12 @@ test('power compares separate steady rides; neither order prompt nor estimate gi
   assert.doesNotMatch(lessons.power.youCanNow.join(' '), /find an input/i);
 });
 
-test('only the final optional screen adds the independent energy ratio; no new graded key', () => {
+test('a scored energy ratio precedes Skill check; the final ledger stays optional and unscored', () => {
   const lesson = lessons.power;
   const items = itemsOf(lesson);
-  assert.equal(items.length, 20);
-  assert.equal(lesson.minutes, 11);
+  assert.equal(items.length, 22);
+  assert.equal(lesson.story.at(-1)?.id, 'pump-audit');
+  assert.equal(lesson.minutes, 13);
   const item = items.at(-1)!;
   assert.ok(item.kind === 'screen' && item.screen.kind === 'challenge');
   assert.equal(item.screen, lesson.challenge);
@@ -214,7 +215,9 @@ test('all six plots describe their own axes, endpoints and midpoint without nami
   for (const [lesson, id, unit] of [['ke-gpe', 'ek-graph', 'kJ'], ['power', 'p-graph', 'W']]) {
     const s = view(lesson, id, 'graphPick');
     for (const {fig} of s.graphs) {
-      assert.ok(fig.kind === 'plot' && fig.description);
+      assert.ok(fig.kind === 'plot' && fig.description && fig.measured);
+      assert.equal(fig.y.tick, lesson === 'ke-gpe' ? 60 : 175);
+      assert.equal(Math.floor(fig.y.max / fig.y.tick), 4);
       const label = clean(fig.description);
       const end = fig.points.at(-1)!;
       const mid = fig.points.find(p => p.x === end.x / 2)!;
@@ -275,13 +278,15 @@ test('proofs depend on the preceding calculation but still grade all 120 row arr
   assert.match(lines[4], /conserv.*U.*O.*O ≥ 0.*U = I − O ≤ I.*U.*I.*≤ 1/i);
 });
 
-test('the 36 authored records still restore in Practice; only display prose may differ', () => {
+test('all 40 authored records restore; supplementary diagrams and prose leave grading untouched', () => {
   const bank = bankOf(energyIds);
-  assert.equal(bank.length, 32);
+  assert.equal(bank.length, 36);
   assert.equal(examCards.length, 4);
   const contract = (s: Screen) => JSON.parse(JSON.stringify(s, (k, v) => {
     if (['context', 'prompt', 'text', 'why', 'hint', 'fix', 'description'].includes(k)) return;
     if (s.kind === 'sort' && k === 'label') return;
+    if (k === 'measured' || (k === 'fig' && v?.kind === 'energyTask')) return;
+    if (s.kind === 'graphPick' && k === 'y' && typeof v === 'object' && v.tick) return { ...v, tick: undefined };
     return v;
   }));
   for (const item of [...bank, ...examCards]) {
@@ -329,7 +334,7 @@ test('the end-of-lesson breakdown uses the same explanation with exactly the ori
   assert.equal(JSON.stringify(state), before);
   const miss = trippedUp(lessons.conservation, {...startState, wrong: {stores: ['speed']}}).find(e => e.id === 'stores')!;
   assert.match(miss.note, /fixed mass|same mass/i);
-  const other = lessons['f-ma'];
+  const other = lessons['average-speed'];
   const first = other.story.find(s => s.kind === 'choice')!;
   const entry = entriesOf(other).find(e => e.id === first.id)!;
   assert.equal(entry.prompt, first.prompt);

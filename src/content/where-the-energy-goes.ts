@@ -4,6 +4,7 @@
 // slide arrives at 4.0 m s⁻¹, not 7.00; friction took 413 J (82.6 N over 5.0 m), and a longer slide is slower.
 // Every number below comes from src/physics; wrong options are named mistakes, recomputed by the test.
 // Format v3 (V2 task D9): build, sort, estimate, spotError; the Skill check ends on an exam-style card.
+import { studioRoute, dropBench, bufferStrip } from './energy-studios.ts';
 import { energyToFriction, heightForSpeed, kineticEnergy, potentialChange, slideSpeed, speedAfterDrop } from '../physics/energy.ts';
 import { forceFromWork, workDone } from '../physics/work.ts';
 import { G } from '../physics/kinematics.ts';
@@ -74,11 +75,12 @@ export const whereTheEnergyGoes: Lesson = {
   id: 'conservation',
   title: 'Where the energy goes',
   spec: [20],
-  minutes: 11,
+  ...studioRoute(13),
+  minutes: 13,
   chapters: [
-    { title: 'The puzzle', from: 'intro' },
-    { title: 'Energy in a fall', from: 'drop' },
-    { title: 'Back to the cliff', from: 'start-speed' },
+    { title: 'Three throws', from: 'intro' },
+    { title: 'Follow the energy', from: 'drop-bench' },
+    { title: 'Same speed at sea level?', from: 'start-speed' },
   ],
   cast: ['Ella', 'Chen', 'Marco', 'Petra'],
   story: [
@@ -86,22 +88,23 @@ export const whereTheEnergyGoes: Lesson = {
       id: 'intro',
       kind: 'intro',
       title: 'Where the energy goes',
-      body: `From a ${CLIFF.h}${NB}m sea cliff, three stones are thrown at ${CLIFF.u}${NB}m s⁻¹: A at 45° up, B level, C at 45° down.`,
+      body: 'Three stones leave a 20 m cliff together at 12 m s⁻¹. A goes 45° up, B goes straight ahead and C goes 45° down.',
       fig: cliff({ play: true }),
     },
     {
       id: 'hook',
       kind: 'predict',
-      prompt: 'Ignore air resistance. Which stone has the greatest speed just before it hits the sea?',
+      prompt: 'Ignore drag. Which stone has the greatest speed just before impact?',
       fig: cliff({ play: true }),
       options: [
-        { id: 'A', label: 'A: it goes up first, so it falls from higher' },
-        { id: 'C', label: 'C: it starts 45° below horizontal' },
-        { id: 'same', label: 'All three at the same speed', correct: true },
+        { id: 'A', label: 'A, from the highest point' },
+        { id: 'C', label: 'C, aimed 45° down' },
+        { id: 'same', label: 'All three tie', correct: true },
         { id: 'unsure', label: "I'm not sure" },
       ],
-      after: "Let's find out",
+      after: 'Test my prediction',
     },
+    dropBench,
     {
       id: 'drop',
       kind: 'choice',
@@ -119,25 +122,25 @@ export const whereTheEnergyGoes: Lesson = {
       id: 'conserve',
       kind: 'text',
       body: [
-        'Energy can be transferred between stores. It cannot be created or destroyed.',
-        'Use H for the positive vertical drop. The stone loses mgH of gravitational potential energy: its change in GPE is −mgH.',
+        'At release the dropped stone has no kinetic energy. With no drag, every joule it loses in height becomes a joule of motion.',
+        'Use **H** for the positive drop. The GPE change is −mgH. The kinetic energy change is +mgH. The signs cancel in the total.',
       ],
-      card: { term: 'Conservation of energy', text: 'With gravity alone, the gain in kinetic energy equals the GPE lost.' },
+      card: { term: 'Conservation of energy', text: 'With gravity alone, Ek + Ep stays constant. Heating and sound also count when other forces act.' },
     },
     {
       id: 'flight',
       kind: 'explore',
-      instruction: 'Drag the slider to move stone A along its path. The column stacks its kinetic energy on its GPE.',
+      instruction: 'Scrub to the top of A’s path, near 0.85 s. Which way does it still move? Follow the column as it falls.',
       fig: cliff({ follow: 'A' }),
       slider: { min: 0, max: 3.05, step: 0.05, tick: 0.5, label: 'Time since the throw', unit: 's', symbol: 't', dp: 2, start: 0 },
       question: {
-        prompt: 'What happens to the total, Ek + Ep, while stone A flies?',
+        prompt: 'What happens to the total energy of stone A and Earth?',
         options: [
-          { id: 'top', label: 'It is biggest at the top, where A is highest', hint: 'Look at the column at the top: Ep has grown, and Ek has shrunk just as much.' },
+          { id: 'top', label: 'It peaks at the top', hint: 'Look at the column at the top: Ep has grown, and Ek has shrunk just as much.' },
           { id: 'right', label: `It stays at ${J(X.flight.total)}`, correct: true },
-          { id: 'slows', label: 'It drops while A slows down, then grows again', hint: 'Ek shrinks as A rises, but Ep grows by the same amount.' },
+          { id: 'slows', label: 'It dips as A slows down', hint: 'Ek shrinks as A rises, but Ep grows by the same amount.' },
         ],
-        right: 'Right: what Ek loses on the way up, Ep gains, and back again. Ek is smallest at the top, but not zero: A still moves sideways.',
+        right: 'The upward speed falls to zero, but A still moves sideways. Even at the top it has 14.4 J of kinetic energy. The column still totals about 107 J.',
       },
     },
     {
@@ -145,8 +148,8 @@ export const whereTheEnergyGoes: Lesson = {
       kind: 'text',
       fig: slide({ F: exampleFriction, heat: 'shown', friction: 'shown' }),
       body: [
-        'Ella starts from rest on a rough slide. The GPE she loses supplies both her kinetic energy and the **heating** of Ella and the slide.',
-        `Friction acts over the whole slide, not just the drop. The ${exampleFriction}${NB}N force acts over ${fixed(SLIDE.L, 1)}${NB}m, transferring ${J(workDone(exampleFriction, SLIDE.L))} to thermal stores.`,
+        'Ella sets off from rest. On this rough slide she gives up **613 J** of GPE. Only part of that reaches the bottom as motion.',
+        'Here friction takes 50 J per metre. Across the 5.0 m slide that heats Ella and the chute by 250 J in total. About 363 J remains as kinetic energy.',
       ],
       card: { term: 'Work against friction', text: 'Work against constant friction F is FΔs. Friction does −FΔs of work on Ella.' },
     },
@@ -191,17 +194,17 @@ export const whereTheEnergyGoes: Lesson = {
     {
       id: 'longer',
       kind: 'explore',
-      instruction: "Drag the slider to change the slide's length. Its height and the friction force stay the same.",
+      instruction: 'Keep the drop and friction force fixed. Lengthen the slide until less than 50 J reaches the foot as motion.',
       fig: slide({ heat: 'shown', friction: 'shown' }),
       slider: { min: LONGER.min, max: LONGER.max, step: 0.1, tick: 1, label: 'Length of the slide', unit: 'm', symbol: 'L', dp: 1, start: SLIDE.L },
       question: {
-        prompt: 'On a longer, gentler slide of the same height, how fast does Ella reach the foot?',
+        prompt: 'Why does a longer slide give a different result with the same drop?',
         options: [
-          { id: 'faster', label: 'Faster: a gentle slope is easier', hint: 'Watch the bottom bar: the heating part grows as the slide gets longer.' },
-          { id: 'same', label: 'The same: only the height counts, like the stones', hint: 'Only with no friction. Friction does work over every metre of the slide.' },
-          { id: 'right', label: 'Slower', correct: true },
+          { id: 'faster', label: 'Less steep means less heating', hint: 'Watch the bottom bar: the heating part grows as the slide gets longer.' },
+          { id: 'same', label: 'Only the height matters', hint: 'Only with no friction. Friction does work over every metre of the slide.' },
+          { id: 'right', label: 'More distance for friction to act', correct: true },
         ],
-        right: `Right: at ${fixed(LONGER.max, 1)}${NB}m friction takes ${J(X.longer.heatLong)}, leaving ${J(X.longer.ekLong)}: only ${MS(X.longer.long)}. With friction, the path matters.`,
+        right: `At 7.0 m, heating takes ${J(slideEp - X.longer.ekLong)} of the original ${J(slideEp)}. That leaves ${J(X.longer.ekLong)} of kinetic energy, so Ella leaves at ${MS(X.longer.long)}.`,
       },
     },
     {
@@ -209,14 +212,15 @@ export const whereTheEnergyGoes: Lesson = {
       kind: 'text',
       fig: cliff({}),
       body: [
-        'Take GPE as zero at sea level. For a positive vertical drop H and no air resistance, **½mv² = ½mu² + mgH** just before impact.',
-        'Cancel the mass: v² = u² + 2gH. Here u is the full launch speed, not just its vertical component.',
+        'Now return to the cliff. Set GPE to zero at sea level. For a positive drop H with no drag, **½mv² = ½mu² + mgH**.',
+        'All three stones start with the same speed u. Cancel m to get **v² = u² + 2gH**. Which part could change if we only changed the angle?',
       ],
     },
     {
       id: 'sea-speed',
       kind: 'estimate',
-      prompt: `Stone B leaves the ${CLIFF.h}${NB}m cliff horizontally at ${CLIFF.u}${NB}m s⁻¹. Estimate its speed just before impact. Ignore air resistance.`,
+      showEvidenceAfterCheck: true,
+      prompt: 'B starts horizontally at 12 m s⁻¹. With a 20 m drop and no drag, estimate its speed just above the sea.',
       fig: cliff({ stones: [{ id: 'B', angle: 0 }] }),
       after: cliff({ stones: [{ id: 'B', angle: 0 }], play: true, landing: 'shown' }),
       scale: { min: 0, max: 40, step: 1, tick: 10, unit: 'm s⁻¹', symbol: 'v', dp: 0, label: 'Speed at the sea' },
@@ -264,6 +268,7 @@ export const whereTheEnergyGoes: Lesson = {
       ],
       why: `A starts with kinetic energy: ½mu² = ${J(X.forgot.ek0)}. The total at the sea is ${J(total)}, so v = ${MS(X.puzzle.right)}. ${MS(X.forgot.wrongSpeed)} is the speed of a stone dropped from rest.`,
     },
+    bufferStrip,
   ],
   skillCheck: [
     {
@@ -355,14 +360,14 @@ export const whereTheEnergyGoes: Lesson = {
     },
   ],
   youCanNow: [
-    'State the principle of conservation of energy',
+    'Track energy through a change in direction and height',
     'Link GPE lost to kinetic energy gained when only gravity does work',
     'Find the energy transferred by friction or air resistance',
     'Find an average resistive force from the energy it takes',
   ],
   recap: {
     fig: cliff({ landing: 'shown' }),
-    text: `Thrown up, level or down at ${MS(CLIFF.u)}, every stone hits the sea at ${MS(X.puzzle.right)}: energy has no direction.`,
+    text: 'C arrives first, but all three hit the water at 23.2 m s⁻¹. Same launch speed, same drop, same final speed.',
   },
   card: {
     formula: 'mgH = ΔEk + FΔs',

@@ -1,8 +1,8 @@
 # Lesson spec — "Where the energy goes"
 
-20 Nov 2026 · status: **spec and lesson built together** (the owner: "make the lessons, I'll go through them all later"); not yet seen by the owner · format: story + Skill check (`docs/LESSON_FRAMEWORK.md`, 1b)
+[Current lesson order, experiments and independent checks](energy-studios.md) · 14 Dec 2026. The original November spec below records the starting design.
 
-- **id:** `conservation` · level 4 "Energy", third lesson · WPH11 point **20** (conservation of energy, with work done, GPE and kinetic energy) · ~11 min
+- **id:** `conservation` · level 4 "Energy", third lesson · WPH11 point **20** (conservation of energy, with work done, GPE and kinetic energy) · ~13 min
 - **Idea:** energy is never made or destroyed, only moved from one store to another. With no friction or air, the GPE a body loses is the kinetic energy it gains: ½mv² = ½mu² + mgΔh. Energy has no direction, so how a body is thrown does not change how fast it lands. With friction, the "missing" energy is the work done against it, FΔs, and it heats the body and its surroundings; now the path does matter.
 - **Not in this lesson:** power and efficiency (next lesson), elastic strain energy, energy stores by name beyond kinetic, gravitational and thermal.
 - **Misconceptions** (bank, `docs/LESSON_FRAMEWORK.md`, 12d):
