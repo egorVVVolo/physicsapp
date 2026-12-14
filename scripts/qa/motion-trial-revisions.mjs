@@ -46,7 +46,7 @@ try {
     };
     const tap = async label => { const b=button(label); await reach(b); await b.tap(); };
     try {
-      await page.goto(new URL('/lesson/'+id+'?from=learn',origin));
+      await page.goto(new URL('/lesson/'+id+'?from=learn',origin).href);
       await page.getByRole('button',{name:'Close the lesson',exact:true}).waitFor();
       const checkpoint=await read();
       for (const action of actions) await tap(action);
