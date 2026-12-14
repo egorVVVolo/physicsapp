@@ -6,10 +6,10 @@ import { author } from './fresh-author.ts';
 
 const ask = author('position-slope');
 const slope = (a: FreshPoint, b: FreshPoint) => gradient(...a, ...b);
-const basement = [[0, -8], [3, -2]] as const;
+const basement = [[0, -9], [3, -3]] as const;
 const basementRate = slope(...basement);
 const post = [[0, -4], [2, 0], [4, 4], [6, 0]] as const;
-const pause = [[0, 5], [2, 5], [4, -3]] as const;
+const pause = [[0, 5], [2, 5], [4, -3]] as const, pauseTime = 1;
 const whole = [[0, -4], [2, 2], [6, -1]] as const;
 const van = [[2, 8], [5, -1]] as const, bikeStart = 18;
 const vanRate = slope(...van);
@@ -31,6 +31,7 @@ export const slopeItems = [
     value: basementRate, unit: 'm/s',
     cues: [
       [-basementRate, 'Both marks are below ground. Does the lift move higher or lower?'],
+      [basement[1][1], 'That is the final height. Look at how fast the line rises.'],
       [basement[1][1] - basement[0][1], 'That is a change in height. Over how many seconds does it happen?'],
       [0, 'Check whether the two ends of the line are level.'],
     ],
@@ -69,8 +70,8 @@ export const slopeItems = [
 
   ask('slope-stop', {
     family: 'flat-before-a-descent', title: 'Lift doors', representation: 'reasoning',
-    visual: { kind: 'position', points: pause, focus: 1 }, mistake: 'height-as-speed',
-    prompt: 'Up is positive. What is the lift doing at 1 s?',
+    visual: { kind: 'position', points: pause, focus: pauseTime }, mistake: 'height-as-speed',
+    prompt: `Up is positive. What is the lift doing at ${pauseTime} s?`,
     options: [
       [`Rising at ${pause[0][1]} m/s`, 'Read the units on the vertical axis. What is changing each second?'],
       [`Falling at ${Math.abs(slope(pause[1], pause[2]))} m/s`, 'That matches the later slope. Find the marked time first.'],

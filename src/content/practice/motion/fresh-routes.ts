@@ -17,10 +17,10 @@ function route(start: number, turn: number, finish: number, positive: 'left' | '
 }
 
 const home = route(2, 8, 2);
-const left = route(6, -4, 2, 'left');
+const left = route(6, -3, 2, 'left');
 const drone = { east: 7, westRate: 0.5, time: 12 };
 const westOfStart = drone.westRate * drone.time;
-const shifted = route(-3, 5, 1);
+const shifted = route(-3, 6, 1);
 const newStart = shifted.start - shifted.turn, newFinish = shifted.finish - shifted.turn;
 const trip = route(-5, 4, 1), duration = 6;
 const speed = rate(trip.distance, duration), velocity = rate(trip.delta, duration);
@@ -49,6 +49,7 @@ export const routeItems = [
     cues: [
       [-left.delta, 'The finish lies to the right of the start. Which sign means right here?'],
       [left.distance, 'Both legs count towards distance. Which two marks set the displacement?'],
+      [left.turn, 'That is the turn. Continue to the end of the second leg.'],
       [left.finish, 'That is the final reading. The trip starts away from zero.'],
     ],
     hint: 'The marks already use the left-positive scale. Subtract the starting reading from the final one.',
@@ -71,11 +72,12 @@ export const routeItems = [
   }),
 
   ask('route-origin', {
-    family: 'translate-the-coordinate-origin', title: 'Move the zero', representation: 'word', visual: shifted.visual,
+    family: 'translate-the-coordinate-origin', title: 'Move the zero', representation: 'word', visual: { ...shifted.visual, originAtTurn: true },
     mistake: 'origin-changes-displacement',
     prompt: 'Move zero to the turning point. Keep right positive. What is the new displacement in metres?',
     value: lineDisplacement(newStart, newFinish), unit: 'm',
     cues: [
+      [-shifted.delta, 'The starting mark is still left of the finish. Which way is positive?'],
       [newFinish, 'That is the new finish coordinate. The start coordinate changes too.'],
       [shifted.finish, 'That is the old finish coordinate. How far apart are the start and finish?'],
       [shifted.distance, 'Moving zero changes the labels on the track, not the length of either leg.'],

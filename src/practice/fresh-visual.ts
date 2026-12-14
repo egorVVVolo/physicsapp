@@ -2,7 +2,13 @@
 export type FreshPoint = readonly [timeSeconds: number, positionMetres: number];
 
 export type FreshVisual =
-  | { kind: 'route'; positions: readonly number[]; positive: 'left' | 'right' }
+  | {
+    kind: 'route';
+    positions: readonly number[];
+    positive: 'left' | 'right';
+    /** Relabel the same physical marks from the turn only in the worked view. */
+    originAtTurn?: boolean;
+  }
   | {
     kind: 'position';
     points: readonly FreshPoint[];
