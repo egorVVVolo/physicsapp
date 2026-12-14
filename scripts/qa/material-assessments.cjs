@@ -92,18 +92,25 @@ async function exercise(browser, q, width, height, mode, motion) {
       const cell = page.getByText(caption, { exact:true });
       // Narrow layouts move the checked figure into the explanation. Larger
       // ones show it in the answer page and reserve the modal for the method.
-      if (await cell.count()) {
+      const arithmetic = /Each cell is 1\sN × 0\.020\sm = 0\.020\sJ/;
+      const showedFigure = (await cell.count()) > 0;
+      if (showedFigure) {
         await find(page, cell);
         assert.match(await diagram.getAttribute('aria-label'), /is shaded/);
+        assert.match(await page.locator('body').innerText(), arithmetic);
       }
       await press(page, 'Why?');
       const why = page.getByTestId('answer-explanation');
-      await why.getByText(/Each cell is 1 N × 0\.020 m = 0\.020 J/).waitFor();
+      const method = await why.innerText();
+      assert.match(method, /Add full and partial cells under the curve/);
+      if (!showedFigure) assert.match(method, arithmetic);
       const next = why.getByRole('button', { name:'Next part' });
       if (await next.isVisible()) {
         await press(page, next);
         await why.getByText(caption, { exact:true }).waitFor();
         assert.match(await why.getByRole('img', { name:q.image }).getAttribute('aria-label'), /is shaded/);
+      } else {
+        assert.ok(showedFigure, 'The checked area should still be available as evidence');
       }
     }
     assert.deepEqual(errors,[]); console.log('PASS',width,q.lesson,q.id);
