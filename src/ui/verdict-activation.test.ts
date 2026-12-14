@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { recordPrimaryPress, verdictActivation } from './verdict-activation.ts';
+import { recordPrimaryPress, recordVerdictCue, shouldStampVerdict, verdictActivation } from './verdict-activation.ts';
 
 test('a verdict tap guard counts from Check, not from mount or re-render', () => {
   recordPrimaryPress({ detail: 1 }, true, 1000);
@@ -20,4 +20,17 @@ test('keyboard and assistive activation can immediately use a new verdict; old r
   assert.equal(verdictActivation(5000).lockMs, 0);
   recordPrimaryPress(undefined, false, 6000);
   assert.equal(verdictActivation(6000).lockMs, 0);
+});
+
+test('only feedback earned on this press can animate; a re-opened answer stays still', () => {
+  recordPrimaryPress({ detail: 1 }, true, 1000);
+  assert.equal(shouldStampVerdict(1001), false);
+  recordVerdictCue();
+  assert.equal(shouldStampVerdict(1010), true);
+  assert.equal(shouldStampVerdict(1270), false);
+  recordPrimaryPress({ key: 'Enter' }, true, 1050);
+  assert.equal(shouldStampVerdict(1060), false, 'Cover → Continue must not replay the stamp');
+  recordVerdictCue();
+  assert.equal(shouldStampVerdict(1060), true);
+  assert.equal(verdictActivation(1060).moveFocus, true);
 });

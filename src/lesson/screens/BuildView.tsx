@@ -1,5 +1,5 @@
 // Build the solution: (optionally) pick the equation, then put the values into its boxes; the app does the arithmetic.
-// Check marks each wrong box (it shakes, the first wrong chip's hint shows); Try again empties only the wrong boxes.
+// Check marks each wrong box (the first wrong chip's hint shows); Try again empties only the wrong boxes.
 // Right: confirm the chosen equation without revealing substitutions; the final result has its authored reason.
 // Tries: two in the story, one in the Skill check, for the equation and for the boxes each; after the last miss of a stage
 // its answer is put in (honest "revealed"). Right after any miss counts as "assisted".
@@ -20,7 +20,7 @@ import { font, LIP, motion, radius, touch } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
 import { verdictCopy } from '@/ui/verdict-copy';
 import { useRightSound } from '../puzzle';
-import { Shake, useReducedMotionPref } from '@/ui/motion';
+import { useReducedMotionPref } from '@/ui/motion';
 import { MainButton, Mark, OptionCard, OptionList, VerdictFooter, type CardState, type Verdict } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { CheckButton } from './CheckButton';
@@ -478,7 +478,7 @@ function lineItems(pieces: ReturnType<typeof parseEquation>): LineItem[] {
 
 export type BoxState = 'empty' | 'active' | 'filled' | 'wrong' | 'right' | 'shown';
 
-/** One box of the equation: dashed while empty, blue when chosen, red and shaking after a wrong Check. */
+/** One box of the equation: dashed while empty, blue when chosen, red after a wrong Check. */
 function Box({ name, label, state, disabled, onPress, compact = false }: { name: string; label: string | null; state: BoxState; disabled: boolean; onPress: () => void; compact?: boolean }) {
   const { palette: p } = useTheme();
   const border = state === 'active' ? p.select : state === 'wrong' ? p.bad : state === 'right' ? p.ok : state === 'shown' ? p.ok : state === 'filled' ? p.lineStrong : p.lineStrong;
@@ -486,7 +486,7 @@ function Box({ name, label, state, disabled, onPress, compact = false }: { name:
   const color = state === 'wrong' ? p.badText : state === 'right' || state === 'shown' ? p.okText : p.ink;
   const said = state === 'wrong' ? ', incorrect' : state === 'right' ? ', correct' : state === 'shown' ? ', the right value' : '';
   return (
-    <Shake trigger={state === 'wrong'}>
+    <View>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${name}: ${label ?? 'empty'}${said}`}
@@ -504,7 +504,7 @@ function Box({ name, label, state, disabled, onPress, compact = false }: { name:
           <Mark kind={state === 'right' ? 'ok' : 'bad'} color={state === 'right' ? p.ok : p.bad} size={14} />
         </View>
       )}
-    </Shake>
+    </View>
   );
 }
 

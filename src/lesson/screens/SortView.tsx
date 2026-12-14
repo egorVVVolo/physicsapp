@@ -1,6 +1,6 @@
 // Sort: select an item, then the heading of the bin it belongs in. A placed item sends itself back down.
-// Check when every item is placed. Wrong: the wrong items turn red and shake, with the hint of the first one;
-// Try again sends only those back. Right: the bins get their ticks one after another, then the sheet.
+// Check when every item is placed. Wrong: the wrong items turn red, with the hint of the first one;
+// Try again sends only those back. Right: mark every bin with the verdict.
 // Tries: two in the story, one in the Skill check; after the last miss the items move to their right bins.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -11,11 +11,11 @@ import { revealed } from '@/session/reveal';
 import { shuffled } from '@/session/shuffle';
 import { readSortCheck, restoreSort, solvedPlaced, wrongItems, type Placed, type SortCheck } from '@/session/sort';
 import { useTheme } from '@/theme/ThemeContext';
-import { font, LIP, motion, radius, touch } from '@/theme/tokens';
+import { font, LIP, radius, touch } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
 import { LessonRadio } from '@/ui/LessonRadio';
 import { useRightSound } from '../puzzle';
-import { Pop, Rise, Shake, useReducedMotionPref } from '@/ui/motion';
+import { useReducedMotionPref } from '@/ui/motion';
 import { MainButton, Mark, VerdictFooter, type Verdict } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Body, Instruction, Prompt } from '../text';
@@ -30,7 +30,7 @@ type Props = {
 type Status = 'answering' | 'retry' | 'right' | 'revealed';
 type ItemState = 'placed' | 'wrong' | 'right' | 'shown';
 
-/** How long the red, shaking items stay before the answer is shown (ms). */
+/** How long the rejected items stay before the answer is shown (ms). */
 const SHOW_WRONG = 700;
 
 export function SortView({ screen, sortKey, figN, phase, diagram, restored, historicalMisses, savedCheck, onChecked, onOutcome, onWrong, onNext }: Props) {
@@ -56,16 +56,15 @@ export function SortView({ screen, sortKey, figN, phase, diagram, restored, hist
   const [misses, setMisses] = useState(initial.misses);
   const [wrong, setWrong] = useState<string[]>(initial.wrong);
   const locked = status === 'right' || status === 'revealed';
-  const nBins = screen.bins.length;
-
-  // right: the bins tick one after another, then the sheet; revealed: the red items move to their bins, then the sheet
-  const [settled, setSettled] = useState(locked);
+  // Keep the pupil's last rejected placements briefly before replacing them.
+  // Never wait on decoration for a correct result, or replay a saved check.
+  const [revealReady, setRevealReady] = useState(initial.status === 'revealed');
+  const settled = status === 'right' || revealReady;
   useEffect(() => {
-    if (!locked || settled) return;
-    const wait = reduced ? 0 : status === 'right' ? nBins * motion.base + motion.base : SHOW_WRONG;
-    const id = setTimeout(() => setSettled(true), wait);
+    if (status !== 'revealed' || revealReady) return;
+    const id = setTimeout(() => setRevealReady(true), reduced ? 0 : SHOW_WRONG);
     return () => clearTimeout(id);
-  }, [locked, reduced, settled, status, nBins]);
+  }, [status, revealReady, reduced]);
 
   const allPlaced = screen.items.every((it) => placed[it.id] !== null);
 
@@ -147,7 +146,7 @@ export function SortView({ screen, sortKey, figN, phase, diagram, restored, hist
         setStatus('answering');
       },
     };
-  } else if (settled && status === 'right') verdict = { tone: 'ok', title: 'Correct!', why: screen.why };
+  } else if (status === 'right') verdict = { tone: 'ok', title: 'Correct!', why: screen.why };
   else if (settled && status === 'revealed') verdict = { tone: 'bad', title: 'Not quite', text: 'Here is where each one goes.', why: screen.why };
 
   // once revealed and settled, every item sits in its right bin
@@ -224,13 +223,12 @@ export function SortView({ screen, sortKey, figN, phase, diagram, restored, hist
       </View> : <>
       {status === 'answering' && <Instruction>Tap an item, then a box title. Tap a placed item to take it back.</Instruction>}
       <View style={styles.bins}>
-        {screen.bins.map((bin, b) => (
+        {screen.bins.map((bin) => (
           <Bin
             key={bin.id}
             label={bin.label}
             target={sel !== null && status === 'answering'}
             tick={status === 'right'}
-            tickDelay={reduced ? 0 : (b + 1) * motion.base}
             disabled={status !== 'answering' || sel === null}
             onPress={() => tapBin(bin.id)}
           >
@@ -279,20 +277,14 @@ export function SortView({ screen, sortKey, figN, phase, diagram, restored, hist
 }
 
 /** The title places a selection. The tiles below it are separate buttons to send items back. */
-function Bin({ label, target, tick, tickDelay, disabled, onPress, children }: { label: string; target: boolean; tick: boolean; tickDelay: number; disabled: boolean; onPress: () => void; children: ReactNode }) {
+function Bin({ label, target, tick, disabled, onPress, children }: { label: string; target: boolean; tick: boolean; disabled: boolean; onPress: () => void; children: ReactNode }) {
   const { palette: p } = useTheme();
-  const [ticked, setTicked] = useState(false);
-  useEffect(() => {
-    if (!tick) return setTicked(false);
-    const id = setTimeout(() => setTicked(true), tickDelay);
-    return () => clearTimeout(id);
-  }, [tick, tickDelay]);
-  const border = ticked ? p.ok : p.lineStrong;
+  const border = tick ? p.ok : p.lineStrong;
   return (
-    <View style={[styles.bin, { borderColor: border, backgroundColor: ticked ? p.okBg : p.page, borderStyle: ticked ? 'solid' : 'dashed' }]}>
+    <View style={[styles.bin, { borderColor: border, backgroundColor: tick ? p.okBg : p.page, borderStyle: tick ? 'solid' : 'dashed' }]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${target ? 'Put it in: ' : ''}${label}${ticked ? ', correct' : ''}`}
+        accessibilityLabel={`${target ? 'Put it in: ' : ''}${label}${tick ? ', correct' : ''}`}
         accessibilityState={{ disabled }}
         disabled={disabled}
         onPress={onPress}
@@ -301,14 +293,10 @@ function Bin({ label, target, tick, tickDelay, disabled, onPress, children }: { 
           target && { borderColor: p.select, backgroundColor: p.selectBg, opacity: pressed ? 0.75 : 1 },
         ]}
       >
-        <Text style={[styles.binLabel, { color: ticked ? p.okText : target ? p.ink : p.muted }]} maxFontSizeMultiplier={1.3}>
+        <Text style={[styles.binLabel, { color: tick ? p.okText : target ? p.ink : p.muted }]} maxFontSizeMultiplier={1.3}>
           {label}
         </Text>
-        {ticked && (
-          <Pop trigger>
-            <Mark kind="ok" color={p.ok} size={14} />
-          </Pop>
-        )}
+        {tick && <Mark kind="ok" color={p.ok} size={14} />}
       </Pressable>
       <View style={styles.binItems}>
         {children}
@@ -317,34 +305,32 @@ function Bin({ label, target, tick, tickDelay, disabled, onPress, children }: { 
   );
 }
 
-/** An item inside a bin: tap to send it back. Red and shaking when wrong; green once right. */
+/** An item inside a bin: tap to send it back. Red when wrong; green once right. */
 function PlacedItem({ label, state, disabled, onPress }: { label: string; state: ItemState; disabled: boolean; onPress: () => void }) {
   const { palette: p } = useTheme();
   const bad = state === 'wrong';
   const ok = state === 'right' || state === 'shown';
   const said = bad ? ', incorrect' : ok ? ', correct' : '';
   return (
-    <Rise>
-      <Shake trigger={bad}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${label}${said}${disabled ? '' : ', tap to send back'}`}
-          disabled={disabled}
-          accessibilityState={{ disabled }}
-          onPress={onPress}
-          style={[styles.placed, { borderColor: bad ? p.bad : ok ? p.ok : p.line, backgroundColor: bad ? p.badBg : ok ? p.okBg : p.page }]}
-        >
-          <Text style={[styles.placedText, { color: bad ? p.badText : ok ? p.okText : p.ink }]} maxFontSizeMultiplier={1.3}>
-            {label}
-          </Text>
-        </Pressable>
-        {bad && (
-          <View style={styles.mark} pointerEvents="none">
-            <Mark kind="bad" color={p.bad} size={14} />
-          </View>
-        )}
-      </Shake>
-    </Rise>
+    <View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${label}${said}${disabled ? '' : ', tap to send back'}`}
+        disabled={disabled}
+        accessibilityState={{ disabled }}
+        onPress={onPress}
+        style={[styles.placed, { borderColor: bad ? p.bad : ok ? p.ok : p.line, backgroundColor: bad ? p.badBg : ok ? p.okBg : p.page }]}
+      >
+        <Text style={[styles.placedText, { color: bad ? p.badText : ok ? p.okText : p.ink }]} maxFontSizeMultiplier={1.3}>
+          {label}
+        </Text>
+      </Pressable>
+      {bad && (
+        <View style={styles.mark} pointerEvents="none">
+          <Mark kind="bad" color={p.bad} size={14} />
+        </View>
+      )}
+    </View>
   );
 }
 

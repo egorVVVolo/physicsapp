@@ -8,6 +8,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const origin=new URL(process.argv[2]||'http://127.0.0.1:8470');
 assert.ok(['127.0.0.1','localhost','[::1]'].includes(origin.hostname),'local export only');
 const [{lessons},{itemsOf}]=await Promise.all([import('../../src/content/lessons.ts'),import('../../src/session/logic.ts')]);
+const {learnerScreen}=await import('../../src/content/learner-screen.ts');
 const baseline=process.env.QA_BASELINE==='1';
 const packetBaseline=process.env.QA_PACKET_BASELINE==='1';
 const course=lessons['balance'];
@@ -17,7 +18,7 @@ async function trial(id,width){
  const story=id==='story-retry'||packetOnly||mismatch, finalRight=id==='locked-right';
  const question=story?'sense':'moment-about';
  const index=itemsOf(course).findIndex(i=>i.screen?.id===question);
- const screen=itemsOf(course)[index].screen;
+ const screen=learnerScreen(course.id,itemsOf(course)[index].screen);
  const packet=packetOnly||mismatch?{v:1,placed:Object.fromEntries(screen.items.map((item,i)=>[
   item.id,i<2?screen.bins.find(bin=>bin.id!==item.bin).id:item.bin,
  ]))}:null;
@@ -38,6 +39,7 @@ async function trial(id,width){
   const phone=width===320 && !baseline && !packetBaseline;
   const viewer=p.getByTestId('phone-sort-item');
   const advance=async (target)=>{
+   await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r)))));
    if(await target.isVisible())return;
    const back=p.getByTestId('phone-page-back');
    for(let i=0;i<8&&await back.isVisible()&&await back.isEnabled();i++){
@@ -89,7 +91,12 @@ async function trial(id,width){
    return;
   }
   await open(b('Check'));
-  await fill(finalRight?0:2);assert.deepEqual(await progress(),{outcome:null,wrong:[],check:null});await action('Check');
+  await fill(finalRight?0:2);assert.deepEqual(await progress(),{outcome:null,wrong:[],check:null});
+  if(finalRight&&!baseline){
+   await advance(b('Check'));await b('Check').press('Enter');
+   // The verdict gets focus immediately, even when the complete bin grid is visible.
+   await p.waitForFunction(()=>document.activeElement?.closest('[data-testid="answer-feedback-panel"]'),null,{timeout:1000});
+  }else await action('Check');
   if(story)await b('Try again').waitFor();
   else await text(finalRight?'Correct':'Not quite').waitFor();
   const checked=await progress();

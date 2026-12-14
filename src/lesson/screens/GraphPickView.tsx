@@ -18,7 +18,6 @@ import { useTheme } from '@/theme/ThemeContext';
 import { font, levelColors, LIP, radius, touch } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
 import { useRightSound } from '../puzzle';
-import { Pop, Shake } from '@/ui/motion';
 import { MainButton, Mark, VerdictFooter, type Verdict } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Prompt } from '../text';
@@ -243,26 +242,24 @@ function Segment({ id, checked, cue, traceInk, state, disabled, onPress }: { id:
   const color = state === 'right' ? p.okText : state === 'wrong' ? p.badText : state === 'dim' ? p.faint : p.ink;
   const said = state === 'right' ? ', correct' : state === 'wrong' ? ', incorrect' : '';
   return (
-    <Shake trigger={state === 'wrong'} style={styles.segWrap}>
-      <Pop trigger={state === 'right'} style={styles.segWrap}>
-        <LessonRadio
-          accessibilityState={{ checked, disabled }}
-          accessibilityLabel={`Graph ${id}${said}`}
-          disabled={disabled}
-          onPress={onPress}
-          style={[styles.seg, cue && styles.withCue, { borderColor: border, backgroundColor: bg, borderBottomWidth: state === 'selected' ? 2 + LIP : 2 },
-            cue && state !== 'selected' && { paddingBottom: LIP }]}
-        >
-          <Text style={[styles.segText, { color }]}>{cue ? id : 'Graph ' + id}</Text>
-          {cue && <TraceCue lines={cue} traceInk={traceInk} />}
-        </LessonRadio>
-        {(state === 'right' || state === 'wrong') && (
-          <View style={styles.mark} pointerEvents="none">
-            <Mark kind={state === 'right' ? 'ok' : 'bad'} color={state === 'right' ? p.ok : p.bad} size={14} />
-          </View>
-        )}
-      </Pop>
-    </Shake>
+    <View style={styles.segWrap}>
+      <LessonRadio
+        accessibilityState={{ checked, disabled }}
+        accessibilityLabel={`Graph ${id}${said}`}
+        disabled={disabled}
+        onPress={onPress}
+        style={[styles.seg, cue && styles.withCue, { borderColor: border, backgroundColor: bg, borderBottomWidth: state === 'selected' ? 2 + LIP : 2 },
+          cue && state !== 'selected' && { paddingBottom: LIP }]}
+      >
+        <Text style={[styles.segText, { color }]}>{cue ? id : 'Graph ' + id}</Text>
+        {cue && <TraceCue lines={cue} traceInk={traceInk} />}
+      </LessonRadio>
+      {(state === 'right' || state === 'wrong') && (
+        <View style={styles.mark} pointerEvents="none">
+          <Mark kind={state === 'right' ? 'ok' : 'bad'} color={state === 'right' ? p.ok : p.bad} size={14} />
+        </View>
+      )}
+    </View>
   );
 }
 

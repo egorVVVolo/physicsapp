@@ -2,6 +2,7 @@
 // Screens call only this module, never `haptic` or `play` directly.
 import { haptic, setHapticsEnabled } from './haptics';
 import { play, setSoundEnabled } from './sound';
+import { recordVerdictCue } from './verdict-activation';
 
 export const feedback = {
   /** An answer card, a puck or a part of a figure was picked. */
@@ -15,15 +16,18 @@ export const feedback = {
     play('tick', 0.8 + 0.6 * Math.min(1, Math.max(0, k)));
   },
   right: () => {
+    recordVerdictCue();
     haptic.right();
     play('correct');
   },
   /** The puzzle of the lesson is solved: the right buzz, with the reveal sound. */
   solved: () => {
+    recordVerdictCue();
     haptic.right();
     play('reveal');
   },
   wrong: () => {
+    recordVerdictCue();
     haptic.wrong();
     play('wrong');
   },

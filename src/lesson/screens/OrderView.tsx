@@ -1,6 +1,6 @@
 // Order: tap the statements into numbered rows, in the right sequence. Tapping a filled row sends its statement back.
 // Check locates the first misplaced row. Try again sends that row and the remaining sequence back.
-// Right: the rows turn green one by one from the top, then the sheet. Tries: two in the story, one in the Skill check.
+// Right: show the sheet as the rows turn green. Tries: two in the story, one in the Skill check.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import type { OrderScreen } from '@/content/types';
@@ -13,7 +13,7 @@ import { useTheme } from '@/theme/ThemeContext';
 import { font, LIP, motion, radius, touch } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
 import { useRightSound } from '../puzzle';
-import { Rise, Shake, useReducedMotionPref } from '@/ui/motion';
+import { useReducedMotionPref } from '@/ui/motion';
 import { Mark, VerdictFooter, type Verdict } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { CheckButton } from './CheckButton';
@@ -43,13 +43,14 @@ export function OrderView({ screen, figN, phase, onOutcome, onWrong, onNext, onC
   const [wrongFrom, setWrongFrom] = useState(saved.wrongFrom);
   const recover = useRef(saved.pendingGrade);
   const locked = status === 'right' || status === 'revealed';
-  // after the rows have turned green one by one, the sheet comes up
-  const [settled, setSettled] = useState(saved.status === 'right' || saved.status === 'revealed');
+  // Only delay the solution that replaces a rejected order. A correct
+  // result should receive keyboard focus while Check is still the invoker.
+  const [settled, setSettled] = useState(saved.status === 'revealed');
   useEffect(() => {
-    if (!locked) return;
+    if (status !== 'revealed' || settled) return;
     const id = setTimeout(() => setSettled(true), reduced ? 0 : n * motion.stagger + motion.base);
     return () => clearTimeout(id);
-  }, [locked, reduced, n]);
+  }, [status, settled, reduced, n]);
 
   const text = (id: string | null) => screen.steps.find((s) => s.id === id)?.text ?? '';
   const placed = new Set(rows.filter((r): r is string => r !== null));
@@ -111,7 +112,7 @@ export function OrderView({ screen, figN, phase, onOutcome, onWrong, onNext, onC
         setStatus('answering');
       },
     };
-  } else if (settled && status === 'right') verdict = { tone: 'ok', title: 'Correct!', why: screen.why };
+  } else if (status === 'right') verdict = { tone: 'ok', title: 'Correct!', why: screen.why };
   else if (settled && status === 'revealed') verdict = { tone: 'bad', title: 'Not quite', text: 'Here is the right order.', why: screen.why };
 
   // The corrected rows are already shown. Keep the force diagram in view
@@ -201,17 +202,18 @@ export function orderInstruction(rows: readonly (string | null)[]) {
 
 export type RowState = 'empty' | 'filled' | 'wrong' | 'right' | 'shown';
 
-/** A numbered row: dashed while empty; red and shaking when wrong; green, one row after another, when right. */
+/** A numbered row: dashed while empty; red when wrong; green, one row after another, when right. */
 export function Row({ n, text, itemKey, state, greenDelay, disabled, onPress }: { n: number; text: string | null; itemKey: string; state: RowState; greenDelay: number; disabled: boolean; onPress: () => void }) {
   const { palette: p } = useTheme();
   // green comes a little later for each row down the list
-  const [green, setGreen] = useState(false);
+  const [green, setGreen] = useState(state === 'right' || state === 'shown');
   useEffect(() => {
     if (state !== 'right' && state !== 'shown') return setGreen(false);
+    if (green || !greenDelay) return;
     const id = setTimeout(() => setGreen(true), greenDelay);
     return () => clearTimeout(id);
-  }, [state, greenDelay]);
-  const ok = green && (state === 'right' || state === 'shown');
+  }, [state, greenDelay, green]);
+  const ok = (!greenDelay || green) && (state === 'right' || state === 'shown');
   const bad = state === 'wrong';
   const border = ok ? p.ok : bad ? p.bad : state === 'empty' ? p.lineStrong : p.line;
   const bg = ok ? p.okBg : bad ? p.badBg : p.page;
@@ -220,7 +222,7 @@ export function Row({ n, text, itemKey, state, greenDelay, disabled, onPress }: 
   return (
     <View style={styles.rowWrap}>
       <Text style={[styles.num, { color: p.faint }]}>{n}</Text>
-      <Shake trigger={bad} style={{ flex: 1 }}>
+      <View style={{ flex: 1 }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Row ${n}: ${text ?? 'empty'}${said}`}
@@ -230,11 +232,9 @@ export function Row({ n, text, itemKey, state, greenDelay, disabled, onPress }: 
           style={[styles.row, { borderColor: border, backgroundColor: bg, borderStyle: state === 'empty' ? 'dashed' : 'solid' }]}
         >
           {text !== null && (
-            <Rise key={itemKey}>
-              <Text style={[styles.rowText, { color }]} maxFontSizeMultiplier={1.3}>
-                {text}
-              </Text>
-            </Rise>
+            <Text key={itemKey} style={[styles.rowText, { color }]} maxFontSizeMultiplier={1.3}>
+              {text}
+            </Text>
           )}
         </Pressable>
         {(bad || (ok && state === 'right')) && (
@@ -242,7 +242,7 @@ export function Row({ n, text, itemKey, state, greenDelay, disabled, onPress }: 
             <Mark kind={ok ? 'ok' : 'bad'} color={ok ? p.ok : p.bad} size={14} />
           </View>
         )}
-      </Shake>
+      </View>
     </View>
   );
 }

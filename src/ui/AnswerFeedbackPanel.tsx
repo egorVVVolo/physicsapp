@@ -5,8 +5,9 @@ import { AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, Text, u
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius, touch } from '@/theme/tokens';
 import { feedback } from './feedback';
+import { immediatePress, Pop } from './motion';
 import { AnswerExplanation } from './AnswerExplanation';
-import { verdictActivation } from './verdict-activation';
+import { shouldStampVerdict, verdictActivation } from './verdict-activation';
 import { type Verdict, type VerdictStage, verdictCopy } from './verdict-copy';
 
 type Props = {
@@ -46,6 +47,9 @@ function Panel({ verdict, stage, previewWhy, explanation, mark, children, announ
   const { summary, detail } = verdictCopy(verdict, stage, previewWhy);
   const extra = stage !== 'retry' && explanation;
   const [open, setOpen] = useState(false);
+  // Only a fresh submission gets a local ink cue. Reading Why? or restoring
+  // a saved review must not restart it or animate the answer choices.
+  const [stamp] = useState(() => shouldStampVerdict());
   const panel = useRef<ComponentRef<typeof View>>(null);
   useEffect(() => {
     if (Platform.OS !== 'web' || !verdictActivation().moveFocus) return;
@@ -68,11 +72,13 @@ function Panel({ verdict, stage, previewWhy, explanation, mark, children, announ
       <View style={[s.head, short && s.shortHead]}>
         <View style={[s.result, short && s.shortResult]}>
           {mark && <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-            style={[s.mark, short && s.shortMark, { backgroundColor: verdict.tone === 'ok' ? p.okBg : p.badBg }]}>{mark}</View>}
+            style={[s.mark, short && s.shortMark, { backgroundColor: verdict.tone === 'ok' ? p.okBg : p.badBg }]}>
+            {stamp ? <Pop trigger>{mark}</Pop> : mark}
+          </View>}
           <Text accessibilityRole="header" style={[s.title, short && s.shortTitle, { color: p.ink }]}>{verdict.title}</Text>
         </View>
         {!!(detail || extra) && (
-          <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
+          <Pressable {...immediatePress} accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
             accessibilityLabel={open ? 'Hide explanation' : 'Why?'}
             onPress={event => {
               // Safari can leave focus outside a pointer-activated button. The

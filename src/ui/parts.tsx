@@ -6,7 +6,7 @@ import { RadioGroup } from '@/ui/RadioGroup';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, LIP, palette as lightPalette, radius, touch } from '@/theme/tokens';
-import { Pop, Shake, useReducedMotionPref } from './motion';
+import { immediatePress, useReducedMotionPref } from './motion';
 import { AnswerFeedbackPanel } from './AnswerFeedbackPanel';
 import { recordPrimaryPress, verdictActivation } from './verdict-activation';
 import { verdictStage, type Verdict, type VerdictStage } from './verdict-copy';
@@ -81,6 +81,7 @@ export function VerdictButton(props: MainButtonProps) {
 /** `shape`: the pill of every screen, or 'soft' — a rounded rectangle, for a button inside a card. */
 export function MainButton({ buttonRef, label, onPress, disabled, keepToneWhenDisabled = false, tone = 'primary', color, shape = 'pill' }: MainButtonProps) {
   const { palette: p } = useTheme();
+  const reduced = useReducedMotionPref();
   const blocked = disabled || !onPress;
   // Brief transition locks should not flash intermediate disabled colours.
   const muted = blocked && !keepToneWhenDisabled;
@@ -89,14 +90,15 @@ export function MainButton({ buttonRef, label, onPress, disabled, keepToneWhenDi
   // the white button keeps dark ink and a level-coloured one keeps white text in both themes
   const ink = muted ? p.onDisabled : tone === 'white' ? lightInk : tone === 'level' && color ? '#FFFFFF' : p.onPrimary;
   return (
-    <Pressable ref={buttonRef} accessibilityRole="button" accessibilityState={{ disabled: blocked }} disabled={blocked}
+    <Pressable {...immediatePress} ref={buttonRef} accessibilityRole="button" accessibilityState={{ disabled: blocked }} disabled={blocked}
       onPress={event => {
         if (blocked) return;
         recordPrimaryPress(event.nativeEvent, Platform.OS === 'web');
         onPress();
-      }} style={[styles.buttonWrap, shape === 'soft' && styles.soft, { backgroundColor: lip }]}>
+      }} style={({ pressed }) => [styles.buttonWrap, shape === 'soft' && styles.soft,
+        { backgroundColor: pressed && reduced ? main : lip }]}>
       {({ pressed }) => (
-        <View style={[styles.button, shape === 'soft' && styles.soft, { backgroundColor: main, transform: [{ translateY: pressed ? LIP : 0 }] }]}>
+        <View style={[styles.button, shape === 'soft' && styles.soft, { backgroundColor: main }, pressed && !reduced && styles.pressed]}>
           <Text style={[styles.buttonText, { color: ink }]} maxFontSizeMultiplier={1.3}>
             {label}
           </Text>
@@ -109,7 +111,7 @@ export function MainButton({ buttonRef, label, onPress, disabled, keepToneWhenDi
 /** A small secondary pill ("Why?", "Try again" on a sheet). */
 export function PillButton({ label, onPress, color, bg }: { label: string; onPress: () => void; color: string; bg: string }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={6} style={({ pressed }) => [styles.pill, { backgroundColor: bg, opacity: pressed ? 0.75 : 1 }]}>
+    <Pressable {...immediatePress} accessibilityRole="button" onPress={onPress} hitSlop={6} style={({ pressed }) => [styles.pill, { backgroundColor: bg, opacity: pressed ? 0.75 : 1 }]}>
       <Text style={[styles.pillText, { color }]}>{label}</Text>
     </Pressable>
   );
@@ -132,9 +134,8 @@ export function OptionCard({ label, state, onPress, disabled, compact, checked }
   const color = state === 'right' ? p.okText : state === 'wrong' ? p.badText : state === 'dim' ? p.faint : p.ink;
   const said = state === 'right' ? ', correct' : state === 'wrong' ? ', incorrect' : '';
   return (
-    <Shake trigger={state === 'wrong'} style={compact && { flex: 1 }}>
-      <Pop trigger={state === 'right'} style={compact && { flex: 1 }}>
-      <LessonRadio
+    <View style={compact && styles.compactSlot}>
+      <LessonRadio {...immediatePress}
         accessibilityState={{ checked: checked ?? (state === 'selected'), disabled }}
         accessibilityLabel={label + said}
         disabled={disabled}
@@ -151,8 +152,7 @@ export function OptionCard({ label, state, onPress, disabled, compact, checked }
         </Text>
       </LessonRadio>
       {(state === 'right' || state === 'wrong') && <CornerBadge kind={state === 'right' ? 'ok' : 'bad'} color={state === 'right' ? p.ok : p.bad} />}
-      </Pop>
-    </Shake>
+    </View>
   );
 }
 
@@ -186,6 +186,7 @@ export function VerdictFooter({ verdict, button, previewWhy = true, stage, expla
 const styles = StyleSheet.create({
   buttonWrap: { borderRadius: radius.pill, paddingBottom: LIP, alignSelf: 'stretch' },
   button: { minHeight: 54, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
+  pressed: { transform: [{ translateY: LIP }] },
   soft: { borderRadius: 16 },
   buttonText: { fontSize: 18, fontFamily: font.displaySemi, letterSpacing: 0.2 },
   pill: { minHeight: touch, paddingHorizontal: 18, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
@@ -195,6 +196,7 @@ const styles = StyleSheet.create({
   card: { borderWidth: 2, borderRadius: radius.m, minHeight: 58, paddingHorizontal: 18, paddingVertical: 14, justifyContent: 'center' },
   // Grow the lip into the padding, not the next option or a new phone page.
   cardSelected: { borderBottomWidth: 2 + LIP, paddingBottom: 14 - LIP },
+  compactSlot: { flex: 1 },
   cardCompact: { paddingHorizontal: 10, alignItems: 'center' },
   cardText: { fontSize: 17, lineHeight: 23, fontFamily: font.bodyMedium },
   badge: { position: 'absolute', top: -8, right: -8 },

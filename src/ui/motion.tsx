@@ -2,7 +2,7 @@
 // with reduced motion everything is simply shown.
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { motion } from '@/theme/tokens';
 
 const MotionPref = createContext<boolean | null>(null);
@@ -87,28 +87,18 @@ export function Rise({ children, delay = 0, style }: { children: ReactNode; dela
   return <Animated.View style={[style, anim]}>{children}</Animated.View>;
 }
 
-/** A quick "pop": scale up a little and ease back (no overshoot), each time `trigger` becomes true. */
+// RN Web otherwise waits 50 ms before drawing a press. Keep the actual action
+// on release: dragging off a control must never commit a choice or a mark.
+export const immediatePress = Platform.OS === 'web' ? { delayPressIn: 0 } : undefined;
+
+/** Seat a newly earned mark inside its circle, never scale the answer or its hit target. */
 export function Pop({ children, trigger, style }: { children: ReactNode; trigger: boolean; style?: StyleProp<ViewStyle> }) {
   const reduced = useReducedMotionPref();
-  const s = useSharedValue(1);
+  const k = useSharedValue(0);
   useEffect(() => {
-    if (!trigger || reduced) return;
-    s.set(withSequence(withTiming(1.05, { duration: 140, easing: out }), withTiming(1, { duration: 260, easing: Easing.inOut(Easing.cubic) })));
-  }, [trigger, reduced, s]);
-  const anim = useAnimatedStyle(() => ({ transform: [{ scale: s.get() }] }));
-  return <Animated.View style={[style, anim]}>{children}</Animated.View>;
-}
-
-/** A "no" shake of the head: a short sideways wobble, each time `trigger` becomes true (a wrong card). */
-export function Shake({ children, trigger, style }: { children: ReactNode; trigger: boolean; style?: StyleProp<ViewStyle> }) {
-  const reduced = useReducedMotionPref();
-  const x = useSharedValue(0);
-  useEffect(() => {
-    if (!trigger || reduced) return;
-    const step = (to: number) => withTiming(to, { duration: 95, easing: out }); // 4 × 95 = 380 ms
-    x.set(withSequence(step(-7), step(6), step(-4), step(0)));
-  }, [trigger, reduced, x]);
-  const anim = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
+    k.set(!trigger ? 0 : reduced ? 1 : withTiming(1, { duration: motion.fast, easing: out }));
+  }, [trigger, reduced, k]);
+  const anim = useAnimatedStyle(() => ({ transform: [{ scale: !trigger || reduced ? 1 : 0.72 + 0.28 * k.get() }] }));
   return <Animated.View style={[style, anim]}>{children}</Animated.View>;
 }
 

@@ -13,7 +13,7 @@ import { useTheme } from '@/theme/ThemeContext';
 import { font, radius, touch } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
 import { useRightSound } from '../puzzle';
-import { Rise, Shake } from '@/ui/motion';
+import { Rise } from '@/ui/motion';
 import { Mark, VerdictFooter, type Verdict } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { CheckButton } from './CheckButton';
@@ -129,27 +129,25 @@ export function SpotErrorView({
     const bg = struck ? p.badBg : missedNow ? p.badBg : picked && status === 'answering' ? p.selectBg : 'transparent';
     return (
       <View key={line.id}>
-        <Shake trigger={missedNow}>
-          <LessonRadio
-            accessibilityState={{ checked: picked, disabled: status !== 'answering' || tried }}
-            accessibilityLabel={`Line ${i + 1}: ${line.text}${struck ? ', wrong' : missedNow ? ', this line is right' : ''}`}
-            disabled={status !== 'answering' || tried}
-            onPress={() => {
-              if (picked || status !== 'answering' || tried) return;
-              feedback.pick();
-              setSel(line.id);
-            }}
-            style={[styles.line, inline && styles.step, { borderColor: border, backgroundColor: bg }]}
+        <LessonRadio
+          accessibilityState={{ checked: picked, disabled: status !== 'answering' || tried }}
+          accessibilityLabel={`Line ${i + 1}: ${line.text}${struck ? ', wrong' : missedNow ? ', this line is right' : ''}`}
+          disabled={status !== 'answering' || tried}
+          onPress={() => {
+            if (picked || status !== 'answering' || tried) return;
+            feedback.pick();
+            setSel(line.id);
+          }}
+          style={[styles.line, inline && styles.step, { borderColor: border, backgroundColor: bg }]}
+        >
+          <Text style={[styles.no, inline && styles.stepNumber, { color: p.faint }]}>{i + 1}</Text>
+          <Text
+            style={[styles.text, inline && styles.stepText, { color: struck ? p.badText : tried ? p.faint : p.ink }, struck && { textDecorationLine: 'line-through', textDecorationColor: p.bad }]}
+            maxFontSizeMultiplier={1.3}
           >
-            <Text style={[styles.no, inline && styles.stepNumber, { color: p.faint }]}>{i + 1}</Text>
-            <Text
-              style={[styles.text, inline && styles.stepText, { color: struck ? p.badText : tried ? p.faint : p.ink }, struck && { textDecorationLine: 'line-through', textDecorationColor: p.bad }]}
-              maxFontSizeMultiplier={1.3}
-            >
-              {line.text}
-            </Text>
-          </LessonRadio>
-        </Shake>
+            {line.text}
+          </Text>
+        </LessonRadio>
         {struck && line.fix && !correction && (
           <Rise>
             <View style={[styles.fix, { backgroundColor: p.okBg, borderColor: p.ok }]} accessible accessibilityLabel={`Fixed: ${line.fix}`}>
