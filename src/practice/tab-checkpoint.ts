@@ -45,8 +45,11 @@ function validMark(m: unknown, slot: Slot, o: Outcome): m is [number,number] {
   if (!Array.isArray(m) || m.length !== 2 || !m.every(Number.isSafeInteger)) return false;
   const [got,of] = m;
   if (of < 1 || got < 0 || got > of) return false;
-  const available = slot.part?.marks ?? (slot.item.screen.kind === 'response' ? pairedCheckOf(slot.item) ? 2 : 1 : 0);
-  if (of !== available) return false;
+  // The four paired checks can still have a one-mark receipt from before
+  // the split. Keep that denominator, including on the next checkpoint.
+  if (slot.part) {
+    if (of !== slot.part.marks) return false;
+  } else if (slot.item.screen.kind !== 'response' || (of !== 1 && !(of === 2 && pairedCheckOf(slot.item)))) return false;
   return o === 'independent' ? got === of : o === 'revealed' ? got === 0
     : got > 0 && got < of && (!slot.part || slot.part.kind === 'build');
 }

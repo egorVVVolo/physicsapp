@@ -63,11 +63,20 @@ test('a scored practice question cannot gain marks or partial credit from a malf
   }
   for (const key of ['position-graph/sled-tangent', 'motion-workout/same-speed-or-place', 'one-clock/tray-transfer', 'adding-vectors/scaled-route']) {
     const paired = bankOf([key.split('/')[0]]).find(it => it.key === key)!;
-    for (const [o, got] of [['independent', 2], ['assisted', 1], ['revealed', 0]] as const) {
+    for (const [o, got, total] of [
+      ['independent', 2, 2], ['assisted', 1, 2], ['revealed', 0, 2],
+      ['independent', 1, 1], ['revealed', 0, 1],
+    ] as const) {
       const result = none();
       result.outcomes[key] = o;
-      result.marks[key] = [got, 2];
-      assert.deepEqual(unpackPractice(packPractice([paired], result, null, opts), [paired], opts)?.result, result);
+      result.marks[key] = [got, total];
+      const restored = unpackPractice(packPractice([paired, g], result, null, opts), [paired, g], opts)!;
+      assert.deepEqual(restored.result, result);
+      assert.equal(restored.index, 1);
+      const continued = { ...restored.result, marks: { ...restored.result.marks, ...one().marks },
+        outcomes: { ...restored.result.outcomes, ...one().outcomes } };
+      const saved = packPractice(restored.items, continued, null, opts);
+      assert.deepEqual(unpackPractice(saved, restored.items, opts)?.result, continued);
     }
   }
 });
