@@ -15,6 +15,8 @@ import { Frame } from '../Frame';
 import { trialPrompt } from '../materials/trial-prompt';
 import { ToolButton } from '../motion/Controls';
 import { Instruction, Prompt } from '../text';
+import { ForceTest } from '../forces/ForceTest';
+import { forceTrial } from '../forces/force-trial';
 
 export function ExploreView({ screen, figN, onNext }: { screen: ExploreScreen; figN: number; onNext: () => void }) {
   const { palette: p } = useTheme();
@@ -29,16 +31,37 @@ export function ExploreView({ screen, figN, onNext }: { screen: ExploreScreen; f
   const [sel, setSel] = useState<string | null>(null);
   const [wrong, setWrong] = useState<string[]>([]);
   const q = screen.question;
+  const force = useMemo(() => forceTrial(screen, value), [screen, value]);
+  const [testing, setTesting] = useState(false);
   const options = useMemo(() => shuffled(screen.question.options, screen.id), [screen]);
   const solved = sel !== null && q.options.find((o) => o.id === sel)?.correct === true;
   const hint = sel && !solved ? q.options.find((o) => o.id === sel)?.hint : null;
   const formatValue = (v: number) => `${sl.symbol} = ${sl.signed ? signed(v, sl.dp) : fixed(v, sl.dp)}${sl.unit === '°' ? '' : ' '}${sl.unit}`;
 
+  if (testing && force) return <ForceTest trial={force} figN={figN} onBack={() => setTesting(false)} />;
+  const back = <ToolButton label="Back to the model" onPress={() => setAnswering(false)} />;
+  const experiment = force && sel !== null && (!phone || answering) ? (
+    <View style={styles.inline}>
+      {phone && <View style={styles.returnControl}>{back}</View>}
+      <View style={styles.track}>
+        <ToolButton label={force.action} onPress={() => setTesting(true)} />
+      </View>
+    </View>
+  ) : null;
+  // A missed prediction has two useful actions instead of a dead Continue.
+  const retry = phone && !solved && experiment;
+  const returnToModel = phone ? back :
+    <Instruction>{solved ? 'You can keep moving the slider.' : 'Tap an answer. You can keep moving the slider.'}</Instruction>;
+  // The short-phone receipt has the chosen answer and its explanation,
+  // not two disabled distractors pushing the reason onto a second page.
+  const choices = force && shortPhone && solved ? options.filter(o => o.id === sel) : options;
+  const next = <MainButton label={phone && showModel ? 'Go to question' : 'Continue'}
+    onPress={phone && showModel ? () => setAnswering(true) : onNext}
+    disabled={phone && showModel ? !moved : !solved} />;
+
   return (
-    <Frame scrollToTop={answering ? 1 : 0} footer={<MainButton label={phone && showModel ? 'Go to question' : 'Continue'}
-      onPress={phone && showModel ? () => setAnswering(true) : onNext}
-      disabled={phone && showModel ? !moved : !solved} />}>
-      {showModel && <Prompt>{screen.instruction}</Prompt>}
+    <Frame scrollToTop={answering ? 1 : 0} footer={retry || next}>
+      {showModel && <Prompt>{force?.instruction ?? screen.instruction}</Prompt>}
       {showModel && <View style={styles.model}>
         <Sheet fig={screen.fig} n={figN} live={value} />
         <View style={shortPhone && styles.shortSlider}>
@@ -66,9 +89,9 @@ export function ExploreView({ screen, figN, onNext }: { screen: ExploreScreen; f
       </View>}
       {moved && (!phone || answering) && (
         <>
-          <Prompt>{showModel ? q.prompt : trialPrompt(screen, value)}</Prompt>
+          <Prompt>{force?.prompt ?? (showModel ? q.prompt : trialPrompt(screen, value))}</Prompt>
           <OptionList>
-            {options.map((o) => (
+            {choices.map((o) => (
               <OptionCard
                 key={o.id}
                 label={o.label} checked={o.id === sel}
@@ -86,15 +109,17 @@ export function ExploreView({ screen, figN, onNext }: { screen: ExploreScreen; f
             ))}
           </OptionList>
           {solved && (
-            <View style={styles.inline}>
-              <Mark kind="ok" color={p.ok} size={18} />
-              <Text accessibilityLiveRegion="polite" style={[styles.inlineText, { color: p.okText }]}>{q.right}</Text>
+            <View style={styles.model}>
+              <View style={styles.inline}>
+                <Mark kind="ok" color={p.ok} size={18} />
+                <Text accessibilityLiveRegion="polite" style={[styles.inlineText, force && styles.track, { color: p.okText }]}>{force?.right ?? q.right}</Text>
+              </View>
+              {experiment}
             </View>
           )}
           {hint && <Text accessibilityLiveRegion="polite" style={[styles.inlineText, { color: p.badText }]}>{hint}</Text>}
-          {phone
-            ? <ToolButton label="Back to the model" onPress={() => setAnswering(false)} />
-            : <Instruction>{solved ? 'You can keep moving the slider.' : 'Tap an answer. You can keep moving the slider.'}</Instruction>}
+          {!experiment && returnToModel}
+          {!phone && !solved && experiment}
         </>
       )}
     </Frame>
@@ -105,6 +130,7 @@ const styles = StyleSheet.create({
   model: { gap: 6 },
   shortSlider: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   track: { flex: 1, minWidth: 0 },
+  returnControl: { flex: 1.25 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   inlineText: { fontFamily: font.bodyMedium, fontSize: 17, lineHeight: 24 },
 });
