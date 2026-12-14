@@ -23,7 +23,16 @@ async function run(browser, layout, mode) {
       v: 2, lessonId: 'f-ma', revision, updatedAt: 1, state: { index, picks: {}, outcomes: {}, wrong: {}, activeMs: 100, lastAt: null, finished: false },
     })),{index, revision:lesson.progressRevision});
     await page.goto(new URL('/lesson/f-ma?from=home',origin).href);
+    const step = page.getByTestId('lesson-step-f-ma-' + mode.id);
+    await step.waitFor();
+    const skip = page.getByRole('button', { name: 'Skip the opening animation', exact: true });
+    if (await skip.isVisible()) await skip.click();
     const slider = page.getByRole('slider',{name:mode.label,exact:true});
+    const turn = page.getByRole('button', { name: 'Next part', exact: true });
+    for (let part = 0; part < 4 && !await slider.isVisible() && await turn.isVisible(); part++) {
+      await turn.click();
+      await page.waitForTimeout(130);
+    }
     await slider.waitFor();
     const value = async n => {
       await page.waitForFunction(({ label, n }) => Array.from(document.querySelectorAll('[role="slider"]')).some(node => node.getAttribute('aria-label') === label && Number(node.getAttribute('aria-valuenow')) === n),{label:mode.label,n},{timeout:2000});
@@ -57,8 +66,12 @@ async function run(browser, layout, mode) {
       assert.ok(await check.evaluate(e=>document.activeElement===e),'Tab did not reach Check');
       await page.keyboard.press('Enter');
       await page.getByText(/^Correct!?$/).first().waitFor();
-      assert.equal(await slider.getAttribute('tabindex'),'-1','graded slider is still tabbable');
-      await slider.press('ArrowRight');await value(5);
+      // Checked work shows the selected value on a separate evidence part
+      // on some phones. If the ruler remains visible it must be read-only.
+      if (await slider.isVisible()) {
+        assert.equal(await slider.getAttribute('tabindex'),'-1','graded slider is still tabbable');
+        await slider.press('ArrowRight');await value(5);
+      }
     }else{
       await press('Home', mode.min);
       const next = page.getByRole('button', { name: 'Go to question', exact: true });
@@ -69,7 +82,12 @@ async function run(browser, layout, mode) {
       for (let i=0;i<5 && !await right.evaluate(e=>document.activeElement===e);i++) await page.keyboard.press('Tab');
       assert.ok(await right.evaluate(e=>document.activeElement===e),'Tab did not reach the answer');
       await page.keyboard.press('Enter');
-      await page.getByText(/the crate keeps moving at 2 m\/s/).waitFor();
+      const reason = page.getByText(/the crate keeps moving at 2\s*m\/s/);
+      for (let part = 0; part < 4 && !await reason.isVisible() && await turn.isVisible(); part++) {
+        await turn.click();
+        await page.waitForTimeout(130);
+      }
+      await reason.waitFor();
     }
     console.log('PASS',width,reducedMotion,mode.id,'Tab/Arrow/Page/Home-End, stable geometry, keyboard answer');
   } finally { await page.close(); }
