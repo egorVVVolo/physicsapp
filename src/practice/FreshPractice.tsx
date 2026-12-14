@@ -1,7 +1,7 @@
 // One entry point for new questions, a saved set and read-only receipts. The route never
 // opens the legacy lesson bank, even when a requested skill is exhausted or unavailable.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { uiIcon } from '@/art/uiIcons';
@@ -123,6 +123,7 @@ function Active({ initial, back, onFinish, onConflict }: {
 }) {
   const { palette: p } = useTheme();
   const [session, setSession] = useState(initial);
+  const [showSegments, setShowSegments] = useState(true);
   const [overlay, setOverlay] = useState<'why' | 'finish' | null>(null);
   const [saving, setSaving] = useState(false);
   const latest = useRef(initial);
@@ -194,8 +195,9 @@ function Active({ initial, back, onFinish, onConflict }: {
         <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={leave} style={styles.back}>
           <Art xml={uiIcon('back')} width={24} color={p.ink} />
         </Pressable>
-        <View style={styles.segments} accessible={false}>
-          {session.itemIds.map((id, i) => <View key={id} style={[styles.segment, {backgroundColor: i <= session.index ? p.select : p.disabled}]} />)}
+        <View style={styles.segments} accessible={false}
+          onLayout={e => setShowSegments(e.nativeEvent.layout.width >= session.itemIds.length * 12)}>
+          {showSegments && session.itemIds.map((id, i) => <View key={id} style={[styles.segment, {backgroundColor: i <= session.index ? p.select : p.disabled}]} />)}
         </View>
         <Text accessibilityLiveRegion="polite" style={[styles.label, { color: p.muted }]}>{session.index + 1} of {session.itemIds.length}</Text>
         <Link label="Finish now" onPress={finish} />
@@ -213,10 +215,10 @@ function Active({ initial, back, onFinish, onConflict }: {
   </>;
 }
 
-function Link({ label, onPress }: { label: string; onPress: Back }) {
+function Link({ label, onPress, besideRetry }: { label: string; onPress: Back; besideRetry?: boolean }) {
   const { palette: p } = useTheme();
-  return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.link, { opacity: pressed ? 0.6 : 1 }]}>
-    <Text style={[styles.label, { color: p.forceText }]}>{label}</Text>
+  return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.link, besideRetry && styles.besideRetry, { opacity: pressed ? 0.6 : 1 }]}>
+    <Text style={[styles.label, { textAlign: 'center', color: p.forceText }]}>{label}</Text>
   </Pressable>;
 }
 
@@ -231,6 +233,9 @@ function Question({ item, attempt, last, send, saving }: {
   const { palette: p } = useTheme();
   const [draft, setDraft] = useState(attempt.draft);
   const [invalid, setInvalid] = useState(false);
+  const { height } = useWindowDimensions();
+  const safe = useSafeAreaInsets();
+  const [cueHeight, setCueHeight] = useState(0);
   const { checked, correct } = attempt;
   const { screen } = item;
   function edit(next: FreshDraft) {
@@ -247,9 +252,16 @@ function Question({ item, attempt, last, send, saving }: {
   const nextLabel = last ? 'See result' : 'Next question';
   const empty = screen.kind === 'response' ? !draft.value?.trim() : !draft.choice;
   const cue = checked ? correct ? item.feedback : freshFeedback(item, draft.choice ?? submittedNumber(draft.value ?? '')) : '';
+  // A large-text correction must not leave the graph behind a tall fixed footer.
+  // Keep the verdict and both actions pinned; page the cue with the answer if needed.
+  const pageCue = checked && cueHeight > (height - safe.top - safe.bottom) * 0.18;
+  const showHint = !checked && attempt.usedHint;
+  const follow = invalid ? 1 : showHint ? 2 : pageCue ? 3 : 0;
+  const correction = <Text key="cue" accessibilityLiveRegion="polite" style={[styles.cue, { color: p.ink }]}
+    onLayout={e => setCueHeight(e.nativeEvent.layout.height)}>{cue}</Text>;
   const row = screen.kind === 'choice' && screen.options.length === 2 && screen.options.every(o => o.label.length <= 13);
   return (
-    <Frame center stillContent follow={invalid ? 1 : 0}
+    <Frame center stillContent follow={follow}
       footer={<View style={styles.actions}>
         {!attempt.usedHint && !attempt.solutionSeen && <Link label="Hint" onPress={() => send({type: 'hint'})} />}
         <View style={styles.fill}><MainButton label="Check" onPress={check} disabled={empty || saving} /></View>
@@ -260,9 +272,9 @@ function Question({ item, attempt, last, send, saving }: {
           <Text accessibilityRole="header" style={[styles.verdictTitle, { color: p.ink }]}>{correct ? 'Correct' : 'Not quite'}</Text>
           <Link label="Why?" onPress={() => send({type:'why'})} />
         </View>
-        <Text accessibilityLiveRegion="polite" style={[styles.cue, { color: p.ink }]}>{cue}</Text>
+        {!pageCue && correction}
         <View style={styles.actions}>
-          {!correct && <Link label={nextLabel} onPress={next} />}
+          {!correct && <Link besideRetry label={nextLabel} onPress={next} />}
           <View style={styles.fill}><MainButton label={correct ? nextLabel : 'Try again'} disabled={saving} keepToneWhenDisabled
             onPress={correct ? next : () => send({ type: 'retry' })} /></View>
         </View>
@@ -270,7 +282,8 @@ function Question({ item, attempt, last, send, saving }: {
       <Prompt key="prompt">{screen.prompt}</Prompt>
       {hasFreshDiagram(item) && <FreshDiagram key="figure" item={item} checked={correct || attempt.solutionSeen}
         selected={draft.choice} onSelect={checked || saving || screen.kind !== 'choice' ? undefined : pick} />}
-      {!checked && attempt.usedHint && <Body key="hint" accessibilityLiveRegion="polite">{item.hint}</Body>}
+      {showHint && <Body key="hint" accessibilityLiveRegion="polite">{item.hint}</Body>}
+      {pageCue && correction}
       {checked ? <Body key="submitted">{`Your answer: **${answerText(item, draft)}**`}</Body>
         : screen.kind === 'choice'
         ? <OptionList key="options" grid={row}>
@@ -380,12 +393,13 @@ function Receipt({result, back, allowNext, from}: {
 
 const styles = StyleSheet.create({
   fill: { flex: 1, minWidth: 0 },
-  nav: { width: '100%', maxWidth: CONTENT_MAX + 32, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 10 },
+  nav: { width: '100%', maxWidth: CONTENT_MAX + 32, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 6 },
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   segments: { flex: 1, gap: 4, flexDirection: 'row' },
   segment: { flex: 1, height: 7, borderRadius: 4 },
   label: { fontSize: 16, lineHeight: 22, fontFamily: font.bodySemi },
   link: { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 6 },
+  besideRetry: { maxWidth: '45%', paddingHorizontal: 0 },
   actions: { flexDirection: 'row', gap: 12, alignItems: 'center' },
   verdict: { gap: 6 },
   verdictTitle: { flex: 1, minWidth: 0, fontSize: 22, lineHeight: 28, fontFamily: font.display },
