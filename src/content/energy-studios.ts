@@ -26,10 +26,10 @@ export const turnPull: ExploreScreen = {
     dist: 4, forces: true, split: true, work: 'shown' },
   slider: { min: 0, max: 180, step: 5, tick: 30, label: 'Pull from the direction of travel', unit: '°', symbol: 'θ', dp: 0, start: 30 },
   question: {
-    prompt: 'The case moves 4 m right in both trials. How does the work at 60° compare with the work at 120°?',
+    prompt: 'The case moves 4 m right. Compare the work at 60° and 120°.',
     options: [
-      { id: 'zero', label: 'Zero at both angles', hint: 'Only the setting at 90° has no horizontal part. Check where each arrow points along the floor.' },
-      { id: 'positive', label: 'Equal and both positive', hint: 'At 120° the horizontal part pulls left, but the case goes right.' },
+      { id: 'zero', label: 'Zero at both angles', hint: 'At 60°, does the pull still have a horizontal part?' },
+      { id: 'positive', label: 'Equal and both positive', hint: 'At 120° the pull points left. Which way does the case go?' },
       { id: 'negative', label: 'Equal size, opposite signs', correct: true },
     ],
     right: 'The upward parts match. Along the floor, 10 N right does +40 J, while 10 N left does −40 J. It is the horizontal part that changes sign.',
@@ -44,11 +44,11 @@ export const testTrack: ExploreScreen = {
   fig: barrierCar,
   slider: { min: 0, max: 20, step: 1, tick: 5, label: 'Test speed', unit: 'm s⁻¹', symbol: 'v', dp: 0, start: 10 },
   question: {
-    prompt: 'Swap in a 200 kg car. What is its fastest whole-number speed within the same 25 kJ limit?',
+    prompt: 'For a 200 kg car, which whole speed is fastest under 25 kJ?',
     options: [
-      { id: 'half', label: '11 m s⁻¹', hint: 'At 11 m/s, the 400 kg car has 24.2 kJ. Halve the energy per cell. How much room is left?' },
+      { id: 'half', label: '11 m s⁻¹', hint: 'At 11 m/s it has just 12.1 kJ. Could it go faster?' },
       { id: 'fourth', label: '15 m s⁻¹', correct: true },
-      { id: 'lost', label: '16 m s⁻¹', hint: 'Set the 400 kg car to 16. Half of its reading still exceeds 25 kJ.' },
+      { id: 'lost', label: '16 m s⁻¹', hint: 'Half of 51.2 kJ is 25.6 kJ. Does that fit?' },
     ],
     right: 'At 400 kg, 11 m/s fits but 12 m/s goes over. Halving the mass halves the energy per cell. At 15 m/s the lighter car has 22.5 kJ; at 16 m/s it has 25.6 kJ.',
   },
@@ -60,11 +60,11 @@ export const dropBench: ExploreScreen = {
   fig: { kind: 'cliff', h: 10, u: 0, m: 1, stones: [{ id: 'D', angle: -90 }], follow: 'D' },
   slider: { min: 0, max: 1.4, step: 0.05, tick: 0.2, label: 'Time since release', unit: 's', symbol: 't', dp: 2, start: 0 },
   question: {
-    prompt: 'Double the stone’s mass, not the height. When will the camera trigger now?',
+    prompt: 'Double the mass at the same height. When will the camera fire?',
     options: [
-      { id: 'lost', label: 'Earlier', hint: 'A heavier stone has more weight but also more mass to accelerate. The fall is still at g.' },
+      { id: 'lost', label: 'Earlier', hint: 'Twice the weight acts on twice the mass. Does g change?' },
       { id: 'ke', label: 'At the same time', correct: true },
-      { id: 'heat', label: 'Later', hint: 'Both energy stores double at every point. Does that change when they are equal?' },
+      { id: 'heat', label: 'Later', hint: 'At the old flash, both readings double. Are they still equal?' },
     ],
     right: 'The camera catches the stone halfway down, between 1.00 s and 1.05 s. Both stores double for the heavier stone, so they still match at about 1.01 s.',
   },
@@ -78,10 +78,10 @@ export const gatePair: ExploreScreen = {
   fig: timedRide,
   slider: { min: 2, max: 12, step: 1, tick: 2, label: 'Steady speed', unit: 'm s⁻¹', symbol: 'v', dp: 0, start: 4 },
   question: {
-    prompt: 'At 8 m/s the drag is 16 N. The next gate is 16 m away, not 8 m. How do work and power (work per second) change?',
+    prompt: 'Ride 16 m instead of 8 m at the same 8 m/s. What changes?',
     options: [
-      { id: 'force', label: 'Twice the work and power', hint: 'Doubling the distance also doubles the time. Compare joules per second.' },
-      { id: 'steady', label: 'Same work and power', hint: 'The drag stays fixed, but it acts for 16 m instead of 8 m.' },
+      { id: 'force', label: 'Twice the work and power', hint: 'The trip takes 2 s. Does each second cost more?' },
+      { id: 'steady', label: 'Same work and power', hint: 'The drag stays fixed. How far does it act?' },
       { id: 'work', label: 'Twice the work, same power', correct: true },
     ],
     right: 'The longer trip draws 16 × 16 = 256 J in 2 s. The shorter trip draws 128 J in 1 s. The work doubles, but both need 128 W.',

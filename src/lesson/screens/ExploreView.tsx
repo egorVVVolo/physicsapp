@@ -12,6 +12,8 @@ import { Mark, MainButton, OptionCard, OptionList } from '@/ui/parts';
 import { Slider } from '@/ui/Slider';
 import { feedback } from '@/ui/feedback';
 import { Frame } from '../Frame';
+import { comparison } from '../energy/comparison';
+import { EnergyComparison } from '../energy/EnergyComparison';
 import { trialPrompt } from '../materials/trial-prompt';
 import { ToolButton } from '../motion/Controls';
 import { Instruction, Prompt } from '../text';
@@ -38,6 +40,16 @@ export function ExploreView({ screen, figN, onNext }: { screen: ExploreScreen; f
   const hint = sel && !solved ? q.options.find((o) => o.id === sel)?.hint : null;
   const formatValue = (v: number) => `${sl.symbol} = ${sl.signed ? signed(v, sl.dp) : fixed(v, sl.dp)}${sl.unit === '°' ? '' : ' '}${sl.unit}`;
 
+  // A prediction unlocks a side-by-side experiment. Preserve the actual last
+  // slider setting and prior choices when stepping back to the original rig.
+  const [revisiting, setRevisiting] = useState(false);
+  const [trial, setTrial] = useState<number>();
+  const rig = solved && comparison(screen);
+  if (rig && (!revisiting || answering)) return <EnergyComparison rig={rig} setting={value} why={q.right}
+    index={trial ?? rig.start} setIndex={setTrial}
+    onBack={() => { setRevisiting(true); setAnswering(false); }} onNext={onNext} />;
+
+
   if (testing && force) return <ForceTest trial={force} figN={figN} onBack={() => setTesting(false)} />;
   const back = <ToolButton label="Back to the model" onPress={() => setAnswering(false)} />;
   const experiment = force && sel !== null && (!phone || answering) ? (
@@ -55,8 +67,8 @@ export function ExploreView({ screen, figN, onNext }: { screen: ExploreScreen; f
   // The short-phone receipt has the chosen answer and its explanation,
   // not two disabled distractors pushing the reason onto a second page.
   const choices = force && shortPhone && solved ? options.filter(o => o.id === sel) : options;
-  const next = <MainButton label={phone && showModel ? 'Go to question' : 'Continue'}
-    onPress={phone && showModel ? () => setAnswering(true) : onNext}
+  const next = <MainButton label={rig ? 'Return to comparison' : phone && showModel ? 'Go to question' : 'Continue'}
+    onPress={rig || (phone && showModel) ? () => setAnswering(true) : onNext}
     disabled={phone && showModel ? !moved : !solved} />;
 
   return (

@@ -6,6 +6,7 @@ import { Circle, Ellipse, G, Path, Rect, Text as SvgText } from 'react-native-sv
 import { useTheme } from '@/theme/ThemeContext';
 import { font, levelColors } from '@/theme/tokens';
 import { SheetReplay, useFrame, type DrawClock } from './anim';
+import { advanceClip } from './energy-clock';
 import { diagramLabel } from './energy-layout';
 
 export function useCopper() {
@@ -27,9 +28,9 @@ export function useEnergyClip({ playing, still, setEnded }: Clip, duration: numb
     setEnded?.(!still && duration > 0 && finished);
   }, [setEnded, still, duration, finished]);
   useFrame(playing && !still && !finished, dt => {
-    const next = Math.min(duration, elapsed + dt);
-    setStamp({ key, elapsed: next });
-    return next < duration;
+    // Slow commits can batch two frames. Advance from the queued value,
+    // not the last painted one; the finished render stops this clock.
+    setStamp(previous => advanceClip(previous, key, duration, dt));
   }, key);
   return elapsed;
 }

@@ -1,0 +1,135 @@
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { keepUnits } from '@/content/units';
+import { fixed, signed } from '@/physics/format';
+import { useTheme } from '@/theme/ThemeContext';
+import { font, radius, touch } from '@/theme/tokens';
+import { AnswerExplanation } from '@/ui/AnswerExplanation';
+import { feedback } from '@/ui/feedback';
+import { LessonRadio } from '@/ui/LessonRadio';
+import { RadioGroup } from '@/ui/RadioGroup';
+import { immediatePress } from '@/ui/motion';
+import { MainButton, Mark } from '@/ui/parts';
+import { Frame } from '../Frame';
+import { ToolButton } from '../motion/Controls';
+import { Body } from '../text';
+import { evidence, reading, type Comparison, type Evidence } from './comparison';
+import { ComparisonFigure } from './ComparisonFigure';
+
+function description(t: Evidence) {
+  switch (t.kind) {
+    case 'pull':
+      return `Two fixed ${t.force} N pulls, angles from the right. 60° does ${signed(t.left, 1)} J, 120° does ${signed(t.right, 1)} J.`;
+    case 'barrier':
+      return `Limit ${t.cap / 1000} kJ. At ${t.speed} m/s, ${t.mass/2} kg carries ${t.light / 1000} kJ and ${t.mass} kg carries ${t.heavy / 1000} kJ.`;
+    case 'drop':
+      return `At ${fixed(t.time, 2)} s both are ${fixed(t.height, 1)} m up. Kinetic and potential energy: ${t.mass} kg, ${fixed(t.light.kinetic, 2)} and ${fixed(t.light.potential, 2)} J. ${2*t.mass} kg, ${fixed(t.heavy.kinetic, 2)} and ${fixed(t.heavy.potential, 2)} J.`;
+    case 'gates':
+      return `Drag ${t.drag} N, riding power ${t.power} W. ${t.near.distance} m costs ${t.near.work} J in ${t.near.time} s; ${t.far.distance} m costs ${t.far.work} J in ${t.far.time} s.`;
+  }
+}
+
+// The switch is a new physical condition, never a new mark. Put one reason
+// by the measurement and leave the full working in Why.
+function insight(t: Evidence) {
+  switch (t.kind) {
+    case 'pull':
+      return t.bearing === 90
+        ? 'Both pulls lift equally. Only the upward component now does work.'
+        : t.bearing === 180
+          ? 'The arrows stayed put. Reversing travel flips both signs.'
+          : 'Each pull has 10 N along the floor. If you lift instead, will the signs still differ?';
+    case 'barrier':
+      return t.light > t.cap
+        ? `Even the lighter car is ${fixed((t.light - t.cap) / 1000, 1)} kJ over. One more m/s breaks the limit.`
+        : t.heavy <= t.cap ? 'Both fit. The lighter car has half the kinetic energy at this speed.'
+          : 'Only the lighter car fits. Would one more m/s use up its remaining room?';
+    case 'drop':
+      return Math.abs(t.height - t.release / 2) < 1e-8
+        ? 'Halfway down, kinetic energy matches GPE for both. Which store led just before?'
+        : t.height > t.release / 2
+          ? 'Both have more GPE. Twice the mass doubles both stores, not the fall time.'
+          : 'Kinetic energy now leads. Each stone still has the same total energy as before.';
+    case 'gates':
+      return t.far.time === 2
+        ? 'Each block is 1 s. The longer trip takes twice as long at the same power.'
+        : `Each second costs ${t.power} J. Halve the speed to cut drag to ¼ and power to ⅛.`;
+  }
+}
+
+type Props = {
+  rig: Comparison; setting: number; index: number; setIndex: (i: number) => void; why: string; onNext: () => void; onBack: () => void;
+};
+
+export function EnergyComparison({ rig, setting, index, setIndex, why, onNext, onBack }: Props) {
+  const { palette: p } = useTheme();
+  const [showWhy, setShowWhy] = useState(false);
+  const trial = evidence(rig, index);
+  const original = keepUnits(reading(rig, setting));
+  const help = useRef<ComponentRef<typeof Pressable>>(null);
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    // The chosen option is gone. Keep keyboard navigation inside this trial.
+    const frame = requestAnimationFrame(() => {
+      if (document.activeElement === document.body && help.current instanceof HTMLElement)
+        help.current.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  return <>
+    <Frame stillContent footer={<MainButton label="Continue" onPress={onNext} />}>
+      <View style={s.head}>
+        <Mark kind="ok" size={20} color={p.okText} />
+        <Text accessibilityRole="header" accessibilityLabel={'Correct. ' + rig.title}
+          style={[s.heading, { color: p.ink }]}>{keepUnits(rig.title)}</Text>
+        <Pressable {...immediatePress} ref={help} accessibilityRole="button"
+          accessibilityLabel="Why?" accessibilityState={{ expanded: showWhy }}
+          onPress={e => {
+            if (Platform.OS === 'web' && e.currentTarget instanceof HTMLElement) e.currentTarget.focus({ preventScroll: true });
+            feedback.reveal();
+            setShowWhy(true);
+          }}
+          style={({ pressed }) => [s.why, { backgroundColor: p.pillBg, opacity: pressed ? 0.7 : 1 }]}>
+          <Text style={[s.label, { color: p.ink }]}>Why?</Text>
+        </Pressable>
+      </View>
+      <View style={s.rig}>
+        <ComparisonFigure trial={trial} label={description(trial)} />
+        <RadioGroup style={s.rail} accessibilityLabel={rig.control}>
+          {rig.stops.map((stop, i) => <LessonRadio key={stop} {...immediatePress}
+            accessibilityLabel={stop} accessibilityState={{ checked: index === i }}
+            style={({ pressed }) => [s.switch, { borderColor: index === i ? p.ink : p.lineStrong,
+              backgroundColor: index === i ? p.ink : pressed ? p.selectBg : p.page }]}
+            onPress={() => {
+              if (i !== index) {
+                feedback.pick();
+                setIndex(i);
+              }
+            }}>
+            <Text style={[s.label, { color: index === i ? p.page : p.ink }]}>{stop}</Text>
+          </LessonRadio>)}
+        </RadioGroup>
+      </View>
+      <Body style={s.reason} accessibilityLiveRegion="polite">{keepUnits(insight(trial))}</Body>
+      <ToolButton label="Back to the model" onPress={onBack} />
+    </Frame>
+    {showWhy && <AnswerExplanation onClose={() => setShowWhy(false)} pages={[
+      <View key="working" style={{ gap: 16 }}>
+        <Body>{original}</Body>
+        <Body>{why}</Body>
+      </View>,
+    ]} />}
+  </>;
+}
+
+const s = StyleSheet.create({
+  head: { minHeight: touch, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  heading: { flex: 1, fontFamily: font.displaySemi, fontSize: 20, lineHeight: 24 },
+  why: { minHeight: touch, paddingHorizontal: 12, justifyContent: 'center', borderRadius: radius.pill },
+  rig: { gap: 8 },
+  rail: { flexDirection: 'row', gap: 8 },
+  switch: { minHeight: touch, flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: radius.m, borderWidth: 1 },
+  label: { fontFamily: font.displaySemi, textAlign: 'center', fontSize: 17, lineHeight: 22 },
+  reason: { minHeight: 69, fontSize: 17, lineHeight: 23, fontFamily: font.bodyMedium },
+});
