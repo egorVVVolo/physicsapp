@@ -1,9 +1,11 @@
 // The same bench hardware follows the learner from a live test to a compact
 // exam plate. Values are in the figure's coordinates, never CSS pixels.
+import { useContext } from 'react';
 import { Circle, Ellipse, G, Path, Rect, Text } from 'react-native-svg';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, levelPalette } from '@/theme/tokens';
-import { useMonoSize, useTooSmall } from './draw';
+import { SheetScale, useMonoSize, useTooSmall } from './draw';
+import { instrumentReading } from './material-print';
 
 const steel = { highlight: '#E2EDF6', face: '#90A4BD', edge: '#526680', side: '#364963' };
 const copper = { highlight: '#FFE0B4', face: '#E49C61', edge: '#B36131', side: '#864422' };
@@ -22,14 +24,16 @@ export function useBench() {
 }
 
 type Label = { x: number; y: number; text: string; size?: number; quiet?: boolean; ink?: string;
-  anchor?: 'start' | 'middle' | 'end'; weight?: 'normal' | 'bold' };
+  anchor?: 'start' | 'middle' | 'end'; weight?: 'normal' | 'bold'; primary?: boolean };
 
-export function LabText({ x, y, text, size = 16, quiet = false, ink, anchor = 'middle', weight }: Label) {
+export function LabText({ x, y, text, size = 16, quiet = false, ink, anchor = 'middle', weight, primary = false }: Label) {
   const { palette: p } = useTheme();
-  const fontSize = useMonoSize(size);
+  const base = useMonoSize(size);
+  const scale = useContext(SheetScale);
+  const fontSize = primary ? instrumentReading(base,scale) : base;
   if (useTooSmall(fontSize)) return null;
-  const bold = weight === 'bold' || (!weight && !quiet);
-  return <Text x={x} y={y} textAnchor={anchor} fontSize={fontSize} fontFamily={bold ? font.bodySemi : font.bodyMedium}
+  const bold = primary || weight === 'bold' || (!weight && !quiet);
+  return <Text testID={primary ? 'material-reading' : undefined} x={x} y={y} textAnchor={anchor} fontSize={fontSize} fontFamily={bold ? font.bodySemi : font.bodyMedium}
     fill={ink ?? (quiet ? p.label : p.ink)}>{text}</Text>;
 }
 
@@ -85,7 +89,7 @@ export function Mass({ x, y, text, warm = false, w = 58, h = 26 }: {
     <Rect x={x-w/2} y={y} width={w} height={h} rx={6} fill={side}/>
     <Rect x={x-w/2} y={y} width={w-4} height={h-3} rx={5} fill={face}/>
     <Path d={'M'+(x-w/2+6)+','+(y+2)+'h'+(w-16)} stroke={cap} strokeLinecap="round" strokeWidth={2} />
-    {text && <LabText x={x-1.5} y={y+h/2+4} ink="#16212D" size={16} text={text} />}
+    {text && <LabText x={x-1.5} y={y+h/2+6} ink="#16212D" size={20} primary text={text} />}
   </G>;
 }
 

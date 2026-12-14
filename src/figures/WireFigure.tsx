@@ -11,6 +11,7 @@ import { STILL, useTween, type DrawClock } from './anim';
 import { DrawnFade, ForceArrow } from './draw';
 import { stage } from './kit';
 import { Bracket, EndFace, LabText, Mass, Rail, useBench } from './MaterialsBench';
+import { MaterialScope } from './MaterialScope';
 import { instrumentLabel, wireColumns } from './materials-readings';
 
 export const WIRE_VB = { w: 340, h: 230 };
@@ -20,7 +21,6 @@ const TOP = 24;
 const S = 44;
 const MAGNIFY = 300;
 const PRESS_ZOOM = 60;
-type Column = ReturnType<typeof wireColumns>[number];
 
 export function wireParams(fig: WireFig): string {
   if (fig.press) return 'Compression · shortening drawn × '+PRESS_ZOOM;
@@ -35,6 +35,7 @@ export function WireFigure({ fig, live, clock = STILL }: Props) {
   if (fig.press) return <Press trial={fig.press==='trial'} area={live ?? 50} limit={fig.pressLimit} clock={clock} />;
   if (fig.view === 'rig') return <Rig fig={fig} clock={clock} />;
   if (fig.view === 'plot') return <Plot fig={fig} clock={clock} />;
+  if (fig.panel === 'graph') return <WireScope fig={fig} F={live ?? fig.F} clock={clock} />;
   return <Hanging fig={fig} F={live ?? fig.F} clock={clock} />;
 }
 
@@ -42,12 +43,9 @@ function Hanging({ fig, F, clock }: { fig: WireFig; F: number; clock: DrawClock 
   const { guide, trace, detail, steel } = useBench();
   const grow = useTween(fig.stretch ? 0 : 1, undefined, 900, 250);
   const cols = wireColumns(fig, F);
-  const a = cols[0];
   const pair = cols.length>1;
-  const graph = fig.panel==='graph';
   const face = fig.panel==='section';
-  const note = face ? 'Diameters on the same scale.'
-    : graph ? 'Stress '+sig(a.sigma/1e6)+' MPa against strain '+fixed(a.epsilon*1e3,2)+' × 10⁻³.' : '';
+  const note = face ? 'Diameters on the same scale.' : '';
   const summary = [...cols.map(c => c.description), note].join(' ').trim();
   return <Group {...instrumentLabel(Platform.OS, summary)}>
     {stage(clock, PEN.top, <Group>
@@ -78,22 +76,22 @@ function Hanging({ fig, F, clock }: { fig: WireFig; F: number; clock: DrawClock 
         </Group>;
       })}
     </Group>)}
-    {stage(clock,PEN.labels,graph ? <TraceGraph a={a} /> : <Group>
+    {stage(clock,PEN.labels,<Group>
       {cols.map((col,i) => {
         const cx = pair ? 118 + i*169 : 240;
         const showFace = face || (pair && col.rows.some(r=>r.id==='d'));
         return <Group key={i}>
           {showFace ? <Group>
-            <LabText x={cx} y={55} text={col.length+' m'} size={18} />
+            <LabText x={cx} y={55} text={col.length+' m'} primary />
             <EndFace x={cx} y={115} radius={col.sectionWidth*(pair?.6:1.55)} />
             <LabText x={cx} y={176} quiet text="Diameter" size={15}/>
-            <LabText x={cx} y={206} text={col.diameter+' mm'} size={17} />
+            <LabText x={cx} y={206} text={col.diameter+' mm'} primary />
           </Group> : col.rows.map(({id, label, value}, j) => {
             const four = col.rows.length===4;
             const y = four ? 43+j*50 : col.rows.length>2 ? 52+j*62 : 70+j*87;
             return <Group key={id}>
               <LabText x={cx} y={y} text={label} quiet size={pair?15:16}/>
-              <LabText x={cx} y={y+(four?22:27)} text={value} ink={id==='ext'||id==='E'?trace:undefined} size={pair?19:22} />
+              <LabText x={cx} y={y+(four?22:27)} text={value} ink={id==='ext'||id==='E'?trace:undefined} primary />
               {j<col.rows.length-1 && <Path d={'M'+(cx-39)+','+(y+(four?30:40))+'h78'} stroke={guide} strokeWidth={1.4} />}
             </Group>;
           })}
@@ -109,7 +107,7 @@ function Press({ trial, area, limit, clock }: { trial: boolean; area: number; li
   const { p, detail, guide, trace, copper, bronze } = useBench();
   const { stress, shortening, fits } = fitReading(area,limit);
   const x = 89;
-  const w = Math.sqrt(area)*6;
+  const w = Math.sqrt(area)*8.4;
   const h = 100;
   const base = 177;
   const zero = base-h;
@@ -136,22 +134,22 @@ function Press({ trial, area, limit, clock }: { trial: boolean; area: number; li
       <Rect x={x-w/2} y={y} width={w*.77} height={base-y} fill={copper.face} />
       <Rect x={x-w/2} y={y} width={4} height={base-y} fill={copper.highlight} />
       <Rect x={x-w/2} y={y} width={w} height={5} fill={copper.edge} />
-      <Rail x={43} y={y-14} w={92} />
+      <Rail x={30} y={y-14} w={119} />
       <Bracket start={zero} end={y} at={145} vertical ink={fitInk}/>
       {limit !== undefined && <Group>
         <Line x1={142} x2={169} y1={travel(limit)} y2={travel(limit)} stroke={fitInk} strokeWidth={2} strokeDasharray="4 3"/>
         <Circle cx={169} cy={travel(limit)} r={4.5} fill={fitInk}/>
       </Group>}
-      <ForceArrow x1={x} y1={y-49} x2={x} y2={y-15} color={p.force} width={4}/>
-      <ForceArrow x1={x} y1={225} x2={x} y2={191} color={p.force} width={4}/>
-      <LabText x={x} y={y-57} text={press.load+' N'} size={18}/>
+      <ForceArrow x1={x} y1={y-49} x2={x} y2={y-15} color={p.force} width={5.5}/>
+      <ForceArrow x1={x} y1={225} x2={x} y2={191} color={p.force} width={5.5}/>
+      <LabText x={x} y={y-57} text={press.load+' N'} primary/>
     </Group>)}
     {stage(clock,PEN.labels,<Group>
       {rows.map(([label,value],i) => {
         const row = trial ? 21+i*55 : 39+i*69;
         return <Group key={label}>
           <LabText x={246} y={row} text={label} quiet />
-          <LabText x={246} y={row+25} text={value} size={19} ink={label==='Shortening'||(limit!==undefined&&i===3)?fitInk:undefined}/>
+          <LabText x={246} y={row+25} text={value} primary ink={label==='Shortening'||(limit!==undefined&&i===3)?fitInk:undefined}/>
           {i<rows.length-1 && <Path d={'M186,'+(row+34)+'H308'} stroke={guide} strokeWidth={1.4} />}
         </Group>;
       })}
@@ -159,33 +157,31 @@ function Press({ trial, area, limit, clock }: { trial: boolean; area: number; li
   </Group>;
 }
 
-function TraceGraph({ a }: { a: Column }) {
-  const { guide, p, trace, leaf } = useBench();
-  const gx = (v:number) => 184 + 70*v;
-  const gy = (v:number) => 171 - .255*v;
+function WireScope({ fig, F, clock }: { fig: WireFig; F: number; clock: DrawClock }) {
+  const { p, trace, detail, steel } = useBench();
+  const a = wireColumns(fig,F)[0];
   const stress = a.sigma/1e6;
   const strain = a.epsilon*1000;
-  const x = gx(strain), y = gy(stress);
-  return <Group>
-    <LabText x={331} y={19} text={'σ '+sig(stress)+' MPa'} anchor="end" ink={trace} />
-    <LabText x={331} y={43} text={'ε '+fixed(strain,2)+' × 10⁻³'} anchor="end" ink={trace} />
-    <LabText x={140} y={44} text="σ / MPa" quiet anchor="start" size={15}/>
-    {[100,200,300,400].map(v=><Group key={v}>
-      <Path d={'M184,'+gy(v)+'H324'} stroke={guide} strokeWidth={1.25}/>
-      <LabText x={177} y={gy(v)+5} text={String(v)} anchor="end" quiet size={15}/>
+  const zero = 26+85*fig.wires[0].L;
+  const end = zero+85*MAGNIFY*a.drawnExtension;
+  const summary = a.description+' Stress '+sig(stress)+' MPa against strain '+fixed(strain,2)+' × 10⁻³.';
+  return <Group {...instrumentLabel(Platform.OS, summary)}>
+    {stage(clock,PEN.top,<Group>
+      <Rail x={12} y={64} w={314} h={10}/>
+      <Path d={'M'+zero+',28V65'} stroke={detail} strokeDasharray="5 4" strokeWidth={2}/>
     </Group>)}
-    {[0,.5,1,1.5,2].map(v=><Group key={v}>
-      <Path d={'M'+gx(v)+',69V171'} stroke={guide} strokeWidth={1.25}/>
-      <LabText x={gx(v)} y={193} text={String(v)} quiet size={15}/>
+    {stage(clock,PEN.wires,<Group>
+      <Rect x={26} y={45} width={end-26} height={13} rx={4} fill={steel.edge}/>
+      <Rect x={26} y={45} width={end-26} height={8} rx={3} fill={steel.face}/>
+      <Path d={'M27 47H'+(end-2)} stroke={steel.highlight} strokeWidth={2.2}/>
+      <Rect x={13} y={34} width={15} height={32} rx={4} fill={steel.side}/>
+      <Rect x={end-3} y={35} width={9} height={30} rx={4} fill={trace}/>
+      {F>0 && <ForceArrow x1={end+13} x2={end+24+F*.85} y1={51} y2={51} width={5} color={p.force}/>}
+      <LabText x={13} y={22} text={sig(stress)+' MPa'} primary ink={trace} anchor="start"/>
+      <LabText x={328} y={22} text={fixed(strain,2)+' × 10⁻³'} primary ink={trace} anchor="end"/>
     </Group>)}
-    <Path d="M184,63V171H330" stroke={p.draw} strokeWidth={2} fill="none" />
-    {stress>0 && <Group>
-      <Path d={'M184,'+y+'H'+x+'V171'} stroke={trace} strokeWidth={1.6} strokeDasharray="4 3" fill="none"/>
-      <Line x1={184} y1={171} x2={x} y2={y} stroke={trace} strokeWidth={4}/>
-    </Group>}
-    <Circle cx={x} cy={y} r={8} fill={leaf.inner} stroke={trace} strokeWidth={2}/>
-    <Circle cx={x} cy={y} r={3.5} fill={p.ink}/>
-    <LabText x={326} y={219} text="ε / 10⁻³" anchor="end" quiet />
+    {stage(clock,PEN.labels,<MaterialScope x={strain} y={stress}
+      xAxis={{max:2,ticks:[0,.5,1,1.5,2],label:'Strain / 10⁻³'}} yAxis={{max:400,ticks:[100,200,300,400],label:'Stress / MPa'}}/>)}
   </Group>;
 }
 
@@ -212,7 +208,7 @@ function Rig({ fig, clock }: { fig: WireFig; clock: DrawClock }) {
       <Path d="M86 19V188" stroke={steel.highlight} strokeWidth={1.3}/>
       <Path d="M80 136H99L115 142 99 148H80Z" fill={trace}/>
       <Mass x={87} y={194} w={64} text="Load" />
-      <LabText x={50} y={78} text={length} size={16}/>
+      <LabText x={50} y={78} text={length} primary/>
       <LabText x={61} y={129} text="Mark" quiet size={15}/>
       <LabText x={247} y={19} text="Before loading" quiet />
       <Path d="M199,53V79C199,113 253,114 253,78V56" stroke={steel.side} strokeWidth={13} fill="none" />
@@ -225,7 +221,7 @@ function Rig({ fig, clock }: { fig: WireFig; clock: DrawClock }) {
       <Path d="M248 47H265M275 45H304M275 51H304M275 57H304" stroke={steel.highlight} strokeWidth={2}/>
     </DrawnFade>
     <DrawnFade clock={clock} from={.55} to={.98}>
-      <LabText x={248} y={131} text={'d = '+diameter} size={18} />
+      <LabText x={248} y={131} text={'d = '+diameter} primary />
       <LabText x={248} y={156} text="Micrometer" quiet/>
       <LabText x={248} y={192} text="Read Δx on the" />
       <LabText x={248} y={214} text="fixed mm scale" />
@@ -233,7 +229,7 @@ function Rig({ fig, clock }: { fig: WireFig; clock: DrawClock }) {
   </Group>;
 }
 
-const PG = { x1: 50, x2: 315, y1: 40, y2: 174, xMax: 0.6, fMax: 8 };
+const PG = { x1: 50, x2: 315, y1: 34, y2: 155, xMax: 0.6, fMax: 8 };
 const px = (mm: number) => PG.x1 + (mm / PG.xMax) * (PG.x2 - PG.x1);
 const py = (F: number) => PG.y2 - (F / PG.fMax) * (PG.y2 - PG.y1);
 const SCATTER = [0.012, -0.01, 0.008, -0.012, 0.006, 0.01, -0.008, 0.004]; // mm, a few readings off the line
@@ -273,9 +269,8 @@ function Plot({ fig, clock }: { fig: WireFig; clock: DrawClock }) {
         ))}
         {/* the gradient triangle, large, on the line */}
         <Path d={`M${px(p1.x)},${py(p1.y)} H${px(p2.x)} V${py(p2.y)}`} fill="none" stroke={bronze} strokeWidth={2.5} strokeDasharray="4 3" />
-        <LabText x={(px(p1.x) + px(p2.x)) / 2} y={py(p1.y) + 19} text={`Δx = ${run} mm`} ink={bronze} size={15} />
-        <LabText x={305} y={(py(p1.y) + py(p2.y)) / 2 - 7} text="ΔF" ink={bronze} size={15} />
-        <LabText x={305} y={(py(p1.y) + py(p2.y)) / 2 + 16} text={`${rise} N`} ink={bronze} size={15} />
+        <LabText x={15} y={226} text={'Δx '+run+' mm'} ink={bronze} primary anchor="start" />
+        <LabText x={325} y={226} text={'ΔF '+rise+' N'} ink={bronze} primary anchor="end" />
       </DrawnFade>
     </Group>
   );

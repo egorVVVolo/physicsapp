@@ -165,8 +165,8 @@ export function WireTraceFigure(props: WireTraceProps) {
 const s = StyleSheet.create({
   sheet: { alignSelf: 'center', width: '100%', maxWidth: 430, borderRadius: radius.m, paddingHorizontal: 8, paddingVertical: 4 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', columnGap: 6 },
-  value: { fontFamily: font.bodySemi, fontSize: 19, lineHeight: 24, fontVariant: ['tabular-nums'] },
-  unit: { fontFamily: font.bodyMedium, fontSize: 15 },
+  value: { fontFamily: font.bodySemi, fontSize: 23, lineHeight: 28, fontVariant: ['tabular-nums'] },
+  unit: { fontFamily: font.bodyMedium, fontSize: 17 },
   label: { fontFamily: font.bodyMedium, fontSize: 14, lineHeight: 19, fontVariant: ['tabular-nums'] },
   tick: { position: 'absolute' },
 });

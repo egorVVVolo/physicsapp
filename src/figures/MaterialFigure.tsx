@@ -52,7 +52,7 @@ export function MaterialFigure({ fig, live, tap, clock = STILL, ...clip }: Props
 
 // ── view: 'loop' ──
 
-const LB = { x1: 52, x2: 318, y1: 68, y2: 148, eMax: 6, sMax: 300 };
+const LB = { x1: 52, x2: 318, y1: 68, y2: 153, eMax: 6, sMax: 300 };
 const lx = (e: number) => LB.x1 + (e / LB.eMax) * (LB.x2 - LB.x1); // e in 10⁻³
 const ly = (mpa: number) => LB.y2 - (mpa / LB.sMax) * (LB.y2 - LB.y1);
 
@@ -124,7 +124,7 @@ function SampleStrips({ row, after = row.after, unloading = false, clock }: {
           <Rect x={10} y={y-16} width={16} height={32} rx={3} fill={steel.edge}/>
           <Path d={'M14,'+(y-12)+'v23'} stroke={steel.highlight} strokeWidth={2.2} />
           <LabText x={12} y={y-30} text={i?(unloading?'Unloading':'Released'):'At '+row.load+' N'} anchor="start" size={17} />
-          <LabText x={325} y={y-30} text={i&&unloading?'—':fixed(mm,2)+' mm'} anchor="end" size={19} ink={ink}/>
+          <LabText x={325} y={y-30} text={i&&unloading?'—':fixed(mm,2)+' mm'} anchor="end" primary ink={ink}/>
         </Group>;
       })}
     </Group>)}
@@ -181,11 +181,11 @@ function Loop({ fig, live, clock, ...clip }: Props & { clock: DrawClock }) {
       </Group>)}
       {[0,1,2,3,4,5,6].map(e=><Group key={e}>
         <Path d={'M'+lx(e)+','+LB.y1+'V'+LB.y2} stroke={guide} strokeWidth={1.25}/>
-        <LabText x={e===0?37:lx(e)} y={LB.y2+(e===0?5:21)} text={String(e)} quiet size={15}/>
+        <LabText x={lx(e)} y={LB.y2+19} text={String(e)} quiet size={15}/>
       </Group>)}
       <Path d={'M52,'+(LB.y1-4)+'V'+LB.y2+'H324'} stroke={p.draw} strokeWidth={2} fill="none"/>
       <LabText x={7} y={47} text="σ / MPa" quiet anchor="start" size={15}/>
-      <LabText x={6} y={LB.y2+33} text="ε / 10⁻³" quiet anchor="start" size={15}/>
+      <LabText x={323} y={203} text="Strain / 10⁻³" anchor="end" size={16}/>
     </Group>)}
     {stage(clock,PEN.curves,<Group>
       <Strip start={16} end={end} y={17}/>
@@ -193,7 +193,7 @@ function Loop({ fig, live, clock, ...clip }: Props & { clock: DrawClock }) {
       <Path d="M99 2V34" stroke={detail} strokeDasharray="4 4" strokeWidth={2} />
       <Rect x={end-3} y={4} width={6} height={26} rx={2} fill={result?trace:bronze}/>
       <LabText x={324} y={22} text={state} ink={result?trace:bronze} anchor="end" size={17}/>
-      <LabText x={324} y={50} text={(done?'Peak ':'Now ')+fixed(done?stress:currentStress,0)+' MPa'} anchor="end" size={16}/>
+      <LabText x={324} y={50} text={fixed(done?stress:currentStress,0)+' MPa'} anchor="end" primary/>
       {loadShare>0 && <Path d={pathOf(loaded)} fill="none" stroke={bronze} strokeWidth={4} strokeLinejoin="round"/>}
       {release && unloadShare>0 && reach>0 && <Path d={pathOf(unloaded)} fill="none" stroke={trace}
         strokeWidth={3.5} strokeDasharray="7 4"/>}
@@ -206,11 +206,10 @@ function Loop({ fig, live, clock, ...clip }: Props & { clock: DrawClock }) {
     {stage(clock,PEN.labels,result ? <Group>
       {perm>0 && <Bracket start={lx(0)} end={lx(perm)} at={187} ink={bronze}/>}
       {reach>0 && <Bracket start={lx(perm)} end={lx(reach)} at={187} ink={trace}/>}
-      <LabText x={8} y={219} text={'Left '+format(perm)} ink={bronze} anchor="start" size={16}/>
-      <LabText x={332} y={219} text={'Recovered '+format(result.recovered)} ink={trace} anchor="end" size={16}/>
+      <LabText x={8} y={226} text={'Left '+(perm===0?'0':fixed(perm,1))} ink={bronze} anchor="start" primary/>
+      <LabText x={332} y={226} text={'Recovered '+fixed(result.recovered,1)} ink={trace} anchor="end" primary/>
     </Group> : <Group>
-      <LabText x={10} y={219} text={'Strain '+format(strainNow)} ink={bronze} anchor="start" size={17} />
-      <LabText x={328} y={219} text="Dashed: start" quiet anchor="end" size={15}/>
+      <LabText x={10} y={226} text={'Strain '+format(strainNow)} ink={bronze} anchor="start" primary />
     </Group>)}
   </Group>;
 }
@@ -331,8 +330,8 @@ function Sketch({ fig, tap, clock }: { fig: MaterialFig; tap?: TapProps; clock: 
             return <Group key={id}>
               {source && <Path d={`M${q.x},${q.y} L${X(source.x)},${Y(source.y)}`} stroke={p.label} strokeWidth={1.7} fill="none" />}
               {picking && (selected || marked) && <Circle cx={q.x} cy={q.y} r={19} stroke={edge} strokeWidth={2} fill="none" />}
-              <Circle cx={q.x} cy={q.y} r={picking ? 14 : sketch ? 10 : 10} fill={fill} stroke={edge} strokeWidth={picking ? 1.8 : stroke.thin} />
-              <LabText x={q.x} y={q.y + (sketch ? 5 : 3.3)} text={id} ink={p.ink} size={picking ? 16 : 14} />
+              <Circle cx={q.x} cy={q.y} r={picking ? 16 : 12} fill={fill} stroke={edge} strokeWidth={picking ? 1.8 : stroke.thin} />
+              <LabText x={q.x} y={q.y + 6.5} text={id} ink={p.ink} primary={picking} size={18} />
             </Group>;
           })}
           {fig.view === 'sketch' && !fig.targets && (

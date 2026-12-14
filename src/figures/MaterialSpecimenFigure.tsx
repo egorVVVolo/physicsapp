@@ -28,7 +28,7 @@ export function MaterialSpecimenFigure({ fig }: { fig: MaterialSpecimen }) {
         <Path d="M106 90v10" stroke={steel.edge} strokeWidth={3} />
         <Mass x={106} y={106} w={72} h={30} text={fig.totalLoad.toFixed(1)+' N'} />
         <LabText x={268} y={55} text="Each half" quiet />
-        <LabText x={268} y={82} text={Number(fig.halfStiffness.toPrecision(3))+' N m⁻¹'} size={19} />
+        <LabText x={268} y={82} text={Number(fig.halfStiffness.toPrecision(3))+' N m⁻¹'} primary />
       </G>;
     case 'cut-wire':
     case 'span': {
@@ -42,7 +42,7 @@ export function MaterialSpecimenFigure({ fig }: { fig: MaterialSpecimen }) {
             return <G key={i}>
               <Piece x={16} y={y} length={length} warm={!cut} />
               <Bracket start={16} end={16+length} at={y+17} />
-              <LabText x={length+32} y={y+6} anchor="start" text={cut ? long ? 'L' : 'L / 2' : long ? '2L' : 'L'} size={19} />
+              <LabText x={length+32} y={y+6} anchor="start" text={cut ? long ? 'L' : 'L / 2' : long ? '2L' : 'L'} primary />
             </G>;
           })}
           <LabText x={16} y={130} anchor="start" text={cut ? 'Each test: '+fig.load+' N' : 'Same pull'} />
@@ -56,7 +56,7 @@ export function MaterialSpecimenFigure({ fig }: { fig: MaterialSpecimen }) {
       const extended = tensile ? end : 265;
       return <G>
         <Bracket start={x} end={end} at={39} />
-        <LabText x={(x+end)/2} y={25} text={fig.start} size={19} />
+        <LabText x={(x+end)/2} y={25} text={fig.start} primary />
         {spring ? <Helix x={x} y={72} length={extended-x} turns={13} horizontal />
           : <Piece x={x} y={71} length={extended-x} warm={fig.copper} />}
         <Rail x={7} y={51} w={22} h={42} />
@@ -66,17 +66,17 @@ export function MaterialSpecimenFigure({ fig }: { fig: MaterialSpecimen }) {
             <Rect x={extended-3} y={59} width={6} height={26} rx={3} fill={trace} />
             <Path d={'M'+(extended+8)+',71H325m-12,-9l12 9 -12 9'} stroke={p.force} strokeWidth={4}
               strokeLinejoin="round" fill="none" strokeLinecap="round" />
-            {fig.force && <LabText x={297} y={47} text={fig.force} ink={p.forceText} size={18} />}
+            {fig.force && <LabText x={297} y={47} text={fig.force} ink={p.forceText} primary />}
             <Bracket start={end} end={extended} at={101} ink={trace} />
           </G>}
-        <LabText x={(end+extended)/2} y={128} anchor={tensile?'end':'middle'} text={fig.end} ink={trace} size={18} />
+        <LabText x={(end+extended)/2} y={128} anchor={tensile?'end':'middle'} text={fig.end} ink={trace} primary />
       </G>;
     }
     case 'wire-end':
       return <G>
         <EndFace x={95} y={68} radius={57} warm />
         <LabText x={236} y={57} text="Diameter" quiet />
-        <LabText x={236} y={88} size={23} text={(fig.diameter*1000).toFixed(2)+' mm'} />
+        <LabText x={236} y={88} primary text={(fig.diameter*1000).toFixed(2)+' mm'} />
       </G>;
     case 'micrometer':
       return <G>
@@ -85,14 +85,14 @@ export function MaterialSpecimenFigure({ fig }: { fig: MaterialSpecimen }) {
           <Path d={'M'+(56+i*113)+',15V53'} stroke={detail} strokeDasharray="4 3" strokeWidth={2} />
           <Circle cx={56+i*113} cy={16} r={5} fill={p.ink} />
           <EndFace x={56+i*113} y={76} radius={d*60} />
-          <LabText x={56+i*113} y={132} text={d.toFixed(2)+' mm'} size={18} />
+          <LabText x={56+i*113} y={132} text={d.toFixed(2)+' mm'} primary />
         </G>)}
       </G>;
     case 'coils':
       return <G>
         {[fig.whole, fig.short].map((turns, i) => <G key={i}>
           <Helix x={8} y={31+i*75} length={turns*6.8} turns={turns} horizontal radius={19} />
-          <LabText x={325} y={37+i*75} anchor="end" text={(i ? 'Q: ' : 'P: ')+turns+' coils'} size={17} />
+          <LabText x={325} y={37+i*75} anchor="end" text={(i ? 'Q: ' : 'P: ')+turns+' coils'} primary />
         </G>)}
       </G>;
     case 'lengths': {
@@ -106,7 +106,7 @@ export function MaterialSpecimenFigure({ fig }: { fig: MaterialSpecimen }) {
             <Rect x={10} y={y-10} width={7} height={36} rx={3} fill={steel.edge} />
             <Rect x={end-2} y={y-10} width={7} height={36} rx={3} fill={steel.edge} />
             <LabText x={(15+end)/2} y={y-14} text={s.length.toFixed(fig.unit==='cm'?1:0)+' '+fig.unit} />
-            <LabText x={322} y={y+12} text={(s.force ?? '?')+' N'} anchor="end" size={18} ink={s.force===null?bronze:trace} />
+            <LabText x={322} y={y+12} text={(s.force ?? '?')+' N'} anchor="end" primary ink={s.force===null?bronze:trace} />
           </G>;
         })}
       </G>;
@@ -115,13 +115,13 @@ export function MaterialSpecimenFigure({ fig }: { fig: MaterialSpecimen }) {
       return <G>
         <Helix x={94} y={97} length={32} turns={5} radius={20} />
         <Rail x={48} y={127} w={92} h={12} />
-        <Ball x={94} y={79} r={18} />
-        <Circle cx={94} cy={22} r={17} stroke={detail} strokeWidth={2.2} strokeDasharray="5 4" fill="none" />
-        <Path d="M94 22H167M94 79H167" stroke={detail} strokeDasharray="4 4" strokeWidth={1.8} />
-        <Bracket start={22} end={79} at={168} vertical ink={trace} />
+        <Ball x={94} y={75} r={22} />
+        <Circle cx={94} cy={25} r={22} stroke={detail} strokeWidth={2.2} strokeDasharray="5 4" fill="none" />
+        <Path d="M94 25H167M94 75H167" stroke={detail} strokeDasharray="4 4" strokeWidth={1.8} />
+        <Bracket start={25} end={75} at={168} vertical ink={trace} />
         <LabText x={188} y={27} anchor="start" quiet text="Highest point" />
-        <LabText x={188} y={84} anchor="start" text="Held" />
-        <LabText x={188} y={56} anchor="start" text="Δh" ink={trace} size={18} />
+        <LabText x={188} y={81} anchor="start" text="Held" />
+        <LabText x={188} y={56} anchor="start" text="Δh" ink={trace} primary />
       </G>;
     case 'fracture':
       return <G>

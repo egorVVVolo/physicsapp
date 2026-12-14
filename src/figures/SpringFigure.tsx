@@ -18,6 +18,7 @@ import { useReducedMotionPref } from '@/ui/parts';
 import { STILL, useFrame, type DrawClock } from './anim';
 import { DrawnFade, ForceArrow, MonoLabel } from './draw';
 import { LabText, Helix, Mass, Rail, Bracket, useBench } from './MaterialsBench';
+import { MaterialScope } from './MaterialScope';
 import type { TapProps, TapTarget } from './Sheet';
 import { stage, TapBoxes } from './kit';
 import { instrumentLabel, springColumns, stand } from './materials-readings';
@@ -103,11 +104,12 @@ type Props = { fig: SpringFig; live?: number; playing: boolean; tap?: TapProps; 
 
 export function SpringFigure({ fig, live, playing, tap, clock = STILL }: Props) {
   if (fig.view === 'lines') return <LinesGraph fig={fig} tap={tap} clock={clock} />;
+  if (fig.panel === 'graph') return <SpringScope fig={fig} live={live} playing={playing} clock={clock} />;
   return <Hanging fig={fig} live={live} playing={playing} clock={clock} />;
 }
 
 function Hanging({ fig, live, playing, clock }: { fig: SpringFig; live?: number; playing: boolean; clock: DrawClock }) {
-  const { guide, detail, steel, trace, bronze } = useBench();
+  const { guide, detail, steel } = useBench();
   const nums = springColumns(fig, live);
   const xs = useBobs(
     nums.map(n => n.rest),
@@ -117,13 +119,9 @@ function Hanging({ fig, live, playing, clock }: { fig: SpringFig; live?: number;
   const pair = nums.length === 2;
   const lanes = pair ? [84, 252] : [104];
   const right = pair ? 319 : 154;
-  const target = fig.alignExtension;
-  const actual = xs[0] ?? nums[0].rest;
-  const aligned = target !== undefined && springContact(nums[0].rest, actual, target);
-  const detector = target === undefined ? null : Y(nums[0].L0*100+target);
-  const status = target === undefined ? '' : ' Optical mark at '+fixed(target,1)+' cm of extension. '+(aligned?'Aligned after settling.':'Not aligned.');
+
   return (
-    <Group {...instrumentLabel(Platform.OS, springSummary(fig, nums)+status)}>
+    <Group {...instrumentLabel(Platform.OS, springSummary(fig, nums))}>
       {stage(clock, PEN.ground, <Group>
         <Path d={'M15,'+BENCH+'H'+right} stroke={guide} strokeWidth={4} strokeLinecap="round" />
         {!pair && <Path d="M25 17V207 M104 17V40" stroke={steel.edge} strokeWidth={5}/>}
@@ -133,11 +131,6 @@ function Hanging({ fig, live, playing, clock }: { fig: SpringFig; live?: number;
         <Rail x={15} y={pair?TOP-14:8} w={right-15} />
       </Group>)}
       {stage(clock, PEN.springs, <Group>
-        {detector !== null && <Group>
-          <Line x1={62} x2={159} y1={detector} y2={detector} stroke={aligned?trace:bronze} strokeDasharray={aligned?undefined:'4 4'} strokeWidth={2}/>
-          <Rect x={155} y={detector-9} width={16} height={18} rx={4} fill={steel.edge}/>
-          <Circle cx={161} cy={detector} r={4.5} fill={aligned?trace:bronze}/>
-        </Group>}
         {nums.map((n, i) => (
           <Hanger key={i} s={fig.springs[i]} cx={lanes[i]} n={n}
             extension={n.hung ? (xs[i] ?? n.rest) : 0} pair={pair} />
@@ -146,8 +139,7 @@ function Hanging({ fig, live, playing, clock }: { fig: SpringFig; live?: number;
       {stage(clock, PEN.labels, pair ? <Group>
         {nums.map((n,i) => <PairReading key={i} x={lanes[i]} n={n} fig={fig} />)}
         <Path d="M168,52V208" stroke={guide} strokeWidth={1.4} />
-      </Group> : fig.panel==='graph' ? <TraceGraph n={nums[0]} target={target} aligned={aligned} />
-        : <ReadingPlate fig={fig} n={nums[0]} />)}
+      </Group> : <ReadingPlate fig={fig} n={nums[0]} />)}
       {!pair && <Path d="M18 215H149" stroke={detail} strokeWidth={2} strokeLinecap="round" />}
     </Group>
   );
@@ -193,11 +185,11 @@ function Hanger({ s, n, cx, extension, pair }: {
     {n.weight>0 && <Mass x={cx} y={top} w={68} h={BLOCK.h} text={pull?undefined:weight} />}
     {pull && <Group>
       <ForceArrow x1={cx} y1={markY} x2={cx} y2={markY-(pull==='shown'?n.load*KF:20)}
-        color={p.force} width={3} dashed={pull!=='shown'} />
+        color={p.force} width={5} dashed={pull!=='shown'} />
       <Circle cx={cx} cy={markY} r={3} fill={p.force}/>
-      <LabText x={cx+27} y={markY-7} text={pull==='shown'?'T = '+weight:'T ?'} ink={p.forceText} anchor="start"/>
-      <ForceArrow x1={cx} y1={top+12} x2={cx} y2={top+12+n.load*KF} color={p.force} width={3} />
-      <LabText x={cx+17} y={top+43} text={'W = '+weight} ink={p.forceText} anchor="start"/>
+      <LabText x={cx+27} y={markY-7} text={pull==='shown'?'T = '+weight:'T ?'} ink={p.forceText} anchor="start" primary/>
+      <ForceArrow x1={cx} y1={top+12} x2={cx} y2={top+12+n.load*KF} color={p.force} width={5} />
+      <LabText x={cx+17} y={top+43} text={'W = '+weight} ink={p.forceText} anchor="start" primary/>
     </Group>}
   </Group>;
 }
@@ -210,7 +202,7 @@ function PairReading({ x, n, fig }: { x: number; n: Reading; fig: SpringFig }) {
   const k = fig.rows?.includes('k');
   const reading = ext ? 'Δx '+n.values.ext : 'L '+n.values.length;
   return <Group>
-    <LabText x={x} y={k?187:198} text={reading+' cm'} size={19} ink={ext?trace:p.ink} />
+    <LabText x={x} y={k?187:198} text={reading+' cm'} size={22} primary ink={ext?trace:p.ink} />
     {k && <LabText x={x} y={208} text={n.values.k==='—'?'k —':'k '+n.values.k+' N m⁻¹'} quiet size={15} />}
   </Group>;
 }
@@ -239,41 +231,51 @@ function ReadingPlate({ fig, n }: { fig: SpringFig; n: Reading }) {
       return <Group key={label}>
         <Path d={'M'+(cx-56)+','+(y-18)+'h112'} stroke={guide} strokeWidth={1.6}/>
         <LabText x={cx} y={y} text={label} quiet size={15} />
-        <LabText x={cx} y={y+(halves?26:31)} text={value} size={halves?19:22}
+        <LabText x={cx} y={y+(halves?26:31)} text={value} size={22} primary
           ink={i===0?(s.mark?bronze:detail):trace} />
       </Group>;
     })}
   </Group>;
 }
 
-function TraceGraph({ n, target, aligned }: { n: Reading; target?: number; aligned: boolean }) {
-  const { guide, trace, p, leaf, bronze } = useBench();
-  const gx = (cm:number) => 195+cm/12*129;
-  const gy = (F:number) => 171-F/6*109;
-  const x = gx(n.rest*100);
-  const y = gy(n.load);
-  return <Group>
-    <LabText x={334} y={17} text={target === undefined ? 'At rest: Δx '+n.values.ext+' cm' : (aligned?'Aligned · ':'Target · ')+fixed(target,1)+' cm'}
-      anchor="end" ink={target!==undefined&&!aligned?bronze:trace} size={16} />
-    <LabText x={195} y={46} text="F / N" quiet anchor="start" />
-    {[2,4,6].map(f => <Group key={f}>
-      <Path d={'M195,'+gy(f)+'H324'} stroke={guide} strokeWidth={1.2}/>
-      <LabText x={184} y={gy(f)+5} text={String(f)} quiet size={15}/>
+// Sweep an actuator along a sprung rail. The two vertical marks are the
+// zero-load end and the optical target, not two competing ruler origins.
+function SpringScope({ fig, live, playing, clock }: { fig: SpringFig; live?: number; playing: boolean; clock: DrawClock }) {
+  const { p, trace, bronze, detail, steel } = useBench();
+  const cols = springColumns(fig,live);
+  const n = cols[0];
+  const [offset] = useBobs([n.rest],[bobOmega(n.k,Math.max(.5,n.load))], playing&&!clock.on);
+  const actual = offset ?? n.rest;
+  const target = fig.alignExtension;
+  const aligned = target!==undefined && springContact(n.rest,actual,target);
+  const status = target===undefined ? '' : ' Optical mark at '+fixed(target,1)+' cm of extension. '+
+    (aligned?'Aligned after settling.':'Not aligned.');
+  const at = (m:number) => 25+m*880;
+  const end = at(n.L0+actual);
+  const zero = at(n.L0);
+  const detect = target===undefined ? undefined : at(n.L0+target/100);
+  const ink = aligned?trace:bronze;
+  return <Group {...instrumentLabel(Platform.OS,springSummary(fig,cols)+status)}>
+    {stage(clock,PEN.stand,<Group>
+      <Rail x={12} y={64} w={314} h={10}/>
+      <Path d={'M'+zero+',21V62'} stroke={detail} strokeDasharray="5 4" strokeWidth={2}/>
+      {detect!==undefined && <Group>
+        <Path d={'M'+detect+',19V61'} stroke={ink} strokeDasharray={aligned?undefined:'6 4'} strokeWidth={2.6}/>
+        <Rect x={detect-10} y={22} width={20} height={13} rx={4} fill={steel.side}/>
+        <Circle cx={detect} cy={28} r={5} fill={ink}/>
+      </Group>}
     </Group>)}
-    {[0,4,8,12].map(cm => <Group key={cm}>
-      <Path d={'M'+gx(cm)+',62V171'} stroke={guide} strokeWidth={1.2}/>
-      <LabText x={gx(cm)} y={193} text={String(cm)} quiet size={15}/>
+    {stage(clock,PEN.springs,<Group>
+      <Helix x={25} y={50} horizontal length={end-25} turns={12} radius={14}/>
+      <Rect x={12} y={31} width={14} height={37} rx={4} fill={steel.edge}/>
+      <Rect x={end-3} y={34} width={9} height={32} rx={4} fill={trace}/>
+      {n.hung && <ForceArrow x1={end+9} x2={end+19+8*n.load} y1={50} y2={50} width={5} color={p.force}/>}
+      <LabText x={327} y={22} text={target===undefined ? 'Δx '+n.values.ext+' cm'
+        : (aligned?'Aligned  ':'Target  ')+fixed(target,1)+' cm'} primary ink={target===undefined?trace:ink} anchor="end"/>
     </Group>)}
-    <Path d="M195 57V171H330" stroke={p.draw} strokeWidth={2} fill="none" />
-    {target !== undefined && <Line x1={gx(target)} x2={gx(target)} y1={58} y2={171}
-      stroke={aligned?trace:bronze} strokeWidth={2} strokeDasharray={aligned?undefined:'5 4'} />}
-    {n.load>0 && <Group>
-      <Path d={'M195,'+y+'H'+x+'V171'} stroke={trace} strokeWidth={1.6} strokeDasharray="4 3" fill="none" />
-      <Line x1={195} y1={171} x2={x} y2={y} stroke={trace} strokeWidth={4} />
-    </Group>}
-    <Circle cx={x} cy={y} r={8} fill={leaf.inner} stroke={trace} strokeWidth={2} />
-    <Circle cx={x} cy={y} r={3.5} fill={p.ink} />
-    <LabText x={326} y={219} text="Δx / cm" quiet anchor="end" />
+    {stage(clock,PEN.labels,<MaterialScope x={n.rest*100} y={n.load}
+      xAxis={{max:12,ticks:[0,4,8,12],label:'Extension / cm'}} yAxis={{max:6,ticks:[2,4,6],label:'Force / N'}}
+      target={target} matched={aligned}/>)}
   </Group>;
 }
 

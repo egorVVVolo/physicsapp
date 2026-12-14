@@ -35,7 +35,8 @@ export function MaterialPlot({ fig, clock }: { fig: PlotFig; clock: DrawClock })
   const back = returning?fig.points.slice(turn):[];
   const tip = fig.points[fig.points.length-1];
   const breaking = fig.header===DUCTILE || fig.header===FRACTURE;
-  const yStride = (bottom-top)/yTicks.length<18 ? 2 : 1;
+  const yStride = (bottom-top)/yTicks.length<20 ? 2 : 1;
+  const peak = fig.points[turn];
   return <G>
     {stage(clock,[0,.25],<G>
       {xTicks.map(t=><G key={t}>
@@ -53,7 +54,7 @@ export function MaterialPlot({ fig, clock }: { fig: PlotFig; clock: DrawClock })
       <LabText x={right+6} y={bottom+41} text={fig.x.label} anchor="end" quiet size={16}/>
     </G>)}
     <DrawnPath clock={clock} len={750} from={.25} to={returning?.62:.87} d={path(up)} stroke={returning?bronze:trace}
-      fill="none" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round"/>
+      fill="none" strokeWidth={5} strokeLinecap="round" strokeLinejoin="round"/>
     {stage(clock,[.63,.98],<G>
       {returning && <G>
         <Path d={path(back)} stroke={trace} strokeWidth={3.5} strokeDasharray="7 4" strokeLinejoin="round" fill="none"/>
@@ -64,10 +65,14 @@ export function MaterialPlot({ fig, clock }: { fig: PlotFig; clock: DrawClock })
       {fig.measured && fig.points.map((q,i)=><G key={i}>
         {q.x>0 && <Path d={'M'+gx(q.x)+','+gy(q.y)+'V'+bottom} stroke={detail}
           strokeDasharray="3 4" strokeWidth={1.3}/>}
-        <Circle cx={gx(q.x)} cy={gy(q.y)} r={4.5} fill={p.paper} stroke={trace} strokeWidth={2.2}/>
+        <Circle cx={gx(q.x)} cy={gy(q.y)} r={5.5} fill={p.paper} stroke={trace} strokeWidth={2.6}/>
       </G>)}
       {breaking && <Path d={'M'+(gx(tip.x)-5)+','+(gy(tip.y)-5)+'l10 10m0 -10l-10 10'}
-        stroke={bronze} strokeWidth={3} strokeLinecap="round"/>}
+        stroke={bronze} strokeWidth={3.5} strokeLinecap="round"/>}
+      {fig.header===FRACTURE && <G>
+        <LabText x={gx(peak.x)-10} y={gy(peak.y)-10} text={peak.y+' N'} anchor="end" primary/>
+        <LabText x={gx(tip.x)-6} y={gy(tip.y)+29} text={tip.y+' N'} anchor="end" primary ink={bronze}/>
+      </G>}
     </G>)}
   </G>;
 }
