@@ -68,12 +68,14 @@ try {
     const start=page.getByRole('button',{name:/^Continue(?: ·|$)/}).first();
     await start.waitFor();
     assert.equal((await start.boundingBox()).y+(await start.boundingBox()).height<=568,true);
-    await page.getByRole('button',{name:/Lesson outline/}).click();
-    await page.getByRole('heading',{name:'Lesson outline'}).waitFor();
-    await page.getByRole('button',{name:'Back to overview'}).click(); await start.click();
+    const cover=page.getByTestId('lesson-cover-f-ma');
+    assert.equal(await cover.getByRole('button').count(),2);
+    assert.ok(await cover.getByText('Step '+(index+1)+' of '+itemsOf(lesson).length,{exact:false}).isVisible());
+    assert.equal((await read()).index,index);
+    await start.tap();
     await page.getByTestId('lesson-step-f-ma-rocket').waitFor();
     assert.equal((await read()).index,index); assert.deepEqual((await read()).outcomes,{});
-    console.log('PASS 320×568 outline reversible, immediate cover CTA, exact saved checkpoint');
+    console.log('PASS 320×568 shared link, immediate cover CTA, exact saved checkpoint');
   } finally { await c.close(); }
   assert.deepEqual(errors,[]);
 } finally { await browser.close(); }
