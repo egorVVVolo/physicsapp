@@ -6,6 +6,7 @@ import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Line, Path, Rect, Stop, 
 import type { LabScreen } from '@/content/types';
 import { equalDistanceRun, equalTimeRun, pacePosition } from '@/physics/average-speed';
 import { rounded } from '@/physics/motion-lab';
+import { readMeasurement } from '@/session/measurement';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, touch } from '@/theme/tokens';
 import { Rise, useReducedMotionPref } from '@/ui/motion';
@@ -179,10 +180,16 @@ function DiamondClock({ screen, onRead }: { screen: LabScreen; onRead: (result: 
   const elapsed = useSharedValue(0);
   const [entry, setEntry] = useState('');
   const [shot, setShot] = useState<ClockReport>();
+  const [lastTime, setLastTime] = useState<number>();
+  const trial = readMeasurement(entry);
+  const sameTime = lastTime !== undefined && trial?.value === lastTime && (!trial.unit || trial.unit === 's');
+  const invalid = shot?.kind === 'invalid';
+  const disabled = !entry.trim() || sameTime || invalid;
   const marker = trackStart + trackLength * runB.change / runB.length;
   const position = shot?.kind === 'miss' ? shot.position : 0;
 
   function check() {
+    if (disabled) return;
     Keyboard.dismiss();
     const reading = diamondTime(entry);
     if (reading.kind === 'hit') {
@@ -192,6 +199,7 @@ function DiamondClock({ screen, onRead }: { screen: LabScreen; onRead: (result: 
     }
     if (reading.kind === 'miss') {
       feedback.wrong();
+      setLastTime(reading.time);
       const time = Math.min(reading.time, runB.total);
       elapsed.set(reduced ? time : withTiming(time, { duration: time * 100, easing: Easing.linear }));
     }
@@ -199,7 +207,7 @@ function DiamondClock({ screen, onRead }: { screen: LabScreen; onRead: (result: 
   }
 
   return (
-    <Frame center stillContent footer={<MainButton label="Check time" disabled={!entry.trim()} onPress={check} />}>
+    <Frame center stillContent footer={<MainButton label="Check time" disabled={disabled} onPress={check} />}>
       <View style={styles.heading}>
         <Title>{screen.title}</Title>
         <Body style={styles.setup}>{screen.body}</Body>
@@ -218,22 +226,23 @@ function DiamondClock({ screen, onRead }: { screen: LabScreen; onRead: (result: 
         </Svg>
       </View>
       <View style={styles.clockAnswer}>
-        <View style={[styles.clockInput, { backgroundColor: p.paper, borderColor: p.lineStrong }]}>
+        <View style={[styles.clockInput, { backgroundColor: p.paper, borderColor: invalid ? p.bad : p.lineStrong }]}>
           <TextInput value={entry} onChangeText={value => {
             setEntry(value);
             if (shot && shot.kind !== 'editing') {
               elapsed.set(0);
-              setShot({ kind: 'editing', cue: 'Up to the diamond, B covers ' + runB.slow + ' m each second.' });
+              setShot(lastTime === undefined ? undefined
+                : { kind: 'editing', cue: 'Up to the diamond, B covers ' + runB.slow + ' m each second.' });
             }
-          }} inputMode="decimal" returnKeyType="done" onSubmitEditing={() => { if (entry.trim()) check(); }}
+          }} inputMode="decimal" returnKeyType="done" onSubmitEditing={check}
+            aria-invalid={invalid} accessibilityHint={invalid ? shot.cue : undefined}
             accessibilityLabel="Time for cart B in seconds" placeholder="Time for cart B" placeholderTextColor={p.muted}
             style={[styles.clockField, { color: p.ink }]} />
           {!/[a-df-z]/i.test(entry) && <Text aria-hidden style={[styles.timeTitle, { color: p.ink }]}>s</Text>}
         </View>
-        {shot && <>
-          <Body style={styles.setup} accessibilityLiveRegion="polite">{shot.cue}</Body>
-          <ToolButton label="Show calculation" onPress={() => { Keyboard.dismiss(); onRead('shown'); }} />
-        </>}
+        {shot && <Body style={[styles.setup, invalid && { color: p.badText }]} accessibilityLiveRegion="polite">{shot.cue}</Body>}
+        {lastTime !== undefined && <ToolButton label="Show calculation"
+          onPress={() => { Keyboard.dismiss(); feedback.reveal(); onRead('shown'); }} />}
       </View>
     </Frame>
   );

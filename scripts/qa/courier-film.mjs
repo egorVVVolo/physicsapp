@@ -82,7 +82,10 @@ try {
       assert.equal(await entry.isVisible(),true);
       assert.equal(await panel.count(),0); assert.equal(await film('Cart').count(),0);
       assert.equal(await solution.count(),0);
-      await submit('+2');
+      await entry.fill('+2 m/s');
+      assert.equal(await page.getByText(/Enter a signed number/).count(),0);
+      assert.equal(await entry.evaluate(n=>n.nextElementSibling?.innerText),undefined,'no repeated unit');
+      await click('Check answer');
       await panel.getByRole('heading',{name:'Not quite'}).waitFor();
       await panel.getByText(/That is the cart camera’s reading/, {exact:false}).last().waitFor();
       assert.equal(await solution.count(),0);
@@ -94,7 +97,9 @@ try {
       await snap(page,width+'-platform');
       await click('Cart camera'); await reach(film('Cart'));
       await click('Why?'); await solution.waitFor(); await button('Back to lesson').click();
-      await click('Try again'); await reach(entry); assert.equal(await entry.inputValue(),'+2');
+      await click('Try again'); await reach(entry); assert.equal(await entry.inputValue(),'+2 m/s');
+      await reach(button('Check answer'));
+      assert.ok(await button('Check answer').isDisabled());
       await submit('−3'); await panel.getByRole('heading',{name:'Correct'}).waitFor(); await click('Continue');
       await page.waitForFunction(({key,index}) => JSON.parse(localStorage.getItem(key)).state.index===index+1,{key,index});
       let saved=await read(); assert.deepEqual(saved.outcomes,{}); assert.deepEqual(saved.wrong,{}); assert.deepEqual(saved.picks,{});

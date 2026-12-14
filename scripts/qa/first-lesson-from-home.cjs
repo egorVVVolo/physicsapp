@@ -83,10 +83,16 @@ const steps=['Work out how long each moving leg takes.','Add the leg times and a
   await larger.evaluate(el=>el.remove());
   await clock.fill('6 m/s');await checkClock.tap();
   await p.getByText(/Use seconds/).waitFor();
-  await clock.fill('3');await checkClock.tap();
+  assert.equal(await btn('Show calculation').count(),0,'a format error does not unlock the calculation');
+  await clock.fill('3');
+  assert.equal(await p.getByText(/Use seconds/).count(),0);
+  assert.equal(await btn('Show calculation').count(),0,'editing the invalid entry is not an attempt');
+  await checkClock.tap();
   await p.getByRole('img',{name:/Cart B is at 9 m.*diamond at 18 m/}).waitFor();
   await p.getByText(/short of the diamond/).waitFor();
   await atMetres(9);await checkFit('short');
+  assert.ok(await checkClock.isDisabled(),'change the trial before checking again');
+  await clock.fill('3.0 s'); assert.ok(await checkClock.isDisabled());
   await clock.fill('7 s');
   assert.equal(await btn('Show calculation').isVisible(),true,'worked route stays available while editing');
   await atMetres(0);await checkClock.tap();

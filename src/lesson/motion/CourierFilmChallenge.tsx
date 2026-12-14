@@ -4,6 +4,7 @@ import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 import type { ChallengeScreen } from '@/content/types';
 import { courierFilm, type CourierCamera } from '@/physics/relative-motion';
 import { courierPrediction } from '@/session/courier-prediction';
+import { readMeasurement } from '@/session/measurement';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, motionTrace, radius } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
@@ -72,7 +73,12 @@ export function CourierFilmChallenge({ screen, onNext }: { screen:ChallengeScree
   const [editAttempt, setEditAttempt] = useState(0);
   const [result, setResult] = useState<Judgement>();
   const [camera, setCamera] = useState<CourierCamera>('cart');
+  const [lastVelocity, setLastVelocity] = useState<number>();
+  const reading = readMeasurement(entry);
+  const unchanged = lastVelocity !== undefined && reading?.value === lastVelocity && (!reading.unit || reading.unit === 'm/s');
+  const disabled = !entry.trim() || !!error || unchanged;
   function check() {
+    if (result || disabled) return;
     const next = courierPrediction(entry);
     if (next === 'format' || next === 'unit') {
       Keyboard.dismiss();
@@ -80,25 +86,26 @@ export function CourierFilmChallenge({ screen, onNext }: { screen:ChallengeScree
       setError(next === 'unit' ? 'Use m/s. You can also enter just the signed number.' : 'Enter a signed number, for example +1 or −1.'); return;
     }
     Keyboard.dismiss();
-    if (next === 'correct') feedback.right(); else feedback.wrong();
+    if (next === 'correct') feedback.right();
+    else { feedback.wrong(); setLastVelocity(reading?.value); }
     setResult(next); setCamera('cart'); setError(''); setEditAttempt(0);
   }
   const ok = result === 'correct';
   return <Frame key={result ? 'film' : 'prediction:' + editAttempt}
-    footer={<MainButton label="Check answer" disabled={!entry.trim()} onPress={check} />}
+    footer={<MainButton label="Check answer" disabled={disabled} onPress={check} />}
     answerFooter={result ? <VerdictFooter stage="settled" previewWhy={false}
       verdict={{tone:ok?'ok':'bad', title:ok?'Correct':'Not quite', text:reason[result], why:screen.solution}}
       button={{label:ok?'Continue':'Try again', onPress:ok?onNext:()=>setResult(undefined)}} /> : null}>
     {!result ? <>
       {editAttempt === 0 && <View style={styles.heading}><Title>The inspection cart</Title><Body>{screen.prompt}</Body></View>}
       <View style={styles.heading}>
-      {!!editAttempt && <Body accessibilityLiveRegion="polite">{error}</Body>}
-      <View style={[styles.entry,{backgroundColor:p.paper,borderColor:p.lineStrong}]}>
-        <TextInput value={entry} onChangeText={setEntry}
-          onSubmitEditing={()=>{if(entry.trim()) check();}} returnKeyType="done"
+      {!!error && <Body accessibilityLiveRegion="polite" style={{color:p.badText}}>{error}</Body>}
+      <View style={[styles.entry,{backgroundColor:p.paper,borderColor:error ? p.bad : p.lineStrong}]}>
+        <TextInput value={entry} onChangeText={value=>{setEntry(value);setError('');}}
+          aria-invalid={!!error} accessibilityHint={error || undefined} onSubmitEditing={check} returnKeyType="done"
           accessibilityLabel="Signed velocity relative to the platform" inputMode="text" autoCapitalize="none" autoCorrect={false}
           placeholder="Signed velocity" placeholderTextColor={p.muted} style={[styles.field,{color:p.ink}]}/>
-        <Text style={[styles.unit,{color:p.ink}]}>m/s</Text>
+        {!reading?.unit && <Text style={[styles.unit,{color:p.ink}]}>m/s</Text>}
       </View>
       </View>
       {editAttempt === 0 && hint && <Body accessibilityLiveRegion="polite">{screen.hint}</Body>}

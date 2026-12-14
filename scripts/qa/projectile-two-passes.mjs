@@ -60,7 +60,15 @@ try {
       await goto();
       await btn('Close the lesson').waitFor();
       const original = page.getByRole('textbox',{name:'Horizontal displacement relative to the carriage'});
-      await reach(original); await original.fill('0');
+      await reach(original);
+      for (const invalid of ['no number', '0 s']) {
+        await original.fill(invalid);
+        await inspect();
+        assert.ok(await btn('Check answer').isDisabled(), invalid);
+        assert.equal(await btn('Why?').count(), 0);
+        assert.equal(await btn('Try two passes').count(), 0);
+      }
+      await original.fill('0 m');
       await tap('Check answer');
       await page.getByTestId('answer-feedback-panel').getByRole('heading',{name:'Correct',exact:true}).waitFor();
       await tap('Try two passes');
@@ -89,8 +97,13 @@ try {
       await tap('Use the descending time');
       const distance = page.getByRole('textbox',{name:'Distance on the descending pass'});
       await reach(distance);
-      for (const [value, cue] of [['2 m', /first crossing/], ['60', /Multiply the horizontal speed/],
-        ['2 s', /Multiply the horizontal speed/], ['test', /Multiply the horizontal speed/]]) {
+      for (const invalid of ['2 s', 'test']) {
+        await distance.fill(invalid);
+        await inspect();
+        assert.ok(await btn('Check distance').isDisabled(), invalid);
+        assert.equal(await btn('Why?').count(), 0);
+      }
+      for (const [value, cue] of [['2 m', /first crossing/], ['60', /Multiply the horizontal speed/]]) {
         await reach(distance);
         await distance.fill(value);
         await tap('Check distance');
@@ -98,6 +111,8 @@ try {
         await panel.getByText(cue).last().waitFor();
         if (value !== '2 m') assert.equal(await panel.getByText(/first crossing/).count(),0);
         await tap('Try again');
+        await reach(distance);
+        assert.ok(await btn('Check distance').isDisabled(), 'change your reading before retrying');
       }
       await reach(distance); await distance.fill('6');
       await tap('Check distance');

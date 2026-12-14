@@ -458,7 +458,8 @@ function AverageSigns({ onBack, onNext, action }: { onBack: () => void; onNext: 
       <Body>Same journey. Now take west as positive.</Body>
       <OptionList grid>
         {(['Speed', 'Velocity'] as const).map(label => (
-          <OptionCard compact key={label} label={label} state={choice === label ? missed ? 'wrong' : 'selected' : 'idle'}
+          <OptionCard compact key={label} label={label} checked={choice === label}
+            state={choice === label ? missed ? 'wrong' : 'selected' : 'idle'}
             onPress={() => { if (label !== choice) { setChoice(label); setMissed(false); feedback.pick(); } }} />
         ))}
       </OptionList>

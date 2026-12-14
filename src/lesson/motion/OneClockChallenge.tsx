@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Keyboard, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 import type { ChallengeScreen } from '@/content/types';
 import { markerFlight as flight, markerFlightAt } from '@/physics/projectile-lesson';
@@ -11,7 +11,7 @@ import { MainButton, VerdictFooter } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Body, Prompt } from '../text';
 import { ToolButton } from './Controls';
-import { MeasurementChallenge } from './MeasurementChallenge';
+import { fixedEntry, MeasurementChallenge, MeasurementInput } from './MeasurementChallenge';
 
 type Pass = (typeof flight.passes)[number];
 
@@ -46,15 +46,16 @@ export function OneClockChallenge({screen,onNext}:{screen:ChallengeScreen;onNext
 }
 
 function MarkerChallenge({onNext}:{onNext:()=>void}) {
-  const {palette:p} = useTheme();
   const [stage,setStage] = useState<'time'|'distance'>('time');
   const [pass,pick] = useState<Pass>();
   const [entry,edit] = useState('');
+  const [lastDistance, setLastDistance] = useState<number>();
   const [checked,check] = useState<boolean|null>(null);
   const choosingTime = stage === 'time';
+  const field = fixedEntry(entry, 'm');
+  const disabled = choosingTime ? !pass : field.value === undefined || field.value === lastDistance;
   const submit = () => {
-    if (checked !== null) return;
-    if (choosingTime && !pass || !choosingTime && !entry.trim()) return;
+    if (checked !== null || disabled) return;
     Keyboard.dismiss();
     const right = choosingTime ? pass!.vy < 0 : matchesDistance(entry, fall.x);
     if (right) feedback.right(); else feedback.wrong();
@@ -64,6 +65,7 @@ function MarkerChallenge({onNext}:{onNext:()=>void}) {
     if (!checked) {
       check(null);
       if (choosingTime) pick(undefined);
+      else setLastDistance(field.value);
       return;
     }
     if (!choosingTime) return onNext();
@@ -76,7 +78,7 @@ function MarkerChallenge({onNext}:{onNext:()=>void}) {
     : matchesDistance(entry, rise.x) ? 'That matches the first crossing. Use the descending time.'
     : 'Multiply the horizontal speed by the descending time.';
   return <Frame key={stage + ':' + checked} stillContent footer={<MainButton label={choosingTime ? 'Check time' : 'Check distance'}
-      disabled={choosingTime ? !pass : !entry.trim()} onPress={submit} />}
+      disabled={disabled} onPress={submit} />}
     answerFooter={checked !== null && <VerdictFooter stage="settled" previewWhy={false}
       verdict={{tone: checked ? 'ok' : 'bad', title: checked ? 'Correct' : 'Not quite', text: reason, why: choosingTime ? work
         : `The descending pass is at ${seconds(fall)}. Horizontal velocity stays at ${flight.ux} m/s, so x = ${flight.ux} × ${fall.time.toFixed(2)} = ${fall.x.toFixed(1)} m.`}}
@@ -84,18 +86,14 @@ function MarkerChallenge({onNext}:{onNext:()=>void}) {
     {checked === null ? <View style={styles.reading}>
       <Prompt>{choosingTime ? 'When does it pass on the way down?' : 'How far horizontally?'}</Prompt>
       <Body>{choosingTime ? `Launch components: ${flight.ux} m/s right, ${flight.uy} m/s up. Take g = ${flight.gravity} m/s². Ignore drag.`
-        : `Use ${seconds(fall)} for the descending pass. The horizontal speed is ${flight.ux} m/s.`}</Body>
+        : `Descending at ${seconds(fall)}. Horizontal speed: ${flight.ux} m/s.`}</Body>
     </View> : <Prompt>{choosingTime ? `At ${seconds(pass!)}` : 'The descending pass'}</Prompt>}
     <PassPlot highlight={choosingTime ? checked === null ? undefined : pass : fall} distance={!choosingTime} />
     {checked === null && (choosingTime ? <View style={styles.actions}>
       {flight.passes.map(option => <ToolButton key={option.time} label={seconds(option)} selected={option === pass}
         onPress={() => { feedback.pick(); pick(option); }} />)}
-    </View> : <View style={[styles.input, {borderColor:p.lineStrong, backgroundColor:p.paper}]}>
-      <TextInput value={entry} onChangeText={edit} inputMode="decimal" maxLength={14}
-        accessibilityLabel="Distance on the descending pass" placeholder="Horizontal distance" placeholderTextColor={p.muted}
-        style={[styles.field,{color:p.ink}]} />
-      <Text style={[styles.unit,{color:p.muted}]}>m</Text>
-    </View>)}
+    </View> : <MeasurementInput entry={entry} edit={edit} inputLabel="Distance on the descending pass"
+      placeholder="Horizontal distance" unit="m" field={field} />)}
     {checked !== true && <View style={styles.actions}><ToolButton label="Skip second challenge" onPress={onNext} /></View>}
   </Frame>;
 }
@@ -128,7 +126,4 @@ function PassPlot({highlight,distance}:{highlight?:Pass;distance:boolean}) {
 const styles = StyleSheet.create({
   reading:{gap: 5}, actions:{flexDirection:'row',flexWrap:'wrap',gap:8},
   plot:{width:'100%',maxWidth:500,aspectRatio:310/144,alignSelf:'center',borderRadius:radius.m,overflow:'hidden'},
-  input:{flexDirection:'row',alignItems:'center',borderWidth:1.5,borderRadius:radius.m,paddingRight:14},
-  field:{flex:1,minWidth:0,minHeight:52,padding:12,fontFamily:font.body,fontSize:18},
-  unit:{fontFamily:font.bodySemi,fontSize:18},
 });
