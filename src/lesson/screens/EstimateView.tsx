@@ -11,9 +11,10 @@ import { estimateRoundoff, resumeEstimate } from '@/session/estimate-resume';
 import { estimateOutcome, type Outcome, type Phase } from '@/session/logic';
 import { feedback } from '@/ui/feedback';
 import { useRightSound } from '../puzzle';
-import { MainButton, VerdictFooter, type Verdict } from '@/ui/parts';
+import { VerdictFooter, type Verdict } from '@/ui/parts';
 import { Slider } from '@/ui/Slider';
 import { Frame } from '../Frame';
+import { CheckButton } from './CheckButton';
 import { Body, Instruction, Prompt } from '../text';
 
 type Props = {
@@ -55,7 +56,7 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
     if (!moved || checked) return;
     const o = judge(guess);
     if (o === 'independent') playRight();
-    else feedback.wrong();
+    else if (o === 'revealed') feedback.wrong();
     if (onChecked) onChecked(guess, o);
     else {
       if (o !== 'independent') onWrong(String(guess));
@@ -74,7 +75,7 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
   let verdict: Verdict | null = null;
   if (result === 'independent') verdict = { tone: 'ok', title: 'Correct!', text: !originalKnown ? `The value is ${truth}.`
     : Math.abs(guess - screen.answer) <= estimateRoundoff(guess, screen.answer) ? `Exactly ${truth}.` : `You said ${said}, it is ${truth}.`, why: screen.why };
-  else if (result) verdict = { tone: 'bad', title: result === 'assisted' ? 'Nearly' : 'Not quite', text: originalKnown ? `You said ${said}, it is ${truth}.` : `The value is ${truth}.`, why: screen.why };
+  else if (result) verdict = { tone: result === 'assisted' ? 'neutral' : 'bad', title: result === 'assisted' ? 'Nearly' : 'Not quite', text: originalKnown ? `You said ${said}, it is ${truth}.` : `The value is ${truth}.`, why: screen.why };
 
   // Keep the measured diagram, guess and true value at full size. The
   // complete derivation moves behind Why rather than covering the landing.
@@ -117,8 +118,9 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
       fig={<Sheet fig={checked ? screen.after : screen.fig} n={figN}
         live={placeRider && !checked ? guess : undefined} />}
       figFirst={showEvidence}
-      footer={<MainButton label="Check" onPress={check} disabled={!moved || checked} />}
-      answerFooter={verdict ? <VerdictFooter verdict={verdict} previewWhy={!shortReview} button={{ label: 'Continue', onPress: continueAfterFeedback }} /> : null}
+      footer={<CheckButton onPress={check} disabled={!moved || checked} />}
+      answerFooter={verdict ? <VerdictFooter verdict={verdict} previewWhy={!shortReview}
+        announcement={tallReview ? (originalKnown ? 'You: ' + said + '. ' : '') + 'Actual: ' + truth : undefined} button={{ label: 'Continue', onPress: continueAfterFeedback }} /> : null}
     >
       {!showEvidence && <Prompt key="estimate-question">{placeRider && height <= 680
         ? 'Move Bruno to balance the light plank.' : screen.prompt}</Prompt>}

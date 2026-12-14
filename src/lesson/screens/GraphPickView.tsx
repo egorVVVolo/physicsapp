@@ -204,7 +204,7 @@ export function GraphPickView({ screen, graphKey, figN, phase, restoredMisses, r
       ) : <View key="graph-picker" style={styles.figs}>
         <View style={styles.segments} accessibilityRole="radiogroup" accessibilityLabel="Pick a graph">
           {ids.map((id, i) => (
-            <Segment key={id} id={id} cue={cues[i]} traceInk={traceInk} state={segState(id)} disabled={status !== 'answering' || wrong.includes(id)} onPress={() => choose(id)} />
+            <Segment key={id} id={id} checked={id === sel} cue={cues[i]} traceInk={traceInk} state={segState(id)} disabled={status !== 'answering' || wrong.includes(id)} onPress={() => choose(id)} />
           ))}
         </View>
         <GestureDetector gesture={swipe}>
@@ -236,7 +236,7 @@ function TraceCue({ lines, traceInk }: { lines: GraphCue; traceInk?: string }) {
 }
 
 /** One of the three segments: the graph's letter. Blue lip when chosen; green or red only after Check, with a mark. */
-function Segment({ id, cue, traceInk, state, disabled, onPress }: { id: string; cue?: GraphCue; traceInk?: string; state: SegState; disabled: boolean; onPress: () => void }) {
+function Segment({ id, checked, cue, traceInk, state, disabled, onPress }: { id: string; checked: boolean; cue?: GraphCue; traceInk?: string; state: SegState; disabled: boolean; onPress: () => void }) {
   const { palette: p } = useTheme();
   const border = state === 'selected' ? p.select : state === 'right' ? p.ok : state === 'wrong' ? p.bad : state === 'viewing' ? p.lineStrong : p.line;
   const bg = state === 'selected' ? p.selectBg : state === 'right' ? p.okBg : state === 'wrong' ? p.badBg : p.page;
@@ -246,7 +246,7 @@ function Segment({ id, cue, traceInk, state, disabled, onPress }: { id: string; 
     <Shake trigger={state === 'wrong'} style={styles.segWrap}>
       <Pop trigger={state === 'right'} style={styles.segWrap}>
         <LessonRadio
-          accessibilityState={{ checked: state === 'selected', disabled }}
+          accessibilityState={{ checked, disabled }}
           accessibilityLabel={`Graph ${id}${said}`}
           disabled={disabled}
           onPress={onPress}

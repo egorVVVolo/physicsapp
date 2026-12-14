@@ -3,7 +3,7 @@
 // A retry gets a hint; the last miss shows the answer and is recorded as revealed.
 import { EvidenceComparison } from '@/lesson/motion/EvidenceComparison';
 import { MotionEvidenceFigure } from '@/lesson/motion/MotionEvidenceFigure';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { shortFluidsChoice } from '@/content/fluids-display';
 import type { Fig, Option, OptionQuestion } from '@/content/types';
@@ -14,12 +14,13 @@ import { shuffled } from '@/session/shuffle';
 import { outcomeOf, STORY_TRIES, type Outcome, type Phase } from '@/session/logic';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius } from '@/theme/tokens';
-import { MainButton, OptionCard, OptionList, VerdictFooter, type CardState, type Verdict } from '@/ui/parts';
+import { OptionCard, OptionList, VerdictFooter, type CardState, type Verdict } from '@/ui/parts';
 import { verdictCopy } from '@/ui/verdict-copy';
 import { asAnswerSentence } from '@/ui/answer-explanation';
 import { feedback } from '@/ui/feedback';
 import { useRightSound } from '../puzzle';
 import { Frame } from '../Frame';
+import { CheckButton } from './CheckButton';
 import { Body, Instruction, Prompt } from '../text';
 
 type Props = {
@@ -58,6 +59,7 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
   const { palette: p } = useTheme();
   const { width, height } = useWindowDimensions();
   const [initial] = useState(() => resumeQuestion(screen.options, restoredMisses, restoredOutcome, phase));
+  const recover = useRef(initial.status === 'revealed' && restoredOutcome === undefined);
   const [sel, setSel] = useState(initial.selected);
   const [wrong, setWrong] = useState(initial.wrong); // ids missed so far
   const [status, setStatus] = useState<Status>(initial.status);
@@ -135,7 +137,10 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
           label: 'Continue',
           onPress: () => {
             // Recover an interrupted final miss once, without regrading already saved verdicts.
-            if (initial.status === 'revealed' && !restoredOutcome) onOutcome('revealed');
+            if (recover.current) {
+              recover.current = false;
+              if (restoredOutcome === undefined) onOutcome('revealed');
+            }
             onNext();
           },
         };
@@ -158,6 +163,7 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
     // Offset Sheet's −12 margin inside the modal's narrower content column.
     return <Frame key={materialReview ? "materials-review" : "energy-review"} center footer={<VerdictFooter previewWhy={!materialReview}
       verdict={locked ? { ...verdict, text: undefined } : verdict} button={sheetButton}
+      announcement={locked ? 'Correct answer: ' + right.label : undefined}
       explanation={locked && screen.fig ? <View style={{ paddingHorizontal: 12 }}>
         <Sheet fig={revealed(screen.fig)} n={figN} />
       </View> : undefined} />}>
@@ -180,7 +186,8 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
       ? <EvidenceComparison id={screen.checkedEvidence} original={drawing} />
       : drawing || diagram || (screen.evidence && <MotionEvidenceFigure id={screen.evidence} />));
     return <Frame key="choice-review" center footer={<VerdictFooter previewWhy={false}
-      verdict={{ ...verdict, text: undefined }} button={sheetButton} explanation={evidence} />}>
+      verdict={{ ...verdict, text: undefined }} button={sheetButton} explanation={evidence}
+      announcement={status === 'revealed' ? ['Correct answer: ' + right.label, reason].filter(Boolean).join('. ') : reason} />}>
       {picked && picked.id !== right.id && <Body>{`**Your answer:** ${picked.label}`}</Body>}
       {locked && <Body>{`**Correct answer:** ${right.label}`}</Body>}
       {reason && <Body>{reason}</Body>}
@@ -197,7 +204,7 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
               marks: tapMarks,
               disabled: status !== 'answering',
               onTap: (id) => {
-                if (status !== 'answering' || wrong.includes(id)) return;
+                if (status !== 'answering' || id === sel || wrong.includes(id)) return;
                 feedback.pick();
                 setSel(id);
               },
@@ -225,7 +232,7 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
       fig={locked && screen.kind === 'choice' && screen.checkedEvidence && fig
         ? <EvidenceComparison id={screen.checkedEvidence} original={fig} /> : fig}
       figFirst={revealsAfterCheck(screen.fig) || (screen.kind === 'choice' && !!screen.checkedEvidence)}
-      footer={<MainButton label="Check" onPress={check} disabled={!sel || status !== 'answering'} />}
+      footer={<CheckButton onPress={check} disabled={!sel || status !== 'answering'} />}
       answerFooter={verdict ? <VerdictFooter verdict={verdict} button={sheetButton} /> : null}
     >
       <Prompt>{screen.prompt}</Prompt>
@@ -244,9 +251,10 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
             <OptionCard
               key={o.id}
               label={o.label}
-              state={stateOf(o.id)}
+              state={stateOf(o.id)} checked={sel === o.id}
               disabled={status !== 'answering' || wrong.includes(o.id)}
               onPress={() => {
+                if (o.id === sel || status !== 'answering' || wrong.includes(o.id)) return;
                 feedback.pick();
                 setSel(o.id);
               }}

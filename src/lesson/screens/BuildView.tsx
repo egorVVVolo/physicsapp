@@ -23,6 +23,7 @@ import { useRightSound } from '../puzzle';
 import { Shake, useReducedMotionPref } from '@/ui/motion';
 import { MainButton, Mark, OptionCard, OptionList, VerdictFooter, type CardState, type Verdict } from '@/ui/parts';
 import { Frame } from '../Frame';
+import { CheckButton } from './CheckButton';
 import { Body, Instruction, Prompt } from '../text';
 
 type Props = {
@@ -150,9 +151,10 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
 
   const tapChip = (chipId: string) => {
     if (status !== 'answering') return;
-    feedback.pick();
     const nextFilled = fillBox(filled, chipId, active);
-    if (nextFilled !== filled) persist({ ...draft, filled: nextFilled });
+    if (nextFilled === filled) return;
+    feedback.pick();
+    persist({ ...draft, filled: nextFilled });
     setActive(null);
   };
   const tapBox = (box: string) => {
@@ -196,7 +198,8 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
         persist({ ...draft, filled: f, status: 'answering' });
       },
     };
-  } else if (count >= 1 && status === 'right') verdict = { tone: 'ok', title: scored ? `Correct · ${fullCredit ? '1/1' : '0/1'}` : 'Correct!', why: screen.why };
+  } else if (count >= 1 && status === 'right') verdict = { tone: 'ok', title: equation === 'shown' ? 'Values correct' :
+    scored ? `Correct · ${fullCredit ? '1/1' : '0/1'}` : 'Correct!', why: screen.why };
   else if (count >= 1 && status === 'revealed' && target !== screen && !wrongBoxes.length)
     verdict = { tone: 'neutral', title: 'This order is valid', text: 'Your earlier score is unchanged.', why: screen.why };
   else if (count >= 1 && status === 'revealed') verdict = { tone: 'bad', title: scored ? 'Not correct · 0/1' : 'Not quite', text: placement === 'metres'
@@ -263,13 +266,13 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
     ? equation === 'confirmed' ? confirmedCue : shownCue : undefined;
   const footer =
     stage === 'choose' ? (
-      <MainButton label="Check" onPress={checkEquation} disabled={!pick || equation !== 'choosing'} />
+      <CheckButton onPress={checkEquation} disabled={!pick || equation !== 'choosing'} />
     ) : (
       <View style={styles.fillFooter}>
         {cue && (
           <Text accessibilityLiveRegion="polite" style={[styles.equationConfirmed, { color: equation === 'confirmed' ? p.okText : p.ink }]}>{cue}</Text>
         )}
-        <MainButton label="Check" onPress={checkBoxes} disabled={!allFilled(filled) || status !== 'answering'} />
+        <CheckButton onPress={checkBoxes} disabled={!allFilled(filled) || status !== 'answering'} />
       </View>
     );
 
@@ -280,6 +283,7 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
         : screen.fig && <Sheet fig={locked ? revealed(screen.fig) : screen.fig} n={figN} />)}
       footer={footer}
       answerFooter={verdict ? <VerdictFooter verdict={review ? { ...verdict, text: undefined } : verdict}
+        announcement={review ? (locked ? result + '. ' + review : review) : undefined}
         previewWhy={!review} button={button} /> : null}
       figFirst={seeReturn || (!!review && locked && buildKey === 'density-upthrust/hook-again')}
       follow={review ? 1 : undefined}
@@ -305,9 +309,10 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
               <OptionCard
                 key={o.id}
                 label={o.label}
-                state={eqState(o.id)}
+                state={eqState(o.id)} checked={pick === o.id}
                 disabled={equation !== 'choosing' || equationMisses.includes(o.id)}
                 onPress={() => {
+                  if (equation !== 'choosing' || pick === o.id || equationMisses.includes(o.id)) return;
                   feedback.pick();
                   setPick(o.id);
                 }}
@@ -322,7 +327,7 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
       {stage === 'fill' ? (
         <EquationBoard build={screen} filled={filled} boxState={boxState} disabled={status !== 'answering'} onTapBox={tapBox} count={locked && !review ? count : null} compact={compact || !!review} />
       ) : null}
-      {review ? <View key="review" style={styles.block} accessibilityLiveRegion="polite">
+      {review ? <View key="review" style={styles.block}>
         {stage === 'choose' && pick && <Body>{`You chose **${screen.choose?.options.find(o => o.id === pick)?.label}**.`}</Body>}
         {locked && <Text style={[styles.result, { color: p.ink }]}>{result}</Text>}
         <Body>{review}</Body>
@@ -407,15 +412,21 @@ export function quantityGuide(filled: Filled, active: string | null, onClear: (n
 export function ChipRow({ rowRef, guide, unitCue, chips, boxes, alternate, order, used, dim, disabled, onTap, compact = false }: { rowRef?: Ref<ComponentRef<typeof View>>; guide?: ReturnType<typeof quantityGuide>; unitCue?: string; chips: BuildScreen['chips']; boxes: BuildScreen['boxes']; alternate?: BuildScreen['boxes']; /** The key the chips are shuffled by (the step's id). */ order: string; used: Set<string>; dim: boolean; disabled: boolean; onTap: (chipId: string) => void; compact?: boolean }) {
   const shown = useMemo(() => shuffledChips(chips, boxes, order, alternate), [chips, boxes, order, alternate]);
   const { palette: p } = useTheme();
+  // A full board accepts edits via a filled box or the matching placed chip.
+  // An unused chip has no destination until one of those values is cleared.
+  const full = used.size === Object.keys(boxes).length;
   const cueId = useId();
   const cue = unitCue && !disabled ? { id: cueId, text: unitCue } : undefined;
   return (
     <View ref={rowRef} style={[styles.chips, compact && styles.compactGap]} accessibilityLabel="Values">
       {guide && <Text testID="build-next-quantity" accessibilityLiveRegion="polite" style={[styles.unitCue, { color: p.ink }]}>{guide.text}</Text>}
       {cue && <Text nativeID={cue.id} style={[styles.unitCue, { color: p.ink }]}>{cue.text}</Text>}
-      {shown.map((c) => (
-        <ChipCard key={c.id} cue={cue} label={c.label} used={used.has(c.id)} dim={dim} disabled={disabled || (!guide && used.has(c.id))} onPress={() => guide && used.has(c.id) ? guide.clear(c.id) : onTap(c.id)} compact={compact} />
-      ))}
+      {shown.map((c) => {
+        const placed = used.has(c.id);
+        return <ChipCard key={c.id} cue={cue} label={c.label} used={placed} dim={dim || (full && !placed)}
+          disabled={disabled || (placed ? !guide : full)}
+          onPress={() => guide && placed ? guide.clear(c.id) : onTap(c.id)} compact={compact} />;
+      })}
     </View>
   );
 }
@@ -511,7 +522,7 @@ function ChipCard({ label, cue, used, dim, disabled, onPress, compact }: { label
       style={({ pressed }) => [
         styles.chip,
         compact && styles.compactChip,
-        used ? { borderColor: p.line, borderStyle: 'dashed', backgroundColor: p.page } : { borderColor: p.line, backgroundColor: pressed ? p.selectBg : p.page, borderBottomWidth: 2 + LIP },
+        used ? { borderColor: p.line, borderStyle: 'dashed', backgroundColor: p.page } : { borderColor: p.line, backgroundColor: pressed ? p.selectBg : p.page, borderBottomWidth: disabled ? 2 : 2 + LIP },
       ]}
     >
       <Text style={[styles.chipText, { color: used && !disabled ? p.muted : used || dim ? p.faint : p.ink, opacity: used && disabled ? 0.5 : 1 }]} maxFontSizeMultiplier={1.3}>

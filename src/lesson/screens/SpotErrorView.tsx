@@ -14,8 +14,9 @@ import { font, radius, touch } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
 import { useRightSound } from '../puzzle';
 import { Rise, Shake } from '@/ui/motion';
-import { MainButton, Mark, VerdictFooter, type Verdict } from '@/ui/parts';
+import { Mark, VerdictFooter, type Verdict } from '@/ui/parts';
 import { Frame } from '../Frame';
+import { CheckButton } from './CheckButton';
 import { Body, Instruction, Prompt, Title } from '../text';
 
 type Props = {
@@ -42,7 +43,7 @@ export function SpotErrorView({
   const locked = status === 'right' || status === 'revealed';
 
   const check = () => {
-    if (!sel) return;
+    if (!sel || status !== 'answering' || missed.includes(sel)) return;
     if (sel === wrongLine.id) {
       playRight();
       onOutcome(outcomeOf(missed.length, phase));
@@ -103,6 +104,7 @@ export function SpotErrorView({
     const chosen = status === 'revealed' ? screen.lines.findIndex(l => l.id === sel) : -1;
     return <Frame key="review" center footer={<VerdictFooter button={button} previewWhy={false}
       verdict={{ ...verdict, text: undefined }}
+      announcement={locked ? label + ': ' + (line.fix ?? line.text) : verdict.text}
       explanation={locked && (diagram ?? figure)} />}>
       <View style={styles.heading}>
         <Instruction>{chosen >= 0 ? `You chose line ${chosen + 1}. First mistake: line ${lineNo}.`
@@ -133,6 +135,7 @@ export function SpotErrorView({
             accessibilityLabel={`Line ${i + 1}: ${line.text}${struck ? ', wrong' : missedNow ? ', this line is right' : ''}`}
             disabled={status !== 'answering' || tried}
             onPress={() => {
+              if (picked || status !== 'answering' || tried) return;
               feedback.pick();
               setSel(line.id);
             }}
@@ -165,7 +168,7 @@ export function SpotErrorView({
     <Frame
       follow={graphNotes && verdict ? 1 : undefined}
       fig={!diagram && screen.fig && <Sheet fig={locked ? revealed(screen.fig) : screen.fig} n={figN} />}
-      footer={<MainButton label="Check" onPress={check} disabled={!sel || status !== 'answering'} />}
+      footer={<CheckButton onPress={check} disabled={!sel || status !== 'answering'} />}
       answerFooter={verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
     >
       {inline ? <View style={styles.heading}>

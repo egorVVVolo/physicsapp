@@ -23,6 +23,7 @@ import { feedback } from '@/ui/feedback';
 import { useReducedMotionPref } from '@/ui/motion';
 import { MainButton, Mark, OptionCard, OptionList, VerdictFooter, type CardState, type Verdict } from '@/ui/parts';
 import { Frame } from '../Frame';
+import { CheckButton } from './CheckButton';
 import { Instruction } from '../text';
 import { ChipRow, EquationBoard, quantityGuide, useCountUp, type BoxState } from './BuildView';
 import { Row, StatementCard, orderInstruction, type RowState } from './OrderView';
@@ -60,6 +61,7 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
   const part = screen.parts[Math.min(at, screen.parts.length - 1)];
   const last = at === screen.parts.length - 1;
   const partKey = cardKey && cardKey + '.' + part.id;
+  const names: Readonly<Record<string, string>> | undefined = examBoxRule(cardKey, part.id)?.names;
 
   // the open part's answer (reset when the next part opens)
   const [pick, setPick] = useState<string | null>(null);
@@ -75,6 +77,7 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
   const ready = part.kind === 'choice' ? pick !== null : part.kind === 'build' ? allFilled(filled) : !rows.includes(null);
 
   const check = () => {
+    if (!ready || complete || checked) return;
     const key = part.id;
     let c: Checked;
     if (part.kind === 'choice') {
@@ -94,15 +97,16 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
       c = { got: k < 0 ? part.marks : 0, ok: k < 0, wrongBoxes: [], wrongFrom: k };
     }
     if (c.ok) feedback.right();
-    else feedback.wrong();
+    else if (!c.got) feedback.wrong();
     onPart(key, c.ok ? 'independent' : c.got > 0 ? 'assisted' : 'revealed', [c.got, part.marks]);
     setChecked(c);
   };
 
   const nextPart = () => {
+    if (!checked || complete || last) return;
     const nextAt = at + 1;
     const np = screen.parts[nextAt];
-    setScores([...scores, checked?.got ?? 0]);
+    setScores([...scores, checked.got]);
     setAt(nextAt);
     setPick(null);
     setFilled(emptyOf(np));
@@ -118,7 +122,18 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
     const marks = `${checked.got}/${part.marks} ${part.marks === 1 ? 'mark' : 'marks'}.`;
     const correctChoice = part.kind === 'choice' && !checked.ok ? part.options.find((o) => o.correct) : undefined;
     const answer = correctChoice ? ` ${asAnswerSentence(`The answer is: ${correctChoice.label}`)}` : '';
-    verdict = { tone: checked.ok ? 'ok' : 'bad', title: checked.ok ? 'Correct!' : 'Not quite', text: marks + answer + (checked.metres ? ' ' + metreFormat : ''), why: part.why };
+    // A replacement on the board is not a value the pupil got right. Name
+    // the changed quantity, rather than asking them to infer it from colour.
+    const correction = checked.metres ? metreFormat
+      : checked.wrongBoxes.length ? 'Corrected: ' + checked.wrongBoxes.map(b => names?.[b] ?? b).join(', ') + '.'
+      : checked.wrongFrom >= 0 ? 'First misplaced line: ' + (checked.wrongFrom + 1) + '.'
+      : '';
+    verdict = {
+      tone: checked.ok ? 'ok' : checked.got ? 'neutral' : 'bad',
+      title: checked.ok ? 'Correct!' : checked.got ? 'Partly correct' : 'Not quite',
+      text: marks + answer + (correction ? ' ' + correction : ''),
+      why: part.why,
+    };
   }
 
   // ── the open part's body ──
@@ -132,9 +147,10 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
           <OptionCard
             key={o.id}
             label={o.label}
-            state={stateOf(o.id)}
+            state={stateOf(o.id)} checked={pick === o.id}
             disabled={checked !== null}
             onPress={() => {
+              if (checked || pick === o.id) return;
               feedback.pick();
               setPick(o.id);
             }}
@@ -157,8 +173,8 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
       if (active === b) return 'active';
       return filled[b] === null ? 'empty' : 'filled';
     };
-    const names = examBoxRule(cardKey, part.id)?.names;
     const tapBox = (b: string) => {
+      if (checked) return;
       feedback.pick();
       if (filled[b] !== null) {
         setFilled(emptyBox(filled, b));
@@ -190,6 +206,7 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
           compact={phone || Boolean(paperFigure)}
           disabled={checked !== null}
           onTap={(chip) => {
+            if (checked || allFilled(filled)) return;
             feedback.pick();
             setFilled(fillBox(filled, chip, active));
             setActive(null);
@@ -245,7 +262,7 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
   return (
     <Frame
       fig={paperFigure ?? (screen.fig && <Sheet fig={examFigure(screen.fig, cardKey, part.id, complete || (!!checked && last))} n={figN} />)}
-      footer={complete ? <MainButton label="Continue" onPress={onNext} /> : <MainButton label="Check" onPress={check} disabled={!ready || checked !== null} />}
+      footer={complete ? <MainButton label="Continue" onPress={onNext} /> : <CheckButton onPress={check} disabled={!ready || checked !== null} />}
       answerFooter={verdict ? <VerdictFooter verdict={verdict} previewWhy={false} button={last ? { label: 'Continue', onPress: onNext } : { label: 'Next part', onPress: nextPart }} /> : null}
       follow={at} scrollToTop={phone ? at : undefined}
     >
@@ -291,7 +308,7 @@ function PartHead({ letter, part }: { letter: string; part: ExamPart }) {
 function FoldedPart({ letter, part, got }: { letter: string; part: ExamPart; got: number }) {
   const { palette: p } = useTheme();
   const full = got === part.marks;
-  const score = `Part ${letter}: ${got} of ${part.marks} marks.`;
+  const score = `Part ${letter}: ${got} of ${part.marks} ${part.marks === 1 ? 'mark' : 'marks'}.`;
   return (
     <View style={[styles.folded, { borderColor: p.line }]} accessible
       accessibilityLabel={`${score} ${part.command} ${part.text}`}>
@@ -299,8 +316,8 @@ function FoldedPart({ letter, part, got }: { letter: string; part: ExamPart; got
         <Text style={styles.bold}>{`(${letter}) ${part.command}`}</Text>
         {` ${part.text}`}
       </Text>
-      <Mark kind={full ? 'ok' : 'bad'} color={full ? p.ok : p.bad} size={14} />
-      <Text style={[styles.score, { color: full ? p.okText : p.badText }]}>{`${got}/${part.marks}`}</Text>
+      {(full || got === 0) && <Mark kind={full ? 'ok' : 'bad'} color={full ? p.ok : p.bad} size={14} />}
+      <Text style={[styles.score, { color: full ? p.okText : got ? p.ink : p.badText }]}>{`${got}/${part.marks}`}</Text>
     </View>
   );
 }

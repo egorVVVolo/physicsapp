@@ -13,6 +13,7 @@ import { readSortCheck, restoreSort, solvedPlaced, wrongItems, type Placed, type
 import { useTheme } from '@/theme/ThemeContext';
 import { font, LIP, motion, radius, touch } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
+import { LessonRadio } from '@/ui/LessonRadio';
 import { useRightSound } from '../puzzle';
 import { Pop, Rise, Shake, useReducedMotionPref } from '@/ui/motion';
 import { MainButton, Mark, VerdictFooter, type Verdict } from '@/ui/parts';
@@ -183,6 +184,7 @@ export function SortView({ screen, sortKey, figN, phase, diagram, restored, hist
       follow={receipt ? 1 : undefined}
       footer={<MainButton label="Check" onPress={check} disabled={!allPlaced || status !== 'answering'} />}
       answerFooter={verdict ? <VerdictFooter verdict={verdict} button={button}
+        announcement={receipt && answer ? item.label + ': ' + answer.label : undefined}
         previewWhy={!receipt} explanation={receipt && locked && (diagram ?? (screen.fig &&
           <View style={{ paddingHorizontal: 12 }}><Sheet fig={revealed(screen.fig)} n={figN} /></View>))} /> : null}
     >
@@ -209,14 +211,14 @@ export function SortView({ screen, sortKey, figN, phase, diagram, restored, hist
             const chosen = shown[item.id] === bin.id;
             const say = chosen && status !== 'answering'
               ? stateOf(item.id) === 'wrong' ? ', incorrect' : locked ? ', correct' : '' : '';
-            return <Pressable accessibilityRole="radio" key={bin.id}
+            return <LessonRadio key={bin.id}
               accessibilityLabel={bin.label + say} accessibilityState={{ checked: chosen, disabled: status !== 'answering' }}
               disabled={status !== 'answering'} onPress={() => assign(bin.id)}
               style={[styles.shortCategory, { borderColor: chosen ? p.select : p.line, backgroundColor: chosen ? p.selectBg : p.page }]}>
               <Text style={[styles.shortLabel, { color: p.ink }]}>{bin.label}</Text>
               {chosen && status !== 'answering' && say && <Mark kind={stateOf(item.id) === 'wrong' ? 'bad' : 'ok'} size={18}
                 color={stateOf(item.id) === 'wrong' ? p.badText : p.okText} />}
-            </Pressable>;
+            </LessonRadio>;
           })}
         </View>}
       </View> : <>
@@ -328,6 +330,7 @@ function PlacedItem({ label, state, disabled, onPress }: { label: string; state:
           accessibilityRole="button"
           accessibilityLabel={`${label}${said}${disabled ? '' : ', tap to send back'}`}
           disabled={disabled}
+          accessibilityState={{ disabled }}
           onPress={onPress}
           style={[styles.placed, { borderColor: bad ? p.bad : ok ? p.ok : p.line, backgroundColor: bad ? p.badBg : ok ? p.okBg : p.page }]}
         >

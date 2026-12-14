@@ -14,8 +14,9 @@ import { font, LIP, motion, radius, touch } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
 import { useRightSound } from '../puzzle';
 import { Rise, Shake, useReducedMotionPref } from '@/ui/motion';
-import { MainButton, Mark, VerdictFooter, type Verdict } from '@/ui/parts';
+import { Mark, VerdictFooter, type Verdict } from '@/ui/parts';
 import { Frame } from '../Frame';
+import { CheckButton } from './CheckButton';
 import { Instruction, Prompt } from '../text';
 import { useReadingPages } from './ReadingNav';
 
@@ -54,7 +55,7 @@ export function OrderView({ screen, figN, phase, onOutcome, onWrong, onNext, onC
   const placed = new Set(rows.filter((r): r is string => r !== null));
 
   const tapCard = (id: string) => {
-    if (status !== 'answering') return;
+    if (status !== 'answering' || placed.has(id)) return;
     const at = rows.indexOf(null);
     if (at < 0) return;
     feedback.pick();
@@ -172,7 +173,7 @@ export function OrderView({ screen, figN, phase, onOutcome, onWrong, onNext, onC
   return (
     <Frame figFirst={shortChain}
       fig={screen.fig && <Sheet fig={locked ? revealed(screen.fig) : screen.fig} n={figN} />}
-      footer={<MainButton label="Check" onPress={check} disabled={rows.includes(null) || status !== 'answering'} />}
+      footer={<CheckButton onPress={check} disabled={rows.includes(null) || status !== 'answering'} />}
       answerFooter={verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
     >
       <Prompt>{screen.prompt}</Prompt>
@@ -223,6 +224,7 @@ export function Row({ n, text, itemKey, state, greenDelay, disabled, onPress }: 
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Row ${n}: ${text ?? 'empty'}${said}`}
+          accessibilityState={{ disabled: disabled || text === null }}
           disabled={disabled || text === null}
           onPress={onPress}
           style={[styles.row, { borderColor: border, backgroundColor: bg, borderStyle: state === 'empty' ? 'dashed' : 'solid' }]}
@@ -252,6 +254,7 @@ export function StatementCard({ text, disabled, onPress }: { text: string; disab
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={text}
+      accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [styles.card, { borderColor: p.line, backgroundColor: pressed ? p.selectBg : p.page, borderBottomWidth: 2 + LIP }]}

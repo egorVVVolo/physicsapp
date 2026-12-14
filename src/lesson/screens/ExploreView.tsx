@@ -71,7 +71,7 @@ export function ExploreView({ screen, figN, onNext }: { screen: ExploreScreen; f
             {options.map((o) => (
               <OptionCard
                 key={o.id}
-                label={o.label}
+                label={o.label} checked={o.id === sel}
                 state={solved && o.id === sel ? 'right' : wrong.includes(o.id) ? (o.id === sel ? 'wrong' : 'dim') : solved ? 'dim' : 'idle'}
                 disabled={solved || wrong.includes(o.id)}
                 onPress={() => {
@@ -88,10 +88,10 @@ export function ExploreView({ screen, figN, onNext }: { screen: ExploreScreen; f
           {solved && (
             <View style={styles.inline}>
               <Mark kind="ok" color={p.ok} size={18} />
-              <Text style={[styles.inlineText, { color: p.okText }]}>{q.right}</Text>
+              <Text accessibilityLiveRegion="polite" style={[styles.inlineText, { color: p.okText }]}>{q.right}</Text>
             </View>
           )}
-          {hint && <Text style={[styles.inlineText, { color: p.badText }]}>{hint}</Text>}
+          {hint && <Text accessibilityLiveRegion="polite" style={[styles.inlineText, { color: p.badText }]}>{hint}</Text>}
           {phone
             ? <ToolButton label="Back to the model" onPress={() => setAnswering(false)} />
             : <Instruction>Tap an answer. You can keep moving the slider.</Instruction>}

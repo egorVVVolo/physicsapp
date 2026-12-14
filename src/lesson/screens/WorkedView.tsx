@@ -74,7 +74,7 @@ export function WorkedView({ screen, figN, onNext }: { screen: WorkedScreen; fig
               <OptionCard
                 key={o.id}
                 label={o.label}
-                state={stateOf(o.id)}
+                state={stateOf(o.id)} checked={pick === o.id}
                 disabled={!!pick}
                 onPress={() => {
                   feedback.pick();
@@ -86,7 +86,7 @@ export function WorkedView({ screen, figN, onNext }: { screen: WorkedScreen; fig
           {pick && (
             <View style={styles.inline}>
               <Mark kind={pick === right?.id ? 'ok' : 'bad'} color={pick === right?.id ? p.ok : p.bad} size={18} />
-              <Text style={[styles.inlineText, { color: pick === right?.id ? p.okText : p.badText }]}>
+              <Text accessibilityLiveRegion="polite" style={[styles.inlineText, { color: pick === right?.id ? p.okText : p.badText }]}>
                 {pick === right?.id ? 'That is the line.' : `The line is: ${right?.label}`}
               </Text>
             </View>
