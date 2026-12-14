@@ -18,6 +18,7 @@ if (shots) mkdirSync(shots,{recursive:true});
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM });
 try {
   for (const [width, height] of [[320,568],[390,844]]) for (const [id, step, actions, wrong, right, run, pre, result, onward] of specs) {
+    if (process.env.QA_TRIAL_ID && id !== process.env.QA_TRIAL_ID) continue;
     const reduced = id === 'velocity-graph' || width === 320;
     const context = await browser.newContext({ viewport: { width,height }, hasTouch:true,isMobile:true,
       colorScheme:width===320?'dark':'light',reducedMotion:reduced?'reduce':'no-preference' });
@@ -66,6 +67,10 @@ try {
       assert.deepEqual((await read()).state.marks,checkpoint.state.marks);
       assert.deepEqual(errors,[]);
       console.log('PASS',width,id,step,width===320?'disproved':'confirmed');
+    } catch (error) {
+      console.error(JSON.stringify({id,width,text:(await page.locator('body').innerText()).slice(-800),errors}));
+      if (shots) await page.screenshot({path:shots+'/'+width+'-'+id+'-failed.png'});
+      throw error;
     } finally { await context.close(); }
   }
 } finally { await browser.close(); }
