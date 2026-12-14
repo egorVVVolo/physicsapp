@@ -13,10 +13,12 @@ import { font, motion, type LevelColor } from '@/theme/tokens';
 import { CloseIcon, MainButton, OptionCard, OptionList } from '@/ui/parts';
 import { useReducedMotionPref } from '@/ui/motion';
 import { feedback } from '@/ui/feedback';
-import { Frame } from '../Frame';
+import { CONTENT_GUTTER, CONTENT_MAX, Frame } from '../Frame';
+import { openingInstrumentRoom, openingInstrumentWidth } from '../opening-width';
 import { Body, Prompt, TermCard, Title } from '../text';
 import { ReadingNav, useReadingPages } from './ReadingNav';
 
+const APPARATUS_OVERHANG = 8;
 const balancedHeading = Platform.OS === 'web' ? { textWrap: 'balance' } as TextStyle : undefined;
 
 /** Distinguish an action on the apparatus from a label for its current state. */
@@ -57,14 +59,15 @@ export function IntroView({ screen, figN, color, onNext }: {
   // When the caption needs its own part, keep at least 188 pt of track plus
   // the Sheet's 62 pt control row. Each mass must still fit inside its trolley.
   const track = screen.fig.kind === 'wall' || screen.fig.kind === 'collide';
+  const room = openingInstrumentRoom(height - safe.top - safe.bottom, fontScale, short, !screen.title.includes(' '));
   const advance = <View style={styles.advance}>
     <MainButton label="Make a prediction" tone="level" color={c} onPress={onNext} />
   </View>;
   return (
     <Frame center figAfterHeading footer={advance}
-      figAfter={room => <View style={styles.apparatus}>
+      figAfter={() => <View style={styles.apparatus}>
         <Sheet fig={focused ? scene.fig : screen.fig} n={figN}
-          opening={{ control, room: track ? Math.max(room, 250) : room, description: focused ? scene.after : scene.before }} />
+          opening={{ control, widthHint: openingInstrumentWidth(width, CONTENT_MAX, CONTENT_GUTTER, APPARATUS_OVERHANG), room: track ? Math.max(room, 250) : room, description: focused ? scene.after : scene.before }} />
       </View>}>
       <Text accessibilityRole="header" textBreakStrategy="balanced" lineBreakStrategyIOS="standard"
         style={[styles.openingTitle, balancedHeading, short && styles.shortTitle,
@@ -216,7 +219,7 @@ const styles = StyleSheet.create({
   openingTitle: { fontFamily: font.display, fontSize: 42, lineHeight: 47, letterSpacing: -1.2, textAlign: 'center', marginBottom: 8 },
   shortTitle: { fontSize: 29, lineHeight: 32, letterSpacing: -0.7, marginBottom: 0 },
   singleTitle: { fontSize: 36, lineHeight: 40, letterSpacing: -1 },
-  apparatus: { marginHorizontal: -8 },
+  apparatus: { marginHorizontal: -APPARATUS_OVERHANG },
   advance: { marginHorizontal: -4 },
   // Reserve four lines for the two readings so the controls stay under the finger.
   lead: { minHeight: 4 * 28 + 6, paddingTop: 6, fontSize: 20, lineHeight: 28 },

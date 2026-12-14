@@ -12,6 +12,7 @@ import { fitPhonePages, pageOfBlock } from './page-fit';
 import { Instruction, Prompt, Title } from './text';
 
 export const CONTENT_MAX = 560;
+export const CONTENT_GUTTER = 16;
 const GAP = 16;
 const PAD_TOP = 10;
 const PAD_END = 12;
@@ -308,7 +309,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, minHeight: 0 },
   body: { flex: 1, minHeight: 0 },
   scroll: { flex: 1, minHeight: 0 },
-  content: { paddingHorizontal: 16, paddingTop: PAD_TOP, paddingBottom: PAD_END, flexGrow: 1 },
+  content: { paddingHorizontal: CONTENT_GUTTER, paddingTop: PAD_TOP, paddingBottom: PAD_END, flexGrow: 1 },
   tight: { paddingTop: MIN_PAD, paddingBottom: MIN_PAD },
   center: { justifyContent: 'center' },
   column: { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center' },

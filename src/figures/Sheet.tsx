@@ -92,7 +92,7 @@ type Props = {
   /** Full size but still: no pen, no motion, no taps (check pages that compare drawings). */
   still?: boolean;
   /** A lab opening has a live observation control in place of a caption. */
-  opening?: { control: ReactNode; room: number; description: string };
+  opening?: { control: ReactNode; room: number; description: string; widthHint: number };
 };
 
 /** Figures on squared paper of their own, where a square means something: they get no second grid. */
@@ -163,7 +163,10 @@ function Drawing({ fig, n, live, tap: tapIn, caption, opening, compact = false, 
   // the screen before showed this kind of figure: the sheet is already drawn at its width and changes from `prev`
   const shared = useContext(SharedSheet);
   const prev = shared && shared.prev.kind === fig.kind ? shared.prev : undefined;
-  const [width, setWidth] = useState(prev && shared ? shared.width : 0);
+  // The opening instrument sits in a known reading column. Draw it on the
+  // same first frame as the title instead of resizing a centered page on mount.
+  const [laidOutWidth, setWidth] = useState(prev && shared ? shared.width : 0);
+  const width = laidOutWidth || opening?.widthHint || 0;
   const [playing, setPlaying] = useState(true);
   const [replays, setReplays] = useState(0);
   const [clipEnded, setClipEnded] = useState(false);
