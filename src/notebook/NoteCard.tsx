@@ -1,7 +1,7 @@
 // One card of the Notebook: the formula of a finished lesson on the face, the idea in words on the back.
 // A tap turns it over (rotateY 0 → 180° in 500 ms); with reduced motion it simply changes sides.
 // The back shows from 90° on, so the turn works the same on every platform, with or without backface culling.
-// "Replay lesson" sits outside the turning card, so a screen reader reaches it as its own button.
+// The lesson action sits outside the turning card, so a screen reader reaches it as its own button.
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -23,13 +23,15 @@ type Props = {
   title: string;
   card: { formula: string; idea: string };
   color: LevelColor;
+  resume?: boolean;
   onReplay: () => void;
   onFlip?: () => void;
 };
 
-export function NoteCard({ lessonId, levelId, title, card, color, onReplay, onFlip }: Props) {
+export function NoteCard({ lessonId, levelId, title, card, color, resume, onReplay, onFlip }: Props) {
   const { palette: p, level } = useTheme();
   const lc = level(color);
+  const action = resume ? 'Continue' : 'Replay';
   const reduced = useReducedMotionPref();
   const [flipped, setFlipped] = useState(false);
   const [backH, setBackH] = useState(0); // height of the back's words, so the card is tall enough for both sides
@@ -81,10 +83,10 @@ export function NoteCard({ lessonId, levelId, title, card, color, onReplay, onFl
       </Pressable>
       {flipped && (
         <Animated.View style={[styles.replayWrap, replay]}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Replay ${title}`} onPress={onReplay} hitSlop={6} style={styles.replay}>
-            <Art xml={uiIcon('replay')} width={20} color={lc.text} />
+          <Pressable accessibilityRole="button" accessibilityLabel={`${action} ${title}`} onPress={onReplay} hitSlop={6} style={styles.replay}>
+            <Art xml={uiIcon(resume ? 'forward' : 'replay')} width={20} color={lc.text} />
             <Text style={[styles.replayText, { color: lc.text }]} >
-              Replay lesson
+              {action} lesson
             </Text>
           </Pressable>
         </Animated.View>

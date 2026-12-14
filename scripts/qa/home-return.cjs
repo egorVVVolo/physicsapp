@@ -111,6 +111,23 @@ async function run(browser, width, height, colorScheme, reducedMotion) {
     await btn('Continue').tap();
     await page.getByTestId('lesson-step-free-body-hook').waitFor();
 
+    // The card is still earned during a replay. Its action must describe the
+    // step the player will actually show, and Back must return to this card.
+    for (const index of [0, 2]) {
+      const data = { 'finished/v1': ['momentum'] };
+      if (index) data['progress/v2/momentum'] = draft('momentum', index);
+      await seed(data);
+      const card = new URL('/notebook?card=momentum', origin).href;
+      await page.goto(card);
+      await page.getByRole('button', { name: /\. Momentum$/ }).tap();
+      await btn(index ? 'Continue Momentum' : 'Replay Momentum').tap();
+      await page.getByTestId(index ? 'lesson-step-momentum-first-p' : 'lesson-step-momentum-intro').waitFor();
+      await btn('Close the lesson').tap();
+      if (index) await btn('Leave').tap();
+      await page.waitForURL(card);
+      for (const [k,v] of Object.entries(data)) assert.equal(await page.evaluate(k => localStorage.getItem(k), k), JSON.stringify(v));
+    }
+
     await seed({ 'finished/v1': all });
     await line('Course complete').waitFor();
     await fit('complete, set available', btn('Open practice'));

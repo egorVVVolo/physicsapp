@@ -18,7 +18,7 @@ import { MainButton } from '@/ui/parts';
 export default function Notebook() {
   const { card: jump } = useLocalSearchParams<{ card?: string }>();
   const { palette: p } = useTheme();
-  const { loaded, cards, next, total } = useNotebook();
+  const { loaded, cards, next, total, started } = useNotebook();
   const [turned, setTurned] = useState(false);
   const count = cards.length + (next ? 1 : 0);
   // One source of truth for page turns, Contents and bookmarked cards. A local
@@ -65,6 +65,7 @@ export default function Notebook() {
                   card={lessons[item.r.id].card}
                   color={levelColors[item.levelId] ?? courseBlue}
                   onFlip={() => setTurned(true)}
+                  resume={started?.has(item.r.id)}
                   onReplay={() => router.push(lessonStartHref(item.r.id, 'notebook'))}
                 />
                 {!turned && <Text style={[styles.hint, { color: p.muted }]}>Tap the card to turn it over.</Text>}
