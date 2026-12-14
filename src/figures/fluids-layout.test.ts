@@ -1,14 +1,14 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { BLOCK, DENSITY, DEPTH, TANK } from '../content/density-and-upthrust.ts';
-import { BALLS, LAB, TEMP, WARM } from '../content/viscous-drag.ts';
+import { BALLS, LAB, TEMP, WARM, viscousDrag } from '../content/viscous-drag.ts';
 import type { DunkFig, TankFig, TubeFig } from '../content/types.ts';
 import { RHO_WATER, tankLevelFall } from '../physics/fluids.ts';
 import { G } from '../physics/kinematics.ts';
 import { glycerolViscosity, RHO_GLYCEROL, RHO_STEEL, stokesFall, stokesTerminal } from '../physics/viscosity.ts';
 import {
   BANDS, HULL, TUBE, ballRadius, dunkNumbers, dunkReadout, eddyGeometry, levelOf, tankNumbers,
-  timedDrop, tubeCentre, tubePanel,
+  timedDrop, tubeCentre, tubePanel, tubeDuration, traceSpeed,
 } from './fluids-layout.ts';
 
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
@@ -136,5 +136,33 @@ test('Wake eddies stay behind the sphere and hand over to the next pair without 
         assert.ok(Math.hypot(a.across - b.across, a.behind - b.behind) > a.radius + b.radius);
       }
     }
+  }
+});
+
+test('The small ball visibly crosses the far timing band before the clip ends', () => {
+  const fig: TubeFig = { kind: 'tube', balls: [BALLS.small], T: TEMP, rho: RHO_STEEL, panel: 'speeds', play: true };
+  const eta = glycerolViscosity(TEMP);
+  const duration = tubeDuration(fig, tubePanel(fig, TEMP), eta);
+  const centre = stokesFall(duration, BALLS.small, RHO_STEEL, RHO_GLYCEROL, eta).s;
+  assert.ok(centre > 0.18 && centre < 0.2);
+  near(duration, tubeDuration({ ...fig, panel: 'timing' }, tubePanel({ ...fig, panel: 'timing' }, TEMP), eta));
+  const pair = { ...fig, balls: [BALLS.small, BALLS.big] };
+  const faster = tubeDuration(pair, tubePanel(pair, TEMP), eta);
+  assert.ok(faster < duration);
+  assert.ok(stokesFall(faster, BALLS.big, RHO_STEEL, RHO_GLYCEROL, eta).s < 0.28);
+});
+
+test('The ruler reads the same three times on each actual candidate, including the jump plateau', () => {
+  const screen = viscousDrag.story.find(s => s.id === 'vt-graph');
+  assert.ok(screen && screen.kind === 'graphPick');
+  const r = 0.001;
+  const eta = glycerolViscosity(TEMP);
+  const vt = 100 * 2 * r ** 2 * G * (RHO_STEEL - RHO_GLYCEROL) / (9 * eta);
+  const tau = 2 * r ** 2 * RHO_STEEL / (9 * eta);
+  for (const { id, fig } of screen.graphs) {
+    assert.equal(fig.kind, 'plot');
+    near(traceSpeed(fig, 0), 0);
+    for (const ms of [1, 3, 6]) near(traceSpeed(fig, ms), id === 'A' ? vt * (1 - Math.exp(-ms / (1000 * tau)))
+      : id === 'B' ? vt * ms / 6 : vt);
   }
 });

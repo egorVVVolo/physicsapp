@@ -5,17 +5,15 @@
 // bottom; every frame the level is solved from the volume under the surface, so it falls by the model.
 // On the explore screen the slider sets the block's density: the same mass, so its size follows V = m ÷ ρ; the level
 // while it was on board is dashed and the fall is written. The recap shows two tanks side by side.
-import { useContext, useState } from 'react';
 import { Platform } from 'react-native';
-import { G as Group, Line, Path, Rect } from 'react-native-svg';
+import { Circle, Ellipse, G as Group, Line, Path, Rect } from 'react-native-svg';
 import { fixed, sig } from '@/physics/format';
 import type { TankFig } from '@/content/types';
 import { useTheme } from '@/theme/ThemeContext';
-import { stroke } from '@/theme/tokens';
-import { useReducedMotionPref } from '@/ui/parts';
-import { phaseOf, STILL, useLoopTime, type DrawClock } from './anim';
-import { Hatch, MonoLabel, SheetMinText } from './draw';
-import { Dim, Ruler, stage, type RulerTick } from './kit';
+import { levelColors, stroke } from '@/theme/tokens';
+import { phaseOf, STILL, type DrawClock } from './anim';
+import { Block, Glass, LabLabel, Meniscus, Water, useFluidClip, type Clip } from './FluidMaterials';
+import { Dim, stage } from './kit';
 import { diagramLabel, HULL, levelOf, tankNumbers } from './fluids-layout';
 
 export { tankNumbers } from './fluids-layout';
@@ -26,7 +24,6 @@ const PEN = { ground: [0, 0.25], tank: [0.1, 0.5], water: [0.35, 0.65], boat: [0
 const FLOOR = 204; // the tank's inside bottom
 const TANK_H = 20; // cm
 const DROP = { lift: [0.3, 0.6], fall: [0.95, 1.1], end: 2.05 } as const; // s: lifted off the deck, then into the water
-const HOLD = 1.8;
 
 /** The block's place: on the deck (it rides on the boat), or in cm from the tank's inside left wall and above its floor. */
 type Spot = 'deck' | { x: number; y: number };
@@ -48,14 +45,11 @@ export function tankParams(fig: TankFig, live?: number): string {
   return `steel ${fig.block.m} kg, ${fig.block.rho} kg m⁻³`;
 }
 
-type Props = { fig: TankFig; live?: number; playing: boolean; clock?: DrawClock };
+type Props = Clip & { fig: TankFig; live?: number; clock?: DrawClock };
 
-export function TankFigure({ fig, live, playing, clock = STILL }: Props) {
-  const reduced = useReducedMotionPref();
+export function TankFigure({ fig, live, playing, still, setEnded, clock = STILL }: Props) {
   const n = tankNumbers(fig, live);
-  const compact = useContext(SheetMinText) > 0;
-  const [startedStill] = useState(!playing);
-  const t = useLoopTime(tankPlays(fig) && !reduced && playing && !clock.on, DROP.end, fig.drop, HOLD);
+  const t = useFluidClip({ playing: playing && !clock.on, still, setEnded }, 'drop', tankPlays(fig) ? DROP.end : 0);
   const resting = { carried: 0, block: { x: n.floorX, y: n.blockY } };
   if (fig.compare) {
     const k = 5.4;
@@ -70,9 +64,7 @@ export function TankFigure({ fig, live, playing, clock = STILL }: Props) {
       </Group>
     );
   }
-  // A static gallery or reminder shows the settled level. A user pause holds the current frame.
-  const still = reduced || compact || (startedStill && !playing && t === 0);
-  const dropped = fig.drop === true && (still || t >= DROP.end);
+  const dropped = fig.drop === true && t >= DROP.end;
   let state: State = fig.at === 'bottom' || dropped ? resting : { carried: 1, block: 'deck' };
   if (fig.drop === true && !dropped && t > DROP.lift[0]) {
     const lift = phaseOf(t, DROP.lift[0], DROP.lift[1]);
@@ -91,7 +83,7 @@ export function TankFigure({ fig, live, playing, clock = STILL }: Props) {
   const label = `${setup} ${title}. ${values}.`;
   return (
     <Group {...diagramLabel(Platform.OS, label)}>
-      <TankScene n={n} k={7} x0={41} state={state} clock={clock} levels={levels} ruler />
+      <TankScene n={n} k={7.2} x0={39} state={state} clock={clock} levels={levels} ruler />
       {stage(clock, PEN.labels, <Panel title={title} rows={rows} />)}
     </Group>
   );
@@ -99,7 +91,8 @@ export function TankFigure({ fig, live, playing, clock = STILL }: Props) {
 
 /** One tank at `k` viewBox units per cm, its inside left wall at `x0`. */
 function TankScene({ n, k, x0, state, clock, levels, ruler, title, note }: { n: Num; k: number; x0: number; state: State; clock: DrawClock; levels?: boolean; ruler?: boolean; title?: string; note?: string }) {
-  const { palette: p, soft, material: m } = useTheme();
+  const { palette: p, level } = useTheme();
+  const c = level(levelColors.fluids);
   const X = (cm: number) => x0 + cm * k;
   const Y = (cm: number) => FLOOR - cm * k;
   const w = n.width * k;
@@ -107,35 +100,36 @@ function TankScene({ n, k, x0, state, clock, levels, ruler, title, note }: { n: 
   const deck = state.block === 'deck';
   const L = levelOf(n, state.carried, deck ? Infinity : (state.block as { y: number }).y);
   const boat = boatAt(n, state.carried, L);
-  const hullBottom = L - boat.draft;
   const bx = deck ? n.boatX + 1.2 : (state.block as { x: number }).x;
   const by = deck ? boat.deck : (state.block as { y: number }).y;
-  const hull = hullPath(X(n.boatX), Y(hullBottom), HULL.len * k, HULL.h * k);
   const oldLevel = n.onBoard;
   const sameLevel = levels && Math.abs(oldLevel - L) < 1e-8;
+  const water = { x: x0, w, bottom: FLOOR, surface: Y(L) };
+  const xl = X(bx) - n.bw * k / 2;
+  const bTop = Y(by + n.bh);
   return (
     <Group>
-      {stage(clock, PEN.ground, <Hatch x1={x0 - 12} x2={x0 + w + 12} y={FLOOR + 4} color={p.draw} clock={clock} from={PEN.ground[0]} to={PEN.ground[1]} />)}
-      {stage(clock, PEN.water, <Rect x={x0} y={Y(L)} width={w} height={FLOOR - Y(L)} fill={m.water} />)}
-      {stage(clock, PEN.boat, <Block x={X(bx)} yb={Y(by)} w={n.bw * k} h={n.bh * k} />)}
-      {stage(clock,
-        PEN.boat,
+      {stage(clock, PEN.ground, <Line x1={x0 - 8} y1={FLOOR + 6} x2={x0 + w + 9} y2={FLOOR + 6} stroke={p.lineStrong} strokeWidth={2} />)}
+      {stage(clock, PEN.water, <Water {...water} />)}
+      {stage(clock, PEN.boat,
         <Group>
-          <Path d={hull} fill={soft.A.fill} stroke={soft.A.edge} strokeWidth={2} strokeLinejoin="round" />
+          <Pontoon x={X(n.boatX - HULL.len / 2)} y={Y(boat.deck)} w={HULL.len * k} h={HULL.h * k} />
+          <Ellipse cx={X(bx) + 1} cy={deck ? Y(by) : FLOOR - 2} rx={n.bw * k * 0.53} ry={2}
+            fill={p.ink} opacity={deck || by < 0.1 ? 0.25 : 0.06} />
+          <Block x={xl} y={bTop} w={n.bw * k} h={n.bh * k} />
         </Group>,
       )}
-      {/* the water's surface over the boat and the block, then the glass */}
-      {!sameLevel && stage(clock,
-        PEN.water,
+      {stage(clock, PEN.water,
         <Group>
-          <Line x1={x0} y1={Y(L)} x2={x0 + w} y2={Y(L)} stroke={p.draw} strokeWidth={stroke.thin} />
+          <Meniscus {...water} />
+          {/* The moving tick reads the FRONT meniscus, never the reflection. */}
+          <Path d={`M${x0 + w} ${Y(L)} l6 -4 v8Z`} fill={c.text} />
         </Group>,
       )}
-      {stage(clock,
-        PEN.tank,
+      {stage(clock, PEN.tank,
         <Group>
-          <Path d={`M${x0 - 2},${top} V${FLOOR + 2} H${x0 + w + 2} V${top}`} stroke={p.draw} strokeWidth={stroke.force} fill="none" strokeLinejoin="round" />
-          {ruler && <TankRuler x={x0 - 6} k={k} />}
+          <Glass {...water} top={top} />
+          {ruler && <TankRuler x={x0 - 5} k={k} />}
         </Group>,
       )}
       {levels &&
@@ -143,45 +137,54 @@ function TankScene({ n, k, x0, state, clock, levels, ruler, title, note }: { n: 
           PEN.labels,
           <Group>
             <Line x1={x0 - 2} y1={Y(oldLevel)} x2={x0 + w + 2} y2={Y(oldLevel)} stroke={p.ink} strokeWidth={stroke.thin} strokeDasharray="5 3" />
-            <Dim a={[x0 + w + 9, Y(oldLevel)]} b={[x0 + w + 9, Y(L)]} />
+            {!sameLevel && <Dim a={[x0 + w + 10, Y(oldLevel)]} b={[x0 + w + 10, Y(L)]} />}
           </Group>,
         )}
       {title &&
         stage(clock,
           PEN.labels,
           <Group>
-            <MonoLabel x={x0 + w / 2} y={top - 53} text={title} color={p.label} size={16} />
-            <MonoLabel x={x0 + w / 2} y={top - 29} text={note ?? ''} color={p.ink} size={17} />
-            <MonoLabel x={x0 + w / 2} y={FLOOR + 18} text={`Level ${fixed(L, 2)} cm`} color={p.ink} size={16} />
+            <LabLabel x={x0 + w / 2} y={24} text={title} color={p.label} size={16} />
+            <LabLabel x={x0 + w / 2} y={48} text={note ?? ''} color={p.ink} size={17} />
+            <LabLabel x={x0 + w / 2} y={FLOOR + 22} text={`Level ${fixed(L, 2)} cm`} color={p.ink} size={16} />
           </Group>,
         )}
     </Group>
   );
 }
 
-/** A pontoon boat seen from the side: flat deck, a raked bow on the right, a square stern. `x`: its middle, `yb`: its bottom. */
-function hullPath(x: number, yb: number, len: number, h: number): string {
-  const l = x - len / 2;
-  const r = x + len / 2;
-  return `M${l},${yb - h} H${r + 4} L${r - 8},${yb} H${l + 2} L${l},${yb - 3} Z`;
+/** The loaded draft is defined by a rectangular pontoon. Keep its sides
+ * vertical: a decorative raked bow would change the submerged cross-section. */
+function Pontoon({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
+  const { material: m, palette: p, dark } = useTheme();
+  const light = dark ? p.ink : p.page;
+  return <Group x={x} y={y} scale={w / 100}>
+    <Rect y={1} width={100} height={h * 100 / w - 1} rx={2} fill={m.wood} stroke={p.draw} strokeWidth={1.8} />
+    <Path d="M1 1 H99 V56 H91 V7 H1Z" fill={m.woodSide} />
+    <Rect x={-2} y={-1} width={104} height={5} rx={2} fill={m.rubber} stroke={p.draw} strokeWidth={1} />
+    <Rect x={1} y={5} width={98} height={2} fill={light} opacity={0.75} />
+    <Path d="M0 47 H100 V56 H0Z" fill={m.rubber} opacity={0.72} />
+    {[16, 36, 56, 76].map(cx => <Group key={cx}>
+      <Circle cx={cx} cy={24} r={6} fill={m.rubber} stroke={light} strokeWidth={1.4} />
+      <Circle cx={cx - 1} cy={22} r={2.2} fill={m.waterLine} />
+    </Group>)}
+    <Path d="M8 0 V-19 H31 L37 0Z" fill={m.metal} stroke={p.draw} strokeWidth={1.5} />
+    <Path d="M4 -20 H34 M12 -13 H18 M21 -13 H28" fill="none" stroke={p.draw} strokeWidth={5} strokeLinecap="round" />
+    <Path d="M14 -22 V-37" stroke={p.draw} strokeWidth={2} />
+    <Path d="M14 -37 l13 4 l-13 4Z" fill={m.woodSide} stroke={p.draw} strokeWidth={1} />
+  </Group>;
 }
 
-/** The steel block. `x`: its middle, `yb`: its bottom. */
-function Block({ x, yb, w, h }: { x: number; yb: number; w: number; h: number }) {
-  const { soft } = useTheme();
-  return <Rect x={x - w / 2} y={yb - h} width={w} height={h} rx={3} fill={soft.B.fill} stroke={soft.B.edge} strokeWidth={2} />;
-}
-
-/** A cm scale on the outside of the tank's left wall, 0 to 20. */
+/** A cm scale outside the left wall. */
 function TankRuler({ x, k }: { x: number; k: number }) {
   const { palette: p } = useTheme();
-  const ticks: RulerTick[] = [];
-  for (let c = 0; c <= TANK_H; c++) ticks.push({ at: FLOOR - c * k, len: c % 5 === 0 ? 6 : 3, label: c % 10 === 0 ? String(c) : undefined });
-  return (
-    <Ruler axis="y" at={x} from={FLOOR} to={FLOOR - TANK_H * k} line={false} ticks={ticks} side={-1} labelAt={-8} labelDy={3} labelSize={16} labelAnchor="end" tickColor={p.label} tickWidth={0.9}>
-      <MonoLabel x={x - 8} y={FLOOR - TANK_H * k - 21} text="cm" color={p.label} size={16} anchor="end" />
-    </Ruler>
-  );
+  return <Group>
+    <LabLabel x={x - 6} y={FLOOR - TANK_H * k - 20} text="cm" color={p.label} size={16} anchor="end" />
+    <Path d={Array.from({ length: TANK_H + 1 }, (_, c) => `M${x} ${FLOOR - c * k} h${c % 5 === 0 ? -6 : -3}`).join(' ')}
+      stroke={p.label} strokeWidth={1.2} />
+    {[0, 5, 10, 15, 20].map(c => <LabLabel key={c} x={x - 8} y={FLOOR - c * k + 5} color={p.label}
+      size={16} anchor="end" text={String(c)} />)}
+  </Group>;
 }
 
 type Reading = [string, string, ('dashed' | 'solid')?];
@@ -212,19 +215,20 @@ function readings(fig: TankFig, n: Num, levels: boolean, level: number, status: 
 }
 
 function Panel({ title, rows }: ReturnType<typeof readings>) {
-  const { palette: p } = useTheme();
-  const x = 237;
+  const { palette: p, level } = useTheme();
+  const x = 238;
+  const c = level(levelColors.fluids);
   const four = rows.length === 4;
   return (
     <Group>
-      <MonoLabel x={x} y={four ? 19 : 29} text={title} color={p.ink} size={17} anchor="start" />
+      <LabLabel x={x} y={four ? 19 : 29} text={title} strong color={c.text} size={17} anchor="start" />
       {rows.map(([name, value, sample], i) => {
-        const y = four ? 46 + i * 49 : 64 + i * 58;
+        const y = four ? 43 + i * 49 : 64 + i * 58;
         return (
           <Group key={name}>
-            <MonoLabel x={x} y={y} text={name} color={p.label} size={16} anchor="start" />
-            {sample && <Line x1={306} y1={y - 5} x2={333} y2={y - 5} stroke={p.ink} strokeWidth={stroke.thin} strokeDasharray={sample === 'dashed' ? '5 3' : undefined} />}
-            <MonoLabel x={x} y={y + 22} text={value} color={p.ink} size={16} anchor="start" />
+            <LabLabel x={x} y={y} text={name} color={p.label} size={16} anchor="start" />
+            {sample && <Line x1={306} y1={y - 5} x2={333} y2={y - 5} stroke={sample === 'dashed' ? p.ink : c.text} strokeWidth={sample === 'dashed' ? stroke.thin : 2} strokeDasharray={sample === 'dashed' ? '5 3' : undefined} />}
+            <LabLabel x={x} y={y + 26} text={value} color={p.ink} size={18} strong anchor="start" />
           </Group>
         );
       })}

@@ -36,6 +36,7 @@ import { ContactPairChallenge } from './forces/ContactPairChallenge';
 import { EnergyLedgerChallenge } from './energy/EnergyLedgerChallenge';
 import { WireTestChallenge } from './materials/WireTestChallenge';
 import { MissingGateChallenge } from './momentum/MissingGateChallenge';
+import { fluidExperiment, FluidWorkbench } from './fluids/FluidWorkbench';
 import { FallTraceChallenge } from './fluids/FallTraceChallenge';
 import { ForceDirectionChallenge } from './forces/ForceDirectionChallenge';
 import { AverageSpeedLab } from './motion/AverageSpeedLab';
@@ -289,6 +290,8 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
         body = <AccelerationEquationSteps screen={s} onNext={go} />;
       } else if (lesson.id === 'young' && s.id === 'material') {
         body = <TextView screen={s} figN={n} sequential onNext={go} />;
+      } else if (fluidExperiment(lesson.id, s.id)) {
+        body = <FluidWorkbench key={s.id} name={s.id} screen={s} onNext={go} />;
       } else {
         body = <TextView screen={s} figN={n} carried={carriedFig(lesson, state.index)} onNext={go} />;
       }
