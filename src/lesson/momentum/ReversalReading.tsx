@@ -45,10 +45,11 @@ function ReversalFilm({ phase, reduce, ended, end }: FilmProps) {
     <SheetScale.Provider value={.84}>
       <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} aria-hidden>
         <Label x={12} y={24} text={mode} size={17} anchor="start" />
+        <Label x={326} y={24} text={`${fixed(M, 2)} kg`} size={17} color={p.label} anchor="end" />
         <Rail x={15} y={FLOOR} end={camera.wall} />
         <EndStop x={camera.wall} y={FLOOR} h={79} />
         <G transform={`translate(${rear} ${FLOOR}) scale(${camera.scale})`}>
-          <Cart rear={0} floor={0} tone="A" facing={1} text={`A · ${fixed(M, 2)} kg`}
+          <Cart rear={0} floor={0} tone="A" facing={1} text="A"
             buffer="spring" squashed={squeezed} />
         </G>
         <Label x={11} y={162} text={`v = ${endSpeed}`} size={28} anchor="start" />
