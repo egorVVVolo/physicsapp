@@ -23,7 +23,8 @@ export function TrialRevision({ kind, onNext, nextLabel }: {
   const advance = () => {
     if (observed) return onNext();
     if (!picked) return;
-    if (correct) feedback.right(); else feedback.wrong();
+    // A prediction is not a graded submission. The model tests it either way.
+    feedback.reveal();
     setObserved(true);
   };
   return <Frame stillContent follow={observed ? 1 : undefined}
