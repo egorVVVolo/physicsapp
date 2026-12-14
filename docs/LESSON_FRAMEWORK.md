@@ -18,6 +18,8 @@ Use this guide with the [WPH11 coverage map](WPH11_AUDIT.md) and [product and de
 - **Write for the learner's current knowledge.** Give enough data, units and conventions before asking for a result. Introduce a technical term where it first helps explain something and use it consistently. Put the action first in the prompt, such as “Mark where the velocity changes sign.” Keep essential information visible while the learner answers.
 - **Use mistakes and later recall to teach.** After a wrong answer, point to the missing distinction and offer a next move, such as “Check the sign on each side of zero.” Offer a new attempt that requires the same reasoning. Use Revise to bring back that reasoning later in a fresh example, with the answer available after the attempt.
 
+See [Checking, retrying and continuing](lessons/answer-feedback-dec14.md) for what the buttons and verdict must preserve before and after a submitted answer.
+
 Teaching references for these choices include the [IES practice guide on worked examples, graphics and spaced retrieval](https://ies.ed.gov/ncee/wwc/PracticeGuide/1) and the [EEF guide on misconceptions, models and feedback in secondary science](https://educationendowmentfoundation.org.uk/education-evidence/guidance-reports/science-ks3-ks4). Test how they carry over to WPH11 in the pilots. See also the [product guidance for visual hierarchy and typography](PRODUCT_CRAFT.md#2-что-должно-считываться-с-первого-взгляда).
 
 ## WPH11 and feedback
