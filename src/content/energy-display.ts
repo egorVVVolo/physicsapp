@@ -373,8 +373,8 @@ const copy: Record<string, Copy> = keepUnitsIn({
       far: { text: 'This force now acts through twice the distance each second.' },
       eight: { text: 'Work per second therefore grows by 4 × 2 = 8.' },
     },
-    hint: 'Separate joules per metre from metres per second. How does each change?',
-    why: 'Each metre costs four times as much energy. Kira covers twice the distance each second, so the factors multiply: P = Dv = kv³. The same trip needs four times the energy in half the time.',
+    hint: 'How do drag and distance per second change?',
+    why: 'Each metre costs four times as much energy. Kira rides twice as far each second. She needs 4 × 2 = 8 times the power: P = Dv = kv³. The same trip costs four times the energy in half the time.',
   },
   'power/p-graph': {
     kind: 'graphPick',
