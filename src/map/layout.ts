@@ -84,6 +84,30 @@ export function nearest(ys: number[], y: number): number {
   return best;
 }
 
+/** Keep a full neighbour in either direction. A row is still current up to
+ * half the widest pitch; allow a further quarter-turn of travel while React
+ * receives the new index. Tall windows can show more rows above than below. */
+export function paintBand(m: Metrics, visible: number) {
+  const reach = 0.75 * m.row + LEVEL_GAP / 2;
+  return {
+    above: Math.max(1, Math.floor((m.line + m.below + reach) / m.row)),
+    below: Math.max(1, Math.floor((visible - m.line + PUCK_FACE + ART_GAP + m.artH + reach) / m.row)),
+  };
+}
+
+/** No cusp at the focus line or hard stop at the edge of the drum. */
+function smoothEdge(x: number) {
+  'worklet';
+  return x * x * (3 - 2 * x);
+}
+
+/** The pair of registration marks engages only as a puck seats in the drum.
+ * It follows actual travel in either direction, never a delayed focus event. */
+export function seatOf(delta: number, row: number): number {
+  'worklet';
+  return 1 - smoothEdge(Math.min(1, Math.abs(delta) / Math.min(96, row / 4)));
+}
+
 /** How far back a row tips at most, in radians. */
 const TILT = 0.26;
 
@@ -94,7 +118,7 @@ const TILT = 0.26;
 export function drum(delta: number, row: number): { scale: number; tilt: number; fade: number } {
   'worklet';
   const a = Math.max(-1, Math.min(1, delta / row));
-  const k = Math.abs(a);
+  const k = smoothEdge(Math.abs(a));
   return { scale: 1 - 0.12 * k, tilt: -a * TILT, fade: 1 - 0.45 * k };
 }
 

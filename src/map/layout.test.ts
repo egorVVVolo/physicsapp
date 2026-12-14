@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PUCK_FACE } from '../art/puck.ts';
 import { course } from '../content/course.ts';
-import { ART_GAP, BELOW, LEVEL_GAP, drum, mapLayout, mapMetrics, nearest, pullTarget, scrollFor, stops } from './layout.ts';
+import { ART_GAP, BELOW, LEVEL_GAP, drum, mapLayout, mapMetrics, nearest, paintBand, pullTarget, scrollFor, seatOf, stops } from './layout.ts';
 import { dockButton, mapLessons } from './states.ts';
 
 const counts = course.levels.map((l) => l.lessons.length);
@@ -105,4 +105,54 @@ test('larger text gets room before art on compact phones', () => {
     assert.ok(m.artW >= 0);
   }
   assert.ok(mapMetrics(320, 281, 1.45).artH < mapMetrics(320, 281).artH);
+});
+
+test('passing through focus does not abruptly reverse the zoom or fade', () => {
+  const row = 400;
+  const centre = drum(0, row);
+  const close = drum(4, row);
+  const twice = drum(8, row);
+  // With a smooth crest, halving the distance costs about a quarter of the change.
+  for (const key of ['scale', 'fade'] as const) {
+    assert.ok(centre[key] > close[key] && close[key] > twice[key]);
+    assert.ok(centre[key] - close[key] < 0.3 * (centre[key] - twice[key]), key);
+    assert.equal(close[key], drum(-4, row)[key]);
+  }
+});
+
+test('painted stops include the previous and next landing and all visible artwork, even near a section break', () => {
+  for (const [width, visible] of [[320, 308], [390, 558], [430, 640], [768, 840], [1000, 1490]]) {
+    for (const scale of [1, 1.15, 1.45]) {
+      const m = mapMetrics(width, visible, scale);
+      const { above, below } = paintBand(m, visible);
+      assert.ok(above >= 1 && below >= 1);
+      if (width <= 430) assert.ok(above + below <= 3, 'no more than four phone rows');
+      const { items } = mapLayout(counts, m, visible, 92);
+      const anchors = stops(items.map(it => it.y), m.line);
+      for (let i = 0; i < items.length; i++) {
+        // Use the extremal view on both sides, with an extra quarter of a
+        // row of travel before the next React commit can move the window.
+        const offset = anchors[i];
+        const before = i === 0 ? 0 : (offset + anchors[i - 1]) / 2 - m.row / 4;
+        const after = i + 1 === items.length ? offset : (offset + anchors[i + 1]) / 2 + m.row / 4;
+        for (const [j, item] of items.entries()) {
+          const bottom = item.y + m.below;
+          const top = item.y - PUCK_FACE - ART_GAP - m.artH;
+          if (bottom > before && top < after + visible) assert.ok(j >= i - above && j <= i + below, `${i} missed ${j}`);
+        }
+      }
+    }
+  }
+});
+
+test('the seating cue is symmetric, follows a reversal, and is out of sight before the selected row changes', () => {
+  for (const row of [180, 296, 433, 524]) {
+    assert.equal(seatOf(0, row), 1);
+    assert.equal(seatOf(row / 4, row), 0);
+    assert.equal(seatOf(-row, row), 0);
+    const positions = [0, 12, 24, 36, 24, 12, 0].map(n => seatOf(n, row));
+    assert.ok(positions[0] > positions[1] && positions[1] > positions[2] && positions[2] > positions[3]);
+    assert.deepEqual(positions.slice().reverse(), positions);
+    assert.equal(seatOf(-12, row), positions[1]);
+  }
 });
