@@ -269,8 +269,8 @@ function Plot({ fig, clock }: { fig: WireFig; clock: DrawClock }) {
         ))}
         {/* the gradient triangle, large, on the line */}
         <Path d={`M${px(p1.x)},${py(p1.y)} H${px(p2.x)} V${py(p2.y)}`} fill="none" stroke={bronze} strokeWidth={2.5} strokeDasharray="4 3" />
-        <LabText x={15} y={226} text={'Δx '+run+' mm'} ink={bronze} primary anchor="start" />
-        <LabText x={325} y={226} text={'ΔF '+rise+' N'} ink={bronze} primary anchor="end" />
+        <LabText x={15} y={222} text={'Δx '+run+' mm'} ink={bronze} primary anchor="start" />
+        <LabText x={325} y={222} text={'ΔF '+rise+' N'} ink={bronze} primary anchor="end" />
       </DrawnFade>
     </Group>
   );

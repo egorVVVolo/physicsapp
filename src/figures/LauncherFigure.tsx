@@ -184,8 +184,8 @@ function WorkGraph({ fig, cm }: { fig: LauncherFig; cm: number }) {
       <Line x1={left} y1={bottom} x2={x} y2={y} stroke={trace} strokeWidth={4.6}/>
     </G>}
     <Circle cx={x} cy={y} r={6.7} fill={leaf.inner} stroke={trace} strokeWidth={2.4} />
-    <LabText x={11} y={226} text={meter[0]} ink={inner>0?bronze:trace} anchor="start" primary/>
-    <LabText x={327} y={226} text={meter[1]} ink={inner>0?trace:bronze} anchor="end" primary/>
+    <LabText x={11} y={222} text={meter[0]} ink={inner>0?bronze:trace} anchor="start" primary/>
+    <LabText x={327} y={222} text={meter[1]} ink={inner>0?trace:bronze} anchor="end" primary/>
   </G>;
 }
 

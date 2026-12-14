@@ -206,10 +206,10 @@ function Loop({ fig, live, clock, ...clip }: Props & { clock: DrawClock }) {
     {stage(clock,PEN.labels,result ? <Group>
       {perm>0 && <Bracket start={lx(0)} end={lx(perm)} at={187} ink={bronze}/>}
       {reach>0 && <Bracket start={lx(perm)} end={lx(reach)} at={187} ink={trace}/>}
-      <LabText x={8} y={226} text={'Left '+(perm===0?'0':fixed(perm,1))} ink={bronze} anchor="start" primary/>
-      <LabText x={332} y={226} text={'Recovered '+fixed(result.recovered,1)} ink={trace} anchor="end" primary/>
+      <LabText x={8} y={222} text={'Left '+(perm===0?'0':fixed(perm,1))} ink={bronze} anchor="start" primary/>
+      <LabText x={332} y={222} text={'Recovered '+fixed(result.recovered,1)} ink={trace} anchor="end" primary/>
     </Group> : <Group>
-      <LabText x={10} y={226} text={'Strain '+format(strainNow)} ink={bronze} anchor="start" primary />
+      <LabText x={10} y={222} text={'Strain '+format(strainNow)} ink={bronze} anchor="start" primary />
     </Group>)}
   </Group>;
 }
