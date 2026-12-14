@@ -6,12 +6,11 @@ import { BackHandler, Platform, Pressable, StyleSheet, Text, View, type GestureR
 import { useIsFocused } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Fig, Lesson } from '@/content/types';
-import { energyDisplay } from '@/content/energy-display';
-import { materialsDisplay } from '@/content/materials-display';
+import { learnerScreen } from '@/content/learner-screen';
 import { GLIDERS_WITH_SKETCH } from '@/content/collisions';
 import { REBOUND_WITH_SKETCH } from '@/content/momentum';
 import { PEDAL_WITH_SKETCH, WHEEL_WITH_SKETCH } from '@/content/turning-forces';
-import { FLUIDS_LAB_FILL_CUE, fluidsDisplay } from '@/content/fluids-display';
+import { FLUIDS_LAB_FILL_CUE } from '@/content/fluids-display';
 import { FALL_WITH_SKETCH } from '@/content/viscous-drag';
 import { POLE_WITH_SKETCH } from '@/content/drawing-the-forces';
 import { TRESTLE_WITH_SKETCH } from '@/content/keeping-balance';
@@ -194,7 +193,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
 
   let body = null;
   if (item && item.kind !== 'checkIntro') {
-    const s = materialsDisplay(lesson.id, fluidsDisplay(lesson.id, energyDisplay(lesson.id, item.screen)));
+    const s = learnerScreen(lesson.id, item.screen);
     const n = figs[s.id] ?? 0;
     if (s.kind === 'lab') {
       if (lesson.id === 'average-speed') body = <AverageSpeedLab screen={s} onNext={go} />;

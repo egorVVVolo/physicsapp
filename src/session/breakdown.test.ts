@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lessons } from '../content/lessons.ts';
+import { learnerScreen } from '../content/learner-screen.ts';
 import { questionIds } from '../content/types.ts';
 import { entriesOf, minutesOf, onYourOwn, predictionMarks, predictionOf, reviewLine, ribbonLabel, ribbonOf, shorten, skillCheckScore, stampKind, trippedUp } from './breakdown.ts';
 import { puzzleQuestionId } from './puzzle.ts';
@@ -68,7 +69,7 @@ test('a question with no outcome counts as shown, never as right', () => {
 
 test('what tripped you up: only questions not right first time, with the first wrong pick in words', () => {
   assert.deepEqual(trippedUp(L, solved()), []);
-  const choice = L.story.find((s) => s.kind === 'choice' && s.options.some((o) => o.hint))!;
+  const choice = learnerScreen(L.id, L.story.find((s) => s.kind === 'choice' && s.options.some((o) => o.hint))!);
   assert.ok(choice.kind === 'choice');
   const wrongOpt = choice.options.find((o) => o.hint)!;
   const state = { ...solved({ [choice.id]: 'assisted' }), wrong: { [choice.id]: [wrongOpt.id, 'zzz'] } };
@@ -82,14 +83,14 @@ test('what tripped you up: only questions not right first time, with the first w
 });
 
 test('a shown answer with no recorded pick falls back to the explanation', () => {
-  const q = L.story.find((s) => s.kind === 'build')!;
+  const q = learnerScreen(L.id, L.story.find((s) => s.kind === 'build')!);
   const t = trippedUp(L, solved({ [q.id]: 'revealed' }));
   assert.equal(t[0].picked, null);
   assert.ok(q.kind === 'build' && t[0].note === q.why);
 });
 
 test('the prediction: what was said, what the puzzle showed, the marks in the table', () => {
-  const predict = L.story.find((s) => s.kind === 'predict')!;
+  const predict = learnerScreen(L.id, L.story.find((s) => s.kind === 'predict')!);
   assert.ok(predict.kind === 'predict');
   const good = predict.options.find((o) => o.correct)!;
   const bad = predict.options.find((o) => !o.correct && o.id !== 'unsure')!;

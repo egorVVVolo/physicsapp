@@ -6,8 +6,7 @@ import { BackHandler, Platform, Pressable, StyleSheet, Text, View, type GestureR
 import { usePreventRemove } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePracticeEscape } from './usePracticeEscape';
-import { energyDisplay } from '@/content/energy-display';
-import { materialsDisplay } from '@/content/materials-display';
+import { learnerScreen } from '@/content/learner-screen';
 import { LEAVE_SHEET_OUT, LeaveSheet, type LeaveCopy } from '@/lesson/LeaveSheet';
 import type { PracticeItem, PracticeResult } from './checked-set';
 import type { RestoredPractice } from './tab-checkpoint';
@@ -21,7 +20,7 @@ import { PositionTangentExam } from '@/lesson/motion/PositionTangent';
 import { WorkoutDropTable } from '@/lesson/motion/WorkoutFigures';
 import { OvertakeDiagram } from '@/lesson/motion/OvertakeDiagram';
 import { TwoStageBrakingPaper } from '@/lesson/motion/TwoStageBrakingPaper';
-import { FLUIDS_LAB_FILL_CUE, fluidsDisplay } from '@/content/fluids-display';
+import { FLUIDS_LAB_FILL_CUE } from '@/content/fluids-display';
 import { BuildView } from '@/lesson/screens/BuildView';
 import { EstimateView } from '@/lesson/screens/EstimateView';
 import { ExamCardView } from '@/lesson/screens/ExamCardView';
@@ -112,7 +111,7 @@ export function PracticePlayer({ items, salt, protectChecked, restored, onCheckp
   };
   // the same screen as in the lesson, its options shuffled with the day as salt
   // Apply presentation fixes before salting; issued queues retain their original item fingerprints.
-  const s = { ...materialsDisplay(item.lessonId, fluidsDisplay(item.lessonId, energyDisplay(item.lessonId, item.screen))), id: `${item.screen.id}|${salt}` };
+  const s = { ...learnerScreen(item.lessonId, item.screen), id: `${item.screen.id}|${salt}` };
   const graded = { figN: index + 1, phase: 'check' as const, onOutcome: (o: Outcome) => record(item.key, o), onWrong: wrong, onNext: next };
   const is = (lesson: string, screen: string) => item.lessonId === lesson && item.screen.id === screen;
   let body = null;

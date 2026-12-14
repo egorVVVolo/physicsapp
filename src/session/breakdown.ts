@@ -1,9 +1,8 @@
 // The lesson-end breakdown, as pure functions: the ribbon of questions, what tripped you up, the prediction, the
 // numbers in the table. No React. Everything is counted from what the learner really did (LessonState).
-import { energyDisplay } from '../content/energy-display.ts';
-import { materialsDisplay, materialsUnitCue } from '../content/materials-display.ts';
+import { learnerScreen } from '../content/learner-screen.ts';
+import { materialsUnitCue } from '../content/materials-display.ts';
 import { isQuestion, type ExamPart, type Lesson, type Screen } from '../content/types.ts';
-import { fluidsDisplay } from '../content/fluids-display.ts';
 import { puzzleMoment } from './puzzle.ts';
 import { restoreBuild } from './build.ts';
 import { chapterOf, countsForRun, screenOutcome, STORY_TRIES, type LessonState, type Outcome } from './logic.ts';
@@ -84,7 +83,7 @@ function partPicker(key: string, part: ExamPart): (id: string) => Picked {
 export function entriesOf(lesson: Lesson): Entry[] {
   const out: Entry[] = [];
   const add = (raw: Screen, phase: 'story' | 'check', chapter: number | null) => {
-    const s = materialsDisplay(lesson.id, fluidsDisplay(lesson.id, energyDisplay(lesson.id, raw)));
+    const s = learnerScreen(lesson.id, raw);
     if (s.kind === 'examCard') {
       for (const part of s.parts) {
         const id = s.id + '.' + part.id;
@@ -175,7 +174,7 @@ function firstPick(lesson: Lesson, state: LessonState, entry: Entry, first: stri
   const draft = restoreBuild(screen, STORY_TRIES, state.picks[entry.id]);
   if (draft.equationMisses[0] === first) return entry.picked(first);
   if (draft.equationMisses.length || !draft.boxMisses) return null;
-  return optionPick(fluidsDisplay(lesson.id, screen).chips)(first);
+  return optionPick(learnerScreen(lesson.id, screen).chips)(first);
 }
 
 export function trippedUp(lesson: Lesson, state: LessonState): Tripped[] {
@@ -191,8 +190,9 @@ export function trippedUp(lesson: Lesson, state: LessonState): Tripped[] {
 
 /** The lesson's first prediction: what was said, what the puzzle showed, whether the guess was right. */
 export function predictionOf(lesson: Lesson, state: LessonState): { you: string; was: string; right: boolean } | null {
-  const predict = lesson.story.find((s) => s.kind === 'predict');
-  if (!predict || predict.kind !== 'predict') return null;
+  const raw = lesson.story.find((s) => s.kind === 'predict');
+  if (!raw || raw.kind !== 'predict') return null;
+  const predict = learnerScreen(lesson.id, raw);
   const pick = predict.options.find((o) => o.id === state.picks[predict.id]);
   const correct = predict.options.find((o) => o.correct);
   if (!pick || !correct) return null;
