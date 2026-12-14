@@ -30,8 +30,15 @@ test('phone recall uses the current trial, including an overshoot or a different
 });
 
 test('phone recall distinguishes full return, a permanent intercept and both sides of the energy reversal', () => {
+  const strips = lab('material-graphs', 'unload-samples');
+  for (const load of [3,3.5,4]) {
+    const text = plain(strips, load);
+    assert.match(text, /3\.5 N.*0\.00 mm.*4\.0 N.*0\.20 mm/);
+    assert.doesNotMatch(text, /recovers|stays longer|above|below/);
+  }
   const copper = lab('material-graphs', 'release');
   assert.match(plain(copper, 1), /4\.0 × 10⁻³/);
+  assert.match(plain(copper, 1), /returned to zero/);
   assert.match(plain(copper, 3.5), /3\.5.*1\.7 × 10⁻³/);
   assert.match(plain(copper, 5), /3\.0 × 10⁻³/);
   const pair = lab('strain-energy', 'mean-push');

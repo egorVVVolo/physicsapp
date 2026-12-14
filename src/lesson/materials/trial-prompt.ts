@@ -28,6 +28,7 @@ export function trialPrompt({ id, fig, question }: ExploreScreen, value: number)
     if (release && release.permanent > 0) {
       return keepUnits(`Strain fell from ${fixed(reach, 1)} × 10⁻³ to ${fixed(release.permanent, 1)} × 10⁻³. Which path fits?`);
     }
+    if (reach > 0) return keepUnits('Your wire returned to zero. From 4.0 × 10⁻³ it keeps some strain. Which return path fits?');
   }
   if (id === 'mean-push' && fig.kind === 'launcher' && fig.compareStops && fig.k2) {
     const { a, b, winner } = compareSpringStops(fig.k, fig.k2, fig.x, value / 100);

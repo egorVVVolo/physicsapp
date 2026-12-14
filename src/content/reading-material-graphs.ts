@@ -5,6 +5,7 @@
 // Every number below comes from src/physics; wrong options are named mistakes, recomputed by the test.
 // Format v3 (V2 task D12): sort, estimate, graphPick, build; the Skill check ends on an exam-style card.
 import { failureMPa, failureReadings } from '../physics/material-trials.ts';
+import { releaseTrial } from '../physics/material-depth.ts';
 import { fixed, sci, sig } from '../physics/format.ts';
 import { breakingForce, COPPER, E_COPPER, elasticRecovery, loadingStress, permanentStrain } from '../physics/materials.ts';
 import type { Lesson, MaterialFig, PlotFig } from './types.ts';
@@ -130,17 +131,17 @@ export const readingMaterialGraphs: Lesson = {
     {
       id: 'unload-samples',
       kind: 'explore',
-      instruction: 'Will it spring back? Test 3.5 N and 4 N.',
+      instruction: 'Try 3.5 N, then 4 N. Does the end spring back?',
       fig: { kind: 'material', view: 'samples', E: E_COPPER, refineRelease: true },
       slider: { min: 3, max: 4, step: 0.5, start: 3, unit: 'N', symbol: 'F', dp: 1, label: 'Peak load on a fresh strip' },
       question: {
-        prompt: 'At 3.5 N the strip recovers. At 4 N it stays longer. Where must the elastic limit lie?',
+        prompt: `After release: 3.5 N left ${fixed(releaseTrial(3.5).after, 2)} mm, 4.0 N left ${fixed(releaseTrial(4).after, 2)} mm. What can we prove about the elastic limit?`,
         options: [
           { id: 'interval', label: '3.5 N or above, below 4.0 N', correct: true },
-          { id: 'exact', label: 'Exactly 3.5 N', hint: 'The 3.5 N trial recovered. Did you test any loads between 3.5 and 4.0 N?' },
+          { id: 'exact', label: 'Exactly 3.5 N', hint: 'That could be true. Can you prove it without testing any loads between 3.5 and 4.0 N?' },
           { id: 'bend', label: 'Below 3.5 N', hint: 'Compare the strip after unloading with its starting mark. Is there any stretch left at 3.5 N?' },
         ],
-        right: 'The 3.5 N strip comes all the way back. The 4.0 N strip keeps 0.20 mm. A fresh test at 3.75 N would narrow the range again.',
+        right: 'Zero stretch left at 3.5 N means the limit cannot be lower. A permanent 0.20 mm means 4 N crossed it. A fresh test at 3.75 N would halve the remaining range.',
       },
     },
     {
@@ -269,7 +270,7 @@ export const readingMaterialGraphs: Lesson = {
     {
       id: 'release',
       kind: 'explore',
-      instruction: 'Try 1.0 then 4.0. Does the return slope change?',
+      instruction: 'Release at 1.0, then 4.0. Compare the slopes and the stopping points.',
       fig: loop({ unload: true }),
       slider: { min: 0, max: EXPLORE.max, step: 0.5, tick: 1, label: 'Strain reached before release', unit: '× 10⁻³', symbol: 'ε', dp: 1, start: 3 },
       question: {

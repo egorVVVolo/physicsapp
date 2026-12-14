@@ -85,27 +85,32 @@ type StripRecord = typeof cycleSamples[number];
 // Illustrate a measured unload once per specimen; do not present its
 // transient drawn position as a new reading or add new experimental data.
 function ProbeStrip({ row, clock }: { row: StripRecord; clock: DrawClock }) {
-  const t = useOnceTime(.72, !clock.on, clock.on);
-  const unloading = t < .72;
-  const after = row.peak+(row.after-row.peak)*phaseOf(t,.15,.57);
-  return <SampleStrips row={row} after={after} unloading={unloading} clock={clock} />;
+  const duration = .54;
+  const t = useOnceTime(duration, !clock.on, clock.on);
+  const unloading = t < duration;
+  const after = row.peak+(row.after-row.peak)*phaseOf(t,.1,duration-.1);
+  return <SampleStrips row={row} after={after} unloading={unloading} clock={clock} closeUp />;
 }
 
-function SampleStrips({ row, after = row.after, unloading = false, clock }: {
-  row: StripRecord; after?: number; unloading?: boolean; clock: DrawClock;
+function SampleStrips({ row, after = row.after, unloading = false, clock, closeUp }: {
+  row: StripRecord; after?: number; unloading?: boolean; clock: DrawClock; closeUp?: boolean;
 }) {
   const { p, trace, bronze, detail, steel, guide } = useBench();
   const zero = 122;
-  const gx = (mm:number)=>zero+96*mm;
+  // The three fresh strips peak at 1.10 mm. Hold this same enlarged
+  // scale across all of them so a 0.20 mm residual can actually be seen.
+  const tenths = closeUp ? 12 : 20;
+  const tick = closeUp ? 4 : 5;
+  const gx = (mm:number)=>zero+1920*mm/tenths;
   const summary = 'A fresh strip at '+row.load+' N. Extension at peak load '+fixed(row.peak,2)+
     (unloading ? ' mm. Unloading now.' : ' mm. After unloading the extension is '+fixed(row.after,2)+' mm.');
   return <Group {...instrumentLabel(Platform.OS, summary)}>
     {stage(clock,PEN.axes,<Group>
       <Path d="M122 8V186" stroke={detail} strokeDasharray="4 4" strokeWidth={1.7}/>
       <Path d="M122 186H314" stroke={p.draw} strokeWidth={2}/>
-      {Array.from({length:21},(_,i)=><Group key={i}>
-        <Path d={'M'+gx(i/10)+',186v'+(i%5===0?-10:-5)} stroke={detail} strokeWidth={1.3}/>
-        {i%5===0 && <LabText x={gx(i/10)} y={206} size={15} text={String(i/10)} quiet />}
+      {Array.from({length:tenths+1},(_,i)=><Group key={i}>
+        <Path d={'M'+gx(i/10)+',186v'+(i%tick===0?-10:-5)} stroke={detail} strokeWidth={1.3}/>
+        {i%tick===0 && <LabText x={gx(i/10)} y={206} size={15} text={String(i/10)} quiet />}
       </Group>)}
       <LabText x={314} y={225} text="Extension / mm" anchor="end" quiet size={15}/>
       <LabText x={13} y={181} text="Original" anchor="start" quiet size={15}/>
@@ -118,6 +123,7 @@ function SampleStrips({ row, after = row.after, unloading = false, clock }: {
         const y = 52 + i*82;
         const ink = i===0 ? bronze : trace;
         return <Group key={i}>
+          {closeUp && i===1 && <Path d={'M'+gx(row.peak)+',119V149'} stroke={bronze} strokeDasharray="4 4" strokeWidth={2}/>}
           <Strip start={18} end={gx(mm)} y={y} />
           <Rect x={gx(mm)-3} y={y-17} width={6} height={34} rx={2} fill={ink}/>
           {mm>0 && <Bracket start={zero} end={gx(mm)} at={y+22} ink={ink}/>}
