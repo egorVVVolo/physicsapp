@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
 import { Bead, Glass, LabLabel, Meniscus, Water } from '@/figures/FluidMaterials';
-import { SheetVisible } from '@/figures/anim';
+import { SheetVisible, useFrame } from '@/figures/anim';
 import { fixed, sig } from '@/physics/format';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, levelColors, radius, stroke } from '@/theme/tokens';
@@ -61,26 +61,17 @@ function Beads({ trace, replay, gap, top }: Rails & { trace: Trace; replay: numb
   useEffect(() => {
     const start = Number.isSafeInteger(replay) && replay > 0 && replay > previous.current;
     previous.current = replay;
-    if (!start) {
-      setElapsed(null);
-      return;
-    }
-    let origin: number | undefined;
-    let frame: number;
-    function tick(now: number) {
-      origin ??= now;
-      // Use elapsed time, not the number of frames: the two centres share one clock.
-      const t = (now - origin) * magnification / 1000;
-      if (t >= trace.end) {
-        setElapsed(null);
-        return;
-      }
-      setElapsed(t);
-      frame = requestAnimationFrame(tick);
-    }
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    setElapsed(start ? 0 : null);
   }, [replay, trace.end]);
+  // Measure only visible time. Both runs share the player clock, so a leave
+  // sheet or background tab cannot silently consume the rest of the replay.
+  useFrame(elapsed !== null, dt => {
+    setElapsed(t => {
+      if (t === null) return null;
+      const next = t + dt * magnification;
+      return next >= trace.end ? null : next;
+    });
+  }, replay);
 
   const pair = trace.at(elapsed ?? trace.end);
   return tracks.map((x, i) => {

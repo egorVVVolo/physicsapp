@@ -5,6 +5,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const { mkdirSync } = require('node:fs');
 const { join } = require('node:path');
 const { lessons } = require('../../src/content/lessons.ts');
+const { itemsOf, startState } = require('../../src/session/logic.ts');
 const url = new URL(process.argv[2]);
 assert.ok(['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname));
 const capture = process.env.QA_CAPTURE_DIR;
@@ -109,9 +110,52 @@ async function test(browser, task, width, large) {
   } finally { await page.context().close(); }
 }
 
+// The optional timing comparison used to run a private wall clock under
+// the leave sheet. The pupil missed the lead change after choosing Keep going.
+async function checkReplay(browser) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 },
+    isMobile: true, hasTouch: true, reducedMotion: 'no-preference' });
+  page.setDefaultTimeout(6000);
+  const index = itemsOf(lessons.viscosity).findIndex(it => it.screen?.id === 'viscosity-trace');
+  assert.ok(index > 0);
+  const button = name => page.getByRole('button', { name, exact: true });
+  const beads = page.locator('svg circle[r="1.8"]');
+  const read = () => beads.evaluateAll(nodes => nodes.map(c => Number(c.getAttribute('cy'))));
+  try {
+    await page.addInitScript(saved => localStorage.setItem('progress/v2/viscosity', JSON.stringify(saved)),
+      { v: 2, lessonId: 'viscosity', revision: lessons.viscosity.progressRevision,
+        state: { ...startState, index }, updatedAt: Date.now() });
+    await page.goto(new URL('/lesson/viscosity?from=home', url).href);
+    await button('Compare runs').tap();
+    await button('Replay 4×').waitFor();
+    const end = await read();
+    assert.equal(end.length, 2);
+    await button('Replay 4×').tap();
+    await page.waitForTimeout(300);
+    await button('Close the lesson').tap();
+    await button('Keep going').waitFor();
+    await page.waitForTimeout(200);
+    const held = await read();
+    assert.notDeepEqual(held, end);
+    await page.waitForTimeout(850);
+    assert.deepEqual(await read(), held, 'timing replay continued behind the leave sheet');
+    await button('Keep going').tap();
+    await page.waitForTimeout(500);
+    const resumed = await read();
+    assert.ok(resumed.every((y, i) => y > held[i] && y < end[i]), 'clock should resume at the paused gates');
+    await page.waitForFunction(end => {
+      const ys = Array.from(document.querySelectorAll('svg circle[r="1.8"]'), c => Number(c.getAttribute('cy')));
+      return ys.length === end.length && ys.every((y, i) => y === end[i]);
+    }, end);
+    assert.deepEqual(await read(), end);
+    console.log('PASS gate replay, leave sheet and resume');
+  } finally { await page.context().close(); }
+}
+
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM || process.env.CHROMIUM_PATH });
   try {
+    await checkReplay(browser);
     for (const [width, large] of [[320, false], [390, false], [320, true]]) {
       for (const task of cases) await test(browser, task, width, large);
     }
