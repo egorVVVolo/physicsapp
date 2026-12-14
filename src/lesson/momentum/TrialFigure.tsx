@@ -1,3 +1,4 @@
+import { useContext, useLayoutEffect, useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import { ForceArrow, SheetScale } from '@/figures/draw';
@@ -8,7 +9,8 @@ import { fixed, signed } from '@/physics/format';
 import { useTheme } from '@/theme/ThemeContext';
 import { formatSetting, momentText, type Trial } from './trials';
 
-import { useTween, useTweens } from '@/figures/anim';
+import { SheetVisible, useFrame } from '@/figures/anim';
+import { useReducedMotionPref } from '@/ui/motion';
 import { TurnArc } from '@/figures/turning';
 import { measuredRun } from './observations';
 
@@ -83,10 +85,38 @@ function BounceExposure({ t, value, change }: { t: Trial & { kind: 'rebound' }; 
   </>;
 }
 
+// Interpolate between measured poses, never the experiment's own clock.
+// A hidden player contributes no dt. Bound a missed frame to two 60 Hz
+// ticks, and start from the visible pose if the learner swaps back mid-slide.
+function useRigPose(position: number, angle = 0) {
+  const reduced = useReducedMotionPref();
+  const snap = !useContext(SheetVisible) || reduced;
+  const [pose, setPose] = useState([position, 0]);
+  const [slide] = useState(() => ({ from: pose, at: pose, elapsed: 0 }));
+  useLayoutEffect(() => {
+    slide.from = slide.at;
+    slide.elapsed = 0;
+    if (snap) {
+      slide.at = [position, angle];
+      setPose(slide.at);
+    }
+  }, [slide, position, angle, snap]);
+  useFrame(!snap && (pose[0] !== position || pose[1] !== angle), dt => {
+    slide.elapsed += Math.min(dt, 1 / 30);
+    const t = Math.min(1, slide.elapsed / .42);
+    const k = t * t * (3 - 2 * t);
+    const [x, a] = slide.from;
+    slide.at = t === 1 ? [position, angle] : [x + (position - x) * k, a + (angle - a) * k];
+    setPose(slide.at);
+    return t < 1;
+  });
+  return snap ? [position, angle] : pose;
+}
+
 // Compare two exposures taken one second after impact. Only the marker for
 // the gate run stays fixed when the outside impulse is removed.
 function GateComparison({ t, free }: { t: Trial & { kind: 'gates' }; free?: number }) {
-  const distance = useTween(free ?? t.v, undefined, 360);
+  const [distance] = useRigPose(free ?? t.v);
   return <GuideGate t={t} prediction={free} distance={distance} />;
 }
 
@@ -130,10 +160,7 @@ function StartTurning({ t, value, report, guided }: { t: Trial & { kind: 'turn' 
   const target = direction === 'clockwise' ? 7 : direction === 'anticlockwise' ? -7 : 0;
   // The attachment slides along the bar. Moving it and the beam on the
   // same clock puts the beam level as the two moments become equal.
-  const [shown, rightArm] = useTweens([
-    { to: target, from: 0, ms: 420 },
-    { to: t.d2, ms: 420 },
-  ]);
+  const [rightArm, shown] = useRigPose(t.d2, target);
   const moving = Math.abs(rightArm - t.d2) > .005;
   const a = shown * Math.PI / 180;
   const cy = 67;
@@ -173,7 +200,7 @@ type LoadReport = Extract<NonNullable<ReturnType<typeof measuredRun>>, { kind: '
 const limitLabel = (state: LoadReport['status']) => state === 'over' ? 'Over limit' : state === 'limit' ? 'At limit' : 'Below limit';
 
 function BridgeComparison({ t, value }: { t: Trial & { kind: 'bridge' }; value: number }) {
-  const distance = useTween(value, undefined, 420);
+  const [distance] = useRigPose(value);
   const report = measuredRun(t, distance);
   return <LoadBridge t={t} value={distance} report={report.kind === 'bridge' ? report : undefined} guided comparison />;
 }
@@ -188,7 +215,7 @@ function LoadBridge({ t, value, report, guided, comparison = false }: {
   const total = t.plank + t.box;
   // Animate only the first reveal. Once live, both meters track the crate
   // in the same frame and their fractions continue to add up to one.
-  const reveal = useTween(report ? 1 : 0, 0, 410);
+  const [reveal] = useRigPose(report ? 1 : 0);
   const fill = guided ? 1 : reveal;
   const load = (cx: number, part: number, amount: string, limited: boolean) => <G>
     <Rect x={cx - 52} y={131} width={104} height={8} rx={4} fill={p.drawFill} stroke={frame} />

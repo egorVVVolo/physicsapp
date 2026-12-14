@@ -236,6 +236,27 @@ async function gatePlayback({ page, tap, button, state }) {
 
 function apparatus(page, trial) { return page.getByTestId('experiment-' + trial.kind).locator('svg'); }
 
+// Offscreen time cannot finish a movement between two recorded exposures.
+async function resumeSlide({ page, tap, button }) {
+  const svg = page.getByTestId('experiment-bridge').locator('svg');
+  await tap(page.getByRole('radio', { name: 'Right', exact: true }));
+  await button('Move the crate').tap();
+  await page.waitForTimeout(60);
+  await background(page, svg);
+  const positions = await svg.evaluate(async root => {
+    const label = [...root.querySelectorAll('text')].find(t => t.textContent === '400 N');
+    const xs = new Set();
+    for (let n = 0; n < 10; n++) {
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      xs.add(label.getBoundingClientRect().x);
+    }
+    return xs.size;
+  });
+  assert.ok(positions > 2, 'the crate snapped straight to its destination on resume');
+  await svg.getByText('R: 400 N', { exact: true }).waitFor();
+}
+
+
 // Independent predictions for two slider positions. Neither a static answer
 // nor a meter stuck on the last submitted setting should pass this check.
 const liveReadings = {
@@ -346,6 +367,7 @@ async function replay({ page, tap, screen, state, button }) {
 
 try {
   for (const width of [320, 390]) {
+    await run(width, 'balance', 'two-rules', resumeSlide, false);
     await run(width, 'collisions', 'missing-gate', gatePlayback, false);
     for (const reduce of [false, true]) {
       await run(width, 'momentum', 'change', record => reversal(record, true), reduce);
