@@ -130,7 +130,7 @@ export const normalReaction: Lesson = {
     {
       id: 'slider',
       kind: 'explore',
-      instruction: 'One lift heads up, the other down. Give both the same upward acceleration.',
+      instruction: 'Give both lifts +2 m/s². Read the scales.',
       fig: lift({ comparisonSpeed: 3, reading: 'shown' }),
       slider: { min: 0, max: 2, step: 2, start: 0, label: 'Acceleration of both lifts', unit: 'm s⁻²', symbol: 'a', dp: 1, signed: true },
       question: {
