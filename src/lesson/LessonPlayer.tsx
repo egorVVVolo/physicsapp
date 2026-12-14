@@ -143,7 +143,12 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
         : null,
     [puzzleId, solvedAt, state.index, c.main, puzzlePlayed],
   );
+  // An action can fire twice before React replaces its screen. Only the
+  // currently displayed checkpoint may advance, at most once.
+  const advancedFrom = useRef(-1);
   const go = () => {
+    if (!item || state.finished || state.index <= advancedFrom.current) return;
+    advancedFrom.current = state.index;
     setLeft({ index: state.index, fig: memory.shown, width: memory.width, scrollY: memory.scrollY });
     memory.shown = null;
     change((s) => next(s, lesson));
