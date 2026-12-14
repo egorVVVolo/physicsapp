@@ -31,7 +31,8 @@ async function run(browser, layout) {
       const tips=Array.from(document.querySelector('[aria-label="'+label+'"]')?.parentElement.querySelectorAll('svg polygon[fill="none"]')??[]);
       return tips.length===3&&tips.every(tip=>{for(let node=tip;node?.closest('svg');node=node.parentElement){if(Number(getComputedStyle(node).opacity)<.98)return false;}return true;});
     },names[0]);
-    const coords=await page.evaluate(names=>{
+    await page.evaluate(() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))));
+    const measure=()=>page.evaluate(names=>{
       const target = name => document.querySelector('[aria-label="'+name+'"]');
       const svg=target(names[0]).parentElement.querySelector('svg');
       const pick=(x,y)=>document.elementFromPoint(x,y)?.closest('[role=radio]')?.getAttribute('aria-label')||null;
@@ -44,19 +45,33 @@ async function run(browser, layout) {
       });
       return {bounds,points};
     },names);
-    assert.equal(coords.points.length,names.length);
-    for (const [i,point] of coords.points.entries()) {
+    for (let i=0;i<names.length;i++) {
+      // The picked-answer caption can wrap on a narrow phone. Read the
+      // current drawing, not screen coordinates from before that tap.
+      const coords=await measure();
+      assert.equal(coords.points.length,names.length);
+      const point=coords.points[i];
       assert.deepEqual(point.neighbours, Array(9).fill(names[i]), `${width}px arrow ${names[i]} sends its pictured tip to the wrong choice`);
       assert.ok(coords.bounds[i][2]>=44 && coords.bounds[i][3]>=44,'Tap target shrank below 44px');
       if (touch) await page.touchscreen.tap(point.x,point.y);
       else await page.mouse.click(point.x,point.y);
-      assert.equal(await radio(names[i]).getAttribute('aria-checked'),'true');
+      await page.waitForFunction(label => document.querySelector('[aria-label="' + label + '"]')?.getAttribute('aria-checked') === 'true', names[i]);
+      await page.waitForTimeout(130);
     }
     if (process.env.QA_SHOTS) await page.screenshot({path: process.env.QA_SHOTS+'/ladder-'+width+'.png'});
     await radio(names[0]).focus();
     await page.keyboard.press('Enter');
-    assert.equal(await radio(names[0]).getAttribute('aria-checked'),'true','Keyboard no longer chooses the same arrow');
-    await page.getByRole('button',{name:'Check',exact:true}).click();
+    await page.waitForFunction(label => document.querySelector('[aria-label="' + label + '"]')?.getAttribute('aria-checked') === 'true', names[0]);
+    const check = page.getByRole('button',{name:'Check',exact:true}).filter({visible:true});
+    const turn = page.getByTestId('phone-page-next').getByRole('button')
+      .or(page.getByRole('button',{name:'View next part',exact:true})).first();
+    for (let part=0;part<6;part++) {
+      await page.locator('body').ariaSnapshot();
+      if (await check.isVisible()) break;
+      if (await turn.isVisible()) await turn.click();
+      await page.waitForTimeout(170);
+    }
+    await check.click();
     await page.getByText(/^Correct!?$/).first().waitFor();
     console.log('PASS',width,reducedMotion,'three pictured tips, 44px targets, keyboard, correct grade');
   } finally { await page.close(); }
