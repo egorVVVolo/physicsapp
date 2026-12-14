@@ -122,3 +122,31 @@ test('the logo: the ring is cut cleanly round the planet and everything is insid
   ];
   for (const [x, y] of all) assert.ok(x >= LOGO_BOX.x && x <= LOGO_BOX.x + LOGO_BOX.w && y >= LOGO_BOX.y && y <= LOGO_BOX.y + LOGO_BOX.h, `(${x}, ${y}) is in the box`);
 });
+
+test('the opening fits the Home illustration, including a long title or a short landscape window', () => {
+  for (const [width, height] of [[280, 88], [280, 194], [350, 384], [560, 145]]) {
+    const area = launchGeom(width, height);
+    for (let frame = 0; frame <= 120 * LAUNCH_END; frame++) {
+      for (let i = 0; i < BODIES; i++) {
+        const { cx, cy, r, opacity } = discAt(i, frame / 120, area);
+        if (!opacity) continue;
+        assert.ok(cx - r >= 0 && cx + r <= width && cy - r >= 0 && cy + r <= height,
+          'clipped body ' + i + ' at frame ' + frame + ' in ' + width + '×' + height);
+      }
+    }
+  }
+});
+
+test('the short ring arc and final ellipse stay precise without rebuilding a polyline every frame', () => {
+  for (const t of [0.57, 0.75, 0.9, 1.1, LAUNCH_END]) {
+    const d = ringPath(t, G);
+    assert.ok(d.length < 300, 'a tilted ellipse needs at most four short arcs');
+    const end = d.replace(/Z$/, '').split(' ').slice(-2).map(Number);
+    const leader = discAt(0, t, G);
+    if (t >= TIMES.merge[1]) {
+      near(end[0], leader.cx, 0.02, 'ring ends on the leader x');
+      near(end[1], leader.cy, 0.02, 'ring ends on the leader y');
+    }
+    assert.equal(d.endsWith('Z'), ringShare(t) === 1);
+  }
+});

@@ -36,7 +36,11 @@ export function orbitXY(a: number, e: number, squash: number, rot: number, E: nu
 export function solveE(M: number, e: number): number {
   'worklet';
   let E = M;
-  for (let k = 0; k < 7; k++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+  for (let k = 0; k < 7; k++) {
+    const residual = E - e * Math.sin(E) - M;
+    if (Math.abs(residual) < 1e-11) break;
+    E -= residual / (1 - e * Math.cos(E));
+  }
   return E;
 }
 
@@ -118,7 +122,6 @@ export const TIMES = {
   turn: [0.8, 1.05], // the leader's colour turns to the course blue
   star: [0.9, 1.45],
   name: [0.95, 1.35],
-  line: [1.15, 1.55],
 } as const;
 /** How many bodies fly in: one per level of the course. */
 export const BODIES = 6;
@@ -135,12 +138,14 @@ const AHEAD = 3; // rad
 export type LaunchGeom = { a: number; u: number; fx: number; fy: number };
 
 export function launchGeom(width: number, height: number): LaunchGeom {
-  const a = Math.min(width, 430) * 0.3;
+  // The widest fly-in reaches 1.77a to the right of centre and 1.25a above it.
+  // Reserve room below for the wordmark even in a short Home illustration.
+  const a = Math.min(110, width * 0.27, height * 0.31);
   return {
     a,
     u: a / LOGO.a,
     fx: width / 2 + a * LOGO.e * Math.cos(LOGO.rot),
-    fy: height * 0.4 + a * LOGO.e * Math.sin(LOGO.rot),
+    fy: height * 0.43 + a * LOGO.e * Math.sin(LOGO.rot),
   };
 }
 
@@ -211,7 +216,7 @@ export function bodyAt(i: number, t: number, G: LaunchGeom): { x: number; y: num
 export function discAt(i: number, t: number, G: LaunchGeom): { cx: number; cy: number; r: number; opacity: number } {
   'worklet';
   const own = bodyAt(i, t, G);
-  const lead = i === 0 ? own : bodyAt(0, t, G);
+  const lead = i === 0 || own.fuse === 0 ? own : bodyAt(0, t, G);
   return {
     cx: mix(own.x, lead.x, own.fuse),
     cy: mix(own.y, lead.y, own.fuse),
@@ -230,14 +235,18 @@ export function ringShare(t: number): number {
 export function ringPath(t: number, G: LaunchGeom): string {
   'worklet';
   const share = ringShare(t);
-  if (share <= 0) return 'M0 0';
+  if (share <= 0 || !G.a) return 'M0 0';
   const E = solveE(leaderM(t), LOGO.e);
   const from = E - Math.PI * 2 * share;
-  const N = 140;
+  // The logo is a tilted ellipse. Quarter turns avoid ambiguous half/full
+  // circles without pushing 140 line segments through SVG on every frame.
+  const count = Math.ceil(4 * share);
+  const ry = G.a * Math.sqrt(1 - LOGO.e * LOGO.e) * LOGO.squash;
+  const arc = `A${G.a.toFixed(3)} ${ry.toFixed(3)} ${(LOGO.rot * 180 / Math.PI).toFixed(2)} 0 1 `;
   let d = '';
-  for (let s = 0; s <= N; s++) {
-    const [x, y] = orbitXY(G.a, LOGO.e, LOGO.squash, LOGO.rot, from + ((E - from) * s) / N, G.fx, G.fy);
-    d += `${s ? 'L' : 'M'}${x.toFixed(2)} ${y.toFixed(2)}`;
+  for (let s = 0; s <= count; s++) {
+    const [x, y] = orbitXY(G.a, LOGO.e, LOGO.squash, LOGO.rot, from + ((E - from) * s) / count, G.fx, G.fy);
+    d += `${s ? arc : 'M'}${x.toFixed(2)} ${y.toFixed(2)}`;
   }
   return share >= 1 ? `${d}Z` : d;
 }
@@ -254,7 +263,8 @@ export function trailPath(i: number, t: number, G: LaunchGeom): string {
   const length = TRAIL * (1 - easeInOut(progress(t, TIMES.trail[0], TIMES.trail[1])));
   const t0 = Math.max(startOf(i), t - length);
   if (length <= 0.01 || t - t0 <= 0.001) return 'M0 0';
-  const N = 28;
+  // Keep the original sampling density as the trail appears and contracts.
+  const N = Math.max(2, Math.ceil(28 * (t - t0) / TRAIL));
   const xs: number[] = [];
   const ys: number[] = [];
   for (let k = 0; k <= N; k++) {

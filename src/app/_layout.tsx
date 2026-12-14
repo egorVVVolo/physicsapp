@@ -1,21 +1,21 @@
 import { useEffect } from 'react';
-import { View } from 'react-native';
 import { Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
-import { SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
-import {
-  IBMPlexSans_400Regular,
-  IBMPlexSans_500Medium,
-  IBMPlexSans_600SemiBold,
-  IBMPlexSans_600SemiBold_Italic,
-  IBMPlexSans_700Bold,
-} from '@expo-google-fonts/ibm-plex-sans';
-import { IBMPlexMono_500Medium, IBMPlexMono_600SemiBold } from '@expo-google-fonts/ibm-plex-mono';
+// The package barrels also pull every unused weight into Metro's asset manifest.
+import { SpaceGrotesk_600SemiBold } from '@expo-google-fonts/space-grotesk/600SemiBold';
+import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk/700Bold';
+import { IBMPlexSans_400Regular } from '@expo-google-fonts/ibm-plex-sans/400Regular';
+import { IBMPlexSans_500Medium } from '@expo-google-fonts/ibm-plex-sans/500Medium';
+import { IBMPlexSans_600SemiBold } from '@expo-google-fonts/ibm-plex-sans/600SemiBold';
+import { IBMPlexSans_600SemiBold_Italic } from '@expo-google-fonts/ibm-plex-sans/600SemiBold_Italic';
+import { IBMPlexSans_700Bold } from '@expo-google-fonts/ibm-plex-sans/700Bold';
+import { IBMPlexMono_500Medium } from '@expo-google-fonts/ibm-plex-mono/500Medium';
+import { IBMPlexMono_600SemiBold } from '@expo-google-fonts/ibm-plex-mono/600SemiBold';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { Launch } from '@/map/Launch';
+import { LaunchProvider } from '@/map/Launch';
 import { ThemeProvider, useTheme } from '@/theme/ThemeContext';
 import { PreferencesProvider } from '@/session/Preferences';
 import { MotionProvider, useReducedMotionPref } from '@/ui/motion';
@@ -64,7 +64,7 @@ function Screens() {
   const pathname = usePathname();
   const lessonTransition = reduced ? 'none' : 'slide_from_bottom';
   return (
-    <View style={{ flex: 1 }}>
+    <LaunchProvider home={pathname === '/'}>
       <StatusBar style={dark ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, animation: reduced ? 'none' : 'default', contentStyle: { backgroundColor: p.page } }}>
         <Stack.Screen name="(tabs)" />
@@ -78,7 +78,6 @@ function Screens() {
         <Stack.Screen name="pilot/velocity-adaptive" options={{ animation: lessonTransition, gestureEnabled: false }} />
         <Stack.Screen name="pilot/braking-lift" options={{ animation: lessonTransition, gestureEnabled: false }} />
       </Stack>
-      <Launch skip={pathname === '/tutor' || pathname === '/tutor-attempt'} />
-    </View>
+    </LaunchProvider>
   );
 }
