@@ -69,7 +69,7 @@ export function BeamFigure({ fig, live, tap, still = false, clock = STILL }: Pro
   const dim = (from: number, to: number, text: string | undefined, row = 0, strong = false) => {
     const a = onPlank(Math.min(from, to))[0];
     const b = onPlank(Math.max(from, to))[0];
-    const gap = stacked ? 28 : fig.weight === undefined ? 20 : 8;
+    const gap = stacked ? 28 : alone || fig.weight === undefined ? 20 : 8;
     const y = pivot ? GROUND + gap + row * 32 : row ? 241 : 221;
     if (b - a < 0.1) return null;
     const narrow = text && b - a < 90;

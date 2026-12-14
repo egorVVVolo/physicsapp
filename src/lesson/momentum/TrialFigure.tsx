@@ -157,7 +157,7 @@ function LoadBridge({ t, value, report, guided }: { t: Trial & { kind: 'bridge' 
     <Rect x={cx - 52} y={131} width={104} height={8} rx={4} fill={p.drawFill} stroke={frame} />
     {report && <Rect x={cx - 52} y={131} width={104 * part} height={8} rx={4} fill={limited ? limitInk : p.force} />}
     {limited && <Path d={`M${cx - 52 + 104 * t.limit / total} 128v14`} stroke={p.ink} strokeWidth={2} />}
-    <Label x={cx} y={164} text={amount} color={limited ? limitInk : p.ink} size={21} />
+    <Label x={cx} y={160} text={amount} color={limited ? limitInk : p.ink} size={21} />
   </G>;
   return <>
     <Label x={170} y={16} text={report ? `Uniform ${fixed(t.length, 1)} m beam · ${t.plank} N` : `Uniform beam · ${t.plank} N`} />
@@ -172,7 +172,7 @@ function LoadBridge({ t, value, report, guided }: { t: Trial & { kind: 'bridge' 
       : t.support === 'left' ? `Limit: ${t.limit} N` : 'Left scale', t.support === 'left')}
     {load(260, report ? fill * report.right / total : 0, report ? `R: ${fixed(report.right, 0)} N`
       : t.support === 'right' ? `Limit: ${t.limit} N` : 'Right scale', t.support === 'right')}
-    {report ? <Label x={t.support === 'left' ? 80 : 260} y={186} text={limitLabel(report.status)} color={limitInk} size={16} />
+    {report ? <Label x={t.support === 'left' ? 80 : 260} y={181} text={limitLabel(report.status)} color={limitInk} size={16} />
       : <Dim a={[28, 176]} b={[312, 176]} text={`${fixed(t.length, 1)} m`} />}
   </>;
 }
