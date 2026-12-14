@@ -12,7 +12,7 @@ import { immediatePress } from '@/ui/motion';
 import { MainButton, Mark } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { ToolButton } from '../motion/Controls';
-import { Body } from '../text';
+import { Body, Prompt } from '../text';
 import { evidence, flashWorking, reading, type Comparison, type Evidence } from './comparison';
 import { ComparisonFigure } from './ComparisonFigure';
 
@@ -57,9 +57,42 @@ function insight(t: Evidence) {
   }
 }
 
-type Props = {
-  rig: Comparison; setting: number; index: number; setIndex: (i: number) => void; why: string; onNext: () => void; onBack: () => void;
-};
+type Trial = { rig: Comparison; index: number; setIndex: (i: number) => void };
+
+function TrialControls({ rig, index, setIndex }: Trial) {
+  const { palette: p } = useTheme();
+  const trial = evidence(rig, index);
+  return <View style={s.rig}>
+    <ComparisonFigure trial={trial} label={description(trial)} />
+    <RadioGroup style={s.rail} accessibilityLabel={rig.control}>
+      {rig.stops.map((stop, i) => <LessonRadio key={stop} {...immediatePress}
+        accessibilityLabel={stop} accessibilityState={{ checked: index === i }}
+        style={({ pressed }) => [s.switch, { borderColor: index === i ? p.ink : p.lineStrong,
+          backgroundColor: index === i ? p.ink : pressed ? p.selectBg : p.page }]}
+        onPress={() => {
+          if (i !== index) {
+            feedback.pick();
+            setIndex(i);
+          }
+        }}>
+        <Text style={[s.label, { color: index === i ? p.page : p.ink }]}>{stop}</Text>
+      </LessonRadio>)}
+    </RadioGroup>
+  </View>;
+}
+
+// A wrong prediction opens the apparatus, not the verdict. The scratch
+// setting and the solved comparison are independent of each other.
+export function EnergyTest({ rig, onBack }: { rig: Comparison; onBack: () => void }) {
+  const [index, setIndex] = useState<number>(rig.inspect);
+  return <Frame stillContent footer={<MainButton label="Back to question" onPress={onBack} />}>
+    <Prompt>{keepUnits(rig.title)}</Prompt>
+    <TrialControls rig={rig} index={index} setIndex={setIndex} />
+    <Body style={s.reason}>{keepUnits(rig.observe)}</Body>
+  </Frame>;
+}
+
+type Props = Trial & { setting: number; why: string; onNext: () => void; onBack: () => void };
 
 export function EnergyComparison({ rig, setting, index, setIndex, why, onNext, onBack }: Props) {
   const { palette: p } = useTheme();
@@ -94,23 +127,7 @@ export function EnergyComparison({ rig, setting, index, setIndex, why, onNext, o
           <Text style={[s.label, { color: p.ink }]}>Why?</Text>
         </Pressable>
       </View>
-      <View style={s.rig}>
-        <ComparisonFigure trial={trial} label={description(trial)} />
-        <RadioGroup style={s.rail} accessibilityLabel={rig.control}>
-          {rig.stops.map((stop, i) => <LessonRadio key={stop} {...immediatePress}
-            accessibilityLabel={stop} accessibilityState={{ checked: index === i }}
-            style={({ pressed }) => [s.switch, { borderColor: index === i ? p.ink : p.lineStrong,
-              backgroundColor: index === i ? p.ink : pressed ? p.selectBg : p.page }]}
-            onPress={() => {
-              if (i !== index) {
-                feedback.pick();
-                setIndex(i);
-              }
-            }}>
-            <Text style={[s.label, { color: index === i ? p.page : p.ink }]}>{stop}</Text>
-          </LessonRadio>)}
-        </RadioGroup>
-      </View>
+      <TrialControls rig={rig} index={index} setIndex={setIndex} />
       <Body style={s.reason} accessibilityLiveRegion="polite">{keepUnits(insight(trial))}</Body>
       <ToolButton label="Back to the model" onPress={onBack} />
     </Frame>

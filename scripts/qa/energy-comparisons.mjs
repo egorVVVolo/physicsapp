@@ -77,11 +77,33 @@ async function run(id, viewport) {
     const wrong = screen.question.options.find(o => !o.correct);
     const right = screen.question.options.find(o => o.correct);
     await reach(radio(wrong.label));
+    assert.equal(await button(rig.action).count(), 0, 'test available before prediction');
     await choose(radio(wrong.label));
     await fit();
     assert.equal(await instrument.count(), 0);
     await screenshot('hint');
     assert.ok(await page.getByText(wrong.hint, { exact: true }).isVisible(), 'hidden error clue');
+    const test = button(rig.action);
+    assert.ok(await test.isVisible(), 'hidden experiment');
+    if (phone) {
+      const area = await test.boundingBox();
+      assert.ok(area.height >= 44 && area.x + area.width <= viewport.width + 1);
+    }
+    await choose(test);
+    await reach(instrument);
+    assert.equal(await button('Why?').count(), 0, 'answer given during the test');
+    assert.equal(await button('Continue').count(), 0, 'test can skip the prediction');
+    assert.ok(!normalize(await page.locator('body').innerText()).includes(normalize(right.label)));
+    assert.equal(await radio(rig.stops[rig.inspect]).getAttribute('aria-checked'), 'true');
+    const original = await instrument.getAttribute('aria-label');
+    await choose(radio(rig.stops[(rig.inspect + 1) % 3]));
+    await fit();
+    assert.notEqual(await instrument.getAttribute('aria-label'), original);
+    await screenshot('investigate');
+    await reach(button('Back to question'));
+    await choose(button('Back to question'));
+    await reach(radio(wrong.label));
+    assert.ok(await radio(wrong.label).isDisabled(), 'incorrect choice forgotten after experiment');
     if (phone) {
       const back = button('Back to the model');
       assert.ok(await back.isVisible(), 'retry stranded on a page of its own');

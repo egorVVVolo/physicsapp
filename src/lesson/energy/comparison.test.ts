@@ -95,3 +95,16 @@ test('hold steady speed per trial: two legs have different work but identical po
   assert.deepEqual(powers, [2,16,128]);
   assert.match(reading(rig, 12), /36 N/);
 });
+
+test('every incorrect prediction can be investigated without being graded or naming the answer', () => {
+  for (const id of ['work', 'ke-gpe', 'conservation', 'power']) {
+    const rig = starter(id);
+    const step = learnerScreen(id, lessons[id].story[2]);
+    assert.ok(step.kind === 'explore');
+    const correct = step.question.options.find(option => option.correct)!;
+    assert.equal(rig.observe.includes(correct.label), false);
+    assert.ok(rig.action.length <= 14);
+    assert.ok(rig.stops[rig.inspect]);
+    if (rig.kind === 'barrier' || rig.kind === 'drop') assert.notEqual(rig.inspect, rig.start);
+  }
+});

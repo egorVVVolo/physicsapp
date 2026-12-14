@@ -13,7 +13,7 @@ import { Slider } from '@/ui/Slider';
 import { feedback } from '@/ui/feedback';
 import { Frame } from '../Frame';
 import { comparison } from '../energy/comparison';
-import { EnergyComparison } from '../energy/EnergyComparison';
+import { EnergyComparison, EnergyTest } from '../energy/EnergyComparison';
 import { trialPrompt } from '../materials/trial-prompt';
 import { ToolButton } from '../motion/Controls';
 import { Instruction, Prompt } from '../text';
@@ -50,13 +50,15 @@ export function ExploreView({ screen, figN, onNext }: { screen: ExploreScreen; f
     index={trial ?? rig.start} setIndex={setTrial}
     onBack={() => { setRevisiting(true); setAnswering(false); }} onNext={onNext} />;
 
+  if (testing && pair && !solved) return <EnergyTest rig={pair} onBack={() => setTesting(false)} />;
   if (testing && force) return <ForceTest trial={force} figN={figN} onBack={() => setTesting(false)} />;
   const back = <ToolButton label="Back to the model" onPress={() => setAnswering(false)} />;
-  const experiment = force && sel !== null && (!phone || answering) ? (
+  const action = force?.action ?? (!solved && pair?.action);
+  const experiment = action && sel !== null && (!phone || answering) ? (
     <View style={styles.inline}>
       {phone && <View style={styles.returnControl}>{back}</View>}
       <View style={styles.track}>
-        <ToolButton label={force.action} onPress={() => setTesting(true)} />
+        <ToolButton label={action} onPress={() => setTesting(true)} />
       </View>
     </View>
   ) : null;

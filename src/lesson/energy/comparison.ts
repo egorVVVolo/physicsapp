@@ -12,6 +12,8 @@ import { workDone } from '../../physics/work.ts';
 export function comparison({ id, fig }: ExploreScreen) {
   if (id === 'turn-pull' && fig.kind === 'platform') {
     return { kind: 'pull', force: fig.lanes[0].F, distance: fig.dist, start: 2,
+      action: 'Test pulls', inspect: 2,
+      observe: 'Read both meters for the same rightward trip. Now reverse the trip.',
       title: `Move both ${fig.dist} m`, control: 'Direction of travel', stops: ['Left', 'Up', 'Right'] } as const;
   }
   if (id === 'test-track' && fig.kind === 'kinetic') {
@@ -20,10 +22,14 @@ export function comparison({ id, fig }: ExploreScreen) {
     const top = (m: number) => Math.floor(speedFromKinetic(m, cap));
     const speeds = [top(fig.m), top(fig.m / 2), top(fig.m / 2) + 1];
     return { kind: 'barrier', cap, mass: fig.m, speeds, start: 1,
+      action: 'Test cars', inspect: 0,
+      observe: 'Watch the 200 kg bar. How fast can you go without crossing the dashed line?',
       title: 'One speed, two cars', control: 'Set both speeds', stops: speeds.map(v => v + ' m/s') } as const;
   }
   if (id === 'drop-bench' && fig.kind === 'cliff' && fig.u === 0) {
     return { kind: 'drop', height: fig.h, mass: fig.m, start: 1,
+      action: 'Drop both', inspect: 0,
+      observe: 'Look for the frame where both readings match for one stone. Check the other stone.',
       title: 'Two stones, one flash', control: 'Inspect the fall', stops: ['Before', 'Flash', 'After'] } as const;
   }
   if (id === 'gate-pair' && fig.kind === 'ride') {
@@ -32,6 +38,8 @@ export function comparison({ id, fig }: ExploreScreen) {
     const onTime = distance; // At this speed in m/s the first gate takes one second.
     const speeds = [onTime / 4, onTime / 2, onTime];
     return { kind: 'gates', k: fig.k, distance, speeds, start: 2,
+      action: 'Ride both', inspect: 2,
+      observe: 'Each block lasts 1 s. Compare the work in one block with the work for the whole trip.',
       title: 'Two gates, one pace', control: 'Set the riding speed', stops: speeds.map(v => v + ' m/s') } as const;
   }
 }
