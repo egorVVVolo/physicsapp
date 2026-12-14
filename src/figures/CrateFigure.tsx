@@ -87,7 +87,8 @@ function FreeBody({ fig, live }: { fig: CrateFig; live?: number }) {
       {has('F') && (
         <G>
           <Vector x1={x} y1={y} x2={fx} y2={y} color={p.force} dashed={ask('F')} />
-          <Note primary x={218} y={fig.friction !== undefined ? y - 12 : y + 26} anchor="end" ink={p.forceText}>{mark('F')}</Note>
+          <Note primary x={218} y={fig.friction !== undefined ? y - 12 : y + 30}
+            size={fig.split ? 20 : undefined} anchor="end" ink={p.forceText}>{mark('F')}</Note>
         </G>
       )}
       {has('N') && (

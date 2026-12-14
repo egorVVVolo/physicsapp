@@ -62,9 +62,9 @@ test('swap hangers after predicting the graph: extra weight adds inertia too', (
   const predicted = trolleyRun(fig, 2 * slider.max);
   assert.equal(predicted.m, .80);
   assert.ok(Math.abs(predicted.a - 4.905) < 1e-9);
-  assert.ok(predicted.a > heavy.a && predicted.a < 2 * heavy.a);
+  assert.ok(Math.abs(predicted.a / heavy.a - 1.5) < 1e-9);
   assert.match(question.prompt, /0\.80\s*kg/);
-  assert.match(question.right, /1\.60\s*kg/);
+  assert.match(question.right, /1\.60\s*kg.*50%/);
 });
 
 test('opposite signed velocities in the lift test hold a and the scale reading equal', () => {

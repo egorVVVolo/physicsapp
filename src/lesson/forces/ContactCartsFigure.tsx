@@ -39,8 +39,8 @@ function Trolley({ x, id, mass }: { x: number; id: Cart; mass: number }) {
     <Rect x={4} y={114} width={span - 8} height={7} rx={3} fill={black} />
     {[24, span - 24].map(cx => <Wheel key={cx} x={cx} y={126} r={9} />)}
     <Rect x={11} y={70} width={span - 22} height={42} rx={5} fill={black} />
-    <SvgText x={span / 2} y={85} textAnchor="middle" fontFamily={font.display} fontSize={18} fill={light}>{id}</SvgText>
-    <SvgText x={span / 2} y={107} textAnchor="middle" fontFamily={font.bodySemi} fontSize={19 * textScale} fill={light}>{`${fixed(mass, 2)} kg`}</SvgText>
+    <SvgText x={span / 2} y={84} textAnchor="middle" fontFamily={font.display} fontSize={18} fill={light}>{id}</SvgText>
+    <SvgText x={span / 2} y={108} textAnchor="middle" fontFamily={font.bodySemi} fontSize={19 * textScale} fill={light}>{`${fixed(mass, 2)} kg`}</SvgText>
   </G>;
 }
 
