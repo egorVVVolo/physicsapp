@@ -1,4 +1,5 @@
 // Fixed authoring identities: changing a label, unit style, course or transport must never replenish a family.
+import type { FreshVisual } from '../../../practice/fresh-visual.ts';
 import { MECHANICS_ID } from '../../courses.ts';
 import type { ChoiceScreen, ResponseScreen } from '../../types.ts';
 import { keepUnitsIn } from '../../units.ts';
@@ -26,13 +27,14 @@ export type FreshItem = {
   starter: boolean;
   title: string;
   representation: Mode;
+  visual?: FreshVisual;
   mistake: string;
   hint: string;
   feedback: string;
   screen: ChoiceScreen | Numeric;
 };
 
-type Prompt = Pick<FreshItem, 'title' | 'representation' | 'mistake' | 'hint' | 'feedback'> & {
+type Prompt = Pick<FreshItem, 'title' | 'visual' | 'representation' | 'mistake' | 'hint' | 'feedback'> & {
   family: string;
   prompt: string;
   why: string;
@@ -57,6 +59,7 @@ function author(skill: (typeof freshSkills)[number]) {
       id, familyId: 'kinematics/' + family, canonicalId: 'motion/' + id, courseIds: [FRESH_COURSE_ID],
       lessonId: skill.lessonId, skillId: skill.id, prerequisites: starter ? [] : [skill.lessonId],
       starter, title, representation, mistake, hint, feedback, screen,
+      ...(data.visual && { visual: data.visual }),
     });
   };
 }
