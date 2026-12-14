@@ -30,19 +30,44 @@ async function run(browser, fixture, width, height) {
   const btn = name => role('button', name);
   const read = key => page.evaluate(k => JSON.parse(localStorage.getItem(k)), key);
   const fresh = () => read(FRESH_KEY);
-  const settle = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  async function find(node) {
-    for (let i=0; i<10; i++) {
+  const settle = () => page.evaluate(() => document.fonts.ready.then(() => new Promise(resolve =>
+    requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))));
+  async function onPart(node, action = el => el.waitFor({ timeout: 500 })) {
+    const deadline = Date.now() + 7500;
+    const previous = btn('Previous part');
+    const next = btn('Next part').or(btn('View next part'));
+    let backwards = false;
+    while (Date.now() < deadline) {
       await settle();
-      if (await node.isVisible()) return node;
-      const next = btn('Next part').or(btn('View next part'));
-      if (await next.isVisible() && await next.isEnabled()) await next.tap();
-      else await page.waitForTimeout(70);
+      if (await node.isVisible()) {
+        try {
+          // A just-mounted answer is briefly visible before the frame fits its
+          // pages. Retry the search if it moves while Playwright waits to tap.
+          return await action(node, { timeout: 500 });
+        } catch (error) {
+          if (error.name !== 'TimeoutError') throw error;
+          continue;
+        }
+      }
+      if (!backwards && await next.isVisible() && await next.isEnabled()) {
+        await next.tap({ timeout: 500 }).catch(error => {
+          if (error.name !== 'TimeoutError') throw error;
+        });
+      } else if (await previous.isVisible() && await previous.isEnabled()) {
+        backwards = true;
+        await previous.tap({ timeout: 500 }).catch(error => {
+          if (error.name !== 'TimeoutError') throw error;
+        });
+      } else if (backwards) {
+        backwards = false;
+      } else {
+        await page.waitForTimeout(40);
+      }
     }
-    await node.waitFor();
-    return node;
+    throw new Error('Not reachable in the visible frame: ' + node);
   }
-  const press = async name => (await find(btn(name))).tap();
+  const tap = node => onPart(node, (el, options) => el.tap(options));
+  const press = name => tap(btn(name));
   async function inspect(name) {
     await settle();
     const spill = await page.evaluate(() => Array.from(document.querySelectorAll('[data-testid=phone-page-body],[data-testid=me-results]'))
@@ -64,11 +89,11 @@ async function run(browser, fixture, width, height) {
     const { screen } = item;
     if (screen.kind === 'choice') {
       const radio = role('radio', screen.options.find(o => o.correct).label);
-      await (await find(radio)).tap();
+      await tap(radio);
     } else {
       const input = role('textbox', 'Value and unit');
       const value = screen.answer.value + ' ' + screen.answer.unit;
-      await (await find(input)).fill(value);
+      await onPart(input, (el, options) => el.fill(value, options));
       if (reload) {
         await page.waitForFunction(({ key, value }) => {
           const s = JSON.parse(localStorage.getItem(key)).active;
@@ -76,7 +101,7 @@ async function run(browser, fixture, width, height) {
         }, { key: FRESH_KEY, value });
         const before = await fresh();
         await page.reload();
-        assert.equal(await (await find(input)).inputValue(), value);
+        assert.equal(await onPart(input, (el, options) => el.inputValue(options)), value);
         assert.deepEqual(await fresh(), before, 'restoring a draft costs no checks or families');
       }
     }
@@ -96,7 +121,7 @@ async function run(browser, fixture, width, height) {
       if (item.screen.kind === 'response') reload = false;
       await press(i < 2 ? 'Next question' : 'See result');
     }
-    await find(role('heading', '3 of 3 on your own'));
+    await onPart(role('heading', '3 of 3 on your own'));
     const state = await fresh();
     assert.equal(state.active, null);
     assert.equal(state.history[0].sessionId, active.sessionId);
@@ -128,7 +153,7 @@ async function run(browser, fixture, width, height) {
     await press('Continue');
     await page.waitForURL(new RegExp('/lesson/' + id));
     await btn('Close the lesson').waitFor();
-    await (await find(role('radio', pick))).tap();
+    await tap(role('radio', pick));
     await press('Check');
     await press('Continue');
     await press('Skip challenge');
@@ -202,7 +227,7 @@ async function run(browser, fixture, width, height) {
     await press('Done');
     await press('Review past work');
     await press(/^Practice results/);
-    await (await find(btn(new RegExp('^' + subject + '\\. 3 of 3 on your own')).first())).tap();
+    await tap(btn(new RegExp('^' + subject + '\\. 3 of 3 on your own')).first());
     await page.waitForURL(new RegExp('resultId=' + second.sessionId));
     await press(new RegExp('^' + freshItem(second.itemIds[0]).title));
     await press('Back to results');
