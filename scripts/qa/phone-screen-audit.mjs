@@ -259,11 +259,7 @@ async function runWorker(width,height,queue){
      }
      if(t.edition!=='motion'){
       if(t.index===0){await settle(page,reduce?90:550);await inspectPages(page,t,'cover',errors,width,height);
-       const details=page.getByRole('button',{name:/^Lesson outline/});
-       if(await details.isVisible()){
-         await details.click();await settle(page,100);await inspectPages(page,t,'cover-outline',errors,width,height);
-         await page.getByRole('button',{name:'Back to overview'}).click();await settle(page,80);
-       }
+       assert.equal(await page.getByTestId('lesson-cover-'+t.id).count(),1);
       }
       // Covers can also paginate when type is very large. Do not rely on an invisible primary action.
       for(let j=0;j<20 && await page.getByTestId('phone-page-next').getByRole('button').isVisible();j++){

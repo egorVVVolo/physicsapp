@@ -32,10 +32,19 @@ try {
       assert.ok(await scene.isVisible(), 'missing current course illustration');
       const box = await scene.locator('svg').first().boundingBox();
       assert.ok(box && box.width > 0 && box.height > 0, 'empty course illustration');
-      const outline = page.getByRole('button',{name:/^Lesson outline/});
-      const link = await outline.boundingBox();
-      assert.ok(link && link.height >= 44 && link.width >= 44, 'outline below 44px');
-      await page.getByRole('button',{name:'Start',exact:true}).click();
+      const cover = page.getByTestId('lesson-cover-' + row.id);
+      assert.equal(await cover.getByRole('button').count(), 2, 'one Close and one Start');
+      assert.ok(await scene.getAttribute('aria-label'), 'an equivalent description of the scene');
+      assert.ok(box.width >= width * 0.7 && box.height >= 128, 'small or missing scene');
+      const start = cover.getByRole('button',{name:'Start',exact:true});
+      const link = await start.boundingBox();
+      assert.ok(link && link.height >= 44 && link.width >= 44 && link.y + link.height <= height, 'Start unavailable');
+      assert.equal(await cover.getByTestId('phone-page-indicator').count(), 0, 'unnecessary paging');
+      await close.focus();
+      await page.keyboard.press('Tab');
+      assert.ok(await start.evaluate(el => el === document.activeElement), 'Start must be next after Close');
+      if (width === 320) await page.keyboard.press('Enter');
+      else await start.click();
     }
     const checkpoint = page.locator('[data-testid^="lesson-step-' + row.id + '-"]').first();
     await checkpoint.waitFor();
