@@ -186,8 +186,8 @@ export const turningForces: Lesson = {
       id: 'sense',
       kind: 'text',
       body: [
-        'Push the left end down. The right end rises, so the turn is **anticlockwise**. The weight on the right tries to do the opposite.',
-        'For each side, multiply force by its lever arm. Subtract the smaller moment from the larger. Keep the direction of the larger one.',
+        `Which end drops first? The ${BAR.right.W}${NB}N weight pulls harder, but the ${BAR.left.W}${NB}N weight hangs farther out.`,
+        'The left weight turns the bar **anticlockwise**, the right one clockwise. Compare force × lever arm on each side. Subtract the smaller moment from the larger and keep the larger one’s direction.',
       ],
       fig: barStill,
     },

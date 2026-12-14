@@ -20,12 +20,33 @@ test('contact film pauses at the actual reversal, not at the first contact', () 
   assert.deepEqual(filmFrame(4), retreat);
 });
 
+test('retry gauges respond to the guess, with only one exact match per scale', () => {
+  for (const [lesson, id] of [['momentum', 'change'], ['collisions', 'method']]) {
+    for (const t of momentumLab(lesson, id)!) {
+      const matches = [];
+      for (let n = t.min; n < t.max + 1e-8; n += t.step) {
+        const value = Number(n.toFixed(t.dp));
+        const run = measuredRun(t, value);
+        if (t.kind === 'rebound' && run?.kind === 'rebound') {
+          assert.ok(Math.abs(run.change - t.mass * (value - t.u)) < 1e-8);
+          if (run.change.toFixed(2) === t.target.toFixed(2)) matches.push(value);
+        } else if (t.kind === 'gates' && run?.kind === 'gates') {
+          const end = t.a * t.u + t.b * t.w + value;
+          assert.ok(Math.abs(run.prediction * (t.a + t.b) - end) < 1e-8);
+          if (run.prediction.toFixed(2) === t.v.toFixed(2)) matches.push(value);
+        } else assert.fail('missing instrument');
+      }
+      assert.equal(matches.length, 1, 'no second solution hidden by rounding');
+    }
+  }
+});
+
 test('the measured pair separates signed totals from the velocity of the bodies', () => {
   const station = momentumLab('collisions', 'method')!;
   const shown = station.map(t => measuredRun(t, 0));
   assert.deepEqual(shown, [
-    { kind: 'gates', before: .6, after: .3 },
-    { kind: 'gates', before: .2, after: .6 },
+    { kind: 'gates', before: .6, after: .3, prediction: .4 },
+    { kind: 'gates', before: .2, after: .6, prediction: .133333333 },
   ]);
 });
 

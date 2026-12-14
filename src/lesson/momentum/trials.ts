@@ -17,26 +17,28 @@ export type Station = readonly [Trial, Trial];
 
 const rebound = (mass: number, u: number, target: number): Trial => ({
   kind: 'rebound', mass, u, target,
-  min: -2, max: 0, step: 0.1, tick: 0.5, start: 0, dp: 1,
+  min: -u, max: 0, step: 0.1, tick: 0.5, start: 0, dp: 1,
   prompt: `Set the final velocity for Δp = ${signed(target, 2)} kg m s⁻¹.`,
   caption: 'Final velocity', unit: 'm/s',
 });
 const gates = (a: number, b: number, u: number, w: number, v: number): Trial => ({
   kind: 'gates', a, b, u, w, v,
   min: -1, max: 1, step: 0.1, tick: 0.5, start: 0, dp: 1,
-  prompt: 'The trolleys stick. Find Δp for the pair, right positive.',
+  prompt: 'Find Δp for the pair. Take right as positive.',
   caption: 'Change for the pair', unit: 'kg m s⁻¹',
 });
+// The target here is the extra clockwise moment required of the right pull.
+// The signed physics reading uses the opposite convention (anticlockwise +).
 const turn = (left: number, d1: number, d2: number, target: number): Trial => ({
   kind: 'turn', left, d1, d2, target,
   min: 0, max: 30, step: 1, tick: 5, start: 10, dp: 0,
-  prompt: `Set the right pull for ${fixed(Math.abs(target), 1)} N m ${target < 0 ? 'anticlockwise' : 'clockwise'} on this light bar.`,
+  prompt: `Make the bar turn ${target < 0 ? 'anticlockwise' : 'clockwise'} with a net moment of ${fixed(Math.abs(target), 1)} N m.`,
   caption: 'Right pull', unit: 'N',
 });
 const bridge = (length: number, plank: number, box: number, limit: number, support: 'left' | 'right'): Trial => ({
   kind: 'bridge', length, plank, box, limit, support,
   min: 0.5, max: length - 0.5, step: 0.1, tick: 0.5, start: 1, dp: 1,
-  prompt: `${support === 'left' ? 'Left' : 'Right'} support limit: ${limit} N. Set the crate as far ${support} as it can go.`,
+  prompt: `How far ${support} can the crate go without exceeding ${limit} N on the ${support}?`,
   caption: 'Crate centre from left', unit: 'm',
 });
 const labs = new Map<string, Station>([
@@ -55,6 +57,15 @@ export function gateTotals(t: Trial & { kind: 'gates' }) {
   const before = totalMomentum([{ m: t.a, v: t.u }, { m: t.b, v: t.w }]);
   const after = momentum(t.a + t.b, t.v);
   return { before, after };
+}
+/** If the proposed change really occurred, how fast would the joined pair move? */
+export function predictedGateSpeed(t: Trial & { kind: 'gates' }, change: number) {
+  return speedFromMomentum(gateTotals(t).before + change, t.a + t.b);
+}
+/** The alternate 0.25 m lever needs hundredths on odd newton settings. */
+export function momentText(net: number) {
+  const places = Math.abs(net * 10 - Math.round(net * 10)) < 1e-7 ? 1 : 2;
+  return `${fixed(Math.abs(net), places)} N m`;
 }
 export function trialSetting(t: Trial) {
   switch (t.kind) {
@@ -94,7 +105,7 @@ export function trialEvidence(t: Trial) {
     }
     case 'bridge': {
       const [left, right] = bridgeReading(t, trialSetting(t));
-      return `Left: ${fixed(left, 0)} N. Right: ${fixed(right, 0)} N.`;
+      return `Total lift: ${fixed(left, 0)} + ${fixed(right, 0)} = ${fixed(left + right, 0)} N`;
     }
   }
 }
@@ -105,28 +116,32 @@ export function trialReading(t: Trial, value: number) {
   switch (t.kind) {
     case 'rebound': {
       const dp = momentumChange(t.mass, t.u, value);
-      const cue = `That gives Δp = ${signed(dp, 2)} kg m s⁻¹. ${dp > t.target
-        ? 'The trolley needs to carry more momentum away from the wall.' : 'The trolley comes back too fast. Move its final velocity closer to zero.'}`;
+      const cue = value === 0
+        ? `Stopping gives Δp = ${signed(dp, 2)} kg m s⁻¹. What if it rolls back?`
+        : `Δp = ${signed(dp, 2)} kg m s⁻¹. ${dp > t.target
+          ? 'Try a faster rebound.' : 'It comes back too fast. Try a gentler rebound.'}`;
       const after = momentum(t.mass, t.u) + t.target;
+      const insight = `Δp: ${signed(-momentum(t.mass, t.u), 2)} to stop, then ${signed(after, 2)} kg m s⁻¹ to roll back.`;
       const why = `Initial p = +${fixed(momentum(t.mass, t.u), 2)}. Add the signed change to get ${signed(after, 2)} kg m s⁻¹. Divide by ${fixed(t.mass, 2)} kg. The minus sign means the trolley returns.`;
-      return { matches, cue, why };
+      return { matches, cue, why, insight };
     }
     case 'gates': {
       const { before, after } = gateTotals(t);
-      const cue = value === 0 ? 'Zero would fit an isolated pair. Compare the measured totals before you assume the track is smooth.'
-        : Math.sign(value) !== Math.sign(answer) ? 'Use the final total minus the initial total. Keep the leftward velocity negative.'
-        : 'After contact, both masses travel at the same velocity. Multiply that velocity by the combined mass.';
+      const cue = `${value === 0 ? 'No change' : 'Your Δp'} predicts ${signed(predictedGateSpeed(t, value), 2)} m/s. The gate read ${signed(t.v, 2)} m/s.`;
+      const insight = `Δp = ${formatSetting(t, answer)}. ${answer < 0 ? 'A net push left, yet both roll right.' : 'The net push and motion are both to the right.'}`;
       const why = `Before: ${fixed(t.a, 2)} × ${fixed(t.u, 1)} + ${fixed(t.b, 2)} × (${signed(t.w, 1)}) = ${signed(before, 2)}. After: ${fixed(t.a + t.b, 2)} × ${fixed(t.v, 1)} = ${signed(after, 2)} kg m s⁻¹. The pair received a net external push ${answer < 0 ? 'left' : 'right'}.`;
-      return { matches, cue, why };
+      return { matches, cue, why, insight };
     }
     case 'turn': {
       const net = turnReading(t, value);
-      const effect = Math.abs(net) < 1e-7 ? 'The two turns cancel.' : `Net: ${fixed(Math.abs(net), 1)} N m ${net > 0 ? 'anticlockwise' : 'clockwise'}.`;
-      const cue = `${effect} ${value < answer ? 'Increase the clockwise pull on the right.' : 'The right pull is too strong. Reduce it.'}`;
+      const effect = Math.abs(net) < 1e-7 ? 'The turns cancel.' : `Net: ${momentText(net)} ${net > 0 ? 'anticlockwise' : 'clockwise'}.`;
+      const cue = `${effect} Pull ${value < answer ? 'harder' : 'less'} on the right.`;
       const left = moment(t.left, t.d1);
+      const balance = left / t.d2;
+      const insight = `${fixed(balance, 0)} N balances it. ${fixed(Math.abs(answer - balance), 0)} N ${answer > balance ? 'more' : 'less'} gives ${momentText(t.target)} ${answer > balance ? 'clockwise' : 'anticlockwise'}.`;
       const why = `The left gives ${fixed(left, 1)} N m anticlockwise. ${t.target < 0
         ? `Keep ${fixed(-t.target, 1)} N m of that turn.` : `Cancel it and add ${fixed(t.target, 1)} N m clockwise.`} The right needs ${fixed(left + t.target, 1)} N m over ${fixed(t.d2, 2)} m.`;
-      return { matches, cue, why };
+      return { matches, cue, why, insight };
     }
     case 'bridge': {
       const [left, right] = bridgeReading(t, value);
@@ -134,11 +149,14 @@ export function trialReading(t: Trial, value: number) {
       const load = limitOnLeft ? left : right;
       const away = limitOnLeft ? 'right' : 'left';
       const toward = t.support;
-      const cue = `${limitOnLeft ? 'Left' : 'Right'} support: ${fixed(load, 0)} N. ${load > t.limit
-        ? `Move the crate ${away} to reduce that support’s load.` : `There is still room to move ${toward}. Find the limit.`}`;
+      const difference = fixed(Math.abs(load - t.limit), 0);
+      const cue = load > t.limit ? `${difference} N over the limit. Slide the crate ${away}.`
+        : `${difference} N to spare. How much farther ${toward} can you go?`;
+      const next = bridgeReading(t, answer + (limitOnLeft ? -t.step : t.step))[limitOnLeft ? 0 : 1];
+      const insight = `Stop at ${formatSetting(t, answer)}. Another ${fixed(t.step * 100, 0)} cm ${toward} would give ${fixed(next, 0)} N.`;
       const distance = limitOnLeft ? `(${t.length} − x)` : 'x';
       const why = `Take moments about the ${away} end: ${t.limit} × ${t.length} = ${t.plank} × ${fixed(t.length / 2, 1)} + ${t.box} × ${distance}. The uniform beam alone uses ${t.plank / 2} N of each support’s capacity.`;
-      return { matches, cue, why };
+      return { matches, cue, why, insight };
     }
   }
 }

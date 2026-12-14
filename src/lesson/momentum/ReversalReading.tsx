@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import { BACK, M, U } from '@/content/momentum';
+import { keepUnits } from '@/content/units';
+import { momentum } from '@/physics/momentum';
 import { useMomentumTime } from '@/figures/MomentumDrawing';
 import { SheetScale } from '@/figures/draw';
 import { Cart, EndStop, Label, Rail, berry } from '@/figures/momentum/LabKit';
@@ -20,7 +22,7 @@ import { closeTrolley, movementCue, REVERSAL_CAMERA as camera } from './camera';
 
 type Phase = 0 | 1 | 2;
 const W = 340;
-const H = 186;
+const H = 200;
 const FLOOR = 127;
 type FilmProps = { phase: Phase; reduce: boolean; ended: boolean; end: (ended: boolean) => void };
 
@@ -59,8 +61,8 @@ function ReversalFilm({ phase, reduce, ended, end }: FilmProps) {
               <Circle r={5} fill={color} /></>
             : <Path d="M-25 -5H7V-13L24 0 7 13V5H-25Z" fill={color} />}
         </G>
-        {phase === 2 && completed && <Label x={12} y={182} text={`p = ${signed(frame.p, 2)} kg m s⁻¹`}
-          size={17} color={p.label} anchor="start" />}
+        {phase === 2 && completed && <Label x={12} y={192} text={`p = ${signed(frame.p, 2)} kg m s⁻¹`}
+          size={19} color={p.label} anchor="start" />}
       </Svg>
     </SheetScale.Provider>
   </View>;
@@ -93,11 +95,11 @@ export function ReversalReading({ onNext }: { onNext: () => void }) {
         onPress={() => { feedback.pick(); setPicked(stop); }} state={picked === stop ? 'selected' : 'idle'} />)}
     </>}
     {phase === 1 && <Body>{ready ? picked
-      ? 'Yes. For an instant, v and p are zero. The spring is still squeezed.'
-      : 'The trolley stops for an instant before the spring sends it back.'
+      ? 'Yes. For an instant, v and p are zero. The squeezed spring still pushes left.'
+      : 'Look at the speed. A stops for an instant, but the spring is still pushing it left.'
       : 'Watch the spring squeeze as the trolley slows.'}</Body>}
     {phase === 2 && (ready
-      ? <TermCard term="Change in momentum" text="Δp = mv − mu. The trolley comes back, so v is negative. Subtract the positive momentum it had on the way in." />
+      ? <TermCard term="Change in momentum" text={keepUnits(`Δp = mv − mu. A goes from ${signed(momentum(M, U), 2)} to ${signed(momentum(M, -BACK), 2)} kg m s⁻¹. To find the final momentum, add Δp to the first reading.`)} />
       : <Body>The spring expands. Watch the arrow change direction.</Body>)}
     {phase > 0 && ready && !reduce && <PillButton label="Replay this shot" color={p.ink} bg={p.selectBg}
       onPress={() => { setEnded(false); setReplay(n => n + 1); }} />}

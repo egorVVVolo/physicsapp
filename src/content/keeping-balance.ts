@@ -169,10 +169,10 @@ export const keepingBalance: Lesson = {
       id: 'equilibrium',
       kind: 'text',
       body: [
-        'Press down on one end of a ruler and lift the other with an equal force. The forces cancel, but both turn the ruler the same way.',
-        'For **equilibrium**, the resultant force and the resultant moment must both be zero. About one pivot, match the clockwise total to the anticlockwise total.',
+        'Imagine Kai moves his finger towards the brush. His upward push still matches the broom’s weight. Which end starts to drop?',
+        'The handle drops. The forces cancel, but their lines of action are now apart. For **equilibrium**, the resultant force and the resultant moment must both be zero.',
       ],
-      card: { term: 'Principle of moments', text: 'For balance, compare the two turning directions about the same point.' },
+      card: { term: 'Principle of moments', text: 'For balance, clockwise and anticlockwise moments must add up to equal totals about the same point.' },
     },
     {
       id: 'seesaw',

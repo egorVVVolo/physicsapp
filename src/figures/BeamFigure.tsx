@@ -63,18 +63,22 @@ export function BeamFigure({ fig, live, tap, still = false, clock = STILL }: Pro
   const GROUND = apex + supportHeight(fig);
   const targets = beamTargets(fig);
   const alone = pivot && !loads.length && fig.weight !== undefined;
+  const stacked = pivot && loads.length > 2;
   // Keep the short 1 m painter spans and the full plank length on separate
   // baselines. Text above the short line leaves both ticks visible.
   const dim = (from: number, to: number, text: string | undefined, row = 0, strong = false) => {
     const a = onPlank(Math.min(from, to))[0];
     const b = onPlank(Math.max(from, to))[0];
-    const y = pivot ? GROUND + (fig.weight === undefined ? 20 : 13) + row * 32 : row ? 241 : 221;
+    const gap = stacked ? 28 : fig.weight === undefined ? 20 : 8;
+    const y = pivot ? GROUND + gap + row * 32 : row ? 241 : 221;
     if (b - a < 0.1) return null;
     const narrow = text && b - a < 90;
     return (
       <Group key={`${from}-${to}`}>
         <Dim a={[a, y]} b={[b, y]} strong={strong} />
-        {text && <Label x={Math.max(34, Math.min(306, (a + b) / 2))} y={y + (narrow && pivot ? 17 : -7)}
+        {/* Nested distances stay above their own rule: the shorter arm
+            must never drop into the next one's number. */}
+        {text && <Label x={Math.max(34, Math.min(306, (a + b) / 2))} y={y + (narrow && pivot && !stacked ? 17 : -7)}
           text={text} color={p.ink} size={narrow ? 16 : 19} />}
       </Group>
     );
@@ -252,7 +256,7 @@ export function BeamFigure({ fig, live, tap, still = false, clock = STILL }: Pro
               {/* clockwise on a second row: with readable labels the two totals no longer fit side by side */}
               <TurnArc cx={X1 - 9} cy={35} r={8} from={-150} sweep={240} color={p.ink} width={1.6} />
               <Label x={X1 - 24} y={39} text={`clockwise ${fixed(totals.clockwise, 0)} N m`} color={p.ink} size={15} anchor="end" />
-              {balanced && <Label x={(X0 + X1) / 2} y={60} text="Balanced" color={p.ink} size={20} />}
+              {balanced && <Label x={(X0 + X1) / 2} y={67} text="Balanced" color={p.ink} size={20} />}
             </Group>
           )}
         </Group>,

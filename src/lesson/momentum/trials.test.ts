@@ -61,10 +61,40 @@ test('the confirmed setting includes both readings for each run, even after a re
     ['+1.20 → −0.60 kg m s⁻¹', '+0.60 → −0.20 kg m s⁻¹'],
     ['+0.60 → +0.30 kg m s⁻¹', '+0.20 → +0.60 kg m s⁻¹'],
     ['4.4 − 3.6 = 0.8 N m clockwise', '3.0 − 2.0 = 1.0 N m anticlockwise'],
-    ['Left: 220 N. Right: 300 N.', 'Left: 250 N. Right: 170 N.'],
+    ['220 + 300 = 520 N', '250 + 170 = 420 N'],
   ];
   for (const [i, [lesson, id]] of scenarios.entries()) {
     const trials = momentumLab(lesson, id)!;
     trials.forEach((t, j) => assert.ok(trialEvidence(t).includes(values[i][j])));
   }
+});
+
+test('a miss diagnoses the actual submission, not the winning setting', () => {
+  const [bounce, softer] = momentumLab('momentum', 'change')!;
+  assert.match(trialReading(bounce, 0).cue, /stop.*−1\.20/i);
+  assert.match(trialReading(bounce, -1.5).cue, /−2\.10.*fast/);
+  assert.equal(softer.min, -1.5, 'a passive wall cannot give more speed than the trolley had');
+  const [gates, other] = momentumLab('collisions', 'method')!;
+  assert.match(trialReading(gates, 0).cue, /\+0\.40 m\/s.*\+0\.20 m\/s/);
+  assert.match(trialReading(other, -.5).cue, /−0\.20 m\/s.*\+0\.40 m\/s/);
+  const [turn, quarter] = momentumLab('moments', 'sense')!;
+  assert.match(trialReading(turn, 18).cue, /cancel/);
+  assert.match(trialReading(quarter, 7).cue, /1\.25 N m anticlockwise/);
+  assert.match(trialReading(quarter, 9).cue, /0\.75 N m anticlockwise/);
+  const [right, left] = momentumLab('balance', 'two-rules')!;
+  assert.match(trialReading(right, 3.1).cue, /8 N over.*left/);
+  assert.match(trialReading(left, 1.6).cue, /8 N to spare.*left/);
+});
+
+test('success connects each reading to a physical consequence', () => {
+  const notes = scenarios.map(([id, step, , answers]) =>
+    momentumLab(id, step)!.map((trial, i) => trialReading(trial, answers[i]).insight));
+  assert.match(notes[0][0], /−1\.20.*−0\.60/);
+  assert.match(notes[0][1], /−0\.60.*−0\.20/);
+  assert.match(notes[1][0], /−0\.3.*left/);
+  assert.match(notes[1][1], /\+0\.4.*right/);
+  assert.match(notes[2][0], /18 N.*4 N more/);
+  assert.match(notes[2][1], /12 N.*4 N less/);
+  assert.match(notes[3][0], /3\.0 m.*10 cm.*308 N/);
+  assert.match(notes[3][1], /1\.5 m.*10 cm.*258 N/);
 });

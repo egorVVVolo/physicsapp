@@ -62,12 +62,12 @@ function Lanes({ fig, grow, stage }: Part) {
             {stage(PEN.labels,
               <Group>
                 <Label x={START} y={y - 30} text={`${NAMES[b.look]} · ${fixed(b.m, b.m < 1 ? 2 : 1)} kg`} size={17} anchor="start" />
-                <Label x={START} y={y - 6} text={`${fixed(b.v, Math.abs(b.v) >= 10 ? 0 : 1)} m/s`} size={25} anchor="start" />
-                <HollowArrow from={[START, y + 6]} to={[START + vLen, y + 6]} color={p.ink} weight="track" minLen={4} />
+                <Label x={START} y={y + 1} text={`${fixed(b.v, Math.abs(b.v) >= 10 ? 0 : 1)} m/s`} size={25} anchor="start" />
+                <HollowArrow from={[START, y + 13]} to={[START + vLen, y + 13]} color={p.ink} weight="track" minLen={4} />
                 {fig.p !== undefined && (
                   <Group>
-                    {grow > 0.02 && <ForceArrow x1={START} y1={y + 26} x2={START + ps[i] * kp * grow} y2={y + 26} color={p.ink} width={3.5} />}
-                    <Label x={START} y={y + 48} text={fig.p === 'shown' ? `p = ${fixed(ps[i], 2)} kg m s⁻¹` : 'p = ?'} size={19} anchor="start" />
+                    {grow > 0.02 && <ForceArrow x1={START} y1={y + 31} x2={START + ps[i] * kp * grow} y2={y + 31} color={p.ink} width={3.5} />}
+                    <Label x={START} y={y + 54} text={fig.p === 'shown' ? `p = ${fixed(ps[i], 2)} kg m s⁻¹` : 'p = ?'} size={19} anchor="start" />
                   </Group>
                 )}
               </Group>,

@@ -150,6 +150,15 @@ async function reversal({ page, tap, button, state, index, reduce }, replayShot 
 
 function apparatus(page, trial) { return page.getByTestId('experiment-' + trial.kind).locator('svg'); }
 
+// Independent predictions for two slider positions. Neither a static answer
+// nor a meter stuck on the last submitted setting should pass this check.
+const liveReadings = {
+  rebound: [/Δp = −1\.20 kg m s⁻¹/, /Δp = −1\.80 kg m s⁻¹/],
+  gates: [/Your prediction\+0\.40 m\/s/, /Your prediction\+0\.20 m\/s/],
+  turn: [/1\.6 N m anticlockwise/, /0\.8 N m clockwise/],
+  bridge: [/5\.0 m.*L: 380 NR: 140 NBelow limit/, /5\.0 m.*L: 220 NR: 300 NAt limit/],
+};
+
 async function exercise(record, trial, values) {
   const { screen, state, tap, page, ready, index } = record;
   const before = evidence(await state());
@@ -160,7 +169,11 @@ async function exercise(record, trial, values) {
   await read();
   const drawing = apparatus(page, trial[0]);
   const undecided = await drawing.textContent();
-  if (trial[0].kind === 'gates') assert.match(undecided, /Stuck together.*A 0\.5 kgB 1\.0 kg/);
+  if (trial[0].kind === 'rebound') assert.doesNotMatch(undecided, /Δp =/);
+  if (trial[0].kind === 'gates') {
+    assert.match(undecided, /Stuck together\+0\.20 m\/s.*A 0\.5 kgB 1\.0 kg/);
+    assert.doesNotMatch(undecided, /Your prediction/);
+  }
   if (trial[0].kind === 'turn') assert.doesNotMatch(undecided, /Starts .*clockwise/);
   if (trial[0].kind === 'bridge') assert.doesNotMatch(undecided, /[LR]: \d/);
   await tap('Check');
@@ -168,6 +181,13 @@ async function exercise(record, trial, values) {
   if (trial[0].kind === 'turn') assert.match(results, /Starts anticlockwise/);
   if (trial[0].kind === 'bridge') assert.match(results, /L: 380 NR: 140 NBelow limit/);
   await tap('Try again');
+  const [start, adjusted] = liveReadings[trial[0].kind];
+  assert.match(await drawing.textContent(), start);
+  await setValue(record, values[0]);
+  assert.match(await drawing.textContent(), adjusted);
+  await setValue(record, trial[0].start);
+  assert.match(await drawing.textContent(), start);
+  assert.deepEqual(evidence(await state()), before);
   await tap('Check');
   await page.getByText('The setting that works', { exact: true }).waitFor();
   await record.seek(page.getByText(trialEvidence(trial[0]), { exact: true }));

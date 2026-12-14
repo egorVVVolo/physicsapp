@@ -78,8 +78,8 @@ export function TrestleCheckSketch() {
       <Circle cx={left} cy={y} r={5} fill={p.ink} />
       <Label x={person} y={21} text="Painter" />
       <Label x={middle} y={115} text="Plank" />
-      <Label x={left} y={113} text="Left support" />
-      <Label x={right} y={113} text="Right support" />
+      <Label x={left + 8} y={113} text="Left support" />
+      <Label x={right - 10} y={113} text="Right support" />
     </Svg>
   </View>;
 }

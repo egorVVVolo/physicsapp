@@ -1,8 +1,8 @@
 // The films are observations, not answers. Readings are grounded in the same
 // models as the exercises; a slowed camera never changes the signed velocity.
 import { BACK, M, U } from '../../content/momentum.ts';
-import { momentum, wallContact, wallRun } from '../../physics/momentum.ts';
-import { bridgeReading, gateTotals, turnReading, type Trial } from './trials.ts';
+import { momentum, momentumChange, wallContact, wallRun } from '../../physics/momentum.ts';
+import { bridgeReading, gateTotals, predictedGateSpeed, turnReading, type Trial } from './trials.ts';
 
 const wall = { u: U, back: BACK, gap: 1.1, squash: 0.05 };
 const { tHit, a, tEnd } = wallContact(wall);
@@ -27,10 +27,10 @@ export function filmFrame(progress: number) {
  * yields legitimate data. Caller shows it only when the learner runs the test. */
 export function measuredRun(t: Trial, value: number) {
   switch (t.kind) {
-    case 'rebound': return null;
+    case 'rebound': return { kind: t.kind, change: clean(momentumChange(t.mass, t.u, value)) } as const;
     case 'gates': {
       const { before, after } = gateTotals(t);
-      return { kind: t.kind, before: clean(before), after: clean(after) } as const;
+      return { kind: t.kind, before: clean(before), after: clean(after), prediction: clean(predictedGateSpeed(t, value)) } as const;
     }
     case 'turn': {
       const m = clean(turnReading(t, value));

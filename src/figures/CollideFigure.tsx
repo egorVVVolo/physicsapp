@@ -84,13 +84,16 @@ export function CollideFigure({ fig, live, playing, still = false, clock = STILL
 function Velocity({ x, y, v, before, shared, contact }: { x: number; y: number; v: number; before?: boolean; shared?: boolean; contact?: boolean }) {
   const { palette: p } = useTheme();
   const len = Math.sign(v) * Math.max(12, Math.abs(v) * 32);
-  const label = shared ? `Together: ${velocityText(v)}` : velocityText(v, before);
-  const xLabel = Math.max(shared ? 126 : 59, Math.min(shared ? 214 : 281, x));
+  // Once joined, the pair has one signed reading. Giving it the full strip
+  // above the putty avoids squeezing a second tiny speed arrow underneath.
+  if (shared) return <Label x={Math.max(126, Math.min(214, x))} y={y - 5}
+    text={`Together: ${velocityText(v)}`} color={p.ink} size={23} />;
+  const xLabel = Math.max(59, Math.min(281, x));
   return (
     <Group>
       {Math.abs(v) > 1e-8 ? <HollowArrow from={[x - len / 2, y]} to={[x + len / 2, y]} color={p.ink} weight="track" />
         : <Circle cx={x} cy={y} r={4.5} fill={p.ink} />}
-      {!contact && <Label x={xLabel} y={y - 13} text={label} color={p.ink} size={shared ? 23 : 21} />}
+      {!contact && <Label x={xLabel} y={y - 11} text={velocityText(v, before)} color={p.ink} size={21} />}
     </Group>
   );
 }

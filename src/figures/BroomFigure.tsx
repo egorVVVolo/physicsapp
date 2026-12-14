@@ -71,7 +71,10 @@ export function BroomFigure({ fig, clock = STILL }: { fig: BroomFig; clock?: Dra
         )}
         {len > 1 && <ForceArrow x1={x} y1={Y} x2={x} y2={Y + 9 + len} color={p.force} dashed={!known} />}
         <CgMark x={x} y={Y} color={p.draw} />
-        {!plays && <Label x={x + (at > 0 ? -12 : 12)} y={Y + 9 + len - 2} text={known ? `${fixed(W, 1)} N` : 'W = ?'} color={p.forceText} size={21} anchor={at > 0 ? 'end' : 'start'} />}
+        {/* On the right the fingertip is immediately to the left of the
+            force arrow. Keep unknowns underneath and the reading outside. */}
+        {!plays && <Label x={known && at > 0 ? 312 : x} y={Y + 9 + len + 21}
+          text={known ? `${fixed(W, 1)} N` : '? N'} color={p.forceText} size={19} />}
       </Group>
     );
   };

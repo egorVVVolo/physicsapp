@@ -200,8 +200,8 @@ export const momentumLesson: Lesson = {
       kind: 'text',
       fig: { kind: 'bodies', header: 'right is +', shared: true, bodies: headOn.bodies },
       body: [
-        'Which way would you draw one arrow for both trolleys? Choose **right as positive** for both of them.',
-        'A contributes a positive momentum and C a negative one. Add these signed values. Each mass travels at its own velocity.',
+        'A is faster. C is heavier. Is their **total momentum** to the left, to the right, or zero?',
+        'Take right as positive. Multiply each mass by its own velocity. Add A’s positive momentum to C’s negative one.',
       ],
       card: { term: 'Total momentum', text: 'For two bodies, Σp = m₁v₁ + m₂v₂.' },
     },

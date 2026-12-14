@@ -46,7 +46,7 @@ export function SpannerFigure({ fig, live, playing = false, clock = STILL, still
       {pulls.map((pull, i) => {
         const { name, x, r, moment } = labels[i];
         const nx = pair ? i * 170 + 40 : 58;
-        const ny = pair ? 154 : 164;
+        const ny = pair ? 162 : 164;
         const { dir, hand, foot, right, toNut, along, onLine } = construction([nx, ny], k, pull);
         const tip = onLine(arrow);
         const start = onLine(-14);
@@ -56,7 +56,7 @@ export function SpannerFigure({ fig, live, playing = false, clock = STILL, still
         const hex = polyPath([0, 1, 2, 3, 4, 5].map((j) => [nx + Math.cos((j * 60 + 30) * RAD) * head * 0.6, ny + Math.sin((j * 60 + 30) * RAD) * head * 0.6] as const));
         const length = fig.length * k;
         const handle = `M0 -${hw} Q${head * 1.3} -${hw * .53} ${length - hw} -${hw} a${hw} ${hw} 0 0 1 0 ${2 * hw} Q${head * 1.3} ${hw * .56} 0 ${hw}Z`;
-        const dimY = pair ? 184 : 197;
+        const dimY = pair ? 192 : 197;
         const left = 12 + i * 170;
         const markX = pull.angle <= 10 ? nx - 32 : (nx + foot[0]) / 2 + dir[0] * 19;
         const markY = pull.angle <= 10 ? ny - 14 : (ny + foot[1]) / 2 + dir[1] * 19;
@@ -114,9 +114,9 @@ export function SpannerFigure({ fig, live, playing = false, clock = STILL, still
                     )}
                   </Group>
                 )}
-                {x && x !== 'x' && <Label x={pair ? left : 328} y={pair ? 43 : 22} text={x} anchor={pair ? 'start' : 'end'} color={p.ink} size={21} />}
-                {pair && !x && !moment && <Label x={left} y={47} text={`F = ${fixed(fig.F, 0)} N`} color={p.forceText} size={15} anchor="start" />}
-                {moment && <Label x={left} y={pair && x ? 64 : 43} text={moment} color={p.ink} size={21} anchor="start" />}
+                {x && x !== 'x' && <Label x={pair ? left : 328} y={pair ? 51 : 22} text={x} anchor={pair ? 'start' : 'end'} color={p.ink} size={21} />}
+                {pair && !x && !moment && <Label x={left} y={51} text={`F = ${fixed(fig.F, 0)} N`} color={p.forceText} size={15} anchor="start" />}
+                {moment && <Label x={left} y={pair && x ? 80 : 51} text={moment} color={p.ink} size={21} anchor="start" />}
                 {fig.moment === 'shown' && pull.angle > 0 && (
                   <TurnArc cx={nx} cy={ny} r={head + 11} from={-100} sweep={-142} color={p.ink} />
                 )}

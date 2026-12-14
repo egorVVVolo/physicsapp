@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { font } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeContext';
 import type { Fig, TextScreen } from '@/content/types';
+import { keepUnits } from '@/content/units';
+import { signed } from '@/physics/format';
 import { feedback } from '@/ui/feedback';
 import { MainButton, PillButton, VerdictFooter, type Verdict } from '@/ui/parts';
 import { Slider } from '@/ui/Slider';
@@ -30,8 +32,13 @@ function Experiment({ trial, onNext, repeat }: { trial: Trial; onNext: () => voi
   const [value, setValue] = useState(trial.start);
   const [misses, setMisses] = useState(0);
   const [checked, setChecked] = useState(false);
-  const { matches, cue, why } = trialReading(trial, value);
+  const { matches, cue, why, insight } = trialReading(trial, value);
   const settled = checked && (matches || misses >= 2);
+  // The first attempt is a prediction. On a retry the learner can manipulate
+  // the instrument, rather than spending the second attempt on another guess.
+  const guided = !checked && misses > 0;
+  const prompt = guided && trial.kind === 'gates'
+    ? `Tune Δp to match the gate: ${signed(trial.v, 2)} m/s.` : trial.prompt;
   const answer = trialSetting(trial);
   const shown = settled ? Number(answer.toFixed(trial.dp)) : value;
 
@@ -45,19 +52,19 @@ function Experiment({ trial, onNext, repeat }: { trial: Trial; onNext: () => voi
     setChecked(true);
   };
   const verdict: Verdict = !settled
-    ? { tone: 'bad', title: 'Check the setup', text: cue }
+    ? { tone: 'bad', title: 'Check the setup', text: keepUnits(cue) }
     : matches
-      ? { tone: 'ok', title: 'That works!', text: formatSetting(trial, answer), why }
+      ? { tone: 'ok', title: 'That works!', text: keepUnits(insight), why: keepUnits(why) }
       : { tone: 'neutral', title: 'The setting that works',
-        text: `You: ${formatSetting(trial, value)}. Target: ${formatSetting(trial, answer)}.`, why };
+        text: keepUnits(`You: ${formatSetting(trial, value)}. Target: ${formatSetting(trial, answer)}.`), why: keepUnits(why) };
 
   return <Frame
-    fig={<TrialFigure t={trial} value={shown} observed={checked} />}
+    fig={<TrialFigure t={trial} value={shown} observed={checked} guided={guided} />}
     footer={<MainButton label="Check" onPress={check} disabled={checked} />}
     answerFooter={checked ? <VerdictFooter verdict={verdict} previewWhy={false}
       button={settled ? { label: 'Continue', onPress: onNext } : { label: 'Try again', onPress: () => setChecked(false) }} /> : null}
   >
-    {!checked && <Prompt>{trial.prompt}</Prompt>}
+    {!checked && <Prompt>{keepUnits(prompt)}</Prompt>}
     {!checked && <Slider min={trial.min} max={trial.max} step={trial.step} tick={trial.tick}
       label={trial.caption} format={v => formatSetting(trial, v)} formatEnd={v => String(v)} value={value}
       onChange={v => {
@@ -66,7 +73,7 @@ function Experiment({ trial, onNext, repeat }: { trial: Trial; onNext: () => voi
       }} />}
     {settled && <Body style={trial.kind === 'gates' ? {
       fontFamily: font.displaySemi, fontSize: 22, lineHeight: 31,
-    } : undefined}>{trialEvidence(trial)}</Body>}
+    } : undefined}>{keepUnits(trialEvidence(trial))}</Body>}
     {settled && repeat && <PillButton label="Another setup" onPress={repeat} color={p.ink} bg={p.selectBg} />}
   </Frame>;
 }

@@ -16,6 +16,7 @@ import { MomentumDrawing, useMomentumTime } from './MomentumDrawing';
 // Give one lane the same scale as the first of two. Reserving the unused
 // second lane can push the entire question onto a separate phone page.
 export function wallViewBox(fig?: WallFig) {
+  if (fig?.ledger && fig.trolleys.length > 1) return { w: 340, h: 252 };
   return { w: 340, h: fig && !fig.ledger && fig.trolleys.length === 1 ? 134 : 230 };
 }
 
@@ -91,13 +92,13 @@ export function WallFigure({ fig, live, playing, still = false, clock = STILL, s
               </Group>,
             )}
             {fig.ledger && stage(clock, PEN.labels,
-              <LedgerRow id={id} y={compact ? 166 + 39 * i : 183} initial={initial} change={change} tickLabels={i === lanes.length - 1} />,
+              <LedgerRow id={id} y={compact ? 182 + 42 * i : 183} initial={initial} change={change} tickLabels={i === lanes.length - 1} />,
             )}
           </Group>
         );
       })}
       {fig.ledger && stage(clock, PEN.labels,
-        <Group>
+        <Group transform={`translate(0 ${compact ? 8 : 4})`}>
           <Label x={9} y={126} text="p / (kg m s⁻¹)" color={p.label} size={14} anchor="start" />
           <Circle cx={174} cy={121} r={4} fill={p.paper} stroke={p.ink} strokeWidth={stroke.body} />
           <Label x={185} y={126} text="Before" color={p.label} size={14} anchor="start" />

@@ -229,8 +229,8 @@ export const collisions: Lesson = {
       id: 'method',
       kind: 'text',
       body: [
-        'Choose **right as positive**. Add the signed momenta before contact. If the trolleys stick, they share one velocity. If they separate, use each final velocity.',
-        'On a smooth, level track the two totals match. For the next run you have only the measurements. Treat them as exact and check whether the totals match.',
+        'Can the speed gates catch a push from outside? Choose **right as positive**. Add the signed momenta once before impact and once after.',
+        'If the trolleys stick, they share one velocity. If they separate, use each final velocity. Treat the next gate readings as exact.',
       ],
       card: { term: 'Signed totals', text: 'Δp for the pair = final total − initial total. Zero means no net external impulse.' },
     },
@@ -282,7 +282,7 @@ export const collisions: Lesson = {
       id: 'outside',
       kind: 'text',
       body: [
-        'A trolley climbs a ramp and slows down. Include just the trolley in your **system**. Earth pulls it downhill, changing its momentum.',
+        'Draw a box around A. C pushes from outside the box. Now include both trolleys in your **system**. The same contact is internal.',
         'Add the outside forces in the direction you are studying. If this **resultant external force** is zero, the total momentum in that direction stays constant.',
         'A short hard push and a longer gentle push can give the same change in momentum. This change equals the net external impulse.',
       ],
