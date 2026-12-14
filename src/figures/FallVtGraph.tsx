@@ -48,7 +48,7 @@ export function VelocityTrace({ points, vMax, tEnd, change, side }: TraceProps) 
         </G>
       ))}
       <Note x={x} y={21} size={20} anchor="start">v (m/s)</Note>
-      <Note x={x + w * 0.74} y={220} size={18}>t (s)</Note>
+      <Note x={x + w * (side ? 0.74 : 0.83)} y={220} size={18}>t (s)</Note>
       {points.length > 1 && <Path d={d} fill="none" stroke={violet.text} strokeWidth={4.6} strokeLinejoin="round" strokeLinecap="round" />}
       {endpoint && <Circle cx={X(endpoint.t)} cy={Y(endpoint.v)} r={6.5} fill={violet.text} stroke={p.paper} strokeWidth={1.8} />}
     </G>
