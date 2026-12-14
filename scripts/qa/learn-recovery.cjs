@@ -10,6 +10,7 @@ assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname));
 const lesson = lessons['f-ma'];
 const progress = 'progress/v2/' + lesson.id;
 const history = 'finished/v1';
+const optionalRun = 'runs/v1/' + lesson.id;
 const saved = {
   [history]: ['average-speed'],
   [progress]: { v: 2, lessonId: lesson.id, revision: lesson.progressRevision,
@@ -41,7 +42,7 @@ async function check(browser, width, deny, route) {
       };
     }, { encoded, deny });
     await page.goto(new URL(route, origin).href);
-    if (deny) {
+    if (deny && deny !== optionalRun) {
       const failure = page.getByRole('heading', { name: "Couldn't load progress" });
       await failure.or(button(/^(Open course map|Continue|Start|Play again|Finish .* to unlock)$/)).first().waitFor();
       assert.equal(await failure.count(), 1, 'a failed read does not mean zero progress or a locked topic');
@@ -75,6 +76,8 @@ async function check(browser, width, deny, route) {
       await check(browser, width, null, '/learn');
       await check(browser, width, history, '/learn');
       await check(browser, width, progress, '/learn?level=forces');
+      // A failure in the same read batch must not hide a valid draft.
+      await check(browser, width, optionalRun, '/learn?level=forces');
     }
   } finally { await browser.close(); }
 })().catch(err => { console.error(err); process.exitCode = 1; });

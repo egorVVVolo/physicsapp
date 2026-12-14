@@ -32,7 +32,7 @@ import { mapEntryTarget } from './entryTarget';
 import { useReducedMotionPref } from '@/ui/motion';
 
 const COUNTS = course.levels.map((l) => l.lessons.length);
-/** Only the drawings this many rows round the focus are built: they are ready long before they come on screen. */
+// Overscan the normal phone viewport for a fling. Tall windows can expose more rows above the focus.
 const DRAWN = 3;
 const FADE = 24;
 // Compare the same offsets in Expo Go on iOS, without changing Android or the production control.
@@ -102,6 +102,7 @@ function Roll({ width, height, fontScale, selected, list, next, unlockBy, finish
   const visible = mapHeight - dockH;
   const metrics = useMemo(() => mapMetrics(width, visible, fontScale), [width, visible, fontScale]);
   const line = metrics.line;
+  const drawnAbove = Math.max(DRAWN, Math.ceil(visible / metrics.row) + 1);
   const { items, ys, contentHeight } = useMemo(() => {
     const m = mapLayout(COUNTS, metrics, visible, dockH);
     return { items: m.items, ys: m.items.map((it) => it.y), contentHeight: m.height };
@@ -137,14 +138,19 @@ function Roll({ width, height, fontScale, selected, list, next, unlockBy, finish
     cancelQueuedGlide();
   }, [cancelQueuedGlide]);
 
+  const align = useCallback((top: number) => {
+    scroll.set(top);
+    setFocus(nearest(anchors, top));
+  }, [anchors, scroll]);
+
   useEffect(() => {
     if (!web) return;
     const node = view.current?.getScrollableNode?.() as HTMLElement | undefined;
     if (!node?.addEventListener) return;
-    const motion = attachDrumSnap(node, anchors, takeControl);
+    const motion = attachDrumSnap(node, anchors, takeControl, align);
     webMotion.current = motion;
     return () => { motion.dispose(); webMotion.current = null; };
-  }, [web, anchors, takeControl]);
+  }, [web, anchors, takeControl, align]);
 
   useEffect(() => {
     webMotion.current?.setReduced(reduced);
@@ -159,14 +165,18 @@ function Roll({ width, height, fontScale, selected, list, next, unlockBy, finish
       webMotion.current.place(y);
       // A returning web view can already be at this offset and not emit scroll.
       // Restore the visual focus with the known anchor, not with a later event.
-      scroll.set(y);
-      setFocus(nearest(anchors, y));
+      align(y);
     } else view.current?.scrollTo({ y, animated: false });
   };
   const glide = (to: number) => {
     cancelQueuedGlide();
     if (webMotion.current) webMotion.current.move(to);
-    else view.current?.scrollTo({ y: to, animated: !reduced });
+    else {
+      // Prime a distant reduced-motion destination without spoofing a native
+      // scroll event: the Start guard still checks the physical offset.
+      if (reduced) setFocus(nearest(anchors, to));
+      view.current?.scrollTo({ y: to, animated: !reduced });
+    }
   };
   const glideLater = (to: number, after: number, onStart?: () => void) => {
     cancelQueuedGlide();
@@ -195,11 +205,11 @@ function Roll({ width, height, fontScale, selected, list, next, unlockBy, finish
   });
   const nextAt = list.findIndex((l) => l.id === next);
   const nextY = nextAt < 0 ? null : ys[nextAt];
-  const see = (i: number, side: 0 | 1 | -1, moving: boolean) => {
+  const see = useCallback((i: number, side: 0 | 1 | -1, moving: boolean) => {
     setFocus(i);
     setAway(side);
     setSettling(moving);
-  };
+  }, []);
   useAnimatedReaction(
     () => {
       const y = scroll.get();
@@ -214,18 +224,6 @@ function Roll({ width, height, fontScale, selected, list, next, unlockBy, finish
     },
   );
 
-  // Place the requested (or ordinary) anchor before exposing its button.
-  useEffect(() => {
-    const t = setTimeout(() => {
-      place(left.current);
-      setShown(true);
-    }, 0);
-    return () => {
-      clearTimeout(t);
-      cancelQueuedGlide();
-    };
-  }, []);
-
   // The web hides and resets this ScrollView behind the lesson. Restore the chosen disk, not a half-turned offset.
   const left = useRef(start);
   const exitAnchor = useRef<number | null>(null);
@@ -233,7 +231,11 @@ function Roll({ width, height, fontScale, selected, list, next, unlockBy, finish
     useCallback(() => {
       interacted.current = false;
       inGesture.set(false);
-      const t = setTimeout(() => place(left.current), 0);
+      // Place once on first mount and once after each return. Never expose a stale stop.
+      const t = setTimeout(() => {
+        place(left.current);
+        setShown(true);
+      }, 0);
       return () => {
         left.current = exitAnchor.current ?? anchors[nearest(anchors, scroll.get())];
         exitAnchor.current = null;
@@ -314,7 +316,7 @@ function Roll({ width, height, fontScale, selected, list, next, unlockBy, finish
                 index={i}
                 y={it.y}
                 focused={focus === i}
-                drawn={Math.abs(i - focus) <= DRAWN}
+                drawn={i >= focus - drawnAbove && i <= focus + DRAWN}
                 metrics={metrics}
                 scroll={scroll}
                 flat={reduced}

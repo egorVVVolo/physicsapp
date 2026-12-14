@@ -22,11 +22,26 @@ export const liftTransfer = createLiftTransferStore(AsyncStorage, task =>
 );
 
 const key = (lessonId: string) => `progress/v2/${lessonId}`;
+const runsKey = (lessonId: string) => `runs/v1/${lessonId}`;
+type LessonBatch = ReadonlyMap<string, string | null>;
+
+/** One native round trip for Learn's progress and run records, scoped to this
+ * focus. A failed batch is ambiguous: fall back to individual reads so a
+ * missing run cannot mask a valid draft or silence a failed progress read. */
+export async function readMapBatch(ids: readonly string[]): Promise<LessonBatch | undefined> {
+  try {
+    return new Map(await AsyncStorage.multiGet(ids.flatMap(id => [key(id), runsKey(id)])));
+  } catch {
+    return undefined;
+  }
+}
 
 // Learn can browse past an individually damaged draft, but a rejected device
 // read must not silently turn a reachable lesson into a locked one.
 type ProgressRead = boolean | 'device';
-async function readStoredKey(name: string, mode: ProgressRead) {
+async function readStoredKey(name: string, mode: ProgressRead, batch?: LessonBatch) {
+  const value = batch?.get(name);
+  if (value !== undefined) return value;
   try {
     return await AsyncStorage.getItem(name);
   } catch (error) {
@@ -35,8 +50,8 @@ async function readStoredKey(name: string, mode: ProgressRead) {
   }
 }
 
-export async function loadProgress(lesson: Lesson, mode: ProgressRead = false): Promise<SavedProgress | null> {
-  const json = await readStoredKey(key(lesson.id), mode);
+export async function loadProgress(lesson: Lesson, mode: ProgressRead = false, batch?: LessonBatch): Promise<SavedProgress | null> {
+  const json = await readStoredKey(key(lesson.id), mode, batch);
   const strict = mode === true;
   try {
     const saved = parseProgress(json, lesson);
@@ -163,19 +178,12 @@ export async function saveFinishedLessons(done: Set<string>): Promise<void> {
 
 export type { Run };
 
-const runsKey = (lessonId: string) => `runs/v1/${lessonId}`;
 /** How many finished runs of each lesson are kept. */
 const RUNS_KEPT = 5;
 
 /** The lesson's finished runs, newest last. */
-export async function loadRuns(lessonId: string, strictRead = false): Promise<Run[]> {
-  let json: string | null;
-  try {
-    json = await AsyncStorage.getItem(runsKey(lessonId));
-  } catch (error) {
-    if (strictRead) throw error;
-    return [];
-  }
+export async function loadRuns(lessonId: string, strictRead = false, batch?: LessonBatch): Promise<Run[]> {
+  const json = await readStoredKey(runsKey(lessonId), strictRead, batch);
   try {
     const raw: unknown = JSON.parse(json ?? '[]');
     if (!Array.isArray(raw)) throw new Error('Invalid run history');
