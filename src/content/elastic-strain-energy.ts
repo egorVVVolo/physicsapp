@@ -99,7 +99,7 @@ export const elasticStrainEnergy: Lesson = {
     {
       id: 'mean-push',
       kind: 'explore',
-      instruction: 'Can B store more than A? Move B’s stop.',
+      instruction: 'B starts behind. Move its stop until it stores more than A.',
       fig: launcher({ panel: 'pair', k2: 800, compareStops: true }),
       slider: { min: 0, max: 100, step: 25, tick: 25, start: 0, unit: '%', symbol: 'Stop', dp: 0, label: 'Travel from equal push to equal compression' },
       question: {
@@ -151,17 +151,17 @@ export const elasticStrainEnergy: Lesson = {
     {
       id: 'graph',
       kind: 'explore',
-      instruction: 'Go from 3 cm to 4 cm to 5 cm. Compare the last centimetre.',
+      instruction: 'Try 2 cm, then 3 cm. Compare the last two 1 cm strips.',
       fig: launcher({ panel: 'graph' }),
       slider: { min: 0, max: EXPLORE.max, step: 0.5, tick: 1, label: 'Squash of the spring', unit: 'cm', symbol: 'Δx', dp: 1, start: 3 },
       question: {
-        prompt: 'Which 1 cm step takes more work?',
+        prompt: 'A new spring needs 2 N per cm of compression. Which 1 cm step takes more work?',
         options: [
           { id: 'right', label: 'From 4 to 5 cm', correct: true },
           { id: 'twice', label: 'From 3 to 4 cm', hint: 'Compare the height of each strip, not just its width.' },
           { id: 'same', label: 'They take equal work', hint: 'The distance is the same. What about the force?' },
         ],
-        right: 'From 3 to 4 cm the mean push is 14 N. From 4 to 5 cm it’s 18 N. For the same distance, that adds 0.18 J instead of 0.14 J.',
+        right: 'From 3 to 4 cm the push rises from 6 to 8 N. The mean is 7 N, giving 0.07 J. The next step averages 9 N over the same 0.01 m, giving 0.09 J.',
       },
     },
     {
@@ -171,7 +171,7 @@ export const elasticStrainEnergy: Lesson = {
       fig: launcher({ panel: 'graph', x: 0.04 }),
       body: [
         'Substitute F = kΔx into ½FΔx. One Δx sets the width, the other the height. The energy is **½kΔx²**.',
-        'On the last centimetre, the force rises from 12 to 16 N. Mean force × width gives (12 + 16) ÷ 2 × 0.010 = 0.14 J.',
+        'Back on the launcher, the last centimetre takes the force from 12 to 16 N. Mean force × width gives (12 + 16) ÷ 2 × 0.010 = 0.14 J.',
         'On a curve, use the same idea in narrow strips. Add their areas for the work done loading the sample.',
       ],
       card: { term: 'Work returned', text: 'Read the unloading area separately. The sample may not return all the work put in.' },

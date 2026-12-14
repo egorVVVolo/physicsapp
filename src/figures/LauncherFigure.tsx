@@ -160,12 +160,14 @@ function WorkGraph({ fig, cm }: { fig: LauncherFig; cm: number }) {
   const x = gx(cm), y = gy(F);
   const { from, total, part, label } = workSlice(fig.k,cm);
   const inner = fig.inner===undefined ? 0 : fig.inner*100;
+  const strip = (a: number, b: number) => 'M'+gx(a)+','+bottom+'H'+gx(b)+'V'+gy(b*fig.k/100)
+    +'L'+gx(a)+','+gy(a*fig.k/100)+'Z';
   const meter = fig.meanPush ? [
     'Peak '+sig(F,2)+' N', 'Mean '+sig(F/2,2)+' N',
   ] : inner>0 ? [
     fixed(inner,0)+' cm: '+J(springEnergy(fig.k,inner/100)), fixed(cm,0)+' cm: '+J(springEnergy(fig.k,cm/100)),
   ] : [
-    'Total '+total, label+' '+part,
+    'Total '+total, cm <= 1 ? '' : label+' '+part,
   ];
   return <G>
     <LabText x={left} y={86} anchor="start" text="Force / N" size={16}/>
@@ -190,13 +192,16 @@ function WorkGraph({ fig, cm }: { fig: LauncherFig; cm: number }) {
         : inner>0 ?
           <Path d={'M'+left+','+bottom+'H'+gx(inner)+'V'+gy(inner*fig.k/100)+'Z'} fill={copper.face} fillOpacity={.4}
             stroke={bronze} strokeWidth={2.4} strokeDasharray="5 4" /> :
-          <Path d={'M'+gx(from)+','+bottom+'H'+x+'V'+y+'L'+gx(from)+','+gy(from*fig.k/100)+'Z'}
-            fill={copper.face} fillOpacity={.65} stroke={bronze} strokeWidth={1.9} />}
+          <G>
+            {from >= 1 && <Path d={strip(from-1,from)} fill={leaf.inner} fillOpacity={.55}
+              stroke={trace} strokeWidth={2} strokeDasharray="4 3"/>}
+            <Path d={strip(from,cm)} fill={copper.face} fillOpacity={.65} stroke={bronze} strokeWidth={1.9} />
+          </G>}
       <Line x1={left} y1={bottom} x2={x} y2={y} stroke={trace} strokeWidth={4.6}/>
     </G>}
     <Circle cx={x} cy={y} r={6.7} fill={leaf.inner} stroke={trace} strokeWidth={2.4} />
     <LabText x={11} y={222} text={meter[0]} ink={inner>0?bronze:trace} anchor="start" primary/>
-    <LabText x={327} y={222} text={meter[1]} ink={inner>0?trace:bronze} anchor="end" primary/>
+    {!!meter[1] && <LabText x={327} y={222} text={meter[1]} ink={inner>0?trace:bronze} anchor="end" primary/>}
   </G>;
 }
 

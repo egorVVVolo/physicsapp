@@ -16,6 +16,18 @@ const near = (a: number, b: number, rel = 1e-9) => assert.ok(Math.abs(a - b) <= 
 const j = (s: string) => `${s}${NB}J`;
 const ms = (s: string) => `${s}${NB}m${NB}s⁻¹`;
 
+test('work-strip transfer: a new 2 N per cm spring gives 7 and 9 N mean pushes', () => {
+  const trial = L.story.find(s => s.id === 'graph');
+  assert.ok(trial?.kind === 'explore' && trial.fig.kind === 'launcher');
+  assert.equal(trial.fig.k / 100, 4);
+  assert.match(trial.question.prompt, /2 N per cm/);
+  for (const start of [3, 4]) {
+    const mean = (2 * start + 2 * (start + 1)) / 2;
+    assert.ok(trial.question.right.includes(mean + ' N'));
+    assert.ok(trial.question.right.includes((mean * .01).toFixed(2) + ' J'));
+  }
+});
+
 test('the launcher built: 12 N over 3.0 cm stores 0.18 J', () => {
   near(LAUNCHER.k * LAUNCHER.x, 12);
   near(X.energy.right, 0.18);
