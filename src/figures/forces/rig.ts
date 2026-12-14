@@ -11,10 +11,16 @@ export function crateForces(fig: CrateFig, live?: number) {
     const mu = frictionCoefficient(c.along, normalWithPull(w, force, angle));
     return { W: w, N: w, F: mu * w, T: 0, forward: 0, up: 0, mu, sum: -mu * w, a: acceleration(-mu * w, fig.m) };
   }
-  const F = fig.friction ?? c.along;
-  const sum = c.along - F;
   const N = normalWithPull(w, force, fig.by === 'pole' ? -angle : angle);
-  return { W: w, N, F, T: force, forward: c.along, up: c.across, mu: 0, sum, a: acceleration(sum, fig.m) };
+  // Only the original 30° trial is known to have constant velocity. Tilting
+  // the rope changes the normal load, not the two sliding surfaces.
+  const changingAngle = fig.by === 'rope' && live !== undefined && fig.slider !== 'force';
+  const mu = changingAngle
+    ? frictionCoefficient(components(fig.force, fig.angle).along, normalWithPull(w, fig.force, fig.angle))
+    : undefined;
+  const F = fig.friction ?? (mu === undefined ? c.along : mu * N);
+  const sum = c.along - F;
+  return { W: w, N, F, T: force, forward: c.along, up: c.across, mu: mu ?? 0, sum, a: acceleration(sum, fig.m) };
 }
 
 /** A run ends just before rest; never apply kinetic friction to a stationary box.

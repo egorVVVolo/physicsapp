@@ -41,3 +41,15 @@ test('Taut and slack clips agree until impact, then the strobe gaps stay constan
   near(coast.at(taut.end + 0.2).s - coast.at(taut.end + 0.1).s, 0.1 * Math.sqrt(1.962));
   near(coast.at(coast.end).s, 1);
 });
+
+test('Tilting the rope changes the contact force, without inventing a new friction coefficient at each angle', () => {
+  const mu = (60 * Math.sqrt(3)) / (40 * 9.81 - 60);
+  for (let angle = 0; angle <= 60; angle++) {
+    const f = crateForces(crate, angle);
+    near(f.N + 120 * Math.sin(angle * Math.PI / 180), 40 * 9.81);
+    near(f.F, mu * f.N);
+    near(f.a, (120 * Math.cos(angle * Math.PI / 180) - f.F) / 40);
+  }
+  near(crateForces(crate, 30).a, 0);
+  assert.ok(crateForces(crate, 60).a < 0);
+});
