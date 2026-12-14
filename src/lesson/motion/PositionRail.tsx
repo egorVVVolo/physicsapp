@@ -54,12 +54,12 @@ export function PositionRail({ position, restingAt, snapshotTime }: {
         </G>}
         <Path d="M22 76H338L327 85H33Z" fill={dark ? '#7292A7' : '#DDECF4'} stroke={structure} strokeWidth={1} />
         <Rect x={33} y={84} width={294} height={5} rx={2} fill={dark ? '#355169' : '#5C7D92'} />
-        <Path d="M39 98H337m-9 -6 9 6-9 6" fill="none" stroke={ink} strokeWidth={2} />
+        <Path d="M39 98H337m-9 -6 9 6-9 6" fill="none" stroke={ink} strokeWidth={2.6} />
         {ruler.map(value => {
           const x = railStart + value * railScale;
           return <G key={value}>
             <Line x1={x} y1={94} x2={x} y2={103} stroke={ink} strokeWidth={1.2} />
-            <SvgText x={x} y={119} fill={ink} textAnchor="middle" fontFamily={font.bodySemi} fontSize={17}>{value === 12 ? '12 m' : value}</SvgText>
+            <SvgText x={x} y={119} fill={ink} textAnchor="middle" fontFamily={font.bodySemi} fontSize={20}>{value === 12 ? '12 m' : value}</SvgText>
           </G>;
         })}
         <AnimatedGroup animatedProps={props} transform={'translate(' + initialX + ' 0)'}>
