@@ -192,9 +192,9 @@ function Loop({ fig, live, clock, ...clip }: Props & { clock: DrawClock }) {
       <Rect x={8} y={2} width={16} height={31} rx={3} fill={steel.side}/>
       <Path d="M99 2V34" stroke={detail} strokeDasharray="4 4" strokeWidth={2} />
       <Rect x={end-3} y={4} width={6} height={26} rx={2} fill={result?trace:bronze}/>
-      <LabText x={324} y={22} text={state} ink={result?trace:bronze} anchor="end" size={17}/>
+      <LabText x={324} y={19} text={state} ink={result?trace:bronze} anchor="end" size={17}/>
       {/* Leave the peak on the plot. The gauge follows the pen, including at release. */}
-      <LabText x={324} y={48} text={fixed(currentStress,0)+' MPa'} anchor="end" primary/>
+      <LabText x={324} y={49} text={fixed(currentStress,0)+' MPa'} anchor="end" primary/>
       {loadShare>0 && <Path d={pathOf(loaded)} fill="none" stroke={bronze} strokeWidth={4} strokeLinejoin="round"/>}
       {release && unloadShare>0 && reach>0 && <Path d={pathOf(unloaded)} fill="none" stroke={trace}
         strokeWidth={3.5} strokeDasharray="7 4"/>}

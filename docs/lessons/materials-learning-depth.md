@@ -69,6 +69,14 @@ The result flips when the controlled condition changes. The learner keeps spring
 | ball-up | Model the vertical spring and account for height from the compressed starting position, including the first 3.0 cm before loss of contact. |
 | wire-test | Read the first slope span and find E. Estimate input work in strips. Decide what can be inferred while still loaded, then actually unload. Read the residual length, integrate return separately and explain signed work and the difference. Preserve both stored draft datasets and all stage keys. |
 
+## Evidence on a phone
+
+The eight trial goals fit with their instruments at 320 × 568. On the question page the rig is out of sight. Four prompts now keep the reading that matters: distance short of or past the optical line, spacer area and shortening, peak and residual strain, or the two work readings. Going back and changing one setting replaces the evidence. No extra tap, new saved state or assumed trial history is needed. A fully recovered specimen uses the separate 4.0 × 10⁻³ example because retracing and following the initial slope would otherwise both be true.
+
+The switch checks both position and remaining motion. The wire plot retains the 60 N reference as the pupil halves the load. The copper gauge follows the pen to 0 MPa on release; the peak remains on the plot. The spring work meter reads the last centimetre separately from the total, in speech as well as print. In the wire practical, using the final dial position as the extension or the lost work as the return now gets a specific prompt to check the datum or the relevant area.
+
 ## Checks
 
 Targeted replay takes each new lab from its old checkpoint. It reads the physical result, tries a misconception, returns to the same control state, answers correctly and advances without earning a grade. Reduced motion retains the same numerical endpoints. The 79 route items, 53 raw graded outcomes, 41 raw Practice items and every prior resume map are unchanged.
+
+Run `scripts/qa/material-readability.cjs` against a local Expo web export to check the entry layout, readings, units and model-to-question handoff at 320 and 390. The other targeted browser checks are `material-depth.cjs` for retries and `materials-wire.mjs` for the two practical controls and restore.

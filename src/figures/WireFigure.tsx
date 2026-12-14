@@ -89,11 +89,11 @@ function Hanging({ fig, F, clock }: { fig: WireFig; F: number; clock: DrawClock 
             <LabText x={cx} y={206} text={col.diameter+' mm'} primary />
           </Group> : col.rows.map(({id, label, value}, j) => {
             const four = col.rows.length===4;
-            const y = four ? 43+j*50 : col.rows.length>2 ? 52+j*62 : 70+j*87;
+            const y = four ? 42+j*51 : col.rows.length>2 ? 52+j*62 : 70+j*87;
             return <Group key={id}>
               <LabText x={cx} y={y} text={label} quiet size={pair?15:16}/>
-              <LabText x={cx} y={y+(four?22:27)} text={value} ink={id==='ext'||id==='E'?trace:undefined} primary />
-              {j<col.rows.length-1 && <Path d={'M'+(cx-39)+','+(y+(four?30:40))+'h78'} stroke={guide} strokeWidth={1.4} />}
+              <LabText x={cx} y={y+27} text={value} ink={id==='ext'||id==='E'?trace:undefined} primary />
+              {j<col.rows.length-1 && <Path d={'M'+(cx-39)+','+(y+(four?34:40))+'h78'} stroke={guide} strokeWidth={1.4} />}
             </Group>;
           })}
         </Group>;

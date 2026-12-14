@@ -142,7 +142,7 @@ function WorkGraph({ fig, cm }: { fig: LauncherFig; cm: number }) {
   const { p, trace, detail, leaf, bronze, copper, guide } = useBench();
   const maxCm = fig.meanPush ? 3 : 6;
   const maxF = maxCm*fig.k/100;
-  const left=54, right=315, top=99, bottom=178;
+  const left=54, right=315, top=99, bottom=175;
   const gx = (v:number) => left+v/maxCm*(right-left);
   const gy = (v:number) => bottom-v/maxF*(bottom-top);
   const F = cm*fig.k/100;
@@ -249,7 +249,7 @@ function StopComparison({ fig, k2, mix, clock }: { fig: LauncherFig; k2: number;
     {stage(clock,PEN.shelf,<LabText x={170} y={15} text={mix>0&&mix<1 ? status : condition+' · '+status} size={16} />)}
     {stage(clock,PEN.tube,<G>
       {readings.map((row,i)=>{
-        const cy = 40+i*49;
+        const cy = 40+i*51;
         const end = 163-row.x*100*CM;
         const ink = i?bronze:trace;
         return <G key={i}>
@@ -260,12 +260,12 @@ function StopComparison({ fig, k2, mix, clock }: { fig: LauncherFig; k2: number;
           <Rect x={26} y={cy-13} width={9} height={26} rx={3} fill={steel.side}/>
           <Rect x={end} y={cy-13} width={9} height={26} rx={3} fill={ink}/>
           <ForceArrow x1={end+12+row.force*2.9} x2={end+10} y1={cy} y2={cy} width={5} color={p.force}/>
-          <LabText x={329} y={cy-3} text={fixed(row.x*100,1)+' cm · '+sig(row.force,2)+' N'} anchor="end" ink={ink} size={18}/>
-          <LabText x={329} y={cy+21} text={J(row.work)} anchor="end" primary />
+          <LabText x={329} y={cy-4} text={fixed(row.x*100,1)+' cm · '+sig(row.force,2)+' N'} anchor="end" ink={ink} size={18}/>
+          <LabText x={329} y={cy+23} text={J(row.work)} anchor="end" primary />
         </G>;
       })}
     </G>)}
-    {stage(clock,PEN.labels,<G transform="translate(0 4)">
+    {stage(clock,PEN.labels,<G transform="translate(0 7)">
       {[0,.5,1].map(f=><Line key={f} x1={54} y1={y(f*k2*fig.x)} x2={299} y2={y(f*k2*fig.x)} stroke={guide} strokeWidth={1.2}/>)}
       <Path d="M54 111V189H306" fill="none" stroke={p.draw} strokeWidth={2}/>
       <G transform="rotate(-90 16 153)"><LabText x={16} y={153} text="F / N" quiet size={15}/></G>

@@ -19,9 +19,9 @@ export function trialPrompt({ id, fig, question }: ExploreScreen, value: number)
     return keepUnits(`${value} mm² gives ${travel}. Which is the smallest option within ${fixed(fig.pressLimit, 3)} mm?`);
   }
   if (id === 'release' && fig.kind === 'material' && fig.view === 'loop' && fig.unload === true) {
-    const { release } = copperReading(fig, value);
+    const { reach, release } = copperReading(fig, value);
     if (release && release.permanent > 0) {
-      return keepUnits(`Strain ends at ${fixed(release.permanent, 1)} × 10⁻³. Which path took it there?`);
+      return keepUnits(`Strain fell from ${fixed(reach, 1)} × 10⁻³ to ${fixed(release.permanent, 1)} × 10⁻³. Which path fits?`);
     }
   }
   if (id === 'mean-push' && fig.kind === 'launcher' && fig.compareStops && fig.k2) {

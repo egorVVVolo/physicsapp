@@ -279,7 +279,7 @@ export const readingMaterialGraphs: Lesson = {
           { id: 'retrace', label: 'Retrace the curve', hint: 'Then no strain would be permanent. The curve is not retraced.' },
           { id: 'vertical', label: 'Vertical drop', hint: 'The stress and the strain both fall: the elastic part springs back.' },
         ],
-        right: 'Both return slopes equal E. From 1 × 10⁻³ the line goes back to the origin. From 4 × 10⁻³ it reaches zero stress with about 2.1 × 10⁻³ strain left.',
+        right: 'The return slope stays at E. Read the strain left at zero stress. For example, a peak of 4 × 10⁻³ leaves about 2.1 × 10⁻³.',
       },
     },
     {
