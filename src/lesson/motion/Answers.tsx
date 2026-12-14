@@ -4,13 +4,15 @@ import { Keyboard, TextInput, View, useWindowDimensions } from 'react-native';
 import type { ChallengeScreen, ResponseScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
 import { outcomeOf, type Outcome, type Phase } from '@/session/logic';
-import { checkMeasurement, hasMissingOrDifferentUnit, responseMissCue } from '@/session/measurement';
+import { checkMeasurement, hasMissingOrDifferentUnit, readMeasurement, responseMissCue, sameMeasurement } from '@/session/measurement';
 import { restoreResponseDraft, writeResponseDraft } from '@/session/response-draft';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 import { MainButton, VerdictFooter, type Verdict } from '@/ui/parts';
+import { feedback } from '@/ui/feedback';
 import { answerExplanation, shownMeasurement } from '@/ui/answer-explanation';
 import { Frame } from '../Frame';
+import { useRightSound } from '../puzzle';
 import { Body, Instruction, Prompt, Title } from '../text';
 import { ToolButton } from './Controls';
 import { LessonCalculator } from './LessonCalculator';
@@ -57,17 +59,35 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
   }, [initial.recovered, onOutcome, restored]);
   const { palette: p } = useTheme();
   const phone = useWindowDimensions().width <= 520;
+  const playRight = useRightSound(screen.id);
+  const submitted = useRef(compare);
+  const settled = useRef(result !== undefined);
+  const raw = entry.trim();
+  const malformed = !written && !result && !!raw && readMeasurement(raw) === undefined;
+  const formatHint = malformed && !/^[+−-]?[.,]?$/.test(raw) ? 'Enter a number followed by its unit.' : undefined;
+  // The cue belongs to a checked value, not to the next draft. Formatting the
+  // same measurement differently must not spend the learner's final attempt.
+  const unchanged = hint && !result && checkedMiss !== undefined && sameMeasurement(raw, checkedMiss);
+  const disabled = !result && (!raw || malformed || unchanged || (written && compare));
 
   function edit(text: string) {
-    if (result || (written && compare)) return;
+    if (settled.current || (written && submitted.current)) return;
+    submitted.current = false;
     setEntry(text);
     onDraft?.(writeResponseDraft(text, false));
   }
 
-  const finish = (o: Outcome) => { setResult(o); onOutcome(o); };
+  const finish = (o: Outcome) => {
+    if (settled.current) return;
+    settled.current = true;
+    if (written) feedback.pick();
+    setResult(o);
+    onOutcome(o);
+  };
   function submit() {
     if (result) return onNext();
-    if (!entry.trim() || (written && compare)) return;
+    if (disabled || submitted.current || settled.current) return;
+    submitted.current = true;
     Keyboard.dismiss();
     if ('criterion' in screen.answer) {
       onDraft?.(writeResponseDraft(entry, true));
@@ -77,12 +97,13 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
     }
     onDraft?.(writeResponseDraft(entry, false));
     if (checkMeasurement(entry, screen.answer)) {
+      playRight();
       finish(tries ? 'assisted' : 'independent');
       return;
     }
-    const missed = entry.trim();
-    setCheckedMiss(missed);
-    onWrong(missed);
+    feedback.wrong();
+    setCheckedMiss(raw);
+    onWrong(raw);
     setTries(tries + 1);
     if (outcomeOf(tries + 1, phase) === 'assisted') {
       setHint(true);
@@ -94,8 +115,6 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
   const reference = result === 'revealed' && 'unit' in screen.answer
     ? shownMeasurement(screen.answer, screen.prompt, answerExplanation(screen.why, screen.feedback).reason) : undefined;
   const effectiveHint = () => {
-    // Updating or restoring a draft cannot query diagnostic feedback for a new answer.
-    if (!result && checkedMiss !== undefined && entry.trim() !== checkedMiss) return 'Check your revised answer.';
     const checkedEntry = checkedMiss ?? entry;
     if (answerUnit && hasMissingOrDifferentUnit(checkedEntry, answerUnit)) return `Use the requested unit: ${answerUnit}.`;
     const cue = braking ? gateResponseHint(checkedEntry) : responseMissCue(screen, checkedEntry);
@@ -107,12 +126,12 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
     text: keepWorkingBehindWhy ? (result === 'revealed' ? effectiveHint() : screen.feedback) : reference,
     why: screen.why,
     lead: screen.feedback,
-  } : hint ? {
+  } : unchanged ? {
     tone: 'bad', title: 'Not quite',
     text: effectiveHint(),
   } : undefined;
   function openTutor() {
-    if (!tutor || !braking || (!result && !hint)) return;
+    if (!tutor || !braking || !verdict) return;
     Keyboard.dismiss();
     tutor.setAttempt({
       status: result && result !== 'revealed' ? 'correct' : 'incorrect',
@@ -141,14 +160,19 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
       }}/>
     </Frame>;
   }
-  // A settled verdict takes more height than Check. Let the question and
-  // locked answer paginate independently rather than clipping the mobile input.
-  const inspection = screen.id === 'inspection' && !written && !question && !diagram;
-  const workoutBrief = (inspection || diagram || screen.evidence === 'runway-side-view') ? workoutResponseBrief(screen.id, Boolean(result)) : undefined;
-  const splitSettledPrompt = phone && !workoutBrief && Boolean(result && (screen.missCues || (written && !question)));
+  // Practice salts a screen ID with the day. Keep the same evidence there.
+  const [authoredId] = screen.id.split('|', 1);
+  const inspection = authoredId === 'inspection' && !written && !question && !diagram;
+  const workoutBrief = (inspection || diagram || screen.evidence === 'runway-side-view') ? workoutResponseBrief(authoredId, Boolean(result)) : undefined;
+  // Prompt stays beside its field whenever they fit. Never put a long prompt
+  // and a field inside a single unbreakable block above an expanded verdict.
+  const splitPrompt = phone && !workoutBrief && (!written || (result && !question));
+  const fieldBorder = formatHint || unchanged || (!written && result === 'revealed') ? p.bad
+    : result && !written ? p.ok : p.lineStrong;
   return <Frame key="response" fig={screen.fig?<Sheet fig={screen.fig} n={figN}/>:undefined} follow={written && compare ? 1 : 0}
-    answerFooter={verdict && <VerdictFooter verdict={verdict} previewWhy={!keepWorkingBehindWhy} button={{label,onPress:submit,disabled:!result&&!entry.trim()}} />}
-    footer={<MainButton label={label} disabled={!entry.trim()||(written&&compare)} onPress={submit}/>}
+    startAtEnd={initial.hint || initial.compared}
+    answerFooter={verdict && <VerdictFooter verdict={verdict} previewWhy={!keepWorkingBehindWhy} button={{label,onPress:submit,disabled}} />}
+    footer={written && compare ? null : <MainButton label={label} disabled={disabled} onPress={submit}/>}
   >
     {workoutBrief ? <View style={{gap: 4}}>
       <Prompt>{workoutBrief.task}</Prompt>
@@ -156,16 +180,18 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
     </View> : question ?? (!phone && <Prompt>{screen.prompt}</Prompt>)}
     {inspection ? <WorkoutInspectionClock /> :
       diagram ?? (screen.evidence ? <MotionEvidenceFigure id={screen.evidence} /> : null)}
-    {splitSettledPrompt && <View><Prompt>{screen.prompt}</Prompt></View>}
+    {splitPrompt && <Prompt>{screen.prompt}</Prompt>}
     <View style={{gap:8}}>
       {workoutBrief ? <Instruction>{workoutBrief.answer}</Instruction>
-        : phone && !splitSettledPrompt && <Prompt>{screen.prompt}</Prompt>}
+        : phone && !splitPrompt && <Prompt>{screen.prompt}</Prompt>}
       <TextInput accessibilityLabel={written?'Your explanation':'Value and unit'} value={entry} onChangeText={text => {
           fromWorkbench.current = false;
           edit(text);
         }}
         editable={!result&&(!written||!compare)} placeholder={written?'Write your explanation…':'Value and unit'} placeholderTextColor={p.muted}
-        autoCapitalize="none" autoCorrect={written} multiline={written} style={{color:p.ink,backgroundColor:p.paper,borderColor:p.lineStrong,borderWidth:1.5,borderRadius:12,padding:14,minHeight:written?110:52,fontFamily:font.body,fontSize:18,textAlignVertical:'top'}}/>
+        aria-invalid={malformed} accessibilityHint={formatHint}
+        autoCapitalize="none" autoCorrect={written} multiline={written} style={{color:p.ink,backgroundColor:p.paper,borderColor:fieldBorder,borderWidth:1.5,borderRadius:12,padding:14,minHeight:written?110:52,fontFamily:font.body,fontSize:18,textAlignVertical:'top'}}/>
+      {formatHint && <Body accessibilityLiveRegion="polite" style={{color:p.badText,fontSize:16,lineHeight:22}}>{formatHint}</Body>}
       {braking && !result && <ToolButton label="Build a formula" onPress={() => {
         Keyboard.dismiss();
         setBuilding(true);
@@ -174,7 +200,7 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
         <LessonCalculator onUseResult={value => edit(value + ' ' + answerUnit)} />
       )}
     </View>
-    {braking && tutor && (result || hint) && <ToolButton label="Review with Tutor" onPress={openTutor} />}
+    {braking && tutor && verdict && <ToolButton label="Review with Tutor" onPress={openTutor} />}
     {written&&compare&&'criterion' in screen.answer&&<View style={{gap:10}}>
       <Instruction>Self-assessment · 1 mark</Instruction><Body>{screen.answer.criterion}</Body>
       {!result&&<><ToolButton label="My explanation covers this" onPress={()=>finish('independent')}/>

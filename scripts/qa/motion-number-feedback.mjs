@@ -54,6 +54,10 @@ try {
         await page.evaluate(() => document.fonts.ready);
         for (let i = 0; i < 6 && !await entry.isVisible(); i++)
           await page.getByTestId('phone-page-next').getByRole('button').click();
+        await entry.fill('not a measurement');
+        assert.equal(await page.getByRole('button', { name: 'Check answer', exact: true }).isEnabled(), false);
+        assert.equal(await page.getByRole('button', { name: 'Why?', exact: true }).count(), 0);
+        assert.equal(await entry.getAttribute('aria-invalid'), 'true');
         await entry.fill(input);
         assert.equal(await page.getByText(cue).count(), 0, 'cue stays hidden before checking');
         await page.getByRole('button', { name: 'Check answer', exact: true }).click();

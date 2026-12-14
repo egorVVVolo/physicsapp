@@ -40,9 +40,8 @@ try {
         const saved = await state();
         assert.deepEqual(saved.wrong.base, [first], 'Edits do not count as attempts');
         assert.equal(saved.outcomes.base, undefined);
-        if (await panel.isVisible() && forbidden.test(await panel.innerText())) {
-          failures.push(`${width} ${stage} after ${first} → ${edit}: unsubmitted or stale cue ${forbidden}`);
-        }
+        assert.equal(await panel.isVisible(), false, `${width} ${stage}: a revised draft is not a wrong answer`);
+        assert.equal(await page.getByText(forbidden).count(), 0, 'No diagnostic for an unsubmitted revision');
       }
       try {
         await page.addInitScript(({ key, progress }) => {
@@ -52,9 +51,28 @@ try {
         }, { key, progress: { v: 2, lessonId: lesson.id, revision: lesson.progressRevision,
           updatedAt: Date.now(), state: { ...startState, index } } });
         await page.goto(new URL('/lesson/another-seat', origin).href);
+        await field.waitFor();
+        await settled();
+        assert.ok(await btn('Check answer').isDisabled());
+        for (const invalid of ['m/s', '−', '1e500 m/s', '2 + 5', '7.3.4']) {
+          await field.fill(invalid);
+          await settled();
+          assert.ok(await btn('Check answer').isDisabled(), invalid);
+          assert.equal(await panel.count(), 0);
+          assert.equal((await state()).wrong.base, undefined);
+        }
         await field.fill(first);
         await btn('Check answer').tap();
         await panel.getByText(initialCue).first().waitFor();
+        await page.waitForTimeout(350);
+        assert.ok(await btn('Check again').isDisabled(), 'unchanged answer must not spend the second try');
+        await field.fill(first.replace(' ', '.0 '));
+        await settled();
+        assert.ok(await btn('Check again').isDisabled(), 'rewriting the same quantity is not a new try');
+        await field.fill('m/s');
+        await settled();
+        assert.ok(await btn('Check again').isDisabled());
+        assert.equal(await panel.count(), 0);
         await field.fill(edit);
         await page.waitForFunction(({ k, draft }) => JSON.parse(localStorage.getItem(k)).state.picks.base === draft,
           { k: key, draft: writeResponseDraft(edit, false) });
@@ -63,6 +81,7 @@ try {
         await inspectDraft('reloaded');
         await btn('Check again').tap();
         await btn('Why?').waitFor();
+        assert.equal(await field.isEditable(), false);
         if (outcome === 'revealed') await panel.getByText(/view from the deck/i).first().waitFor();
         const saved = await state();
         assert.equal(saved.outcomes.base, outcome);
