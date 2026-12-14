@@ -5,11 +5,13 @@ import { springEnergy } from './elastic.ts';
 import { compressedBlock, cycleSamples } from './material-trials.ts';
 
 export const ALIGN_EXTENSION_CM = 8;
-export function springContact(settled: number, actual: number, targetCm = ALIGN_EXTENSION_CM) {
-  // Not an electrical switch: an optical line. A moving bob passing the
-  // mark does not win; both its setpoint and current position must be near.
+export function springContact(settled: number, actual: number, targetCm = ALIGN_EXTENSION_CM,
+  motion?: { speed: number; omega: number }) {
+  // At a fast crossing the position alone looks perfect. The remaining
+  // mechanical energy bounds every later excursion by hypot(x−x₀, v/ω).
+  const excursion = Math.hypot(actual - settled, motion ? motion.speed / motion.omega : 0);
   return Math.abs(settled - targetCm / 100) < 1e-9 &&
-    Math.abs(actual - settled) < 0.0007;
+    excursion < 0.0007;
 }
 
 export const PRESS_LIMIT_MM = 0.030;

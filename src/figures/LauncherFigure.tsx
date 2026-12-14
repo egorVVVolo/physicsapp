@@ -10,7 +10,7 @@ import type { LauncherFig } from '@/content/types';
 import { STILL, type DrawClock } from './anim';
 import { ForceArrow } from './draw';
 import { stage } from './kit';
-import { instrumentLabel } from './materials-readings';
+import { instrumentLabel, workSlice } from './materials-readings';
 import { Ball, Bracket, Helix, LabText, Rail, useBench } from './MaterialsBench';
 import { useBenchTime, type BenchClip } from './useBenchTime';
 
@@ -62,11 +62,13 @@ export function LauncherFigure({ fig, live, clock = STILL, ...clip }: Props) {
   const xp = NATURAL-now*100*CM;
   const ball = plays ? NATURAL+STOP+radius+(run.moved-x)*100*CM : xp+STOP+radius+(left?CLEAR:0);
   const showEnergy = fig.rows?.includes('E') || (graph && !fig.meanPush);
+  const slice = graph && !fig.meanPush && !fig.inner && !fig.ask ? workSlice(fig.k, cm) : null;
   const summary = [
     'Initial compression '+fixed(cm,1)+' cm, final applied push '+sig(F,2)+' N.',
     graph ? 'Force against compression.' : '',
     fig.meanPush ? 'Mean push '+sig(F/2,2)+' N.' : '',
-    showEnergy ? 'Energy '+(fig.ask?'unknown':J(E))+'.' : '',
+    slice ? 'Total work '+slice.total+'. '+(cm<1?'From zero':'Last centimetre')+' '+slice.part+'.' :
+      showEnergy ? 'Energy '+(fig.ask?'unknown':J(E))+'.' : '',
     left ? 'After release, speed '+sig(v,3)+' metres per second.' : '',
   ].join(' ').trim();
   return <G {...instrumentLabel(Platform.OS, summary)}>
@@ -145,19 +147,17 @@ function WorkGraph({ fig, cm }: { fig: LauncherFig; cm: number }) {
   const gy = (v:number) => bottom-v/maxF*(bottom-top);
   const F = cm*fig.k/100;
   const x = gx(cm), y = gy(F);
-  const e = springEnergy(fig.k,cm/100);
-  const from = Math.max(0,cm-1);
-  const prior = springEnergy(fig.k,from/100);
+  const { from, total, part, label } = workSlice(fig.k,cm);
   const inner = fig.inner===undefined ? 0 : fig.inner*100;
   const meter = fig.meanPush ? [
     'Peak '+sig(F,2)+' N', 'Mean '+sig(F/2,2)+' N',
   ] : inner>0 ? [
-    fixed(inner,0)+' cm: '+J(springEnergy(fig.k,inner/100)), fixed(cm,0)+' cm: '+J(e),
+    fixed(inner,0)+' cm: '+J(springEnergy(fig.k,inner/100)), fixed(cm,0)+' cm: '+J(springEnergy(fig.k,cm/100)),
   ] : [
-    'Total '+fixed(e,3)+' J', (cm<1?'From zero ':'Last cm ')+fixed(e-prior,3)+' J',
+    'Total '+total, label+' '+part,
   ];
   return <G>
-    <LabText x={11} y={86} anchor="start" text="Force / N" size={16}/>
+    <LabText x={left} y={86} anchor="start" text="Force / N" size={16}/>
     <LabText x={316} y={86} anchor="end" text="Compression / cm" size={16}/>
     {[1,2,3].map(i=>{
       const c = i*maxCm/3;
@@ -246,26 +246,26 @@ function StopComparison({ fig, k2, mix, clock }: { fig: LauncherFig; k2: number;
   const y = (f:number) => 189-f/(k2*fig.x)*71;
   const readings = [a,b];
   return <G {...instrumentLabel(Platform.OS,condition+'. A stays fixed. '+status+'. A: '+describe(a)+'. B: '+describe(b)+'.')}>
-    {stage(clock,PEN.shelf,<LabText x={170} y={16} text={condition+' · '+status} size={16} />)}
+    {stage(clock,PEN.shelf,<LabText x={170} y={15} text={mix>0&&mix<1 ? status : condition+' · '+status} size={16} />)}
     {stage(clock,PEN.tube,<G>
       {readings.map((row,i)=>{
-        const cy = 44+i*43;
-        const end = 175-row.x*100*CM;
+        const cy = 40+i*49;
+        const end = 163-row.x*100*CM;
         const ink = i?bronze:trace;
         return <G key={i}>
-          <Rail x={23} y={cy+12} w={211} h={8}/>
-          <Path d={'M175,'+(cy-15)+'V'+(cy+12)} stroke={guide} strokeWidth={1.6} strokeDasharray="4 4"/>
+          <Rail x={23} y={cy+12} w={169} h={8}/>
+          <Path d={'M163,'+(cy-15)+'V'+(cy+12)} stroke={guide} strokeWidth={1.6} strokeDasharray="4 4"/>
           <LabText x={13} y={cy+5} text={i?'B':'A'} ink={ink} size={18}/>
           <Helix x={35} y={cy} horizontal length={end-35} turns={9} radius={10} warm={!!i}/>
           <Rect x={26} y={cy-13} width={9} height={26} rx={3} fill={steel.side}/>
           <Rect x={end} y={cy-13} width={9} height={26} rx={3} fill={ink}/>
           <ForceArrow x1={end+12+row.force*2.9} x2={end+10} y1={cy} y2={cy} width={5} color={p.force}/>
-          <LabText x={332} y={cy-2} text={fixed(row.x*100,1)+' cm · '+sig(row.force,2)+' N'} anchor="end" ink={ink} size={19}/>
-          <LabText x={332} y={cy+18} text={J(row.work)} anchor="end" primary />
+          <LabText x={329} y={cy-3} text={fixed(row.x*100,1)+' cm · '+sig(row.force,2)+' N'} anchor="end" ink={ink} size={18}/>
+          <LabText x={329} y={cy+21} text={J(row.work)} anchor="end" primary />
         </G>;
       })}
     </G>)}
-    {stage(clock,PEN.labels,<G>
+    {stage(clock,PEN.labels,<G transform="translate(0 4)">
       {[0,.5,1].map(f=><Line key={f} x1={54} y1={y(f*k2*fig.x)} x2={299} y2={y(f*k2*fig.x)} stroke={guide} strokeWidth={1.2}/>)}
       <Path d="M54 111V189H306" fill="none" stroke={p.draw} strokeWidth={2}/>
       <G transform="rotate(-90 16 153)"><LabText x={16} y={153} text="F / N" quiet size={15}/></G>

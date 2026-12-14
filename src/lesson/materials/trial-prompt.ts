@@ -1,0 +1,33 @@
+import type { ExploreScreen } from '../../content/types.ts';
+import { keepUnits } from '../../content/units.ts';
+import { copperReading, detectorGap, springColumns } from '../../figures/materials-readings.ts';
+import { spacerFitDisplay } from '../../figures/spacer-fit-display.ts';
+import { fixed, sig } from '../../physics/format.ts';
+import { compareSpringStops } from '../../physics/material-depth.ts';
+
+// On phones the question replaces the rig. Bring just the relevant reading
+// across, even if the learner tried a different setting from the suggested one.
+// No history is inferred: going back and changing the rig changes the prompt.
+export function trialPrompt({ id, fig, question }: ExploreScreen, value: number) {
+  if (id === 'graph' && fig.kind === 'spring' && fig.alignExtension !== undefined) {
+    const [spring] = springColumns(fig, value);
+    const gap = detectorGap(spring.rest, fig.alignExtension);
+    if (gap) return keepUnits(`At ${spring.values.load} N the end stops ${gap}. Which load hits ${fixed(fig.alignExtension, 1)} cm?`);
+  }
+  if (id === 'press' && fig.kind === 'wire' && fig.press === 'trial' && fig.pressLimit !== undefined) {
+    const { travel } = spacerFitDisplay(value, fig.pressLimit);
+    return keepUnits(`${value} mm² gives ${travel}. Which is the smallest option within ${fixed(fig.pressLimit, 3)} mm?`);
+  }
+  if (id === 'release' && fig.kind === 'material' && fig.view === 'loop' && fig.unload === true) {
+    const { release } = copperReading(fig, value);
+    if (release && release.permanent > 0) {
+      return keepUnits(`Strain ends at ${fixed(release.permanent, 1)} × 10⁻³. Which path took it there?`);
+    }
+  }
+  if (id === 'mean-push' && fig.kind === 'launcher' && fig.compareStops && fig.k2) {
+    const { a, b, winner } = compareSpringStops(fig.k, fig.k2, fig.x, value / 100);
+    const readings = `A: ${sig(a.work, 2)} J. B: ${sig(b.work, 2)} J.`;
+    return keepUnits(readings + (winner === 'B' ? ' Why did B take the lead?' : ' How can B take the lead?'));
+  }
+  return question.prompt;
+}

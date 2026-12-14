@@ -28,8 +28,9 @@ export function wireQuestion(d: WireDraft): Question {
       detail: 'Use straight joins. Step through the strips of area, then add them. 1 N·mm = 1 mJ.',
     };
     case 'decision': return {
-      prompt: 'The trace bends. Can you tell how long the wire will be after release?',
-      detail: 'The machine is still pulling. Make your prediction.',
+      prompt: t ? 'The trace bends. Can you tell how long the wire will be after release?'
+        : 'U’s graph bends too. Must U behave like T when released?',
+      detail: 'The machine is still pulling. What can you tell so far?',
       options: [
         { id:'longer', label:'It must stay longer' },
         { id:'same', label:'It must return to its original length' },
@@ -69,7 +70,7 @@ export function wireReview(d: WireDraft): string | undefined {
     case 'wout': {
       const { wout, net } = wireReturn(load, unloadWire(d.id));
       return net === 0
-        ? `**${wout.toFixed(1)} mJ back.** The straight joins retrace the loading path even though it bends.`
+        ? `**${wout.toFixed(1)} mJ back.** Both loading curves bend. T kept a stretch, but U retraced every measured step and returned all the work.`
         : `**${wout.toFixed(1)} mJ back.** Of ${win.toFixed(1)} mJ in, ${net.toFixed(1)} mJ did not come back as work.`;
     }
   }

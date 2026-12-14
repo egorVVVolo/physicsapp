@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { bobOmega, bobStep } from './springs.ts';
 import {
   ALIGN_EXTENSION_CM, springContact, PRESS_LIMIT_MM, fitReading,
   releaseTrial, compareSpringStops,
@@ -11,6 +12,22 @@ test('a contact mark registers the correct settled load, not a transient swing t
   assert.equal(springContact(0.07, 0.08), false);
   assert.equal(springContact(0.09, 0.08), false);
   assert.equal(springContact(0.08, 0.081), false);
+});
+
+test('a moving end cannot flash the detector on, off, then on again at the correct load', () => {
+  const omega = bobOmega(50, 4);
+  for (const start of [0, .06, .07, .12]) {
+    let bob = { x: start, v: 0 };
+    let latched = false;
+    for (let frame = 0; frame < 120; frame++) {
+      bob = bobStep(bob, .08, omega, .6, 1 / 60);
+      const on = springContact(.08, bob.x, 8, { speed: bob.v, omega });
+      if (latched) assert.equal(on, true, 'the lamp went dark again at frame ' + frame);
+      if (on) assert.ok(Math.abs(bob.v) < .0007 * omega);
+      latched = on;
+    }
+    assert.ok(latched, 'the final reading must still light the lamp');
+  }
 });
 
 test('the smallest in-limit block is 75 mm²; a wider 100 mm² block is not the least material', () => {

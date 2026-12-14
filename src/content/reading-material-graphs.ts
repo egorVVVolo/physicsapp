@@ -130,11 +130,11 @@ export const readingMaterialGraphs: Lesson = {
     {
       id: 'unload-samples',
       kind: 'explore',
-      instruction: '3 N: recovers. 4 N: stays longer. Try 3.5 N.',
+      instruction: 'Will it spring back? Test 3.5 N and 4 N.',
       fig: { kind: 'material', view: 'samples', E: E_COPPER, refineRelease: true },
       slider: { min: 3, max: 4, step: 0.5, start: 3, unit: 'N', symbol: 'F', dp: 1, label: 'Peak load on a fresh strip' },
       question: {
-        prompt: 'Use the 3.5 N result. What range now contains the elastic limit?',
+        prompt: 'At 3.5 N the strip recovers. At 4 N it stays longer. Where must the elastic limit lie?',
         options: [
           { id: 'interval', label: '3.5 N or above, below 4.0 N', correct: true },
           { id: 'exact', label: 'Exactly 3.5 N', hint: 'The 3.5 N trial recovered. Did you test any loads between 3.5 and 4.0 N?' },
@@ -269,17 +269,17 @@ export const readingMaterialGraphs: Lesson = {
     {
       id: 'release',
       kind: 'explore',
-      instruction: 'Try 1.0, then 4.0 on the × 10⁻³ scale. Where does the dashed return path meet the axis?',
+      instruction: 'Try 1.0 then 4.0. Does the return slope change?',
       fig: loop({ unload: true }),
       slider: { min: 0, max: EXPLORE.max, step: 0.5, tick: 1, label: 'Strain reached before release', unit: '× 10⁻³', symbol: 'ε', dp: 1, start: 3 },
       question: {
-        prompt: 'After the larger stretch, which path does this model follow on release?',
+        prompt: 'From a strain of 4.0 × 10⁻³, which path does the wire take on release?',
         options: [
           { id: 'right', label: 'Parallel to the first slope', correct: true },
           { id: 'retrace', label: 'Retrace the curve', hint: 'Then no strain would be permanent. The curve is not retraced.' },
           { id: 'vertical', label: 'Vertical drop', hint: 'The stress and the strain both fall: the elastic part springs back.' },
         ],
-        right: 'From 1.0 × 10⁻³ the wire returns to zero strain. From 4.0 × 10⁻³ it follows a parallel line but stops short. Read what remains at zero stress.',
+        right: 'Both return slopes equal E. From 1 × 10⁻³ the line goes back to the origin. From 4 × 10⁻³ it reaches zero stress with about 2.1 × 10⁻³ strain left.',
       },
     },
     {

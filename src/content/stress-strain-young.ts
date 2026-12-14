@@ -150,7 +150,7 @@ export const stressStrainYoung: Lesson = {
     {
       id: 'graph',
       kind: 'explore',
-      instruction: 'Halve the load to 30 N, then restore 60 N. What happens to stress and strain?',
+      instruction: 'Halve the pull to 30 N. Does the slope change?',
       fig: wireFig({ wires: [WA], panel: 'graph' }),
       slider: { min: 0, max: EXPLORE.max, step: 10, tick: 10, label: 'Load on the wire', unit: 'N', symbol: 'F', dp: 0, start: LOAD },
       question: {
@@ -160,7 +160,7 @@ export const stressStrainYoung: Lesson = {
           { id: 'k', label: 'The stiffness k of the wire', hint: 'k is the gradient of force against extension. This graph is stress against strain.' },
           { id: 'strain', label: 'The strain', hint: 'The strain is read along the bottom axis.' },
         ],
-        right: 'Here the gradient is stress per unit strain: E in Pa. Force per metre of extension would give the wire’s stiffness k instead.',
+        right: 'At 30 N, stress and strain both halve. Their ratio stays fixed: the slope is E in Pa. A force–extension plot would give k instead.',
       },
     },
     {
@@ -178,17 +178,17 @@ export const stressStrainYoung: Lesson = {
     {
       id: 'press',
       kind: 'explore',
-      instruction: 'Limit: 0.030 mm of shortening. Test a spacer under 150 N.',
+      instruction: 'Save material. Under 150 N the spacer can shorten by at most 0.030 mm.',
       fig: wireFig({ press: 'trial', pressLimit: PRESS_LIMIT_MM, E: press.E, F: press.load, wires: [] }),
       slider: { min: 25, max: 100, step: 25, tick: 25, start: 50, unit: 'mm²', symbol: 'A', dp: 0, label: 'Original end area' },
       question: {
-        prompt: 'Which is the smallest area that meets the limit?',
+        prompt: 'Which is the smallest listed area that meets the limit?',
         options: [
           { id: 'block', label: '75 mm²', correct: true },
           { id: 'both', label: '100 mm²', hint: 'It fits, but try the next narrower block. Does that fit too?' },
           { id: 'neither', label: '50 mm²', hint: 'Read the dial at 50 mm². Its shortening is larger than 0.030 mm.' },
         ],
-        right: 'At the same force, 50 mm² loses 0.040 mm but 75 mm² loses only 0.027 mm and fits. At 100 mm² the stiffness k doubles compared with 50 mm²; E stays 1.5\u00a0GPa.',
+        right: 'At the same load, 75 mm² fits at 0.027 mm. The next size down loses 0.040 mm. Double the area and the stiffness k doubles, but E stays the same.',
       },
     },
     {

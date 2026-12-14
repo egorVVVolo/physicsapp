@@ -21,7 +21,7 @@ import { LabText, Helix, Mass, Rail, Bracket, useBench } from './MaterialsBench'
 import { MaterialScope } from './MaterialScope';
 import type { TapProps, TapTarget } from './Sheet';
 import { stage, TapBoxes } from './kit';
-import { instrumentLabel, springColumns, stand } from './materials-readings';
+import { detectorGap, instrumentLabel, springColumns, stand } from './materials-readings';
 
 export const SPRING_VB = { w: 340, h: 230 };
 
@@ -72,17 +72,17 @@ function springSummary(fig: SpringFig, nums: Reading[]) {
 }
 
 /** Each spring's extension now: it follows its resting extension like a load on a spring, bobbing and settling. */
-function useBobs(targets: number[], omegas: number[], running: boolean): number[] {
+function useBobs(targets: number[], omegas: number[], running: boolean): Bob[] {
   const reduced = useReducedMotionPref();
   const [state] = useState(() => ({ bobs: targets.map((x): Bob => ({ x, v: 0 })), calm: 0 }));
-  const [xs, setXs] = useState(targets);
+  const [snapshot, setSnapshot] = useState(state.bobs);
   const key = targets.map((x) => x.toFixed(5)).join(',');
   const still = reduced || !running;
   useEffect(() => {
     state.calm = 0;
     if (!still) return;
     state.bobs = targets.map((x) => ({ x, v: 0 }));
-    setXs(targets);
+    setSnapshot(state.bobs);
     // `targets` is read through `key`
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, still, state]);
@@ -90,14 +90,14 @@ function useBobs(targets: number[], omegas: number[], running: boolean): number[
     !still,
     (dt) => {
       state.bobs = targets.map((x, i) => bobStep(state.bobs[i] ?? { x, v: 0 }, x, omegas[i], stand.damping, dt));
-      setXs(state.bobs.map((b) => b.x));
+      setSnapshot(state.bobs);
       const calm = state.bobs.every((b, i) => Math.abs(b.x - targets[i]) < 1e-5 && Math.abs(b.v) < 1e-4);
       state.calm = calm ? state.calm + 1 : 0;
       return state.calm <= 10; // settled: stop until the target moves again
     },
     key,
   );
-  return still ? targets : xs;
+  return still ? targets.map(x => ({ x, v: 0 })) : snapshot;
 }
 
 type Props = { fig: SpringFig; live?: number; playing: boolean; tap?: TapProps; clock?: DrawClock };
@@ -111,7 +111,7 @@ export function SpringFigure({ fig, live, playing, tap, clock = STILL }: Props) 
 function Hanging({ fig, live, playing, clock }: { fig: SpringFig; live?: number; playing: boolean; clock: DrawClock }) {
   const { guide, detail, steel } = useBench();
   const nums = springColumns(fig, live);
-  const xs = useBobs(
+  const bobs = useBobs(
     nums.map(n => n.rest),
     nums.map(n => bobOmega(n.k, Math.max(.5, n.load))),
     playing && !clock.on,
@@ -133,7 +133,7 @@ function Hanging({ fig, live, playing, clock }: { fig: SpringFig; live?: number;
       {stage(clock, PEN.springs, <Group>
         {nums.map((n, i) => (
           <Hanger key={i} s={fig.springs[i]} cx={lanes[i]} n={n}
-            extension={n.hung ? (xs[i] ?? n.rest) : 0} pair={pair} />
+            extension={n.hung ? (bobs[i]?.x ?? n.rest) : 0} pair={pair} />
         ))}
       </Group>)}
       {stage(clock, PEN.labels, pair ? <Group>
@@ -244,12 +244,16 @@ function SpringScope({ fig, live, playing, clock }: { fig: SpringFig; live?: num
   const { p, trace, bronze, detail, steel } = useBench();
   const cols = springColumns(fig,live);
   const n = cols[0];
-  const [offset] = useBobs([n.rest],[bobOmega(n.k,Math.max(.5,n.load))], playing&&!clock.on);
-  const actual = offset ?? n.rest;
+  const omega = bobOmega(n.k, Math.max(.5, n.load));
+  const [bob] = useBobs([n.rest], [omega], playing && !clock.on);
+  const actual = bob.x;
   const target = fig.alignExtension;
-  const aligned = target!==undefined && springContact(n.rest,actual,target);
+  const aligned = target !== undefined && springContact(n.rest, actual, target, { speed: bob.v, omega });
+  const gap = target === undefined ? null : detectorGap(n.rest, target);
+  const readout = target === undefined ? 'Δx ' + n.values.ext + ' cm'
+    : aligned ? 'Aligned ' + fixed(target, 1) + ' cm' : gap ?? 'Settling…';
   const status = target===undefined ? '' : ' Optical mark at '+fixed(target,1)+' cm of extension. '+
-    (aligned?'Aligned after settling.':'Not aligned.');
+    (aligned ? 'Aligned after settling.' : 'Not aligned. ' + (gap ? gap + ' at rest.' : 'Settling.'));
   const at = (m:number) => 25+m*880;
   const end = at(n.L0+actual);
   const zero = at(n.L0);
@@ -258,11 +262,11 @@ function SpringScope({ fig, live, playing, clock }: { fig: SpringFig; live?: num
   return <Group {...instrumentLabel(Platform.OS,springSummary(fig,cols)+status)}>
     {stage(clock,PEN.stand,<Group>
       <Rail x={12} y={64} w={314} h={10}/>
-      <Path d={'M'+zero+',21V62'} stroke={detail} strokeDasharray="5 4" strokeWidth={2}/>
+      <Path d={'M'+zero+',27V62'} stroke={detail} strokeDasharray="5 4" strokeWidth={2}/>
       {detect!==undefined && <Group>
-        <Path d={'M'+detect+',19V61'} stroke={ink} strokeDasharray={aligned?undefined:'6 4'} strokeWidth={2.6}/>
-        <Rect x={detect-10} y={22} width={20} height={13} rx={4} fill={steel.side}/>
-        <Circle cx={detect} cy={28} r={5} fill={ink}/>
+        <Path d={'M'+detect+',25V61'} stroke={ink} strokeDasharray={aligned?undefined:'6 4'} strokeWidth={2.6}/>
+        <Rect x={detect-10} y={25} width={20} height={11} rx={4} fill={steel.side}/>
+        <Circle cx={detect} cy={30} r={4.5} fill={ink}/>
       </Group>}
     </Group>)}
     {stage(clock,PEN.springs,<Group>
@@ -270,8 +274,7 @@ function SpringScope({ fig, live, playing, clock }: { fig: SpringFig; live?: num
       <Rect x={12} y={31} width={14} height={37} rx={4} fill={steel.edge}/>
       <Rect x={end-3} y={34} width={9} height={32} rx={4} fill={trace}/>
       {n.hung && <ForceArrow x1={end+9} x2={end+19+8*n.load} y1={50} y2={50} width={5} color={p.force}/>}
-      <LabText x={327} y={22} text={target===undefined ? 'Δx '+n.values.ext+' cm'
-        : (aligned?'Aligned  ':'Target  ')+fixed(target,1)+' cm'} primary ink={target===undefined?trace:ink} anchor="end"/>
+      <LabText x={12} y={23} text={readout} primary ink={target===undefined?trace:ink} anchor="start"/>
     </Group>)}
     {stage(clock,PEN.labels,<MaterialScope x={n.rest*100} y={n.load}
       xAxis={{max:12,ticks:[0,4,8,12],label:'Extension / cm'}} yAxis={{max:6,ticks:[2,4,6],label:'Force / N'}}

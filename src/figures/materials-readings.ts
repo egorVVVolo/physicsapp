@@ -1,6 +1,7 @@
 // Display projections for the original instruments. No new scores or saved state.
 // Both SVG text and screen-reader summaries read these strings, not unrounded answers.
 import type { MaterialFig, SpringFig, WireFig } from '../content/types.ts';
+import { springEnergy } from '../physics/elastic.ts';
 import { fixed, sci, sig } from '../physics/format.ts';
 import { loadingStress, permanentStrain } from '../physics/materials.ts';
 import { cutStiffness, extensionFor } from '../physics/springs.ts';
@@ -16,6 +17,23 @@ export function instrumentLabel(os: string, description: string): InstrumentLabe
 // At 6 N the settled end is at 22 cm. Leave room for the weight AND its
 // transient on a 0 → 6 N step, rather than clipping or clamping the model.
 export const stand = { top: 40, cm: 6, bench: 214, weightHeight: 24, hook: 6, damping: 0.6 };
+
+/** Distance to the optical line at equilibrium, not the instantaneous bob position. */
+export function detectorGap(extension: number, targetCm: number) {
+  const gap = targetCm - 100 * extension;
+  return Math.abs(gap) < 1e-7 ? null : fixed(Math.abs(gap), 1) + (gap > 0 ? ' cm short' : ' cm past');
+}
+
+/** Work done from zero and in the highlighted strip, using the same rounding. */
+export function workSlice(k: number, cm: number) {
+  const from = Math.max(0, cm - 1);
+  const energy = springEnergy(k, cm / 100);
+  return {
+    from, total: fixed(energy, 3) + ' J',
+    part: fixed(energy - springEnergy(k, from / 100), 3) + ' J',
+    label: cm < 1 ? 'From zero' : 'Last cm',
+  };
+}
 
 export function springColumns(fig: SpringFig, live?: number) {
   return fig.springs.map((s, i) => {

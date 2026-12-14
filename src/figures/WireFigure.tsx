@@ -162,11 +162,13 @@ function Press({ trial, area, limit, clock }: { trial: boolean; area: number; li
 function WireScope({ fig, F, clock }: { fig: WireFig; F: number; clock: DrawClock }) {
   const { p, trace, detail, steel } = useBench();
   const a = wireColumns(fig,F)[0];
+  const start = F === fig.F ? a : wireColumns(fig)[0];
   const stress = a.sigma/1e6;
   const strain = a.epsilon*1000;
   const zero = 26+85*fig.wires[0].L;
   const end = zero+85*MAGNIFY*a.drawnExtension;
-  const summary = a.description+' Stress '+sig(stress)+' MPa against strain '+fixed(strain,2)+' × 10⁻³.';
+  const summary = a.description+' Stress '+sig(stress)+' MPa against strain '+fixed(strain,2)+' × 10⁻³.'+
+    (F === fig.F ? '' : ' Starting point at '+fig.F+' N: '+sig(start.sigma / 1e6)+' MPa, strain '+fixed(start.epsilon * 1000, 2)+' × 10⁻³.');
   return <Group {...instrumentLabel(Platform.OS, summary)}>
     {stage(clock,PEN.top,<Group>
       <Rail x={12} y={64} w={314} h={10}/>
@@ -182,7 +184,7 @@ function WireScope({ fig, F, clock }: { fig: WireFig; F: number; clock: DrawCloc
       <LabText x={13} y={22} text={sig(stress)+' MPa'} primary ink={trace} anchor="start"/>
       <LabText x={328} y={22} text={fixed(strain,2)+' × 10⁻³'} primary ink={trace} anchor="end"/>
     </Group>)}
-    {stage(clock,PEN.labels,<MaterialScope x={strain} y={stress}
+    {stage(clock,PEN.labels,<MaterialScope x={strain} y={stress} reference={{ x: start.epsilon * 1000, y: start.sigma / 1e6 }}
       xAxis={{max:2,ticks:[0,.5,1,1.5,2],label:'Strain / 10⁻³'}} yAxis={{max:400,ticks:[100,200,300,400],label:'Stress / MPa'}}/>)}
   </Group>;
 }

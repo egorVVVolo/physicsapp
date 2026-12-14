@@ -6,7 +6,13 @@ import { readingMaterialGraphs } from '../content/reading-material-graphs.ts';
 import type { Lesson, MaterialFig, SpringFig, WireFig } from '../content/types.ts';
 import { bobOmega, bobStep } from '../physics/springs.ts';
 import { revealed } from '../session/reveal.ts';
-import { copperReading, springColumns, stand, wireColumns } from './materials-readings.ts';
+import { copperReading, springColumns, stand, wireColumns, workSlice } from './materials-readings.ts';
+
+test('the spoken and visible work meters distinguish the last centimetre from the whole triangle', () => {
+  assert.deepEqual(workSlice(400, 0.5), { from: 0, total: '0.005 J', part: '0.005 J', label: 'From zero' });
+  assert.deepEqual(workSlice(400, 4), { from: 3, total: '0.320 J', part: '0.140 J', label: 'Last cm' });
+  assert.deepEqual(workSlice(400, 5), { from: 4, total: '0.500 J', part: '0.180 J', label: 'Last cm' });
+});
 
 function example<T extends SpringFig | WireFig | MaterialFig>(lesson: Lesson, id: string, kind: T['kind'], checked = false): T {
   const s = lesson.story.find((s) => s.id === id);

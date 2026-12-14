@@ -110,7 +110,7 @@ export const hookesLaw: Lesson = {
     {
       id: 'zero-mark',
       kind: 'explore',
-      instruction: 'Drag to 2 N. Read the ruler, then measure from the dashed line instead.',
+      instruction: 'Try 2 N. How far past the dashed line does the end drop?',
       fig: spring({ springs: [whole({ name: 'Spring' })], rows: ['length', 'ext'] }),
       slider: { min: 0, max: 3, step: 0.5, tick: 1, start: 0, symbol: 'F', dp: 1, unit: 'N', label: 'Hanging load' },
       question: {
@@ -163,17 +163,17 @@ export const hookesLaw: Lesson = {
     {
       id: 'graph',
       kind: 'explore',
-      instruction: 'Trip the detector with 8.0 cm of stretch.',
+      instruction: 'Can you hold the spring at 8.0 cm of stretch?',
       fig: spring({ springs: [whole({ name: 'SPRING' })], panel: 'graph', alignExtension: ALIGN_EXTENSION_CM }),
       slider: { min: 0, max: EXPLORE.max, step: 0.5, tick: 1, label: 'Load on the spring', unit: 'N', symbol: 'F', dp: 1, start: SPRING.W },
       question: {
-        prompt: 'Which load makes the switch trip after 8.0 cm of extension?',
+        prompt: 'Which load keeps the spring stretched by 8.0 cm?',
         options: [
           { id: 'right', label: '4.0 N', correct: true },
-          { id: 'ext', label: '3.0 N', hint: 'That lines up with 6.0 cm of stretch. Try one more newton.' },
-          { id: 'length', label: '5.0 N', hint: 'Read the vertical line at 8.0 cm, not the next load above it.' },
+          { id: 'ext', label: '3.0 N', hint: 'That gives 6.0 cm of stretch. How much more do you need to reach the mark?' },
+          { id: 'length', label: '5.0 N', hint: 'That sends the end 2 cm past the mark. Follow the 8 cm line up to the graph.' },
         ],
-        right: 'The 3.0 N test moved the end by 0.060 m, so k = 3.0 N ÷ 0.060 m = 50 N m⁻¹. The detector is 0.080 m beyond the unloaded end: F = 50 × 0.080 = 4.0 N.',
+        right: 'The first test gives k = 3.0 N ÷ 0.060 m = 50 N m⁻¹. The mark is 0.080 m beyond the unloaded end, so F = 50 × 0.080 = 4.0 N.',
       },
     },
     {

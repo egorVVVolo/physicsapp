@@ -95,6 +95,20 @@ test('hints ask about the evidence, not an inferred wrong method or a later read
   assert.match(checkWire('T', 'set', '1.4').cue, /back|recovered/);
 });
 
+test('wire retries distinguish dial position, input work and the difference between paths', () => {
+  for (const [id, raw] of [['T', '0.80'], ['U', '0.40']] as const) {
+    const result = checkWire(id, 'set', raw);
+    assert.equal(result.kind, 'miss');
+    assert.match(result.cue, /final dial/i);
+    assert.doesNotMatch(result.cue, /0\.60|0\.00|returns fully/);
+  }
+  const input = checkWire('T', 'wout', '35').cue;
+  const difference = checkWire('T', 'wout', '15.4').cue;
+  assert.match(input, /loading area/);
+  assert.match(difference, /between the (two )?paths/);
+  assert.doesNotMatch(input + difference, /19\.6/);
+});
+
 test('energy-unit slips get the same scale cue on loading as on unloading', () => {
   for (const [id, field, entry] of [
     ['T', 'win', '.035'], ['T', 'win', '35000'], ['T', 'wout', '0.0196'],

@@ -101,13 +101,15 @@ function retryCue(id: WireId, field: WireField, value: number) {
   const back = unloadWire(id);
   const end = back[back.length - 1][0];
   if (field === 'set') {
+    if (near(end)) return 'That matches the final dial reading. What did it show at zero force before the test?';
     if (near(peak - end)) return 'Are you measuring how far it moved back, or what remains?';
     if (id === 'U' && near(peak - start - force / k)) return 'Does the measured return follow a single straight line?';
     return 'Compare the two readings at zero force. Use their exact difference.';
   }
   const { wout, net } = wireReturn(load, back);
   if (value < 0) return 'Whose work is negative on the way back? We want what the wire gives the machine.';
-  if (near(net) || near(win)) return 'Measure the return path itself before comparing with the input.';
+  if (near(win)) return 'That matches the loading area. What is the area under the dashed return path?';
+  if (near(net)) return 'That matches the area between the paths. Which area lies under the return path?';
   if (near(force ** 2 / (2 * k))) return 'Does the measured return follow a single straight line?';
   if (unitSlip(wout)) return scaleCue;
   return 'Use the distance travelled and the mean force for each return strip.';

@@ -99,11 +99,11 @@ export const elasticStrainEnergy: Lesson = {
     {
       id: 'mean-push',
       kind: 'explore',
-      instruction: 'Start at equal push. Match A’s compression.',
+      instruction: 'Can B store more than A? Move B’s stop.',
       fig: launcher({ panel: 'pair', k2: 800, compareStops: true }),
       slider: { min: 0, max: 100, step: 25, tick: 25, start: 0, unit: '%', symbol: 'Stop', dp: 0, label: 'Travel from equal push to equal compression' },
       question: {
-        prompt: 'What makes the shaded areas swap which is bigger?',
+        prompt: 'Why can either spring store more energy?',
         options: [
           { id: 'mean', label: 'Same push: A compresses farther. Same travel: B needs a bigger push.', correct: true },
           { id: 'last', label: 'B is stiffer, so it always takes more work.', hint: 'At 12 N, the softer spring has the wider triangle.' },
@@ -151,7 +151,7 @@ export const elasticStrainEnergy: Lesson = {
     {
       id: 'graph',
       kind: 'explore',
-      instruction: 'Drag from 3 cm to 4 cm, then to 5 cm. Compare the last centimetre of shaded area.',
+      instruction: 'Go from 3 cm to 4 cm to 5 cm. Compare the last centimetre.',
       fig: launcher({ panel: 'graph' }),
       slider: { min: 0, max: EXPLORE.max, step: 0.5, tick: 1, label: 'Squash of the spring', unit: 'cm', symbol: 'Δx', dp: 1, start: 3 },
       question: {

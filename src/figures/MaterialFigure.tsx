@@ -52,7 +52,7 @@ export function MaterialFigure({ fig, live, tap, clock = STILL, ...clip }: Props
 
 // ── view: 'loop' ──
 
-const LB = { x1: 52, x2: 318, y1: 68, y2: 153, eMax: 6, sMax: 300 };
+const LB = { x1: 52, x2: 318, y1: 60, y2: 145, eMax: 6, sMax: 300 };
 const lx = (e: number) => LB.x1 + (e / LB.eMax) * (LB.x2 - LB.x1); // e in 10⁻³
 const ly = (mpa: number) => LB.y2 - (mpa / LB.sMax) * (LB.y2 - LB.y1);
 
@@ -171,7 +171,7 @@ function Loop({ fig, live, clock, ...clip }: Props & { clock: DrawClock }) {
   const note = reach===0 ? 'No stretch' : perm===0 ? 'Retraces the loading line' : 'Sloping return to zero stress';
   const summary = [
     'Stress in MPa against strain in thousandths. At strain '+format(reach)+', stress reaches '+fixed(stress,1)+' MPa.',
-    result && note+'. Permanent strain '+format(perm)+'. Recovered strain '+format(result.recovered)+'.',
+    result && note+'. Stress after release 0 MPa. Permanent strain '+format(perm)+'. Recovered strain '+format(result.recovered)+'.',
   ].filter(Boolean).join(' ');
   return <Group {...instrumentLabel(Platform.OS, summary)}>
     {stage(clock,PEN.axes,<Group>
@@ -184,8 +184,8 @@ function Loop({ fig, live, clock, ...clip }: Props & { clock: DrawClock }) {
         <LabText x={lx(e)} y={LB.y2+19} text={String(e)} quiet size={15}/>
       </Group>)}
       <Path d={'M52,'+(LB.y1-4)+'V'+LB.y2+'H324'} stroke={p.draw} strokeWidth={2} fill="none"/>
-      <LabText x={7} y={47} text="σ / MPa" quiet anchor="start" size={15}/>
-      <LabText x={323} y={203} text="Strain / 10⁻³" anchor="end" size={16}/>
+      <LabText x={LB.x1} y={48} text="σ / MPa" quiet anchor="start" size={15}/>
+      <LabText x={323} y={196} text="Strain / 10⁻³" anchor="end" size={16}/>
     </Group>)}
     {stage(clock,PEN.curves,<Group>
       <Strip start={16} end={end} y={17}/>
@@ -193,7 +193,8 @@ function Loop({ fig, live, clock, ...clip }: Props & { clock: DrawClock }) {
       <Path d="M99 2V34" stroke={detail} strokeDasharray="4 4" strokeWidth={2} />
       <Rect x={end-3} y={4} width={6} height={26} rx={2} fill={result?trace:bronze}/>
       <LabText x={324} y={22} text={state} ink={result?trace:bronze} anchor="end" size={17}/>
-      <LabText x={324} y={50} text={fixed(done?stress:currentStress,0)+' MPa'} anchor="end" primary/>
+      {/* Leave the peak on the plot. The gauge follows the pen, including at release. */}
+      <LabText x={324} y={48} text={fixed(currentStress,0)+' MPa'} anchor="end" primary/>
       {loadShare>0 && <Path d={pathOf(loaded)} fill="none" stroke={bronze} strokeWidth={4} strokeLinejoin="round"/>}
       {release && unloadShare>0 && reach>0 && <Path d={pathOf(unloaded)} fill="none" stroke={trace}
         strokeWidth={3.5} strokeDasharray="7 4"/>}
@@ -204,8 +205,8 @@ function Loop({ fig, live, clock, ...clip }: Props & { clock: DrawClock }) {
       </Group>}
     </Group>)}
     {stage(clock,PEN.labels,result ? <Group>
-      {perm>0 && <Bracket start={lx(0)} end={lx(perm)} at={187} ink={bronze}/>}
-      {reach>0 && <Bracket start={lx(perm)} end={lx(reach)} at={187} ink={trace}/>}
+      {perm>0 && <Bracket start={lx(0)} end={lx(perm)} at={177} ink={bronze}/>}
+      {reach>0 && <Bracket start={lx(perm)} end={lx(reach)} at={177} ink={trace}/>}
       <LabText x={8} y={222} text={'Left '+(perm===0?'0':fixed(perm,1))} ink={bronze} anchor="start" primary/>
       <LabText x={332} y={222} text={'Recovered '+fixed(result.recovered,1)} ink={trace} anchor="end" primary/>
     </Group> : <Group>

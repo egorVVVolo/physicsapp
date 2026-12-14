@@ -12,6 +12,7 @@ import { Mark, MainButton, OptionCard, OptionList } from '@/ui/parts';
 import { Slider } from '@/ui/Slider';
 import { feedback } from '@/ui/feedback';
 import { Frame } from '../Frame';
+import { trialPrompt } from '../materials/trial-prompt';
 import { ToolButton } from '../motion/Controls';
 import { Instruction, Prompt } from '../text';
 
@@ -65,7 +66,7 @@ export function ExploreView({ screen, figN, onNext }: { screen: ExploreScreen; f
       </View>}
       {moved && (!phone || answering) && (
         <>
-          <Prompt>{q.prompt}</Prompt>
+          <Prompt>{showModel ? q.prompt : trialPrompt(screen, value)}</Prompt>
           <OptionList>
             {options.map((o) => (
               <OptionCard

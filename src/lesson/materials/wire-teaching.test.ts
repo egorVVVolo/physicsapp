@@ -61,6 +61,9 @@ test('explanations separate signed machine work from returned work and length fr
     assert.equal(wireReview(d), undefined);
     d = confirm(d, work);
     const why = worked(d);
+    if (d.id === 'U') {
+      assert.match(wireReview(d) ?? '', /14\.8 mJ back.*T.*U.*retrac/);
+    }
     assert.match(why, /machine/);
     assert.match(why, d.id === 'T' ? /−19\.6 mJ/ : /−14\.8 mJ/);
     assert.match(why, d.id === 'T' ? /15\.4 mJ.*not.*heat/ : /straight joins.*between/);

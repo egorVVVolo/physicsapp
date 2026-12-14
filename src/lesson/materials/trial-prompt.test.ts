@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { lessons } from '../../content/lessons.ts';
+import { questionIds, type ExploreScreen } from '../../content/types.ts';
+import { trialPrompt } from './trial-prompt.ts';
+
+function lab(id: string, key: string): ExploreScreen {
+  const screen = lessons[id].story.find(s => s.id === key);
+  assert.ok(screen?.kind === 'explore');
+  return screen;
+}
+
+const plain = (s: ExploreScreen, value: number) => trialPrompt(s, value).replaceAll('\u00a0', ' ');
+
+test('phone recall uses the current trial, including an overshoot or a different block, without printing a solution', () => {
+  const detector = lab('hooke', 'graph');
+  assert.match(plain(detector, 3.5), /3\.5 N.*1\.0 cm short/);
+  assert.match(plain(detector, 5), /5\.0 N.*2\.0 cm past/);
+  assert.doesNotMatch(plain(detector, 4), /4(\.0)? N|short|past/);
+  const press = lab('young', 'press');
+  for (const [area, shortening] of [[25, '0.080'], [50, '0.040'], [75, '0.027'], [100, '0.020']] as const) {
+    const text = plain(press, area);
+    assert.ok(text.includes(area + ' mm²') && text.includes(shortening + ' mm'));
+    assert.match(text, /smallest.*0\.030 mm/);
+  }
+});
+
+test('phone recall distinguishes full return, a permanent intercept and both sides of the energy reversal', () => {
+  const copper = lab('material-graphs', 'release');
+  assert.match(plain(copper, 1), /4\.0 × 10⁻³/);
+  assert.match(plain(copper, 3.5), /1\.7 × 10⁻³/);
+  assert.match(plain(copper, 5), /3\.0 × 10⁻³/);
+  const pair = lab('strain-energy', 'mean-push');
+  assert.match(plain(pair, 25), /0\.14 J/);
+  assert.match(plain(pair, 100), /0\.36 J/);
+  assert.doesNotMatch(plain(pair, 100), /bigger push|farther/);
+});
+
+test('all trials keep their authored answers and only Materials uses a contextual prompt', () => {
+  let others = 0;
+  for (const [id, lesson] of Object.entries(lessons)) {
+    for (const screen of lesson.story) {
+      if (screen.kind !== 'explore') continue;
+      const before = JSON.stringify(screen);
+      const own = ['hooke', 'young', 'material-graphs', 'strain-energy'].includes(id);
+      const { min, max, step } = screen.slider;
+      for (let v = min; v <= max; v += own ? step : max - min || 1) {
+        const prompt = trialPrompt(screen, v);
+        assert.doesNotMatch(prompt, /undefined|NaN|Infinity/);
+        if (!own) {
+          assert.equal(prompt, screen.question.prompt);
+          others++;
+        }
+      }
+      assert.deepEqual(questionIds(screen), []);
+      assert.equal(JSON.stringify(screen), before);
+    }
+  }
+  assert.ok(others > 0);
+});

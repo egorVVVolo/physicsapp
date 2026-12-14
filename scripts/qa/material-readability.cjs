@@ -7,6 +7,7 @@ const origin = new URL(process.argv[2] || 'http://127.0.0.1:8569');
 assert.ok(['localhost','127.0.0.1','[::1]'].includes(origin.hostname));
 
 const checks = [
+  { id:'hooke', key:'zero-mark', label:'Hanging load', keys:['ArrowRight','ArrowRight','ArrowRight','ArrowRight'], text:/^4\.0 cm$/ },
   { id:'hooke', key:'graph', label:'Load on the spring', keys:['ArrowRight','ArrowRight'], text:/Aligned\s+8\.0 cm/, scope:true },
   { id:'young', key:'graph', label:'Load on the wire', keys:['ArrowLeft','ArrowLeft','ArrowLeft'], text:/153 MPa/, scope:true },
   { id:'young', key:'press', label:'Original end area', keys:['ArrowRight'], text:/0\.027 mm/ },
@@ -20,6 +21,7 @@ const checks = [
 (async () => {
   const { lessons } = await import('../../src/content/lessons.ts');
   const { materialsDisplay } = await import('../../src/content/materials-display.ts');
+  const { trialPrompt } = await import('../../src/lesson/materials/trial-prompt.ts');
   const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM ? {executablePath:process.env.PLAYWRIGHT_CHROMIUM} : {});
   try {
     for (const [width, height] of [[320,568],[390,844]]) {
@@ -36,12 +38,27 @@ const checks = [
             for (const row of screen.steps) await press(page,page.getByRole('button',{name:row.text,exact:true}));
             await press(page,'Check');
           } else {
-            const adjust=await find(page,page.getByRole('slider',{name:entry.label}));
+            // Opening a trial should not land on an orphan instruction page.
+            const adjust = page.getByRole('slider', { name: entry.label });
+            await settle(page);
+            assert.ok(await adjust.isVisible(), width+' '+id+'/'+key+' slider missing on entry');
+            assert.ok(await page.getByRole('heading').filter({hasText:lessons[id].story.find(s=>s.id===key).instruction}).isVisible(),
+              width+' '+id+'/'+key+' missing experiment goal');
+            assert.ok(await page.locator('svg text[data-testid="material-reading"]').first().isVisible(),
+              width+' '+id+'/'+key+' readout missing on entry');
             for (const op of entry.keys) await adjust.press(op);
           }
           await settle(page);
           const hero=page.locator('svg text[data-testid="material-reading"]').filter({hasText:entry.text});
           await find(page,hero);
+          if (key === 'release') {
+            const stress = page.locator('svg text[data-testid="material-reading"]').filter({hasText:/MPa/});
+            assert.equal(await stress.textContent(), '0 MPa', 'the unloaded wire must not show peak stress');
+          }
+          if (id === 'strain-energy' && key === 'graph') {
+            assert.ok(await page.getByRole('img', { name: /Total work 0\.320 J.*Last centimetre 0\.140 J/ }).isVisible(),
+              'the accessible meter must report the same strip as the plotted one');
+          }
           const r=await hero.evaluate(el=>{
             const svg=el.ownerSVGElement, m=el.getScreenCTM(), bb=el.getBoundingClientRect(), sheet=svg.getBoundingClientRect();
             const p=svg.querySelector('path[d^="M55,94V181"]');
@@ -54,6 +71,13 @@ const checks = [
           console.log('PASS',width,id,key,JSON.stringify(r));
           if (process.env.MATERIAL_SHOTS) {
             await page.screenshot({path:process.env.MATERIAL_SHOTS+'/'+id+'-'+key+'-'+width+'.png'});
+          }
+          if (!entry.release) {
+            const screen=lessons[id].story.find(s=>s.id===key);
+            const value=Number(await page.getByRole('slider',{name:entry.label}).getAttribute('aria-valuenow'));
+            await press(page,'Go to question');
+            await find(page,page.getByRole('heading',{name:trialPrompt(screen,value),exact:true}));
+            assert.deepEqual(errors,[]);
           }
         } finally { await context.close(); }
       }

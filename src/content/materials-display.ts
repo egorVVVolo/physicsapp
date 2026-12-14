@@ -194,7 +194,7 @@ const copy = keepUnitsIn<Record<string, Copy>>({
       radius,
       perMm: { hint: 'The graph uses millimetres. Convert the horizontal change to metres before dividing.' },
     },
-    why: 'Use a wide triangle on the fit. k = 6.4 N ÷ 0.40 mm = 16 N/mm = 16 000 N/m. With d = 0.00040 m, E = 4kL ÷ (πd²) ≈ 204\u00a0GPa.',
+    why: 'The fit rises 6.4 N in 0.40 mm. So k = 16 N/mm or 16 000 N/m. Use d = 0.00040 m and L = 1.60 m. Then E = 4kL ÷ (πd²) ≈ 204\u00a0GPa.',
   },
   'young/hook-again': {
     kind: 'build',
