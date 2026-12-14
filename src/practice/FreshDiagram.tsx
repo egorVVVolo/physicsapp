@@ -5,6 +5,7 @@ import Svg, { Circle, G, Line, Path, Rect, Text } from 'react-native-svg';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, motionTrace } from '@/theme/tokens';
 import type { FreshItem } from './fresh-bank';
+import { FreshPlot } from './FreshPlot';
 
 type Mode = FreshItem['representation'];
 type Props = { item: FreshItem; checked: boolean; selected?: string; onSelect?: (id: string) => void };
@@ -27,11 +28,12 @@ function isDiagram(mode: Mode): mode is keyof typeof diagrams {
 }
 
 export function hasFreshDiagram(item: FreshItem) {
-  return isDiagram(item.representation);
+  return !!item.visual || isDiagram(item.representation);
 }
 
 export function FreshDiagram({ item, checked, selected, onSelect }: Props) {
   const { palette: p, dark, material } = useTheme();
+  if (item.visual) return <FreshPlot visual={item.visual} reveal={checked} />;
   const mode = item.representation;
   if (!isDiagram(mode)) return null;
   const [height, description] = diagrams[mode];
