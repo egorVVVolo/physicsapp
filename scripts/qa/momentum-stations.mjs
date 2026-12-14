@@ -43,16 +43,18 @@ async function run(width, lessonId, step, action, reduce = true) {
   const enabled = async loc => await loc.isVisible() && await loc.isEnabled();
   const seek = async item => {
     const loc = typeof item === 'string' ? button(item) : item;
-    if (await enabled(loc)) return loc;
+    // Verdict controls intentionally ignore a second tap for a short time.
+    // Let Playwright wait for the real, enabled control instead of paging away.
+    if (await loc.isVisible()) return loc;
     for (let i = 0; i < 10 && await enabled(back); i++) {
       await back.tap();
       await page.waitForTimeout(70);
     }
-    for (let i = 0; i < 10 && !await enabled(loc) && await enabled(next); i++) {
+    for (let i = 0; i < 10 && !await loc.isVisible() && await enabled(next); i++) {
       await next.tap();
       await page.waitForTimeout(70);
     }
-    assert(await enabled(loc), 'Missing: ' + loc + '\n' + (await page.locator('body').ariaSnapshot()).slice(-800));
+    assert(await loc.isVisible(), 'Missing: ' + loc + '\n' + (await page.locator('body').ariaSnapshot()).slice(-800));
     return loc;
   };
   const tap = async item => {
@@ -118,15 +120,37 @@ async function estimate(record) {
   assert.match(await board.textContent(), /1\.20 m/);
 }
 
+// Keep Chromium painting while RN receives a background event. A real hidden
+// tab can mask an active clock by throttling requestAnimationFrame itself.
+async function background(page, svg) {
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.waitForTimeout(80);
+  const held = await svg.innerHTML();
+  await page.waitForTimeout(1050);
+  assert.ok(await svg.innerHTML() === held, 'the hidden experiment kept moving');
+  await page.evaluate(() => {
+    Reflect.deleteProperty(document, 'visibilityState');
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+}
+
 async function reversal({ page, tap, button, state, index, reduce }, replayShot = false) {
   const film = page.getByTestId('reversal-film');
   const svg = film.locator('svg');
+  const camera = await svg.boundingBox();
   const before = evidence(await state());
   assert.doesNotMatch(await svg.textContent(), /Fully compressed|p = |Right is positive|0\.80 kg/);
   if (await button('Freeze impact').isVisible()) assert(await button('Freeze impact').isDisabled());
   // A wrong prediction still unlocks the observed evidence, with no mark.
   await tap(page.getByRole('radio', { name: 'No, it keeps moving' }));
   await tap('Freeze impact');
+  if (replayShot && !reduce) {
+    await background(page, svg);
+    assert.ok(await button('Play rebound').isDisabled());
+  }
   await svg.getByText('Fully compressed', { exact: true }).waitFor();
   assert.match(await svg.textContent(), /v = 0 m\/s/);
   assert.doesNotMatch(await svg.textContent(), /p = /);
@@ -138,14 +162,73 @@ async function reversal({ page, tap, button, state, index, reduce }, replayShot 
     assert.equal(await svg.innerHTML(), stopped, 'the contact freeze moved without a learner action');
     await tap('Replay this shot');
     assert.notEqual(await svg.innerHTML(), stopped);
+    await tap('Close the lesson');
+    const paused = await svg.innerHTML();
+    await page.waitForTimeout(1000);
+    assert.ok(await svg.innerHTML() === paused, 'the trolley ran behind the leave dialog');
+    await tap('Keep going');
     await svg.getByText('Fully compressed', { exact: true }).waitFor();
     assert.equal(await svg.innerHTML(), stopped);
   }
   await tap('Play rebound');
   await svg.getByText('Rebound', { exact: true }).waitFor();
   assert.match(await svg.textContent(), /v = −1\.0 m\/s.*p = −0\.80 /);
+  await page.waitForTimeout(120);
+  assert.deepEqual(await svg.boundingBox(), camera, 'the result moved the camera');
+  assert.ok(await button('Try a new trolley').isVisible());
+  if (replayShot) {
+    const result = await svg.innerHTML();
+    if (reduce) {
+      assert.equal(await button('Replay this shot').count(), 0);
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.waitForTimeout(170);
+      assert.ok(await svg.innerHTML() === result, 'changing preferences replayed the experiment');
+    } else {
+      for (let n = 0; n < 2; n++) {
+        await tap('Replay this shot');
+        assert.deepEqual(await svg.boundingBox(), camera);
+        assert.ok(await button('Try a new trolley').isDisabled());
+        await svg.getByText('Rebound', { exact: true }).waitFor();
+        await page.waitForTimeout(120);
+        assert.deepEqual(await svg.boundingBox(), camera);
+        assert.ok(await svg.innerHTML() === result, 'the replay did not end on the same measurement');
+      }
+    }
+  }
   assert.deepEqual(evidence(await state()), before);
   await tap('Try a new trolley');
+}
+
+async function gatePlayback({ page, tap, button, state }) {
+  await tap('How the gate works');
+  const play = button('Play');
+  const svg = page.locator('svg').filter({ hasText: /Blocked:/ });
+  const before = await state();
+  const target = await play.boundingBox();
+  const positions = await play.evaluate(async node => {
+    const seen = new Set();
+    for (let n = 0; n < 12; n++) {
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      const { x, y, width, height } = node.getBoundingClientRect();
+      seen.add([x, y, width, height].join(','));
+    }
+    return [...seen];
+  });
+  assert.equal(positions.length, 1, 'Play kept changing rows: ' + positions.join(' / '));
+  await tap('Play');
+  assert.deepEqual(await button('Pause').boundingBox(), target);
+  if (await button('Next part').isVisible()) {
+    await tap('Next part');
+    const offPage = await svg.innerHTML();
+    await page.waitForTimeout(1500);
+    assert.ok(await svg.innerHTML() === offPage, 'the timer ran on a hidden page');
+    await tap('Previous part');
+  } else {
+    await background(page, svg);
+  }
+  await button('Replay').waitFor();
+  assert.deepEqual(await button('Replay').boundingBox(), target);
+  assert.deepEqual(evidence(await state()), evidence(before));
 }
 
 function apparatus(page, trial) { return page.getByTestId('experiment-' + trial.kind).locator('svg'); }
@@ -240,12 +323,15 @@ async function replay({ page, tap, screen, state, button }) {
 
 try {
   for (const width of [320, 390]) {
+    await run(width, 'collisions', 'missing-gate', gatePlayback, false);
+    for (const reduce of [false, true]) {
+      await run(width, 'momentum', 'change', record => reversal(record, true), reduce);
+    }
     await run(width, 'balance', 'seesaw', estimate);
     for (const [lesson, id, values] of trials) {
       await run(width, lesson, id, record => exercise(record, momentumLab(lesson, id), values));
     }
   }
-  await run(390, 'momentum', 'change', record => reversal(record, true), false);
   for (const step of ['tom', 'bar']) await run(390, 'moments', step, replay, false);
 } finally {
   await browser.close();

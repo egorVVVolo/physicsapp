@@ -16,7 +16,7 @@ import { POLE_WITH_SKETCH } from '@/content/drawing-the-forces';
 import { TRESTLE_WITH_SKETCH } from '@/content/keeping-balance';
 import { puzzleMoment } from '@/session/puzzle';
 import { carriedFig, chapterOf, examScores, figNumbers, figOf, itemsOf, next, progressOf, recordMarks, recordOutcome, recordPick, recordSortCheck, recordWrong, type LessonState, type Outcome } from '@/session/logic';
-import { LessonFigs, SharedSheet, type FigMemory, type SharedFig } from '@/figures/anim';
+import { LessonFigs, PlayerActive, SharedSheet, useAppActive, type FigMemory, type SharedFig } from '@/figures/anim';
 import { useTheme } from '@/theme/ThemeContext';
 import { colorOfLesson } from '@/theme/levelColor';
 import { font } from '@/theme/tokens';
@@ -188,6 +188,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
 
   // Only the foreground lesson owns Android Back; Tutor sits above it.
   const focused = useIsFocused();
+  const appActive = useAppActive();
   useEffect(() => {
     if (!focused) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -425,8 +426,10 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
         <LessonFigs.Provider value={memory}>
           <SharedSheet.Provider value={shared}>
             <PuzzleContext.Provider value={puzzle}>
-              <ScreenEnter still={shared !== null} axis={opensOnTheRail || ordered ? 'y' : 'x'}
-                from={opensOnTheRail || ordered ? 12 : undefined}>{body}</ScreenEnter>
+              <PlayerActive.Provider value={appActive && focused && leave === 'closed'}>
+                <ScreenEnter still={shared !== null} axis={opensOnTheRail || ordered ? 'y' : 'x'}
+                  from={opensOnTheRail || ordered ? 12 : undefined}>{body}</ScreenEnter>
+              </PlayerActive.Provider>
             </PuzzleContext.Provider>
           </SharedSheet.Provider>
         </LessonFigs.Provider>

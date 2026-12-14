@@ -1,6 +1,6 @@
 // A prediction, then a slow-motion freeze at the reversal. The second shot
 // starts on the same compressed spring. Only a deliberate replay repeats it.
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import { BACK, M, U } from '@/content/momentum';
@@ -29,8 +29,13 @@ type FilmProps = { phase: Phase; reduce: boolean; ended: boolean; end: (ended: b
 function ReversalFilm({ phase, reduce, ended, end }: FilmProps) {
   const { palette: p, level } = useTheme();
   const duration = phase === 1 ? .9 : .7;
-  const time = useMomentumTime(phase > 0 && !reduce, duration, String(phase), end);
   const completed = reduce || ended;
+  const time = useMomentumTime(phase > 0 && !completed, duration, String(phase), end);
+  // Once a still has shown the measurement, turning motion back on must not
+  // start the experiment again or lock the next step.
+  useLayoutEffect(() => {
+    if (phase > 0 && reduce && !ended) end(true);
+  }, [phase, reduce, ended, end]);
   const along = phase === 0 ? 0 : phase - 1 + (completed ? 1 : time / duration);
   const frame = filmFrame(along);
   const { rear, squeezed } = closeTrolley(frame, camera);
@@ -95,11 +100,11 @@ export function ReversalReading({ onNext }: { onNext: () => void }) {
         onPress={() => { feedback.pick(); setPicked(stop); }} state={picked === stop ? 'selected' : 'idle'} />)}
     </>}
     {phase === 1 && <Body>{ready ? picked
-      ? 'Yes. For an instant, v and p are zero. The squeezed spring still pushes left.'
-      : 'Look at the speed. A stops for an instant, but the spring is still pushing it left.'
+      ? 'Yes. At zero speed, p = 0. The spring still pushes left, so A starts moving back.'
+      : 'A stops for an instant. The spring still pushes left, so A reverses.'
       : 'Watch the spring squeeze as the trolley slows.'}</Body>}
     {phase === 2 && (ready
-      ? <TermCard term="Change in momentum" text={keepUnits(`Δp = mv − mu. A goes from ${signed(momentum(M, U), 2)} to ${signed(momentum(M, -BACK), 2)} kg m s⁻¹. To find the final momentum, add Δp to the first reading.`)} />
+      ? <TermCard term="Change in momentum" text={keepUnits(`Δp = mv − mu. Add Δp to the starting ${signed(momentum(M, U), 2)} to get ${signed(momentum(M, -BACK), 2)} kg m s⁻¹.`)} />
       : <Body>The spring expands. Watch the arrow change direction.</Body>)}
     {phase > 0 && ready && !reduce && <PillButton label="Replay this shot" color={p.ink} bg={p.selectBg}
       onPress={() => { setEnded(false); setReplay(n => n + 1); }} />}

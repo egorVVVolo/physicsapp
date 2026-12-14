@@ -1,7 +1,8 @@
 // Small animation clocks for figures. They run on requestAnimationFrame and re-render only the
 // component that uses them (a few SVG lines), which is cheap enough for Expo Go and works on the web.
 // With reduced motion turned on, values jump straight to their target and loops stay still.
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useState } from 'react';
+import { AppState } from 'react-native';
 import { Easing, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 import type { Fig } from '@/content/types';
 import { motion } from '@/theme/tokens';
@@ -78,6 +79,24 @@ export const CHANGE_DELAY = motion.base;
  */
 export const SheetVisible = createContext(true);
 
+/** Unlike a compact/off-page drawing, a covered lesson must hold its current
+ * frame, not jump to the end of a clip. Null means no lesson owns the clock. */
+export const PlayerActive = createContext<boolean | null>(null);
+
+/** The player watches AppState once for both sheets and custom instruments.
+ * A stand-alone sheet (e.g. practice) still needs its own subscription. */
+export function useAppActive(watch = true): boolean {
+  const isActive = () => AppState.currentState == null || AppState.currentState === 'active';
+  const [active, setActive] = useState(isActive);
+  useEffect(() => {
+    if (!watch) return;
+    const sub = AppState.addEventListener('change', state => setActive(state === 'active'));
+    setActive(isActive());
+    return () => sub.remove();
+  }, [watch]);
+  return !watch || active;
+}
+
 /** Height of a checked phone figure after the verdict and navigation are laid out.
  * Never infer this from the figure's own height: reflow would change the budget. */
 export const CheckedSheetRoom = createContext<number | undefined>(undefined);
@@ -89,15 +108,17 @@ export const CheckedSheetRoom = createContext<number | undefined>(undefined);
  */
 export function useFrame(running: boolean, step: (dt: number) => boolean | void, wake?: unknown): void {
   const visible = useContext(SheetVisible);
+  const player = useContext(PlayerActive);
   const [box] = useState(() => ({ step }));
   box.step = step;
-  const active = running && visible;
-  useEffect(() => {
+  const active = running && visible && player !== false;
+  // Cancel the scheduled frame before painting a modal or a different page.
+  useLayoutEffect(() => {
     if (!active) return;
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
       last = now;
       if (box.step(dt) === false) return;
       raf = requestAnimationFrame(tick);

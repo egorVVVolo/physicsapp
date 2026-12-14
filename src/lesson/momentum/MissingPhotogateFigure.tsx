@@ -56,15 +56,14 @@ function useFilm(atEnd: boolean) {
 function Control({ label, press, selected, hint }: { label: string; press: () => void; selected?: boolean; hint?: string }) {
   const { palette: p } = useTheme();
   const { fontScale } = useWindowDimensions();
-  const [line, setLine] = useState(lineHeight * fontScale);
-  // Reserve the widest label now. Play → Pause → Resume should never move a finger target.
-  const flexBasis = (selected === undefined ? 64 : 79) * line / lineHeight + 16;
+  // Reserve the widest label, not the height of the text inside the button.
+  // On 320pt a wrapped "First edge" used to widen, unwrap and shrink forever.
+  const flexBasis = (selected === undefined ? 68 : 84) * fontScale + 12;
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} onPress={press}
     accessibilityState={{ selected }} aria-pressed={selected}
     style={({ pressed }) => [s.control, { flexBasis, backgroundColor: pressed || selected ? p.selectBg : p.page,
       borderColor: selected ? p.select : p.lineStrong }]}>
-    <Text onLayout={e => setLine(e.nativeEvent.layout.height)}
-      style={[s.value, { color: selected ? p.forceText : p.ink }]}>{label}</Text>
+    <Text style={[s.value, { color: selected ? p.forceText : p.ink }]}>{label}</Text>
   </Pressable>;
 }
 
@@ -302,5 +301,5 @@ const s = StyleSheet.create({
   value: { textAlign: 'center', fontFamily: font.bodySemi, fontSize: 18, lineHeight, fontVariant: ['tabular-nums'] },
   controls: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 5 },
   control: { flexGrow: 1, minWidth: touch, maxWidth: '100%', minHeight: touch, borderRadius: radius.s, borderWidth: 2,
-    alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, paddingVertical: 2 },
+    alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, paddingVertical: 2 },
 });

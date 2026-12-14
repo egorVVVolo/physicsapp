@@ -1,7 +1,7 @@
 // A figure keeps the given values in view; a lab's controls never sit over its drawing.
 // It sizes the SVG to the available width and lays tap targets (if any) over the drawing.
 import { useContext, useEffect, useState, type ReactNode } from 'react';
-import { AppState, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { LessonRadio } from '@/ui/LessonRadio';
 import Svg, { Path, Rect } from 'react-native-svg';
 import type { Fig } from '@/content/types';
@@ -19,7 +19,7 @@ import { LIFT_VB, LiftFigure, liftMoves, liftParams, liftShiftX, liftTargets } f
 import { LIFT_PAIR_VB, LiftPairFigure } from './LiftPairFigure';
 import { SCALES_VB, ScalesFigure } from './ScalesFigure';
 import { PAIRS_MAX_H, PAIRS_VB, PairsFigure, pairsTargets } from './PairsFigure';
-import { CheckedSheetRoom, LessonFigs, SharedSheet, SheetReplay, SheetVisible, useDrawIn, useFirstShow, useTween } from './anim';
+import { CheckedSheetRoom, LessonFigs, PlayerActive, SharedSheet, SheetReplay, SheetVisible, useAppActive, useDrawIn, useFirstShow, useTween } from './anim';
 import { VT_VB, VtFigure, vtTargets } from './VtFigure';
 import { THROW_VB, ThrowFigure, throwParams, throwPlays, throwTargets } from './ThrowFigure';
 import { FALL_VB, FallGraphFigure, THROW_VT_VB, ThrowVtFigure } from './ThrowGraphs';
@@ -134,16 +134,6 @@ const LAB_SMALL_BOTTOM = 4;
 /** The figures that draw themselves the first time their kind appears in a lesson. */
 const DRAWS_ITSELF: Fig['kind'][] = ['scales', 'lift', 'pairs', 'throw', 'throwVt', 'fallGraph', 'road', 'brakeVt', 'equations', 'graph', 'chase', 'track', 'vectors', 'sledge', 'hill', 'resolve', 'bench', 'kick', 'crate', 'ladder', 'particle', 'pulley', 'fall', 'fallVt', 'plot', 'wall', 'bodies', 'collide', 'spanner', 'pole', 'bar', 'beam', 'broom', 'platform', 'ramp', 'kinetic', 'height', 'cliff', 'slide', 'ride', 'winch', 'tank', 'dunk', 'tube', 'flow', 'spring', 'wire', 'material', 'launcher'];
 
-/** False while the app is in the background: nothing on a sheet animates then. */
-function useAppActive(): boolean {
-  const [active, setActive] = useState(AppState.currentState !== 'background');
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', (state) => setActive(state === 'active'));
-    return () => sub.remove();
-  }, []);
-  return active;
-}
-
 export function Sheet({ fig, ...props }: Props) {
   if (fig.kind === 'energyTask') return <EnergyTaskFigure fig={fig} compact={props.compact} />;
   // the sheet is white: everything on it that paints "paper" must paint that white
@@ -176,8 +166,8 @@ function Drawing({ fig, n, live, tap: tapIn, caption, opening, compact = false, 
   const [replays, setReplays] = useState(0);
   const [clipEnded, setClipEnded] = useState(false);
   const reduced = useReducedMotionPref();
-  // scrolled mostly out of view (Frame), a compact reminder, or the app in the background: loops pause, changes finish
-  const appActive = useAppActive();
+  // Inside a lesson, useFrame already pauses on the player's foreground signal.
+  const appActive = useAppActive(useContext(PlayerActive) === null);
   const inView = useContext(SheetVisible) && !compact && appActive;
   // the first figure of each kind in a lesson draws itself; the pen starts once the sheet knows its size
   const first = useFirstShow(fig.kind);

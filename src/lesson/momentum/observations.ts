@@ -10,14 +10,24 @@ const stop = tHit + wall.u / a;
 const clean = (x: number) => Number(x.toFixed(9));
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 
+// Blend the playback rate over the last quarter of free travel. Integrating a
+// linear ramp keeps both endpoints exact and matches the slow contact footage.
+// Only the camera clock changes: speed and momentum still come from wallRun.
+function intoContact(fraction: number, endRate: number) {
+  const ramp = .25;
+  const cruise = (1 - ramp * endRate / 2) / (1 - ramp / 2);
+  const elapsed = Math.max(0, fraction - (1 - ramp));
+  return cruise * fraction - (cruise - endRate) * elapsed ** 2 / (2 * ramp);
+}
+
 /** 0: on the way in, 1: the most compressed frame, 2: on the way out.
  * Split into camera segments so the reversal is visible at reading speed. */
 export function filmFrame(progress: number) {
   const x = Math.max(0, Math.min(2, progress));
-  const t = x < .55 ? lerp(0, tHit, x / .55)
+  const t = x < .55 ? tHit * intoContact(x / .55, ((stop - tHit) / .45) / (tHit / .55))
     : x < 1 ? lerp(tHit, stop, (x - .55) / .45)
     : x < 1.36 ? lerp(stop, tEnd, (x - 1) / .36)
-    : lerp(tEnd, tEnd + .55, (x - 1.36) / .64);
+    : tEnd + .55 * (1 - intoContact((2 - x) / .64, ((tEnd - stop) / .36) / (.55 / .64)));
   const { s, v: raw } = wallRun(t, wall);
   const v = clean(raw);
   return { travel: s, gap: wall.gap, squeeze: Math.max(0, s - wall.gap), v: v || 0, p: clean(momentum(M, v)) || 0 };

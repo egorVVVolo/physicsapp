@@ -285,8 +285,11 @@ export function Frame({ children, footer, answerFooter, center, fig, figAfter, f
                         {shared ? <Glide fromY={shared.fromY}>{item.node}</Glide> : item.node}
                       </LessonFigureColumn.Provider>
                     </CheckedSheetRoom.Provider>
-                  </SheetVisible.Provider> : !stillContent && !opening.has(item.key) ? <Rise>{item.node}</Rise>
-                    : shared && !stillContent ? <ScreenEnter style={styles.measure} from={10}>{item.node}</ScreenEnter> : item.node}
+                  </SheetVisible.Provider> : <SheetVisible.Provider value={active}>
+                    {/* Inline instruments such as the timing gate also have a clock. */}
+                    {!stillContent && !opening.has(item.key) ? <Rise>{item.node}</Rise>
+                      : shared && !stillContent ? <ScreenEnter style={styles.measure} from={10}>{item.node}</ScreenEnter> : item.node}
+                  </SheetVisible.Provider>}
                 </View>
               </View>;
             })}
