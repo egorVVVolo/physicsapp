@@ -7,8 +7,10 @@ import { sig } from '../physics/format.ts';
 import { flightTime } from '../physics/projectile.ts';
 import { revealed } from '../session/reveal.ts';
 import type { RampFig, SlideFig } from '../content/types.ts';
-import { cliffMap, cliffProbe, rampWorkRows, slideNumbers, winchMap, winchVectors } from './energy-layout.ts';
-import * as lab from './energy-layout.ts';
+import {
+  barrierReading, cliffMap, cliffProbe, dropCamera, rampStage, rampWorkRows,
+  slideNumbers, squareGuides, winchMap, winchVectors, winchWindow,
+} from './energy-layout.ts';
 
 function near(actual: number, expected: number) {
   assert.ok(Math.abs(actual - expected) < 1e-8, `${actual} ≠ ${expected}`);
@@ -17,7 +19,7 @@ function near(actual: number, expected: number) {
 test('Ramp: only a valid setup advances the load, and the push always ends at its back face above the ground', () => {
   const fig: RampFig = { kind: 'ramp', ...VAN, work: true, push: 'shown' };
   for (const L of [1.6, 2, 2.4, 2.8, 3.2, 3.6, 4]) {
-    const r = lab.rampStage(fig, L);
+    const r = rampStage(fig, L);
     assert.equal(r.finish > r.start, L === 3.2);
     near(r.pushLength / r.F, 0.18);
     const sin = r.rise / r.length, cos = r.run / r.length;
@@ -31,7 +33,7 @@ test('Ramp: only a valid setup advances the load, and the push always ends at it
     }
     if (r.fit?.fits) near(r.finish + 24 * r.scale, r.length);
   }
-  const hidden = lab.rampStage({ ...fig, push: 'afterCheck' });
+  const hidden = rampStage({ ...fig, push: 'afterCheck' });
   assert.equal(hidden.start, hidden.finish);
   assert.notEqual(hidden.pushLength, hidden.F * 0.18);
 });
@@ -39,19 +41,19 @@ test('Ramp: only a valid setup advances the load, and the push always ends at it
 test('Barrier: the dashed square is the real energy budget, with signed headroom at every whole speed', () => {
   for (const mass of [400, 200]) {
     for (let v = 0; v <= 20; v++) {
-      const trial = lab.barrierReading(mass, v, 25000);
+      const trial = barrierReading(mass, v, 25000);
       near(trial.limitSpeed ** 2 * mass / 2, 25000);
       near(trial.margin, 25000 - mass * v * v / 2);
       assert.equal(trial.over, v > (mass === 400 ? 11 : 15));
     }
   }
-  assert.equal(lab.barrierReading(400, 11, 25000).status, '0.8 kJ left');
-  assert.equal(lab.barrierReading(400, 12, 25000).status, '3.8 kJ over');
-  assert.equal(lab.barrierReading(500, 10, 25000).status, 'At limit');
+  assert.equal(barrierReading(400, 11, 25000).status, '0.8 kJ left');
+  assert.equal(barrierReading(400, 12, 25000).status, '3.8 kJ over');
+  assert.equal(barrierReading(500, 10, 25000).status, 'At limit');
 });
 
 test('Speed grid: keep the original square and uncover its other three copies without changing the barrier outline', () => {
-  const grid = (v: number, barrier = false) => lab.squareGuides(10, v, barrier);
+  const grid = (v: number, barrier = false) => squareGuides(10, v, barrier);
   assert.equal(grid(5), 10);
   assert.equal(grid(10), 10);
   assert.equal(grid(15), 15);
@@ -63,7 +65,7 @@ test('Camera: record the between-tick instant, keep live readings truthful, and 
   for (const m of [1, 2]) {
     const drop = { u: 0, angle: -90, h: 10, m };
     for (const t of [...Array.from({ length: 29 }, (_, i) => i / 20), 1.05, 1]) {
-      const camera = lab.dropCamera(drop.h, t);
+      const camera = dropCamera(drop.h, t);
       const frame = cliffProbe(drop, t, camera.perMetre);
       near(frame.y, cliffMap.sea - camera.span * frame.ep / frame.total);
       if (t <= 1) assert.equal(camera.shot, undefined);
@@ -77,18 +79,18 @@ test('Camera: record the between-tick instant, keep live readings truthful, and 
       }
     }
   }
-  near(lab.dropCamera(5, 1).shot!, Math.sqrt(5 / 9.81));
+  near(dropCamera(5, 1).shot!, Math.sqrt(5 / 9.81));
 });
 
 test('Winch: freeze a late lift at the deadline without changing the predicted time to the top', () => {
   for (let m = 40; m <= 240; m += 10) {
-    const run = lab.winchWindow(WINCH.h, WINCH.m * WINCH.h / WINCH.t / m);
+    const run = winchWindow(WINCH.h, WINCH.m * WINCH.h / WINCH.t / m);
     near(run.time, m / 10);
     near(run.end, Math.min(18, run.time));
     near(run.rise, Math.min(8, 1440 / m));
     assert.equal(run.fits, m <= 180);
   }
-  const late = lab.winchWindow(8, 1 / 3);
+  const late = winchWindow(8, 1 / 3);
   near(late.time, 24);
   near(late.rise, 6);
 });
@@ -144,6 +146,8 @@ test('Cliff: one scale on both axes, a complete velocity vector and no fictitiou
     near(total, 107.28);
   }
   assert.equal(sig(cliffProbe(launch, 3.05).ep), '0.986');
+  // The longest store reading, 0.986 J, takes 74 viewBox units in the phone font.
+  assert.ok(column.valueX - column.x - column.w >= 74 + 4);
   assert.ok(flightTime(launch) > 3.05);
   near(cliffProbe(launch, flightTime(launch)).ep, 0);
 });

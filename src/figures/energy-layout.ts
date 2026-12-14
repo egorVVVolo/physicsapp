@@ -87,7 +87,7 @@ export function slideNumbers(fig: SlideFig, live?: number) {
 // Reserve space for the descending velocity arrow below sea level, and the energy column beyond its tip.
 export const cliffMap = {
   sea: 173, edge: 51, perMetre: 6.3, perSpeed: 2.15,
-  column: { x: 240, w: 19, k: 1.18 },
+  column: { x: 240, w: 15, k: 1.18, valueX: 333 },
 } as const;
 
 // The half-height crossing is usually between two slider ticks. Stamp its actual

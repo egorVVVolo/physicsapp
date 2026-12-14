@@ -37,7 +37,7 @@ function Coast({ h, perMetre, waterEnd }: { h: number; perMetre: number; waterEn
     <Path d={`M7 ${top + 7}L32 ${top + 7}L17 ${top + 28}L8 158Z`} fill={p.drawFill} />
     <Path d={`M6 ${top}H53L49 ${top + 6}H6Z`} fill={c.face} />
     <Path d={`M9 ${top - 4}H45`} stroke={c.inner} strokeWidth={3} strokeLinecap="round" />
-    <Datum x={33} y={top - 11} size={22}>{`${h} m`}</Datum>
+    <Datum x={53} y={top - 19} anchor="end" size={21}>{`${h} m`}</Datum>
     <Path d={`M6 ${sea}H${waterEnd}V212Q178 223 100 214T6 221Z`} fill={m.water} />
     <Path d={`M6 ${sea}H${waterEnd}`} stroke={m.waterLine} strokeWidth={3} />
     <Path d="M20 190H42M50 198H71M119 193H139M99 201H115M21 211H38M153 207H173"
@@ -69,6 +69,13 @@ function Camera({ midY, shot, columnX }: ReturnType<typeof dropCamera>) {
   </G>;
 }
 
+// A sub-joule reading needs one extra digit (0.986 J just before impact).
+// Reserve its space without rounding the energy away or moving the column.
+function StoreValue({ value, y, color }: { value: number; y: number; color?: string }) {
+  const reading = sig(value);
+  return <Datum x={column.valueX} y={y} anchor="end" color={color} size={reading.length > 4 ? 21 : 25}>{`${reading} J`}</Datum>;
+}
+
 function Stores({ probe, camera }: {
   probe: ReturnType<typeof cliffProbe>; camera?: ReturnType<typeof dropCamera>;
 }) {
@@ -80,16 +87,16 @@ function Stores({ probe, camera }: {
   return <G>
     {!camera && <>
       <Label x={328} y={16} color={p.label} size={16} anchor="end">Total</Label>
-      <Datum x={331} y={51} size={26} anchor="end">{`${sig(total)} J`}</Datum>
+      <StoreValue value={total} y={51} />
     </>}
     {ep > 0 && <Rect x={x} y={sea - ep * k} width={w} height={ep * k} fill={m.clothB} />}
     {ek > 0 && <Rect x={x} y={top} width={w} height={ek * k} fill={c.face} />}
     <Path d={`M${x - 3} ${top}h${w + 6}M${x - 3} ${sea}h${w + 6}`} stroke={p.label} strokeWidth={1.6} />
     {camera && <Path d={`M${x - 4} ${camera.midY}h${w + 8}`} stroke={p.ink} strokeDasharray="3 2" strokeWidth={2} />}
-    <Label x={331} y={73} anchor="end" color={c.text} size={16}>Kinetic</Label>
-    <Datum x={331} y={103} anchor="end" size={25} color={c.text}>{`${sig(ek)} J`}</Datum>
-    <Label x={331} y={133} anchor="end" color={p.label} size={16}>GPE</Label>
-    <Datum x={331} y={163} anchor="end" size={25}>{`${sig(ep)} J`}</Datum>
+    <Label x={column.valueX} y={73} anchor="end" color={c.text} size={16}>Kinetic</Label>
+    <StoreValue value={ek} y={103} color={c.text} />
+    <Label x={column.valueX} y={133} anchor="end" color={p.label} size={16}>GPE</Label>
+    <StoreValue value={ep} y={163} />
   </G>;
 }
 
