@@ -1,16 +1,17 @@
 // Two trolleys on the same rail. Hollow arrows show velocity. Signed momentum
 // segments below are added head-to-tail, never drawn as forces on a trolley.
+import { useContext } from 'react';
 import { Circle, G as Group, Line } from 'react-native-svg';
 import { momentum } from '@/physics/momentum';
 import { fixed, signed } from '@/physics/format';
 import type { CollideFig } from '@/content/types';
 import { useTheme } from '@/theme/ThemeContext';
 import { stroke } from '@/theme/tokens';
-import { STILL, useLoopTime, type DrawClock } from './anim';
-import { ForceArrow, Hatch, MonoLabel } from './draw';
+import { STILL, type DrawClock } from './anim';
+import { ForceArrow, Hatch, MonoLabel, SheetScale } from './draw';
 import { HollowArrow, stage, TROLLEY, Trolley } from './kit';
 import { collisionBodies, collisionClip, collisionFrame, velocityText } from './momentum-frames';
-import { MomentumDrawing } from './MomentumDrawing';
+import { MomentumDrawing, useMomentumTime } from './MomentumDrawing';
 
 export const COLLIDE_VB = { w: 340, h: 230 };
 
@@ -23,15 +24,15 @@ export function collideParams(fig: CollideFig, live?: number): string {
 
 export const collidePlays = (fig: CollideFig) => fig.play !== undefined && (fig.join !== 'apart' || fig.play === true);
 
-type Props = { fig: CollideFig; live?: number; playing: boolean; still?: boolean; clock?: DrawClock };
+type Props = { fig: CollideFig; live?: number; playing: boolean; still?: boolean; clock?: DrawClock; setEnded: (ended: boolean) => void };
 
-export function CollideFigure({ fig, live, playing, still = false, clock = STILL }: Props) {
+export function CollideFigure({ fig, live, playing, still = false, clock = STILL, setEnded }: Props) {
   const { palette: p } = useTheme();
   const clip = collisionClip(fig, live);
   const [a, b] = clip.bodies;
   // The slider changes the experiment at the same instant, even while paused.
-  const loop = useLoopTime(playing && !clock.on && !still && clip.animate, clip.length, `${fig.join}:${b.id}:${fig.play}`, fig.play === true ? 1.4 : 0.5);
-  const frame = collisionFrame(clip, loop, still);
+  const time = useMomentumTime(playing && !clock.on && !still && clip.animate, clip.length, `${fig.join}:${b.id}:${fig.play}`, setEnded);
+  const frame = collisionFrame(clip, time, still);
   const { tipA, faceB, squash, vA, vB, after, before } = frame;
   const floor = fig.ledger ? 94 : 149;
   const left = tipA - TROLLEY.buf - TROLLEY.w;
@@ -79,55 +80,60 @@ function Velocity({ x, y, v, before, shared, contact }: { x: number; y: number; 
   const len = Math.sign(v) * Math.max(12, Math.abs(v) * 32);
   const label = shared ? `Together: ${velocityText(v)}` : velocityText(v, before);
   return (
-    <Group>
-      {Math.abs(v) > 1e-8 && <HollowArrow from={[x - len / 2, y]} to={[x + len / 2, y]} color={p.ink} weight="track" />}
-      {!contact && <MonoLabel x={x} y={y - 14} text={label} color={p.ink} size={14} />}
+    <Group transform={`translate(${x},0)`}>
+      {Math.abs(v) > 1e-8 && <HollowArrow from={[-len / 2, y]} to={[len / 2, y]} color={p.ink} weight="track" />}
+      {!contact && <MonoLabel x={0} y={y - 14} text={label} color={p.ink} size={14} />}
     </Group>
   );
 }
 
 const sum = (ps: number[]) => ps[0] + ps[1];
 const sumText = (ps: number[]) => Math.abs(sum(ps)) < 0.005 ? '0' : signed(sum(ps), 2);
-const X0 = 110;
-const X1 = 319;
 
 /** The apparatus uses one fixed scale, independent of any concealed result.
  * Direction and the labelled row distinguish the two bodies even in monochrome. */
 function Ledger({ ids, initial, final }: { ids: string[]; initial?: number[]; final?: number[] }) {
   const { palette: p } = useTheme();
-  const X = (v: number) => X0 + (X1 - X0) * (v + 0.8) / 2;
+  // Reserve enough room for both the signed total and the cart ID at
+  // 14 pt, even when the physical sheet is narrower than 270 pt.
+  const scale = useContext(SheetScale);
+  const narrow = scale > 0 && scale < 0.8;
+  const x0 = narrow ? 135 : 110, x1 = narrow ? 313 : 319;
+  const first = narrow ? 111 : 116, row = narrow ? 27 : 22;
+  const X = (v: number) => x0 + (x1 - x0) * (v + 0.8) / 2;
   return (
     <Group>
-      {initial && final && <Line x1={X(sum(initial))} y1={139} x2={X(sum(final))} y2={204} stroke={p.label} strokeDasharray="3 4" strokeWidth={stroke.thin} />}
+      {initial && final && <Line x1={X(sum(initial))} y1={first + row + 1} x2={X(sum(final))} y2={204} stroke={p.label} strokeDasharray="3 4" strokeWidth={stroke.thin} />}
       {[initial, final].map((ps, i) => {
-        const y = 116 + 52 * i;
+        const y = first + (narrow ? 2 * row : 52) * i;
         return (
           <Group key={i}>
             <MonoLabel x={6} y={y + 5} text={i ? 'After' : 'Before'} color={p.label} size={14} anchor="start" />
-            <MonoLabel x={6} y={y + 27} text={ps ? `Σp ${sumText(ps)}` : initial ? 'Σp …' : 'Σp ?'} color={p.ink} size={14} anchor="start" />
+            <MonoLabel x={6} y={y + row + 5} text={ps ? `Σp ${sumText(ps)}` : initial ? 'Σp …' : 'Σp ?'} color={p.ink} size={14} anchor="start" />
             {ids.map((id, j) => (
               <Group key={id}>
-                <MonoLabel x={91} y={y + j * 22 + 5} text={id} color={p.ink} size={14} />
-                <Line x1={X0} y1={y + j * 22} x2={X1} y2={y + j * 22} stroke={p.draw} strokeWidth={stroke.hair} opacity={0.45} />
-                <Line x1={X(0)} y1={y + j * 22 - 4} x2={X(0)} y2={y + j * 22 + 4} stroke={p.label} strokeWidth={stroke.thin} />
+                <MonoLabel x={x0 - 19} y={y + j * row + 5} text={id} color={p.ink} size={14} />
+                <Line x1={x0} y1={y + j * row} x2={x1} y2={y + j * row} stroke={p.draw} strokeWidth={stroke.hair} opacity={0.45} />
+                <Line x1={X(0)} y1={y + j * row - 4} x2={X(0)} y2={y + j * row + 4} stroke={p.label} strokeWidth={stroke.thin} />
               </Group>
             ))}
             {ps && (
               <Group>
-                <Line x1={X(ps[0])} y1={y} x2={X(ps[0])} y2={y + 22} stroke={p.label} strokeWidth={stroke.thin} strokeDasharray="2 3" />
+                <Line x1={X(ps[0])} y1={y} x2={X(ps[0])} y2={y + row} stroke={p.label} strokeWidth={stroke.thin} strokeDasharray="2 3" />
                 <Segment x1={X(0)} x2={X(ps[0])} y={y} />
-                <Segment x1={X(ps[0])} x2={X(sum(ps))} y={y + 22} />
+                <Segment x1={X(ps[0])} x2={X(sum(ps))} y={y + row} />
               </Group>
             )}
           </Group>
         );
       })}
-      <MonoLabel x={6} y={222} text="kg m s⁻¹" color={p.label} size={14} anchor="start" />
-      <Line x1={X0} y1={204} x2={X1} y2={204} stroke={p.label} strokeWidth={stroke.thin} />
+      <MonoLabel x={6} y={narrow ? 224 : 222} text="kg m s⁻¹" color={p.label} size={14} anchor="start" />
+      <Line x1={x0} y1={204} x2={x1} y2={204} stroke={p.label} strokeWidth={stroke.thin} />
       {[-0.8, -0.4, 0, 0.4, 0.8, 1.2].map((v) => (
         <Group key={v}>
           <Line x1={X(v)} y1={201} x2={X(v)} y2={207} stroke={p.label} strokeWidth={stroke.thin} />
-          <MonoLabel x={X(v)} y={223} text={v === 0 ? '0' : signed(v, 1)} color={p.label} size={14} />
+          {(!narrow || v === -0.8 || v === 0 || v === 1.2) &&
+            <MonoLabel x={X(v)} y={narrow ? 224 : 223} text={v === 0 ? '0' : signed(v, 1)} color={p.label} size={14} />}
         </Group>
       ))}
     </Group>

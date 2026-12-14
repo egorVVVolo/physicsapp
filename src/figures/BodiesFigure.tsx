@@ -90,9 +90,9 @@ function Shared({ fig, grow, stage }: Part) {
       {stage(
         PEN.ground,
         <Group>
-          <Path d="M14,26 H40" stroke={p.label} strokeWidth={stroke.thin} />
+          <MonoLabel x={6} y={29} text="+" color={p.label} size={10} anchor="start" />
+          <Path d="M21,26 H41" stroke={p.label} strokeWidth={stroke.thin} />
           <Path d="M35,22 L41,26 L35,30" stroke={p.label} strokeWidth={stroke.thin} fill="none" />
-          <MonoLabel x={46} y={29} text="+" color={p.label} size={10} anchor="start" />
         </Group>,
       )}
       {fig.bodies.map((b, i) => {
