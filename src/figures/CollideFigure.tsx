@@ -116,8 +116,8 @@ function Ledger({ ids, initial, final }: { ids: string[]; initial?: number[]; fi
         const y = first + (narrow ? 2 * row : 52) * i;
         return (
           <Group key={i}>
-            <Label x={6} y={y + 5} text={i ? 'Σp after' : 'Σp before'} color={p.label} size={15} anchor="start" />
-            <Label x={6} y={y + row + 7} text={ps ? sumText(ps) : initial ? '…' : '?'} color={p.ink} size={23} anchor="start" />
+            <Label x={6} y={y + 3} text={i ? 'Σp after' : 'Σp before'} color={p.label} size={15} anchor="start" />
+            <Label x={6} y={y + row + 10} text={ps ? sumText(ps) : initial ? '…' : '?'} color={p.ink} size={23} anchor="start" />
             {ids.map((id, j) => (
               <Group key={id}>
                 <Label x={x0 - 19} y={y + j * row + 5} text={id} color={p.ink} size={14} />
