@@ -12,6 +12,7 @@ Use this guide with the [WPH11 coverage map](WPH11_AUDIT.md) and [product and de
 
 ## Teaching through the screen
 
+- **Give the experiment a payoff.** Ask the learner to make a prediction, test a limit, or compare two trials when the result could change their mind. The apparatus should answer the question they were asked. Let the learner try again using the observation, then change one meaningful condition. A slider move by itself is not evidence that they understood.
 - **Make the explanation visible where it applies.** Put the label or short sentence beside the part of the figure the learner needs, in the same state to which it refers. When connecting motion to a graph, use the same event in both views and help the learner find the correspondence. Reveal new detail when it becomes relevant and keep the instructions and controls easy to find.
 - **Model a new method, then reduce the help.** Show a worked example with the reason for the key step. A learner who needs practice can finish a partly worked example before solving a fresh case. A learner who demonstrates the skill can move on. Keep worked solutions and cues that give away the method out of the independent check.
 - **Write for the learner's current knowledge.** Give enough data, units and conventions before asking for a result. Introduce a technical term where it first helps explain something and use it consistently. Put the action first in the prompt, such as “Mark where the velocity changes sign.” Keep essential information visible while the learner answers.
