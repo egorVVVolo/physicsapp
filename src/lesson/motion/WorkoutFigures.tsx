@@ -44,8 +44,8 @@ export function WorkoutVelocityGraph() {
         <SvgText x={x(time)} y={bottom + 23} fill={p.ink} textAnchor="middle" fontFamily={font.bodySemi} fontSize={17}>{time}</SvgText>
       </G>)}
       <Path d={`M${left} ${top}V${bottom}H${right}`} fill="none" stroke={p.ink} strokeWidth={1.5} />
-      <SvgText x={left} y={21} fill={p.ink} fontFamily={font.bodySemi} fontSize={18}>Velocity (m/s)</SvgText>
-      <SvgText x={right} y={210} fill={p.ink} textAnchor="end" fontFamily={font.bodySemi} fontSize={18}>Time (s)</SvgText>
+      <SvgText x={left} y={25} fill={p.ink} fontFamily={font.bodyBold} fontSize={23}>Velocity (m/s)</SvgText>
+      <SvgText x={right} y={210} fill={p.ink} textAnchor="end" fontFamily={font.bodyBold} fontSize={22}>Time (s)</SvgText>
       <Polyline points={workoutCartSamples.map(row => `${x(row.time)},${y(row.a.velocity)}`).join(' ')}
         fill="none" stroke={blue.edge} strokeWidth={3.5} strokeLinecap="round" />
       <Polyline points={workoutCartSamples.map(row => `${x(row.time)},${y(row.b.velocity)}`).join(' ')}

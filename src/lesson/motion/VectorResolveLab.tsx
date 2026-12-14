@@ -122,13 +122,13 @@ function ForceDiagram({ reference, angle: degrees, components, reveal }: {
   const tipAngle = Math.atan2(components.north, components.east);
   const dx = ox + r * Math.cos(tipAngle);
   const dy = oy - r * Math.sin(tipAngle);
-  const arrowBackX = tx - 12 * Math.cos(tipAngle);
-  const arrowBackY = ty + 12 * Math.sin(tipAngle);
-  const wingX = 5 * Math.sin(tipAngle);
-  const wingY = 5 * Math.cos(tipAngle);
+  const arrowBackX = tx - 15 * Math.cos(tipAngle);
+  const arrowBackY = ty + 15 * Math.sin(tipAngle);
+  const wingX = 6.5 * Math.sin(tipAngle);
+  const wingY = 6.5 * Math.cos(tipAngle);
   const fromEast = reference === 'east';
   const labelAngle = fromEast ? tipAngle / 2 : (Math.PI / 2 + tipAngle) / 2;
-  const labelRadius = 63;
+  const labelRadius = 67;
   const arc = fromEast
     ? `M ${dx} ${dy} A ${r} ${r} 0 0 1 ${ox + r} ${oy}`
     : `M ${ox} ${oy - r} A ${r} ${r} 0 0 1 ${dx} ${dy}`;
@@ -140,21 +140,21 @@ function ForceDiagram({ reference, angle: degrees, components, reveal }: {
         fill="none" stroke={p.muted} strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" />
       <Path d={`M ${ox} ${ty} H ${tx} V ${oy}`} fill="none" stroke={p.faint} strokeWidth={1.2} strokeDasharray="4 4" />
       {reveal && <>
-        <Line x1={ox} y1={oy} x2={tx} y2={oy} stroke={fromEast ? p.force : p.muted} strokeWidth={fromEast ? 3.2 : 2.2} />
-        <Line x1={ox} y1={oy} x2={ox} y2={ty} stroke={!fromEast ? p.force : p.muted} strokeWidth={!fromEast ? 3.2 : 2.2} />
+        <Line x1={ox} y1={oy} x2={tx} y2={oy} stroke={fromEast ? p.force : p.muted} strokeWidth={fromEast ? 4.4 : 2.7} />
+        <Line x1={ox} y1={oy} x2={ox} y2={ty} stroke={!fromEast ? p.force : p.muted} strokeWidth={!fromEast ? 4.4 : 2.7} />
       </>}
       <Path d={arc} fill="none" stroke={p.force} strokeWidth={2} />
-      <Line x1={ox} y1={oy} x2={tx} y2={ty} stroke={p.force} strokeWidth={3.5} />
+      <Line x1={ox} y1={oy} x2={tx} y2={ty} stroke={p.force} strokeWidth={4.6} />
       <Path d={`M ${tx} ${ty} L ${arrowBackX - wingX} ${arrowBackY - wingY} L ${arrowBackX + wingX} ${arrowBackY + wingY} Z`} fill={p.force} />
       <Circle cx={ox} cy={oy} r={3.1} fill={p.draw} />
       <SvgText x={ox + labelRadius * Math.cos(labelAngle)} y={oy - labelRadius * Math.sin(labelAngle) + 4}
-        textAnchor="middle" fill={p.forceText} fontFamily={font.bodySemi} fontSize={17}>{degrees}°</SvgText>
-      <SvgText x={tx + 10} y={ty + 4} fill={p.forceText} fontFamily={font.bodyBold} fontSize={17}>{magnitude} N</SvgText>
-      <SvgText x={width - 13} y={oy + 22} textAnchor="end" fill={p.ink} fontFamily={font.bodySemi} fontSize={17}>East</SvgText>
-      <SvgText x={ox - 10} y={24} textAnchor="end" fill={p.ink} fontFamily={font.bodySemi} fontSize={17}>North</SvgText>
+        textAnchor="middle" fill={p.forceText} fontFamily={font.bodyBold} fontSize={22}>{degrees}°</SvgText>
+      <SvgText x={tx + 10} y={ty + 4} fill={p.forceText} fontFamily={font.bodyBold} fontSize={23}>{magnitude} N</SvgText>
+      <SvgText x={width - 13} y={oy + 22} textAnchor="end" fill={p.ink} fontFamily={font.bodySemi} fontSize={19}>East</SvgText>
+      <SvgText x={ox - 10} y={24} textAnchor="end" fill={p.ink} fontFamily={font.bodySemi} fontSize={19}>North</SvgText>
       {reveal && <>
-        <SvgText x={(ox + tx) / 2} y={oy + 22} textAnchor="middle" fill={p.ink} fontFamily={font.bodySemi} fontSize={16}>{east} N</SvgText>
-        <SvgText x={ox - 6} y={(oy + ty) / 2} textAnchor="end" fill={p.ink} fontFamily={font.bodySemi} fontSize={16}>{north} N</SvgText>
+        <SvgText x={(ox + tx) / 2} y={oy + 22} textAnchor="middle" fill={p.ink} fontFamily={font.bodyBold} fontSize={21}>{east} N</SvgText>
+        <SvgText x={ox - 6} y={(oy + ty) / 2} textAnchor="end" fill={p.ink} fontFamily={font.bodyBold} fontSize={20}>{north} N</SvgText>
       </>}
     </Svg>
   </View>;

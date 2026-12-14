@@ -152,15 +152,15 @@ function RoutePlot({ stage, fraction, moving, picked, missed, onPick }: {
           <SvgText x={x(n)} y={y(0) + 24} fill={p.muted} textAnchor="middle" fontFamily={font.bodySemi} fontSize={17}>{n}</SvgText>
         </G>)}
         <Path d={`M${x(0)} ${y(3)}V${y(0)}H${x(7)}`} stroke={p.ink} fill="none" strokeWidth={1.4} />
-        <SvgText x={x(0)} y={25} fill={p.ink} fontFamily={font.bodySemi} fontSize={18}>North (m)</SvgText>
-        <SvgText x={x(7)} y={224} fill={p.ink} textAnchor="end" fontFamily={font.bodySemi} fontSize={18}>East (m)</SvgText>
+        <SvgText x={x(0)} y={25} fill={p.ink} fontFamily={font.bodySemi} fontSize={21}>North (m)</SvgText>
+        <SvgText x={x(7)} y={224} fill={p.ink} textAnchor="end" fontFamily={font.bodySemi} fontSize={21}>East (m)</SvgText>
         {hasShifted && <Arrow from={start} to={ghostEnd} color={p.faint} dashed />}
         {!measured && <>
           <Arrow from={start} to={join} color={blue.edge} />
-          <SvgText x={x(3)} y={y(0) - 13} fill={blue.edge} textAnchor="middle" fontFamily={font.bodyBold} fontSize={18}>{formatComponent(firstLength)} m</SvgText>
+          <SvgText x={x(3)} y={y(0) - 13} fill={blue.edge} textAnchor="middle" fontFamily={font.bodyBold} fontSize={23}>{formatComponent(firstLength)} m</SvgText>
           <AnimatedGroup transform="translate(0 0)" animatedProps={movingVector}>
             <Arrow from={start} to={ghostEnd} color={teal.edge} />
-            <SvgText x={x(.85) + 18} y={y(1.3)} fill={teal.edge} fontFamily={font.bodyBold} fontSize={18}>{formatComponent(secondLength)} m</SvgText>
+            <SvgText x={x(.85) + 18} y={y(1.3)} fill={teal.edge} fontFamily={font.bodyBold} fontSize={23}>{formatComponent(secondLength)} m</SvgText>
             <AngleMark from={start} angle={secondHeading} radiusPx={25} color={teal.edge} label="60°" />
           </AnimatedGroup>
         </>}
@@ -168,8 +168,8 @@ function RoutePlot({ stage, fraction, moving, picked, missed, onPick }: {
           <Path d={`M${x(start.east)} ${y(start.north)}H${x(end.east)}V${y(end.north)}`}
             fill="none" stroke={amber} strokeWidth={1.5} strokeDasharray="5 5" />
           <Path d={`M${x(end.east) - 10} ${y(start.north)}v-10h10`} fill="none" stroke={amber} strokeWidth={1.3} />
-          <SvgText x={x(resultant.east * .78)} y={y(0) - 11} fill={amber} fontFamily={font.bodyBold} textAnchor="middle" fontSize={17}>{formatComponent(resultant.east)} m</SvgText>
-          <SvgText x={x(end.east) + 8} y={y(resultant.north * .48)} fill={amber} fontFamily={font.bodyBold} fontSize={17}>{formatComponent(resultant.north)} m</SvgText>
+          <SvgText x={x(resultant.east * .78)} y={y(0) - 11} fill={amber} fontFamily={font.bodyBold} textAnchor="middle" fontSize={22}>{formatComponent(resultant.east)} m</SvgText>
+          <SvgText x={x(end.east) + 8} y={y(resultant.north * .48)} fill={amber} fontFamily={font.bodyBold} fontSize={22}>{formatComponent(resultant.north)} m</SvgText>
           <Arrow from={start} to={end} color={amber} />
           {stage === 'heading' && <AngleMark from={start} angle={headingDegrees} radiusPx={55} color={amber} label={headingDegrees.toFixed(1) + '°'} />}
         </>}
@@ -198,13 +198,13 @@ function Arrow({ from, to, color, dashed }: { from: Point; to: Point; color: str
   const endX = x(to.east);
   const endY = y(to.north);
   const direction = Math.atan2(endY - startY, endX - startX);
-  const arrowX = endX - 11 * Math.cos(direction);
-  const arrowY = endY - 11 * Math.sin(direction);
-  const sideX = 4.7 * Math.sin(direction);
-  const sideY = -4.7 * Math.cos(direction);
+  const arrowX = endX - 15 * Math.cos(direction);
+  const arrowY = endY - 15 * Math.sin(direction);
+  const sideX = 6.5 * Math.sin(direction);
+  const sideY = -6.5 * Math.cos(direction);
   const tips = `${endX},${endY} ${arrowX + sideX},${arrowY + sideY} ${arrowX - sideX},${arrowY - sideY}`;
   return <G>
-    <Line x1={startX} y1={startY} x2={arrowX} y2={arrowY} stroke={color} strokeWidth={dashed ? 2 : 3.4}
+    <Line x1={startX} y1={startY} x2={arrowX} y2={arrowY} stroke={color} strokeWidth={dashed ? 2 : 4.4}
       strokeLinecap="round" strokeDasharray={dashed ? '5 5' : undefined} />
     <Polygon points={tips} fill={dashed ? 'none' : color} stroke={color} strokeWidth={dashed ? 1.5 : 1} strokeLinejoin="round" />
   </G>;
@@ -223,7 +223,7 @@ function AngleMark({ from, angle, radiusPx, color, label }: {
     <Path d={`M${cx + radiusPx} ${cy}A${radiusPx} ${radiusPx} 0 0 0 ${tipX} ${tipY}`}
       fill="none" stroke={color} strokeWidth={1.4} />
     <SvgText x={cx + labelRadius * Math.cos(theta / 2)} y={cy - labelRadius * Math.sin(theta / 2) + 4}
-      fill={color} fontFamily={font.bodySemi} fontSize={15}>{label}</SvgText>
+      fill={color} fontFamily={font.bodyBold} fontSize={22}>{label}</SvgText>
   </G>;
 }
 

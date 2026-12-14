@@ -255,16 +255,16 @@ function TrainFilm({ setup, time, viewpoint, camera, playing, elapsed }: {
         <Circle cx={0} cy={80} r={4.5} fill="#A64422" stroke="#FFF4E0" strokeWidth={1.4} />
         <Path d="M-7 96v-3q0-6 7-6t7 6v3z" fill="#A64422" stroke="#FFF4E0" strokeWidth={1.4} />
       </AnimatedGroup>
-      <Path d="M20 146H339m-7-5 7 5-7 5" fill="none" stroke={line} strokeWidth={1.6} />
+      <Path d="M20 141H339m-10-6 10 6-10 6" fill="none" stroke={line} strokeWidth={2.2} />
       {!playing && <G>
         <Path d={`M${passengerX} 40V73`} stroke={line} strokeWidth={1.4} strokeDasharray="3 3" fill="none"/>
         <Path d={`M${passengerX} 35v10m0-5H${lampX}`} stroke={line} strokeWidth={2} fill="none"/>
-        <SvgText x={Math.min(passengerX, lampX) - 8} y={45} textAnchor="end" fill={line} fontFamily={font.bodySemi} fontSize={17}>
+        <SvgText x={Math.max(58, Math.min(302, (passengerX + lampX) / 2))} y={28} textAnchor="middle" fill={line} fontFamily={font.bodyBold} fontSize={23}>
           {gap + ' m gap'}
         </SvgText>
       </G>}
-      <SvgText x={21} y={166} fill={line} fontFamily={font.bodySemi} fontSize={17}>{playing ? 'Filming…' : elapsed + ' s'}</SvgText>
-      {!playing && <SvgText x={180} y={166} textAnchor="middle" fill={line} fontFamily={font.bodySemi} fontSize={17}>{trainLabel}</SvgText>}
+      <SvgText x={21} y={166} fill={line} fontFamily={font.bodySemi} fontSize={19}>{playing ? 'Filming…' : elapsed + ' s'}</SvgText>
+      {!playing && <SvgText x={180} y={166} textAnchor="middle" fill={line} fontFamily={font.bodyBold} fontSize={23}>{trainLabel}</SvgText>}
       <SvgText x={338} y={166} textAnchor="end" fill={line} fontFamily={font.bodySemi} fontSize={17}>+ East</SvgText>
     </Svg>
   </View>;

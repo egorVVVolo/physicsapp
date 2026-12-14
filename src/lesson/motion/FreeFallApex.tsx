@@ -118,17 +118,16 @@ function ApexFigure({ time, revealed }: { time: Time; revealed: boolean }) {
     accessibilityLabel={relative + '. Up is positive. ' + describe}>
     <Svg width="100%" height="100%" viewBox="0 0 360 204" aria-hidden>
       <Rect width={360} height={204} fill={surface} />
-      <Line x1={180} x2={180} y1={28} y2={170} stroke={guide} strokeWidth={1.5} strokeDasharray="4 5" />
-      <Line x1={42} x2={318} y1={52} y2={52} stroke={guide} strokeWidth={1.25} strokeDasharray="6 5" />
-      <SvgText x={21} y={45} fill={ink} fontFamily={font.bodySemi} fontSize={17}>Highest point</SvgText>
+      <Line x1={180} x2={180} y1={35} y2={170} stroke={guide} strokeWidth={1.5} strokeDasharray="4 5" />
+      <Line x1={19} x2={341} y1={52} y2={52} stroke={guide} strokeWidth={1.25} strokeDasharray="6 5" />
+      <SvgText x={21} y={32} fill={ink} fontFamily={font.bodyBold} fontSize={23}>{time === 0 ? 'Apex' : Math.abs(time) + ' s ' + instant(time).toLowerCase()}</SvgText>
       <SvgText x={21} y={183} fill={ink} fontFamily={font.bodySemi} fontSize={17}>Up is positive</SvgText>
-      <SvgText x={338} y={183} fill={ink} textAnchor="end" fontFamily={font.bodySemi} fontSize={17}>{time === 0 ? 'At the top' : Math.abs(time) + ' s ' + instant(time).toLowerCase()}</SvgText>
-      <Circle cx={180} cy={y} r={14} fill="#E5854B" stroke={warm} strokeWidth={2} />
+      <Circle cx={180} cy={y} r={16} fill="#E5854B" stroke={warm} strokeWidth={2} />
       <Circle cx={176} cy={y - 5} r={3.5} fill="#FFD4B7" />
       {revealed && <>
-        {v === 0 ? <SvgText x={140} y={y + 22} textAnchor="end" fill={cool} fontFamily={font.bodySemi} fontSize={20}>v = 0</SvgText>
-          : <Vector x={142} y={y} delta={-40 * v / sampleSpeed} color={cool} label="v" side="left" />}
-        <Vector x={220} y={y} delta={48} color={warm} label="a" side="right" />
+        {v === 0 ? <SvgText x={140} y={y + 28} textAnchor="end" fill={cool} fontFamily={font.bodyBold} fontSize={25}>v = 0</SvgText>
+          : <Vector x={142} y={y} delta={-52 * v / sampleSpeed} color={cool} label="v" side="left" />}
+        <Vector x={220} y={y} delta={68} color={warm} label="a" side="right" />
       </>}
     </Svg>
   </View>;
@@ -138,12 +137,12 @@ function Vector({ x, y, delta, color, label, side }: {
   x: number; y: number; delta: number; color: string; label: string; side: 'left' | 'right';
 }) {
   const end = y + delta;
-  const offset = delta > 0 ? -8 : 8;
+  const offset = delta > 0 ? -12 : 12;
   return <>
-    <Path d={'M' + x + ' ' + y + 'V' + end + 'm-6 ' + offset + ' 6 ' + (-offset) + ' 6 ' + offset}
-      fill="none" stroke={color} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+    <Path d={'M' + x + ' ' + y + 'V' + end + 'm-8 ' + offset + ' 8 ' + (-offset) + ' 8 ' + offset}
+      fill="none" stroke={color} strokeWidth={4.6} strokeLinecap="round" strokeLinejoin="round" />
     <SvgText x={x + (side === 'left' ? -13 : 13)} y={(y + end) / 2 + 5} textAnchor={side === 'left' ? 'end' : 'start'}
-      fill={color} fontFamily={font.bodyBold} fontSize={20}>{label}</SvgText>
+      fill={color} fontFamily={font.bodyBold} fontSize={26}>{label}</SvgText>
   </>;
 }
 

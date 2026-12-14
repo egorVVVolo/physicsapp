@@ -85,18 +85,18 @@ export function VelocityPlot({ trace, clock, area, slope, heightGuide, interval,
       </G>}
       {trace.velocityTicks.map(v => <G key={v}>
         <Line x1={left} x2={right} y1={y(v)} y2={y(v)} stroke={p.paperLine} strokeWidth={0.8} />
-        <SvgText x={left - 10} y={y(v) + 5} textAnchor="end" fill={p.ink} fontFamily={font.body} fontSize={18}>{v < 0 ? '−' + Math.abs(v) : v}</SvgText>
+        <SvgText x={left - 10} y={y(v) + 5} textAnchor="end" fill={p.ink} fontFamily={font.bodySemi} fontSize={21}>{v < 0 ? '−' + Math.abs(v) : v}</SvgText>
       </G>)}
       {trace.times.map(t => <G key={t}>
         <Line x1={x(t)} x2={x(t)} y1={top} y2={bottom} stroke={p.paperLine} strokeWidth={0.8} />
-        <SvgText x={x(t)} y={bottom + 20} textAnchor="middle" fill={p.ink} fontFamily={font.body} fontSize={18}>{t}</SvgText>
+        <SvgText x={x(t)} y={bottom + 20} textAnchor="middle" fill={p.ink} fontFamily={font.bodySemi} fontSize={21}>{t}</SvgText>
       </G>)}
       {minV <= 0 && maxV >= 0 && <Line x1={left} x2={right} y1={y(0)} y2={y(0)} stroke={axis} strokeWidth={1.6} />}
       <Line x1={left} x2={left} y1={top} y2={bottom} stroke={axis} strokeWidth={1.4} />
-      <SvgText x={left} y={21} fill={p.ink} fontFamily={font.bodySemi} fontSize={18}>Velocity (m/s)</SvgText>
-      <SvgText x={right} y={244} textAnchor="end" fill={p.ink} fontFamily={font.bodySemi} fontSize={18}>Time (s)</SvgText>
+      <SvgText x={left} y={27} fill={p.ink} fontFamily={font.bodyBold} fontSize={23}>Velocity (m/s)</SvgText>
+      <SvgText x={right} y={244} textAnchor="end" fill={p.ink} fontFamily={font.bodyBold} fontSize={23}>Time (s)</SvgText>
       <Polyline points={points.map(pt => x(pt.time) + ',' + y(pt.speed)).join(' ')}
-        fill="none" stroke={blue} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+        fill="none" stroke={blue} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" />
       {sketch && points.map(point => <Circle key={point.time} cx={x(point.time)} cy={y(point.speed)} r={5} fill={blue} />)}
       {heightGuide && <Path d={'M' + left + ' ' + y(2) + 'H' + x(3) + 'V' + y(0)}
         fill="none" stroke={blue} strokeWidth={2} strokeDasharray="5 5" />}

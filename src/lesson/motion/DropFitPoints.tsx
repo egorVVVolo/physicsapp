@@ -32,14 +32,14 @@ export function DropFitPoints() {
   return <View style={styles.fitPanel}>
     <View style={[styles.paper, { backgroundColor: p.paper, borderColor: p.line, aspectRatio: width / height }]} accessible accessibilityRole="image" accessibilityLabel={description}>
       <Svg width="100%" height="100%" viewBox={`0 0 ${width} ${height}`} aria-hidden>
-        <SvgText x={49} y={18} fill={p.ink} fontFamily={font.bodySemi} fontSize={17}>Drop height (m)</SvgText>
+        <SvgText x={49} y={23} fill={p.ink} fontFamily={font.bodyBold} fontSize={22}>Drop height (m)</SvgText>
         {ticksY.map(h => <Line key={h} x1={X(0)} y1={Y(h)} x2={X(.2)} y2={Y(h)} stroke={p.line} strokeWidth={1} />)}
         <Path d={`M${X(0)},${Y(1.02)}V${Y(0)}H${X(.205)}`} fill="none" stroke={p.draw} strokeWidth={1.7} />
         <SvgText x={X(0) - 7} y={Y(0) + 4} textAnchor="end" fill={p.muted} fontFamily={font.body} fontSize={15}>0</SvgText>
         {ticksY.map(h => <SvgText key={h} x={X(0) - 7} y={Y(h) + 4} textAnchor="end" fill={p.muted} fontFamily={font.body} fontSize={15}>{h.toFixed(1)}</SvgText>)}
         {ticksX.map(t => <SvgText key={t} x={X(t)} y={Y(0) + 17} textAnchor="middle" fill={p.muted} fontFamily={font.body} fontSize={15}>{t.toFixed(2)}</SvgText>)}
-        <SvgText x={328} y={201} textAnchor="end" fill={p.ink} fontFamily={font.bodySemi} fontSize={17}>Time squared (s²)</SvgText>
-        <Path d={`M${X(0)},${Y(at(0))}L${X(.196)},${Y(at(.196))}`} stroke={fit ? blue.edge : p.lineStrong} strokeWidth={fit ? 2.7 : 1.6} strokeLinecap="round" />
+        <SvgText x={328} y={200} textAnchor="end" fill={p.ink} fontFamily={font.bodyBold} fontSize={22}>Time squared (s²)</SvgText>
+        <Path d={`M${X(0)},${Y(at(0))}L${X(.196)},${Y(at(.196))}`} stroke={fit ? blue.edge : p.lineStrong} strokeWidth={fit ? 3.7 : 1.6} strokeLinecap="round" />
         {dropFitReadings.map(pt => {
           const x = X(pt.timeSquared), y = Y(pt.height);
           return <Path key={x} d={`M${x - 4} ${y - 4}l8 8m-8 0 8-8`} fill="none" stroke={fit ? p.muted : teal.edge} strokeWidth={fit ? 1.8 : 2.6} strokeLinecap="round" />;
@@ -47,9 +47,9 @@ export function DropFitPoints() {
         {dropFitPoints.map(pt => <Rect key={pt.id} x={X(pt.timeSquared) - 4} y={Y(pt.height) - 4} width={8} height={8}
           fill={p.paper} stroke={fit ? blue.edge : p.lineStrong} strokeWidth={fit ? 2.3 : 1.5} />)}
         <SvgText x={fit ? X(A.timeSquared) + 9 : X(firstDrop.timeSquared) + 11} y={fit ? Y(A.height) + 17 : Y(firstDrop.height) + 10}
-          fill={p.ink} fontFamily={font.bodySemi} fontSize={17}>{fit ? 'A ' + numberPair(A) : 'Drop 1 ' + numberPair(firstDrop)}</SvgText>
+          fill={p.ink} fontFamily={font.bodyBold} fontSize={22}>{fit ? 'A ' + numberPair(A) : 'Drop 1 ' + numberPair(firstDrop)}</SvgText>
         <SvgText x={fit ? X(B.timeSquared) - 7 : X(lastDrop.timeSquared) - 13} y={fit ? Y(B.height) - 12 : Y(lastDrop.height) - 3}
-          textAnchor="end" fill={p.ink} fontFamily={font.bodySemi} fontSize={17}>{fit ? 'B ' + numberPair(B) : 'Drop 5 ' + numberPair(lastDrop)}</SvgText>
+          textAnchor="end" fill={p.ink} fontFamily={font.bodyBold} fontSize={22}>{fit ? 'B ' + numberPair(B) : 'Drop 5 ' + numberPair(lastDrop)}</SvgText>
       </Svg>
     </View>
     <View style={styles.fitControls}>

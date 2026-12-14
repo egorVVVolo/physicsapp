@@ -92,9 +92,11 @@ type Props = { fig: GraphFig; live?: number; tap?: TapProps; clock?: DrawClock }
 export function GraphFigure({ fig, live, tap, clock = STILL }: Props) {
   const { palette: p, soft, dark } = useTheme();
   const motionTones = motionTrace[dark ? 'dark' : 'light'];
+  const motionGraph = fig.colors === 'motion-lab';
+  const traceWidth = motionGraph ? 4.2 : stroke.force;
   // each line has its body's tone; the areas under it are filled with the same tone
   // a body named A or B keeps its tone even when drawn alone
-  const tones = fig.colors === 'motion-lab' ? [fig.lines.length > 1 ? motionTones.teal : motionTones.blue, motionTones.blue] : [soft.A, soft.B];
+  const tones = motionGraph ? [fig.lines.length > 1 ? motionTones.teal : motionTones.blue, motionTones.blue] : [soft.A, soft.B];
   const toneOf = (id: string) => tones[id === 'B' || (id !== 'A' && fig.lines.findIndex((l) => l.id === id) === 1) ? 1 : 0];
   const { yMin, X, Y, value, lineOf, untilOf } = frame(fig);
   const fills = (children: ReactNode) => (
@@ -210,8 +212,10 @@ export function GraphFigure({ fig, live, tap, clock = STILL }: Props) {
         xTicks={tTicks.map((t) => ({ x: X(t), label: String(t) }))}
         xLabelY={tLabelY}
         yTicks={yTicks.map((y) => ({ y: Y(y), label: fixed(y, 0) }))}
-        xTitle={{ x: fig.timeTitleAtOrigin ? PLOT.x + 6 : PLOT.x + PLOT.w + 14, y: GRAPH_VB.h - 6, text: 't / s', anchor: 'end' }}
-        yTitle={{ x: PLOT.x + 7, y: PLOT.top - 9, text: TITLE[fig.y], anchor: 'start' }}
+        xTitle={motionGraph ? { x: PLOT.x + PLOT.w, y: 21, text: 't / s', anchor: 'end' }
+          : { x: fig.timeTitleAtOrigin ? PLOT.x + 6 : PLOT.x + PLOT.w + 14, y: GRAPH_VB.h - 6, text: 't / s', anchor: 'end' }}
+        yTitle={{ x: PLOT.x + 7, y: motionGraph ? 21 : PLOT.top - 9, text: TITLE[fig.y], anchor: 'start' }}
+        titleSize={motionGraph ? 22 : undefined}
         clock={clock}
         pen={AXES}
       />
@@ -224,10 +228,10 @@ export function GraphFigure({ fig, live, tap, clock = STILL }: Props) {
             {/* Once two trolleys share a velocity, a solid B line would hide A. Name them before contact. */}
             {comparison && i === 1 ? (
               <DrawnFade clock={clock} from={LINES[0] + 0.1} to={LINES[1] + 0.1}>
-                <Path d={pathOf(pts)} stroke={toneOf(line.id).edge} strokeWidth={stroke.force} strokeDasharray="8 6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                <Path d={pathOf(pts)} stroke={toneOf(line.id).edge} strokeWidth={traceWidth} strokeDasharray="8 6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
               </DrawnFade>
             ) : (
-              <DrawnPath clock={clock} len={lengthOf(pts)} from={LINES[0] + i * 0.1} to={LINES[1] + i * 0.1} d={pathOf(pts)} stroke={toneOf(line.id).edge} strokeWidth={stroke.force} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              <DrawnPath clock={clock} len={lengthOf(pts)} from={LINES[0] + i * 0.1} to={LINES[1] + i * 0.1} d={pathOf(pts)} stroke={toneOf(line.id).edge} strokeWidth={traceWidth} strokeLinecap="round" strokeLinejoin="round" fill="none" />
             )}
             {line.id !== '' && stage(clock, MARKS, comparison && event
               ? <ForceLetter x={X(event.from / 2)} y={pts[0].y - 9} text={line.id} color={p.ink} size={16} />

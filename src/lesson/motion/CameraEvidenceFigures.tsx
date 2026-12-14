@@ -29,24 +29,26 @@ export function TrainSnapshots() {
   const { blue, teal } = motionTrace[dark ? 'dark' : 'light'];
   const [time, setTime] = useState<0 | 1>(0);
   const position = stationFrame(time);
-  const toX = (metres: number) => 125 + metres * 8.5;
+  const toX = (metres: number) => 139 + metres * 8.5;
   const rows = [
-    { name: 'Faster train', v: stationTrains.ahead, m: position.ahead, c: blue, y: 22, camera: false },
-    { name: 'Camera train', v: stationTrains.camera, m: position.camera, c: teal, y: 68, camera: true },
+    { name: 'Faster train', v: stationTrains.ahead, m: position.ahead, c: blue, y: 28, camera: false },
+    { name: 'Camera train', v: stationTrains.camera, m: position.camera, c: teal, y: 78, camera: true },
   ];
   return <View style={{gap: 6}}>
-    <EvidencePanel title="Station view · east →" height={106}
+    <EvidencePanel title="Station view · east →" height={123}
       description={`Station view at ${time} ${time === 1 ? 'second' : 'seconds'}. The faster train moves east at ${stationTrains.ahead} metres per second; its nose is at ${position.ahead} metres. The camera train moves east at ${stationTrains.camera} metres per second; its nose is at ${position.camera} metres.`}>
-      <Line x1={toX(0)} x2={toX(0)} y1={4} y2={91} stroke={p.muted} strokeWidth={1.3} strokeDasharray="3 4" />
+      <Line x1={toX(0)} x2={toX(0)} y1={4} y2={106} stroke={p.muted} strokeWidth={1.3} strokeDasharray="3 4" />
       {rows.map(({name,v,m,c,y,camera})=><G key={name}>
-        <EvidenceLabel x={3} y={y-3} align="start">{name}</EvidenceLabel>
-        <EvidenceLabel x={3} y={y+14} align="start" size={14}>{v} m/s</EvidenceLabel>
+        <EvidenceLabel x={7} y={y-5} align="start" size={15}>{name}</EvidenceLabel>
+        <EvidenceLabel x={7} y={y+17} align="start" size={23}>{v} m/s</EvidenceLabel>
         <Line x1={99} x2={301} y1={y+9} y2={y+9} stroke={p.lineStrong} />
-        <Path d={`M${toX(m)-24} ${y-8}h17q5 0 7 11h-24z`} fill={c.fill} stroke={c.edge} strokeWidth={1.6} />
-        {camera && <Rect x={toX(m)-18} y={y-5} width={7} height={4.5} fill={p.ink} />}
-        <Circle cx={toX(m)-18} cy={y+6} r={2.6} fill={p.ink}/><Circle cx={toX(m)-5} cy={y+6} r={2.6} fill={p.ink}/>
+        {time > 0 && <Path d={`M${toX(0)} ${y+13}H${toX(m)}m-9 -5 9 5-9 5`}
+          fill="none" stroke={c.edge} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />}
+        <Path d={`M${toX(m)-39} ${y-12}h31q6 0 8 15h-39z`} fill={c.fill} stroke={c.edge} strokeWidth={1.6} />
+        {camera && <Rect x={toX(m)-28} y={y-8} width={10} height={6} fill={p.ink} />}
+        <Circle cx={toX(m)-28} cy={y+6} r={3.6} fill={p.ink}/><Circle cx={toX(m)-7} cy={y+6} r={3.6} fill={p.ink}/>
       </G>)}
-      <EvidenceLabel x={toX(0)} y={103}>Post</EvidenceLabel>
+      <EvidenceLabel x={toX(0)} y={115}>Post</EvidenceLabel>
     </EvidencePanel>
     <View style={{flexDirection:'row',gap:8}}>
       {([0,1] as const).map(t => <View key={t} style={{flex:1}}><ToolButton label={t + ' s'} selected={time===t} onPress={()=>setTime(t)}/></View>)}

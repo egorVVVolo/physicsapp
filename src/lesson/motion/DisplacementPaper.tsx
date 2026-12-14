@@ -45,18 +45,18 @@ function TripDiagram({ part }: { part: 'a' | 'b' }) {
           <SvgText textAnchor="middle" x={axisX(0)} y={138} fill={p.ink} fontFamily={font.body} fontSize={16}>0</SvgText>
           {positions.map(({ label, coordinate }) => (
             <G key={label} x={axisX(coordinate)}>
-              <SvgText x={0} y={24} textAnchor="middle" fill={p.ink} fontFamily={font.bodyBold} fontSize={20}>{label}</SvgText>
+              <SvgText x={0} y={24} textAnchor="middle" fill={p.ink} fontFamily={font.bodyBold} fontSize={25}>{label}</SvgText>
               <Line x1={0} x2={0} y1={33} y2={110} stroke={p.muted} strokeWidth={1} strokeDasharray="3 4" />
               <Line x1={0} x2={0} y1={104} y2={115} stroke={p.ink} />
-              <SvgText x={0} y={138} textAnchor="middle" fill={p.ink} fontFamily={font.bodySemi} fontSize={16}>
+              <SvgText x={0} y={138} textAnchor="middle" fill={p.ink} fontFamily={font.bodyBold} fontSize={25}>
                 {coordinate < 0 ? '−' + Math.abs(coordinate) : '+' + coordinate}
               </SvgText>
             </G>
           ))}
-          <Line x1={axisX(inspectionTrip.start)} x2={axisX(inspectionTrip.turn)} y1={46} y2={46} stroke={p.ink} strokeWidth={2} />
-          <Path d={'M' + (axisX(inspectionTrip.turn) + 8) + ' 40l-8 6 8 6'} stroke={p.ink} strokeWidth={2} fill="none" />
-          <Line x1={axisX(inspectionTrip.turn)} x2={axisX(inspectionTrip.finish)} y1={76} y2={76} stroke={p.ink} strokeWidth={2} />
-          <Path d={'M' + (axisX(inspectionTrip.finish) - 8) + ' 70l8 6-8 6'} stroke={p.ink} strokeWidth={2} fill="none" />
+          <Line x1={axisX(inspectionTrip.start)} x2={axisX(inspectionTrip.turn)} y1={46} y2={46} stroke={p.ink} strokeWidth={3.5} />
+          <Path d={'M' + (axisX(inspectionTrip.turn) + 12) + ' 38l-12 8 12 8'} stroke={p.ink} strokeWidth={3.5} fill="none" />
+          <Line x1={axisX(inspectionTrip.turn)} x2={axisX(inspectionTrip.finish)} y1={76} y2={76} stroke={p.ink} strokeWidth={3.5} />
+          <Path d={'M' + (axisX(inspectionTrip.finish) - 12) + ' 68l12 8-12 8'} stroke={p.ink} strokeWidth={3.5} fill="none" />
           <SvgText x={316} y={138} fill={p.ink} fontFamily={font.body} fontSize={16}>m</SvgText>
         </Svg>
       </View>

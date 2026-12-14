@@ -47,8 +47,8 @@ export function DropTriggerFrames() {
       <Rect x={133} y={beamY-5} width={8} height={10} rx={2} fill={p.muted} />
       <Circle cx={105} cy={ballY} r={6} fill={blue.fill} stroke={blue.edge} strokeWidth={2} />
       <EvidenceLabel x={184} y={23} align="start" size={14}>Timer</EvidenceLabel>
-      <EvidenceLabel x={184} y={45} align="start" size={18}>{f.clock}</EvidenceLabel>
-      <EvidenceLabel x={184} y={72} align="start" size={14}>{f.ball}</EvidenceLabel>
+      <EvidenceLabel x={184} y={51} align="start" size={27}>{f.clock}</EvidenceLabel>
+      <EvidenceLabel x={184} y={77} align="start" size={18}>{f.ball}</EvidenceLabel>
       <EvidenceLabel x={100} y={beamY + 17} size={13}>Light gate</EvidenceLabel>
     </EvidencePanel>
     <View style={{flexDirection:'row',gap:6}}>
@@ -64,22 +64,22 @@ export function RunwaySideView() {
   const { dark, palette: p } = useTheme();
   const { blue, teal } = motionTrace[dark ? 'dark' : 'light'];
   const { launch, height, distance } = workoutWall;
-  const floor = 109, release = 27, edge = 77, face = 225;
+  const floor = 114, release = 39, edge = 77, face = 225;
   const top = floor - (floor - release) * height / launch.h;
-  return <EvidencePanel title="Side view · not to scale" height={143}
+  return <EvidencePanel title="Side view · not to scale" height={157}
     description={`Side view, not to scale. A ball starts ${launch.h} metres above the floor, moving horizontally right at ${launch.u} metres per second. The near face of a ${height}-metre wall is ${distance} metres to the right of release on the same level floor.`}>
     <Path d={`M11 ${release + 5}H${edge}V${floor}H11Z`} fill={blue.fill} />
     <Path d={`M11 ${release + 5}H${edge}V${floor}`} fill="none" stroke={blue.edge} strokeWidth={2} />
     <Path d={`M12 ${floor}H299`} stroke={p.muted} strokeWidth={1.7} />
     <Path d={`M20 ${release}v${floor-release}m-4 0h8M16 ${release}h8`} fill="none" stroke={p.ink} strokeWidth={1.4} />
-    <EvidenceLabel x={48} y={76} size={19}>{launch.h} m</EvidenceLabel>
-    <Circle cx={edge} cy={release} r={5} stroke={blue.edge} strokeWidth={2} fill={p.ink} />
-    <Path d={`M${edge+10} ${release}h59m-7-5 7 5-7 5`} fill="none" stroke={blue.edge} strokeWidth={2.5} strokeLinejoin="round" />
-    <EvidenceLabel x={120} y={18} size={19}>{launch.u} m/s</EvidenceLabel>
+    <EvidenceLabel x={48} y={87} size={23}>{launch.h} m</EvidenceLabel>
+    <Circle cx={edge} cy={release} r={6} stroke={blue.edge} strokeWidth={2} fill={p.ink} />
+    <Path d={`M${edge+10} ${release}h79m-10-7 10 7-10 7`} fill="none" stroke={blue.edge} strokeWidth={3.8} strokeLinejoin="round" />
+    <EvidenceLabel x={126} y={28} size={23}>{launch.u} m/s</EvidenceLabel>
     <Rect x={face} y={top} width={16} height={floor-top} fill={teal.fill} stroke={teal.edge} strokeWidth={2} />
     <Path d={`M${face+16} ${top}l10-17h11`} fill="none" stroke={p.muted} strokeWidth={1.5} />
-    <EvidenceLabel x={292} y={74} size={19} align="end">{height} m wall</EvidenceLabel>
-    <Path d={`M${edge} 120v11m0-5h45m58 0h45m0-6v11`} fill="none" stroke={p.muted} strokeWidth={1.5} />
-    <EvidenceLabel x={(edge+face)/2} y={133} size={19}>{distance} m</EvidenceLabel>
+    <EvidenceLabel x={300} y={84} size={22} align="end">{height} m wall</EvidenceLabel>
+    <Path d={`M${edge} 128v13m0-6h40m68 0h40m0-7v13`} fill="none" stroke={p.muted} strokeWidth={1.5} />
+    <EvidenceLabel x={(edge+face)/2} y={143} size={23}>{distance} m</EvidenceLabel>
   </EvidencePanel>;
 }

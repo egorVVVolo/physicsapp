@@ -60,28 +60,28 @@ export function PuckStage({ trip, clock, time, running, measuredFrom }: {
       <Path d="M20 46H340M30 93H330" fill="none" stroke={dark ? '#8698CF' : '#FFFFFF'} strokeWidth={1.5} opacity={0.8} />
       <Path d="M40 77H320" stroke={edge} strokeWidth={1} strokeDasharray="2 5" />
       <Line x1={origin} y1={51} x2={origin} y2={111} stroke={emphasis} strokeWidth={1.8} strokeDasharray="4 4" />
-      <Path d="M41 113H318m-7 -4 7 4-7 4" fill="none" stroke={ink} strokeWidth={1.2} />
+      <Path d="M41 113H318m-10 -6 10 6-10 6" fill="none" stroke={ink} strokeWidth={2} />
       {marks.map(value => {
         const x = origin + value * scale;
         return <G key={value}>
           <Line x1={x} x2={x} y1={107} y2={118} stroke={value === 0 ? emphasis : ink} strokeWidth={1.25} />
-          <SvgText x={x} y={134} textAnchor="middle" fill={value === 0 ? emphasis : ink} fontFamily={font.bodySemi} fontSize={19}>{value}</SvgText>
+          <SvgText x={x} y={134} textAnchor="middle" fill={value === 0 ? emphasis : ink} fontFamily={font.bodySemi} fontSize={21}>{value}</SvgText>
         </G>;
       })}
       <SvgText x={323} y={134} fill={ink} fontFamily={font.bodySemi} fontSize={18}>m</SvgText>
-      <SvgText x={318} y={31} textAnchor="end" fill={ink} fontFamily={font.bodySemi} fontSize={20}>{running ? '…' : `${time} s`}</SvgText>
+      <SvgText x={318} y={31} textAnchor="end" fill={ink} fontFamily={font.bodyBold} fontSize={25}>{running ? '…' : `${time} s`}</SvgText>
       {start !== undefined && <Path d={`M${origin + start * scale} 43V34H${origin + at * scale}v9`}
         fill="none" stroke={p.okText} strokeWidth={2.8} strokeLinecap="round" />}
       <AnimatedGroup transform={`translate(${initialX} 0)`} animatedProps={trace}>
         <G transform="translate(0 90) scale(1.2) translate(0 -90)">
           <Ellipse cx={3} cy={83} rx={25} ry={10} fill="#243273" opacity={0.25} />
-          <Ellipse cy={75} rx={23.5} ry={17} fill={fill('rim')} stroke="#40467E" strokeWidth={1.2} />
+          <Ellipse cy={75} rx={23.5} ry={17} fill={fill('rim')} stroke="#40467E" strokeWidth={2} />
           <Ellipse cy={68} rx={23.5} ry={16.5} fill={fill('top')} stroke="#D3D7FF" strokeWidth={1.1} />
           <Ellipse cy={68} rx={16.5} ry={11.5} fill="none" stroke="#E6DEFF" strokeWidth={0.8} opacity={0.72} />
           <Path d="M-15 60Q-6 55 5 57" fill="none" stroke="#FFFFFF" strokeWidth={1.6} strokeLinecap="round" opacity={0.75} />
           <Circle cy={68} r={3.5} fill="#E7EDFF" stroke="#5266A9" strokeWidth={1} />
         </G>
-        <Path d="M0 95v10m-4 -1h8l-4 6Z" fill={ink} stroke={ink} strokeWidth={1.2} />
+        <Path d="M0 95v10m-4 -1h8l-4 6Z" fill={ink} stroke={ink} strokeWidth={2} />
       </AnimatedGroup>
     </Svg>
   </View>;

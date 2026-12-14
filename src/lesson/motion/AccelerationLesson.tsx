@@ -191,9 +191,9 @@ function TugLane({ clock, stage, running }: { clock: SharedValue<number>; stage:
         <Circle cy={43} r={3.5} fill="#F8753B" stroke={ink} strokeWidth={1.5} />
         <Path d="M-10 63H10" stroke={ink} strokeWidth={2} />
       </G>
-      <SvgText x={laneStart} y={91} fill={p.ink} textAnchor="middle" fontFamily={font.bodySemi} fontSize={16}>0 m</SvgText>
-      <SvgText x={markerX} y={91} fill={p.ink} textAnchor="middle" fontFamily={font.bodySemi} fontSize={16}>20 m</SvgText>
-      <SvgText x={318} y={tall ? -31 : 23} fill={p.ink} textAnchor="end" fontFamily={font.bodyBold} fontSize={20}>
+      <SvgText x={laneStart} y={91} fill={p.ink} textAnchor="middle" fontFamily={font.bodySemi} fontSize={21}>0 m</SvgText>
+      <SvgText x={markerX} y={91} fill={p.ink} textAnchor="middle" fontFamily={font.bodySemi} fontSize={21}>20 m</SvgText>
+      <SvgText x={318} y={tall ? -31 : 23} fill={p.ink} textAnchor="end" fontFamily={font.bodyBold} fontSize={24}>
         {running ? '…' : stage === 'predict' ? '0 s' : duration + ' s'}
       </SvgText>
       <AnimatedGroup transform={`translate(${laneStart} 0)`} animatedProps={moving}>
@@ -261,16 +261,16 @@ function AreaPlot({ clock, stage }: { clock: SharedValue<number>; stage: Stage }
         <SvgText x={traceTime(tick)} y={traceBottom + 21} fill={p.muted} textAnchor="middle" fontFamily={font.bodySemi} fontSize={17}>{tick}</SvgText>
       </G>)}
       <Path d={`M${traceX} ${traceTop}V${traceBottom}H${x}`} stroke={p.ink} fill="none" strokeWidth={1.5} />
-      <SvgText x={traceX} y={22} fill={p.ink} fontFamily={font.bodySemi} fontSize={18}>Velocity (m/s)</SvgText>
-      <SvgText x={x} y={184} fill={p.ink} textAnchor="end" fontFamily={font.bodySemi} fontSize={18}>Time (s)</SvgText>
+      <SvgText x={traceX} y={22} fill={p.ink} fontFamily={font.bodyBold} fontSize={23}>Velocity (m/s)</SvgText>
+      <SvgText x={x} y={184} fill={p.ink} textAnchor="end" fontFamily={font.bodyBold} fontSize={23}>Time (s)</SvgText>
       {(stage === 'reference' || remove) && <Path d={`M${traceX} ${traceTop}H${x}V${traceBottom}`}
         fill="none" stroke={teal.edge} strokeWidth={1.7} strokeDasharray="4 5" />}
       {stage === 'observe' ? <>
-        <AnimatedLine x1={traceX} y1={traceTop} x2={traceX} y2={traceTop} animatedProps={line} stroke={blue.edge} strokeWidth={3} />
+        <AnimatedLine x1={traceX} y1={traceTop} x2={traceX} y2={traceTop} animatedProps={line} stroke={blue.edge} strokeWidth={4.5} />
         <AnimatedCircle cx={traceX} cy={traceTop} animatedProps={cursor} r={5} fill={p.paper} stroke={blue.edge} strokeWidth={2} />
-      </> : <Line x1={traceX} y1={traceTop} x2={x} y2={y} stroke={blue.edge} strokeWidth={3} />}
-      {stage === 'reference' && <SvgText x={190} y={105} textAnchor="middle" fill={p.ink} fontFamily={font.bodyBold} fontSize={19}>24 m reference</SvgText>}
-      {remove && <SvgText x={160} y={115} textAnchor="middle" fill={p.ink} fontFamily={font.bodyBold} fontSize={21}>15 m travelled</SvgText>}
+      </> : <Line x1={traceX} y1={traceTop} x2={x} y2={y} stroke={blue.edge} strokeWidth={4.5} />}
+      {stage === 'reference' && <SvgText x={190} y={105} textAnchor="middle" fill={p.ink} fontFamily={font.bodyBold} fontSize={24}>24 m reference</SvgText>}
+      {remove && <SvgText x={160} y={115} textAnchor="middle" fill={p.ink} fontFamily={font.bodyBold} fontSize={24}>15 m travelled</SvgText>}
     </Svg>
   </View>;
 }

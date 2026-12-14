@@ -163,18 +163,18 @@ export function PositionTangentPlot({ mode, slope, onSlope, worked, compare = fa
         <View style={StyleSheet.absoluteFill} pointerEvents="none" accessible accessibilityRole="image" accessibilityLabel={traceDescription}>
           <Svg width="100%" height="100%" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} aria-hidden>
             <Defs><ClipPath id={clip}><Rect x={LEFT} y={TOP} width={RIGHT - LEFT} height={BOTTOM - TOP} /></ClipPath></Defs>
-            <SvgText x={LEFT} y={20} fill={p.ink} fontFamily={font.bodySemi} fontSize={18}>Position / m</SvgText>
+            <SvgText x={LEFT} y={23} fill={p.ink} fontFamily={font.bodyBold} fontSize={23}>Position / m</SvgText>
             {Array.from({ length: ceiling / tick + 1 }, (_, idx) => {
               const value = idx * tick;
               return <G key={value}>
                 <Line x1={LEFT} x2={RIGHT} y1={y(value)} y2={y(value)} stroke={grid} strokeWidth={0.75} />
                 {(!reading || Math.abs(y(value) - firstY) > 16) &&
                   <SvgText x={LEFT - 8} y={y(value) + 5} textAnchor="end" fill={reading && y(value) === lastY ? line : p.ink}
-                    fontFamily={reading && y(value) === lastY ? font.bodyBold : font.body} fontSize={16}>{value}</SvgText>}
+                    fontFamily={reading && y(value) === lastY ? font.bodyBold : font.body} fontSize={20}>{value}</SvgText>}
               </G>;
             })}
             {reading && <G>
-              <SvgText x={LEFT - 8} y={firstY + 5} textAnchor="end" fill={line} fontFamily={font.bodyBold} fontSize={16}>
+              <SvgText x={LEFT - 8} y={firstY + 5} textAnchor="end" fill={line} fontFamily={font.bodyBold} fontSize={21}>
                 {tangentPosition(model, first)}
               </SvgText>
               <Line x1={LEFT} x2={x(last)} y1={lastY} y2={lastY} stroke={line} strokeDasharray="2 5" />
@@ -182,19 +182,19 @@ export function PositionTangentPlot({ mode, slope, onSlope, worked, compare = fa
             {Array.from({ length: duration + 1 }, (_, value) => (
               <G key={value}>
                 <Line x1={x(value)} x2={x(value)} y1={TOP} y2={BOTTOM} stroke={grid} strokeWidth={0.75} />
-                <SvgText x={x(value)} y={BOTTOM + 18} textAnchor="middle" fill={p.ink} fontFamily={font.body} fontSize={16}>{value}</SvgText>
+                <SvgText x={x(value)} y={BOTTOM + 18} textAnchor="middle" fill={p.ink} fontFamily={font.body} fontSize={20}>{value}</SvgText>
               </G>
             ))}
             <Path d={`M${LEFT} ${TOP}V${BOTTOM}H${RIGHT}`} fill="none" stroke={p.ink} strokeWidth={1.4} />
-            <SvgText x={RIGHT} y={HEIGHT - 8} textAnchor="end" fill={p.ink} fontFamily={font.bodySemi} fontSize={18}>Time / s</SvgText>
+            <SvgText x={RIGHT} y={HEIGHT - 8} textAnchor="end" fill={p.ink} fontFamily={font.bodyBold} fontSize={23}>Time / s</SvgText>
             {!secant && <Line x1={anchorX} x2={anchorX} y1={y(height)} y2={BOTTOM} stroke={p.muted} strokeWidth={1} strokeDasharray="3 4" />}
             <G clipPath={`url(#${clip})`}>
-              <Path d={curvePath} fill="none" stroke={curve} strokeWidth={isExam ? 3.2 : 3.7} strokeLinecap="round" strokeLinejoin="round" />
+              <Path d={curvePath} fill="none" stroke={curve} strokeWidth={isExam ? 4 : 4.5} strokeLinecap="round" strokeLinejoin="round" />
               {secant && <Line x1={x(first)} x2={x(last)} y1={y(model.position(first))} y2={y(model.position(last))}
                 stroke={p.muted} strokeWidth={2} strokeDasharray="6 4" />}
               {worked && compare && <Line x1={LEFT} x2={RIGHT} y1={y(tangentPosition(model, 0, slope))} y2={y(tangentPosition(model, duration, slope))}
                 stroke={p.muted} strokeWidth={1.7} strokeDasharray="5 5" />}
-              <AnimatedLine animatedProps={animateLine} stroke={line} strokeWidth={worked || !isExam ? 2.2 : 1.9}
+              <AnimatedLine animatedProps={animateLine} stroke={line} strokeWidth={worked || !isExam ? 3.1 : 2.6}
                 strokeDasharray={isExam && !worked ? '6 3' : undefined} />
               {worked && !secant && <Path d={`M${x(first)} ${firstY}H${x(last)}V${lastY}`} fill="none" stroke={line} strokeWidth={1.2} strokeDasharray="4 4" />}
             </G>

@@ -90,23 +90,23 @@ function BrakingRail({ prediction, result }: { prediction?: Ratio; result: boole
   return (
     <View style={[styles.rail, { backgroundColor: p.paper }]} accessible accessibilityRole="image" accessibilityLabel={label}>
       <Svg width="100%" height="100%" viewBox="0 0 360 204" aria-hidden>
-        <SvgText x={start} y={24} fill={p.ink} fontFamily={font.bodySemi} fontSize={17}>Brake line</SvgText>
+        <SvgText x={start} y={24} fill={p.ink} fontFamily={font.bodyBold} fontSize={23}>Brake line</SvgText>
         <Line x1={start} x2={start} y1={32} y2={155} stroke={p.muted} strokeWidth={2} strokeDasharray="4 4" />
         {[{ name: 'A', y: 76, test: slow, end: slowStop, color: blue },
           { name: 'B', y: 135, test: fast, end: fastStop, color: amber }].map(lane => (
           <G key={lane.name}>
             <SvgText x={18} y={lane.y + 5} fill={p.ink} fontFamily={font.bodyBold} fontSize={19}>{lane.name}</SvgText>
             <Line x1={start} x2={xFor(20)} y1={lane.y} y2={lane.y} stroke={p.paperLine} strokeWidth={3} />
-            <SvgText x={start + 13} y={lane.y - 17} fill={lane.color} fontFamily={font.bodyBold} fontSize={18}>
+            <SvgText x={start + 13} y={lane.y - 17} fill={lane.color} fontFamily={font.bodyBold} fontSize={24}>
               {lane.test.velocity + ' m/s'}
             </SvgText>
             {lane.end !== undefined && <G>
-              <Line x1={start} x2={lane.end} y1={lane.y} y2={lane.y} stroke={lane.color} strokeWidth={4}
+              <Line x1={start} x2={lane.end} y1={lane.y} y2={lane.y} stroke={lane.color} strokeWidth={5}
                 strokeLinecap="round" strokeDasharray={lane.name === 'B' && !result ? '5 5' : undefined} />
               {lane.name === 'A' || result ? <>
                 <Line x1={lane.end} x2={lane.end} y1={lane.y + 1} y2={lane.y + 10} stroke={lane.color} strokeWidth={2} />
                 <Rect x={lane.end - 3.5} y={lane.y - 3.5} width={7} height={7} rx={1} fill={lane.color} />
-                <SvgText x={lane.end + 8} y={lane.y + 16} fill={lane.color} fontSize={17} fontFamily={font.bodySemi}>
+                <SvgText x={lane.end + 9} y={lane.y + 20} fill={lane.color} fontSize={23} fontFamily={font.bodyBold}>
                   {lane.test.distance + ' m'}
                 </SvgText>
               </> : <Circle cx={lane.end} cy={lane.y} r={5} stroke={lane.color} strokeWidth={2} fill={p.paper} />}

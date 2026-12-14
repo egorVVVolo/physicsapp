@@ -118,8 +118,8 @@ function RaceTrack({ elapsed, showTimes, onPick }: { elapsed: SharedValue<number
           <Rect width={360} height={224} fill={'url(#' + id + ')'} />
           <Path d="M0 24C71 45 147 1 217 0H0Z" fill={dark ? '#607DA8' : '#FFFFFF'} opacity={dark ? 0.18 : 0.5} />
           <Path d="M232 224C272 193 301 206 360 188V224Z" fill={dark ? '#5B5779' : '#FFFFFF'} opacity={dark ? 0.32 : 0.55} />
-          <SvgText x={180} y={31} textAnchor="middle" fill={caption} fontFamily={font.bodySemi} fontSize={16}>36 m</SvgText>
-          <SvgText x={trackEnd} y={31} textAnchor="middle" fill={caption} fontFamily={font.bodySemi} fontSize={15}>Finish</SvgText>
+          <SvgText x={180} y={31} textAnchor="middle" fill={caption} fontFamily={font.bodyBold} fontSize={24}>36 m</SvgText>
+          <SvgText x={trackEnd} y={31} textAnchor="middle" fill={caption} fontFamily={font.bodySemi} fontSize={18}>Finish</SvgText>
           {[{ y: 80, name: 'A', run: runA, colors: cartA }, { y: 161, name: 'B', run: runB, colors: cartB }].map(({ y, name, run, colors }) => {
             const marker = trackStart + trackLength * run.change / run.length;
             return (
@@ -130,8 +130,8 @@ function RaceTrack({ elapsed, showTimes, onPick }: { elapsed: SharedValue<number
                 <Path d={'M' + marker + ' ' + (y + 14) + 'V' + (y - 13)} stroke={colors.shell} strokeWidth={2} strokeDasharray="3 4" />
                 <Path d={'M' + (marker - 5) + ' ' + (y - 25) + 'l5 -5 5 5 -5 5z'} fill={colors.shell} />
                 <Line x1={trackEnd} y1={y - 19} x2={trackEnd} y2={y + 19} stroke={caption} strokeWidth={2} strokeDasharray="3 3" />
-                <SvgText x={trackStart} y={y + 42} textAnchor="middle" fill={caption} fontFamily={font.bodyBold} fontSize={16}>{name}</SvgText>
-                {showTimes && <SvgText x={trackEnd} y={y + 42} textAnchor="middle" fill={caption} fontFamily={font.bodyBold} fontSize={16}>{run.total + ' s'}</SvgText>}
+                <SvgText x={trackStart} y={y + 42} textAnchor="middle" fill={caption} fontFamily={font.bodyBold} fontSize={23}>{name}</SvgText>
+                {showTimes && <SvgText x={trackEnd} y={y + 42} textAnchor="middle" fill={caption} fontFamily={font.bodyBold} fontSize={23}>{run.total + ' s'}</SvgText>}
                 <Cart elapsed={elapsed} run={run} y={y} colors={colors} />
               </G>
             );
@@ -213,7 +213,7 @@ function DiamondClock({ screen, onRead }: { screen: LabScreen; onRead: (result: 
           <Line x1={trackEnd} x2={trackEnd} y1={24} y2={56} stroke={p.muted} strokeWidth={2} />
           {[0, runB.change, runB.length].map(m =>
             <SvgText key={m} x={trackStart + trackLength * m / runB.length} y={80}
-              textAnchor="middle" fill={p.ink} fontFamily={font.bodySemi} fontSize={20}>{m + ' m'}</SvgText>)}
+              textAnchor="middle" fill={p.ink} fontFamily={font.bodySemi} fontSize={23}>{m + ' m'}</SvgText>)}
           <Cart elapsed={elapsed} run={runB} y={40} colors={cartB} />
         </Svg>
       </View>
@@ -345,8 +345,8 @@ const styles = StyleSheet.create({
   timeTotal: { fontFamily: font.bodyBold, fontSize: 18, fontVariant: ['tabular-nums'] },
   timeBar: { borderRadius: 8, overflow: 'hidden', flexDirection: 'row', gap: 2 },
   timeLeg: { minHeight: 58, padding: 5, alignItems: 'center', justifyContent: 'center' },
-  timeValue: { fontFamily: font.bodySemi, fontSize: 16 },
-  timeSpeed: { fontFamily: font.bodyMedium, fontSize: 14, textAlign: 'center' },
+  timeValue: { fontFamily: font.bodyBold, fontSize: 19 },
+  timeSpeed: { fontFamily: font.bodySemi, fontSize: 18, textAlign: 'center' },
   formula: { alignSelf: 'center', alignItems: 'center', gap: 5, paddingVertical: 8 },
   fraction: { fontFamily: font.bodyBold, fontSize: 29, lineHeight: 35, textAlign: 'center' },
   fractionRule: { height: 2, alignSelf: 'stretch' },

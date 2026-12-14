@@ -161,28 +161,31 @@ function FlightDiagram({ depth, phase, time, inset = false }: { depth: 0 | 4; ph
   return <View style={[styles.trace, !inset && styles.sheet, { backgroundColor: p.paper, borderColor: p.line }]}
       accessible accessibilityRole="image" accessibilityLabel={accessible}>
     <Svg width="100%" height="100%" viewBox={`0 0 ${width} ${height}`} aria-hidden={true}>
-      <Line x1={14} y1={16} x2={36} y2={16} stroke={p.force} strokeWidth={3} />
-      <SvgText x={42} y={21} fill={p.forceText} fontFamily={font.bodyBold} fontSize={16}>30°</SvgText>
-      <Line x1={110} y1={16} x2={132} y2={16} stroke={p.ink} strokeWidth={2.5} strokeDasharray="5 3" />
-      <SvgText x={138} y={21} fill={p.ink} fontFamily={font.bodyBold} fontSize={16}>60°</SvgText>
+      {phase !== 0 && <>
+        <Line x1={14} y1={17} x2={36} y2={17} stroke={p.force} strokeWidth={4} />
+        <SvgText x={43} y={24} fill={p.forceText} fontFamily={font.bodyBold} fontSize={22}>30°</SvgText>
+        <Line x1={107} y1={17} x2={132} y2={17} stroke={p.ink} strokeWidth={3.4} strokeDasharray="5 3" />
+        <SvgText x={139} y={24} fill={p.ink} fontFamily={font.bodyBold} fontSize={22}>60°</SvgText>
+      </>}
+      {depth > 0 && <SvgText x={width - 11} y={24} textAnchor="end" fill={p.ink}
+        fontFamily={font.bodyBold} fontSize={22}>4 m ledge</SvgText>}
       <Rect x={0} y={ground} width={width} height={height - ground} fill={p.drawFill} />
       {depth > 0 && <>
         <Rect x={0} y={start} width={ox} height={ground - start} fill={p.drawFill} />
         <Path d={`M 0 ${start} H ${ox} V ${ground}`} fill="none" stroke={p.muted} strokeWidth={2} />
-        <SvgText x={ox - 3} y={ground - 18} textAnchor="end" fill={p.ink} fontFamily={font.bodySemi} fontSize={15}>4 m</SvgText>
       </>}
       <Line x1={depth > 0 ? ox : 0} y1={ground} x2={width} y2={ground} stroke={p.muted} strokeWidth={2} />
       <SvgText x={width - 11} y={height - 10} textAnchor="end" fill={p.ink} fontFamily={font.bodySemi} fontSize={15}>Ground</SvgText>
       <SvgText x={ox + 5} y={start + 20} fill={p.ink} fontFamily={font.bodySemi} fontSize={15}>Launch</SvgText>
       {phase === 0 ? <>
-        <Line x1={ox} y1={start} x2={ox + 34 * Math.cos(Math.PI / 6)} y2={start - 34 * Math.sin(Math.PI / 6)} stroke={p.force} strokeWidth={3} />
-        <Line x1={ox} y1={start} x2={ox + 34 * Math.cos(Math.PI / 3)} y2={start - 34 * Math.sin(Math.PI / 3)} stroke={p.ink} strokeWidth={2.5} strokeDasharray="5 4" />
-        <SvgText x={ox + 37} y={start - 12} fill={p.forceText} fontFamily={font.bodyBold} fontSize={16}>30°</SvgText>
-        <SvgText x={ox + 16} y={start - 36} fill={p.ink} fontFamily={font.bodyBold} fontSize={16}>60°</SvgText>
+        <Line x1={ox} y1={start} x2={ox + 47 * Math.cos(Math.PI / 6)} y2={start - 47 * Math.sin(Math.PI / 6)} stroke={p.force} strokeWidth={4.3} />
+        <Line x1={ox} y1={start} x2={ox + 47 * Math.cos(Math.PI / 3)} y2={start - 47 * Math.sin(Math.PI / 3)} stroke={p.ink} strokeWidth={3.2} strokeDasharray="5 4" />
+        <SvgText x={ox + 47} y={start - 9} fill={p.forceText} fontFamily={font.bodyBold} fontSize={22}>30°</SvgText>
+        <SvgText x={ox + 15} y={start - 47} fill={p.ink} fontFamily={font.bodyBold} fontSize={22}>60°</SvgText>
         <Circle cx={ox} cy={start} r={4} fill={p.ink} />
       </> : <>
-        <Path d={curves[0]} stroke={p.force} strokeWidth={3} fill="none" />
-        <Path d={curves[1]} stroke={p.ink} strokeWidth={2.5} strokeDasharray="6 4" fill="none" />
+        <Path d={curves[0]} stroke={p.force} strokeWidth={4} fill="none" />
+        <Path d={curves[1]} stroke={p.ink} strokeWidth={3.4} strokeDasharray="6 4" fill="none" />
         <Circle cx={x(now.shallow.x)} cy={y(now.shallow.y, depth)} r={6} fill={p.force} />
         <Circle cx={x(now.steep.x)} cy={y(now.steep.y, depth)} r={now.steep.landed && depth === 0 ? 3 : 5} fill={p.paper} stroke={p.ink} strokeWidth={2} />
       </>}

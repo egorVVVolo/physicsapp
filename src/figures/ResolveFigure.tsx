@@ -42,7 +42,8 @@ export function ResolveFigure({ fig, clock = STILL }: { fig: ResolveFig; clock?:
   const value = fig.ask === 'x' ? parts.x : parts.y;
   const askText = fig.answer === 'shown' ? `${fixed(value, 1)} ${fig.unit}` : '?';
   const name = `${fig.name} ${fixed(fig.size, 0)} ${fig.unit}`;
-  const mono = useMonoSize(9); // labels may have grown: widths are measured at the size they are drawn
+  const tagSize = fig.compass ? 22 : 9;
+  const mono = useMonoSize(tagSize); // labels may have grown: widths are measured at the size they are drawn
   const w = (text: string) => text.length * mono * 0.66 + 8;
   // the vector's label sits just above its tip, outside the rectangle
   const nameAt: [number, number] = [tip[0], tip[1] - 10];
@@ -79,8 +80,8 @@ export function ResolveFigure({ fig, clock = STILL }: { fig: ResolveFig; clock?:
             <Line key={`y${y}`} x1={4} y1={y} x2={336} y2={y} stroke={p.paperLine} strokeWidth={stroke.hair} />
           ))}
           {fig.compass && <>
-            <MonoLabel x={O[0]-6} y={16} text="N" anchor="end" color={p.ink} size={11}/>
-            <MonoLabel x={O[0]+L+34} y={O[1]+4} text="E" anchor="start" color={p.ink} size={11}/>
+            <MonoLabel x={O[0]-8} y={23} text="N" anchor="end" color={p.ink} size={17}/>
+            <MonoLabel x={O[0]+L+34} y={O[1]+6} text="E" anchor="start" color={p.ink} size={17}/>
           </>}
           {/* the reference lines through the tail */}
           <Path d={`M${O[0] - 30},${O[1]} H${O[0] + L + 30} M${O[0]},${O[1] + 24} V${O[1] - L - 20}`} stroke={p.label} strokeWidth={stroke.thin} />
@@ -100,8 +101,8 @@ export function ResolveFigure({ fig, clock = STILL }: { fig: ResolveFig; clock?:
               </Group>
             ) : (
               <Group>
-                <ForceArrow x1={O[0]} y1={O[1]} x2={xEnd[0]} y2={xEnd[1]} color={color} width={2.4} />
-                <ForceArrow x1={O[0]} y1={O[1]} x2={yEnd[0]} y2={yEnd[1]} color={color} width={2.4} />
+                <ForceArrow x1={O[0]} y1={O[1]} x2={xEnd[0]} y2={xEnd[1]} color={color} width={fig.compass ? 3.5 : 2.4} />
+                <ForceArrow x1={O[0]} y1={O[1]} x2={yEnd[0]} y2={yEnd[1]} color={color} width={fig.compass ? 3.5 : 2.4} />
               </Group>
             ))}
         </Group>,
@@ -110,7 +111,7 @@ export function ResolveFigure({ fig, clock = STILL }: { fig: ResolveFig; clock?:
         clock,
         [0.3, 0.62],
         <Group>
-          {fig.velocity ? <HollowArrow from={O} to={tip} color={color} /> : <ForceArrow x1={O[0]} y1={O[1]} x2={tip[0]} y2={tip[1]} color={color} width={3.4} />}
+          {fig.velocity ? <HollowArrow from={O} to={tip} color={color} /> : <ForceArrow x1={O[0]} y1={O[1]} x2={tip[0]} y2={tip[1]} color={color} width={fig.compass ? 4.5 : 3.4} />}
           <Circle cx={O[0]} cy={O[1]} r={3.2} fill={color} />
           <Path d={arc} fill="none" stroke={p.label} strokeWidth={stroke.thin} />
         </Group>,
@@ -119,10 +120,10 @@ export function ResolveFigure({ fig, clock = STILL }: { fig: ResolveFig; clock?:
         clock,
         [0.8, 0.95],
         <Group>
-          <Tag x={nameAt[0]} y={nameAt[1]} text={name} />
-          <MonoLabel x={O[0] + bis[0] * (r + 13)} y={O[1] + bis[1] * (r + 13) + 3} text={`${fixed(fig.angle, 0)}°`} color={p.ink} size={9} />
-          {fig.ask === 'x' && slide > 0.98 && <Tag x={(O[0] + xTip[0]) / 2} y={O[1] + 17} text={askText} />}
-          {fig.ask === 'y' && slide > 0.98 && <Tag x={O[0] - 8 - w(askText) / 2} y={(O[1] + yTip[1]) / 2 + 3} text={askText} />}
+          <Tag x={nameAt[0]} y={nameAt[1]} text={name} size={tagSize} />
+          <MonoLabel x={O[0] + bis[0] * (r + (fig.compass ? 21 : 13))} y={O[1] + bis[1] * (r + (fig.compass ? 21 : 13)) + 3} text={`${fixed(fig.angle, 0)}°`} color={p.ink} size={fig.compass ? 22 : 9} />
+          {fig.ask === 'x' && slide > 0.98 && <Tag x={(O[0] + xTip[0]) / 2} y={O[1] + 17} text={askText} size={tagSize} />}
+          {fig.ask === 'y' && slide > 0.98 && <Tag x={O[0] - 8 - w(askText) / 2} y={(O[1] + yTip[1]) / 2 + 3} text={askText} size={tagSize} />}
         </Group>,
       )}
     </Group>

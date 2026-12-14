@@ -47,19 +47,19 @@ export function PositionRail({ position, restingAt, snapshotTime }: {
           stroke={structure} strokeWidth={0.75} opacity={0.5} />
         <Path d="M109 24H250M109 27H250M269 25h55M269 30h55" stroke={dark ? '#8DB0CA' : '#FFFFFF'} strokeWidth={1.2} opacity={0.65} />
         {snapshotTime !== undefined && <G>
-          <Rect x={271} y={10} width={66} height={28} rx={8} fill={dark ? '#182C41' : '#EDF6FC'} opacity={0.95} />
-          <SvgText x={304} y={29} textAnchor="middle" fill={ink} fontFamily={font.bodyBold} fontSize={17}>
+          <Rect x={247} y={7} width={95} height={34} rx={8} fill={dark ? '#182C41' : '#EDF6FC'} opacity={0.95} />
+          <SvgText x={295} y={32} textAnchor="middle" fill={ink} fontFamily={font.bodyBold} fontSize={24}>
             {snapshotTime === null ? '…' : `${snapshotTime} s`}
           </SvgText>
         </G>}
         <Path d="M22 76H338L327 85H33Z" fill={dark ? '#7292A7' : '#DDECF4'} stroke={structure} strokeWidth={1} />
         <Rect x={33} y={84} width={294} height={5} rx={2} fill={dark ? '#355169' : '#5C7D92'} />
-        <Path d="M39 98H337m-6 -4 6 4-6 4" fill="none" stroke={ink} strokeWidth={1.25} />
+        <Path d="M39 98H337m-9 -6 9 6-9 6" fill="none" stroke={ink} strokeWidth={2} />
         {ruler.map(value => {
           const x = railStart + value * railScale;
           return <G key={value}>
             <Line x1={x} y1={94} x2={x} y2={103} stroke={ink} strokeWidth={1.2} />
-            <SvgText x={x} y={119} fill={ink} textAnchor="middle" fontFamily={font.bodySemi} fontSize={15}>{value === 12 ? '12 m' : value}</SvgText>
+            <SvgText x={x} y={119} fill={ink} textAnchor="middle" fontFamily={font.bodySemi} fontSize={17}>{value === 12 ? '12 m' : value}</SvgText>
           </G>;
         })}
         <AnimatedGroup animatedProps={props} transform={'translate(' + initialX + ' 0)'}>

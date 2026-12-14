@@ -28,18 +28,19 @@ export function AverageSpeedPaper({ prompt }: { prompt: string }) {
           {Array.from({ length: 11 }, (_, i) => {
             const metres = i / 10;
             const major = i % 2 === 0;
+            const measured = photoTrial.positionsMetres.some(position => position === metres);
             return (
               <G key={i}>
                 <Line x1={x(metres)} x2={x(metres)} y1={97} y2={major ? 108 : 103} stroke={p.ink} strokeWidth={major ? 1.4 : 0.8} />
-                {major && <SvgText x={x(metres)} y={128} textAnchor="middle" fill={p.ink} fontFamily={font.body} fontSize={17}>{metres.toFixed(1)}</SvgText>}
+                {major && <SvgText x={x(metres)} y={128} textAnchor="middle" fill={p.ink} fontFamily={measured ? font.bodyBold : font.body} fontSize={measured ? 25 : 18}>{metres.toFixed(1)}</SvgText>}
               </G>
             );
           })}
           <SvgText x={330} y={128} fill={p.ink} fontFamily={font.body} fontSize={17}>m</SvgText>
           {photoTrial.positionsMetres.map((position, i) => (
             <G key={position} x={x(position)}>
-              <SvgText x={0} y={24} textAnchor="middle" fill={p.ink} fontFamily={font.bodySemi} fontSize={19}>{'PQR'[i]}</SvgText>
-              <Path d="M-19 57H19L14 47H-13ZM-19 57V64H19V57M-15 64V68M15 64V68" fill={p.page} stroke={p.ink} strokeWidth={1.6} strokeLinejoin="round" />
+              <SvgText x={0} y={24} textAnchor="middle" fill={p.ink} fontFamily={font.bodyBold} fontSize={25}>{'PQR'[i]}</SvgText>
+              <Path d="M-19 57H19L14 47H-13ZM-19 57V64H19V57M-15 64V68M15 64V68" fill={p.page} stroke={p.ink} strokeWidth={2.2} strokeLinejoin="round" />
               <Line x1={0} x2={0} y1={64} y2={97} stroke={p.ink} strokeWidth={1.1} strokeDasharray="3 3" />
             </G>
           ))}

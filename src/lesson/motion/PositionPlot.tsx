@@ -62,20 +62,20 @@ export function PositionPlot({ trace, visibleCount = trace.length, targets, exam
           {yTicks.map(tick => <G key={tick}>
             <Line x1={left} x2={right} y1={y(tick)} y2={y(tick)} stroke={grid} />
             <SvgText x={left - 12} y={y(tick) + 5} fill={tick === guide?.position ? color : p.muted} textAnchor="end"
-              fontFamily={tick === guide?.position ? font.bodyBold : font.body} fontSize={18}>{tick}</SvgText>
+              fontFamily={tick === guide?.position ? font.bodyBold : font.body} fontSize={tick === guide?.position ? 24 : 20}>{tick}</SvgText>
           </G>)}
           {trace.map(({ time: tick }) => <G key={tick}>
             <Line x1={x(tick)} x2={x(tick)} y1={top} y2={baseline + 5} stroke={grid} />
             <SvgText x={x(tick)} y={baseline + 24} fill={tick === guide?.time ? color : p.muted} textAnchor="middle"
-              fontFamily={tick === guide?.time ? font.bodyBold : font.body} fontSize={18}>{tick}</SvgText>
+              fontFamily={tick === guide?.time ? font.bodyBold : font.body} fontSize={tick === guide?.time ? 24 : 20}>{tick}</SvgText>
           </G>)}
           <Path d={`M${left} ${top}V${baseline}H${right + 10}`} fill="none" stroke={line} strokeWidth={1.4} />
-          <SvgText x={left} y={23} fill={p.ink} fontFamily={font.bodySemi} fontSize={18}>Position (m)</SvgText>
-          <SvgText x={right} y={258} fill={p.ink} textAnchor="end" fontFamily={font.bodySemi} fontSize={18}>Time (s)</SvgText>
+          <SvgText x={left} y={23} fill={p.ink} fontFamily={font.bodyBold} fontSize={23}>Position (m)</SvgText>
+          <SvgText x={right} y={258} fill={p.ink} textAnchor="end" fontFamily={font.bodyBold} fontSize={23}>Time (s)</SvgText>
           {guide && <Path d={`M${left - 5} ${y(guide.position)}H${x(guide.time)}V${baseline + 6}`}
-            fill="none" stroke={color} strokeWidth={1.7} strokeDasharray="4 5" />}
+            fill="none" stroke={color} strokeWidth={2.6} strokeDasharray="4 5" />}
           {(visibleCount === trace.length || (linkSamples && visible.length > 1)) && <Polyline points={visible.map(point => `${x(point.time)},${y(point.position)}`).join(' ')}
-            fill="none" stroke={color} strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />}
+            fill="none" stroke={color} strokeWidth={4} strokeLinejoin="round" strokeLinecap="round" />}
           {start && end && onInterval && <Line x1={x(start.time)} y1={y(start.position)} x2={x(end.time)} y2={y(end.position)}
             stroke={color} strokeWidth={5} strokeLinecap="round" />}
           {visible.map(point => <Circle key={point.time} cx={x(point.time)} cy={y(point.position)} r={5.5} fill={color} stroke={detail} strokeWidth={1.6} />)}

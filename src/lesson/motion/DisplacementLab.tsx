@@ -173,8 +173,8 @@ function Harbour({ clocks, measured, sailing, onLaunch, showArrow = false }: {
           {measured?.detour && <SvgText x={midpoint} y={detourY - 13} textAnchor="middle" fill={orange} fontFamily={font.bodyBold} fontSize={23}>{detourDistance + ' m'}</SvgText>}
           <Circle cx={westDock} cy={dockY} r={4} fill={ink} />
           <Circle cx={eastJetty} cy={dockY} r={4} fill={ink} />
-          <SvgText x={westDock + 22} y={dockY + 36} textAnchor="middle" fill={ink} fontFamily={font.bodySemi} fontSize={16}>Dock</SvgText>
-          <SvgText x={eastJetty - 22} y={dockY + 36} textAnchor="middle" fill={ink} fontFamily={font.bodySemi} fontSize={16}>Jetty</SvgText>
+          <SvgText x={westDock + 22} y={dockY + 36} textAnchor="middle" fill={ink} fontFamily={font.bodyBold} fontSize={23}>Dock</SvgText>
+          <SvgText x={eastJetty - 22} y={dockY + 36} textAnchor="middle" fill={ink} fontFamily={font.bodyBold} fontSize={23}>Jetty</SvgText>
           {clocks && routes.map(boat => {
             const hull = boats[boat].colour;
             const edge = boat === 'direct' ? '#195370' : '#8B5727';
@@ -213,9 +213,9 @@ function EndpointArrow({ ink }: { ink: string }) {
   const props = useAnimatedProps(() => ({ opacity: visibility.get() }));
   return (
     <AnimatedGroup animatedProps={props}>
-      <Line x1={westDock + 4} x2={eastJetty - 8} y1={dockY} y2={dockY} stroke={ink} strokeWidth={3} />
-      <Path d={`M${eastJetty - 13} ${dockY - 6}l10 6 -10 6`} stroke={ink} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      <SvgText x={(westDock + eastJetty) / 2} y={dockY - 15} textAnchor="middle" fill={ink} fontFamily={font.bodyBold} fontSize={22}>12 m east</SvgText>
+      <Line x1={westDock + 4} x2={eastJetty - 8} y1={dockY} y2={dockY} stroke={ink} strokeWidth={4.5} />
+      <Path d={`M${eastJetty - 17} ${dockY - 8}l14 8 -14 8`} stroke={ink} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <SvgText x={(westDock + eastJetty) / 2} y={dockY - 15} textAnchor="middle" fill={ink} fontFamily={font.bodyBold} fontSize={25}>12 m east</SvgText>
     </AnimatedGroup>
   );
 }
@@ -288,7 +288,7 @@ function AxisExample({ screen, onNext }: { screen: LabScreen; onNext: () => void
             <Line x1={61} x2={61} y1={71} y2={80} stroke={p.muted} strokeWidth={1.5} />
             <SvgText x={61} y={59} textAnchor="middle" fill={p.muted} fontFamily={font.body} fontSize={20}>0</SvgText>
             <Path d="M92 37H260m-9 -6 9 6-9 6" fill="none" stroke={p.force} strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round" />
-            <SvgText x={176} y={23} textAnchor="middle" fill={p.forceText} fontFamily={font.bodySemi} fontSize={22}>{Math.abs(dx) + ' m east'}</SvgText>
+            <SvgText x={176} y={23} textAnchor="middle" fill={p.forceText} fontFamily={font.bodyBold} fontSize={24}>{Math.abs(dx) + ' m east'}</SvgText>
             {[{ x: 90, name: 'Start', value: start }, { x: 263, name: 'Finish', value: finish }].map(point => (
               <G key={point.name}>
                 <Circle cx={point.x} cy={75} r={4} fill={p.ink} />

@@ -149,23 +149,23 @@ function ShelfScene({ clock, stage, running }: { clock: SharedValue<number>; sta
         fill={terrain} stroke={rail} strokeWidth={1.2} />
       <Path d={`M16 ${shelfSurface}V${floor}M12 ${shelfSurface}h8M12 ${floor}h8`}
         stroke={rail} strokeWidth={1.2} fill="none" />
-      <SvgText x={droppedX} y={27} fill={p.ink} textAnchor="middle" fontFamily={font.bodyBold} fontSize={18}>Dropped</SvgText>
-      <SvgText x={launchedX + 16} y={27} fill={p.ink} textAnchor="middle" fontFamily={font.bodyBold} fontSize={18}>Launched</SvgText>
-      <SvgText x={23} y={(floor + shelfSurface) / 2 + 5} fill={p.muted} fontFamily={font.bodySemi} fontSize={16}>{shelfExperiment.height} m</SvgText>
+      <SvgText x={droppedX} y={27} fill={p.ink} textAnchor="middle" fontFamily={font.bodyBold} fontSize={23}>Dropped</SvgText>
+      <SvgText x={launchedX + 27} y={27} fill={p.ink} textAnchor="middle" fontFamily={font.bodyBold} fontSize={23}>Launched</SvgText>
+      <SvgText x={23} y={(floor + shelfSurface) / 2 + 5} fill={p.muted} fontFamily={font.bodyBold} fontSize={22}>{shelfExperiment.height} m</SvgText>
       <Path d={`M174 ${shelfSurface - sphere}h36m-6 -4 6 4-6 4`} stroke={teal.edge} strokeWidth={1.8} fill="none" />
-      <SvgText x={217} y={shelfSurface - 3} fill={teal.edge} fontFamily={font.bodyBold} fontSize={17}>{shelfExperiment.horizontalSpeed} m/s</SvgText>
+      <SvgText x={217} y={shelfSurface - 3} fill={teal.edge} fontFamily={font.bodyBold} fontSize={23}>{shelfExperiment.horizontalSpeed} m/s</SvgText>
       {stage !== 'predict' && <>
         <Line x1={droppedX} x2={droppedX} y1={shelfSurface} y2={floor} stroke={blue.edge} strokeDasharray="3 5" opacity={0.55} />
         <Line x1={launchedX} x2={launchedX} y1={shelfSurface} y2={floor} stroke={teal.edge} strokeDasharray="3 5" opacity={0.55} />
         <AnimatedGuide x1={droppedX} x2={launchedX} y1={shelfSurface - sphere} y2={shelfSurface - sphere}
-          animatedProps={guideProps} stroke={guide} strokeWidth={1.7} strokeDasharray="5 5" />
+          animatedProps={guideProps} stroke={guide} strokeWidth={2.4} strokeDasharray="5 5" />
       </>}
       <AnimatedBall cx={droppedX} cy={shelfSurface - sphere} animatedProps={dropped} r={sphere} fill={blue.fill} stroke={blue.edge} strokeWidth={2} />
       <AnimatedBall cx={launchedX} cy={shelfSurface - sphere} animatedProps={launched} r={sphere} fill={teal.fill} stroke={teal.edge} strokeWidth={2} />
       {stage !== 'predict' && !running && <>
         <Path d={`M${launchedX} 174H${labelledX}m-${labelledX - launchedX} -4v8M${labelledX} 170v8`}
-          stroke={teal.edge} fill="none" strokeWidth={1.4} />
-        <SvgText x={(launchedX + labelledX) / 2} y={195} fill={teal.edge} textAnchor="middle" fontFamily={font.bodyBold} fontSize={17}>
+          stroke={teal.edge} fill="none" strokeWidth={2.4} />
+        <SvgText x={(launchedX + labelledX) / 2} y={195} fill={teal.edge} textAnchor="middle" fontFamily={font.bodyBold} fontSize={23}>
           {(stage === 'half' ? halfReading.launched.x : finishReading.launched.x).toFixed(2)} m
         </SvgText>
       </>}
