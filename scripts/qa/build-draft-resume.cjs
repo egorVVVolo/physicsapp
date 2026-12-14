@@ -39,7 +39,7 @@ async function distance(browser, width) {
       await press(page, boat);
       if (!compact) await press(page, 'Show distance');
     }
-    for (const label of ['See the displacement', 'Draw the displacement', 'Choose a direction',
+    for (const label of ['See the displacement', 'Draw the displacement', 'Predict a shortcut', 'Distance only', 'Try the shortcut', 'Choose a direction',
       'West is positive', 'Compare the averages']) await press(page, label);
     await select(page, '3 m/s east'); await press(page, 'Check');
     await press(page, 'Try a return trip');

@@ -177,6 +177,9 @@ async function scenario(width, height, route) {
     if(fast) {
       await tap('Show the worked areas'); await tap('Find the return area'); await tap('Compare the totals');
     }
+    await tap('Try a stronger return');
+    await tap('At the start');
+    await tap('Overlay the new return');
     await tap('Check the reasoning');
     await page.getByTestId('lesson-step-velocity-graph-area-reasoning').waitFor();
     const state = await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).state,lessonKey);

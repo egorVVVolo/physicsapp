@@ -89,7 +89,10 @@ async function visit(browser, { width, height, colorScheme, reducedMotion, retry
     await tap('Compare average speeds');
     await tap('Use the race data');
     await page.getByText(/Only A spends equal time/).waitFor();
-    await tap('Try the steps');
+    await tap('Test a delayed run');
+  await tap('Lower');
+  await tap('Run with the wait');
+  await tap('Try the steps');
     const order = 'Put the steps in order';
     await role('heading', order).waitFor();
     await tap('Close the lesson');

@@ -131,6 +131,9 @@ const steps=['Work out how long each moving leg takes.','Add the leg times and a
   for (const reading of compared) await reading.waitFor();
   assert.equal(await btn('Next part').count(),0,'The data and why belong beside each other');
   if (process.env.QA_SHOTS) await p.screenshot({path:join(process.env.QA_SHOTS,`average-weighting-${width}.png`)});
+  await press('Test a delayed run');
+  await press('Lower');
+  await press('Run with the wait');
   await press('Try the steps');
   for(const i of [1,0,2]) await press(steps[i]);
   await press('Check');await press('Try again');

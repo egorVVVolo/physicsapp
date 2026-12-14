@@ -113,9 +113,13 @@ try {
     for (const [metres,action] of [[20,'Shorten detour'],[16,'Original detour']]) {
       await page.getByRole('img',{name:new RegExp('displacement.*12 metres east.*detour.*'+metres+' metres','i')}).waitFor();
       await snapshot('detour-'+metres);
-      assert.equal(await button('Choose a direction').isVisible(),true);
+      assert.equal(await button('Predict a shortcut').isVisible(),true);
       await tap(action);
     }
+    await tap('Predict a shortcut');
+    await tap('Distance only');
+    await tap('Try the shortcut');
+    await snapshot('shortcut-prediction');
     assert.deepEqual(await checkpoint('distance-direction'),harbourStart);
     for(const [id,step,label] of [['another-seat','rule','Switch camera'],['adding-vectors','geometry','Draw the resultant'],['one-clock','components','Find the range']]) {
       await open(id,step);
