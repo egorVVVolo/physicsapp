@@ -1,6 +1,6 @@
 // A small set of leaves, not a long feed. A scroll view is only a safety net for
 // enlarged system type, split-screen and software keyboards; ordinary leaves fit.
-import type { ReactNode } from 'react';
+import type { ComponentRef, ReactNode, Ref } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { uiIcon } from '@/art/uiIcons';
@@ -55,10 +55,13 @@ export function Folio({
   );
 }
 
-export function LeafLink({ label, detail, artwork, onPress }: { label: string; detail?: string; artwork?: ReactNode; onPress: () => void }) {
+export function LeafLink({ label, detail, artwork, onPress, buttonRef }: {
+  label: string; detail?: string; artwork?: ReactNode; onPress: () => void; buttonRef?: Ref<ComponentRef<typeof Pressable>>;
+}) {
   const { palette: p } = useTheme();
   return (
     <Pressable
+      ref={buttonRef}
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => [styles.link, { borderTopColor: p.line, opacity: pressed ? 0.65 : 1 }]}

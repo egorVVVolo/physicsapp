@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { freshSkillForLesson, freshSkillForQuestion } from '../practice/fresh-bank.ts';
+import { practiceSignals } from '../practice/practiceSignals.ts';
 import { emptyMemory, recordAnswers } from '../practice/memory.ts';
 import type { Outcome, Run } from '../session/logic.ts';
 import { dayKey } from '../session/streak.ts';
@@ -9,18 +11,9 @@ import { trails } from './skillTrail.ts';
 
 const speed = 'average-speed', graph = 'velocity-graph', workout = 'motion-workout', brake = 'constant-acceleration';
 const area = 'signed-area', signs = 'braking-signs';
-type Skill = typeof speed | typeof area | typeof signs;
-const byQuestion: Record<string, Skill> = {
-  'average-speed/build-the-method': speed, 'average-speed/turn': speed, 'average-speed/photo-speed-si': speed,
-  'average-speed/inspection-window': speed, 'motion-workout/inspection': speed,
-  'velocity-graph/greenhouse-cart.displacement': area, 'motion-workout/encoder': area,
-  'velocity-graph/carriage-acceleration': signs, 'constant-acceleration/gate': signs,
-};
-const byLesson: Record<string, Skill> = { [speed]: speed, [graph]: area, [brake]: signs };
-const bank = {
-  skillForQuestion: (key: string) => byQuestion[key],
-  skillForLesson: (id: string) => byLesson[id],
-};
+const direction = 'distance-direction', position = 'position-graph';
+const displacement = 'displacement', slope = 'position-slope';
+const bank = { skillForQuestion: freshSkillForQuestion, skillForLesson: freshSkillForLesson };
 const noon = (day: number) => new Date(2026, 11, day, 12).getTime();
 const iso = (day: number) => dayKey(new Date(noon(day)));
 const run = (outcomes: Run['outcomes'], day = 2, marks: Run['marks'] = {}): Run => ({
@@ -155,10 +148,75 @@ test('only an exact eligible fresh skill can become a CTA; missing registration 
   assert.equal(practiceSignal(level(), state, { ...bank, lessonId: graph })?.freshSkillId, null);
 });
 
+test('Motion questions get a relevant prompt, never a diagnosis from a score, lab or neighbouring part', () => {
+  const { state, level } = fixture([direction, position]);
+  const low = level();
+  for (const lesson of low.lessons) {
+    if (lesson.status === 'completed') lesson.score = { earned: 0, available: 2, percent: 0, partial: 0, belowFull: 2, full: false, parts: [] };
+  }
+  state.lastRuns[direction] = run({ 'harbour-routes': 'assisted', 'yard-velocity': 'independent' });
+  state.lastRuns[position] = run({ 'turn': 'revealed', 'match-tangent': 'assisted' });
+  assert.equal(practiceSignal(low, state, bank), null);
+  for (const [lesson, skill, title, questions] of [
+    [direction, displacement, 'Displacement', {
+      turn: /trip|distance/i, 'recall-crossing': /position|start/i, 'yard-distance': /distance.*leg/i,
+      'yard-velocity': /velocity.*time/i, 'vector-pair': /direction/i,
+    }],
+    [position, slope, 'Position graphs', {
+      'same-height-log': /slope/i, 'stop-at-seven': /flat|horizontal/i,
+      'sled-tangent': /tangent/i, 'turn-or-cross': /turn/i,
+    }],
+  ] as const) {
+    for (const [question, clue] of Object.entries(questions)) {
+      state.lastRuns[lesson] = run({ [question]: 'assisted' });
+      const signal = practiceSignal(level(), state, { ...bank, lessonId: lesson });
+      assert.equal(signal?.freshSkillId, skill, question);
+      assert.equal(signal?.sourceKey, lesson + '/' + question);
+      assert.equal(signal?.title, title);
+      assert.match(signal!.cue, clue);
+      assert.doesNotMatch(signal!.cue, /you (missed|forgot|got|counted)|failed|incorrect/i);
+      state.registeredFinished.delete(lesson);
+      assert.equal(practiceSignal(level(), state, { ...bank, lessonId: lesson })?.freshSkillId, null);
+      state.registeredFinished.add(lesson);
+    }
+  }
+});
+
+test('fresh Motion prompts fade only after two distinct independent answers on that skill after the miss', () => {
+  for (const [lesson, skill, question] of [
+    [direction, displacement, 'yard-distance'], [position, slope, 'sled-tangent'],
+  ] as const) {
+    const { state, level, card } = fixture([lesson]);
+    card(lesson + '/' + question, 'revealed', 2);
+    state.lastRuns[lesson] = run({}, 2);
+    assert.equal(practiceSignal(level(), state, bank), null, 'fallback card alone has no proof');
+    state.lastRuns[lesson] = run({ [question]: 'revealed' }, 2);
+    const first = practiceSignal(level(), state, bank);
+    assert.equal(first?.freshSkillId, skill);
+    const recent = (items: string[], miss = false) => practiceSignal(level(), state, {
+      ...bank, signals: practiceSignals([
+        { skillId: skill, starter: false, finishedAt: noon(3), attempts: items.map(itemId => ({ itemId, outcome: 'independent' })) },
+        { skillId: speed, starter: false, finishedAt: noon(3), attempts: [
+          { itemId: 'other-a', outcome: 'independent' }, { itemId: 'other-b', outcome: 'independent' },
+        ] },
+        { skillId: skill, starter: false, finishedAt: noon(4), attempts: miss ? [{ itemId: 'c', outcome: 'incorrect' }] : [] },
+      ]),
+    });
+    assert.equal(recent([])?.improved, false);
+    const next = recent(['a', 'a']);
+    assert.equal(next?.improved, true);
+    assert.notEqual(next?.cue, first?.cue);
+    assert.equal(recent(['a', 'b']), null);
+    assert.equal(recent(['a', 'b'], true)?.cue, first?.cue);
+    card(lesson + '/' + question, 'independent', 5);
+    assert.equal(practiceSignal(level(), state, bank), null);
+  }
+});
+
 test('every non-fresh editorial skill has a neutral subject cue and no unrelated launch', () => {
   for (const [levelId, skills] of Object.entries(trails)) {
     for (const skill of skills) for (const key of skill.keys) {
-      if (byQuestion[key]) continue;
+      if (freshSkillForQuestion(key)) continue;
       const [lessonId, partId] = key.split('/');
       const { state, level } = fixture([lessonId]);
       state.lastRuns[lessonId] = run({ [partId]: 'revealed' });

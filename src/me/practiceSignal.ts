@@ -1,8 +1,6 @@
 import { lessons } from '../content/lessons.ts';
 import { questionIds } from '../content/types.ts';
-import type { Card } from '../practice/memory.ts';
-import type { Run } from '../session/logic.ts';
-import { dayKey } from '../session/streak.ts';
+import { timestamp, unresolvedAt } from '../practice/fresh-evidence.ts';
 import type { CourseState } from '../session/useCourseState.ts';
 import type { LevelEvidence, LessonEvidence } from './lessonEvidence.ts';
 import { trails } from './skillTrail.ts';
@@ -33,11 +31,20 @@ export type PracticeSignal<S extends string = string> = {
 // Use ids rather than display titles, even for the skills that have no fresh bank.
 const concepts: Record<string, [string, string, string]> = {
   'average-speed': ['Average speed', 'Use the total distance and include any waiting time.', 'Try a different journey with a stop.'],
+  'displacement': ['Displacement', 'Subtract the starting position from the final position.', 'Compare distance and displacement on a new route.'],
+  'position-slope': ['Position graphs', 'Read velocity from the slope of the position graph.', 'Try tracking the direction of motion on a new graph.'],
   'signed-area': ['Signed area', 'Give the area below the time axis a negative sign.', 'Try reading a different velocity graph.'],
   'braking-signs': ['Braking signs', 'Choose a positive direction before comparing velocities.', 'Try braking in the opposite direction.'],
 };
 const cues: Record<string, string> = {
+  'distance-direction/turn': 'Compare the length of the trip with the change in position.',
+  'distance-direction/yard-distance': 'For distance, add the lengths of both legs.',
+  'distance-direction/yard-velocity': 'For average velocity, divide displacement by total time.',
+  'distance-direction/vector-pair': 'Which quantity needs a direction as well as a size?',
+  'position-graph/same-height-log': 'Compare the slopes where the graph reaches the same height.',
+  'position-graph/stop-at-seven': 'What does a flat stretch tell you about velocity?',
   'position-graph/sled-tangent': 'Choose two far-apart points on the tangent.',
+  'position-graph/turn-or-cross': 'Look for a change in the sign of the slope at a turn.',
   'measuring-g/fit': 'Use two points on the best-fit line, not two raw readings.',
   'adding-vectors/north-ref': 'Start with the axis the angle is measured from.',
   'one-clock/tray-transfer': 'Use the same flight time in both directions.',
@@ -60,39 +67,6 @@ const cues: Record<string, string> = {
   'material-graphs/unloading': 'Read the strain left when the stress reaches zero.',
   'strain-energy/stretch': 'Use the area under the force–extension graph.',
 };
-
-const timestamp = (at?: number): at is number =>
-  at !== undefined && Number.isSafeInteger(at) && at >= 0 && Number.isFinite(new Date(at).getTime());
-
-/** One question contributes at most one current signal. A wrong pick, nearby
- * exam part, or old synthetic "revealed" is not enough to diagnose a mistake. */
-function unresolvedAt(id: string, run?: Run, card?: Card): number | undefined {
-  const at = run?.at;
-  const day = timestamp(at) ? dayKey(new Date(at)) : undefined;
-  const bucket = run?.outcomes?.[id];
-  let missed: boolean | undefined;
-  if (Object.hasOwn(run?.marks ?? {}, id)) {
-    const pair = run?.marks[id];
-    if (Array.isArray(pair) && pair.length === 2) {
-      const [got, worth] = pair;
-      if (Number.isSafeInteger(got) && Number.isSafeInteger(worth) && got >= 0 && worth > 0 && got <= worth) missed = got < worth;
-    }
-  } else if (bucket === 'independent' || bucket === 'assisted' || bucket === 'revealed') {
-    missed = bucket !== 'independent';
-  }
-  if (card && Number.isSafeInteger(card.n) && card.n > 0) {
-    const seen = new Date(card.seen + 'T00:00:00').getTime();
-    if (timestamp(seen) && dayKey(new Date(seen)) === card.seen &&
-      (!day || card.seen > day || (card.seen === day && card.n > 1))) {
-      // Finishing a lesson can insert a revealed card for a missing answer.
-      // Without a later day or a matching receipt, that is not direct evidence.
-      if (card.last === 'revealed' && missed === undefined && (!day || day === card.seen)) return;
-      if (card.last === 'independent') return;
-      if (card.last === 'assisted' || card.last === 'revealed') return day === card.seen ? at : seen;
-    }
-  }
-  return day && missed ? at : undefined;
-}
 
 type Candidate<S extends string> = {
   skillId: string; bankId?: S; title: string; cue: string; source: LessonEvidence;
@@ -123,7 +97,7 @@ export function practiceSignal<S extends string>(
       const skillId = bankId ?? anchor?.keys[0];
       if (!skillId) continue;
       const title = concepts[skillId]?.[0] ?? anchor?.title;
-      const cue = concepts[skillId]?.[1] ?? cues[skillId];
+      const cue = cues[key] ?? concepts[skillId]?.[1] ?? cues[skillId];
       if (!title || !cue) continue;
       const previous = candidates.get(skillId);
       if (previous && previous.latest >= at) {

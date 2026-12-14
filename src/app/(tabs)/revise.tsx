@@ -1,5 +1,5 @@
 // The canonical /revise route remains stable. New attempts, past work and Tutor are distinct.
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState, type ComponentRef, type RefObject } from 'react';
 import { ActivityIndicator, BackHandler, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,27 +19,60 @@ import { useStudyClock } from '@/ui/useStudyClock';
 import { useTheme } from '@/theme/ThemeContext';
 import { courseBlue, font } from '@/theme/tokens';
 import { Art } from '@/ui/Art';
-import { Folio, LeafLink, useLeafSize } from '@/ui/Folio';
+import { Folio, LeafLink, PageTurn, useLeafSize } from '@/ui/Folio';
 import { MainButton } from '@/ui/parts';
 import { TAB_BAR_HEIGHT } from '@/ui/TabBar';
+
+type ButtonRef = RefObject<ComponentRef<typeof Pressable> | null>;
+
+// PageTurn disables the last arrow. Keep keyboard users on the new page,
+// without moving focus or the viewport for a tap.
+function focusFromKeyboard(ref: ButtonRef) {
+  if (Platform.OS !== 'web' || !document.activeElement?.matches(':focus-visible')) return;
+  requestAnimationFrame(() => {
+    if (ref.current instanceof HTMLElement) ref.current.focus({ preventScroll: true });
+  });
+}
 
 export default function Practice() {
   const now = useStudyClock();
   const { palette: p, level } = useTheme();
   const safe = useSafeAreaInsets();
   const { width, height, fontScale } = useWindowDimensions();
-  const { short } = useLeafSize();
-  const large = fontScale > 1.15 && (height - safe.top - safe.bottom - TAB_BAR_HEIGHT) / fontScale < 530;
+  const { short, rows } = useLeafSize();
+  const room = (height - safe.top - safe.bottom - TAB_BAR_HEIGHT) / Math.max(1, fontScale);
+  const large = fontScale > 1.15 && room < 530;
   const [leaf, setLeaf] = useState<'home' | 'topics' | 'more'>('home');
   const [chosen, setChosen] = useState<FreshSkillId>();
+  const [topicAnchor, setTopicAnchor] = useState<FreshSkillId>();
+  const topicButton = useRef<ComponentRef<typeof Pressable>>(null);
+  const chooser = useRef<ComponentRef<typeof Pressable>>(null);
   const { snapshot, refresh } = useFreshOverview();
   const course = useCourseState();
   const tint = level(courseBlue);
-  const closeLeaf = useCallback(() => setLeaf('home'), []);
+  const closeLeaf = useCallback(() => {
+    if (leaf === 'topics') focusFromKeyboard(chooser);
+    setLeaf('home');
+  }, [leaf]);
+  const showTopics = (anchor?: FreshSkillId) => {
+    focusFromKeyboard(topicButton);
+    setTopicAnchor(anchor);
+    setLeaf('topics');
+  };
+  const openTopics = () => showTopics(chosen);
+  // A set can start from Me while this tab is away. Return to the live offer
+  // or Continue button rather than a picker for a now unavailable set.
+  useFocusEffect(useCallback(() => () => {
+    setLeaf(current => current === 'topics' ? 'home' : current);
+  }, []));
   useFocusEffect(useCallback(() => {
     if (leaf === 'home') return;
     if (Platform.OS === 'web') {
-      const key = (event: KeyboardEvent) => { if (event.key === 'Escape' && !event.defaultPrevented) closeLeaf(); };
+      const key = (event: KeyboardEvent) => {
+        if (event.key !== 'Escape' || event.defaultPrevented || event.repeat || event.isComposing) return;
+        event.preventDefault();
+        closeLeaf();
+      };
       window.addEventListener('keydown', key);
       return () => window.removeEventListener('keydown', key);
     }
@@ -85,24 +118,31 @@ export default function Practice() {
   } else if (snapshot.kind === 'ready' && chosen && available.length) {
     title = 'No new questions for this skill.';
     description = 'Choose a different topic to keep practising.';
-    action = 'Choose another topic'; press = () => setLeaf('topics');
+    action = 'Choose another topic'; press = openTopics;
   } else if (snapshot.kind === 'ready') {
     const hasLessons = readyRefs.some(({ r }) => snapshot.registeredFinished.has(r.id));
     const completedEligibleSkill = hasLessons && freshOffers({
       courseId: FRESH_COURSE_ID, registeredFinished: snapshot.registeredFinished, seenFamilyIds: [],
     }).some(it => !it.starter);
-    title = completedEligibleSkill ? 'You’ve tried all available questions' : 'Start with a lesson';
+    title = completedEligibleSkill ? 'You’ve tried all available questions' : 'Unlock new questions';
     description = completedEligibleSkill ? 'Review past work or return to Learn.'
-      : 'Finish a Motion lesson to open new practice.';
+      : 'Finish Average speed in Motion to unlock a practice set.';
     action = 'Go to Learn'; press = learn;
   }
 
   if (leaf === 'topics') {
+    // Keep the topic, not a page number, through rotation, sorting and a return from Back.
+    const perPage = room < 330 ? 1 : room < 430 || large ? 2 : rows;
+    const count = Math.ceil(available.length / perPage);
+    const anchor = Math.max(0, available.findIndex(it => it.skillId === topicAnchor));
+    const page = Math.floor(anchor / perPage);
     return (
-      <Folio title="Choose a topic" back={closeLeaf} insideTab>
-        {available.map(it => {
+      <Folio title="Choose a topic" back={closeLeaf} insideTab
+        footer={count > 1 && <PageTurn index={page} count={count} onChange={i => showTopics(available[i * perPage].skillId)} />}>
+        {available.slice(page * perPage, (page + 1) * perPage).map((it, i) => {
           const skill = freshSkills.find(s => s.id === it.skillId);
-          return <LeafLink key={it.skillId} label={it.title} detail={`${it.count} new`}
+          return <LeafLink key={it.skillId} label={it.title} detail={`${chosen === it.skillId ? 'Selected · ' : ''}${it.count} new`}
+            buttonRef={i === anchor % perPage ? topicButton : undefined}
             artwork={skill && !large && (
               <View style={{ width: short ? 72 : 98, height: short ? 56 : 76 }}>
                 <LessonArtwork lessonId={skill.lessonId} testID={'pick-' + it.skillId} />
@@ -123,6 +163,7 @@ export default function Practice() {
     );
   }
 
+  const canChoose = !active && available.length > 1 && action !== 'Choose another topic';
   return (
     <ScrollView
       testID="revise-screen" bounces={false} alwaysBounceVertical={false}
@@ -151,12 +192,11 @@ export default function Practice() {
               <Text accessibilityRole="header" style={[styles.skill, { color: p.ink }]}>{title}</Text>
               <Text style={[styles.description, { color: p.muted }]}>{description}</Text>
             </View>
-            <MainButton label={action} onPress={press} tone="level" color={tint} />
+            <MainButton label={action} onPress={press} tone="level" color={tint} buttonRef={canChoose ? undefined : chooser} />
           </View>}
 
         <View>
-          {!active && available.length > 1 && action !== 'Choose another topic' &&
-            <Action label="Choose a topic" onPress={() => setLeaf('topics')} />}
+          {canChoose && <Action label="Choose a topic" onPress={openTopics} buttonRef={chooser} />}
           <Action label="Tutor" detail="Check your reasoning with prompts" lens onPress={tutor} />
           {large
             ? <Action label="More" onPress={() => setLeaf('more')} />
@@ -167,13 +207,13 @@ export default function Practice() {
   );
 }
 
-function Action({ label, detail, icon, lens, onPress }: {
-  label: string; detail?: string; icon?: 'replay'; lens?: boolean; onPress: () => void;
+function Action({ label, detail, icon, lens, onPress, buttonRef }: {
+  label: string; detail?: string; icon?: 'replay'; lens?: boolean; onPress: () => void; buttonRef?: ButtonRef;
 }) {
   const { palette: p, dark, level } = useTheme();
   const tint = level(courseBlue);
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={detail ? label + '. ' + detail : label} onPress={onPress}
+    <Pressable ref={buttonRef} accessibilityRole="button" accessibilityLabel={detail ? label + '. ' + detail : label} onPress={onPress}
       style={({ pressed }) => [styles.link, { borderTopColor: p.line }, pressed && styles.tapped]}>
       {lens
         ? <View style={[styles.lens, { backgroundColor: dark ? p.selectBg : tint.soft }]}>
