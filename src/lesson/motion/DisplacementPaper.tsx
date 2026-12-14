@@ -45,7 +45,7 @@ function TripDiagram({ part }: { part: 'a' | 'b' }) {
           <SvgText textAnchor="middle" x={axisX(0)} y={138} fill={p.ink} fontFamily={font.body} fontSize={16}>0</SvgText>
           {positions.map(({ label, coordinate }) => (
             <G key={label} x={axisX(coordinate)}>
-              <SvgText x={0} y={24} textAnchor="middle" fill={p.ink} fontFamily={font.bodyBold} fontSize={25}>{label}</SvgText>
+              <SvgText x={0} y={31} textAnchor="middle" fill={p.ink} fontFamily={font.bodyBold} fontSize={25}>{label}</SvgText>
               <Line x1={0} x2={0} y1={33} y2={110} stroke={p.muted} strokeWidth={1} strokeDasharray="3 4" />
               <Line x1={0} x2={0} y1={104} y2={115} stroke={p.ink} />
               <SvgText x={0} y={138} textAnchor="middle" fill={p.ink} fontFamily={font.bodyBold} fontSize={25}>

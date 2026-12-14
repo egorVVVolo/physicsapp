@@ -39,7 +39,7 @@ export function AverageSpeedPaper({ prompt }: { prompt: string }) {
           <SvgText x={330} y={128} fill={p.ink} fontFamily={font.body} fontSize={17}>m</SvgText>
           {photoTrial.positionsMetres.map((position, i) => (
             <G key={position} x={x(position)}>
-              <SvgText x={0} y={24} textAnchor="middle" fill={p.ink} fontFamily={font.bodyBold} fontSize={25}>{'PQR'[i]}</SvgText>
+              <SvgText x={0} y={31} textAnchor="middle" fill={p.ink} fontFamily={font.bodyBold} fontSize={25}>{'PQR'[i]}</SvgText>
               <Path d="M-19 57H19L14 47H-13ZM-19 57V64H19V57M-15 64V68M15 64V68" fill={p.page} stroke={p.ink} strokeWidth={2.2} strokeLinejoin="round" />
               <Line x1={0} x2={0} y1={64} y2={97} stroke={p.ink} strokeWidth={1.1} strokeDasharray="3 3" />
             </G>
