@@ -107,6 +107,12 @@ export function GraphFigure({ fig, live, tap, clock = STILL }: Props) {
   const yTicks: number[] = [];
   for (let y = Math.ceil(yMin / fig.yTick) * fig.yTick; y <= fig.yMax + 1e-9; y += fig.yTick) yTicks.push(Number(y.toFixed(6)));
   const axisY = Y(0);
+  const event = fig.timeGuide;
+  const comparison = fig.timeTitleAtOrigin && fig.lines.length === 2;
+  const grid = fig.timeTitleAtOrigin ? [
+    ...tTicks.map(t => `M${X(t)},${PLOT.top} V${PLOT.bottom}`),
+    ...yTicks.filter(y => y !== 0).map(y => `M${PLOT.x},${Y(y)} H${X(fig.tMax)}`),
+  ].join(' ') : undefined;
   const tLabelY = yMin < 0 ? PLOT.bottom + 15 : axisY + 17;
   const cursor = fig.cursor ? Math.min(live ?? 0, fig.tMax) : null;
 
@@ -139,6 +145,16 @@ export function GraphFigure({ fig, live, tap, clock = STILL }: Props) {
 
   return (
     <Group>
+      {grid && (
+        <DrawnFade clock={clock} from={0} to={0.3}>
+          <Path d={grid} stroke={p.paperLine} strokeWidth={stroke.hair} fill="none" />
+          {event && (event.to !== undefined
+            ? <Rect x={X(event.from)} y={PLOT.top} width={X(event.to) - X(event.from)} height={PLOT.bottom - PLOT.top}
+                fill={p.label} fillOpacity={0.13} />
+            : <Line x1={X(event.from)} x2={X(event.from)} y1={PLOT.top} y2={PLOT.bottom}
+                stroke={p.label} strokeWidth={stroke.thin} strokeDasharray="4 4" />)}
+        </DrawnFade>
+      )}
       {/* lettered parts to tap: bands behind everything */}
       {fig.parts?.map((part, i) => {
         const mark = tap?.marks?.[part.id];
@@ -205,8 +221,20 @@ export function GraphFigure({ fig, live, tap, clock = STILL }: Props) {
         const pts = samples(fig, line.trip, 0, untilOf(line));
         return (
           <Group key={line.id || i}>
-            <DrawnPath clock={clock} len={lengthOf(pts)} from={LINES[0] + i * 0.1} to={LINES[1] + i * 0.1} d={pathOf(pts)} stroke={toneOf(line.id).edge} strokeWidth={stroke.force} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-            {line.id !== '' && stage(clock, MARKS, <ForceLetter x={letters[i].x} y={letters[i].y} text={line.id} color={p.ink} size={15} anchor="start" />)}
+            {/* Once two trolleys share a velocity, a solid B line would hide A. Name them before contact. */}
+            {comparison && i === 1 ? (
+              <DrawnFade clock={clock} from={LINES[0] + 0.1} to={LINES[1] + 0.1}>
+                <Path d={pathOf(pts)} stroke={toneOf(line.id).edge} strokeWidth={stroke.force} strokeDasharray="8 6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              </DrawnFade>
+            ) : (
+              <DrawnPath clock={clock} len={lengthOf(pts)} from={LINES[0] + i * 0.1} to={LINES[1] + i * 0.1} d={pathOf(pts)} stroke={toneOf(line.id).edge} strokeWidth={stroke.force} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            )}
+            {line.id !== '' && stage(clock, MARKS, comparison && event
+              ? <ForceLetter x={X(event.from / 2)} y={pts[0].y - 9} text={line.id} color={p.ink} size={16} />
+              : <ForceLetter x={letters[i].x} y={letters[i].y} text={line.id} color={p.ink} size={15} anchor="start" />)}
+            {fig.timeTitleAtOrigin && !comparison && stage(clock, MARKS,
+              <Circle cx={pts[pts.length - 1].x} cy={pts[pts.length - 1].y} r={4}
+                stroke={toneOf(line.id).edge} strokeWidth={stroke.body} fill={p.page} />)}
           </Group>
         );
       })}

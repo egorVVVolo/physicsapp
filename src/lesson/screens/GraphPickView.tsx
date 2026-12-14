@@ -2,13 +2,15 @@
 // Segments "A · B · C" above the sheet choose which graph is shown, and that is the answer; a swipe left or right
 // across the sheet moves to the next or previous graph. Check as in a choice question; once answered the sheet shows
 // the right graph. An optional scene of the motion sits above, as a small still sheet.
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import Svg, { Path } from 'react-native-svg';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { LessonRadio } from '@/ui/LessonRadio';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import type { GraphPickScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
+import { cueFor, readingGraph, type GraphCue } from '@/figures/graph-cues';
 import { outcomeOf, STORY_TRIES, type Outcome, type Phase } from '@/session/logic';
 import { resumeQuestion } from '@/session/question-resume';
 import { useTheme } from '@/theme/ThemeContext';
@@ -35,6 +37,7 @@ const SWIPE = 40;
 export function GraphPickView({ screen, graphKey, figN, phase, restoredMisses, restoredOutcome, onOutcome, onWrong, onNext }: Props) {
   const playRight = useRightSound(screen.id);
   const tries = phase === 'check' ? 1 : STORY_TRIES;
+  const cues = useMemo(() => screen.graphs.map(g => cueFor(graphKey, g.fig)), [graphKey, screen.graphs]);
   const ids: string[] = screen.graphs.map((g) => g.id);
   const right = screen.graphs.find((g) => g.correct)!;
   const [initial] = useState(() => resumeQuestion(screen.graphs, restoredMisses, restoredOutcome, phase));
@@ -57,18 +60,20 @@ export function GraphPickView({ screen, graphKey, figN, phase, restoredMisses, r
   const shortReview = width <= 520 && height <= 680 && status !== 'answering';
   const materialsPlot = graphKey === 'hooke/lines' || graphKey === 'material-graphs/brittle'
     || graphKey === 'material-graphs/unloading';
+  const tuck = graphKey === 'terminal-velocity/tuck' || (!graphKey && screen.id === 'tuck');
+  const chute = graphKey === 'terminal-velocity/chute-graph' || (!graphKey && screen.id === 'chute-graph');
   const review = shortReview && (
-    (shown.fig.kind === 'fallVt' && (screen.id === 'chute-graph' || screen.id === 'tuck'))
+    (shown.fig.kind === 'fallVt' && (chute || tuck))
     || (shown.fig.kind === 'plot' && (graphKey === 'ke-gpe/ek-graph' || graphKey === 'power/p-graph' || graphKey === 'viscosity/vt-graph' || materialsPlot))
   ) ? shown.fig : null;
-  const suffix = review?.kind === 'fallVt' ? ` · ${screen.id === 'tuck' ? 'tuck' : 'chute'} at ${review.chute.open} s`
+  const suffix = review?.kind === 'fallVt' ? ` · ${tuck ? 'tuck' : 'chute'} at ${review.chute.open} s`
     : (graphKey === 'viscosity/vt-graph' || materialsPlot) && locked && sel && sel !== shownId ? ` · You: ${sel}` : '';
 
   // Keep the title away from the 0.6 s tick in all three views, without
   // changing the stored question or its Practice checkpoint fingerprint.
   const isStick = graphKey === 'collisions/stick-graph' && shown.fig.kind === 'graph';
   const forceGraph = (graphKey === 'f-ma/lab-graph' || graphKey === 'f-ma/book-graph') && shown.fig.kind === 'graph';
-  const graph = isStick || forceGraph ? { ...shown.fig, timeTitleAtOrigin: true as const } : shown.fig;
+  const graph = readingGraph(graphKey, screen, shown);
   const timeReview = shortReview && (isStick || forceGraph);
 
   const choose = (id: string) => {
@@ -189,8 +194,8 @@ export function GraphPickView({ screen, graphKey, figN, phase, restoredMisses, r
           caption={`${locked ? 'Correct' : 'Your'} graph ${shownId}${suffix}`} />
       ) : <View key="graph-picker" style={styles.figs}>
         <View style={styles.segments} accessibilityRole="radiogroup" accessibilityLabel="Pick a graph">
-          {ids.map((id) => (
-            <Segment key={id} id={id} state={segState(id)} disabled={status !== 'answering' || wrong.includes(id)} onPress={() => choose(id)} />
+          {ids.map((id, i) => (
+            <Segment key={id} id={id} cue={cues[i]} state={segState(id)} disabled={status !== 'answering' || wrong.includes(id)} onPress={() => choose(id)} />
           ))}
         </View>
         <GestureDetector gesture={swipe}>
@@ -205,8 +210,22 @@ export function GraphPickView({ screen, graphKey, figN, phase, restoredMisses, r
 
 type SegState = 'idle' | 'viewing' | 'selected' | 'right' | 'wrong' | 'dim';
 
+function TraceCue({ lines }: { lines: GraphCue }) {
+  const { soft, palette: p } = useTheme();
+  return (
+    <Svg width={42} height={26} viewBox="0 0 42 26" pointerEvents="none" accessible={false}>
+      <Path d="M2 1V24H41" stroke={p.lineStrong} strokeWidth={1.2} fill="none" />
+      {lines.map((points, i) => (
+        <Path key={i} d={'M' + points.map(({ x, y }) => (2 + 38 * x).toFixed(2) + ',' + (24 - 22 * y).toFixed(2)).join(' L')}
+          stroke={i === 0 ? soft.A.edge : soft.B.edge} strokeWidth={2.2}
+          strokeDasharray={i === 1 ? '3 3' : undefined} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      ))}
+    </Svg>
+  );
+}
+
 /** One of the three segments: the graph's letter. Blue lip when chosen; green or red only after Check, with a mark. */
-function Segment({ id, state, disabled, onPress }: { id: string; state: SegState; disabled: boolean; onPress: () => void }) {
+function Segment({ id, cue, state, disabled, onPress }: { id: string; cue?: GraphCue; state: SegState; disabled: boolean; onPress: () => void }) {
   const { palette: p } = useTheme();
   const border = state === 'selected' ? p.select : state === 'right' ? p.ok : state === 'wrong' ? p.bad : state === 'viewing' ? p.lineStrong : p.line;
   const bg = state === 'selected' ? p.selectBg : state === 'right' ? p.okBg : state === 'wrong' ? p.badBg : p.page;
@@ -220,9 +239,11 @@ function Segment({ id, state, disabled, onPress }: { id: string; state: SegState
           accessibilityLabel={`Graph ${id}${said}`}
           disabled={disabled}
           onPress={onPress}
-          style={[styles.seg, { borderColor: border, backgroundColor: bg, borderBottomWidth: state === 'selected' ? 2 + LIP : 2 }]}
+          style={[styles.seg, cue && styles.withCue, { borderColor: border, backgroundColor: bg, borderBottomWidth: state === 'selected' ? 2 + LIP : 2 },
+            cue && state !== 'selected' && { paddingBottom: LIP }]}
         >
-          <Text style={[styles.segText, { color }]}>Graph {id}</Text>
+          <Text style={[styles.segText, { color }]}>{cue ? id : 'Graph ' + id}</Text>
+          {cue && <TraceCue lines={cue} />}
         </LessonRadio>
         {(state === 'right' || state === 'wrong') && (
           <View style={styles.mark} pointerEvents="none">
@@ -239,6 +260,7 @@ const styles = StyleSheet.create({
   segments: { flexDirection: 'row', gap: 8 },
   segWrap: { flex: 1 },
   seg: { minHeight: touch, borderWidth: 2, borderRadius: radius.m, alignItems: 'center', justifyContent: 'center' },
+  withCue: { flexDirection: 'row', gap: 7 },
   segText: { fontFamily: font.bodyMedium, fontSize: 16 },
   mark: { position: 'absolute', top: -7, right: -7 },
 });

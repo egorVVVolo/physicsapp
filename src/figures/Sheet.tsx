@@ -231,8 +231,9 @@ function Drawing({ fig, n, live, tap: tapIn, caption, opening, compact = false, 
   const scale = w / vb.w;
   const celebration = puzzle?.solved && !compact ? <PuzzleSolved color={puzzle.color} reduced={reduced} inline={lab} /> : null;
   const motionGraph = fig.kind === 'graph' && fig.colors === 'motion-lab';
+  const timedPlot = fig.kind === 'graph' && fig.timeTitleAtOrigin;
   const diagramDescription = opening?.description ?? (!tap && live === undefined
-    ? fig.kind === 'tow' ? describeTow(fig) : motionGraph ? describeMotionGraph(fig) : fig.kind === 'materialSpecimen' ? specimenDescription(fig)
+    ? fig.kind === 'tow' ? describeTow(fig) : (motionGraph || timedPlot) ? describeMotionGraph(fig) : fig.kind === 'materialSpecimen' ? specimenDescription(fig)
       : fig.kind === 'launcher' && fig.view === 'curve' ? rubberBandDescription(!fig.ask)
       : fig.kind === 'resolve' || fig.kind === 'vectors' || fig.kind === 'plot' ? fig.description : undefined
     : undefined);

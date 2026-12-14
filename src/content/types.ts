@@ -155,6 +155,8 @@ export type GraphFig = {
   tTick: number;
   /** Presentation only: keep the time title clear of a crowded last tick. */
   timeTitleAtOrigin?: true;
+  /** A shared external event (instant or interval) to read across v–t candidates. */
+  timeGuide?: { from: number; to?: number };
   yMin?: number; // defaults to 0
   yMax: number;
   yTick: number;
