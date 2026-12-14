@@ -121,7 +121,11 @@ export function ResolveFigure({ fig, clock = STILL }: { fig: ResolveFig; clock?:
         [0.8, 0.95],
         <Group>
           <Tag x={nameAt[0]} y={nameAt[1]} text={name} size={tagSize} />
-          <MonoLabel x={O[0] + bis[0] * (r + (fig.compass ? 21 : 13))} y={O[1] + bis[1] * (r + (fig.compass ? 21 : 13)) + 3} text={`${fixed(fig.angle, 0)}°`} color={p.ink} size={fig.compass ? 22 : 9} />
+          {fig.compass ? <>
+            <Path d={`M${O[0] - 8} ${O[1] - r - 14}h9l12 13`} fill="none" stroke={p.muted} strokeWidth={1.4} />
+            <MonoLabel x={O[0] - 10} y={O[1] - r - 10} text={`${fixed(fig.angle, 0)}°`} color={p.ink} size={22} anchor="end" />
+          </> : <MonoLabel x={O[0] + bis[0] * (r + 13)} y={O[1] + bis[1] * (r + 13) + 3}
+              text={`${fixed(fig.angle, 0)}°`} color={p.ink} size={9} />}
           {fig.ask === 'x' && slide > 0.98 && <Tag x={(O[0] + xTip[0]) / 2} y={O[1] + 17} text={askText} size={tagSize} />}
           {fig.ask === 'y' && slide > 0.98 && <Tag x={O[0] - 8 - w(askText) / 2} y={(O[1] + yTip[1]) / 2 + 3} text={askText} size={tagSize} />}
         </Group>,
