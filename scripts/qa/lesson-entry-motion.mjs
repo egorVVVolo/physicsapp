@@ -1,6 +1,7 @@
 // Sample actual Start → lesson first paint with ordinary motion. Use a disposable loopback export.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { mkdirSync } from 'node:fs';
 import { course } from '../../src/content/course.ts';
 import { lessons } from '../../src/content/lessons.ts';
 import { itemsOf } from '../../src/session/logic.ts';
@@ -12,6 +13,8 @@ const rows = course.levels.flatMap(level => level.lessons.filter(r => r.ready));
 const ids = process.env.QA_ENTRY_IDS?.split(',');
 const size = (process.env.QA_ENTRY_SIZE || '320x568').split('x').map(Number);
 const reduce = process.env.QA_ENTRY_REDUCE === '1';
+const shots = process.env.QA_ENTRY_SHOTS;
+if (shots) mkdirSync(shots,{recursive:true});
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM });
 const context = await browser.newContext({
   viewport: { width: size[0], height: size[1] }, isMobile: true, hasTouch: true,
@@ -85,6 +88,7 @@ try {
       }
       const pages = [...new Set(data.map(x => x.page))];
       assert.deepEqual(errors, [], row.id);
+      if (shots) await page.screenshot({path: shots + '/' + size.join('x') + '-' + String(position+1).padStart(2,'0') + '-' + row.id + '.png'});
       console.log(JSON.stringify({ lesson: row.id, viewport: size.join('x'), reduced: reduce, samples: data.length, changes, pages, storage: await page.evaluate(id => localStorage.getItem('progress/v2/'+id), row.id) }));
     } catch (error) {
       failures++;
