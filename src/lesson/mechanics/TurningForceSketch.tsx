@@ -13,16 +13,16 @@ const newton = (value: number) => `${value} N`;
 
 function Label({ x, y, text, note = false, anchor = 'middle' }: { x: number; y: number; text: string; note?: boolean; anchor?: 'start' | 'middle' | 'end' }) {
   const { palette: p } = useTheme();
-  return <Text x={x} y={y} textAnchor={anchor} fontSize={note ? 14 : 16} fontFamily={note ? font.bodyMedium : font.bodySemi} fill={note ? p.muted : p.ink}>{text}</Text>;
+  return <Text x={x} y={y} textAnchor={anchor} fontSize={note ? 15 : 21} fontFamily={note ? font.bodyMedium : font.bodySemi} fill={note ? p.muted : p.ink}>{text}</Text>;
 }
 
 function VerticalPush({ x, start, end, name }: { x: number; start: number; end: number; name: string }) {
   const { palette: p } = useTheme();
-  const back = end - 7 * Math.sign(end - start);
+  const back = end - 10 * Math.sign(end - start);
   return <G>
     <Line x1={x} x2={x} y1={start} y2={end} stroke={p.paper} strokeWidth={6} strokeLinecap="round" />
-    <Line testID={name} x1={x} x2={x} y1={start} y2={end} stroke={p.force} strokeWidth={2.8} strokeLinecap="round" />
-    <Path d={`M${x - 5} ${back} L${x} ${end} L${x + 5} ${back}`} fill="none" stroke={p.force} strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round" />
+    <Line testID={name} x1={x} x2={x} y1={start} y2={end} stroke={p.force} strokeWidth={4} strokeLinecap="round" />
+    <Path d={`M${x - 5} ${back} L${x} ${end} L${x + 5} ${back}`} fill="none" stroke={p.force} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" />
   </G>;
 }
 
@@ -74,7 +74,7 @@ export function SteeringWheelSketch() {
   const c = face('B');
   const centre = 150;
   const y = 69;
-  const r = 51;
+  const r = 55;
   const left = centre - r;
   const right = centre + r;
   const description = `Steering wheel. The wheel is ${metre(WHEEL.across)} across. There is a ${newton(WHEEL.F)} push up at the left rim, and a ${newton(WHEEL.F)} push down at the right rim.`;
@@ -86,14 +86,14 @@ export function SteeringWheelSketch() {
         <Circle cy={3} r={r} fill="none" stroke={c.side} strokeWidth={15} />
         <Circle r={r} fill="none" stroke={c.edge} strokeWidth={13} />
         <Circle cy={-1} r={r} fill="none" stroke={c.fill} strokeWidth={10} />
-        <Path d="M-47 -20A51 51 0 0 1 36 -37" stroke={c.top} strokeWidth={3} strokeLinecap="round" fill="none" />
+        <Path d="M-47 -20A55 55 0 0 1 36 -40" stroke={c.top} strokeWidth={3} strokeLinecap="round" fill="none" />
         <Bearing x={0} y={0} r={16} />
         <Path d="M-2 -57H2V-46H-2Z" fill="#FFB561" />
       </G>
       <VerticalPush x={left} start={y} end={y - 43} name="wheel-force-left" />
       <VerticalPush x={right} start={y} end={y + 43} name="wheel-force-right" />
-      <Label x={left - 12} y={y - 20} text={newton(WHEEL.F)} anchor="end" />
-      <Label x={right + 12} y={y + 25} text={newton(WHEEL.F)} anchor="start" />
+      <Label x={left - 10} y={y - 20} text={newton(WHEEL.F)} anchor="end" />
+      <Label x={right + 10} y={y + 25} text={newton(WHEEL.F)} anchor="start" />
       <Path d={`M${left} 100 V142 M${right} 121 V142`} fill="none" stroke={p.muted} strokeWidth={1.1} strokeDasharray="3 4" />
       <Path d={`M${left} 135 H${right} M${left} 130 V140 M${right} 130 V140`} fill="none" stroke={p.muted} strokeWidth={1.4} />
       <Label x={centre} y={153} text={`${metre(WHEEL.across)} across`} />

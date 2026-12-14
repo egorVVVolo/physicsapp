@@ -17,12 +17,12 @@ export const BODIES_VB = { w: 340, h: 230 };
 
 const PEN = { ground: [0, 0.35], bodies: [0.25, 0.65], labels: [0.65, 0.95] } as const;
 const LANES = [52, 168]; // centre of each body (lanes mode)
-const START = 98; // where the arrows start (lanes mode)
-const ROOM = 228; // the longest arrow (lanes mode)
+const START = 105; // where the arrows start (lanes mode)
+const ROOM = 222; // the longest arrow (lanes mode)
 const SHARED = { floor: 150, KP: 50, KV: 30 };
 
 const NAMES = { cricket: 'Cricket ball', bowling: 'Bowling ball', trolley: 'Trolley' } as const;
-const radius = (look: BodiesFig['bodies'][number]['look']) => (look === 'bowling' ? 37 : look === 'cricket' ? 19 : 0);
+const radius = (look: BodiesFig['bodies'][number]['look']) => (look === 'bowling' ? 43 : look === 'cricket' ? 25 : 0);
 
 type Props = { fig: BodiesFig; clock?: DrawClock };
 
@@ -62,12 +62,12 @@ function Lanes({ fig, grow, stage }: Part) {
             {stage(PEN.labels,
               <Group>
                 <Label x={START} y={y - 30} text={`${NAMES[b.look]} · ${fixed(b.m, b.m < 1 ? 2 : 1)} kg`} size={17} anchor="start" />
-                <Label x={START} y={y - 6} text={`v = ${fixed(b.v, Math.abs(b.v) >= 10 ? 0 : 1)} m s⁻¹`} color={p.label} anchor="start" />
-                <HollowArrow from={[START, y + 6]} to={[START + vLen, y + 6]} color={p.label} weight="track" minLen={4} />
+                <Label x={START} y={y - 6} text={`${fixed(b.v, Math.abs(b.v) >= 10 ? 0 : 1)} m/s`} size={25} anchor="start" />
+                <HollowArrow from={[START, y + 6]} to={[START + vLen, y + 6]} color={p.ink} weight="track" minLen={4} />
                 {fig.p !== undefined && (
                   <Group>
                     {grow > 0.02 && <ForceArrow x1={START} y1={y + 26} x2={START + ps[i] * kp * grow} y2={y + 26} color={p.ink} width={3.5} />}
-                    <Label x={START} y={y + 48} text={fig.p === 'shown' ? `p = ${fixed(ps[i], 2)} kg m s⁻¹` : 'p = ?'} anchor="start" />
+                    <Label x={START} y={y + 48} text={fig.p === 'shown' ? `p = ${fixed(ps[i], 2)} kg m s⁻¹` : 'p = ?'} size={19} anchor="start" />
                   </Group>
                 )}
               </Group>,
@@ -83,6 +83,7 @@ function Lanes({ fig, grow, stage }: Part) {
 function Shared({ fig, grow, stage }: Part) {
   const { palette: p } = useTheme();
   const y = SHARED.floor;
+  const size = 1.21;
   const total = totalMomentum(fig.bodies);
   const totalText = fig.total === 'shown' ? `Σp = ${Math.abs(total) < 0.005 ? '0' : `${signed(total, 2)} kg m s⁻¹`}` : 'Σp = ?';
   // the first body on the left facing right, the second on the right facing left, a gap between their buffers
@@ -92,17 +93,17 @@ function Shared({ fig, grow, stage }: Part) {
       {stage(PEN.ground, <Rail y={y} />)}
       {fig.bodies.map((b, i) => {
         const facing = i === 0 ? 1 : -1;
-        const mid = rears[i] + (facing * TROLLEY.w) / 2;
+        const mid = rears[i] + (facing * TROLLEY.w * size) / 2;
         const pb = momentum(b.m, b.v);
         const vLen = b.v * SHARED.KV;
         return (
           <Group key={b.id}>
-            {stage(PEN.bodies, <Cart rear={rears[i]} floor={y} facing={facing} text={`${b.id} ${fixed(b.m, 2)} kg`} buffer="spring" tone={i === 0 ? 'A' : 'B'} />)}
+            {stage(PEN.bodies, <Cart rear={rears[i]} floor={y} facing={facing} text={`${b.id} ${fixed(b.m, 2)} kg`} buffer="spring" scale={size} tone={i === 0 ? 'A' : 'B'} />)}
             {stage(
               PEN.labels,
               <Group>
-                <HollowArrow from={[mid, y - 64]} to={[mid + vLen, y - 64]} color={p.label} weight="track" minLen={4} />
-                <Label x={mid + vLen / 2} y={y - 79} text={`v = ${signed(b.v, 1)} m s⁻¹`} color={p.ink} size={15} />
+                <HollowArrow from={[mid, y - 69]} to={[mid + vLen, y - 69]} color={p.ink} weight="track" minLen={4} />
+                <Label x={mid + vLen / 2} y={y - 82} text={`${signed(b.v, 1)} m/s`} color={p.ink} size={24} />
                 {fig.p !== undefined && (
                   <Group>
                     {grow > 0.02 && <ForceArrow x1={mid} y1={y - 100} x2={mid + pb * SHARED.KP * grow} y2={y - 100} color={p.ink} width={3.2} />}
@@ -118,8 +119,8 @@ function Shared({ fig, grow, stage }: Part) {
         stage(
           PEN.labels,
           <Group>
-            <Label x={170} y={y + 42} text={totalText} color={p.ink} size={17} />
-            {fig.p === 'shown' && <Label x={170} y={y + 68} text="kg m s⁻¹, + to the right" color={p.label} size={14} />}
+            <Label x={170} y={y + 42} text={totalText} color={p.ink} size={24} />
+            {fig.p === 'shown' && <Label x={170} y={y + 67} text="Right is positive" color={p.label} size={14} />}
           </Group>,
         )}
     </Group>

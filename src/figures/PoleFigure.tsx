@@ -8,7 +8,7 @@ import { POLE_IDS, type PoleFig } from '@/content/types';
 import { useTheme } from '@/theme/ThemeContext';
 import { stroke } from '@/theme/tokens';
 import { STILL, type DrawClock } from './anim';
-import { ForceArrow, ForceLetter } from './draw';
+import { ForceArrow } from './draw';
 import { Bearing, Label, Plank, face } from './momentum/LabKit';
 import { MomentumDrawing } from './MomentumDrawing';
 import type { TapProps, TapTarget } from './Sheet';
@@ -77,7 +77,7 @@ export function PoleFigure({ fig, tap, clock = STILL }: { fig: PoleFig; tap?: Ta
         PEN.pole,
         <Group>
           <Group transform={`rotate(${-fig.angle} ${FIX[0]} ${FIX[1]})`}>
-            <Plank x={FIX[0]} y={FIX[1]} width={fig.L * K} thickness={12} />
+            <Plank x={FIX[0]} y={FIX[1]} width={fig.L * K} thickness={17} />
           </Group>
           <Path d={`M${sign[0] - 22} ${sign[1] - 13}L${end[0]} ${end[1]}L${sign[0] + 22} ${sign[1] - 13}`}
             stroke={p.draw} strokeWidth={2} fill="none" />
@@ -90,7 +90,7 @@ export function PoleFigure({ fig, tap, clock = STILL }: { fig: PoleFig; tap?: Ta
           </Group>
           <Bearing x={FIX[0]} y={FIX[1]} />
           <AngleArc at={FIX} r={30} from={0} sweep={-fig.angle} color={p.label} />
-          <Label x={FIX[0] + Math.cos((-fig.angle / 2) * RAD) * 62} y={FIX[1] + Math.sin((-fig.angle / 2) * RAD) * 62 + 5} text={`${fixed(fig.angle, 0)}°`} color={p.ink} size={15} />
+          <Label x={FIX[0] + Math.cos((-fig.angle / 2) * RAD) * 62} y={FIX[1] + Math.sin((-fig.angle / 2) * RAD) * 62 + 5} text={`${fixed(fig.angle, 0)}°`} color={p.ink} size={19} />
           <Path d={`M${FIX[0]},${FIX[1]} H${FIX[0] + 48}`} stroke={p.label} strokeWidth={stroke.thin} strokeDasharray="2 3" />
         </Group>,
       )}
@@ -101,8 +101,7 @@ export function PoleFigure({ fig, tap, clock = STILL }: { fig: PoleFig; tap?: Ta
           {/* the line of action of the weight, straight down through the end */}
           {(shown || fig.candidates) && <Path d={`M${lineX},${end[1] - 10} V${end[1] + 13} M${lineX} ${sign[1] + 21} V${FIX[1] + 12}`} stroke={p.force} strokeWidth={stroke.thin} strokeDasharray="4 4" opacity={0.75} />}
           <ForceArrow x1={sign[0]} y1={sign[1] + 21} x2={wTip[0]} y2={wTip[1]} color={p.force} />
-          <ForceLetter x={sign[0] - 10} y={wTip[1] - 13} text="W" color={p.force} size={14} anchor="end" />
-          <Label x={sign[0] - 10} y={wTip[1] + 7} text={`${fixed(fig.W, 0)} N`} color={p.ink} size={15} anchor="end" />
+          <Label x={sign[0] - 10} y={wTip[1] + 6} text={`${fixed(fig.W, 0)} N`} color={p.forceText} size={22} anchor="end" />
         </Group>,
       )}
 
@@ -123,7 +122,7 @@ export function PoleFigure({ fig, tap, clock = STILL }: { fig: PoleFig; tap?: Ta
                 const on = tap?.selected === id;
                 const ink = mark === 'right' ? p.ok : mark === 'wrong' ? p.bad : on ? p.select : p.label;
                 return <Group key={id} transform={`translate(${x + w / 2} ${y + h / 2})`}>
-                  <Circle r={13} fill={p.paper} stroke={ink} strokeWidth={on || mark ? 2.6 : 1.8} />
+                  <Circle r={15} fill={p.paper} stroke={ink} strokeWidth={on || mark ? 2.6 : 1.8} />
                   {mark ? (
                     <Path d={mark === 'right' ? 'M-6 0l4 4 8 -9' : 'M-5 -5L5 5M-5 5L5 -5'} stroke={ink} strokeWidth={2.6}
                       strokeLinecap="round" strokeLinejoin="round" fill="none" />
@@ -141,7 +140,7 @@ export function PoleFigure({ fig, tap, clock = STILL }: { fig: PoleFig; tap?: Ta
               <TurnArc cx={FIX[0]} cy={FIX[1]} r={17} from={-80} sweep={150} color={p.ink} />
             </Group>
           )}
-          {fig.moment !== undefined && <Label x={WALL + 16} y={22} text={shown ? `M = ${fixed(M, 1)} N m` : 'M = ?'} color={p.ink} size={16} anchor="start" />}
+          {fig.moment !== undefined && <Label x={WALL + 16} y={22} text={shown ? `M = ${fixed(M, 1)} N m` : 'M = ?'} color={p.ink} size={22} anchor="start" />}
         </Group>,
       )}
     </MomentumDrawing>

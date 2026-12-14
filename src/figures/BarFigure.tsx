@@ -19,7 +19,7 @@ export const BAR_VB = { w: 340, h: 230 };
 const PEN = { ground: [0, 0.3], bar: [0.25, 0.5], loads: [0.5, 0.72], marks: [0.7, 0.95] } as const;
 const MID: [number, number] = [170, 112]; // the middle of the bar
 const HALF = 130; // half the bar, viewBox units
-const THICK = 18;
+const THICK = 24;
 const PIVOT_H = 26;
 const KW = 1.2; // viewBox units per newton
 const DIM_Y = 208;
@@ -113,7 +113,7 @@ export function BarFigure({ fig, playing = false, clock = STILL, still: quiet = 
             const y0 = yBar + (THICK / 2) * Math.cos(rad);
             const tip = y0 + l.W * KW;
             const paint = face(l.at < 0 ? 'A' : 'B');
-            const width = 8 + Math.sqrt(l.W) * 2;
+            const width = 11 + Math.sqrt(l.W) * 2.4;
             // Put end loads inside the page, beside (not over) the arrow.
             const leftLabel = x >= 60 && (l.at < 0 || x > 280);
             return (
@@ -123,9 +123,9 @@ export function BarFigure({ fig, playing = false, clock = STILL, still: quiet = 
                 <Rect x={x - width / 2} y={y0 + 4} width={width} height={17} fill={paint.side} rx={3} />
                 <Rect x={x - width / 2} y={y0 + 3} width={width} height={14} fill={paint.fill} rx={3} />
                 <Path d={`M${x - width / 2} ${y0 + 5}h${width}`} stroke={paint.top} strokeWidth={2} />
-                <ForceArrow x1={x} y1={y0} x2={x} y2={tip} color={p.force} />
+                <ForceArrow x1={x} y1={y0} x2={x} y2={tip} color={p.force} width={4.5} />
                 <Circle cx={x} cy={y0} r={3} fill={p.force} />
-                <Label x={x + (leftLabel ? -14 : 14)} y={y0 + 30} text={`${fixed(l.W, 0)} N`} color={p.forceText} size={15} anchor={leftLabel ? 'end' : 'start'} />
+                <Label x={x + (leftLabel ? -14 : 14)} y={y0 + 31} text={`${fixed(l.W, 0)} N`} color={p.forceText} size={22} anchor={leftLabel ? 'end' : 'start'} />
               </Group>
             );
           })}
@@ -138,7 +138,10 @@ export function BarFigure({ fig, playing = false, clock = STILL, still: quiet = 
           <Path d={`M${MID[0]},${base + 10} V${DIM_Y - 4}`} stroke={p.label} strokeWidth={stroke.thin} strokeDasharray="2 3" />
           {fig.loads.map((l) => {
             const x = MID[0] + l.at * k;
-            return <Dim key={l.at} a={[Math.min(x, MID[0]), DIM_Y]} b={[Math.max(x, MID[0]), DIM_Y]} text={`${fixed(Math.abs(l.at), 2)} m`} />;
+            return <Group key={l.at}>
+              <Dim a={[Math.min(x, MID[0]), DIM_Y]} b={[Math.max(x, MID[0]), DIM_Y]} />
+              <Label x={(x + MID[0]) / 2} y={DIM_Y + 18} text={`${fixed(Math.abs(l.at), 2)} m`} color={p.ink} size={18} />
+            </Group>;
           })}
           {shown &&
             fig.loads.map((l, i) => {
@@ -146,13 +149,13 @@ export function BarFigure({ fig, playing = false, clock = STILL, still: quiet = 
               return (
                 <Group key={l.at}>
                   <TurnArc cx={MID[0]} cy={MID[1]} r={48} from={left ? -118 : -62} sweep={left ? -52 : 52} color={p.ink} />
-                  <Label x={MID[0] + (left ? -40 : 40)} y={MID[1] - 56} text={`${fixed(Math.abs(moments[i]), 1)} N m`} color={p.ink} size={16} anchor={left ? 'end' : 'start'} />
+                  <Label x={MID[0] + (left ? -40 : 40)} y={MID[1] - 56} text={`${fixed(Math.abs(moments[i]), 1)} N m`} color={p.ink} size={20} anchor={left ? 'end' : 'start'} />
                 </Group>
               );
             })}
         </Group>,
       )}
-      {shown && stage(clock, PEN.marks, <Label x={MID[0]} y={24} text={`resultant ${senseText(total)}`} color={p.ink} size={15} />)}
+      {shown && stage(clock, PEN.marks, <Label x={MID[0]} y={24} text={senseText(total)} color={p.ink} size={22} />)}
     </MomentumDrawing>
   );
 }

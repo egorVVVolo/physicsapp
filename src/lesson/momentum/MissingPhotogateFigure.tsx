@@ -26,7 +26,7 @@ const sign = (r: GateReading) => r.dir === 'left' ? -1 : 1;
 const velocity = (mm: number, r: GateReading) => sign(r) * mm / r.ms;
 const coast = (v: number, ms: number) => position(ms / 1000, { s0: 0, u: v, a: 0 });
 const describe = (r: GateReading) => `${r.dir}, ${r.ms} milliseconds`;
-const lineHeight = 21;
+const lineHeight = 23;
 const boardWidth = 288;
 const centre = boardWidth / 2;
 const bumper = 27; // from the centre of a glider to its contact face
@@ -112,12 +112,12 @@ function Gate({ x, y, height }: { x: number; y: number; height: number }) {
 
 function Arrow({ x, y, dx }: { x: number; y: number; dx: number }) {
   const { palette: p } = useTheme();
-  const head = Math.sign(dx) * Math.min(5, Math.abs(dx) / 2);
+  const head = Math.sign(dx) * Math.min(7, Math.abs(dx) / 2);
   const wing = Math.abs(head) * 0.8;
   return <G x={x} y={y}>
     <Circle r={2} fill={p.ink} />
     {dx !== 0 && <Path d={`M0 0H${dx}m${-head} ${-wing}l${head} ${wing}l${-head} ${wing}`}
-      stroke={p.ink} strokeWidth={stroke.body} strokeLinecap="round" strokeLinejoin="round" fill="none" />}
+      stroke={p.ink} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" fill="none" />}
   </G>;
 }
 
@@ -188,7 +188,7 @@ function Glider({ id, x, flag }: { id: 'A' | 'B'; x: number; flag: number }) {
     <Rect x={-24} y={27} width={44} height={21} rx={3} fill={paint.fill} />
     <Path d="M-21 29H17" stroke="white" strokeOpacity={0.6} strokeWidth={stroke.thin} strokeLinecap="round" />
     <Path d="M-23 47H19" stroke={paint.edge} strokeWidth={3} />
-    <SvgText y={43} x={-2} fill="#172335" textAnchor="middle" fontFamily={font.display} fontSize={17}>{id}</SvgText>
+    <SvgText y={43} x={-2} fill="#172335" textAnchor="middle" fontFamily={font.display} fontSize={21}>{id}</SvgText>
   </G>;
 }
 
@@ -299,7 +299,7 @@ const s = StyleSheet.create({
   lab: { width: '100%', maxWidth: 430, alignSelf: 'center', gap: 6 },
   paper: { borderRadius: radius.m, paddingVertical: 6 },
   row: { flexDirection: 'row' },
-  value: { textAlign: 'center', fontFamily: font.bodySemi, fontSize: 16, lineHeight, fontVariant: ['tabular-nums'] },
+  value: { textAlign: 'center', fontFamily: font.bodySemi, fontSize: 18, lineHeight, fontVariant: ['tabular-nums'] },
   controls: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 5 },
   control: { flexGrow: 1, minWidth: touch, maxWidth: '100%', minHeight: touch, borderRadius: radius.s, borderWidth: 2,
     alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, paddingVertical: 2 },

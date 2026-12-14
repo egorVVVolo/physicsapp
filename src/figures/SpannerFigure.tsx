@@ -37,7 +37,7 @@ export function SpannerFigure({ fig, live, playing = false, clock = STILL, still
   const t = useMomentumTime(plays && playing && !still && !clock.on, 1.3, plays ? 'construct' : 'set-angle', setEnded);
   const fraction = !plays || still ? 1 : Math.min(1, t / 1.3);
   const progress = fraction * fraction * (3 - 2 * fraction);
-  const head = pair ? 19 : 26;
+  const head = pair ? 23 : 29;
   const arrow = pair ? 62 : 76;
   const k = pair ? 400 : 780;
   return (
@@ -81,13 +81,13 @@ export function SpannerFigure({ fig, live, playing = false, clock = STILL, still
                 <Circle cx={nx} cy={ny} r={head * .16} fill="#E5EBF5" />
                 {x && !right && pull.angle > 0 && <Path d={`M${nx} ${ny}L${hand[0]} ${ny}L${foot[0]} ${foot[1]}Z`}
                   fill={tone.edge} opacity={progress * .16} />}
-                <Label x={left} y={22} text={`${name} · ${pull.angle}°`} color={p.ink} size={16} anchor="start" />
+                <Label x={left} y={22} text={`${name} · ${pull.angle}°`} color={p.ink} size={20} anchor="start" />
               </Group>,
             )}
             {stage(clock, PEN.pulls,
               <Group>
                 {x && <Line x1={start[0]} y1={start[1]} x2={end[0]} y2={end[1]} stroke={p.forceText} strokeWidth={stroke.body} strokeDasharray="5 4" />}
-                <ForceArrow x1={hand[0]} y1={hand[1]} x2={tip[0]} y2={tip[1]} color={p.force} />
+                <ForceArrow x1={hand[0]} y1={hand[1]} x2={tip[0]} y2={tip[1]} color={p.force} width={4.5} />
                 <Circle cx={hand[0]} cy={hand[1]} r={3.5} fill={p.force} />
                 <ForceLetter x={tip[0] - dir[1] * 15} y={tip[1] + dir[0] * 16 + 4} text="F" color={p.forceText} size={16} />
               </Group>,
@@ -95,7 +95,7 @@ export function SpannerFigure({ fig, live, playing = false, clock = STILL, still
             {stage(clock, PEN.marks,
               <Group>
                 <Dim a={[nx, dimY]} b={[hand[0], dimY]} />
-                <Label x={(nx + hand[0]) / 2} y={dimY + 21} text={r} color={p.label} size={14} />
+                <Label x={(nx + hand[0]) / 2} y={dimY + 21} text={r.replace('r = ', '')} color={p.ink} size={19} />
                 {pull.angle > 0 && !right && (!x || pull.angle < 75) && (
                   <AngleArc at={hand} r={pair ? 24 : 38} from={180} sweep={pull.angle} color={p.label} />
                 )}
@@ -105,16 +105,16 @@ export function SpannerFigure({ fig, live, playing = false, clock = STILL, still
                     <Line x1={nx} y1={ny} x2={nx + progress * (foot[0] - nx)} y2={ny + progress * (foot[1] - ny)} stroke={p.ink} strokeWidth={3} />
                     <Group opacity={Math.max(0, progress * 5 - 4)}><RightAngle at={foot} u={toNut} v={along} color={p.ink} size={right ? 13 : 8} />
                     <Circle cx={foot[0]} cy={foot[1]} r={2.5} fill={p.ink} />
-                    <Tag x={markX} y={markY + 4} text="x" size={15} /></Group>
+                    <Tag x={markX} y={markY + 4} text="x" size={18} /></Group>
                     {plays && progress > 0 && progress < 1 && (
                       <Circle cx={nx + progress * (foot[0] - nx)} cy={ny + progress * (foot[1] - ny)}
                         r={4.5} fill={p.ink} stroke={p.paper} strokeWidth={1.5} />
                     )}
                   </Group>
                 )}
-                {x && x !== 'x' && <Label x={pair ? left : 328} y={pair ? 43 : 22} text={x} anchor={pair ? 'start' : 'end'} color={p.ink} size={16} />}
+                {x && x !== 'x' && <Label x={pair ? left : 328} y={pair ? 43 : 22} text={x} anchor={pair ? 'start' : 'end'} color={p.ink} size={21} />}
                 {pair && !x && !moment && <Label x={left} y={47} text={`F = ${fixed(fig.F, 0)} N`} color={p.forceText} size={15} anchor="start" />}
-                {moment && <Label x={left} y={pair && x ? 64 : 43} text={moment} color={p.ink} size={14} anchor="start" />}
+                {moment && <Label x={left} y={pair && x ? 64 : 43} text={moment} color={p.ink} size={21} anchor="start" />}
                 {fig.moment === 'shown' && pull.angle > 0 && (
                   <TurnArc cx={nx} cy={ny} r={head + 11} from={-100} sweep={-142} color={p.ink} />
                 )}

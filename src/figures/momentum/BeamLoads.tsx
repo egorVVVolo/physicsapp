@@ -10,7 +10,7 @@ export function Student({ x, y, seated, painter, tone }: {
   const skin = tone === 'A' ? '#CA865B' : '#E5AB7D';
   const ink = '#263347';
   const top = seated ? -46 : -71;
-  return <G transform={`translate(${x} ${y}) scale(${tone === 'B' ? -1 : 1} 1)`}>
+  return <G transform={`translate(${x} ${y}) scale(${(tone === 'B' ? -1 : 1) * (seated ? 1.1 : 1)} ${seated ? 1.12 : 1})`}>
     {seated ? <>
       <Path d="M-11 -12H13L15 -4Q7 0 -7 0Q-16 -2 -11 -12" fill={ink} />
       <Path d="M-9 -6H15Q19 -6 21 5" stroke="#516781" strokeWidth={8} strokeLinecap="round" fill="none" />

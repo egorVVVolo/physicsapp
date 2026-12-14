@@ -1,6 +1,6 @@
 // Towards the wall is positive. Hollow arrows show velocity, solid arrows
 // momentum. On the shared scale Δp goes from the open dot to the filled dot.
-import { Circle, G as Group, Line, Path } from 'react-native-svg';
+import { Circle, G as Group, Line } from 'react-native-svg';
 import { momentum, momentumChange } from '@/physics/momentum';
 import { fixed, signed } from '@/physics/format';
 import type { WallFig } from '@/content/types';
@@ -22,8 +22,8 @@ export function wallViewBox(fig?: WallFig) {
 const PEN = { track: [0, 0.35], trolleys: [0.3, 0.7], labels: [0.7, 0.95] } as const;
 
 export function wallParams(fig: WallFig, live?: number): string {
-  if (live !== undefined && fig.ledger === 'shown') return `Δp ${signed(momentumChange(fig.m, fig.u, -live), 2)} kg m s⁻¹ · + →`;
-  return `${fixed(fig.m, 2)} kg · u ${fixed(fig.u, 1)} m s⁻¹ · + →`;
+  if (live !== undefined && fig.ledger === 'shown') return 'Compare the two readings';
+  return fig.ledger ? 'Right is positive' : 'Positive towards the wall';
 }
 
 export const wallPlays = (fig: WallFig): boolean => fig.play === true;
@@ -36,11 +36,12 @@ export function WallFigure({ fig, live, playing, still = false, clock = STILL, s
   const time = useMomentumTime(playing && !clock.on && !still && clip.animate, clip.length, `${fig.trolleys.join('')}:${fig.play}`, setEnded);
   const frames = wallFrame(clip, time, still);
   const compact = Boolean(fig.ledger) && frames.length > 1;
-  const floors = compact ? [52, 105] : frames.length > 1 ? [92, 192] : fig.ledger ? [96] : [94];
-  const last = floors[floors.length - 1];
+  const floors = compact ? [54, 111] : frames.length > 1 ? [94, 200] : fig.ledger ? [105] : [103];
+  const zoom = compact ? 1.06 : 1.28;
+  const travelScale = compact ? .9 : .81;
   const initial = momentum(fig.m, fig.u);
   const lanes = frames.map(({ id, v, tip, squash, before, after }, i) => {
-    const back = tip - TROLLEY.buf - TROLLEY.w;
+    const back = WALL_X + (tip - WALL_X) * travelScale - (TROLLEY.buf + TROLLEY.w) * zoom;
     const value = momentum(fig.m, v);
     const hidden = fig.p !== undefined && fig.p !== 'shown';
     const text = hidden ? 'p = ?' : fig.p === 'shown' ? `p = ${signed(value, 2)} kg m s⁻¹` : velocityText(v, before);
@@ -51,9 +52,9 @@ export function WallFigure({ fig, live, playing, still = false, clock = STILL, s
     const phase = before ? 'Before' : after ? 'After' : 'Contact';
     // At impact the speed changes too quickly to read (six frames). Keep the
     // arrow live, and show the exact instantaneous reading if paused there.
-    const reading = playing && !before && !after ? phase : fig.p === 'shown' ? `${phase}: ${text}` : text;
+    const reading = playing && !before && !after ? phase : text;
     const desc = `${id}, ${fixed(fig.m, 2)} kg. ${phase}: ${text}`;
-    return { id, back, squash, text: reading, length, change, desc: change === undefined ? desc : `${desc}. Change ${signed(change, 2)} kg m s⁻¹` };
+    return { id, back, squash: squash * travelScale / zoom, text: reading, length, change, desc: change === undefined ? desc : `${desc}. Change ${signed(change, 2)} kg m s⁻¹` };
   });
 
   return (
@@ -61,43 +62,33 @@ export function WallFigure({ fig, live, playing, still = false, clock = STILL, s
       {stage(clock, PEN.track,
         <Group>
           {floors.map((y) => <Group key={y}>
-            <Rail y={y} end={WALL_X} slim={!!fig.ledger} />
-            <EndStop x={WALL_X} y={y} h={compact ? 43 : 63} />
+            <Rail y={y} x={12} end={WALL_X} slim={!!fig.ledger} />
+            <EndStop x={WALL_X} y={y} h={compact ? 45 : 70} />
           </Group>)}
-          {!fig.ledger && <>
-            <Label x={148} y={last + 32} text="Positive towards wall" color={p.label} size={14} />
-            <Path d={`M245 ${last + 27}h43m-7 -6l7 6l-7 6`} stroke={p.label} strokeWidth={2} fill="none" strokeLinecap="round" />
-          </>}
         </Group>,
       )}
       {lanes.map(({ id, back, squash, text, length, change }, i) => {
         const y = floors[i];
-        // A single translation carries the trolley and its signed arrow.
-        // Keep the longer momentum readout fixed above the lane.
-        const x = TROLLEY.w / 2;
-        const x1 = x - length / 2;
-        const x2 = x + length / 2;
+        const majorY = y - 70;
+        const arrowX = 268;
+        const d = length / 2;
         return (
           <Group key={id}>
-            <Group transform={`translate(${back},0)`}>
-              {stage(clock, PEN.trolleys,
-                <Cart rear={0} floor={y} facing={1} text={`${id} ${fixed(fig.m, 2)} kg`} buffer={id === 'A' ? 'spring' : 'putty'} squashed={squash} tone={id} />,
-              )}
-              {!compact && stage(clock, PEN.labels,
-                <Group>
-                  {fig.p !== 'shown' && <Label x={x} y={y - (i ? 70 : 74)} text={text} color={p.ink} size={14} />}
-                  {Math.abs(length) < 1 ? (
-                    <Circle cx={x} cy={y - 57} r={3} fill={p.ink} />
-                  ) : fig.p === undefined ? (
-                    <HollowArrow from={[x1, y - 60]} to={[x2, y - 60]} color={p.ink} weight="track" />
-                  ) : (
-                    <ForceArrow x1={x1} y1={y - 60} x2={x2} y2={y - 60} color={p.ink} width={3} dashed={fig.p !== 'shown'} />
-                  )}
-                </Group>,
-              )}
-            </Group>
-            {!compact && fig.p === 'shown' && stage(clock, PEN.labels,
-              <Label x={164} y={y - 74} text={text} color={p.ink} size={14} />,
+            {stage(clock, PEN.trolleys,
+              <Cart rear={back} floor={y} facing={1} text={`${id} · ${fixed(fig.m, 2)} kg`}
+                buffer={id === 'A' ? 'spring' : 'putty'} squashed={squash} tone={id} scale={zoom} />,
+            )}
+            {!compact && stage(clock, PEN.labels,
+              <Group>
+                <Label x={12} y={majorY + 1} text={frames.length > 1 ? `${id} · ${text}` : text} anchor="start" size={23} />
+                {Math.abs(length) < 1 ? (
+                  <Circle cx={arrowX} cy={majorY - 6} r={5} fill={p.ink} />
+                ) : fig.p === undefined ? (
+                  <HollowArrow from={[arrowX - d, majorY - 6]} to={[arrowX + d, majorY - 6]} color={p.ink} weight="track" />
+                ) : (
+                  <ForceArrow x1={arrowX - d} y1={majorY - 6} x2={arrowX + d} y2={majorY - 6} color={p.ink} width={4.5} dashed={fig.p !== 'shown'} />
+                )}
+              </Group>,
             )}
             {fig.ledger && stage(clock, PEN.labels,
               <LedgerRow id={id} y={compact ? 166 + 39 * i : 183} initial={initial} change={change} tickLabels={i === lanes.length - 1} />,
@@ -133,7 +124,7 @@ function LedgerRow({ id, y, initial, change, tickLabels }: RowProps) {
       {[-1.2, -0.8, -0.4, 0, 0.4, 0.8, 1.2].map((v) => (
         <Group key={v}>
           <Line x1={X(v)} y1={y - 4} x2={X(v)} y2={y + 4} stroke={p.label} strokeWidth={v === 0 ? 2 : 1} />
-          {tickLabels && <Label x={X(v)} y={y + 18} text={v === 0 ? '0' : signed(v, 1)} color={p.label} size={14} />}
+          {tickLabels && (v === 0 || Math.abs(v) === 1.2) && <Label x={X(v)} y={y + 18} text={v === 0 ? '0' : signed(v, 1)} color={p.label} size={14} />}
         </Group>
       ))}
       {change !== undefined && (
@@ -143,7 +134,7 @@ function LedgerRow({ id, y, initial, change, tickLabels }: RowProps) {
           <Circle cx={end} cy={y} r={4.5} fill={changeColor} />
         </Group>
       )}
-      <Label x={change === undefined ? X(0) : (x + end) / 2} y={y - 20} text={change === undefined ? 'Δp = ?' : `Δp = ${signed(change, 2)}`} color={p.ink} size={14} />
+      <Label x={change === undefined ? X(0) : (x + end) / 2} y={y - 20} text={change === undefined ? 'Δp = ?' : `Δp = ${signed(change, 2)}`} color={p.ink} size={19} />
     </Group>
   );
 }

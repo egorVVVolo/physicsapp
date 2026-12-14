@@ -69,14 +69,14 @@ export function Bearing({ x, y, r = 9 }: { x: number; y: number; r?: number }) {
 
 type CartProps = {
   rear: number; floor: number; facing: 1 | -1; text: string;
-  tone: Tone; buffer: 'spring' | 'putty' | 'none'; squashed?: number;
+  tone: Tone; buffer: 'spring' | 'putty' | 'none'; squashed?: number; scale?: number;
 };
 
 // Keep all moving parts on one rigid transform. Only the buffer deforms.
-export function Cart({ rear, floor, facing, buffer, squashed = 0, ...body }: CartProps) {
-  const left = facing === 1 ? rear : rear - TROLLEY.w;
+export function Cart({ rear, floor, facing, buffer, squashed = 0, scale = 1, ...body }: CartProps) {
+  const left = facing === 1 ? rear : rear - TROLLEY.w * scale;
   const length = Math.max(2, TROLLEY.buf - squashed);
-  return <G transform={`translate(${left} ${floor})`}>
+  return <G transform={`translate(${left} ${floor}) scale(${scale})`}>
     <Chassis {...body} />
     {buffer !== 'none' && <G transform={`translate(${facing === 1 ? TROLLEY.w : 0} -28) scale(${facing} 1)`}>
       {buffer === 'spring' ? <>

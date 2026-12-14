@@ -15,13 +15,13 @@ const direction = (value: number) => value < 0 ? 'left' : 'right';
 
 function Glider({ x, side }: { x: number; side: 'P' | 'Q' }) {
   const c = face(side === 'P' ? 'A' : 'B');
-  return <G transform={`translate(${x} 39)`}>
+  return <G transform={`translate(${x} 39) scale(1.22 1.06)`}>
     <Rect x={-34} y={-13} width={68} height={8} rx={2} fill="#24324C" />
     <Path d="M-30 -18L-24 -22H29V-3L24 0H-30Z" fill={c.side} />
     <Path d="M-30 -18L-24 -22H29L24 -18Z" fill={c.top} />
     <Rect x={-30} y={-19} width={55} height={18} rx={3} fill={c.fill} />
     <Path d="M-29 -2H25" stroke={c.edge} strokeWidth={3} />
-    <Label x={-2} y={-5} size={15} text={side} color="#172335" />
+    <Label x={-2} y={-5} size={17} text={side} color="#172335" />
     {[-22, 17].map(cx => <Circle cx={cx} cy={-11} r={2} fill={c.side} key={cx} />)}
   </G>;
 }
@@ -32,16 +32,16 @@ function Velocity({ x, value, scale }: { x: number; value: number; scale: number
   const start = x - signedLength / 2;
   const end = x + signedLength / 2;
   const neck = end - Math.sign(value) * 5;
-  return <Path d={`M${start} 11 H${end} M${neck} 6 L${end} 11 L${neck} 16`}
-    testID={`velocity-${direction(value)}`} fill="none" stroke={p.ink} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" />;
+  return <Path d={`M${start} 11 H${end} M${neck} 4 L${end} 11 L${neck} 18`}
+    testID={`velocity-${direction(value)}`} fill="none" stroke={p.ink} strokeWidth={3.1} strokeLinecap="round" strokeLinejoin="round" />;
 }
 
 function WallTrack({ value }: { value: number }) {
-  return <Svg width="100%" height={56} viewBox="0 0 128 57" {...decorativeSvg}>
-    <G transform="translate(0 22) scale(.57)">
+  return <Svg width="100%" height={62} viewBox="0 0 128 63" {...decorativeSvg}>
+    <G transform="translate(0 27) scale(.57)">
       <Rail y={49} end={197} x={7} slim />
       <EndStop x={197} y={49} />
-      <Cart rear={49} floor={49} facing={1} text="" tone="A" buffer="spring" />
+      <Cart rear={31} floor={49} scale={1.45} facing={1} text="" tone="A" buffer="spring" />
     </G>
     <Velocity x={55} value={value} scale={26} />
   </Svg>;
@@ -112,6 +112,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'stretch' },
   half: { flex: 1, minWidth: 0, paddingHorizontal: 2, alignItems: 'stretch' },
   caption: { fontFamily: font.bodyMedium, fontSize: 14, lineHeight: 18 },
-  value: { fontFamily: font.bodySemi, fontSize: 15, lineHeight: 19 },
+  value: { fontFamily: font.bodySemi, fontSize: 18, lineHeight: 22 },
   centered: { textAlign: 'center' },
 });

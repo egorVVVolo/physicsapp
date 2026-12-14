@@ -11,7 +11,7 @@ import { STILL, type DrawClock } from './anim';
 import { ForceArrow, SheetScale } from './draw';
 import { HollowArrow, stage, TROLLEY } from './kit';
 import { Cart, Label, Rail } from './momentum/LabKit';
-import { collisionBodies, collisionClip, collisionFrame, velocityText } from './momentum-frames';
+import { collisionClip, collisionFrame, velocityText } from './momentum-frames';
 import { MomentumDrawing, useMomentumTime } from './MomentumDrawing';
 
 export const COLLIDE_VB = { w: 340, h: 230 };
@@ -19,8 +19,7 @@ export const COLLIDE_VB = { w: 340, h: 230 };
 const PEN = { track: [0, 0.35], trolleys: [0.3, 0.7], labels: [0.7, 0.95] } as const;
 
 export function collideParams(fig: CollideFig, live?: number): string {
-  if (live === undefined || !fig.massRange || fig.play !== true) return fig.header;
-  return `v after ${velocityText(collisionBodies(fig, live)[0].v)} · + →`;
+  return live !== undefined && fig.massRange && fig.play === true ? 'Right is positive' : fig.header;
 }
 
 export const collidePlays = (fig: CollideFig) => fig.play !== undefined && (fig.join !== 'apart' || fig.play === true);
@@ -35,11 +34,13 @@ export function CollideFigure({ fig, live, playing, still = false, clock = STILL
   const time = useMomentumTime(playing && !clock.on && !still && clip.animate, clip.length, `${fig.join}:${b.id}:${fig.play}`, setEnded);
   const frame = collisionFrame(clip, time, still);
   const { tipA, faceB, squash, vA, vB, after, before } = frame;
-  const floor = fig.ledger ? 91 : 143;
-  const left = tipA - TROLLEY.buf - TROLLEY.w;
-  const right = faceB + TROLLEY.w;
-  const xA = left + TROLLEY.w / 2;
-  const xB = right - TROLLEY.w / 2;
+  const floor = fig.ledger ? 96 : 139;
+  const size = 1.2;
+  const close = (x: number) => 170 + (x - 170) * .74;
+  const left = close(tipA) - (TROLLEY.buf + TROLLEY.w) * size;
+  const right = close(faceB) + TROLLEY.w * size;
+  const xA = left + TROLLEY.w * size / 2;
+  const xB = right - TROLLEY.w * size / 2;
   const common = fig.join === 'stick' && after;
   const known = fig.ledger === 'shown';
   const initial = [momentum(a.m, a.u), momentum(b.m, b.u)];
@@ -54,19 +55,19 @@ export function CollideFigure({ fig, live, playing, still = false, clock = STILL
       {stage(clock, PEN.track, <Rail y={floor} slim={!!fig.ledger} />)}
       {stage(clock, PEN.trolleys,
         <Group>
-          <Cart rear={left} floor={floor} facing={1} text={`${a.id} ${fixed(a.m, 2)} kg`} buffer={fig.join === 'stick' ? 'putty' : 'spring'} squashed={squash} tone="A" />
-          <Cart rear={right} floor={floor} facing={-1} text={`${b.id} ${fixed(b.m, 2)} kg`} buffer="none" tone="B" />
+          <Cart rear={left} floor={floor} facing={1} text={`${a.id} ${fixed(a.m, 2)} kg`} buffer={fig.join === 'stick' ? 'putty' : 'spring'} squashed={squash * .74 / size} tone="A" scale={size} />
+          <Cart rear={right} floor={floor} facing={-1} text={`${b.id} ${fixed(b.m, 2)} kg`} buffer="none" tone="B" scale={size} />
         </Group>,
       )}
       {stage(clock, PEN.labels,
         <Group>
           {common ? (
-            <Velocity x={(xA + xB) / 2} y={floor - 60} v={vA} shared />
+            <Velocity x={(xA + xB) / 2} y={floor - 63} v={vA} shared />
           ) : (
             <Group>
               {!before && !after && <Label x={(xA + xB) / 2} y={floor - 74} text="Contact" color={p.label} size={14} />}
-              <Velocity x={xA} y={floor - 60} v={vA} before={before} contact={!before && !after} />
-              <Velocity x={xB} y={floor - 60} v={vB} before={before} contact={!before && !after} />
+              <Velocity x={xA} y={floor - 63} v={vA} before={before} contact={!before && !after} />
+              <Velocity x={xB} y={floor - 63} v={vB} before={before} contact={!before && !after} />
             </Group>
           )}
           {!fig.ledger && <Group>
@@ -84,10 +85,12 @@ function Velocity({ x, y, v, before, shared, contact }: { x: number; y: number; 
   const { palette: p } = useTheme();
   const len = Math.sign(v) * Math.max(12, Math.abs(v) * 32);
   const label = shared ? `Together: ${velocityText(v)}` : velocityText(v, before);
+  const xLabel = Math.max(shared ? 126 : 59, Math.min(shared ? 214 : 281, x));
   return (
-    <Group transform={`translate(${x},0)`}>
-      {Math.abs(v) > 1e-8 && <HollowArrow from={[-len / 2, y]} to={[len / 2, y]} color={p.ink} weight="track" />}
-      {!contact && <Label x={0} y={y - 14} text={label} color={p.ink} size={14} />}
+    <Group>
+      {Math.abs(v) > 1e-8 ? <HollowArrow from={[x - len / 2, y]} to={[x + len / 2, y]} color={p.ink} weight="track" />
+        : <Circle cx={x} cy={y} r={4.5} fill={p.ink} />}
+      {!contact && <Label x={xLabel} y={y - 13} text={label} color={p.ink} size={shared ? 23 : 21} />}
     </Group>
   );
 }

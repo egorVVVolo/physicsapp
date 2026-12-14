@@ -22,9 +22,9 @@ import { MomentumDrawing } from './MomentumDrawing';
 export { BEAM_VB, beamViewBox } from './beam-scene';
 
 const PEN = { ground: [0, 0.25], beam: [0.2, 0.45], loads: [0.4, 0.75], forces: [0.72, 0.88], marks: [0.85, 0.98] } as const;
-const THICK = 13;
+const THICK = 17;
 const PERSON_CG_UP = 46;
-const BOX = { w: 30, h: 24 };
+const BOX = { w: 37, h: 27 };
 
 /** A low pivot allows a small visible tilt; tall supports leave the arm dimensions clear. */
 const supportHeight = (fig: BeamFig) => fig.supports.length > 1 ? 31 : fig.weight !== undefined ? 50 : 14;
@@ -70,11 +70,12 @@ export function BeamFigure({ fig, live, tap, still = false, clock = STILL }: Pro
     const b = onPlank(Math.max(from, to))[0];
     const y = pivot ? GROUND + (fig.weight === undefined ? 20 : 13) + row * 32 : row ? 241 : 221;
     if (b - a < 0.1) return null;
-    const narrow = text && b - a < 88;
+    const narrow = text && b - a < 90;
     return (
       <Group key={`${from}-${to}`}>
-        <Dim a={[a, y]} b={[b, y]} text={narrow ? undefined : text} strong={strong} within={[0, BEAM_VB.w]} />
-        {narrow && <Label x={(a + b) / 2} y={y + (pivot ? 17 : -8)} text={text} color={p.ink} size={14} />}
+        <Dim a={[a, y]} b={[b, y]} strong={strong} />
+        {text && <Label x={Math.max(34, Math.min(306, (a + b) / 2))} y={y + (narrow && pivot ? 17 : -7)}
+          text={text} color={p.ink} size={narrow ? 16 : 19} />}
       </Group>
     );
   };
@@ -149,7 +150,7 @@ export function BeamFigure({ fig, live, tap, still = false, clock = STILL }: Pro
               <Group>
                 {alone && (
                   <Group>
-                    <Label x={x} y={95} text="Centre of gravity" color={p.ink} size={16} />
+                    <Label x={x} y={95} text="Centre of gravity" color={p.ink} size={21} />
                     <Line x1={x} y1={105} x2={x} y2={y - 11} stroke={p.label} strokeDasharray="3 4" strokeWidth={stroke.thin} />
                     <Line x1={x} y1={y} x2={x} y2={y + len} stroke={p.paper} strokeWidth={7} />
                   </Group>
@@ -168,7 +169,7 @@ export function BeamFigure({ fig, live, tap, still = false, clock = STILL }: Pro
               const color = mark === 'right' ? p.ok : mark === 'wrong' ? p.bad : selected ? p.select : p.ink;
               return (
                 <Group key={t.id}>
-                  <Circle cx={x} cy={midY} r={10} fill={p.paper} stroke={color} strokeWidth={stroke.body} />
+                  <Circle cx={x} cy={midY} r={12} fill={p.paper} stroke={color} strokeWidth={stroke.body} />
                   {mark ? (
                     <Path d={mark === 'right' ? `M${x - 5},${midY} l3,3 l7,-7` : `M${x - 4},${midY - 4} l8,8 m-8,0 l8,-8`}
                       stroke={color} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" fill="none" />
@@ -193,7 +194,7 @@ export function BeamFigure({ fig, live, tap, still = false, clock = STILL }: Pro
                 <Circle cx={x} cy={y} r={2.6} fill={p.force} />
                 {!directionsOnly && (
                   <Label x={box ? x : x + (outer ? -18 : 23)} y={box ? y - 22 : y + len / 2 + 3} text={label}
-                    color={p.forceText} size={14} anchor={box ? 'middle' : outer ? 'end' : 'start'} />
+                    color={p.forceText} size={x < 78 || x > 265 ? 16 : 19} anchor={box ? 'middle' : outer ? 'end' : 'start'} />
                 )}
               </Group>
             );
@@ -204,7 +205,7 @@ export function BeamFigure({ fig, live, tap, still = false, clock = STILL }: Pro
               <Group key={at}>
                 <ForceArrow x1={x} y1={y} x2={x} y2={y - length} color={p.force} dashed={unknown} />
                 <Line x1={x} y1={34} x2={x} y2={y - length - 9} stroke={p.label} strokeWidth={stroke.hair} strokeDasharray="2 4" />
-                <Label x={i ? 330 : 10} y={23} text={label} color={p.forceText} size={16} anchor={i ? 'end' : 'start'} />
+                <Label x={i ? 330 : 10} y={23} text={label} color={p.forceText} size={20} anchor={i ? 'end' : 'start'} />
               </Group>
             );
           })}
@@ -251,7 +252,7 @@ export function BeamFigure({ fig, live, tap, still = false, clock = STILL }: Pro
               {/* clockwise on a second row: with readable labels the two totals no longer fit side by side */}
               <TurnArc cx={X1 - 9} cy={35} r={8} from={-150} sweep={240} color={p.ink} width={1.6} />
               <Label x={X1 - 24} y={39} text={`clockwise ${fixed(totals.clockwise, 0)} N m`} color={p.ink} size={15} anchor="end" />
-              {balanced && <Label x={(X0 + X1) / 2} y={60} text="Balanced" color={p.ink} size={15} />}
+              {balanced && <Label x={(X0 + X1) / 2} y={60} text="Balanced" color={p.ink} size={20} />}
             </Group>
           )}
         </Group>,

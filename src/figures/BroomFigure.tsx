@@ -19,7 +19,7 @@ const PEN = { finger: [0, 0.3], broom: [0.25, 0.6], marks: [0.6, 0.8], forces: [
 const K = 240; // viewBox units per metre
 const CUT_X = 246; // the balance point
 const Y = 122; // the handle's centre line
-const ROD = 14; // the handle's thickness
+const ROD = 16; // the handle's thickness
 const HANDLE_END = 0.9; // m, the handle runs this far left of the cut
 const KW = 10; // viewBox units per newton
 const STUB = 26;
@@ -66,12 +66,12 @@ export function BroomFigure({ fig, clock = STILL }: { fig: BroomFig; clock?: Dra
             <Path d={`M${x - 1},${NM_TOP + 7 + reading * NM_K} h6`} stroke={grip.side} strokeWidth={3} />
             {/* the string, broken where it crosses the dimension line's numbers */}
             <Path d={`M${x},${NM_TOP + NM_H} V${DIM_Y - 12} M${x},${DIM_Y + 5} V${Y - ROD / 2}`} stroke={p.draw} strokeWidth={stroke.thin} />
-            <Label x={x - 16} y={NM_TOP + 26} text={`${fixed(reading, 1)} N`} color={p.ink} size={15} anchor="end" />
+            <Label x={x - 16} y={NM_TOP + 28} text={`${fixed(reading, 1)} N`} color={p.ink} size={22} anchor="end" />
           </Group>
         )}
         {len > 1 && <ForceArrow x1={x} y1={Y} x2={x} y2={Y + 9 + len} color={p.force} dashed={!known} />}
         <CgMark x={x} y={Y} color={p.draw} />
-        {(!plays || grow > 0.98) && <Label x={x + (at > 0 ? -12 : 12)} y={Y + 9 + len - 2} text={known ? `${fixed(W, 1)} N` : 'W = ?'} color={p.forceText} size={15} anchor={at > 0 ? 'end' : 'start'} />}
+        {!plays && <Label x={x + (at > 0 ? -12 : 12)} y={Y + 9 + len - 2} text={known ? `${fixed(W, 1)} N` : 'W = ?'} color={p.forceText} size={21} anchor={at > 0 ? 'end' : 'start'} />}
       </Group>
     );
   };
@@ -124,8 +124,8 @@ export function BroomFigure({ fig, clock = STILL }: { fig: BroomFig; clock?: Dra
         <Group>
           {fig.cut && (
             <Group>
-              <Path d={`M${CUT_X},${Y - 40} V${Y + 14}`} stroke={p.ink} strokeWidth={stroke.thin} strokeDasharray="5 4" />
-              {!pieces && <Label x={CUT_X - 6} y={Y - 18} text="cut" color={p.ink} size={15} anchor="end" />}
+              <Path d={`M${CUT_X},${Y - 40} V${Y + 14}`} stroke={p.ink} strokeWidth={2.2} strokeDasharray="5 4" />
+              {!pieces && <Label x={CUT_X - 6} y={Y - 18} text="Cut here" color={p.ink} size={19} anchor="end" />}
             </Group>
           )}
           {pieces && (

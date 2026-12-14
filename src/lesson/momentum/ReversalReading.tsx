@@ -2,11 +2,10 @@
 // starts on the same compressed spring. Only a deliberate replay repeats it.
 import { useState } from 'react';
 import { View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import { BACK, M, U } from '@/content/momentum';
 import { useMomentumTime } from '@/figures/MomentumDrawing';
-import { ForceArrow, SheetScale } from '@/figures/draw';
-import { HollowArrow, TROLLEY } from '@/figures/kit';
+import { SheetScale } from '@/figures/draw';
 import { Cart, EndStop, Label, Rail, berry } from '@/figures/momentum/LabKit';
 import { fixed, signed } from '@/physics/format';
 import { useTheme } from '@/theme/ThemeContext';
@@ -17,12 +16,12 @@ import { Frame } from '../Frame';
 import { ReadingNav } from '../screens/ReadingNav';
 import { Body, Prompt, TermCard } from '../text';
 import { filmFrame } from './observations';
+import { closeTrolley, movementCue, REVERSAL_CAMERA as camera } from './camera';
 
 type Phase = 0 | 1 | 2;
 const W = 340;
-const H = 158;
-const WALL = 313;
-const FLOOR = 96;
+const H = 189;
+const FLOOR = 127;
 type FilmProps = { phase: Phase; reduce: boolean; ended: boolean; end: (ended: boolean) => void };
 
 function ReversalFilm({ phase, reduce, ended, end }: FilmProps) {
@@ -31,36 +30,36 @@ function ReversalFilm({ phase, reduce, ended, end }: FilmProps) {
   const time = useMomentumTime(phase > 0 && !reduce, duration, String(phase), end);
   const completed = reduce || ended;
   const along = phase === 0 ? 0 : phase - 1 + (completed ? 1 : time / duration);
-  const { travel, gap, squeeze, v, p: momentumReading } = filmFrame(along);
-  const x = WALL - TROLLEY.w - TROLLEY.buf + (travel - gap) * 145;
-  const centre = x + TROLLEY.w / 2;
-  const endSpeed = v === 0 ? '0 m/s' : `${signed(v, 1)} m/s`;
+  const frame = filmFrame(along);
+  const { rear, squeezed } = closeTrolley(frame, camera);
+  const dir = movementCue(frame.v);
+  const endSpeed = dir === 'still' ? '0 m/s' : `${signed(frame.v, 1)} m/s`;
   const mode = phase === 0 ? 'Approach' : !completed ? 'Slow motion' : phase === 1 ? 'Maximum compression' : 'On the way back';
   const picture = phase === 0 ? `Trolley A moves at +${U} metres per second towards a wall.`
     : !completed ? 'Slow-motion replay.' : phase === 1
       ? 'The spring is fully compressed. Trolley A is at rest for an instant. Its momentum is zero.'
       : `The spring has expanded. Trolley A moves left at ${BACK} metre per second, with momentum ${signed(-M * BACK, 2)} kilogram metres per second.`;
-  const X = (value: number) => 167 + value * 117;
   const color = level(berry).text;
   return <View style={{ width: '100%', maxWidth: 430, aspectRatio: W / H, alignSelf: 'center' }}
     testID="reversal-film" accessible accessibilityRole="image" accessibilityLabel={picture}>
     <SheetScale.Provider value={.84}>
       <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} aria-hidden>
-        <Label x={9} y={22} text={mode} anchor="start" />
-        <Rail y={FLOOR} slim end={WALL} />
-        <EndStop x={WALL} y={FLOOR} h={51} />
-        <Cart rear={x} floor={FLOOR} tone="A" facing={1} text={`A ${fixed(M, 2)} kg`}
-          buffer="spring" squashed={squeeze * 145} />
-        {v === 0 ? <Circle cx={centre} cy={38} r={3.5} fill={p.ink} />
-          : <HollowArrow from={[centre - v * 20, 38]} to={[centre + v * 20, 38]} color={p.ink} minLen={3} weight="track" />}
-        <Label x={centre} y={121} text={`v = ${endSpeed}`} size={15.5} />
-        {phase > 0 && <>
-          <Path d="M25 137H308M167 130V144" stroke={p.label} strokeWidth={1.6} opacity={.65} />
-          {Math.abs(momentumReading) < .02 ? <Circle cx={X(0)} cy={137} r={4.5} fill={color} />
-            : <ForceArrow x1={X(0)} x2={X(momentumReading)} y1={137} y2={137} color={color} />}
-          <Label x={167} y={156} text={`p = ${signed(momentumReading, 2)} kg m s⁻¹`} color={p.ink} size={15} />
-        </>}
-        {phase === 0 && <Label x={170} y={147} text="Right is positive" color={p.label} size={15} />}
+        <Label x={12} y={24} text={mode} size={17} anchor="start" />
+        <Rail x={15} y={FLOOR} end={camera.wall} />
+        <EndStop x={camera.wall} y={FLOOR} h={79} />
+        <G transform={`translate(${rear} ${FLOOR}) scale(${camera.scale})`}>
+          <Cart rear={0} floor={0} tone="A" facing={1} text={`A · ${fixed(M, 2)} kg`}
+            buffer="spring" squashed={squeezed} />
+        </G>
+        <Label x={11} y={162} text={`v = ${endSpeed}`} size={28} anchor="start" />
+        <G transform={`translate(302 153) scale(${dir === 'left' ? -1 : 1} 1)`}>
+          {dir === 'still'
+            ? <><Rect x={-16} y={-13} width={32} height={26} rx={8} fill="none" stroke={color} strokeWidth={2.5} />
+              <Circle r={5} fill={color} /></>
+            : <Path d="M-25 -5H7V-13L24 0 7 13V5H-25Z" fill={color} />}
+        </G>
+        <Label x={12} y={186} text={phase === 0 ? 'Right is positive' : `p = ${signed(frame.p, 2)} kg m s⁻¹`}
+          size={17} color={p.label} anchor="start" />
       </Svg>
     </SheetScale.Provider>
   </View>;
@@ -94,7 +93,7 @@ export function ReversalReading({ onNext }: { onNext: () => void }) {
     </>}
     {phase === 1 && <Body>{ready ? picked
       ? 'Yes. For an instant, v and p are zero. The spring is still squeezed.'
-      : 'Look at the dot. It stops for an instant before the spring sends it back.'
+      : 'The trolley stops for an instant before the spring sends it back.'
       : 'Watch the spring squeeze as the trolley slows.'}</Body>}
     {phase === 2 && (ready
       ? <TermCard term="Change in momentum" text="Δp = mv − mu. The trolley comes back, so v is negative. Subtract the positive momentum it had on the way in." />

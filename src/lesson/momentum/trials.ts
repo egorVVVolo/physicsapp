@@ -24,7 +24,7 @@ const rebound = (mass: number, u: number, target: number): Trial => ({
 const gates = (a: number, b: number, u: number, w: number, v: number): Trial => ({
   kind: 'gates', a, b, u, w, v,
   min: -1, max: 1, step: 0.1, tick: 0.5, start: 0, dp: 1,
-  prompt: 'The trolleys stick. Use the readings to find the change in total momentum.',
+  prompt: 'The trolleys stick. Find Δp for the pair, right positive.',
   caption: 'Change for the pair', unit: 'kg m s⁻¹',
 });
 const turn = (left: number, d1: number, d2: number, target: number): Trial => ({

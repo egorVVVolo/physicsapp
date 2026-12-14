@@ -63,9 +63,9 @@ export function TrestleCheckSketch() {
     <Svg width="100%" height={130} viewBox="0 0 300 132" {...decorativeSvg}>
       {[left, right].map(x => <Path key={x} d={`M${x - 12} 92L${x - 4} 68H${x + 4}L${x + 12} 92M${x - 8} 84H${x + 8}`}
         fill="none" stroke="#7186A0" strokeWidth={5} strokeLinejoin="round" />)}
-      {[left, right].map(x => <Rect key={x} x={x - 13} y={66} width={26} height={5} rx={1.5} fill="#3B506F" />)}
+      {[left, right].map(x => <Rect key={x} x={x - 13} y={66} width={28} height={6} rx={1.5} fill="#3B506F" />)}
       <Path d="M37 54L42 50H266L261 54Z" fill="#E5D5F9" />
-      <Rect x={left - 7} y={y - 7} width={right - left + 14} height={14} rx={2} fill={soft.A.fill} />
+      <Rect x={left - 7} y={y - 7} width={right - left + 14} height={17} rx={2} fill={soft.A.fill} />
       <Path d="M38 66H260" stroke={soft.A.edge} strokeWidth={3} />
       <Path d="M261 54L266 50V64L261 68Z" fill="#675497" />
       <Path d={`M${person - 13} 43H${person + 13}M${person - 10} 46H${person + 10}`} stroke="#637997" strokeWidth={3} strokeLinecap="round" />
@@ -74,11 +74,11 @@ export function TrestleCheckSketch() {
       {[left, right].map(x => <ForceArrow key={x} x1={x} y1={y} x2={x} y2={28} color={p.force} width={2.5} />)}
       <ForceArrow x1={person} y1={28} x2={person} y2={y} color={p.force} width={2.5} />
       <ForceArrow x1={middle} y1={y} x2={middle} y2={94} color={p.force} width={2.5} />
-      <Circle cx={left} cy={y} r={3.5} fill={p.ink} />
+      <Circle cx={left} cy={y} r={5} fill={p.ink} />
       <Label x={person} y={21} text="Painter" />
       <Label x={middle} y={115} text="Plank" />
-      <Label x={left} y={113} text="Left trestle" note />
-      <Label x={right} y={113} text="Right trestle" note />
+      <Label x={left} y={113} text="Left support" />
+      <Label x={right} y={113} text="Right support" />
     </Svg>
   </View>;
 }
