@@ -2,7 +2,7 @@
 // square for every graded question, what tripped you up (what you picked and why it was wrong), the prediction,
 // what comes back in review, and "How was it?". Everything is counted from the finished lesson (src/session/breakdown.ts).
 import { useState } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Lesson } from '@/content/types';
 import { minutesOf, onYourOwn, predictionMarks, predictionOf, reviewLine, ribbonLabel, ribbonOf, skillCheckScore, trippedUp } from '@/session/breakdown';
@@ -19,7 +19,7 @@ import { LessonRadio } from '@/ui/LessonRadio';
 import { RadioGroup } from '@/ui/RadioGroup';
 import { CONTENT_MAX, Frame } from './Frame';
 
-type Props = { lesson: Lesson; runAt?: number; state: LessonState; onNext?: () => void; /** The main button's words when there is a next step (default: Next lesson). */ nextLabel?: string; onDone: () => void; onReplay: () => void; onTransfer?: (id: string) => void; onAccelerationPilot?: () => void };
+type Props = { lesson: Lesson; runAt?: number; state: LessonState; onNext?: () => void; /** The main button's words when there is a next step (default: Next lesson). */ nextLabel?: string; onDone: () => void; onReplay: () => void; onTransfer?: (id: string) => void; onAccelerationPilot?: () => void; onMicrometerLab?: () => void };
 
 const CELL = 18; // a square of the ribbon
 
@@ -29,7 +29,7 @@ const FEELS: { id: NonNullable<Run['feel']>; label: string }[] = [
   { id: 'hard', label: 'Too hard' },
 ];
 
-export function Breakdown({ lesson, runAt, state, onNext, nextLabel, onDone, onReplay, onTransfer, onAccelerationPilot }: Props) {
+export function Breakdown({ lesson, runAt, state, onNext, nextLabel, onDone, onReplay, onTransfer, onAccelerationPilot, onMicrometerLab }: Props) {
   const { palette: p } = useTheme();
   const c = colorOfLesson(lesson.id);
   const insets = useSafeAreaInsets();
@@ -159,6 +159,16 @@ export function Breakdown({ lesson, runAt, state, onNext, nextLabel, onDone, onR
           </View>
         )}
 
+        {onMicrometerLab && (
+          <View>
+            <Text style={[styles.body, { color: p.ink }]}>Can three matching readings all be wrong?</Text>
+            <Pressable accessibilityRole="button" onPress={onMicrometerLab}
+              style={({ pressed }) => [styles.labLink, { opacity: pressed ? 0.7 : 1 }]}>
+              <Text style={[styles.body, { color: p.forceText, textDecorationLine: 'underline' }]}>Try the micrometer lab</Text>
+            </Pressable>
+          </View>
+        )}
+
         {onAccelerationPilot && (
           <View style={[styles.transfer, { borderColor: p.paperLine, backgroundColor: p.paper }]}>
             <Text style={[styles.h, { color: p.ink }]}>Optional Motion pilot</Text>
@@ -270,6 +280,7 @@ const styles = StyleSheet.create({
   key: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   keyCell: { width: 12, height: 12, borderRadius: 3 },
   keyText: { fontFamily: font.body, fontSize: 14 },
+  labLink: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   transfer: { gap: 10, padding: 12, borderWidth: 1, borderRadius: 10 },
   h: { fontFamily: font.display, fontSize: 19 },
   body: { fontFamily: font.body, fontSize: 16, lineHeight: 23 },

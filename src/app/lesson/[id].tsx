@@ -153,6 +153,7 @@ function LessonRoute({ lesson, from }: { lesson: Lesson | undefined; from?: stri
         onDone={backToNext}
         onReplay={replay}
         onTransfer={lesson.edition === 'motion' ? id => router.push(`/practice/transfer-${id}`) : undefined}
+        onMicrometerLab={lesson.id === 'young' ? () => router.navigate('/lab/micrometer') : undefined}
         onAccelerationPilot={lesson.id === 'velocity-graph' ? () => router.push('/pilot/acceleration-graph') : undefined}
       />
     );
