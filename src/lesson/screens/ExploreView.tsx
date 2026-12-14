@@ -44,11 +44,11 @@ export function ExploreView({ screen, figN, onNext }: { screen: ExploreScreen; f
   // slider setting and prior choices when stepping back to the original rig.
   const [revisiting, setRevisiting] = useState(false);
   const [trial, setTrial] = useState<number>();
-  const rig = solved && comparison(screen);
+  const pair = useMemo(() => comparison(screen), [screen]);
+  const rig = solved && pair;
   if (rig && (!revisiting || answering)) return <EnergyComparison rig={rig} setting={value} why={q.right}
     index={trial ?? rig.start} setIndex={setTrial}
     onBack={() => { setRevisiting(true); setAnswering(false); }} onNext={onNext} />;
-
 
   if (testing && force) return <ForceTest trial={force} figN={figN} onBack={() => setTesting(false)} />;
   const back = <ToolButton label="Back to the model" onPress={() => setAnswering(false)} />;
@@ -60,8 +60,9 @@ export function ExploreView({ screen, figN, onNext }: { screen: ExploreScreen; f
       </View>
     </View>
   ) : null;
-  // A missed prediction has two useful actions instead of a dead Continue.
-  const retry = phone && !solved && experiment;
+  // Keep the clue and a way back together. The paired Energy questions
+  // have no use for a disabled Continue; other experiments keep their flow.
+  const retry = phone && !solved && (experiment || (answering && pair && back));
   const returnToModel = phone ? back :
     <Instruction>{solved ? 'You can keep moving the slider.' : 'Tap an answer. You can keep moving the slider.'}</Instruction>;
   // The short-phone receipt has the chosen answer and its explanation,
@@ -130,7 +131,7 @@ export function ExploreView({ screen, figN, onNext }: { screen: ExploreScreen; f
             </View>
           )}
           {hint && <Text accessibilityLiveRegion="polite" style={[styles.inlineText, { color: p.badText }]}>{hint}</Text>}
-          {!experiment && returnToModel}
+          {!retry && !experiment && returnToModel}
           {!phone && !solved && experiment}
         </>
       )}

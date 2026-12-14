@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { lessons } from '../../content/lessons.ts';
 import { learnerScreen } from '../../content/learner-screen.ts';
 import { type ExploreScreen } from '../../content/types.ts';
-import { comparison, evidence, reading } from './comparison.ts';
+import { comparison, evidence, flashWorking, reading } from './comparison.ts';
 
 const starter = (id: string) => {
   const step = learnerScreen(id, lessons[id].story[2]);
@@ -61,6 +61,12 @@ test('a shared shutter measures potential and kinetic energy independently at th
     const s = evidence(rig, i);
     assert.ok(s.kind === 'drop');
     near(s.height, 10 - 9.81 * s.time ** 2 / 2);
+    near(s.height, [6, 5, 4][i]);
+    // The rounded first reading must not contradict a factor of two.
+    for (const store of ['kinetic', 'potential'] as const) {
+      assert.equal(Math.round(s.heavy[store]), 2 * Math.round(s.light[store]));
+    }
+    assert.match(flashWorking(s), /49\.05 J.*98\.1 J/);
     near(s.light.kinetic + s.light.potential, 98.1);
     near(s.heavy.kinetic, 2 * s.light.kinetic);
     near(s.heavy.potential, 2 * s.light.potential);

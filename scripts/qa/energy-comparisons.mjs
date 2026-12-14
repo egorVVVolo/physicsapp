@@ -17,11 +17,14 @@ const shots = process.env.QA_SHOTS;
 if (shots) mkdirSync(shots, { recursive: true });
 const failures = [];
 const normalize = text => text.replace(/\s+/g, ' ');
-const tests = ['work', 'ke-gpe', 'conservation', 'power'];
-const profiles = [{ width: 320, height: 568 }, { width: 390, height: 844 }];
+const filter = new RegExp(process.env.QA_FILTER || '.');
+const tests = ['work', 'ke-gpe', 'conservation', 'power'].filter(id => filter.test(id));
+assert.ok(tests.length);
+const profiles = [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 1024, height: 800 }];
 
 async function run(id, viewport) {
-  const page = await browser.newPage({ viewport, hasTouch: true, isMobile: true,
+  const phone = viewport.width <= 520;
+  const page = await browser.newPage({ viewport, hasTouch: phone, isMobile: phone,
     colorScheme: viewport.width === 320 ? 'dark' : 'light',
     reducedMotion: viewport.width === 320 ? 'reduce' : 'no-preference' });
   page.setDefaultTimeout(7500);
@@ -33,6 +36,7 @@ async function run(id, viewport) {
   const screenshot = async kind => {
     if (shots) await page.screenshot({ path: join(shots, tag + '-' + kind + '.png') });
   };
+  const choose = el => phone ? el.tap() : el.click();
   const button = name => page.getByRole('button', { name, exact: true });
   const radio = name => page.getByRole('radio', { name, exact: true });
   const fit = async () => {
@@ -47,7 +51,7 @@ async function run(id, viewport) {
   const reach = async target => {
     await fit();
     for (let n = 0; n < 5 && !await target.isVisible() && await button('Next part').isVisible(); n++) {
-      await button('Next part').tap();
+      await choose(button('Next part'));
       await fit();
     }
     await target.waitFor();
@@ -69,24 +73,44 @@ async function run(id, viewport) {
     const value = Number(await slider.getAttribute('aria-valuenow'));
     assert.equal(value, screen.slider.max);
     await screenshot('trial');
-    await button('Go to question').tap();
+    if (phone) await button('Go to question').tap();
     const wrong = screen.question.options.find(o => !o.correct);
     const right = screen.question.options.find(o => o.correct);
     await reach(radio(wrong.label));
-    await radio(wrong.label).tap();
+    await choose(radio(wrong.label));
     await fit();
     assert.equal(await instrument.count(), 0);
     await screenshot('hint');
+    assert.ok(await page.getByText(wrong.hint, { exact: true }).isVisible(), 'hidden error clue');
+    if (phone) {
+      const back = button('Back to the model');
+      assert.ok(await back.isVisible(), 'retry stranded on a page of its own');
+      assert.equal(await button('Continue').count(), 0, 'disabled Continue should give way to retry');
+      await back.tap();
+      await reach(slider);
+      assert.equal(Number(await slider.getAttribute('aria-valuenow')), value);
+      await button('Go to question').tap();
+      await reach(radio(wrong.label));
+      assert.ok(await radio(wrong.label).isDisabled(), 'incorrect choice forgotten on return');
+    } else {
+      assert.ok(await slider.isVisible());
+      assert.ok(await button('Continue').isDisabled());
+    }
     await reach(radio(right.label));
-    await radio(right.label).tap();
+    await choose(radio(right.label));
     await instrument.waitFor();
     await fit();
     await screenshot('pair');
+    if (rig.kind === 'drop') {
+      const shown = normalize(await instrument.textContent());
+      for (const value of ['≈49 J', '≈98 J', '≈1.0 s']) assert.ok(shown.includes(value), shown);
+      assert.doesNotMatch(shown, /49\.05|98\.10/);
+    }
     const labels = new Set(), drawings = new Set();
     const frame = await instrument.boundingBox();
     for (const [i, stop] of rig.stops.entries()) {
       if (i === 1) await radio(rig.stops[0]).press('ArrowRight');
-      else await radio(stop).tap();
+      else await choose(radio(stop));
       await fit();
       assert.equal(await radio(stop).getAttribute('aria-checked'), 'true');
       assert.deepEqual(await instrument.boundingBox(), frame, 'moving measurement area');
@@ -103,18 +127,20 @@ async function run(id, viewport) {
     const why = page.getByTestId('answer-explanation');
     await why.waitFor();
     assert.ok(normalize(await why.innerText()).includes(normalize(reading(rig, value))));
+    if (rig.kind === 'drop') assert.match(normalize(await why.innerText()), /49\.05 J.*98\.1 J/);
+    await screenshot('why');
     await page.keyboard.press('Escape');
     await why.waitFor({ state: 'hidden' });
     await reach(button('Back to the model'));
-    await button('Back to the model').tap();
+    await choose(button('Back to the model'));
     await reach(slider);
     assert.equal(Number(await slider.getAttribute('aria-valuenow')), value);
-    await button('Return to comparison').tap();
+    await choose(button('Return to comparison'));
     await instrument.waitFor();
     await fit();
     assert.equal(await radio(rig.stops[2]).getAttribute('aria-checked'), 'true');
     await reach(button('Continue'));
-    await button('Continue').tap();
+    await choose(button('Continue'));
     await page.getByTestId('lesson-step-' + id + '-' + items[index + 1].screen.id).waitFor();
     console.log('OK', tag);
   } catch (e) {

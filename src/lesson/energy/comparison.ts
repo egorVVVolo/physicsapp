@@ -67,8 +67,9 @@ export function evidence(rig: Comparison, index: number) {
         heavy: kineticEnergy(rig.mass, speed), light: kineticEnergy(rig.mass / 2, speed) };
     }
     case 'drop': {
-      // Match the exact crossing, not the next slider tick. g t²/2 = h/2.
-      const time = Math.sqrt(rig.height / G) * [0.7, 1, 1.25][i];
+      // Freeze 1 m either side of the midpoint for this 10 m drop. Compute
+      // the true time, not the next slider tick: g t²/2 is the distance fallen.
+      const time = Math.sqrt(2 * rig.height * [0.4, 0.5, 0.6][i] / G);
       const height = rig.height - G * time ** 2 / 2;
       const stores = (m: number) => ({ potential: potentialChange(m, height), kinetic: kineticEnergy(m, G * time) });
       return { kind: rig.kind, time, height, release: rig.height, mass: rig.mass,
@@ -85,3 +86,10 @@ export function evidence(rig: Comparison, index: number) {
 }
 
 export type Evidence = ReturnType<typeof evidence>;
+
+// The open camera rounds to whole joules. Only the working requires
+// hundredths, and it always refers to the flash, not the scrubbed frame.
+export function flashWorking(t: Extract<Evidence, { kind: 'drop' }>) {
+  const each = potentialChange(t.mass, t.release / 2);
+  return `At the flash each store holds ${fixed(each, 2)} J for the ${t.mass} kg stone and ${fixed(2 * each, 1)} J for the ${2 * t.mass} kg stone.`;
+}

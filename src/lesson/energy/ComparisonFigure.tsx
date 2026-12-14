@@ -64,11 +64,11 @@ function Fall({ trial: t }: { trial: Sample<'drop'> }) {
       <Circle cx={30} cy={y} r={11} fill={c.side} />
       <Circle cx={28} cy={y - 2} r={8} fill={c.face} />
       <Label x={154} y={47} size={17} anchor="end" color={p.muted}>Kinetic</Label>
-      <Datum x={154} y={72} size={23} anchor="end">{fixed(stores.kinetic, 2) + ' J'}</Datum>
+      <Datum x={154} y={72} size={23} anchor="end">{'≈' + fixed(stores.kinetic, 0) + ' J'}</Datum>
       <Label x={154} y={102} size={17} anchor="end" color={p.muted}>GPE</Label>
-      <Datum x={154} y={127} size={23} anchor="end">{fixed(stores.potential, 2) + ' J'}</Datum>
+      <Datum x={154} y={127} size={23} anchor="end">{'≈' + fixed(stores.potential, 0) + ' J'}</Datum>
     </G>)}
-    <Label x={170} y={161} strong size={19}>{fixed(t.time, 2) + ' s · ' + fixed(t.height, 1) + ' m above ground'}</Label>
+    <Label x={170} y={161} strong size={19}>{'≈' + fixed(t.time, 1) + ' s · ' + fixed(t.height, 0) + ' m above ground'}</Label>
   </>;
 }
 

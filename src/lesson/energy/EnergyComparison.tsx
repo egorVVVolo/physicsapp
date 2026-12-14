@@ -13,7 +13,7 @@ import { MainButton, Mark } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { ToolButton } from '../motion/Controls';
 import { Body } from '../text';
-import { evidence, reading, type Comparison, type Evidence } from './comparison';
+import { evidence, flashWorking, reading, type Comparison, type Evidence } from './comparison';
 import { ComparisonFigure } from './ComparisonFigure';
 
 function description(t: Evidence) {
@@ -23,7 +23,7 @@ function description(t: Evidence) {
     case 'barrier':
       return `Limit ${t.cap / 1000} kJ. At ${t.speed} m/s, ${t.mass/2} kg carries ${t.light / 1000} kJ and ${t.mass} kg carries ${t.heavy / 1000} kJ.`;
     case 'drop':
-      return `At ${fixed(t.time, 2)} s both are ${fixed(t.height, 1)} m up. Kinetic and potential energy: ${t.mass} kg, ${fixed(t.light.kinetic, 2)} and ${fixed(t.light.potential, 2)} J. ${2*t.mass} kg, ${fixed(t.heavy.kinetic, 2)} and ${fixed(t.heavy.potential, 2)} J.`;
+      return `At about ${fixed(t.time, 1)} s both are ${fixed(t.height, 0)} m up. Kinetic and potential energy to the nearest joule: ${t.mass} kg, ${fixed(t.light.kinetic, 0)} and ${fixed(t.light.potential, 0)} J. ${2*t.mass} kg, ${fixed(t.heavy.kinetic, 0)} and ${fixed(t.heavy.potential, 0)} J.`;
     case 'gates':
       return `Drag ${t.drag} N, riding power ${t.power} W. ${t.near.distance} m costs ${t.near.work} J in ${t.near.time} s; ${t.far.distance} m costs ${t.far.work} J in ${t.far.time} s.`;
   }
@@ -118,6 +118,7 @@ export function EnergyComparison({ rig, setting, index, setIndex, why, onNext, o
       <View key="working" style={{ gap: 16 }}>
         <Body>{original}</Body>
         <Body>{why}</Body>
+        {trial.kind === 'drop' && <Body>{keepUnits(flashWorking(trial))}</Body>}
       </View>,
     ]} />}
   </>;
