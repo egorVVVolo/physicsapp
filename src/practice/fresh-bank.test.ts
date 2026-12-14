@@ -331,3 +331,30 @@ test('each graph supplies the evidence for its key, including a true tangent dis
     }
   }
 });
+
+test('Practice follows Me when a specific mark contradicts a generic outcome after two successes', () => {
+  const part = 'greenhouse-cart.displacement';
+  const recent: Run = { at: 300, ms: 1, prediction: null, wrong: {}, feel: null,
+    marks: { [part]: [1, 2] }, outcomes: { [part]: 'independent' } };
+  const query = { ...ordinary, independentAt: { 'signed-area': [100, 200] }, lastRuns: { 'velocity-graph': recent } };
+  assert.equal(freshOffer(query)?.skillId, 'signed-area', 'a measured new miss reopens the most recent topic');
+  recent.outcomes[part] = 'assisted';
+  recent.marks[part] = [2, 2];
+  assert.equal(freshOffer(query)?.skillId, 'average-speed', 'full marks override the broad label');
+  recent.marks[part] = [3, 2];
+  assert.equal(freshOffer(query)?.skillId, 'average-speed', 'invalid marks cannot invent an observed mistake');
+});
+
+test('a default reveal never cancels two prior independent checks; a real follow-up card can', () => {
+  const memory = emptyMemory();
+  const day = '2026-12-03', at = new Date(2026, 11, 3, 12).getTime();
+  const run: Run = { at, ms: 1, prediction: null, wrong: {}, feel: null, marks: {}, outcomes: {} };
+  const query = { ...ordinary, memory, today: '2026-12-12', independentAt: { 'position-slope': [at - 90_000_000, at - 86_400_000] },
+    lastRuns: { 'position-graph': run } };
+  const key = 'position-graph/sled-tangent';
+  memory.cards[key] = answer(undefined, 'revealed', day);
+  assert.equal(freshOffer(query)?.skillId, 'average-speed');
+  memory.cards[key] = answer(memory.cards[key], 'assisted', '2026-12-04');
+  assert.equal(freshOffer(query)?.skillId, 'position-slope');
+  assert.equal(freshOffer({ ...query, lastRuns: {} })?.skillId, 'position-slope', 'a legacy assisted card still counts');
+});
