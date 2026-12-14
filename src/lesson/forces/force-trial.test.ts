@@ -82,3 +82,9 @@ test('other sections still use their own exploration flows, even if an id matche
     for (const s of lesson.story) if (s.kind === 'explore') assert.equal(forceTrial(s, s.slider.min), undefined);
   }
 });
+
+test('the trial action keeps each number and unit together when enlarged controls wrap', () => {
+  for (const t of [trial('f-ma', 'coast', 0.4), trial('f-ma', 'pull', 100), trial('normal-reaction', 'slider', 2)]) {
+    assert.match(t.action, /\d\u00a0(?:kg|m\/s)/u);
+  }
+});

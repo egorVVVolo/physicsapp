@@ -58,7 +58,7 @@ export function forceTrial({ id, fig }: ExploreScreen, value: number): ForceTria
     return {
       instruction: keepUnits('Match the 100 N friction. Will the crate stop?'),
       prompt: keepUnits(`${value} N gave ${fixed(a, a === 0 ? 0 : 2)} m/s². Start at 4 m/s with 100 N each way. What now?`),
-      initial: 1, action: 'Try 4 m/s', title: keepUnits('100 N each way. Change the launch speed.'),
+      initial: 1, action: keepUnits('Try 4 m/s'), title: keepUnits('100 N each way. Change the launch speed.'),
       cases: [at(2), at(4)],
     };
   }
@@ -78,7 +78,7 @@ export function forceTrial({ id, fig }: ExploreScreen, value: number): ForceTria
     return {
       instruction: keepUnits('Double the hanger mass. Does acceleration double too?'),
       prompt: keepUnits(`${fixed(value, 2)} kg gave ${fixed(trolleyRun(fig, value).a, 2)} m/s². From 0.40 kg to 0.80 kg, how does a change?`),
-      initial: 1, action: 'Try 0.80 kg', title: 'Same trolley, heavier hanger.',
+      initial: 1, action: keepUnits('Try 0.80 kg'), title: 'Same trolley, heavier hanger.',
       cases: [at(0.4), at(0.8)],
     };
   }
@@ -91,7 +91,7 @@ export function forceTrial({ id, fig }: ExploreScreen, value: number): ForceTria
     return {
       instruction: keepUnits('One lift rises, one falls. Set +2 m/s². Which slows down?'),
       prompt: keepUnits(`At ${signed(value, 0)} m/s²: ${kg(value)} kg. Now 2 m/s² down. Who reads below 60 kg?`),
-      initial: 1, action: 'Try −2 m/s²', title: 'Reverse the acceleration.',
+      initial: 1, action: keepUnits('Try −2 m/s²'), title: 'Reverse the acceleration.',
       cases: [at(2), at(-2)],
     };
   }
