@@ -1,10 +1,12 @@
 /** A small rig of interchangeable parts. Violet enamel is apparatus; blue is
  * reserved for applied forces. All parts use a top-left key light. */
-import { memo, type ReactNode } from 'react';
-import { Circle, Ellipse, G, Path, Rect, Text } from 'react-native-svg';
+import { memo, useContext, type ReactNode } from 'react';
+import { Circle, Ellipse, G, Line, Path, Polygon, Rect, Text } from 'react-native-svg';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, levelPalette } from '@/theme/tokens';
 import type { DrawClock } from '../anim';
+import { SheetScale } from '../draw';
+import { primaryLabelSize, vectorInk } from './legibility';
 
 export type Clip = { playing: boolean; still: boolean; setEnded: (ended: boolean) => void; clock?: DrawClock };
 
@@ -22,10 +24,24 @@ export function useRig() {
 type NoteProps = {
   x: number; y: number; children: ReactNode; size?: number;
   anchor?: 'start' | 'middle' | 'end'; ink?: string;
+  primary?: true; inset?: number;
 };
-export function Note({ x, y, children, size = 16, anchor = 'middle', ink }: NoteProps) {
+export function Note({ x, y, children, size, anchor = 'middle', ink, primary, inset = 1 }: NoteProps) {
   const { palette: p } = useTheme();
-  return <Text x={x} y={y} textAnchor={anchor} fontFamily={font.bodySemi} fontSize={size} fill={ink ?? p.ink}>{children}</Text>;
+  const scale = useContext(SheetScale);
+  const fontSize = primary ? primaryLabelSize(scale, inset, size) : size ?? 16;
+  return <Text x={x} y={y} textAnchor={anchor} fontFamily={primary ? font.bodyBold : font.bodySemi} fontSize={fontSize} fill={ink ?? p.ink}>{children}</Text>;
+}
+
+export function Vector({ x1, y1, x2, y2, color, width, dashed }: { x1: number; y1: number; x2: number; y2: number; color: string; width?: number; dashed?: boolean }) {
+  const v = vectorInk(x1, y1, x2, y2, width);
+  if (!v) return null;
+  return <G>
+    <Line x1={x1} y1={y1} x2={v.base[0]} y2={v.base[1]} stroke={color} strokeWidth={v.shaft}
+      strokeLinecap="butt" strokeDasharray={dashed ? '6 4' : undefined} />
+    <Polygon points={[v.tip, v.left, v.right].map(q => q.join(',')).join(' ')}
+      fill={dashed ? 'none' : color} stroke={color} strokeWidth={dashed ? Math.min(2,v.shaft) : 0} strokeLinejoin="round" />
+  </G>;
 }
 
 /** Two strands turn together around the same path, even when it goes slack. */

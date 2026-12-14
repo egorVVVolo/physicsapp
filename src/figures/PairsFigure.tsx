@@ -1,11 +1,10 @@
 import { Circle, G, Path, Rect } from 'react-native-svg';
 import type { PairsFig } from '@/content/types';
 import { useOnceTime, type DrawClock } from './anim';
-import { ForceArrow } from './draw';
 import { Bo } from './story/bo';
 import type { TapProps, TapTarget } from './Sheet';
 import { TapBoxes } from './kit';
-import { Note, useRig } from './forces/Studio';
+import { Note, Vector, useRig } from './forces/Studio';
 
 // Two simultaneous views of the same panda. Each column isolates one
 // interaction, placing the equal and opposite arrows on separate receivers.
@@ -34,16 +33,16 @@ export function PairsFigure({ fig, tap, kept = false }: Props) {
     const dy = id === 'N' || id === 'E' ? -1 : 1;
     return (
       <G key={id} opacity={Math.min(1, progress * 3)}>
-        <ForceArrow x1={x} y1={seams[id]} x2={x} y2={seams[id] + dy * L * progress} color={p.force} width={4.5} />
+        <Vector x1={x} y1={seams[id]} x2={x} y2={seams[id] + dy * L * progress} color={p.force} width={4.5} />
         <Circle cx={x} cy={seams[id]} r={4.5} fill={p.force} />
-        <Note x={x + 45} y={seams[id] + dy * L / 2 + 6} size={19} ink={p.forceText}>{id}</Note>
+        <Note x={x + 45} y={seams[id] + dy * L / 2 + 7} primary ink={p.forceText}>{id}</Note>
       </G>
     );
   };
   return (
     <G>
-      <Note x={LEFT} y={24} size={18}>Contact</Note>
-      <Note x={RIGHT} y={24} size={18}>Gravity</Note>
+      <Note x={LEFT} y={26} primary>Contact</Note>
+      <Note x={RIGHT} y={26} primary>Gravity</Note>
       <Path d="M167 11 V298" stroke={p.paperLine} strokeWidth={2} />
       {[LEFT, RIGHT].map(x => (
         <G key={x}>
@@ -61,8 +60,8 @@ export function PairsFigure({ fig, tap, kept = false }: Props) {
         <Path d="M185 270 Q251 236 317 270Z" fill={sea} />
         <Path d="M185 269 Q237 241 289 259 Q256 253 245 265 H226 L224 262 L211 269Z" fill={aqua} />
       </G>
-      <Note x={LEFT} y={291}>On scales</Note>
-      <Note x={RIGHT} y={291}>On Earth</Note>
+      <Note x={LEFT} y={293} primary>On scales</Note>
+      <Note x={RIGHT} y={293} primary>On Earth</Note>
       {tap && <TapBoxes targets={pairsTargets()} tap={tap} />}
       {labels('N')}{labels('P')}{labels('W')}{labels('E')}
     </G>

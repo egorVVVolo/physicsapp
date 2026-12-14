@@ -1,7 +1,6 @@
 import { Circle, G, Path, Rect } from 'react-native-svg';
 import type { TowFig } from '@/content/types';
-import { ForceArrow } from './draw';
-import { Cargo, Note, Rail, Wheel, useRig } from './forces/Studio';
+import { Cargo, Note, Vector, Rail, Wheel, useRig } from './forces/Studio';
 
 export const TOW_VB = { w: 340, h: 150 };
 export function describeTow(fig: TowFig) {
@@ -27,12 +26,12 @@ export function TowFigure({ fig }: { fig: TowFig }) {
       <Path d="M178 72 H186 M148 48 H199" stroke={light} strokeWidth={2} />
       <Wheel x={166} y={95} r={14} />
       <Wheel x={231} y={95} r={14} />
-      <Note x={56} y={24}>{`${fig.trailer} kg`}</Note>
-      <Note x={192} y={24}>{`${fig.car} kg`}</Note>
+      <Note primary x={56} y={27}>{`${fig.trailer} kg`}</Note>
+      <Note primary x={198} y={27}>{`${fig.car} kg`}</Note>
       <Path d="M118 91 V127" stroke={p.muted} strokeWidth={1.6} />
-      <Note x={118} y={144} ink={p.muted}>Tow bar</Note>
-      <ForceArrow x1={231} y1={109} x2={324} y2={109} color={p.force} />
-      <Note x={327} y={92} ink={p.forceText} anchor="end">{`${fig.drive} N`}</Note>
+      <Note x={118} y={143} size={19} ink={p.muted}>Tow bar</Note>
+      <Vector x1={231} y1={109} x2={324} y2={109} color={p.force} />
+      <Note primary x={332} y={76} ink={p.forceText} anchor="end">{`${fig.drive} N`}</Note>
     </G>
   );
 }

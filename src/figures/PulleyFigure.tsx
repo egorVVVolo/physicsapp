@@ -1,9 +1,8 @@
 import { Circle, G, Path, Rect } from 'react-native-svg';
 import { fixed } from '@/physics/format';
 import type { PulleyFig } from '@/content/types';
-import { ForceArrow } from './draw';
 import { useMomentumTime } from './MomentumDrawing';
-import { Cord, Note, Rail, Trolley, Wheel, useRig, type Clip } from './forces/Studio';
+import { Cord, Note, Vector, Rail, Trolley, Wheel, useRig, type Clip } from './forces/Studio';
 import { trolleyRun } from './forces/rig';
 
 export const PULLEY_VB = { w: 340, h: 230 };
@@ -38,7 +37,7 @@ export function PulleyFigure({ fig, live, playing, still, setEnded }: Clip & { f
     (extra ? ` C${DROP} 117 ${DROP + Math.sqrt(extra * 46)} 147 ${DROP} ${base - 34}` : ` V${base - 34}`);
   return (
     <G>
-      <Path d="M32 100 V211 M217 100 V211" stroke={m.metalSide} strokeWidth={12} />
+      <Path d="M30 100 V211 M217 100 V211" stroke={m.metalSide} strokeWidth={12} />
       <Path d="M29 100 V211 M214 100 V211" stroke={p.drawFill} strokeWidth={4} />
       <Rail x={9} y={BED} w={226} />
       <Rail x={9} y={FLOOR} w={316} />
@@ -58,32 +57,32 @@ export function PulleyFigure({ fig, live, playing, still, setEnded }: Clip & { f
       </G>
       {moving ? (
         <G>
-          <Note x={13} y={26} anchor="start">{`${fixed(now, 2)} s`}</Note>
-          <Note x={321} y={26} anchor="end" ink={violet.text}>{`${fixed(s.v, 2)} m/s →`}</Note>
+          <Note x={13} y={29} anchor="start" size={18}>{`${fixed(now, 2)} s`}</Note>
+          <Note primary x={329} y={29} anchor="end" ink={violet.text}>{`${fixed(s.v, 2)} m/s →`}</Note>
           <Path d="M48 128 H203" stroke={p.lineStrong} strokeWidth={2} />
           {now >= run.tLand && <Path d={`M${START + K * fig.drop} 117 V139`} stroke={p.label} strokeDasharray="3 3" strokeWidth={2} />}
           {marks.map(u => <Circle key={u} cx={START + K * run.at(u).s} cy={128}
             r={u > run.tLand ? 3.6 : 3.3} fill={u > run.tLand ? p.ink : violet.main} />)}
-          <Note x={126} y={159} ink={p.label}>Every 0.10 s</Note>
-          <Note x={126} y={185} ink={p.ink}>{s.landed ? 'Slack string' : 'Taut string'}</Note>
+          <Note x={126} y={159} size={17} ink={p.label}>Every 0.10 s</Note>
+          <Note primary x={126} y={191} ink={p.ink}>{s.landed ? 'Slack string' : 'Taut string'}</Note>
         </G>
       ) : (
         <G>
-          <Note x={START} y={31}>{`${fixed(fig.trolley, 2)} kg`}</Note>
-          <Note x={DROP} y={39}>{`${fixed(run.m, 2)} kg`}</Note>
-          {fig.accel && <Note x={147} y={29} ink={violet.text}>{fig.accel === 'shown' ? `${fixed(run.a, 2)} m/s²` : 'a = ?'}</Note>}
+          <Note primary x={START} y={30}>{`${fixed(fig.trolley, 2)} kg`}</Note>
+          <Note primary x={DROP + 8} y={30}>{`${fixed(run.m, 2)} kg`}</Note>
+          {fig.accel && <Note primary x={161} y={30} ink={violet.text}>{fig.accel === 'shown' ? `${fixed(run.a, 2)} m/s²` : 'a = ?'}</Note>}
           {fig.forces && !s.landed && (
             <G>
-              <ForceArrow x1={x + 38} y1={EYE} x2={x + 38 + 25 * run.T} y2={EYE} color={p.force} />
+              <Vector x1={x + 38} y1={EYE} x2={x + 38 + 25 * run.T} y2={EYE} color={p.force} />
               <Note x={128} y={EYE - 10} anchor="start" ink={p.forceText}>{fig.tension === 'shown' ? `${fixed(run.T, 2)} N` : fig.tension ? 'T ?' : 'T'}</Note>
-              <ForceArrow x1={DROP} y1={base - 33} x2={DROP} y2={base - 33 - 25 * run.T} color={p.force} />
-              <Note x={DROP + 15} y={base - 44} ink={p.forceText}>T</Note>
-              <ForceArrow x1={DROP} y1={base - 3} x2={DROP} y2={base - 3 + 25 * run.W} color={p.force} />
-              <Note x={DROP + 20} y={base + 39} ink={p.forceText}>W</Note>
+              <Vector x1={DROP} y1={base - 33} x2={DROP} y2={base - 33 - 25 * run.T} color={p.force} />
+              <Note x={DROP + 22} y={base - 44} size={21} ink={p.forceText}>T</Note>
+              <Vector x1={DROP} y1={base - 3} x2={DROP} y2={base - 3 + 25 * run.W} color={p.force} />
+              <Note x={DROP + 22} y={base + 39} size={21} ink={p.forceText}>W</Note>
             </G>
           )}
           <Path d={`M242 ${until} h8 m-4 0 V211 m-4 0 h8`} stroke={p.label} strokeWidth={1.6} fill="none" />
-          <Note x={190} y={176} anchor="end" ink={p.label}>{`${fixed(fig.drop, 2)} m drop`}</Note>
+          <Note primary x={221} y={179} anchor="end" ink={p.label}>{`${fixed(fig.drop, 2)} m drop`}</Note>
         </G>
       )}
     </G>

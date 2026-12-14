@@ -3,14 +3,14 @@ import { ladderWallPush, weight } from '@/physics/dynamics';
 import { fixed } from '@/physics/format';
 import { LADDER_IDS, type LadderFig } from '@/content/types';
 import { STILL, type DrawClock } from './anim';
-import { CgMark, DrawnFade, ForceArrow } from './draw';
+import { CgMark, DrawnFade } from './draw';
 import type { TapProps, TapTarget } from './Sheet';
 import { TapBoxes } from './kit';
-import { Note, useRig } from './forces/Studio';
+import { Note, Vector, useRig } from './forces/Studio';
 
 export const LADDER_VB = { w: 340, h: 230 };
 const WALL = 244, FLOOR = 209;
-const LENGTH = 158, HALF = 10, K = 0.53, BOX = 60;
+const LENGTH = 158, HALF = 12, K = 0.68, BOX = 60;
 
 export function ladderForces(fig: LadderFig) {
   const w = weight(fig.m);
@@ -78,42 +78,42 @@ export function LadderFigure({ fig, tap, clock = STILL }: { fig: LadderFig; tap?
       </G>
       <Path d={`M${x - 13} 206 h26 M241 ${y - 5} v12`} stroke={p.draw} strokeWidth={6} strokeLinecap="round" />
       <Path d={`M${x + 59} ${FLOOR} A59 59 0 0 0 ${x + 59 * c} ${FLOOR - 59 * s}`} stroke={p.muted} fill="none" strokeWidth={1.6} />
-      <Note x={x + 66} y={FLOOR - 35}>{`${fig.angle}°`}</Note>
+      <Note primary x={x + 72} y={FLOOR - 16}>{`${fig.angle}°`}</Note>
       {fig.candidates && (
         <G>
           <TapBoxes targets={ladderTargets(fig)} tap={tap} />
-          {LADDER_IDS.map(id => <ForceArrow key={id} x1={WALL} y1={y} x2={tips[id][0]} y2={tips[id][1]} color={p.force} dashed />)}
+          {LADDER_IDS.map(id => <Vector key={id} x1={WALL} y1={y} x2={tips[id][0]} y2={tips[id][1]} color={p.force} dashed />)}
           <Circle cx={WALL} cy={y} r={4} fill={p.force} />
         </G>
       )}
       <DrawnFade clock={clock} from={0.05} to={0.48}>
         {has('S') && (
           <G>
-            <ForceArrow x1={WALL} y1={y} x2={WALL - f.S * K} y2={y} color={p.force} />
-            <Note x={WALL - f.S * K - 9} y={y + 3} anchor="end" ink={p.forceText}>{label('S')}</Note>
+            <Vector x1={WALL} y1={y} x2={WALL - f.S * K} y2={y} color={p.force} />
+            <Note primary x={WALL - f.S * K - 12} y={y + 7} anchor="end" ink={p.forceText}>{label('S')}</Note>
           </G>
         )}
         {has('W') && (
           <G>
-            <ForceArrow x1={mx} y1={my} x2={mx} y2={my + f.W * K} color={p.force} />
+            <Vector x1={mx} y1={my} x2={mx} y2={my + f.W * K} color={p.force} />
             {fig.values
               ? <G>
-                  <Path d={`M114 ${my} H${mx - 9}`} stroke={p.label} strokeWidth={1.4} strokeDasharray="4 4" />
-                  <Note x={109} y={my + 5} anchor="end" ink={p.forceText}>{label('W')}</Note>
+                  <Path d={`M142 ${my} H${mx - 11}`} stroke={p.label} strokeWidth={1.4} strokeDasharray="4 4" />
+                  <Note primary x={136} y={my + 7} anchor="end" ink={p.forceText}>{label('W')}</Note>
                 </G>
-              : <Note x={mx + 17} y={my + 16} ink={p.forceText}>W</Note>}
+              : <Note primary x={mx + 20} y={my + 24} ink={p.forceText}>W</Note>}
           </G>
         )}
         {has('N') && (
           <G>
-            <ForceArrow x1={x} y1={FLOOR} x2={x} y2={FLOOR - f.N * K} color={p.force} />
-            <Note x={x - 11} y={FLOOR - f.N * K + 6} anchor="end" ink={p.forceText}>{label('N')}</Note>
+            <Vector x1={x} y1={FLOOR} x2={x} y2={FLOOR - f.N * K} color={p.force} />
+            <Note primary x={x - 14} y={FLOOR - f.N * K + 6} anchor="end" ink={p.forceText}>{label('N')}</Note>
           </G>
         )}
         {has('F') && (
           <G>
-            {!fig.askF && <ForceArrow x1={x} y1={FLOOR} x2={x + f.F * K} y2={FLOOR} color={p.force} />}
-            <Note x={x - 18} y={FLOOR - 13} anchor="end" ink={p.forceText}>{fig.askF ? 'F ?' : label('F')}</Note>
+            {!fig.askF && <Vector x1={x} y1={FLOOR} x2={x + f.F * K} y2={FLOOR} color={p.force} />}
+            <Note primary x={x - 18} y={FLOOR - 13} anchor="end" ink={p.forceText}>{fig.askF ? 'F ?' : label('F')}</Note>
           </G>
         )}
         <CgMark x={mx} y={my} color={p.draw} />

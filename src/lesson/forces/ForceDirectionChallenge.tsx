@@ -4,7 +4,7 @@ import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg
 import type { ChallengeScreen } from '@/content/types';
 import { clock, demonstration, directionEntryLimit, forceOptions, forceState, independent, inspectTransfer, parseDirectionDraft, toggleSign, type DirectionDraft, type Field } from '@/physics/force-direction';
 import { signed } from '@/physics/format';
-import { Rail, Trolley, useRig } from '@/figures/forces/Studio';
+import { Rail, Trolley, useRig, Vector } from '@/figures/forces/Studio';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius, touch } from '@/theme/tokens';
 import { MainButton } from '@/ui/parts';
@@ -33,16 +33,13 @@ function CartSheet({ cart, time, showTrack = false }: { cart: Cart; time: number
   const dir = v < 0 ? 'moving left' : v > 0 ? 'moving right' : 'still for an instant';
   const accessibleSummary = `Forces on the ${cart.mass} kilogram cart on a smooth rail. Right is positive. Left cable: ${cart.west} newtons left. Right cable: ${cart.east} newtons right. Both pulls stay constant. Weight down and the track’s normal force up balance. Arrows are not to scale.`
     + (showTrack ? ` At ${time} seconds the cart is ${x===0?'at its starting mark':`${numberText(x)} metres right of its start`}, with velocity ${signedText(v)} metres per second, ${dir}.` : '');
-  const arrow = (x1: number,y1: number,x2: number,y2: number,color: string) => {
-    const dx=x2-x1, dy=y2-y1, d=Math.hypot(dx,dy)||1, ux=dx/d, uy=dy/d;
-    return <><Line x1={x1} x2={x2} y1={y1} y2={y2} stroke={color} strokeWidth={2.6} />
-      <Path d={`M${x2-ux*7-uy*3.5} ${y2-uy*7+ux*3.5}L${x2} ${y2}L${x2-ux*7+uy*3.5} ${y2-uy*7-ux*3.5}`} fill="none" stroke={color} strokeWidth={2.6} strokeLinejoin="round" strokeLinecap="round" /></>;
-  };
+  const arrow = (x1: number,y1: number,x2: number,y2: number,color: string) =>
+    <Vector x1={x1} y1={y1} x2={x2} y2={y2} color={color} />;
   return <View style={[styles.paper,{backgroundColor:p.paper,borderColor:p.paperLine}]}
     accessible accessibilityRole="image" accessibilityLabel={accessibleSummary} aria-label={accessibleSummary}>
     <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{width:'100%',maxWidth:470,aspectRatio:300/viewHeight,alignSelf:'center'}}>
       <Svg viewBox={`0 0 300 ${viewHeight}`} width="100%" height="100%">
-        <SvgText x={9} y={16} fontFamily={font.bodySemi} fontSize={15} fill={p.ink}>Forces on the cart</SvgText>
+        <SvgText x={9} y={16} fontFamily={font.bodySemi} fontSize={15} fill={p.ink}>Cart</SvgText>
         <SvgText x={291} y={16} textAnchor="end" fontFamily={font.bodyMedium} fontSize={14} fill={p.ink}>+ is right →</SvgText>
         <Trolley x={150} y={88} w={76}>
           <Rect x={-25} y={-40} width={50} height={20} rx={4} fill={shade}/>
@@ -50,8 +47,8 @@ function CartSheet({ cart, time, showTrack = false }: { cart: Cart; time: number
         </Trolley>
         {arrow(112,59,112-westLength,59,p.force)}{arrow(188,59,188+eastLength,59,p.force)}
         {arrow(150,43,150,22,p.force)}{arrow(150,77,150,98,p.force)}
-        <SvgText x={74} y={48} textAnchor="middle" fontFamily={font.bodySemi} fontSize={17} fill={p.forceText}>{`${cart.west} N`}</SvgText>
-        <SvgText x={227} y={48} textAnchor="middle" fontFamily={font.bodySemi} fontSize={17} fill={p.forceText}>{`${cart.east} N`}</SvgText>
+        <SvgText x={74} y={48} textAnchor="middle" fontFamily={font.bodySemi} fontSize={22} fill={p.forceText}>{`${cart.west} N`}</SvgText>
+        <SvgText x={227} y={48} textAnchor="middle" fontFamily={font.bodySemi} fontSize={22} fill={p.forceText}>{`${cart.east} N`}</SvgText>
         <SvgText x={160} y={32} fontFamily={font.bodyMedium} fontSize={14} fill={p.forceText}>Normal</SvgText>
         <SvgText x={160} y={100} fontFamily={font.bodyMedium} fontSize={14} fill={p.forceText}>Weight</SvgText>
         {showTrack && <>
@@ -61,7 +58,7 @@ function CartSheet({ cart, time, showTrack = false }: { cart: Cart; time: number
           <Circle cx={marker-7} cy={129} r={3} fill={p.draw}/><Circle cx={marker+7} cy={129} r={3} fill={p.draw}/>
           {v !== 0 && arrow(marker,110,marker+(v>0?22:-22),110,p.ink)}
           <SvgText x={19} y={157} fontFamily={font.bodyMedium} fontSize={14} fill={p.ink}>{`${time} s`}</SvgText>
-          <SvgText x={283} y={157} textAnchor="end" fontFamily={font.bodySemi} fontSize={16} fill={p.ink}>{`v = ${signedText(v)} m/s`}</SvgText>
+          <SvgText x={283} y={159} textAnchor="end" fontFamily={font.bodySemi} fontSize={21} fill={p.ink}>{`v = ${signedText(v)} m/s`}</SvgText>
         </>}
       </Svg>
     </View>

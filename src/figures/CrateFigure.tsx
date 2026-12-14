@@ -3,9 +3,9 @@ import { Circle, G, Path, Rect } from 'react-native-svg';
 import type { CrateFig, CrateForce } from '@/content/types';
 import { fixed, signed } from '@/physics/format';
 import { STILL } from './anim';
-import { DrawnFade, ForceArrow } from './draw';
+import { DrawnFade } from './draw';
 import { useMomentumTime } from './MomentumDrawing';
-import { Cargo, Cord, Note, Rail, useRig, type Clip } from './forces/Studio';
+import { Cargo, Cord, Note, Vector, Rail, useRig, type Clip } from './forces/Studio';
 import { crateForces, crateRun } from './forces/rig';
 
 export { crateForces };
@@ -65,12 +65,11 @@ function FreeBody({ fig, live }: { fig: CrateFig; live?: number }) {
   const { p } = useRig();
   const forces = crateForces(fig, live);
   const two = fig.forces.length === 2;
-  const x = 239, y = 114;
-  const scale = two ? 0.48 : 0.207;
+  const x = 225, y = 117;
+  const scale = two ? 0.48 : 0.222;
   const pole = fig.by === 'pole';
   const ask = (k: CrateForce) => fig.ask?.some(item => item.force === k);
   const mark = (k: CrateForce) => `${k}${ask(k) ? ' ?' : fig.values ? `  ${fixed(forces[k], 0)} N` : ''}`;
-  const horizontal = fig.friction !== undefined;
   const tx = x + scale * forces.forward;
   const ty = y + (pole ? 1 : -1) * scale * forces.up;
   const top = y - (ask('N') ? 62 : forces.N * scale);
@@ -81,26 +80,26 @@ function FreeBody({ fig, live }: { fig: CrateFig; live?: number }) {
     <G>
       {has('T') && (
         <G>
-          <ForceArrow x1={x} y1={y} x2={tx} y2={ty} color={p.force} />
-          <Note x={horizontal ? 286 : 264} y={ty + (pole ? 21 : -10)} anchor={horizontal ? 'middle' : 'start'} ink={p.forceText}>{mark('T')}</Note>
+          <Vector x1={x} y1={y} x2={tx} y2={ty} color={p.force} />
+          <Note primary x={333} y={pole ? ty + 26 : forces.up > 0 ? y + 11 : y - 12} anchor="end" ink={p.forceText}>{mark('T')}</Note>
         </G>
       )}
       {has('F') && (
         <G>
-          <ForceArrow x1={x} y1={y} x2={fx} y2={y} color={p.force} dashed={ask('F')} />
-          <Note x={233} y={y + 22} anchor="end" ink={p.forceText}>{mark('F')}</Note>
+          <Vector x1={x} y1={y} x2={fx} y2={y} color={p.force} dashed={ask('F')} />
+          <Note primary x={218} y={y + 26} anchor="end" ink={p.forceText}>{mark('F')}</Note>
         </G>
       )}
       {has('N') && (
         <G>
-          <ForceArrow x1={x} y1={y} x2={x} y2={top} color={p.force} dashed={ask('N')} />
-          <Note x={250} y={top + 7} anchor="start" ink={p.forceText}>{mark('N')}</Note>
+          <Vector x1={x} y1={y} x2={x} y2={top} color={p.force} dashed={ask('N')} />
+          <Note primary x={239} y={Math.max(23, top + 8)} anchor="start" ink={p.forceText}>{mark('N')}</Note>
         </G>
       )}
       {has('W') && (
         <G>
-          <ForceArrow x1={x} y1={y} x2={x} y2={bottom} color={p.force} />
-          <Note x={250} y={bottom} anchor="start" ink={p.forceText}>{mark('W')}</Note>
+          <Vector x1={x} y1={y} x2={x} y2={bottom} color={p.force} />
+          <Note primary x={239} y={bottom + 4} anchor="start" ink={p.forceText}>{mark('W')}</Note>
         </G>
       )}
       <Circle cx={x} cy={y} r={5} fill={p.draw} stroke={p.paper} strokeWidth={1.5} />
@@ -118,7 +117,7 @@ function LoadMeter({ load, limit }: { load: number; limit: number }) {
     <Path d={`M${x} 187H${x + width}`} stroke={p.paperLine} strokeWidth={7} strokeLinecap="round" />
     <Path d={`M${x} 187H${readingX}`} stroke={ink} strokeWidth={5} strokeLinecap="round" />
     <Path d={`M${limitX} 178V197`} stroke={p.draw} strokeWidth={2} />
-    <Note x={85} y={218} size={15} ink={ink}>{pass ? 'Within limit' : 'Over limit'}</Note>
+    <Note x={85} y={219} size={19} ink={ink}>{pass ? 'Within limit' : 'Over limit'}</Note>
   </G>;
 }
 
@@ -134,11 +133,11 @@ export function CrateFigure({ fig, live, playing, still, setEnded, clock = STILL
   const pole = fig.by === 'pole';
   const released = fig.by === 'none';
   const angle = fig.slider === 'force' ? 0 : (live ?? fig.angle);
-  const scale = diagram ? 0.94 : 1.48;
-  const x = diagram ? (pole ? 124 : released ? 85 : 53) : released ? 170 : 96;
+  const scale = diagram ? 1.05 : 1.58;
+  const x = diagram ? (pole ? 124 : released ? 87 : 60) : released ? 170 : 96;
   const w = diagram ? 158 : 310;
   const y = 162 - 32 * scale;
-  const length = diagram ? fig.friction === undefined ? 54 : 39 : 119;
+  const length = diagram ? fig.friction === undefined ? 48 : 34 : 117;
   const strobe = moving && fig.friction !== undefined;
   const marks = Array.from({ length: 6 }, (_, i) => i * run.end / 5).filter(s => s <= t);
   return (
@@ -147,7 +146,7 @@ export function CrateFigure({ fig, live, playing, still, setEnded, clock = STILL
       <Cargo x={x} y={y} scale={scale} />
       {!released && <Handle x={x + (pole ? -44 : 44) * scale} y={y} length={length} angle={angle} pole={pole} split={!!fig.split} />}
       {!released && angle > 0 && (
-        <Note x={pole ? x - 65 : x + 72 * scale} y={y + 22}>{angle}°</Note>
+        <Note x={pole ? x - 65 : x + 63 * scale} y={y + 30} size={18}>{angle}°</Note>
       )}
       {fig.split && (
         <G>
@@ -158,7 +157,7 @@ export function CrateFigure({ fig, live, playing, still, setEnded, clock = STILL
       )}
       {moving && (
         <G>
-          <Note x={10 + w / 2} y={diagram ? 38 : 28} ink={violet.text} size={18}>{`${fixed(run.v(t), 2)} m/s →`}</Note>
+          <Note primary x={10 + w / 2} y={33} ink={violet.text}>{`${fixed(run.v(t), 2)} m/s →`}</Note>
           {strobe && (
             <G>
               <Path d={`M10 192 h${w}`} stroke={p.paperLine} strokeWidth={2} />
@@ -169,7 +168,7 @@ export function CrateFigure({ fig, live, playing, still, setEnded, clock = STILL
         </G>
       )}
       {!moving && fig.accel && (
-        <Note x={88} y={46} size={17} ink={violet.text}>
+        <Note primary x={88} y={39} ink={violet.text}>
           {fig.accel === 'shown' ? `a = ${signed(run.f.a, 2)} m/s²` : 'a = ?'}
         </Note>
       )}

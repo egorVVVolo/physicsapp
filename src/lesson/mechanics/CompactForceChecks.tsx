@@ -4,6 +4,7 @@ import Svg, { Circle, Line, Path, Rect, Text } from 'react-native-svg';
 import { ANGLE, ANSWERS as CRATE, n0, PULL } from '@/content/drawing-the-forces';
 import { PAINTER } from '@/content/keeping-balance';
 import { ForceArrow } from '@/figures/draw';
+import { Note, Vector } from '@/figures/forces/Studio';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius } from '@/theme/tokens';
 import { decorativeSvg } from './decorative-svg';
@@ -33,18 +34,18 @@ export function PoleCheckSketch() {
       <Rect x={40} y={63} width={56} height={36} rx={2} fill={soft.A.fill} />
       <Path d="M49 103 V61 l10 -7 M84 103 V61 l10 -7" stroke={m.woodSide} strokeWidth={6} fill="none" />
       <Path d="M58 93 H76 M62 88 V74 l-4 4 M62 74 l4 4 M72 88 V74 l-4 4 M72 74 l4 4" stroke={soft.A.edge} strokeWidth={2} fill="none" />
-      <Label x={51} y={27} text="Push" />
+      <Note primary x={51} y={29}>Push</Note>
       <Line x1={x} x2={x + 101} y1={y} y2={y} stroke={p.muted} strokeWidth={1.4} strokeDasharray="4 4" />
       <Path d={`M${x + 40} ${y} A40 40 0 0 1 ${arc[0]} ${arc[1]}`} fill="none" stroke={p.ink} strokeWidth={1.5} />
-      <ForceArrow x1={x} y1={y} x2={tip[0]} y2={tip[1]} color={p.force} />
-      <Label x={x + 60} y={y + 22} text={`${ANGLE}°`} anchor="start" />
-      <Label x={tip[0] + 1} y={tip[1] + 15} text={n0(PULL)} anchor="start" />
-      <ForceArrow x1={x} y1={y} x2={x} y2={113} color={p.force} />
-      <Label x={x} y={134} text={`W = ${n0(CRATE.weight)}`} />
-      <ForceArrow x1={x} y1={y} x2={x} y2={14} color={p.force} dashed />
-      <Label x={x + 12} y={24} text="N ?" anchor="start" />
-      <ForceArrow x1={x} y1={y} x2={121} y2={y} color={p.force} />
-      <Label x={146} y={46} text="Friction" note />
+      <Vector x1={x} y1={y} x2={tip[0]} y2={tip[1]} color={p.force} />
+      <Note primary x={x + 60} y={y - 6} anchor="start">{`${ANGLE}°`}</Note>
+      <Note primary x={295} y={tip[1] + 17} anchor="end">{n0(PULL)}</Note>
+      <Vector x1={x} y1={y} x2={x} y2={113} color={p.force} />
+      <Note primary x={x} y={134}>{`W = ${n0(CRATE.weight)}`}</Note>
+      <Vector x1={x} y1={y} x2={x} y2={14} color={p.force} dashed />
+      <Note primary x={x + 15} y={24} anchor="start">N ?</Note>
+      <Vector x1={x} y1={y} x2={121} y2={y} color={p.force} />
+      <Note primary x={143} y={46}>F</Note>
       <Circle cx={x} cy={y} r={4} fill={p.draw} stroke={p.paper} strokeWidth={1.5} />
     </Svg>
   </View>;

@@ -5,8 +5,8 @@ import { SHUTTLE } from '@/content/falling-through-air';
 import { ROCKET } from '@/content/force-and-acceleration';
 import { fixed } from '@/physics/format';
 import { STILL, type DrawClock } from './anim';
-import { DrawnFade, ForceArrow, MotionArrow } from './draw';
-import { Cargo, Cord, Note, Rail, useRig } from './forces/Studio';
+import { DrawnFade, MotionArrow } from './draw';
+import { Cargo, Cord, Note, Vector, Rail, useRig } from './forces/Studio';
 import { Canopy, Diver } from './forces/AirRig';
 import { Cabin } from './forces/LiftRig';
 
@@ -23,14 +23,14 @@ function Sign() {
       <Cord d={`M${mid - run} ${top} L${mid} ${y} L${mid + run} ${top}`} />
       {[mid - run, mid + run].map(x => <Circle key={x} cx={x} cy={top} r={6} fill={p.paper} stroke={p.muted} strokeWidth={4} />)}
       <Path d={`M${mid} ${top} H${mid + run - 10} M${mid} ${top} V${y} M${mid} ${top + 9} h9 v-9`} stroke={p.muted} fill="none" strokeWidth={1.6} strokeDasharray="4 3" />
-      <Note x={73} y={94}>{`${fixed(SIGN_RIG.length, 2)} m`}</Note>
-      <Note x={177} y={62} anchor="start">{`${fixed(SIGN_RIG.rise, 2)} m`}</Note>
+      <Note primary x={71} y={97}>{`${fixed(SIGN_RIG.length, 2)} m`}</Note>
+      <Note primary x={178} y={70} anchor="start">{`${fixed(SIGN_RIG.rise, 2)} m`}</Note>
       <Path d={`M${mid} ${y} V136`} stroke={black} strokeWidth={6} />
       <Circle cx={mid} cy={y} r={6} fill={gold} stroke={black} strokeWidth={2} />
       <Rect x={86} y={133} width={168} height={73} rx={11} fill={shade} />
       <Rect x={86} y={130} width={168} height={67} rx={11} fill={enamel} />
       <Rect x={93} y={136} width={154} height={54} rx={7} fill={shade} stroke={rim} strokeWidth={2} />
-      <Note x={170} y={172} size={26} ink={light}>{`${SIGN_RIG.load} N`}</Note>
+      <Note primary x={170} y={174} size={28} ink={light}>{`${SIGN_RIG.load} N`}</Note>
     </G>
   );
 }
@@ -55,13 +55,13 @@ function Mars() {
       <Path d="M37 178 L40 150 L64 132 L98 136 L119 157 L109 182 H58Z" fill={brass} />
       <Path d="M40 150 L64 132 L98 136 L81 150 L49 160Z" fill={gold} />
       <Path d="M49 160 L81 150 L111 180 H58Z" fill={gold} opacity={0.6} />
-      <Note x={80} y={64}>{`${SAMPLE.mass} kg rock`}</Note>
-      <Note x={80} y={91} size={20}>{`${SAMPLE.weight} N`}</Note>
+      <Note primary x={80} y={63}>{`${SAMPLE.mass} kg rock`}</Note>
+      <Note primary x={80} y={94}>{`${SAMPLE.weight} N`}</Note>
       <Cord d="M245 14 V93 L211 130 M245 93 L279 130" />
       <Cargo x={245} y={150} />
-      <ForceArrow x1={245} y1={94} x2={245} y2={27} color={p.force} />
-      <Note x={259} y={51} ink={p.forceText} anchor="start">{`${SAMPLE.lift} N`}</Note>
-      <Note x={245} y={215}>{`${SAMPLE.total} kg total`}</Note>
+      <Vector x1={245} y1={94} x2={245} y2={27} color={p.force} />
+      <Note primary x={331} y={53} ink={p.forceText} anchor="end">{`${SAMPLE.lift} N`}</Note>
+      <Note primary x={245} y={220}>{`${SAMPLE.total} kg total`}</Note>
     </G>
   );
 }
@@ -76,8 +76,8 @@ function Delivery() {
           <G key={mass}>
             <Canopy x={x} y={81} width={i ? 152 : 108} length={48} />
             <Cargo x={x} y={143} scale={i ? 0.79 : 0.62} />
-            <Note x={x} y={190} ink={p.label}>{`${mass} kg · ${i ? '2k' : 'k'}`}</Note>
-            <Note x={x} y={217} size={19} ink={violet.text}>{i ? '? m/s' : `${DELIVERIES.speed} m/s`}</Note>
+            <Note primary x={x} y={187} ink={p.label}>{`${mass} kg · ${i ? '2k' : 'k'}`}</Note>
+            <Note primary x={x} y={218} ink={violet.text}>{i ? '? m/s' : `${DELIVERIES.speed} m/s`}</Note>
           </G>
         );
       })}
@@ -91,10 +91,10 @@ function LiftLog() {
     <G>
       <G transform="translate(0 -10)"><Cabin x={91} rider mood="calm" /></G>
       <MotionArrow x={199} y={67} dir="down" length={67} color={violet.text} />
-      <Note x={220} y={72} ink={violet.text} anchor="start">{`${fixed(-BRAKING_LIFT.u, 1)} m/s`}</Note>
-      <ForceArrow x1={199} y1={179} x2={199} y2={121} color={p.force} />
-      <Note x={220} y={147} ink={p.forceText} anchor="start">{`${BRAKING_LIFT.reaction} N`}</Note>
-      <Note x={252} y={210}>{`${BRAKING_LIFT.mass} kg rider`}</Note>
+      <Note primary x={219} y={75} ink={violet.text} anchor="start">{`${fixed(-BRAKING_LIFT.u, 1)} m/s`}</Note>
+      <Vector x1={199} y1={179} x2={199} y2={121} color={p.force} />
+      <Note primary x={218} y={149} ink={p.forceText} anchor="start">{`${BRAKING_LIFT.reaction} N`}</Note>
+      <Note primary x={246} y={218}>{`${BRAKING_LIFT.mass} kg rider`}</Note>
     </G>
   );
 }
@@ -114,11 +114,11 @@ function Shuttle() {
       <Rect x={97} y={127} width={40} height={52} rx={20} fill={gold} />
       <Rect x={95} y={125} width={48} height={15} rx={4} fill={shade} />
       <Path d="M102 154 Q102 166 112 171" stroke={light} strokeWidth={3} fill="none" />
-      <Note x={119} y={211}>{`${fixed(SHUTTLE.m * 1000, 1)} g`}</Note>
-      <ForceArrow x1={209} y1={105} x2={209} y2={37} color={p.force} />
-      <Note x={227} y={64} ink={p.forceText} anchor="start">{`${fixed(SHUTTLE.drag, 3)} N`}</Note>
+      <Note primary x={119} y={218}>{`${fixed(SHUTTLE.m * 1000, 1)} g`}</Note>
+      <Vector x1={209} y1={105} x2={209} y2={37} color={p.force} />
+      <Note primary x={226} y={64} ink={p.forceText} anchor="start">{`${fixed(SHUTTLE.drag, 3)} N`}</Note>
       <MotionArrow x={209} y={161} dir="down" length={64} color={violet.text} />
-      <Note x={227} y={166} ink={violet.text} anchor="start">{`${fixed(SHUTTLE.v, 1)} m/s`}</Note>
+      <Note primary x={226} y={168} ink={violet.text} anchor="start">{`${fixed(SHUTTLE.v, 1)} m/s`}</Note>
     </G>
   );
 }
@@ -185,11 +185,11 @@ function Fan() {
       <Rect x={45} y={100} width={120} height={42} rx={9} fill={shade} />
       <Rect x={45} y={99} width={120} height={32} rx={9} fill={enamel} />
       <Path d="M54 103 H149" stroke={light} strokeWidth={2} opacity={0.63} />
-      <Note x={105} y={206}>{`${fixed(ROCKET.m, 2)} kg`}</Note>
-      <ForceArrow x1={226} y1={121} x2={226} y2={42} color={p.force} />
-      <ForceArrow x1={226} y1={121} x2={226} y2={121 + 79 * ROCKET.m * 9.81 / ROCKET.thrust} color={p.force} />
-      <Note x={241} y={55} anchor="start" ink={p.forceText}>{`${fixed(ROCKET.thrust, 1)} N`}</Note>
-      <Note x={241} y={161} anchor="start" ink={p.forceText}>Weight</Note>
+      <Note primary x={105} y={211}>{`${fixed(ROCKET.m, 2)} kg`}</Note>
+      <Vector x1={226} y1={121} x2={226} y2={42} color={p.force} />
+      <Vector x1={226} y1={121} x2={226} y2={121 + 79 * ROCKET.m * 9.81 / ROCKET.thrust} color={p.force} />
+      <Note primary x={242} y={56} anchor="start" ink={p.forceText}>{`${fixed(ROCKET.thrust, 1)} N`}</Note>
+      <Note primary x={242} y={161} anchor="start" ink={p.forceText}>W</Note>
     </G>
   );
 }
@@ -206,7 +206,7 @@ function FastDrop() {
       <Circle cx={192} cy={50} r={19} fill={gold} />
       <Circle cx={185} cy={44} r={5} fill={light} />
       <MotionArrow x={194} y={135} dir="down" length={89} color={violet.text} />
-      <Note x={226} y={135} anchor="start">v &gt; vₜ</Note>
+      <Note primary x={226} y={138} anchor="start">v &gt; vₜ</Note>
     </G>
   );
 }
@@ -214,7 +214,7 @@ function FastDrop() {
 function Particle({ fig }: { fig: ParticleFig }) {
   const { p, m } = useRig();
   const moon = fig.forces.length === 2;
-  const x = moon ? 220 : 241, y = 114;
+  const x = moon ? 207 : 241, y = 114;
   return (
     <G>
       {moon ? (
@@ -232,8 +232,8 @@ function Particle({ fig }: { fig: ParticleFig }) {
         const dy = -f.size * fig.scale * Math.sin(angle);
         return (
           <G key={f.angle}>
-            <ForceArrow x1={x} y1={y} x2={x + dx} y2={y + dy} color={p.force} />
-            <Note x={upright ? x + 12 : x + dx * 0.66} y={y + dy + (upright ? dy < 0 ? 9 : 0 : -11)} anchor={upright ? 'start' : 'middle'} ink={p.forceText}>{f.text}</Note>
+            <Vector x1={x} y1={y} x2={x + dx} y2={y + dy} color={p.force} />
+            <Note primary x={upright ? x + 12 : x + dx * 0.66} y={y + dy + (upright ? dy < 0 ? 9 : 5 : -15)} anchor={upright ? 'start' : 'middle'} ink={p.forceText}>{f.text}</Note>
           </G>
         );
       })}

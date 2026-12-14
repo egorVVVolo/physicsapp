@@ -5,13 +5,12 @@ import { Bo } from '../story/bo';
 import type { Mood } from '../story/mood';
 import { Note, useRig } from './Studio';
 
-export function Readout({ x, y, kg, unit = 'kg' }: { x: number; y: number; kg?: number; unit?: 'kg' | 'N' }) {
-  const { black, light, aqua } = useRig();
+export function Readout({ x, y, kg, unit = 'kg', inset = 1 }: { x: number; y: number; kg?: number; unit?: 'kg' | 'N'; inset?: number }) {
+  const { black, light } = useRig();
   return (
     <G transform={`translate(${x} ${y})`}>
-      <Rect x={-43} y={-13} width={86} height={26} rx={5} fill={black} />
-      <Circle cx={-34} cy={0} r={2.2} fill={aqua} />
-      <Note x={4} y={6} size={17} ink={light}>{kg === undefined ? '— — —' : `${fixed(kg, 1)} ${unit}`}</Note>
+      <Rect x={-54} y={-15} width={108} height={30} rx={5} fill={black} />
+      <Note primary inset={inset} x={0} y={8} ink={light}>{kg === undefined ? '— — —' : `${fixed(kg, 1)} ${unit}`}</Note>
     </G>
   );
 }
@@ -35,8 +34,8 @@ export function Rider({ x, y }: { x: number; y: number }) {
   );
 }
 
-export const Cabin = memo(function Cabin({ x, mood, kg, rider, broken, momo = false }: {
-  x: number; mood: Mood; kg?: number; rider?: boolean; broken?: boolean; momo?: boolean;
+export const Cabin = memo(function Cabin({ x, mood, kg, rider, broken, momo = false, inset = 1 }: {
+  x: number; mood: Mood; kg?: number; rider?: boolean; broken?: boolean; momo?: boolean; inset?: number;
 }) {
   const { p, enamel, shade, rim, violet, light, m, gold, black } = useRig();
   return (
@@ -60,7 +59,7 @@ export const Cabin = memo(function Cabin({ x, mood, kg, rider, broken, momo = fa
       <Ellipse cy={218} rx={62} ry={5} fill={black} opacity={0.23} />
       <Rect x={-56} y={185} width={112} height={34} rx={5} fill={m.metalSide} />
       <Rect x={-56} y={184} width={112} height={6} rx={3} fill={m.metal} />
-      <Readout x={0} y={203} kg={kg} />
+      <Readout x={0} y={203} kg={kg} inset={inset} />
       {rider ? <Rider x={0} y={184} /> : <Bo x={0} y={184} mood={mood} k={momo ? 0.9 : 0.83} />}
     </G>
   );

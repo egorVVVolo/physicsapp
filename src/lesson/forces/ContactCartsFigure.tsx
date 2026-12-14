@@ -40,7 +40,7 @@ function Trolley({ x, id, mass }: { x: number; id: Cart; mass: number }) {
     {[24, span - 24].map(cx => <Wheel key={cx} x={cx} y={126} r={9} />)}
     <Rect x={11} y={70} width={span - 22} height={42} rx={5} fill={black} />
     <SvgText x={span / 2} y={85} textAnchor="middle" fontFamily={font.display} fontSize={18} fill={light}>{id}</SvgText>
-    <SvgText x={span / 2} y={107} textAnchor="middle" fontFamily={font.bodySemi} fontSize={16 * textScale} fill={light}>{`${fixed(mass, 2)} kg`}</SvgText>
+    <SvgText x={span / 2} y={107} textAnchor="middle" fontFamily={font.bodySemi} fontSize={19 * textScale} fill={light}>{`${fixed(mass, 2)} kg`}</SvgText>
   </G>;
 }
 
@@ -84,9 +84,9 @@ function Inspection({ input, solution, boundary }: { input: CartInput; solution:
       const centre = applied ? 67 : n < 0 ? 168 : 192;
       return <G key={by}>
         <SvgText {...label} x={centre} y={20} fill={p.ink}>{`${applied ? 'Hand' : by} on ${on}`}</SvgText>
-        <SvgText {...label} x={centre} y={41} fill={p.forceText} fontFamily={font.bodySemi} fontSize={18 * textScale}>{`${magnitude(n)} N`}</SvgText>
+        <SvgText {...label} x={centre} y={41} fill={p.forceText} fontFamily={font.bodySemi} fontSize={21 * textScale}>{`${magnitude(n)} N`}</SvgText>
         <Line x1={x} y1={52} x2={x} y2={95} stroke={p.force} strokeWidth={stroke.thin} strokeDasharray="3 3" />
-        <ForceArrow x1={x} y1={52} x2={x + n * scale} y2={52} color={p.force} />
+        <ForceArrow x1={x} y1={52} x2={x + n * scale} y2={52} color={p.force} width={4.6} />
         <Circle cx={x} cy={52} r={3} fill={p.force} />
         <Circle cx={x} cy={95} r={3.5} fill={p.force} stroke={p.page} strokeWidth={stroke.thin} />
       </G>;
@@ -131,10 +131,10 @@ export function ContactCartsFigure(props: Props) {
             <Trolley x={hand} id={input.rear} mass={input.mass[input.rear]} />
             <Trolley x={joint} id={input.front} mass={input.mass[input.front]} />
             {solution ? <Inspection input={input} solution={solution} boundary={boundary} /> : <>
-              <SvgText x={144} y={26} textAnchor="middle" fontFamily={font.bodySemi} fontSize={18 * textScale} fill={p.ink}>
-                {`Hand pushes right: ${fixed(input.handN, 2)} N`}
+              <SvgText x={144} y={26} textAnchor="middle" fontFamily={font.bodySemi} fontSize={21 * textScale} fill={p.ink}>
+                {`Hand: ${fixed(input.handN, 2)} N →`}
               </SvgText>
-              <SvgText x={144} y={49} textAnchor="middle" fontFamily={font.bodyMedium} fontSize={16 * textScale} fill={p.muted}>Smooth, level track</SvgText>
+              <SvgText x={144} y={49} textAnchor="middle" fontFamily={font.bodyMedium} fontSize={19 * textScale} fill={p.muted}>Smooth, level track</SvgText>
             </>}
           </Svg>
         </View>
@@ -167,7 +167,7 @@ const s = StyleSheet.create({
   paper: { borderWidth: 1, borderRadius: radius.m, overflow: 'hidden' },
   track: { width: '100%', aspectRatio: 288 / 152 },
   result: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-evenly', columnGap: 8, paddingHorizontal: 6, paddingBottom: 8 },
-  value: { fontFamily: font.bodySemi, fontSize: 16, lineHeight: 22 },
+  value: { fontFamily: font.bodySemi, fontSize: 18, lineHeight: 24 },
   controls: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   caption: { flexBasis: 94, flexGrow: 1, fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 20 },
   choices: { flexGrow: 2, flexBasis: 166, flexDirection: 'row', gap: 6 },

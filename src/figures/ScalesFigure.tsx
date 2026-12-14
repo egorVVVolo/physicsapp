@@ -2,11 +2,10 @@ import { G, Path, Rect } from 'react-native-svg';
 import { scaleKg, weight } from '@/physics/dynamics';
 import { fixed } from '@/physics/format';
 import type { ScalesFig } from '@/content/types';
-import { ForceArrow } from './draw';
 import { useMomentumTime } from './MomentumDrawing';
 import { Bo } from './story/bo';
 import { Readout } from './forces/LiftRig';
-import { Note, Rail, useRig, type Clip } from './forces/Studio';
+import { Note, Vector, Rail, useRig, type Clip } from './forces/Studio';
 
 export const SCALES_VB = { w: 340, h: 260 };
 
@@ -47,9 +46,9 @@ export function ScalesFigure({ fig, playing, still, setEnded }: Clip & { fig: Sc
       <Bo x={134} y={top} k={0.78} />
       <Readout x={134} y={222} kg={scaleKg(n)} />
       <Path d={`M243 ${top} H289`} stroke={p.muted} strokeWidth={1.6} strokeDasharray="3 4" />
-      <ForceArrow x1={289} y1={top} x2={289} y2={top - 78 * fraction} color={p.force} />
-      <Note x={276} y={top - 78 * fraction - 11} ink={p.forceText}>{`${fixed(n, 1)} N`}</Note>
-      <Note x={134} y={192} size={15}>Spring</Note>
+      <Vector x1={289} y1={top} x2={289} y2={top - 78 * fraction} color={p.force} />
+      <Note primary x={332} y={Math.max(28, top - 78 * fraction - 11)} anchor="end" ink={p.forceText}>{`${fixed(n, 1)} N`}</Note>
+      <Note x={134} y={191} size={18}>Spring</Note>
     </G>
   );
 }

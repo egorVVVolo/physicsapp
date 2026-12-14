@@ -62,9 +62,9 @@ function PanelSheet({ drawing, active, balanced, modelVisible, onSelect }: Sheet
               <Path d={`M${x-5} ${y}h10 M${x} ${y-5}v10`} stroke={p.draw} /></G>
               : <Circle cx={x} cy={y} r={3.5} fill={black} stroke={light} strokeWidth={1.2} />}
             {a && <G>
-              <Line x1={x} y1={y} x2={x2} y2={y2} stroke={p.force} strokeWidth={2.8}/>
-              <Path d={`M${x2-ux*8-uy*4} ${y2-uy*8+ux*4} L${x2} ${y2} L${x2-ux*8+uy*4} ${y2-uy*8-ux*4}`} stroke={p.force} strokeWidth={2.8} fill="none" />
-              <SvgText x={x2+(ux>0?-4:4)} y={y2+(dy===0?-5:dy<0?-4:-1)} textAnchor={ux>0?'end':'start'} fontFamily={font.bodyBold} fontSize={15} fill={p.forceText}>{a.kind==='weight'?'W':a.kind==='normal'?'N':'P'}</SvgText>
+              <Line x1={x} y1={y} x2={x2} y2={y2} stroke={p.force} strokeWidth={4.5}/>
+              <Path d={`M${x2-ux*12-uy*6} ${y2-uy*12+ux*6} L${x2} ${y2} L${x2-ux*12+uy*6} ${y2-uy*12-ux*6}`} stroke={p.force} strokeWidth={4.5} fill="none" />
+              <SvgText x={x2+(ux>0?-4:4)} y={y2+(dy===0?-5:dy<0?-4:-1)} textAnchor={ux>0?'end':'start'} fontFamily={font.bodyBold} fontSize={20} fill={p.forceText}>{a.kind==='weight'?'W':a.kind==='normal'?'N':'P'}</SvgText>
             </G>}
           </G>;
         })}

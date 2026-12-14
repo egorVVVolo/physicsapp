@@ -23,8 +23,9 @@ export function VelocityTrace({ points, vMax, tEnd, change, side }: TraceProps) 
   const Y = (v: number) => bottom - (bottom - top) * v / vMax;
   const d = points.map(({ t, v }, i) => `${i ? 'L' : 'M'}${X(t).toFixed(2)} ${Y(v).toFixed(2)}`).join('');
   const endpoint = points[points.length - 1];
-  const yStep = side ? 20 : 10;
-  const xStep = side ? 15 : 5;
+  // Three numbered anchors plus stronger curve; minor lines need no labels.
+  const yStep = 20;
+  const xStep = side ? 15 : 10;
   return (
     <G>
       {change && (
@@ -36,20 +37,20 @@ export function VelocityTrace({ points, vMax, tEnd, change, side }: TraceProps) 
       {Array.from({ length: Math.floor(vMax / yStep) }, (_, i) => (i + 1) * yStep).map(v => (
         <G key={v}>
           <Path d={`M${x - 3} ${Y(v)} H${x + w}`} stroke={p.paperLine} strokeWidth={1.2} />
-          <Note x={x - 9} y={Y(v) + 5} ink={p.label} size={15} anchor="end">{String(v)}</Note>
+          <Note x={x - 8} y={Y(v) + 6} ink={p.label} size={18} anchor="end">{String(v)}</Note>
         </G>
       ))}
       <Path d={`M${x} ${top - 4} V${bottom} h${w + 5}`} fill="none" stroke={p.draw} strokeWidth={2} />
       {Array.from({ length: Math.floor(tEnd / xStep) + 1 }, (_, i) => i * xStep).map(t => (
         <G key={t}>
           <Path d={`M${X(t)} ${bottom} v5`} stroke={p.draw} strokeWidth={1.6} />
-          <Note x={X(t)} y={202} size={15} ink={p.label}>{String(t)}</Note>
+          <Note x={X(t)} y={206} size={18} ink={p.label}>{String(t)}</Note>
         </G>
       ))}
-      <Note x={x} y={18} anchor="start">v (m/s)</Note>
-      <Note x={x + w} y={223} anchor="end">t (s)</Note>
-      {points.length > 1 && <Path d={d} fill="none" stroke={violet.text} strokeWidth={3.5} strokeLinejoin="round" strokeLinecap="round" />}
-      {endpoint && <Circle cx={X(endpoint.t)} cy={Y(endpoint.v)} r={5} fill={violet.text} stroke={p.paper} strokeWidth={1.8} />}
+      <Note x={x} y={21} size={20} anchor="start">v (m/s)</Note>
+      <Note x={x + w * 0.74} y={220} size={18}>t (s)</Note>
+      {points.length > 1 && <Path d={d} fill="none" stroke={violet.text} strokeWidth={4.6} strokeLinejoin="round" strokeLinecap="round" />}
+      {endpoint && <Circle cx={X(endpoint.t)} cy={Y(endpoint.v)} r={6.5} fill={violet.text} stroke={p.paper} strokeWidth={1.8} />}
     </G>
   );
 }

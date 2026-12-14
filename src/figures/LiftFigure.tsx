@@ -5,12 +5,12 @@ import { fixed, signed } from '@/physics/format';
 import { CANDIDATE_IDS, type LiftFig } from '@/content/types';
 import { STILL } from './anim';
 import { liftMood, moodOf } from './story/mood';
-import { AccChevrons, DrawnFade, ForceArrow, MotionArrow } from './draw';
+import { AccChevrons, DrawnFade, MotionArrow } from './draw';
 import { type TapProps, type TapTarget } from './Sheet';
 import { TapBoxes } from './kit';
 import { useMomentumTime } from './MomentumDrawing';
 import { Cabin } from './forces/LiftRig';
-import { Note, useRig, type Clip } from './forces/Studio';
+import { Note, Vector, useRig, type Clip } from './forces/Studio';
 
 export const LIFT_VB = { w: 340, h: 270 };
 const UPPER = 138, WLEN = 74;
@@ -26,7 +26,7 @@ export function liftShiftX(fig: LiftFig) {
 
 export function liftParams(fig: LiftFig, a: number, live: boolean) {
   if (fig.comparisonSpeed !== undefined) {
-    return `Both riders: ${fig.m} kg · reads ${fixed(scaleKg(normalInLift(fig.m, a)), 1)} kg each`;
+    return `Both riders: ${fig.m} kg`;
   }
   if (fig.schematicForces && fig.unknownN) return 'Direction only · not to scale';
   return `m = ${fig.m} kg` + (fig.showG ? `, g = ${G} N kg⁻¹` : '') + (fig.showAcc && !live ? `, a = ${signed(a, 1)} m/s²` : '');
@@ -49,15 +49,15 @@ function LiftComparison({ speed, mass, a }: { speed: number; mass: number; a: nu
       const x = i === 0 ? 83 : 257;
       return <Group key={i}>
         <Group transform={`translate(${x} 15) scale(0.82)`}>
-          <Cabin x={0} mood={moodOf(a)} kg={kg} />
+          <Cabin x={0} mood={moodOf(a)} kg={kg} inset={0.82} />
         </Group>
         <MotionArrow x={x - 71} y={119} length={36} dir={v > 0 ? 'up' : 'down'} color={violet.text} />
-        <ForceArrow x1={x + 67} y1={154} x2={x + 67} y2={154 - n * 0.095} color={p.force} />
-        <Note x={x + 67} y={143 - n * 0.095} ink={p.forceText}>N</Note>
-        <Note x={x} y={231} ink={violet.text}>{`v = ${signed(v, 1)} m/s`}</Note>
+        <Vector x1={x + 67} y1={154} x2={x + 67} y2={154 - n * 0.095} color={p.force} />
+        <Note x={x + 67} y={143 - n * 0.095} size={21} ink={p.forceText}>N</Note>
+        <Note primary x={x} y={231} ink={violet.text}>{`v = ${signed(v, 1)} m/s`}</Note>
       </Group>;
     })}
-    <Note x={170} y={260}>{`Both: a = ${signed(a, 1)} m/s²`}</Note>
+    <Note primary x={170} y={262}>{`a = ${signed(a, 1)} m/s² for both`}</Note>
   </Group>;
 }
 
@@ -98,7 +98,7 @@ export function LiftFigure({ fig, a, tap, clock = STILL, shift, playing, still, 
       <Cabin x={x} rider={rider} momo={fig.m === 80} broken={a === -G} mood={liftMood(fig, a)} kg={known ? scaleKg(N) : undefined} />
       {fig.nOnPerson && (
         <Group>
-          <ForceArrow x1={x} y1={184} x2={x} y2={153} color={p.force} />
+          <Vector x1={x} y1={184} x2={x} y2={153} color={p.force} />
           <Circle cx={x} cy={184} r={4} fill={p.force} />
         </Group>
       )}
@@ -109,14 +109,12 @@ export function LiftFigure({ fig, a, tap, clock = STILL, shift, playing, still, 
         </Group>
       )}
       {fig.motion && (
-        <Note x={170} y={260} ink={violet.text}>
-          {`${fixed(t, 2)} s     v = ${signed(v, 2)} m/s`}
-        </Note>
+        <Note primary x={170} y={263} ink={violet.text}>{`v = ${signed(v, 2)} m/s`}</Note>
       )}
       {fig.showAcc && (
         <Group>
           {a !== 0 && <AccChevrons x={279} y={124} dir={a > 0 ? 'up' : 'down'} color={violet.text} />}
-          <Note x={170} y={260} ink={violet.text}>{`a = ${signed(a, 1)} m/s²`}</Note>
+          {!fig.motion && <Note primary x={170} y={263} ink={violet.text}>{`a = ${signed(a, 1)} m/s²`}</Note>}
         </Group>
       )}
       <DrawnFade clock={clock} from={0.05} to={0.48}>
@@ -125,22 +123,22 @@ export function LiftFigure({ fig, a, tap, clock = STILL, shift, playing, still, 
             <TapBoxes targets={liftTargets(fig)} tap={tap} />
             {CANDIDATE_IDS.map(id => (
               <Group key={id}>
-                <ForceArrow x1={CX[id]} y1={UPPER} x2={CX[id]} y2={UPPER - CHOICE[id] * WLEN} color={p.force} width={3} dashed />
-                <Note x={CX[id] + 14} y={UPPER - 13} ink={p.forceText}>N</Note>
+                <Vector x1={CX[id]} y1={UPPER} x2={CX[id]} y2={UPPER - CHOICE[id] * WLEN} color={p.force} width={4.6} dashed />
+                <Note primary x={CX[id] + 15} y={UPPER - 13} ink={p.forceText}>N</Note>
               </Group>
             ))}
           </Group>
         )}
         {wShown && (
           <Group>
-            <ForceArrow x1={xDot} y1={UPPER} x2={xDot} y2={wTip} color={p.force} />
-            <Note x={xDot + 14} y={wTip} anchor="start" ink={p.forceText}>{fig.values ? `W  ${fixed(W, 1)} N` : 'W'}</Note>
+            <Vector x1={xDot} y1={UPPER} x2={xDot} y2={wTip} color={p.force} />
+            <Note primary x={fig.values ? 332 : xDot + 15} y={wTip + 9} anchor={fig.values ? 'end' : 'start'} ink={p.forceText}>{fig.values ? `W  ${fixed(W, 1)} N` : 'W'}</Note>
           </Group>
         )}
         {nShown && (
           <Group>
-            <ForceArrow x1={xDot} y1={UPPER} x2={xDot} y2={nTip} color={p.force} dashed={fig.unknownN} />
-            <Note x={xDot + 14} y={nTip + 5} anchor="start" ink={p.forceText}>
+            <Vector x1={xDot} y1={UPPER} x2={xDot} y2={nTip} color={p.force} dashed={fig.unknownN} />
+            <Note primary x={fig.values ? 332 : xDot + 15} y={nTip - 6} anchor={fig.values ? 'end' : 'start'} ink={p.forceText}>
               {fig.unknownN ? 'N ?' : fig.values ? `N  ${fixed(N, 1)} N` : 'N'}
             </Note>
           </Group>

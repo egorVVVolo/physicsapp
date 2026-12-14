@@ -5,10 +5,9 @@ import { G } from '@/physics/kinematics';
 import { weight } from '@/physics/dynamics';
 import { fixed, signed } from '@/physics/format';
 import type { FallFig } from '@/content/types';
-import { ForceArrow } from './draw';
 import { useMomentumTime } from './MomentumDrawing';
 import { CakeCase, Canopy, Diver } from './forces/AirRig';
-import { Note, useRig, type Clip } from './forces/Studio';
+import { Note, Vector, useRig, type Clip } from './forces/Studio';
 import { VelocityTrace } from './FallVtGraph';
 
 export const AIR_FALL_VB = { w: 340, h: 230 };
@@ -33,10 +32,7 @@ function sample(table: Sample[], t: number): Sample {
 
 export function fallParams(fig: FallFig, t?: number): string {
   if ('skydiver' in fig.body) {
-    if (t !== undefined) {
-      const st = sample(skydiveSamples(skydiveOf(fig), fig.tEnd, STEP), t);
-      return `v ${signed(st.v, 1)} m/s · a ${signed(G * (1 - st.dOverW), 2)} m/s²`;
-    }
+    if (t !== undefined) return 'Down is positive';
     const m = fig.body.skydiver.m;
     return `${m} kg · W = ${fixed(weight(m), 1)} N`;
   }
@@ -52,12 +48,12 @@ function Forces({ x, y, ratio, length, ask }: { x: number; y: number; ratio: num
     <Group>
       {ratio > 0 && (
         <Group>
-          <ForceArrow x1={x} y1={y} x2={x} y2={top} color={p.force} dashed={ask} />
-          <Note x={x + 10} y={Math.min(top + 6, y - 10)} anchor="start" ink={p.forceText}>{ask ? 'D ?' : 'D'}</Note>
+          <Vector x1={x} y1={y} x2={x} y2={top} color={p.force} dashed={ask} />
+          <Note x={x + 11} y={Math.min(top + 7, y - 10)} size={19} anchor="start" ink={p.forceText}>{ask ? 'D ?' : 'D'}</Note>
         </Group>
       )}
-      <ForceArrow x1={x} y1={y} x2={x} y2={y + length} color={p.force} />
-      <Note x={x + 10} y={y + length} anchor="start" ink={p.forceText}>W</Note>
+      <Vector x1={x} y1={y} x2={x} y2={y + length} color={p.force} />
+      <Note x={x + 11} y={y + length + 4} size={19} anchor="start" ink={p.forceText}>W</Note>
       <Circle cx={x} cy={y} r={5} fill={p.draw} stroke={p.paper} strokeWidth={1.6} />
     </Group>
   );
@@ -103,9 +99,9 @@ export function FallFigure({ fig, live, playing, still, setEnded }: Clip & { fig
           return (
             <Group key={count}>
               <Guides x={x} half={73} displacement={hidden ? 0 : s * 56} />
-              <Note x={x} y={22} ink={p.label}>{count === 1 ? '1 case' : `${count} nested`}</Note>
+              <Note primary x={x} y={29} ink={p.label}>{count === 1 ? '1 case' : `${count} nested`}</Note>
               <Group transform={`translate(${x} 117)`}><CakeCase count={count} /></Group>
-              {fig.speeds && <Note x={x} y={215} size={19} ink={violet.text}>{hidden ? '? m/s' : `${fixed(v, 2)} m/s`}</Note>}
+              {fig.speeds && <Note primary x={x} y={217} ink={violet.text}>{hidden ? '? m/s' : `${fixed(v, 2)} m/s`}</Note>}
               {fig.forces && !many && <Forces x={252} y={114} length={70} ratio={v * v / (vt * vt)} ask={!!fig.askD} />}
             </Group>
           );
@@ -132,7 +128,14 @@ export function FallFigure({ fig, live, playing, still, setEnded }: Clip & { fig
       <Diver x={x} y={y} scale={size} suspension={deployed} />
       {fig.forces && <Forces x={side ? 108 : 246} y={y} length={chute ? 21 : side ? 56 : 68} ratio={st.dOverW} ask={!!fig.askD} />}
       {fig.graph && <VelocityTrace side points={points} vMax={Math.ceil(fig.vt * 1.15 / 10) * 10} tEnd={fig.tEnd} change={chute} />}
-      <Note x={x} y={214} ink={violet.text} size={17}>{fig.speeds === 'shown' ? `${fixed(st.v, 1)} m/s ↓` : `${fixed(t, 1)} s`}</Note>
+      {live !== undefined && side
+        ? <Group>
+            <Note primary x={9} y={194} anchor="start" ink={violet.text}>{`v ${signed(st.v, 1)} m/s`}</Note>
+            <Note primary x={9} y={222} anchor="start">{`a ${signed(G * (1 - st.dOverW), 2)} m/s²`}</Note>
+          </Group>
+        : <Note primary x={side && x < 67 ? 67 : x} y={219} ink={violet.text}>
+            {fig.speeds === 'shown' ? `${fixed(st.v, 1)} m/s ↓` : `${fixed(t, 1)} s`}
+          </Note>}
     </Group>
   );
 }

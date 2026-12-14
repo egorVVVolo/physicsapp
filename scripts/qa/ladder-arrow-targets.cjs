@@ -18,9 +18,12 @@ async function run(browser, layout) {
     assert.ok(i >= 0);
     await page.addInitScript(({index, revision}) => localStorage.setItem('progress/v2/free-body', JSON.stringify({
       v:2, lessonId:'free-body', revision, updatedAt:1, state:{index,picks:{},outcomes:{},wrong:{},activeMs:100,lastAt:null,finished:false},
-    })),{index:i,revision:lesson.revision});
-    await page.goto(new URL('/lesson/free-body',origin).href);
-    await page.getByRole('button',{name:/^Continue · chapter/}).click();
+    })),{index:i,revision:lesson.progressRevision});
+    await page.goto(new URL('/lesson/free-body?from=home',origin).href);
+    await page.getByTestId('lesson-step-free-body-wall').waitFor();
+    const skip = page.getByRole('button', { name: 'Skip the opening animation', exact: true });
+    if (await skip.isVisible()) await skip.click();
+    await page.evaluate(() => document.fonts.ready);
     const radio = name=>page.getByRole('radio',{name,exact:true});
     await radio(names[0]).waitFor();
     // Wait for the figure's pen to finish before checking the real rendered tips.

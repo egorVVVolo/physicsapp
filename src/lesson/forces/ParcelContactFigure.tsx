@@ -89,8 +89,8 @@ function ForceDiagram(arrow: Arrow) {
           <G scale={0.48}><Cutout body={on}/></G>
           <G transform={east ? undefined : 'scale(-1 1)'}>
             <Circle r={3.5} fill={p.force}/>
-            <Line x1={0} x2={46} y1={0} y2={0} stroke={p.force} strokeWidth={stroke.force}/>
-            <Path d="M54 0L43 -5V5Z" fill={p.force}/>
+            <Line x1={0} x2={46} y1={0} y2={0} stroke={p.force} strokeWidth={5}/>
+            <Path d="M54 0L40 -6.5V6.5Z" fill={p.force}/>
           </G>
         </G>
       </Svg>
@@ -170,6 +170,6 @@ const s = StyleSheet.create({
   plot: { minWidth: '58%', maxWidth: '72%' },
   label: { fontFamily: font.bodySemi, fontSize: 16, lineHeight: 21, textAlign: 'center' },
   tick: { fontFamily: font.bodyMedium, fontSize: 15, lineHeight: 20, textAlign: 'center' },
-  value: { flexGrow: 1, paddingHorizontal: 2, fontFamily: font.bodySemi, fontSize: 17, lineHeight: 22, textAlign: 'center' },
+  value: { flexGrow: 1, paddingHorizontal: 2, fontFamily: font.bodySemi, fontSize: 20, lineHeight: 26, textAlign: 'center' },
   diagram: { borderTopWidth: 1, marginTop: 4, paddingTop: 3 },
 });
