@@ -21,6 +21,7 @@ import {
   pickWeighted,
   recall,
   recordAnswers,
+  slipsOfPractice,
   slipsOfRun,
   topicState,
   weakSpots,
@@ -289,4 +290,13 @@ test('older cards with missing or malformed lapse counts keep the rest of their 
     assert.equal(next.lapses, 1);
     assert.equal(next.n, valid.n + 1);
   }
+});
+
+test('one question counts each misconception once, including a revealed equation and a later substitution', () => {
+  const normal = bankOf(['free-body']).find(q => q.key === 'free-body/normal')!;
+  const slip = (mistake: string) => ({ mistake, key: normal.key, day: T });
+  assert.deepEqual(slipsOfPractice([normal], { [normal.key]: ['plus', 'vertical'] }, T),
+    [slip('F-N-EQUALS-W'), slip('X-TRIG')]);
+  // Both "cos" and the 60° chip signal the same trigonometry error.
+  assert.deepEqual(slipsOfPractice([normal], { [normal.key]: ['cos', 'vertical', 'vertical'] }, T), [slip('X-TRIG')]);
 });

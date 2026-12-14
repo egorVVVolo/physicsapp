@@ -1,7 +1,7 @@
 import { pickables } from '../content/mistakes.ts';
 import type { ExamPart } from '../content/types.ts';
 import type { Outcome } from '../session/logic.ts';
-import type { PracticeItem, PracticeResult } from './checked-set.ts';
+import { pairedCheckOf, type PracticeItem, type PracticeResult } from './checked-set.ts';
 import type { Memory } from './memory.ts';
 import { momentumRecovery } from './momentum-checkpoint.ts';
 import { MOTION_RETRY_MODE } from './motion-retry.ts';
@@ -45,8 +45,10 @@ function validMark(m: unknown, slot: Slot, o: Outcome): m is [number,number] {
   if (!Array.isArray(m) || m.length !== 2 || !m.every(Number.isSafeInteger)) return false;
   const [got,of] = m;
   if (of < 1 || got < 0 || got > of) return false;
-  if (slot.part ? of !== slot.part.marks : slot.item.screen.kind !== 'response' || (of !== 1 && of !== 2)) return false;
-  return o === 'independent' ? got === of : o === 'revealed' ? got === 0 : got < of;
+  const available = slot.part?.marks ?? (slot.item.screen.kind === 'response' ? pairedCheckOf(slot.item) ? 2 : 1 : 0);
+  if (of !== available) return false;
+  return o === 'independent' ? got === of : o === 'revealed' ? got === 0
+    : got > 0 && got < of && (!slot.part || slot.part.kind === 'build');
 }
 const compared = (slot: Slot | undefined, key: unknown) =>
   Boolean(slot && key === slot.item.key && slot.item.screen.kind === 'response' && 'criterion' in slot.item.screen.answer);

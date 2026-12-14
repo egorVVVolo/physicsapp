@@ -53,3 +53,21 @@ test('only authored pick IDs needed by the slip model survive; text cannot enter
  const raw=packPractice([spot,e],r,null,opts)!;assert.ok(!raw.includes('private response'));
  const restored=unpackPractice(raw,[spot,e],opts)!;assert.deepEqual(restored.result.wrong[spot.key],['turns']);
 });
+
+test('a scored practice question cannot gain marks or partial credit from a malformed reload', () => {
+  const raw = packPractice([g], one(), null, opts)!;
+  for (const [o, mark] of [['independent', [2, 2]], ['assisted', [0, 1]], ['assisted', [0, 2]]]) {
+    const saved = JSON.parse(raw);
+    saved.checked[0] = { key: g.key, o, mark };
+    assert.equal(unpackPractice(JSON.stringify(saved), [g], opts), null);
+  }
+  for (const key of ['position-graph/sled-tangent', 'motion-workout/same-speed-or-place', 'one-clock/tray-transfer', 'adding-vectors/scaled-route']) {
+    const paired = bankOf([key.split('/')[0]]).find(it => it.key === key)!;
+    for (const [o, got] of [['independent', 2], ['assisted', 1], ['revealed', 0]] as const) {
+      const result = none();
+      result.outcomes[key] = o;
+      result.marks[key] = [got, 2];
+      assert.deepEqual(unpackPractice(packPractice([paired], result, null, opts), [paired], opts)?.result, result);
+    }
+  }
+});

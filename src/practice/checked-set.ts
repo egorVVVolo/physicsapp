@@ -7,6 +7,16 @@ import { whenText } from './review.ts';
 export type PracticeItem = { key: string; lessonId: string; screen: Question | ExamCardScreen };
 export type PracticeResult = { outcomes: Record<string, Outcome>; marks: Record<string, [number, number]>; wrong: Record<string, string[]> };
 
+/** Use the same authored key for the two-mark renderer and for validating a saved score. */
+export function pairedCheckOf(item: PracticeItem) {
+  switch (item.key) {
+    case 'position-graph/sled-tangent': return 'tangent';
+    case 'motion-workout/same-speed-or-place': return 'catch';
+    case 'one-clock/tray-transfer': return 'tray';
+    case 'adding-vectors/scaled-route': return 'vector';
+  }
+}
+
 /** A checked answer is evidence, an untouched question is not a failed answer. Exam parts have separate marks but no individual practice-memory cards. */
 export function checkedSet(items: PracticeItem[], result: PracticeResult) {
   const graded: Item[] = [];

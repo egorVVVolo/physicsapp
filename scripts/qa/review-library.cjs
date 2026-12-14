@@ -134,8 +134,43 @@ async function run(browser, width, height, colorScheme, reducedMotion) {
     await button(/^Mock set. 10 questions/).tap();
     await page.waitForURL(/\/practice\/mock/);
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('finished/v1'))), official);
+
+    // One question, two independent misconceptions. Seeing the correct equation
+    // locks the grade, but a later substitution still belongs in the same record.
+    const key = 'free-body/normal';
+    const previous = recordAnswers(emptyMemory(), [{ key, outcome: 'revealed' }], [], addDays(today, -30));
+    await seed(['free-body'], previous);
+    await go('/practice/mistakes');
+    await button('Start review').tap();
+    const tap = async target => {
+      for (let i = 0; i < 6; i++) {
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        if (await target.isVisible()) break;
+        const more = button(/^(Next part|Choose values)$/);
+        if (!await more.isVisible()) break;
+        await more.tap();
+      }
+      await target.tap();
+    };
+    const draft = () => page.evaluate(() => JSON.parse(sessionStorage.getItem('practice-tab/v1')));
+    await tap(page.getByRole('radio', { name: 'N = W + T sin θ' }));
+    await tap(button('Check'));
+    await tap(button('Continue'));
+    assert.deepEqual((await draft()).checked, [{ key, o: 'revealed', picks: ['plus'] }]);
+    for (const value of ['392 N', '120 N', '60°']) await tap(button(value));
+    await tap(button('Check'));
+    await button('Continue').waitFor();
+    assert.deepEqual((await draft()).checked, [{ key, o: 'revealed', picks: ['plus', 'vertical'] }]);
+    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('memory/v1'))), previous);
+    await page.reload();
+    await button('See result').tap();
+    await page.getByRole('heading', { name: '0 of 1 right first time' }).waitFor();
+    const restored = await page.evaluate(() => JSON.parse(localStorage.getItem('memory/v1')));
+    assert.equal(restored.cards[key].n, 2, 'one grade for the question, not one per step');
+    assert.equal(restored.cards[key].last, 'revealed');
+    assert.deepEqual(restored.slips.map(s => s.mistake), ['F-N-EQUALS-W', 'X-TRIG']);
     assert.deepEqual(errors, []);
-    console.log('PASS', width, colorScheme, 'retired and current saves, Review, level focus, paging, Back, level launch and Mock');
+    console.log('PASS', width, colorScheme, 'retired and current saves, Review, level focus, paging, Back, Mock, two-stage mistakes after reload');
   } finally { await page.close(); }
 }
 

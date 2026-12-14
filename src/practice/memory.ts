@@ -317,9 +317,10 @@ export function nextReviewDay(mem: Memory, bank: Item[], today: string): { day: 
 /** The slips of a practice set: wrong picks per question key ('lessonId/screenId'). */
 export function slipsOfPractice(items: Item[], wrong: Record<string, string[]>, today: string): Slip[] {
   const out: Slip[] = [];
-  for (const it of items) for (const p of wrong[it.key] ?? []) {
-    const mistake = mistakeOfPick(it.screen, p);
-    if (mistake) out.push({ mistake, key: it.key, day: today });
+  for (const it of items) {
+    // As in a lesson run, two steps can demonstrate the same misconception.
+    const found = new Set((wrong[it.key] ?? []).map(p => mistakeOfPick(it.screen, p)));
+    for (const mistake of found) if (mistake) out.push({ mistake, key: it.key, day: today });
   }
   return out;
 }

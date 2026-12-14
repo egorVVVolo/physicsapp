@@ -8,7 +8,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePracticeEscape } from './usePracticeEscape';
 import { learnerScreen } from '@/content/learner-screen';
 import { LEAVE_SHEET_OUT, LeaveSheet, type LeaveCopy } from '@/lesson/LeaveSheet';
-import type { PracticeItem, PracticeResult } from './checked-set';
+import { checkedSet, pairedCheckOf, type PracticeItem, type PracticeResult } from './checked-set';
+import { mistakeOfPick } from './memory';
 import type { RestoredPractice } from './tab-checkpoint';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { ResponseView } from '@/lesson/motion/Answers';
@@ -42,6 +43,7 @@ const endCopy: LeaveCopy = {
   title: 'End this set?', description: 'Only answers you’ve checked will count.',
   leaveLabel: 'End set', stayLabel: 'Keep going with practice',
 };
+const pairedViews = { tangent: PositionTangentExam, catch: WorkoutCatchCheck, tray: ProjectileTrayCheck, vector: ScaledVectorCheck };
 type Props = {
   items: PracticeItem[]; salt: string; protectChecked: boolean; restored?: RestoredPractice | null;
   onCheckpoint?: (r: PracticeResult, exposed: string | null) => void;
@@ -58,10 +60,15 @@ export function PracticePlayer({ items, salt, protectChecked, restored, onCheckp
   const stayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const finishing = useRef(false);
   useEffect(() => () => { if (stayTimer.current) clearTimeout(stayTimer.current); }, []);
-  const [hasChecked, setHasChecked] = useState(() => protectChecked && Object.keys(result.outcomes).length !== 0);
+  const needsConfirmation = () => protectChecked && Object.keys(result.outcomes).length !== 0;
+  const [hasChecked, setHasChecked] = useState(needsConfirmation);
   const askToEnd = (event?: GestureResponderEvent) => {
     if (finishing.current) return;
-    if (!hasChecked) return onClose();
+    // A rapid Back may arrive between the first grade and its React render.
+    if (!needsConfirmation()) {
+      finishing.current = true;
+      return onClose();
+    }
     if (Platform.OS === 'web' && event?.currentTarget instanceof HTMLElement) {
       event.currentTarget.focus({ preventScroll: true });
     }
@@ -90,7 +97,7 @@ export function PracticePlayer({ items, salt, protectChecked, restored, onCheckp
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (finishing.current || leave === 'closing') return true;
       if (leave === 'open') { keepGoing(); return true; }
-      if (!hasChecked) return false;
+      if (!needsConfirmation()) return false;
       askToEnd();
       return true;
     });
@@ -98,16 +105,26 @@ export function PracticePlayer({ items, salt, protectChecked, restored, onCheckp
   });
   const item = items[index];
   const c = colorOfLesson(item.lessonId);
-  const next = () => (index + 1 >= items.length ? finish() : setIndex(index + 1));
+  const next = () => {
+    if (finishing.current || leave !== 'closed' || !checkedSet([item], result).complete) return;
+    if (index + 1 >= items.length) finish();
+    else setIndex(index + 1);
+  };
   const record = (key: string, o: Outcome, mark?: [number, number]) => {
-    if (result.outcomes[key] !== undefined) return;
+    if (finishing.current || result.outcomes[key] !== undefined) return;
     result.outcomes[key] = o;
     if (protectChecked) setHasChecked(true);
     if (mark) result.marks[key] = mark;
     onCheckpoint?.(result, null);
   };
   const wrong = (id: string) => {
-    result.wrong[item.key] = [...(result.wrong[item.key] ?? []), id];
+    if (finishing.current || item.screen.kind === 'response' || item.screen.kind === 'examCard') return;
+    const picks = result.wrong[item.key] ?? [];
+    if (picks.includes(id) || !mistakeOfPick(item.screen, id)) return;
+    result.wrong[item.key] = [...picks, id];
+    // A revealed equation already locked the grade. A later substitution
+    // can still teach us something, including across a browser reload.
+    if (result.outcomes[item.key]) onCheckpoint?.(result, null);
   };
   // the same screen as in the lesson, its options shuffled with the day as salt
   // Apply presentation fixes before salting; issued queues retain their original item fingerprints.
@@ -117,11 +134,8 @@ export function PracticePlayer({ items, salt, protectChecked, restored, onCheckp
   let body = null;
   if (s.kind === 'choice' || s.kind === 'tapFig') body = <QuestionView questionKey={item.key} screen={s} {...graded} />;
   if (s.kind === 'response') {
-    const TwoMarkCheck = is('position-graph', 'sled-tangent') ? PositionTangentExam
-      : is('motion-workout', 'same-speed-or-place') ? WorkoutCatchCheck
-      : is('one-clock', 'tray-transfer') ? ProjectileTrayCheck
-      : is('adding-vectors', 'scaled-route') ? ScaledVectorCheck
-      : undefined;
+    const pair = pairedCheckOf(item);
+    const TwoMarkCheck = pair && pairedViews[pair];
     body = TwoMarkCheck
       ? <TwoMarkCheck screen={s} onDraft={() => {}} onNext={next} onGrade={got => {
           record(item.key, got === 2 ? 'independent' : got === 1 ? 'assisted' : 'revealed', [got, 2]);
