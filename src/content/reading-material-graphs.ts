@@ -130,7 +130,7 @@ export const readingMaterialGraphs: Lesson = {
     {
       id: 'unload-samples',
       kind: 'explore',
-      instruction: 'One strip recovered after 3.0 N. A fresh strip kept a stretch after 4.0 N. Test a new strip halfway between those loads.',
+      instruction: '3 N: recovers. 4 N: stays longer. Try 3.5 N.',
       fig: { kind: 'material', view: 'samples', E: E_COPPER, refineRelease: true },
       slider: { min: 3, max: 4, step: 0.5, start: 3, unit: 'N', symbol: 'F', dp: 1, label: 'Peak load on a fresh strip' },
       question: {

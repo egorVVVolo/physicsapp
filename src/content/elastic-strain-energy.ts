@@ -99,7 +99,7 @@ export const elasticStrainEnergy: Lesson = {
     {
       id: 'mean-push',
       kind: 'explore',
-      instruction: 'Both springs start with the same final push. Drag B’s stop all the way to match A’s compression. Compare the work done loading them.',
+      instruction: 'Start at equal push. Match A’s compression.',
       fig: launcher({ panel: 'pair', k2: 800, compareStops: true }),
       slider: { min: 0, max: 100, step: 25, tick: 25, start: 0, unit: '%', symbol: 'Stop', dp: 0, label: 'Travel from equal push to equal compression' },
       question: {

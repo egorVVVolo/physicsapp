@@ -163,7 +163,7 @@ export const hookesLaw: Lesson = {
     {
       id: 'graph',
       kind: 'explore',
-      instruction: 'Set this spring switch to trip after 8.0 cm of stretch. Adjust the load until the end lines up with the detector.',
+      instruction: 'Trip the detector with 8.0 cm of stretch.',
       fig: spring({ springs: [whole({ name: 'SPRING' })], panel: 'graph', alignExtension: ALIGN_EXTENSION_CM }),
       slider: { min: 0, max: EXPLORE.max, step: 0.5, tick: 1, label: 'Load on the spring', unit: 'N', symbol: 'F', dp: 1, start: SPRING.W },
       question: {
