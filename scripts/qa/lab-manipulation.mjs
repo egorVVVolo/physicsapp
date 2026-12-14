@@ -1,6 +1,7 @@
 // One causal manipulation per post-Motion lesson. Read the *rendered* apparatus,
 // not the ruler or answer text: a slider that only changes a label fails here.
 // Use an Expo web export from this same checkout; QA_SHOTS retains the evidence.
+// QA_DEPTH=1 checks actual comparison targets in the second-pass experiments.
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -18,6 +19,27 @@ const examples = {
   hooke: 'zero-mark', young: 'press', 'material-graphs': 'unload-samples', 'strain-energy': 'mean-push',
 };
 assert.deepEqual(Object.keys(examples), course.levels.slice(1).flatMap(l => l.lessons.map(s => s.id)));
+// Check the evidence required by the question, not just a visit to End.
+// Keep this separate from the 18-scene smoke to isolate newly authored
+// thresholds and to let callers test either set with a single browser.
+const depth = {
+  'free-body/steeper': [[30, /over limit/i], [60, /within limit/i]],
+  'f-ma/pull': [[150], [100]],
+  'f-ma/coast': [[0.20, /1[.,]96/], [0.40, /3[.,]27/]],
+  'normal-reaction/slider': [[0], [2, /72[.,]2/]],
+  'terminal-velocity/opening-run': [[15], [16]],
+  'work/ramp': [[1.6, /push too high/i], [3.2, /fits both/i], [3.6, /needs more floor/i]],
+  'ke-gpe/test-track': [[11, /24[.,]2/], [12, /28[.,]8/]],
+  'conservation/drop-bench': [[1], [1.05]],
+  'conservation/flight': [[0.85, /14[.,]4/], [1]],
+  'conservation/longer': [[6, /too fast/i], [6.5, /in range/i], [7, /too slow/i]],
+  'power/heavier': [[180, /on time/i], [190, /over time/i]],
+  'density-upthrust/deeper': [[2], [4, /0[.,]981/], [7, /0[.,]981/]],
+  'hooke/graph': [[3], [4]],
+  'young/press': [[50], [75], [100]],
+  'material-graphs/unload-samples': [[3], [3.5], [4]],
+  'strain-energy/mean-push': [[1.5], [3]],
+};
 const origin = new URL(process.argv[2] || 'http://127.0.0.1:8478');
 assert.ok(['localhost', '127.0.0.1'].includes(origin.hostname));
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -27,7 +49,7 @@ if (shots) mkdirSync(shots, { recursive: true });
 const failures = [], results = [];
 const filter = new RegExp(process.env.QA_FILTER || '.');
 
-async function visit(id, step, viewport) {
+async function visit(id, step, viewport, samples) {
   const lesson = lessons[id];
   const items = itemsOf(lesson);
   const index = items.findIndex(it => it.screen?.id === step);
@@ -78,11 +100,42 @@ async function visit(id, step, viewport) {
     assert.ok(await go.isDisabled(), 'no action required');
     const start = await slider.getAttribute('aria-valuenow');
     const before = await model();
-    await slider.press(start === await slider.getAttribute('aria-valuemax') ? 'Home' : 'End');
+    const observations = [];
+    if (!samples) {
+      await slider.press(start === await slider.getAttribute('aria-valuemax') ? 'Home' : 'End');
+    } else {
+      assert.equal(screen.kind, 'explore', 'expected a direct experiment');
+      const lower = Number(await slider.getAttribute('aria-valuemin'));
+      const upper = Number(await slider.getAttribute('aria-valuemax'));
+      const tick = screen.slider.step;
+      for (const [value, reading] of samples) {
+        const old = Number(await slider.getAttribute('aria-valuenow'));
+        const geometry = await model();
+        assert.ok(value >= lower - 1e-8 && value <= upper + 1e-8, 'target outside the ruler: ' + value);
+        const delta = Math.round((value - old) / tick);
+        assert.ok(Math.abs(value - old - delta * tick) < 1e-8 && Math.abs(delta) <= 100,
+          'target not reachable on the named scale: ' + value);
+        if (value === lower && old !== lower) await slider.press('Home');
+        else if (value === upper && old !== upper) await slider.press('End');
+        else for (let n = 0; n < Math.abs(delta); n++) await slider.press(delta < 0 ? 'ArrowLeft' : 'ArrowRight');
+        await fit();
+        const landed = Number(await slider.getAttribute('aria-valuenow'));
+        assert.ok(Math.abs(landed - value) < 1e-8, 'wrong setting: ' + landed);
+        if (Math.abs(old - landed) > 1e-8) assert.notEqual(await model(), geometry, 'model frozen at ' + value);
+        if (reading) {
+          const instrument = await scene.evaluate(svg =>
+            svg.closest('[data-testid="phone-page-block"]')?.textContent ?? svg.textContent);
+          assert.match(instrument.replace(/\s+/gu, ' '), reading, 'evidence at ' + value);
+        }
+        observations.push(landed);
+      }
+    }
     await fit();
     const end = await slider.getAttribute('aria-valuenow');
-    assert.notEqual(start, end);
-    assert.ok(before !== await model(), 'apparatus did not change');
+    if (!samples) {
+      assert.notEqual(start, end);
+      assert.notEqual(before, await model(), 'apparatus did not change');
+    }
     assert.ok(await go.isEnabled(), 'action did not unlock next step');
     const { x, y, width, height } = await scene.boundingBox();
     assert.ok(width >= 220 && height >= 75 && x >= -1 && x + width <= viewport.width + 1
@@ -98,13 +151,24 @@ async function visit(id, step, viewport) {
       await option(false).tap();
       await fit();
       assert.ok(!await button('Continue').isVisible() || await button('Continue').isDisabled());
+      if (samples) {
+        // A wrong guess is an invitation to inspect, not a reset or a mark.
+        const back = button('Back to the model');
+        await reveal(back);
+        await back.tap();
+        await reveal(slider);
+        assert.equal(await slider.getAttribute('aria-valuenow'), end, 'lost the inspected setting');
+        assert.ok(await go.isEnabled(), 'lost the learner’s action');
+        await go.tap();
+        await reveal(option(true));
+      }
       await option(true).tap();
     }
     await reveal(button('Continue'));
     await button('Continue').tap();
     const next = items[index + 1].screen?.id ?? 'check-intro';
     await page.getByTestId('lesson-step-' + id + '-' + next).waitFor();
-    const row = { tag, start, end, size: [width, height].map(Math.round), next };
+    const row = { tag, start, end, size: [width, height].map(Math.round), next, observations };
     results.push(row);
     console.log(JSON.stringify(row));
   } catch (e) {
@@ -115,9 +179,11 @@ async function visit(id, step, viewport) {
 }
 
 try {
-  for (const [id, step] of Object.entries(examples)) {
+  const current = process.env.QA_DEPTH === '1' ? Object.entries(depth).map(([key, samples]) => [...key.split('/'), samples])
+    : Object.entries(examples);
+  for (const [id, step, samples] of current) {
     if (filter.test(id)) for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
-      await visit(id, step, viewport);
+      await visit(id, step, viewport, samples);
     }
   }
 } finally { await browser.close(); }
