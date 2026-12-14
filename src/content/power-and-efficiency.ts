@@ -143,7 +143,7 @@ export const powerAndEfficiency: Lesson = {
     {
       id: 'faster',
       kind: 'explore',
-      instruction: 'Compare steady rides at 6 and 12 m/s. Note the drag and how much road passes in one second.',
+      instruction: 'Compare drag at steady speeds of 6 and 12 m/s. Does it double?',
       fig: ride({ perSecond: true }),
       slider: { min: SPEEDS.min, max: SPEEDS.max, step: 0.5, tick: 2, label: 'Her speed', unit: 'm s⁻¹', symbol: 'v', dp: 1, start: RIDE.v },
       question: {
@@ -203,15 +203,15 @@ export const powerAndEfficiency: Lesson = {
     {
       id: 'heavier',
       kind: 'explore',
-      instruction: `Find the heaviest load that reaches the top in ${liftSlot.seconds} s. Keep power fixed.`,
+      instruction: `Find the heaviest load that rises 8 m by ${liftSlot.seconds} s. The replay freezes at the limit.`,
       fig: winch({ useful: 'shown' }),
       slider: { min: LOAD.min, max: LOAD.max, step: 10, tick: 40, label: 'Load on the pallet', unit: 'kg', symbol: 'm', dp: 0, start: WINCH.m },
       question: {
-        prompt: `You can lift 180 kg in ${liftSlot.seconds} s. If useful power falls to half, which load can still rise 8 m in that time?`,
+        prompt: `At full power, 180 kg just makes it. At half the useful power, what’s the heaviest load that can rise 8 m in ${liftSlot.seconds} s?`,
         options: [
-          { id: 'same', label: '180 kg', hint: 'Keeping the same mass and height needs the same work. A slower motor needs twice as long.' },
+          { id: 'same', label: '180 kg', hint: 'At half power the same load rises only 4 m in 18 s. How could you double that rise?' },
           { id: 'right', label: '90 kg', correct: true },
-          { id: 'quarter', label: '45 kg', hint: 'With the same slot and lift height only the mass has to halve. There is no second factor of two.' },
+          { id: 'quarter', label: '45 kg', hint: 'That load arrives in 9 s. What load would use all 18 s?' },
         ],
         right: 'In 18 s, half the power supplies half the useful energy. For the same height, mgh is proportional to mass. The 90 kg load fits.',
       },

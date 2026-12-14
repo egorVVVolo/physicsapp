@@ -131,7 +131,7 @@ export const whereTheEnergyGoes: Lesson = {
     {
       id: 'flight',
       kind: 'explore',
-      instruction: 'Stop near A’s highest point (0.85 s). Does its motion energy vanish when the arrow is sideways?',
+      instruction: 'Pause near the top at 0.85 s. Does A still have kinetic energy?',
       fig: cliff({ follow: 'A' }),
       slider: { min: 0, max: 3.05, step: 0.05, tick: 0.5, label: 'Time since the throw', unit: 's', symbol: 't', dp: 2, start: 0 },
       question: {
@@ -195,7 +195,7 @@ export const whereTheEnergyGoes: Lesson = {
     {
       id: 'longer',
       kind: 'explore',
-      instruction: `The test target is ${chuteWindow.min}–${chuteWindow.max} m/s at exit. Change the slide length until the exit meter is in range.`,
+      instruction: `Tune the slide length so Ella exits at ${chuteWindow.min}–${chuteWindow.max} m/s.`,
       fig: slide({ heat: 'shown', friction: 'shown' }),
       slider: { min: LONGER.min, max: LONGER.max, step: 0.1, tick: 1, label: 'Length of the slide', unit: 'm', symbol: 'L', dp: 1, start: SLIDE.L },
       question: {

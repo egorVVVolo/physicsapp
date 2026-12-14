@@ -137,7 +137,7 @@ export const workDoneLesson: Lesson = {
     {
       id: 'handle',
       kind: 'explore',
-      instruction: 'Compare Omar’s work at 0° and 60°. Both pulls are 40 N and act over the same 30 m.',
+      instruction: 'Tilt Omar’s pull from 0° to 60°. How much work does he do now?',
       fig: { kind: 'platform', header: `pull ${OMAR.F} N`, lanes: [{ ...omar, angle: 0 }], dist: TRIP.s, forces: true, split: true, work: 'shown' },
       slider: { min: 0, max: 90, step: 5, tick: 15, label: 'Angle of the handle to the floor', unit: '°', symbol: 'θ', dp: 0, start: 0 },
       question: {
@@ -153,17 +153,17 @@ export const workDoneLesson: Lesson = {
     {
       id: 'ramp',
       kind: 'explore',
-      instruction: `Push steadily along the frictionless ramp. Limits: ${rampSlot.push} N and ${rampSlot.floor.toFixed(1)} m of floor.`,
+      instruction: `Push steadily along the ramp. No friction. Max ${rampSlot.push} N, ${rampSlot.floor.toFixed(1)} m of floor.`,
       fig: van({}),
       slider: { min: 1.6, max: 4.0, step: 0.4, tick: 0.8, label: 'Length of the ramp', unit: 'm', symbol: 'L', dp: 1, start: 1.6 },
       question: {
-        prompt: `The strongest push is now ${rampSlot.reducedPush} N. Can any ramp fit the same floor space and still reach the van?`,
+        prompt: `The load is ${VAN.m} kg and the rise is ${VAN.h} m. Can you still fit a ramp with only ${rampSlot.reducedPush} N and the same 3.0 m of floor?`,
         options: [
-          { id: 'less', label: 'Yes, use a longer ramp', hint: 'A longer ramp reduces the push, but its horizontal footprint also grows.' },
-          { id: 'more', label: 'Yes, use a shorter ramp', hint: 'A shorter ramp saves floor space but needs more force.' },
+          { id: 'less', label: 'Yes, use a longer ramp', hint: 'Try 3.6 m. The force fits. Where does the foot of the ramp land?' },
+          { id: 'more', label: 'Yes, use a shorter ramp', hint: 'Try 2.8 m. The lift still costs 471 J. What happens to the push?' },
           { id: 'right', label: 'No, the limits conflict', correct: true },
         ],
-        right: 'The height fixes the work at 471 J. A 140 N push needs over 3.36 m of ramp, but 3.0 m of floor and a 1.2 m rise allow only 3.23 m.',
+        right: 'The lift costs 471 J. At 140 N you need 471 ÷ 140 ≈ 3.36 m of ramp. Even a custom ramp can only reach √(3.0² + 1.2²) ≈ 3.23 m here.',
       },
     },
     {

@@ -38,6 +38,7 @@ test('the van bay has exactly one viable ramp tick; lowering the push limit defe
   assert.equal(rampFit(150, h, Math.hypot(h, 3)).fits, true, 'meeting both limits exactly is allowed');
   assert.ok(m * 9.81 * h / Math.hypot(h, 3) > 140);
   assert.match(s.question.prompt, /140[  ]N/);
+  assert.match(s.question.prompt, /1\.2[  ]m/);
   assert.match(right(s).label, /^No/);
   assert.doesNotMatch(s.question.right, /3\.2[  ]m.*140[  ]N.*enough/i);
 });
@@ -114,6 +115,14 @@ test('the chute window has real fast and slow failures, and 70 N cannot pass on 
 test('same speed, longer trip: total work changes but work per second does not', () => {
   const s = explore('power', 'gate-pair');
   assert.ok(s.fig.kind === 'ride');
+  const gate = lab.rideGate(s.fig);
+  assert.equal(gate, 8);
+  assert.equal(lab.gateResult(gate, 7), 'Short');
+  assert.equal(lab.gateResult(gate, 8), 'At gate');
+  assert.equal(lab.gateResult(gate, 9), 'Past gate');
+  const faster = explore('power', 'faster');
+  assert.ok(faster.fig.kind === 'ride');
+  assert.equal(lab.rideGate(faster.fig), undefined, 'the second comparison has no time target');
   const d = s.fig.k * 8 ** 2;
   assert.equal(d * 8, 128);
   assert.equal(d * 16, 256);
@@ -143,6 +152,9 @@ test('the 18 s lift window closes between 180 kg and 190 kg; its capacity follow
   assert.equal(liftFit(18 + 1e-12).fits, true, 'only a numerical tie counts');
   assert.equal(liftFit(18.001).fits, false);
   assert.match(s.question.prompt, /half.*power|power.*half/i);
+  assert.match(s.instruction, /8[  ]m/);
+  assert.match(s.question.prompt, /heaviest|maximum/i, '45 kg also makes the deadline, but is not the maximum');
+  assert.match(s.question.options.find(o => o.id === 'quarter')!.hint!, /9[  ]s|early|time left/i);
   assert.equal(time(90) * 2, 18);
   assert.match(right(s).label, /90[  ]kg/);
 });

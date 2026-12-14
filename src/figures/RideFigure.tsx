@@ -3,6 +3,7 @@ import { dragForce } from '@/physics/drag';
 import { powerFromForce } from '@/physics/power';
 import { fixed, sig } from '@/physics/format';
 import type { RideFig } from '@/content/types';
+import { gateResult, rideGate } from './energy-layout';
 import { Datum, Deck, Instrument, Label, useCopper, useEnergyClip, Vector, type Clip } from './energy-kit';
 
 export const RIDE_VB = { w: 340, h: 230 };
@@ -11,6 +12,8 @@ export const ridePlays = (fig: RideFig) => fig.v > 0;
 const speedText = (v: number) => `${fixed(v, v < 10 ? 1 : 0)} m s⁻¹`;
 
 export function rideParams(fig: RideFig, live?: number): string {
+  const gate = rideGate(fig);
+  if (gate !== undefined) return `Steady speed · gate at ${gate} m`;
   if (fig.compare !== undefined) return 'Steady speed · same rider';
   return fig.perSecond ? 'One second · steady speed' : 'Level road · still air';
 }
@@ -69,6 +72,8 @@ function Lane({ fig, v, t, compact }: { fig: RideFig; v: number; t: number; comp
   const D = dragForce(fig.k, v), force = D * 2.3, work = powerFromForce(D, v);
   const drawPower = fig.power === 'shown' || compact;
   const distance = v * t, length = 17 * v;
+  const gate = rideGate(fig);
+  const result = gate !== undefined && t >= 1 ? gateResult(gate, distance) : undefined;
   if (compact) return <G>
     <G transform="translate(-12 2) scale(0.66)">
       <Deck y={153} width={340} travel={distance * 31 / 0.35} />
@@ -82,7 +87,7 @@ function Lane({ fig, v, t, compact }: { fig: RideFig; v: number; t: number; comp
   </G>;
 
   return <G>
-    <Deck x={7} y={164} width={326} travel={distance * 31 / 0.35} />
+    <Deck x={7} y={164} width={326} travel={distance * 31 * 1.12 / 0.35} />
     <G transform="translate(-20 -7) scale(1.12)"><Cyclist distance={distance} /></G>
     <Path d={`M128 63H${143 - force}M103 164H${103 + force}`} stroke={p.paper} strokeWidth={8} />
     <Vector x={143} y={63} dx={-force} force subtle={force < 9} />
@@ -91,10 +96,17 @@ function Lane({ fig, v, t, compact }: { fig: RideFig; v: number; t: number; comp
     <Datum x={10} y={54} anchor="start" color={p.forceText} size={23}>{`${fixed(D, 1)} N`}</Datum>
     <Label x={330} y={112} color={p.forceText} anchor="end" size={16}>Drive</Label>
     <Datum x={330} y={144} color={p.forceText} anchor="end" size={23}>{`${fixed(D, 1)} N`}</Datum>
-    <Datum x={329} y={36} size={29} anchor="end">{speedText(v)}</Datum>
+    <Datum x={329} y={36} size={result ? 24 : 29} anchor="end" color={result === 'At gate' ? p.okText : p.ink}>
+      {result ?? speedText(v)}
+    </Datum>
     <Vector x={229} y={63} dx={v * 6.85} />
     {fig.perSecond && <>
       <Path d={`M18 219H${18 + length}`} stroke={p.drawFillDark} strokeWidth={5} />
+      {gate !== undefined && <G transform={`translate(${18 + 17 * gate} 219)`}>
+        <Path d="M0 -31V8" stroke={p.ink} strokeWidth={2.2} />
+        <Rect y={-31} width={24} height={16} fill={p.paper} stroke={p.ink} strokeWidth={1} />
+        <Path d="M0 -31h8v8H0ZM16 -31h8v8h-8ZM8 -23h8v8H8Z" fill={p.ink} />
+      </G>}
       <Path d={`M18 219H${18 + 17 * distance}`} stroke={c.face} strokeWidth={5} />
       <Path d={`M18 209V228M${18 + length} 209V228`} stroke={p.label} strokeWidth={2.4} />
       <Circle cx={18 + 17 * distance} cy={219} r={5} fill={c.face} />
@@ -115,11 +127,13 @@ export function RideFigure({ fig, live, ...clip }: { fig: RideFig; live?: number
   const v = rideSpeed(fig, live);
   const t = useEnergyClip(clip, 1, v);
   const compact = fig.compare !== undefined;
+  const gate = rideGate(fig);
   const speeds = compact ? [v, fig.compare!] : [v];
   const summary = speeds.map(speed => {
     const D = dragForce(fig.k, speed);
     return `Steady speed ${speedText(speed)}. Drag to the left and drive to the right, each ${fixed(D, 1)} N.`
       + (fig.perSecond ? ` In a second the rider travels ${fixed(speed, 1)} m.` : '')
+      + (gate === undefined ? '' : ` Timing gate at ${gate} metres. At one second: ${gateResult(gate, speed)}.`)
       + (fig.power === 'shown' || compact ? ` Power against drag ${sig(powerFromForce(D, speed))} W.` : '');
   }).join(' ');
   return <Instrument label={summary}>

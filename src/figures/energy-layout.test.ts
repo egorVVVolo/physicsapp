@@ -8,10 +8,90 @@ import { flightTime } from '../physics/projectile.ts';
 import { revealed } from '../session/reveal.ts';
 import type { RampFig, SlideFig } from '../content/types.ts';
 import { cliffMap, cliffProbe, rampWorkRows, slideNumbers, winchMap, winchVectors } from './energy-layout.ts';
+import * as lab from './energy-layout.ts';
 
 function near(actual: number, expected: number) {
   assert.ok(Math.abs(actual - expected) < 1e-8, `${actual} ≠ ${expected}`);
 }
+
+test('Ramp: only a valid setup advances the load, and the push always ends at its back face above the ground', () => {
+  const fig: RampFig = { kind: 'ramp', ...VAN, work: true, push: 'shown' };
+  for (const L of [1.6, 2, 2.4, 2.8, 3.2, 3.6, 4]) {
+    const r = lab.rampStage(fig, L);
+    assert.equal(r.finish > r.start, L === 3.2);
+    near(r.pushLength / r.F, 0.18);
+    const sin = r.rise / r.length, cos = r.run / r.length;
+    for (const where of [r.start, r.finish]) {
+      const tail = where - (25 + r.pushLength) * r.scale;
+      const depth = 2 + 43 * r.scale;
+      const x = r.edge - r.run + tail * cos - depth * sin;
+      const y = r.ground - tail * sin - depth * cos;
+      assert.ok(x > 5 && x < 334 && y > 55 && y < r.ground - 1, 'the force arrow fits the bay');
+      assert.ok(where + 24 * r.scale <= r.length + 1e-8, 'front of washer stays on the ramp');
+    }
+    if (r.fit?.fits) near(r.finish + 24 * r.scale, r.length);
+  }
+  const hidden = lab.rampStage({ ...fig, push: 'afterCheck' });
+  assert.equal(hidden.start, hidden.finish);
+  assert.notEqual(hidden.pushLength, hidden.F * 0.18);
+});
+
+test('Barrier: the dashed square is the real energy budget, with signed headroom at every whole speed', () => {
+  for (const mass of [400, 200]) {
+    for (let v = 0; v <= 20; v++) {
+      const trial = lab.barrierReading(mass, v, 25000);
+      near(trial.limitSpeed ** 2 * mass / 2, 25000);
+      near(trial.margin, 25000 - mass * v * v / 2);
+      assert.equal(trial.over, v > (mass === 400 ? 11 : 15));
+    }
+  }
+  assert.equal(lab.barrierReading(400, 11, 25000).status, '0.8 kJ left');
+  assert.equal(lab.barrierReading(400, 12, 25000).status, '3.8 kJ over');
+  assert.equal(lab.barrierReading(500, 10, 25000).status, 'At limit');
+});
+
+test('Speed grid: keep the original square and uncover its other three copies without changing the barrier outline', () => {
+  const grid = (v: number, barrier = false) => lab.squareGuides(10, v, barrier);
+  assert.equal(grid(5), 10);
+  assert.equal(grid(10), 10);
+  assert.equal(grid(15), 15);
+  assert.equal(grid(20), 20);
+  assert.equal(grid(20, true), 10);
+});
+
+test('Camera: record the between-tick instant, keep live readings truthful, and clear the shot on rewind', () => {
+  for (const m of [1, 2]) {
+    const drop = { u: 0, angle: -90, h: 10, m };
+    for (const t of [...Array.from({ length: 29 }, (_, i) => i / 20), 1.05, 1]) {
+      const camera = lab.dropCamera(drop.h, t);
+      const frame = cliffProbe(drop, t, camera.perMetre);
+      near(frame.y, cliffMap.sea - camera.span * frame.ep / frame.total);
+      if (t <= 1) assert.equal(camera.shot, undefined);
+      else {
+        assert.ok(camera.shot !== undefined && camera.shot > 1 && camera.shot < 1.05);
+        assert.equal(camera.shot.toFixed(2), '1.01');
+        const event = cliffProbe(drop, camera.shot, camera.perMetre);
+        near(event.ek, event.ep);
+        near(event.y, camera.midY);
+        assert.ok(frame.ek > frame.ep && frame.y > event.y);
+      }
+    }
+  }
+  near(lab.dropCamera(5, 1).shot!, Math.sqrt(5 / 9.81));
+});
+
+test('Winch: freeze a late lift at the deadline without changing the predicted time to the top', () => {
+  for (let m = 40; m <= 240; m += 10) {
+    const run = lab.winchWindow(WINCH.h, WINCH.m * WINCH.h / WINCH.t / m);
+    near(run.time, m / 10);
+    near(run.end, Math.min(18, run.time));
+    near(run.rise, Math.min(8, 1440 / m));
+    assert.equal(run.fits, m <= 180);
+  }
+  const late = lab.winchWindow(8, 1 / 3);
+  near(late.time, 24);
+  near(late.rise, 6);
+});
 
 test('Ramp: no worked multiplier until the push is revealed; both comparisons use honest rounding', () => {
   const fig: RampFig = { kind: 'ramp', ...VAN, work: true, push: 'afterCheck' };

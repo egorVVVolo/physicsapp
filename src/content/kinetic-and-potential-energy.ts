@@ -183,7 +183,7 @@ export const kineticAndPotentialEnergy: Lesson = {
     {
       id: 'crane',
       kind: 'explore',
-      instruction: 'The car has 240 kJ at 20 m s⁻¹. Lift it in half-metre steps. Where does its GPE first pass that mark?',
+      instruction: 'Lift the car. When does its GPE first exceed 240 kJ?',
       fig: crane,
       slider: { min: 0, max: 25, step: 0.5, tick: 5, label: 'Height of the car', unit: 'm', symbol: 'h', dp: 1, start: 5 },
       question: {
@@ -211,7 +211,7 @@ export const kineticAndPotentialEnergy: Lesson = {
     {
       id: 'square',
       kind: 'explore',
-      instruction: 'Grow the square from 10 to 20 m s⁻¹. Count how many copies of the original square fit inside.',
+      instruction: 'Double the speed to 20 m/s. How many starting squares fit now?',
       fig: car({ v: CAR.v1, square: 'shown' }),
       slider: { min: 0, max: CAR.v2, step: 1, tick: 5, label: 'Speed of the car', unit: 'm s⁻¹', symbol: 'v', dp: 0, start: CAR.v1 },
       question: {

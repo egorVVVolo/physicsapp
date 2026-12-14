@@ -3,7 +3,7 @@
 import { kineticEnergy, potentialChange, speedFromKinetic } from '../physics/energy.ts';
 import { efficiency } from '../physics/power.ts';
 import { workDone } from '../physics/work.ts';
-import type { RatedTestCar } from '../figures/energy-layout.ts';
+import type { RatedTestCar, TimedRide } from '../figures/energy-layout.ts';
 import type { ExploreScreen, ResponseScreen } from './types.ts';
 
 // v2 saves include the Skill check divider, the optional challenge and the
@@ -21,7 +21,7 @@ export function studioRoute(oldStoryLength: number, withChallenge = false) {
 
 export const turnPull: ExploreScreen = {
   id: 'turn-pull', kind: 'explore',
-  instruction: 'A moving case slides right. Swing the pull past 90°. Compare 60° with 120°. Read both work values.',
+  instruction: 'The case slides right. Compare the work at 60° and 120°.',
   fig: { kind: 'platform', header: 'Fixed pull', lanes: [{ name: 'TEST', how: 'pull', load: 'suitcase', angle: 30, F: 20 }],
     dist: 4, forces: true, split: true, work: 'shown' },
   slider: { min: 0, max: 180, step: 5, tick: 30, label: 'Pull from the direction of travel', unit: '°', symbol: 'θ', dp: 0, start: 30 },
@@ -40,23 +40,23 @@ const barrierCar = { kind: 'kinetic', m: 400, v: 10, square: 'shown', energyCap:
 
 export const testTrack: ExploreScreen = {
   id: 'test-track', kind: 'explore',
-  instruction: `Find the fastest whole speed within the ${barrierCar.energyCap / 1000} kJ cap.`,
+  instruction: `Find the top speed in whole m/s for a ${barrierCar.energyCap / 1000} kJ barrier.`,
   fig: barrierCar,
   slider: { min: 0, max: 20, step: 1, tick: 5, label: 'Test speed', unit: 'm s⁻¹', symbol: 'v', dp: 0, start: 10 },
   question: {
-    prompt: 'Each cell is worth half as much for a 200 kg car. What is its fastest whole-number speed within 25 kJ?',
+    prompt: 'Swap in a 200 kg car. What is its fastest whole-number speed within the same 25 kJ limit?',
     options: [
-      { id: 'half', label: '11 m s⁻¹', hint: 'That was best at 400 kg. At each speed the 200 kg car carries half as much energy.' },
+      { id: 'half', label: '11 m s⁻¹', hint: 'At 11 m/s, the 400 kg car has 24.2 kJ. Halve the energy per cell. How much room is left?' },
       { id: 'fourth', label: '15 m s⁻¹', correct: true },
       { id: 'lost', label: '16 m s⁻¹', hint: 'Set the 400 kg car to 16. Half of its reading still exceeds 25 kJ.' },
     ],
-    right: 'The 400 kg car can reach 11 m/s: 24.2 kJ. Halve the mass and the same square has half the energy. At 15 m/s the lighter car has 22.5 kJ; at 16 m/s it has 25.6 kJ.',
+    right: 'At 400 kg, 11 m/s fits but 12 m/s goes over. Halving the mass halves the energy per cell. At 15 m/s the lighter car has 22.5 kJ; at 16 m/s it has 25.6 kJ.',
   },
 };
 
 export const dropBench: ExploreScreen = {
   id: 'drop-bench', kind: 'explore',
-  instruction: 'Find when the camera fires: equal energy stores. Ignore drag.',
+  instruction: 'Slide through the fall. The camera fires when both stores match. Ignore drag.',
   fig: { kind: 'cliff', h: 10, u: 0, m: 1, stones: [{ id: 'D', angle: -90 }], follow: 'D' },
   slider: { min: 0, max: 1.4, step: 0.05, tick: 0.2, label: 'Time since release', unit: 's', symbol: 't', dp: 2, start: 0 },
   question: {
@@ -66,14 +66,16 @@ export const dropBench: ExploreScreen = {
       { id: 'ke', label: 'At the same time', correct: true },
       { id: 'heat', label: 'Later', hint: 'Both energy stores double at every point. Does that change when they are equal?' },
     ],
-    right: 'The stores are equal after about 1.01 s: the stone has fallen halfway. Both stores double for the heavier stone. The ratio and the fall time stay the same.',
+    right: 'The camera catches the stone halfway down, between 1.00 s and 1.05 s. Both stores double for the heavier stone, so they still match at about 1.01 s.',
   },
 };
 
+const timedRide = { kind: 'ride', k: 0.25, v: 4, perSecond: true, gate: 8 } satisfies TimedRide;
+
 export const gatePair: ExploreScreen = {
   id: 'gate-pair', kind: 'explore',
-  instruction: 'Set the speed so the rider covers 8 m in one second. Note the drag, then plan a second timing gate.',
-  fig: { kind: 'ride', k: 0.25, v: 4, perSecond: true },
+  instruction: `Reach the ${timedRide.gate} m gate in exactly 1 s. Read the drag force.`,
+  fig: timedRide,
   slider: { min: 2, max: 12, step: 1, tick: 2, label: 'Steady speed', unit: 'm s⁻¹', symbol: 'v', dp: 0, start: 4 },
   question: {
     prompt: 'At 8 m/s the drag is 16 N. The next gate is 16 m away, not 8 m. How do work and power (work per second) change?',

@@ -3,7 +3,7 @@ import { kineticEnergy, potentialChange } from '@/physics/energy';
 import { fixed, sig } from '@/physics/format';
 import type { HeightFig, KineticFig } from '@/content/types';
 import type { DrawClock } from './anim';
-import { testCarCap } from './energy-layout';
+import { barrierReading, squareGuides, testCarCap } from './energy-layout';
 import { Car, Datum, Deck, Instrument, Label, useCopper, useEnergyClip, Vector, Wheel, type Clip } from './energy-kit';
 
 export const KINETIC_VB = { w: 340, h: 230 };
@@ -17,7 +17,7 @@ const vText = (speed: number) => `${fixed(speed, Number.isInteger(speed) ? 0 : 1
 
 export function kineticParams(fig: KineticFig, live?: number) {
   const cap = testCarCap(fig);
-  if (cap !== undefined) return `${fig.m} kg · ${cap / 1000} kJ limit`;
+  if (cap !== undefined) return `${fig.m} kg · dashed limit: ${cap / 1000} kJ`;
   return live !== undefined ? `${fig.m} kg · level track` : `${fig.m} kg · no resistance`;
 }
 
@@ -25,12 +25,15 @@ export function heightParams(fig: HeightFig): string {
   return fig.match !== undefined ? `${fig.m} kg · compare with ${vText(fig.match)}` : `${fig.m} kg · vertical lift`;
 }
 
-// Each 2 m/s grid interval adds a strip on both sides. A pinned square
-// preserves the reference area even when the learner turns the speed down.
-function SpeedSquare({ fig, v, pinned }: { fig: KineticFig; v: number; pinned: boolean }) {
+// A pinned square preserves the reference area. On the barrier rig its
+// outline is the capacity, and only the overshooting strips change colour.
+function SpeedSquare({ fig, v, pinned, trial }: {
+  fig: KineticFig; v: number; pinned: boolean; trial?: ReturnType<typeof barrierReading>;
+}) {
   const { p, c } = useCopper();
-  const previous = fig.stages?.[0] ?? fig.v, cell = 11.6, gridSide = 10 * cell;
+  const previous = trial?.limitSpeed ?? fig.stages?.[0] ?? fig.v, cell = 11.6, gridSide = 10 * cell;
   const outline = previous * cell / 2;
+  const guide = squareGuides(previous, v, !!trial) * cell / 2;
   const side = v * cell / 2, original = Math.min(previous, v) * cell / 2;
   const total = kineticEnergy(fig.m, v), before = kineticEnergy(fig.m, previous);
   let grid = '';
@@ -39,14 +42,14 @@ function SpeedSquare({ fig, v, pinned }: { fig: KineticFig; v: number; pinned: b
     <G transform="translate(17 220)">
       <Rect y={-gridSide} width={gridSide} height={gridSide} fill={p.drawFill} />
       {side > 0 && <>
-        <Rect y={-side} width={side} height={side} fill={c.inner} />
+        <Rect y={-side} width={side} height={side} fill={trial?.over ? p.badText : c.inner} />
         <Rect y={-original} width={original} height={original} fill={c.face} />
       </>}
       <Path d={grid} stroke={p.paper} strokeWidth={1} strokeOpacity={0.85} />
-      {pinned && <Path d={`M0 ${-outline}H${outline}V0`} stroke={p.ink}
-        strokeDasharray="4 3" strokeWidth={2} fill="none" />}
       <Rect y={-gridSide} width={gridSide} height={gridSide} stroke={p.label} strokeWidth={1.5} fill="none" />
       {side > 0 && <Rect y={-side} width={side} height={side} stroke={c.text} strokeWidth={2} fill="none" />}
+      {pinned && <Path d={`M0 ${-outline}H${guide}M${outline} 0V${-guide}`} stroke={p.ink}
+        strokeDasharray="4 3" strokeWidth={2} fill="none" />}
     </G>
     <Label x={151} y={121} anchor="start" color={p.label} size={16}>Kinetic energy</Label>
     <Datum x={151} y={159} anchor="start" color={c.text} size={32}>{kJ(total)}</Datum>
@@ -54,9 +57,10 @@ function SpeedSquare({ fig, v, pinned }: { fig: KineticFig; v: number; pinned: b
       <Label x={151} y={185} anchor="start" size={18}>{`First  ${kJ(before)}`}</Label>
       <Datum x={151} y={222} anchor="start" size={23}>{`Added  ${kJ(total - before)}`}</Datum>
     </> : <>
-      <Label x={154} y={186} anchor="start" size={16}>{pinned
+      {trial ? <Label x={151} y={186} anchor="start" size={19} strong color={trial.over ? p.badText : p.okText}>{trial.status}</Label>
+        : <Label x={154} y={186} anchor="start" size={16}>{pinned
         ? `Start (dashed)  ${kJ(before)}`
-        : `v² = ${fixed(v * v, Number.isInteger(v * v) ? 0 : 2)} m² s⁻²`}</Label>
+        : `v² = ${fixed(v * v, Number.isInteger(v * v) ? 0 : 2)} m² s⁻²`}</Label>}
       <Label x={154} y={210} anchor="start" color={p.label} size={15}>{`1 cell = ${kineticEnergy(fig.m, 2)} J`}</Label>
     </>}
   </G>;
@@ -76,18 +80,20 @@ export function KineticFigure({ fig, live, ...clip }: { fig: KineticFig; live?: 
   const scale = big ? 1.8 : 1.33, x = big ? 170 : 103, y = big ? 168 : 93;
   const shown = square || fig.energy === 'shown';
   const pinned = square && live !== undefined;
+  const trial = pinned && cap !== undefined ? barrierReading(fig.m, target, cap) : undefined;
   const description = `A ${fig.m} kg car on level ground. ${accelerate ? 'From rest through 10 to ' : ''}${vText(target)}.`
     + (shown ? ` Kinetic energy ${kJ(kineticEnergy(fig.m, target))}.` : '')
     + (cap !== undefined ? ` Barrier limit ${kJ(cap)}.` : '')
     + (square ? ` Square side ${target} on a grid from 0 to 20 metres per second. Each cell represents ${kineticEnergy(fig.m, 2)} joules.` : '')
-    + (pinned ? ` The dashed square marks the starting speed ${vText(fig.v)} and energy ${kJ(kineticEnergy(fig.m, fig.v))}.` : '')
+    + (trial ? ` The dashed square marks the barrier limit. ${trial.status}.`
+      : pinned ? ` The dashed square marks the starting speed ${vText(fig.v)} and energy ${kJ(kineticEnergy(fig.m, fig.v))}.` : '')
     + (square && fig.stages ? ` First stage ${kJ(kineticEnergy(fig.m, fig.stages[0]))}; additional work ${kJ(kineticEnergy(fig.m, target) - kineticEnergy(fig.m, fig.stages[0]))}.` : '');
   return <Instrument label={description}>
     <Deck y={y} travel={distance * 14} />
     <Car x={x} y={y} scale={scale} turn={distance * 14 / (13 * scale) * 180 / Math.PI} />
     <Vector x={big ? 76 : 207} y={big ? 57 : 71} dx={v * (big ? 9.4 : 6.1)} />
     <Datum x={big ? 170 : 269} y={big ? 36 : 47} size={big ? 32 : 27}>{vText(Number(v.toFixed(1)))}</Datum>
-    {square ? <SpeedSquare fig={fig} v={v} pinned={pinned} /> : accelerate ? <>
+    {square ? <SpeedSquare fig={fig} v={v} pinned={pinned} trial={trial} /> : accelerate ? <>
       <Rect x={34} y={188} width={272} height={6} rx={3} fill={p.drawFillDark} />
       {v > 0 && <Rect x={34} y={188} width={272 * v / target} height={6} rx={3} fill={c.face} />}
       {[0, 10, 20].map(mark => <G key={mark}>
