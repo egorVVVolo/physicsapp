@@ -934,6 +934,8 @@ export type SpringFig = {
   panel: 'readings' | 'halves' | 'graph';
   /** Fixed extension datum for an optical alignment trial, cm. */
   alignExtension?: number;
+  /** Ruler mark at the clamp in the displaced-scale trial, cm. */
+  rulerOriginCm?: number;
   /** The rows of the readings, in order. */
   rows?: ('load' | 'length' | 'ext' | 'k')[];
   /** The asked value: a reading (row, column), or the bottom half's extension ('half'); "?" for good or until answered. */

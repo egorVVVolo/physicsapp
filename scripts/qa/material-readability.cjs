@@ -51,6 +51,12 @@ const checks = [
           await settle(page);
           const hero=page.locator('svg text[data-testid="material-reading"]').filter({hasText:entry.text});
           await find(page,hero);
+          if (key === 'zero-mark') {
+            const readings = await page.locator('svg text[data-testid="material-reading"]').allTextContents();
+            assert.deepEqual(readings.filter(text => text.endsWith(' cm')), ['15.0 cm', '19.0 cm', '4.0 cm']);
+            assert.ok(await page.getByRole('img', { name: /Clamp at 5\.0 cm.*15\.0 cm.*19\.0 cm.*4\.0 cm/ }).isVisible(),
+              'The shifted scale and the extension must tell the same story.');
+          }
           if (key === 'release') {
             const stress = page.locator('svg text[data-testid="material-reading"]').filter({hasText:/MPa/});
             assert.equal(await stress.textContent(), '0 MPa', 'the unloaded wire must not show peak stress');

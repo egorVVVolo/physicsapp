@@ -120,7 +120,7 @@ export function observation(fig: Fig): Observation | undefined {
       label: 'Show extension',
       before: 'Two views beside a ruler: the spring ends at 10 cm unloaded and at 16 cm under 3.0 N.',
       after: 'A bracket spans the gap between the unloaded end at 10.0 cm and the loaded end at 16.0 cm. The 3.0 N weight adds 6.0 cm.',
-      note: 'Start at the unloaded length. The extra length under the same load is the extension, not the full length.',
+      note: 'The hook moves 16.0 − 10.0 = 6.0 cm. That extra length is the extension. What if Lena cuts the spring in half?',
       fig: { ...fig, rows: ['load', 'ext'] },
     };
     case 'wire': return {

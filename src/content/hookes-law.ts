@@ -90,13 +90,13 @@ export const hookesLaw: Lesson = {
       id: 'intro',
       kind: 'intro',
       title: "Hooke's law",
-      body: 'Lena hangs 3.0 N from a light, uniform spring. Its end settles at 16.0 cm. The empty spring ended at 10.0 cm.',
+      body: 'Lena hangs 3.0 N from a light, uniform spring. How far does the hook move below the dashed line?',
       fig: pairFig(),
     },
     {
       id: 'hook',
       kind: 'predict',
-      prompt: 'Cut the spring in half. Hang the same 3.0 N from just one piece. How far will it stretch?',
+      prompt: 'Cut the spring in half. Hang the same 3.0 N on one half. How much will that half stretch?',
       fig: spring({ springs: [whole({ name: 'WHOLE' }), half({ hung: 'afterCheck' })], rows: ['load', 'ext'] }),
       options: [
         { id: 'quarter', label: '1.5 cm' },
@@ -110,17 +110,17 @@ export const hookesLaw: Lesson = {
     {
       id: 'zero-mark',
       kind: 'explore',
-      instruction: 'Try 2 N. How far past the dashed line does the end drop?',
-      fig: spring({ springs: [whole({ name: 'Spring' })], rows: ['length', 'ext'] }),
+      instruction: 'The ruler slipped. Try 3 N again. Does the stretch change?',
+      fig: spring({ springs: [whole({ name: 'Spring' })], rulerOriginCm: 5, rows: ['length', 'ext'] }),
       slider: { min: 0, max: 3, step: 0.5, tick: 1, start: 0, symbol: 'F', dp: 1, unit: 'N', label: 'Hanging load' },
       question: {
-        prompt: 'At 2 N the end settles at 14 cm. Which length did the load add?',
+        prompt: 'New setup: clamp at 2 cm. The hook moves from 12 to 16 cm under load. What is the extension?',
         options: [
           { id: 'added', label: '4 cm', correct: true },
-          { id: 'full', label: '14 cm', hint: 'Where did the spring end before you added any load?' },
-          { id: 'empty', label: '10 cm', hint: 'That length was already there at zero load.' },
+          { id: 'full', label: '14 cm', hint: '16 − 2 gives the loaded length. Where did the hook start?' },
+          { id: 'empty', label: '10 cm', hint: '12 − 2 gives the unloaded length. How far did the hook move from there?' },
         ],
-        right: 'From 10 to 14 cm is 4 cm of extension. Use that change to compare springs of different starting lengths.',
+        right: '16 − 12 = 4 cm. Moving the ruler shifts both readings by the same amount, so the difference stays the same.',
       },
     },
     {

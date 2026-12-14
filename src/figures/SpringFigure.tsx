@@ -40,6 +40,7 @@ const title = (name: string) => name.charAt(0) + name.slice(1).toLowerCase();
 
 export function springParams(fig: SpringFig): string {
   if (fig.view === 'lines') return 'force against extension';
+  if (fig.rulerOriginCm !== undefined) return 'Clamp at '+fixed(fig.rulerOriginCm,1)+' cm';
   const whole = fig.springs.some((s) => s.part !== 1);
   return `${whole ? 'Whole spring unloaded' : 'Unloaded'}: ${fixed(fig.L0 * 100, 1)} cm`;
 }
@@ -47,7 +48,20 @@ export function springParams(fig: SpringFig): string {
 type Reading = ReturnType<typeof springColumns>[number];
 const spoken = { load: ['load', 'N'], length: ['length', 'cm'], ext: ['extension', 'cm'], k: ['stiffness', 'newtons per metre'] };
 
+function shiftedReadings(origin: number, n: Reading) {
+  const start = origin + n.L0 * 100;
+  return [
+    ['No load', fixed(start, 1) + ' cm'],
+    ['Hook at rest', fixed(start + n.rest * 100, 1) + ' cm'],
+    ['Extension', n.values.ext + ' cm'],
+  ];
+}
+
 function springSummary(fig: SpringFig, nums: Reading[]) {
+  if (fig.rulerOriginCm !== undefined) {
+    const readings = shiftedReadings(fig.rulerOriginCm, nums[0]).map(row => row.join(' '));
+    return [springParams(fig), nums[0].values.load+' N', ...readings].join('. ');
+  }
   if (fig.panel === 'graph') {
     const n = nums[0];
     return `Force against extension at rest. ${n.values.load} N, ${n.values.ext} cm.`;
@@ -129,7 +143,7 @@ function Hanging({ fig, live, playing, clock, opening }: Props & { clock: DrawCl
         {!pair && <Path d="M25 17V207 M104 17V40" stroke={steel.edge} strokeWidth={5}/>}
       </Group>)}
       {stage(clock, PEN.stand, <Group>
-        {pair ? fig.springs.map((s, i) => <LabText key={i} x={lanes[i]} y={19} size={18} text={title(s.name)} />) : <Ruler />}
+        {pair ? fig.springs.map((s, i) => <LabText key={i} x={lanes[i]} y={19} size={18} text={title(s.name)} />) : <Ruler origin={fig.rulerOriginCm} />}
         <Rail x={15} y={pair?TOP-14:8} w={right-15} />
       </Group>)}
       {stage(clock, PEN.springs, <Group>
@@ -174,14 +188,14 @@ function ExtensionGauge({ loaded }: { loaded: Reading }) {
   </Group>;
 }
 
-function Ruler() {
+function Ruler({ origin = 0 }: { origin?: number }) {
   const { steel, p, ground } = useBench();
   const ticks = Array.from({length: 23}, (_,cm) => 'M57,'+Y(cm)+'h'+(cm%5===0?-10:-5));
   return <Group>
     <Rect x={16} y={29} width={43} height={172} fill={steel.edge} rx={4} />
     <Rect x={16} y={29} width={41} height={169} fill={ground} rx={3} />
     <Path d={ticks.join(' ')} stroke={p.label} strokeWidth={1.4} />
-    {[0,5,10,15,20].map(cm => <LabText key={cm} x={32} y={Y(cm)+5} text={String(cm)} size={15}/>)}
+    {[0,5,10,15,20].map(cm => <LabText key={cm} x={32} y={Y(cm)+5} text={String(origin + cm)} size={15}/>)}
     <LabText x={37} y={191} text="cm" quiet size={15}/>
   </Group>;
 }
@@ -238,6 +252,12 @@ function PairReading({ x, n, fig }: { x: number; n: Reading; fig: SpringFig }) {
 
 function ReadingPlate({ fig, n }: { fig: SpringFig; n: Reading }) {
   const { detail, bronze, trace, guide } = useBench();
+  if (fig.rulerOriginCm !== undefined) return <Group>
+    {shiftedReadings(fig.rulerOriginCm, n).map(([label, value], i) => <Group key={label}>
+      <LabText x={244} y={26+68*i} text={label} quiet />
+      <LabText x={244} y={55+68*i} text={value} ink={i===2?trace:undefined} size={22} primary />
+    </Group>)}
+  </Group>;
   const s = fig.springs[0];
   const halves = fig.panel==='halves';
   const zero = fixed(n.L0*100,1);
