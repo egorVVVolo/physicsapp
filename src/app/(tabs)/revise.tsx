@@ -5,9 +5,12 @@ import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Ellipse, G, Path } from 'react-native-svg';
 import { uiIcon } from '@/art/uiIcons';
+import { unitOneCheck } from '@/content/diagnostic/unit-one';
 import { freshSkills } from '@/content/practice/motion/fresh-items';
 import { LessonArtwork } from '@/ui/LessonArtwork';
 import { ScreenEnter } from '@/ui/motion';
+import { readinessCheck } from '@/session/storage';
+import { checkIndex, type Checkpoint } from '@/practice/readiness';
 import { readyRefs } from '@/session/progress';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { FRESH_COURSE_ID, freshOffers, freshSkillTitle, type FreshSkillId } from '@/practice/fresh-bank';
@@ -49,6 +52,16 @@ export default function Practice() {
   const chooser = useRef<ComponentRef<typeof Pressable>>(null);
   const { snapshot, refresh } = useFreshOverview();
   const course = useCourseState();
+  const [check, setCheck] = useState<Checkpoint>();
+  useFocusEffect(useCallback(() => {
+    let live = true;
+    readinessCheck.load().then(s => { if (live) setCheck(s); }, () => { if (live) setCheck(undefined); });
+    return () => { live = false; };
+  }, []));
+  const openCheck = () => router.push('/readiness-check');
+  const checkDetail = check?.stage === 'complete' ? 'View results'
+    : check && (check.answers.length || check.choice) ? `Resume at ${checkIndex(check) + 1} of ${unitOneCheck.length}`
+    : `${unitOneCheck.length} questions`;
   const tint = level(courseBlue);
   const closeLeaf = useCallback(() => {
     if (leaf === 'topics') focusFromKeyboard(chooser);
@@ -157,6 +170,7 @@ export default function Practice() {
   if (leaf === 'more') {
     return (
       <Folio title="More practice options" back={closeLeaf} insideTab>
+        <LeafLink label="Unit 1 check" detail={checkDetail} onPress={openCheck} />
         <LeafLink label="Notebook" onPress={notebook} />
         <LeafLink label="Review past work" onPress={history} />
       </Folio>
@@ -197,7 +211,8 @@ export default function Practice() {
 
         <View>
           {canChoose && <Action label="Choose a topic" onPress={openTopics} buttonRef={chooser} />}
-          <Action label="Tutor" detail="Check your reasoning with prompts" lens onPress={tutor} />
+          {!large && <Action label="Unit 1 check" detail={checkDetail} icon="practice" onPress={openCheck} />}
+          <Action label="Tutor" detail={short && canChoose ? undefined : 'Check your reasoning with prompts'} lens onPress={tutor} />
           {large
             ? <Action label="More" onPress={() => setLeaf('more')} />
             : <Action label="Review past work" onPress={history} icon="replay" />}
@@ -208,7 +223,7 @@ export default function Practice() {
 }
 
 function Action({ label, detail, icon, lens, onPress, buttonRef }: {
-  label: string; detail?: string; icon?: 'replay'; lens?: boolean; onPress: () => void; buttonRef?: ButtonRef;
+  label: string; detail?: string; icon?: 'replay' | 'practice'; lens?: boolean; onPress: () => void; buttonRef?: ButtonRef;
 }) {
   const { palette: p, dark, level } = useTheme();
   const tint = level(courseBlue);
@@ -227,7 +242,7 @@ function Action({ label, detail, icon, lens, onPress, buttonRef }: {
           </Svg>
         </View>
         : icon ? <Art xml={uiIcon(icon)} width={21} color={p.muted} /> : null}
-      <View style={styles.actionCopy}>
+      <View style={[styles.actionCopy, icon === 'practice' && styles.inline]}>
         <Text style={[styles.linkLabel, { color: p.ink }]}>{label}</Text>
         {!!detail && <Text style={[styles.linkDetail, { color: p.muted }]}>{detail}</Text>}
       </View>
@@ -253,6 +268,7 @@ const styles = StyleSheet.create({
   link: { minHeight: 50, borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10 },
   linkLabel: { fontFamily: font.bodySemi, fontSize: 17, lineHeight: 22 },
   linkDetail: { fontFamily: font.body, fontSize: 15, lineHeight: 20 },
+  inline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 6 },
   actionCopy: { flex: 1, minWidth: 0 },
   lens: { width: 35, height: 35, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   tapped: { opacity: 0.62 },
