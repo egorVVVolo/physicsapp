@@ -110,7 +110,7 @@ export const densityAndUpthrust: Lesson = {
       id: 'upthrust',
       kind: 'text',
       body: [
-        'Water pressure grows with depth. The bottom face gets a stronger upward push than the downward push on top. The difference is **upthrust**; sideways pushes cancel.',
+        'Water pushes up on the base and, once the top is covered, down on the top. The deeper face gets the stronger push. The difference is **upthrust**.',
         'The spilled water weighs just as much as that upward force. In **U = ρVg**, use the fluid’s density and the volume under water.',
       ],
       card: { term: 'Upthrust', text: 'The upward push of a fluid: the weight of the fluid displaced. U = ρVg, with ρ the fluid’s density.' },
@@ -161,8 +161,7 @@ export const densityAndUpthrust: Lesson = {
       id: 'floating',
       kind: 'text',
       body: [
-        'On loading, weight briefly exceeds upthrust. The box settles lower, pushing aside more water.',
-        'At rest, **U = W**. Even a hollow steel hull can float: compare its total mass with the whole volume it encloses.',
+        'The box settles lower until **U = W**. A hollow steel hull also floats when it can push aside enough water to support its whole weight.',
       ],
     },
     {

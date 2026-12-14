@@ -32,13 +32,12 @@ export const samples = {
       choice('empty', '½ under', 'That supports the empty box. What else has to stay afloat?'),
       choice('loaded', '¾ under'),
     ],
-    result: 'Three quarters under',
-    working: '120 + 60 = 180 g. The box displaces 180 cm³ of water. Its sides are straight, so 180 ÷ 240 gives the fraction of height under water.',
+    result: '60 g aboard: ¾ under',
+    working: '120 + 60 = 180 g, so the box displaces 180 cm³. Its straight sides put 180 ÷ 240 = ¾ of its height under water.',
   },
   viscosity: {
     prompt: 'Which way does drag act on the bead?',
-    observation: 'The bead and water both move down. The arrows compare their velocities at this instant.',
-    guide: 'Switch views. Which way does the bead move relative to the water?',
+    observation: 'From the bench, both move down. Switch views to compare their velocities at the same instant.',
     choices: [
       choice('up', 'Up', 'Try the water view. Which way does drag oppose that motion?'),
       choice('down', 'Down'),
@@ -104,10 +103,10 @@ export const transfers = {
   floating: {
     link: 'Find the load limit',
     prompt: 'What cargo just brings the top to the waterline?',
-    observation: 'Start with the same empty 120 g box. It can displace at most 240 cm³.',
+    observation: 'Empty box: 120 g. Full volume: 240 cm³. Water: 1 g/cm³.',
     field: 'Total cargo in grams', unit: 'g',
     result: '120 g of cargo',
-    working: 'At the limit, 240 cm³ of water supports 240 g in total. Subtract the 120 g box. There’s room for 120 g of cargo, counting from empty.',
+    working: '240 cm³ supports 240 g. Subtract the empty box: 240 − 120 = 120 g of cargo.',
   },
   viscosity: {
     link: 'Try a different current',

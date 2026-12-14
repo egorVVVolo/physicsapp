@@ -136,8 +136,8 @@ export const viscousDrag: Lesson = {
       id: 'viscosity',
       kind: 'text',
       body: [
-        '**Viscosity** measures resistance to layers sliding past each other. Its symbol is η and its unit is Pa s.',
-        '**Drag opposes motion relative to the fluid.** In Mei’s still glycerol the bead travels down through the liquid, so drag acts up.',
+        '**Viscosity** is resistance between sliding fluid layers. Its symbol is η, in Pa s.',
+        '**Drag opposes motion relative to the fluid.** In still glycerol, that means up on a falling bead.',
       ],
       card: { term: 'Viscosity', text: 'Symbol η, in Pa s. Water: 0.0010 Pa s; honey: about 10 Pa s.' },
     },
