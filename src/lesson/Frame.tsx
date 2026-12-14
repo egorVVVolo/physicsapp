@@ -4,6 +4,7 @@ import { Children, Fragment, isValidElement, useContext, useEffect, useRef, useS
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { CheckedSheetRoom, LessonFigs, SharedSheet, SheetVisible } from '@/figures/anim';
+import { LessonFigureColumn } from '@/figures/lesson-column';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 import { MainButton } from '@/ui/parts';
@@ -280,7 +281,9 @@ export function Frame({ children, footer, answerFooter, center, fig, figAfter, f
                 <View collapsable={false} onLayout={e => record(item.key,e.nativeEvent.layout.height)} style={styles.measure}>
                   {item.key === FIG ? <SheetVisible.Provider value={active && figureVisible}>
                     <CheckedSheetRoom.Provider value={sheetRoom}>
-                      {shared ? <Glide fromY={shared.fromY}>{item.node}</Glide> : item.node}
+                      <LessonFigureColumn.Provider value={Math.max(0, Math.min(CONTENT_MAX, width - CONTENT_GUTTER * 2))}>
+                        {shared ? <Glide fromY={shared.fromY}>{item.node}</Glide> : item.node}
+                      </LessonFigureColumn.Provider>
                     </CheckedSheetRoom.Provider>
                   </SheetVisible.Provider> : !stillContent && !opening.has(item.key) ? <Rise>{item.node}</Rise>
                     : shared && !stillContent ? <ScreenEnter style={styles.measure} from={10}>{item.node}</ScreenEnter> : item.node}

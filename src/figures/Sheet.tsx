@@ -13,6 +13,8 @@ import { fixed } from '@/physics/format';
 import { PuzzleContext } from '@/lesson/puzzle';
 import { SheetMinText, SheetScale, TINY } from './draw';
 import { sheetPlayback } from './sheet-playback';
+import { LessonFigureColumn } from './lesson-column';
+import { sheetBodyWidth } from './sheet-width';
 import { LIFT_VB, LiftFigure, liftMoves, liftParams, liftShiftX, liftTargets } from './LiftFigure';
 import { LIFT_PAIR_VB, LiftPairFigure } from './LiftPairFigure';
 import { SCALES_VB, ScalesFigure } from './ScalesFigure';
@@ -166,7 +168,10 @@ function Drawing({ fig, n, live, tap: tapIn, caption, opening, compact = false, 
   // The opening instrument sits in a known reading column. Draw it on the
   // same first frame as the title instead of resizing a centered page on mount.
   const [laidOutWidth, setWidth] = useState(prev && shared ? shared.width : 0);
-  const width = laidOutWidth || opening?.widthHint || 0;
+  const lab = !!opening || LAB_KINDS.has(fig.kind) || (fig.kind === 'graph' && fig.colors !== 'motion-lab');
+  const readingStage = phone && !compact && !tap && !opening;
+  const column = useContext(LessonFigureColumn);
+  const width = laidOutWidth || opening?.widthHint || sheetBodyWidth(column, { compact, phone, reading: readingStage, lab });
   const [playing, setPlaying] = useState(true);
   const [replays, setReplays] = useState(0);
   const [clipEnded, setClipEnded] = useState(false);
@@ -205,7 +210,6 @@ function Drawing({ fig, n, live, tap: tapIn, caption, opening, compact = false, 
   const story = STORY.includes(fig.kind);
   // The axis grids below belong to the data. A second page-wide grid
   // suggests a false scale behind the force, distance and velocity arrows.
-  const lab = !!opening || LAB_KINDS.has(fig.kind) || (fig.kind === 'graph' && fig.colors !== 'motion-lab');
   // Give adjacent Replay and Pause their own full targets, not intersecting hit slop.
   const labControls = lab && (separateReplay || !!action || !!opening);
   const replayIcon = (
@@ -237,7 +241,6 @@ function Drawing({ fig, n, live, tap: tapIn, caption, opening, compact = false, 
   const motionGraph = fig.kind === 'graph' && fig.colors === 'motion-lab';
   const timedPlot = fig.kind === 'graph' && fig.timeTitleAtOrigin;
   const figureNumber = !lab && !story && !motionGraph;
-  const readingStage = phone && !compact && !tap && !opening;
   // Do not reserve a caption row for metadata the learner never sees.
   const showHead = !!(opening || params || figureNumber || action || separateReplay || (lab && celebration));
   const diagramDescription = opening?.description ?? (!tap && live === undefined
