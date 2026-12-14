@@ -31,6 +31,7 @@ function Experiment({ trial, onNext, repeat }: { trial: Trial; onNext: () => voi
   const { palette: p } = useTheme();
   const [value, setValue] = useState(trial.start);
   const [misses, setMisses] = useState(0);
+  const [rejected, setRejected] = useState<number>();
   const [checked, setChecked] = useState(false);
   const { matches, cue, why, insight } = trialReading(trial, value);
   const settled = checked && (matches || misses >= 2);
@@ -41,12 +42,14 @@ function Experiment({ trial, onNext, repeat }: { trial: Trial; onNext: () => voi
     ? `Tune Δp to match the gate: ${signed(trial.v, 2)} m/s.` : trial.prompt;
   const answer = trialSetting(trial);
   const shown = settled ? Number(answer.toFixed(trial.dp)) : value;
+  const unchanged = rejected !== undefined && Math.abs(rejected - value) < trial.step / 2;
 
   const check = () => {
-    if (checked) return;
+    if (checked || unchanged) return;
     if (matches) feedback.right();
     else {
       feedback.wrong();
+      setRejected(value);
       setMisses(n => n + 1);
     }
     setChecked(true);
@@ -60,7 +63,7 @@ function Experiment({ trial, onNext, repeat }: { trial: Trial; onNext: () => voi
 
   return <Frame
     fig={<TrialFigure t={trial} value={shown} observed={checked} guided={guided} />}
-    footer={<MainButton label="Check" onPress={check} disabled={checked} />}
+    footer={<MainButton label="Check" onPress={check} disabled={checked || unchanged} />}
     answerFooter={checked ? <VerdictFooter verdict={verdict} previewWhy={false}
       button={settled ? { label: 'Continue', onPress: onNext } : { label: 'Try again', onPress: () => setChecked(false) }} /> : null}
   >

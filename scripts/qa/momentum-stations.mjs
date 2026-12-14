@@ -183,10 +183,14 @@ async function exercise(record, trial, values) {
   await tap('Try again');
   const [start, adjusted] = liveReadings[trial[0].kind];
   assert.match(await drawing.textContent(), start);
+  assert.ok(await record.button('Check').isDisabled(), 'do not spend the final try on the same setting');
   await setValue(record, values[0]);
   assert.match(await drawing.textContent(), adjusted);
+  assert.ok(await record.button('Check').isEnabled());
   await setValue(record, trial[0].start);
   assert.match(await drawing.textContent(), start);
+  assert.ok(await record.button('Check').isDisabled(), 'restoring the first miss is still the same trial');
+  await setValue(record, trial[0].start - trial[0].step);
   assert.deepEqual(evidence(await state()), before);
   await tap('Check');
   await page.getByText('The setting that works', { exact: true }).waitFor();
