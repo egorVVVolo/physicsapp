@@ -140,12 +140,23 @@ function Meter({ cm, F, E, showEnergy, hidden, speed, released, springJ }: {
 // width measures travel even when a copper slice isolates the last cm.
 function WorkGraph({ fig, cm }: { fig: LauncherFig; cm: number }) {
   const { p, trace, detail, leaf, bronze, copper, guide } = useBench();
+  const F = cm*fig.k/100;
+  // The opening is a force measurement. Keep the area, mean force and
+  // work readings for the investigation after the learner's prediction.
+  if (fig.ask) return <G>
+    <Path d="M37 84V195H319" stroke={p.draw} strokeWidth={2.2} fill="none" />
+    <Path d="M37 107H288V195" stroke={detail} strokeWidth={1.8} strokeDasharray="5 5" fill="none" />
+    <Line x1={37} y1={195} x2={288} y2={107} stroke={trace} strokeWidth={4.6}/>
+    <Circle cx={288} cy={107} r={6.7} fill={leaf.inner} stroke={trace} strokeWidth={2.4}/>
+    <LabText x={48} y={98} text={'Push: '+sig(F,2)+' N'} anchor="start" primary/>
+    <LabText x={37} y={220} text="0" quiet />
+    <LabText x={298} y={220} text={'Compression: '+fixed(cm,1)+' cm'} anchor="end" primary/>
+  </G>;
   const maxCm = fig.meanPush ? 3 : 6;
   const maxF = maxCm*fig.k/100;
   const left=54, right=315, top=99, bottom=175;
   const gx = (v:number) => left+v/maxCm*(right-left);
   const gy = (v:number) => bottom-v/maxF*(bottom-top);
-  const F = cm*fig.k/100;
   const x = gx(cm), y = gy(F);
   const { from, total, part, label } = workSlice(fig.k,cm);
   const inner = fig.inner===undefined ? 0 : fig.inner*100;
