@@ -233,6 +233,10 @@ function Drawing({ fig, n, live, tap: tapIn, caption, opening, compact = false, 
   const celebration = puzzle?.solved && !compact ? <PuzzleSolved color={puzzle.color} reduced={reduced} inline={lab} /> : null;
   const motionGraph = fig.kind === 'graph' && fig.colors === 'motion-lab';
   const timedPlot = fig.kind === 'graph' && fig.timeTitleAtOrigin;
+  const figureNumber = !lab && !story && !motionGraph;
+  const readingStage = phone && !compact && !tap && !opening;
+  // Do not reserve a caption row for metadata the learner never sees.
+  const showHead = !!(opening || params || figureNumber || action || separateReplay || (lab && celebration));
   const diagramDescription = opening?.description ?? (!tap && live === undefined
     ? fig.kind === 'tow' ? describeTow(fig) : (motionGraph || timedPlot) ? describeMotionGraph(fig) : fig.kind === 'materialSpecimen' ? specimenDescription(fig)
       : fig.kind === 'launcher' && fig.view === 'curve' ? rubberBandDescription(!fig.ask)
@@ -242,10 +246,10 @@ function Drawing({ fig, n, live, tap: tapIn, caption, opening, compact = false, 
   return (
     <SheetVisible.Provider value={inView}>
     <View style={[styles.sheet, { backgroundColor: p.paper, borderColor: soft.border }, styles.cleanSheet, story && { backgroundColor: p.page, borderColor: p.page }, !compact && styles.wideSheet, phone && !compact && styles.phoneSheet, phone && fig.kind === 'pairs' && styles.pairsSheet,
-      lab && styles.labSheet, smallLab && styles.shortLabSheet,
+      lab && styles.labSheet, smallLab && styles.shortLabSheet, readingStage && styles.readingStage,
       opening && [styles.instrument, { backgroundColor: p.page }]]}>
       {!lab && celebration}
-      {(!motionGraph || Boolean(params)) && <View style={[styles.head, lab && styles.labHead]}
+      {showHead && <View style={[styles.head, lab && styles.labHead, readingStage && styles.readingHead]}
         onLayout={fitPlayback ? e => setHeaderH(e.nativeEvent.layout.height) : undefined}>
         {opening ? opening.control : <>
         {lab ? celebration : story || motionGraph ? null : <Text style={[styles.fig, { color: p.label }]}>FIG. {n}</Text>}
@@ -521,6 +525,9 @@ const styles = StyleSheet.create({
   // a full style-3 sheet reaches nearly to the edges of the phone
   wideSheet: { marginHorizontal: -12 },
   phoneSheet: { paddingHorizontal: 6 },
+  readingStage: { paddingHorizontal: 0 },
+  readingHead: { paddingHorizontal: 8 },
+  headSpacer: { flex: 1 },
   pairsSheet: { paddingTop: 6, paddingBottom: 4 },
   // Keep the 44 pt controls and the drawing intact above a checked footer.
   shortLabSheet: { paddingBottom: LAB_SMALL_BOTTOM },
