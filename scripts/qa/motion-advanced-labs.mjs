@@ -25,7 +25,13 @@ try {
       const url = new URL(location.href);
       const lessonId = url.pathname.split('/').pop();
       const index = Number(url.searchParams.get('i'));
-      localStorage.setItem('prefs/v1', JSON.stringify({ mode: 'system', sound: false, haptics: false }));
+      // Record the app's audio requests without actually playing audio.
+      globalThis.answerCues = [];
+      HTMLMediaElement.prototype.play = async function () {
+        const cue = this.src.match(/\/(correct|wrong)[.]/)?.[1];
+        if (cue) globalThis.answerCues.push(cue);
+      };
+      localStorage.setItem('prefs/v1', JSON.stringify({ mode: 'system', sound: lessonId === 'another-seat', haptics: false }));
       localStorage.setItem('progress/v2/' + lessonId, JSON.stringify({
         v: 2, lessonId, updatedAt: Date.now(), state: { ...seed, index },
       }));
@@ -78,6 +84,12 @@ try {
       const lamp = await film.locator('svg g path').first().boundingBox();
       assert.ok(gap.x > lamp.x + lamp.width || gap.x + gap.width < lamp.x, 'gap must not overlap the lamp');
       assert.ok(await button('Continue').isEnabled());
+      const replay = button('Replay');
+      const controlsY = (await replay.boundingBox()).y;
+      await tap('Replay');
+      assert.ok(Math.abs((await replay.boundingBox()).y - controlsY) <= 1, 'replay must not move its own controls');
+      await plot(/Carriage camera.*Gap 0 metres/);
+      assert.deepEqual(await page.evaluate(() => globalThis.answerCues), ['wrong', 'correct'], 'only new attempts earn a verdict');
     });
     await check('constant-acceleration', 'measure', async fit => {
       await tap('2× as far'); await tap('Check prediction'); await fit('retry');

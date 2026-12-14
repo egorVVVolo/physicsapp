@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedProps, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
@@ -60,8 +60,7 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
   const right = challenge && played && ground.passenger.velocity === 0;
   const canCompare = challenge ? solvedReplay : compared || (played && !!prediction);
   const complete = challenge ? right : compared;
-  const showResults = played && !playing;
-  const predicting = !challenge && showResults && !compared;
+  const predicting = !challenge && played && !compared;
   const status = challenge
     ? right
       ? camera === 0
@@ -83,9 +82,13 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
     filmId.current++;
     setPlaying(false);
     setPlayed(true);
-    if (challenge) {
-      if (ground.passenger.velocity === 0) { setSolvedReplay(true); feedback.right(); }
-      else feedback.wrong();
+    if (challenge && !played) {
+      const solved = ground.passenger.velocity === 0;
+      if (solved) setSolvedReplay(true);
+      if (AppState.currentState === 'active') {
+        if (solved) feedback.right();
+        else feedback.wrong();
+      }
     }
   }
 
@@ -101,7 +104,8 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
     if (playing || (challenge && walking === undefined)) return;
     const id = ++filmId.current;
     time.set(0);
-    setPlayed(false);
+    // Replay the same one-second trial. Its measured velocities stay valid;
+    // clearing them would move the controls and grade the same trial twice.
     if (reduced) {
       time.set(1);
       finish(id);
@@ -143,7 +147,7 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
         ? { label: 'Switch to carriage', onPress: () => moveCamera(1), disabled: !prediction }
         : { label: challenge && played ? 'Run again' : 'Play one second', onPress: run, disabled: challenge && walking === undefined };
 
-  const readings = showResults && <View style={styles.readings}
+  const readings = played && <View style={styles.readings}
     accessibilityLiveRegion="polite">
     <Reading label="Passenger" value={sample.passenger.velocity} displacement={interval.passenger.change} />
     <Reading label="Platform lamp" value={sample.lamp.velocity} displacement={interval.lamp.change} />
@@ -154,7 +158,7 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
       {!challenge && <Text accessibilityRole="header" style={[styles.cameraTitle, { color: p.ink }]}>
         {camera === 0 ? 'Platform camera' : 'Carriage camera'}
       </Text>}
-      <TrainFilm setup={setup} time={time} viewpoint={viewpoint} camera={camera} playing={playing} elapsed={played ? 1 : 0} />
+      <TrainFilm setup={setup} time={time} viewpoint={viewpoint} camera={camera} playing={playing} elapsed={played && !playing ? 1 : 0} />
       {/* A result is a reading of this frame, not a separate page of numbers. */}
       {!challenge && readings}
     </View>
@@ -174,7 +178,7 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
     {challenge && !solvedReplay && (
       <View style={styles.controls}>
         <Body style={styles.copy} accessibilityLiveRegion="polite">
-          {showResults ? status : 'Your speed on board:'}
+          {played ? status : 'Your speed on board:'}
         </Body>
         <View style={styles.buttons}>
           {walkingChoices.map(speed => <ToolButton key={speed} label={speed + ' m/s'} selected={walking === speed} onPress={() => pickWalk(speed)} disabled={playing} />)}
@@ -183,7 +187,7 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
     )}
     {canCompare && (challenge || compared) && (
       <View style={styles.controls}>
-        {showResults && <Body style={styles.copy} accessibilityLiveRegion="polite">{status}</Body>}
+        {played && <Body style={styles.copy} accessibilityLiveRegion="polite">{status}</Body>}
         <View style={styles.buttons} accessibilityLabel="Camera position">
           <ToolButton label="Platform" disabled={playing} selected={camera === 0} toggle onPress={() => moveCamera(0)} />
           <ToolButton label="Carriage" disabled={playing} selected={camera === 1} toggle onPress={() => moveCamera(1)} />
