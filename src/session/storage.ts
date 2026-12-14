@@ -2,7 +2,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import type { Lesson } from '@/content/types';
-import { itemsOf, parseProgress, type LessonState, type Run, type SavedProgress } from './logic';
+import type { LessonState, Run, SavedProgress } from './logic';
+import { readProgressPacket } from './read-progress';
 import { isSessionKey } from './exam';
 import { addDay, dayKey, emptyStreak, parseStreak, type Streak } from './streak';
 import type { Entry, Queue } from '@/practice/review';
@@ -52,27 +53,7 @@ async function readStoredKey(name: string, mode: ProgressRead, batch?: LessonBat
 
 export async function loadProgress(lesson: Lesson, mode: ProgressRead = false, batch?: LessonBatch): Promise<SavedProgress | null> {
   const json = await readStoredKey(key(lesson.id), mode, batch);
-  const strict = mode === true;
-  try {
-    const saved = parseProgress(json, lesson);
-    if (strict && saved && !saved.state.finished && saved.state.index >= itemsOf(lesson).length) {
-      throw new Error('Missing lesson step');
-    }
-    if (strict && json !== null && !saved) {
-      // The parser intentionally ignores retired content revisions. For a
-      // supported revision, a rejected save isn't permission to start over.
-      const raw = JSON.parse(json) as Partial<SavedProgress> | null;
-      if (!raw || raw.v !== 2 || raw.lessonId !== lesson.id || !raw.state || !Number.isInteger(raw.state.index)
-        || raw.revision === lesson.progressRevision || (lesson.resumeFrom && raw.revision === lesson.resumeFrom.revision)
-        || lesson.olderResumes?.some(map => map.revision === raw.revision)) {
-        throw new Error('Invalid saved lesson');
-      }
-    }
-    return saved;
-  } catch (error) {
-    if (strict) throw error;
-    return null;
-  }
+  return readProgressPacket(json, lesson, mode === true);
 }
 
 export async function saveProgress(lesson: Lesson, state: LessonState, strict = false): Promise<void> {

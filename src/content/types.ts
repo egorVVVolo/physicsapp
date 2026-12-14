@@ -1275,7 +1275,8 @@ export type Screen = LabScreen | ChallengeScreen | ResponseScreen | IntroScreen 
 export type OptionQuestion = ChoiceScreen | TapFigScreen;
 export type Question = ResponseScreen | OptionQuestion | BuildScreen | OrderScreen | SpotErrorScreen | SortScreen | EstimateScreen | GraphPickScreen;
 
-type RevisionMap = { revision: number; indices: readonly number[] };
+/** Only an explicit undefined opts in the original v2 checkpoints with no revision field. */
+type RevisionMap = { revision: number | undefined; indices: readonly number[] };
 
 export type Lesson = {
   edition?: 'motion';

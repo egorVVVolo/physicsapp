@@ -260,6 +260,13 @@ export function runOf(lesson: Lesson, s: LessonState, now: number): Run {
 
 export type SavedProgress = { v: 2; lessonId: string; revision?: number; state: LessonState; updatedAt: number };
 
+/** An absent map is different from a map for saves with no revision field. */
+export function progressMap(lesson: Lesson, revision: number | undefined) {
+  return lesson.resumeFrom && lesson.resumeFrom.revision === revision
+    ? lesson.resumeFrom
+    : lesson.olderResumes?.find(map => map.revision === revision);
+}
+
 /** Discard mismatched checked payloads without discarding the learner's marks. */
 function checkedPayloads<S extends { id: string }, V>(raw: unknown, screens: S[], accepts: (s: S, raw: unknown) => raw is V) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
@@ -295,8 +302,7 @@ export function parseProgress(json: string | null, lesson: Lesson): SavedProgres
     const outcomesOk = Object.entries(st.outcomes).every(([id, o]) => (questions.has(id) || id === retired) && ['independent', 'assisted', 'revealed'].includes(o));
     const picksOk = Object.keys(st.picks).every((id) => recordedInputs.has(id) || builds.has(id));
     const total = itemsOf(lesson).length;
-    const migration = lesson.resumeFrom?.revision === p.revision ? lesson.resumeFrom
-      : lesson.olderResumes?.find(map => map.revision === p.revision);
+    const migration = progressMap(lesson, p.revision);
     const index = p.revision === lesson.progressRevision ? st.index : migration?.indices[st.index];
     if (!outcomesOk || !picksOk || !Number.isInteger(st.index) || index === undefined || !Number.isInteger(index) || index < 0 || index > total) return null;
     // saves from before the run record have no wrong / activeMs / lastAt: start those afresh
