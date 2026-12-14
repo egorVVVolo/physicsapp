@@ -38,7 +38,7 @@ const depth = {
   'hooke/graph': [[3], [4]],
   'young/press': [[50], [75], [100]],
   'material-graphs/unload-samples': [[3], [3.5], [4]],
-  'strain-energy/mean-push': [[1.5], [3]],
+  'strain-energy/mean-push': [[0], [100]],
 };
 const origin = new URL(process.argv[2] || 'http://127.0.0.1:8478');
 assert.ok(['localhost', '127.0.0.1'].includes(origin.hostname));
