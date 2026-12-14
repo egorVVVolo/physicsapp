@@ -3,7 +3,7 @@
 // with the tolerance band around it. Within the band: "Correct!"; otherwise the truth is shown
 // (honest outcome from estimateOutcome: a near miss in the story counts as assisted).
 import { useRef, useState } from 'react';
-import { useWindowDimensions } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import type { EstimateScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
 import { fixed, sig } from '@/physics/format';
@@ -35,6 +35,7 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
   const { width, height } = useWindowDimensions();
   const playRight = useRightSound(screen.id);
   const sc = screen.scale;
+  const strainRuler = estimateKey === 'material-graphs/left-strain';
   const mid = Math.round((sc.min + sc.max) / 2 / sc.step) * sc.step;
   const judge = (value: number) => estimateOutcome(value, screen.answer, screen.tolerance, phase);
   const [saved] = useState(() => resumeEstimate(screen, restoredGuess, restoredMisses, restoredOutcome, judge));
@@ -84,12 +85,33 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
   if (shortReview && verdict) {
     // Label the common scale once, just as on the graph. Repeating it on
     // both numbers hides the bottom axis under the animated 44 pt controls.
-    const strain = estimateKey === 'material-graphs/left-strain' && originalKnown;
+    const strain = strainRuler && originalKnown;
     const comparison = strain ? `ε / 10⁻³: you ${fixed(guess, sc.dp)}, actual ${sig(screen.answer, 3)}`
       : originalKnown ? `You: ${said} · ${sc.symbol} = ${truth}` : `${sc.symbol} = ${truth}`;
     verdict = { ...verdict, text: tallReview ? undefined : comparison };
   }
 
+  const ruler = (
+    <Slider
+      key="estimate-slider"
+      value={guess}
+      min={sc.min}
+      max={sc.max}
+      step={sc.step}
+      tick={sc.tick}
+      label={sc.label}
+      format={(v) => `${sc.symbol} = ${withUnit(fixed(v, sc.dp), sc.unit)}`}
+      formatEnd={(v) => withUnit(fixed(v, 0), sc.unit)}
+      compact={strainRuler}
+      disabled={checked}
+      truth={checked && !strainRuler ? { value: screen.answer, band: screen.tolerance, label: `${sc.symbol} = ${truth}` } : undefined}
+      onChange={(v) => {
+        feedback.step((v - sc.min) / (sc.max - sc.min));
+        setGuess(v);
+        setMoved(true);
+      }}
+    />
+  );
   return (
     <Frame
       fig={<Sheet fig={checked ? screen.after : screen.fig} n={figN}
@@ -102,24 +124,18 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
         ? 'Move Bruno to balance the light plank.' : screen.prompt}</Prompt>}
       {!showEvidence && originalKnown && !placeRider && <Instruction key="estimate-instruction">Drag the slider to your estimate, then Check.</Instruction>}
       {tallReview && originalKnown && <Body>{`You: ${said} · ${sc.symbol} = ${truth}`}</Body>}
-      {originalKnown ? <Slider
-        key="estimate-slider"
-        value={guess}
-        min={sc.min}
-        max={sc.max}
-        step={sc.step}
-        tick={sc.tick}
-        label={sc.label}
-        format={(v) => `${sc.symbol} = ${withUnit(fixed(v, sc.dp), sc.unit)}`}
-        formatEnd={(v) => withUnit(fixed(v, 0), sc.unit)}
-        disabled={checked}
-        truth={checked ? { value: screen.answer, band: screen.tolerance, label: `${sc.symbol} = ${truth}` } : undefined}
-        onChange={(v) => {
-          feedback.step((v - sc.min) / (sc.max - sc.min));
-          setGuess(v);
-          setMoved(true);
-        }}
-      /> : <Body key="estimate-truth">{`${sc.symbol} = ${truth}`}</Body>}
+      {originalKnown ? (strainRuler ? (
+        // Put the exponent in one normal-flow readout. A fixed-size bubble plus
+        // two repeated powers of ten do not fit as the text grows.
+        <View key="estimate-slider">
+          <Body>{`ε / 10⁻³ · ${checked ? 'Your estimate' : 'Estimate'}: ${fixed(guess, sc.dp)}`}</Body>
+          {ruler}
+          <View style={{ flexDirection:'row', justifyContent:'space-between' }}>
+            <Body>{fixed(sc.min, 0)}</Body>
+            <Body>{fixed(sc.max, 0)}</Body>
+          </View>
+        </View>
+      ) : ruler) : <Body key="estimate-truth">{`${sc.symbol} = ${truth}`}</Body>}
     </Frame>
   );
 }
