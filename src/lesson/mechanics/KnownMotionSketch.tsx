@@ -1,9 +1,10 @@
 // Exam-reference sketches: only the measured speeds, directions and masses are drawn.
 // A missing velocity has no arrow; motion inferred from momentum never appears here.
 import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
-import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import { GLIDERS } from '@/content/collisions';
 import { REBOUND } from '@/content/momentum';
+import { Cart, EndStop, Label, Rail, face } from '@/figures/momentum/LabKit';
 import { fixed } from '@/physics/format';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius } from '@/theme/tokens';
@@ -12,22 +13,16 @@ import { decorativeSvg } from './decorative-svg';
 const speed = (value: number) => `${fixed(Math.abs(value), 1)} m s⁻¹`;
 const direction = (value: number) => value < 0 ? 'left' : 'right';
 
-function Rail({ end, air }: { end: number; air?: boolean }) {
-  const { palette: p } = useTheme();
-  return <G>
-    <Line x1={6} y1={41} x2={end} y2={41} stroke={p.muted} strokeWidth={1.4} />
-    {air && [16, end - 10].map(x => <Path key={x} d={`M${x - 3} 46 H${x + 3} M${x} 41 V46`} stroke={p.muted} strokeWidth={1.2} />)}
-  </G>;
-}
-
-function Cart({ x, air, tone, name }: { x: number; air?: boolean; tone: 'A' | 'B'; name?: 'P' | 'Q' }) {
-  const { palette: p, soft } = useTheme();
-  return <G transform={`translate(${x} 0)`}>
-    <Rect x={-24} y={air ? 26 : 20} width={48} height={13} rx={air ? 3 : 4} fill={soft[tone].fill} stroke={soft[tone].edge} strokeWidth={1.6} />
-    {air ? <Path d="M-21 39 L-16 29 H16 L21 39" fill="none" stroke={soft[tone].edge} strokeWidth={1.2} /> : [-14, 14].map(dx =>
-      <Circle key={dx} cx={dx} cy={37} r={3.6} fill={soft.metal.fill} stroke={p.ink} strokeWidth={1.3} />)}
-    {name && <Path d={name === 'P' ? 'M-2.5 36 V29 H0.5 A2 2 0 0 1 0.5 33 H-2.5' : 'M1 34 L3 36 M0 29 A3 3 0 1 0 0 35 A3 3 0 1 0 0 29 Z'} fill="none" stroke={p.ink} strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.25} />}
-    {!air && <Path d="M24 28 h6 m0 -4 v8" stroke={p.ink} strokeWidth={1.4} strokeLinecap="round" />}
+function Glider({ x, side }: { x: number; side: 'P' | 'Q' }) {
+  const c = face(side === 'P' ? 'A' : 'B');
+  return <G transform={`translate(${x} 39)`}>
+    <Rect x={-34} y={-13} width={68} height={8} rx={2} fill="#24324C" />
+    <Path d="M-30 -18L-24 -22H29V-3L24 0H-30Z" fill={c.side} />
+    <Path d="M-30 -18L-24 -22H29L24 -18Z" fill={c.top} />
+    <Rect x={-30} y={-19} width={55} height={18} rx={3} fill={c.fill} />
+    <Path d="M-29 -2H25" stroke={c.edge} strokeWidth={3} />
+    <Label x={-2} y={-5} size={15} text={side} color="#172335" />
+    {[-22, 17].map(cx => <Circle cx={cx} cy={-11} r={2} fill={c.side} key={cx} />)}
   </G>;
 }
 
@@ -42,13 +37,13 @@ function Velocity({ x, value, scale }: { x: number; value: number; scale: number
 }
 
 function WallTrack({ value }: { value: number }) {
-  const { palette: p, soft } = useTheme();
-  return <Svg width="100%" height={48} viewBox="0 0 128 49" {...decorativeSvg}>
-    <Rail end={109} />
-    <Rect x={109} y={5} width={13} height={36} rx={1} stroke={p.ink} strokeWidth={1.4} fill={soft.metal.fill} />
-    <Path d="M110 13 L119 5 M110 23 L122 12 M110 33 L122 22 M112 40 L122 32" stroke={p.muted} strokeWidth={0.8} />
-    <Cart x={60} tone="A" />
-    <Velocity x={60} value={value} scale={26} />
+  return <Svg width="100%" height={56} viewBox="0 0 128 57" {...decorativeSvg}>
+    <G transform="translate(0 22) scale(.57)">
+      <Rail y={49} end={197} x={7} slim />
+      <EndStop x={197} y={49} />
+      <Cart rear={49} floor={49} facing={1} text="" tone="A" buffer="spring" />
+    </G>
+    <Velocity x={55} value={value} scale={26} />
   </Svg>;
 }
 
@@ -76,9 +71,9 @@ export function ReboundSketch() {
 
 function GliderTrack({ pVelocity, qVelocity }: { pVelocity?: number; qVelocity: number }) {
   return <Svg width="100%" height={47} viewBox="0 0 260 48" {...decorativeSvg}>
-    <Rail end={254} air />
-    <Cart x={65} tone="A" air name="P" />
-    <Cart x={195} tone="B" air name="Q" />
+    <Rail y={41} end={254} slim />
+    <Glider x={65} side="P" />
+    <Glider x={195} side="Q" />
     {pVelocity !== undefined && <Velocity x={65} value={pVelocity} scale={13} />}
     <Velocity x={195} value={qVelocity} scale={13} />
   </Svg>;

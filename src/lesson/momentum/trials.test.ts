@@ -1,0 +1,66 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { lessons } from '../../content/lessons.ts';
+import { questionIds } from '../../content/types.ts';
+import { momentumLab, trialEvidence, trialReading, trialSetting } from './trials.ts';
+
+const scenarios = [
+  ['momentum', 'change', 'rebound', [-1, -0.5]],
+  ['collisions', 'method', 'gates', [-0.3, 0.4]],
+  ['moments', 'sense', 'turn', [22, 16]],
+  ['balance', 'two-rules', 'bridge', [3, 2.5]],
+] as const;
+for (const [lesson, id, type, answers] of scenarios) {
+  test(type + ': two new ungraded trials, each independently solvable on its own ruler', () => {
+    const screen = lessons[lesson].story.find(s => s.id === id);
+    assert.ok(screen && screen.kind === 'text');
+    assert.deepEqual(questionIds(screen), []);
+    const lab = momentumLab(lesson, id);
+    assert.ok(lab && lab[0].kind === type && lab[1].kind === type);
+    assert.notDeepEqual(lab[0], lab[1]);
+    for (const [i, trial] of lab.entries()) {
+      // Work only from the actual givens. No production model in this calculation.
+      let answer: number;
+      switch (trial.kind) {
+        case 'rebound': answer = trial.u + trial.target / trial.mass; break;
+        case 'gates': answer = (trial.a + trial.b) * trial.v - (trial.a * trial.u + trial.b * trial.w); break;
+        case 'turn': answer = (trial.left * trial.d1 + trial.target) / trial.d2; break;
+        case 'bridge': answer = (trial.limit - trial.plank / 2) * trial.length / trial.box; break;
+      }
+      assert.ok(Math.abs(answers[i] - answer) < 1e-8);
+      assert.ok(Math.abs(trialSetting(trial) - answer) < 1e-8);
+      assert.ok(trial.start !== answers[i]);
+      const correct = [];
+      for (let value = trial.min; value <= trial.max + 1e-7; value += trial.step) {
+        const input = Number(value.toFixed(5));
+        const result = trialReading(trial, input);
+        if (result.matches) correct.push(input);
+        else assert.ok(result.cue.trim());
+      }
+      assert.deepEqual(correct, [answers[i]]);
+    }
+  });
+}
+
+test('the lab registry recognises exact keys only and never intercepts Motion, Practice or a neighbouring note', () => {
+  for (const lesson of Object.values(lessons)) {
+    for (const s of [...lesson.story, ...lesson.skillCheck]) {
+      const expected = scenarios.some(([id, step]) => id === lesson.id && step === s.id);
+      assert.equal(!!momentumLab(lesson.id, s.id), expected, lesson.id + '/' + s.id);
+      assert.equal(momentumLab(lesson.id, s.id + '|today'), undefined);
+    }
+  }
+});
+
+test('the confirmed setting includes both readings for each run, even after a reveal', () => {
+  const values = [
+    ['+1.20 → −0.60 kg m s⁻¹', '+0.60 → −0.20 kg m s⁻¹'],
+    ['+0.60 → +0.30 kg m s⁻¹', '+0.20 → +0.60 kg m s⁻¹'],
+    ['4.4 − 3.6 = 0.8 N m clockwise', '4.0 − 3.0 = 1.0 N m clockwise'],
+    ['Left: 220 N. Right: 300 N.', 'Left: 170 N. Right: 250 N.'],
+  ];
+  for (const [i, [lesson, id]] of scenarios.entries()) {
+    const trials = momentumLab(lesson, id)!;
+    trials.forEach((t, j) => assert.ok(trialEvidence(t).includes(values[i][j])));
+  }
+});

@@ -1,0 +1,66 @@
+import { useState } from 'react';
+import { useTheme } from '@/theme/ThemeContext';
+import type { Fig, TextScreen } from '@/content/types';
+import { feedback } from '@/ui/feedback';
+import { MainButton, PillButton, VerdictFooter, type Verdict } from '@/ui/parts';
+import { Slider } from '@/ui/Slider';
+import { TextView } from '../screens/Simple';
+import { Frame } from '../Frame';
+import { Body, Prompt } from '../text';
+import { formatSetting, trialEvidence, trialReading, trialSetting, type Station, type Trial } from './trials';
+import { TrialFigure } from './TrialFigure';
+
+type Props = { station: Station; screen: TextScreen; figN: number; carried?: Fig; onNext: () => void };
+
+/** A rehearsal, not another mark. An optional second setup changes the
+ * measurements. Resuming at this reading always restates the givens first. */
+export function MomentumLab({ station, onNext, ...reading }: Props) {
+  const [round, setRound] = useState<0 | 1>();
+  if (round === undefined) return <TextView {...reading} sequential onNext={() => setRound(0)} />;
+  return <Experiment key={round} trial={station[round]} onNext={onNext}
+    repeat={round === 0 ? () => setRound(1) : undefined} />;
+}
+
+function Experiment({ trial, onNext, repeat }: { trial: Trial; onNext: () => void; repeat?: () => void }) {
+  const { palette: p } = useTheme();
+  const [value, setValue] = useState(trial.start);
+  const [misses, setMisses] = useState(0);
+  const [checked, setChecked] = useState(false);
+  const { matches, cue, why } = trialReading(trial, value);
+  const settled = checked && (matches || misses >= 2);
+  const answer = trialSetting(trial);
+  const shown = settled ? Number(answer.toFixed(trial.dp)) : value;
+
+  const check = () => {
+    if (checked) return;
+    if (matches) feedback.right();
+    else {
+      feedback.wrong();
+      setMisses(n => n + 1);
+    }
+    setChecked(true);
+  };
+  const verdict: Verdict = !settled
+    ? { tone: 'bad', title: 'Check the setup', text: cue }
+    : matches
+      ? { tone: 'ok', title: 'That works!', text: formatSetting(trial, answer), why }
+      : { tone: 'neutral', title: 'The setting that works',
+        text: `You: ${formatSetting(trial, value)}. Target: ${formatSetting(trial, answer)}.`, why };
+
+  return <Frame
+    fig={<TrialFigure t={trial} value={shown} />}
+    footer={<MainButton label="Check" onPress={check} disabled={checked} />}
+    answerFooter={checked ? <VerdictFooter verdict={verdict} previewWhy={false}
+      button={settled ? { label: 'Continue', onPress: onNext } : { label: 'Try again', onPress: () => setChecked(false) }} /> : null}
+  >
+    {!checked && <Prompt>{trial.prompt}</Prompt>}
+    {!checked && <Slider min={trial.min} max={trial.max} step={trial.step} tick={trial.tick}
+      label={trial.caption} format={v => formatSetting(trial, v)} formatEnd={v => String(v)} value={value}
+      onChange={v => {
+        feedback.step((v - trial.min) / (trial.max - trial.min));
+        setValue(v);
+      }} />}
+    {settled && <Body>{trialEvidence(trial)}</Body>}
+    {settled && repeat && <PillButton label="Another setup" onPress={repeat} color={p.ink} bg={p.selectBg} />}
+  </Frame>;
+}

@@ -1,5 +1,16 @@
 # Lesson spec — "Turning forces"
 
+## 14 Dec update · Find the arm, then design the pull
+
+A stuck nut fixes the pivot. Rotate Priya’s force, not the spanner. The construction traces the shortest distance to the line of action; it does not invent an angular speed. The café sign asks the learner to pick a line, and only checking the correct distance adds the right-angle mark.
+
+In `sense`, choose a downward pull to the right of a pivot for a required **clockwise** resultant on a light bar. Draw and compare the two opposed forces before asking for the net moment in `bar`.
+
+- Run 1: the left pull gives 12 × 0.30 = 3.6 N m anticlockwise. The right must supply 3.6 + 0.8 = 4.4 N m, requiring **22 N** at 0.20 m.
+- Run 2: 15 × 0.20 = 3.0 N m anticlockwise. For 1.0 N m clockwise overall the new arm of 0.25 m needs **16 N**.
+
+The November plan below is historical. For WPH11 15 use `src/content/turning-forces.ts` and `src/content/momentum-display.ts`. The bank retains the original option IDs, order and grading.
+
 19 Nov 2026 · status: **spec and lesson built together** (the owner: "make the lessons, I'll go through them all later"); not yet seen by the owner · format: story + Skill check (`docs/LESSON_FRAMEWORK.md`, 1b)
 
 - **id:** `moments` · level 3 "Momentum and moments", third lesson · WPH11 point **15** (moment of a force = Fx, x the perpendicular distance between the line of action and the pivot) · ~12 min

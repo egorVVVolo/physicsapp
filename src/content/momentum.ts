@@ -23,7 +23,7 @@ export const BOWLING = { m: 5.0, v: 1.2 }; // kg, m s⁻¹
 export const C = { m: 1.2, v: -1.0 }; // trolley C heading at A
 export const REBOUND = { m: 0.5, u: 1.4, back: 0.6 }; // kg, m s⁻¹ towards the wall, m s⁻¹ after the rebound (exam card)
 /** Full context remains available when this exam card is used without its lesson sketch. */
-export const REBOUND_WITH_SKETCH = 'Take the direction towards the wall as positive.';
+export const REBOUND_WITH_SKETCH = 'The trolley returns along the same track. Use right as positive.';
 export const TENNIS = { m: 0.058, u: 30, v: 22 }; // kg, m s⁻¹ in, m s⁻¹ out
 export const DROP = { m: 0.5, t: 1.2 }; // kg, s
 export const SKATERS = { a: { m: 70, v: 3.0 }, b: { m: 50, v: -4.0 } }; // east positive
@@ -96,11 +96,11 @@ export const momentumLesson: Lesson = {
   id: 'momentum',
   title: 'Momentum',
   spec: [13],
-  minutes: 11,
+  minutes: 13,
   chapters: [
-    { title: 'The puzzle', from: 'intro' },
-    { title: 'What momentum is', from: 'first-p' },
-    { title: 'Changes and totals', from: 'change' },
+    { title: 'Spring or putty?', from: 'intro' },
+    { title: 'The signed arrow', from: 'first-p' },
+    { title: 'Stop or rebound?', from: 'change' },
   ],
   cast: ['Ravi'],
   story: [
@@ -108,17 +108,17 @@ export const momentumLesson: Lesson = {
       id: 'intro',
       kind: 'intro',
       title: 'Momentum',
-      body: `Two ${fixed(M, 2)} kg trolleys roll into a wall at ${ms(U)}. A has a spring buffer, B a lump of putty.`,
+      body: `A and B each have a mass of ${fixed(M, 2)} kg. They hit the wall at ${ms(U)}. Watch the spring on A and the putty on B.`,
       fig: wall({ trolleys: ['A', 'B'], play: true }),
     },
     {
       id: 'hook',
       kind: 'predict',
-      prompt: `A bounces back at ${ms(BACK)}. B stops. Whose change in momentum is larger in magnitude?`,
+      prompt: `A rebounds at ${ms(BACK)}. B stays at the wall. Which trolley has the greater change in momentum, in magnitude?`,
       fig: wall({ trolleys: ['A', 'B'], play: true }),
       options: [
-        { id: 'A', label: 'Trolley A, which bounces back', correct: true },
-        { id: 'B', label: 'Trolley B, which stops dead' },
+        { id: 'A', label: 'A, the one that rebounds', correct: true },
+        { id: 'B', label: 'B, the one that stops' },
         { id: 'same', label: 'Both the same' },
         { id: 'unsure', label: "I'm not sure" },
       ],
@@ -141,10 +141,10 @@ export const momentumLesson: Lesson = {
       id: 'p',
       kind: 'text',
       body: [
-        "**Momentum** is mass × velocity: p = mv, in kg m s⁻¹.",
-        'Momentum is a **vector**. Reverse the trolley at the same speed: its momentum has the same size but the opposite sign.',
+        'On the way in, A carries **1.20 kg m s⁻¹** towards the wall. That is its momentum: the mass of the trolley times its velocity.',
+        'Turn A round without changing its speed. The mass stays positive. The arrow for p reverses because **momentum is a vector**.',
       ],
-      card: { term: 'Momentum', text: 'p = mv, mass × velocity, in kg m s⁻¹. A vector, in the direction of the velocity.' },
+      card: { term: 'Momentum', text: 'p = mv. Give p the sign of v and use kg m s⁻¹.' },
     },
     {
       id: 'heavy-fast',
@@ -163,10 +163,11 @@ export const momentumLesson: Lesson = {
       kind: 'text',
       fig: wall({ at: 'after' }),
       body: [
-        `Take **towards the wall as positive**. A now moves away at ${ms(BACK)}, so its velocity is ${vel(-BACK)}.`,
-        'Momentum changes sign too. Subtract the initial momentum from the final one, keeping both signs.',
+        'A is moving away in this frame. Rewind to the instant of greatest spring compression. A had stopped, so its momentum was zero.',
+        'Then the spring expands. A moves away from the wall at **−1.0 m s⁻¹** if right is positive. Its momentum keeps falling, past zero.',
+        'To find **Δp**, subtract the starting momentum from the final one. To work backwards, add Δp to the starting momentum.',
       ],
-      card: { term: 'Change in momentum', text: 'Δp = mv − mu, in kg m s⁻¹.' },
+      card: { term: 'Change in momentum', text: 'Δp = mv − mu. Use u before the hit and v after.' },
     },
     {
       id: 'stop-build',
@@ -199,8 +200,8 @@ export const momentumLesson: Lesson = {
       kind: 'text',
       fig: { kind: 'bodies', header: 'right is +', shared: true, bodies: headOn.bodies },
       body: [
-        'Now take **right as positive**. A moves right, so its momentum is positive. C moves left, so its momentum is negative.',
-        'Add the two signed momenta. Keep each mass with its own velocity.',
+        'Which way would you draw one arrow for both trolleys? Choose **right as positive** for both of them.',
+        'A contributes a positive momentum and C a negative one. Add these signed values. Each mass travels at its own velocity.',
       ],
       card: { term: 'Total momentum', text: 'For two bodies, Σp = m₁v₁ + m₂v₂.' },
     },
@@ -225,11 +226,11 @@ export const momentumLesson: Lesson = {
     {
       id: 'bounce',
       kind: 'explore',
-      instruction: 'Drag the slider to change how fast trolley A bounces back. Watch Δp on the momentum line.',
+      instruction: 'Start with a stop. Increase the rebound speed to 1.5 m s⁻¹. Compare the lengths of the Δp arrows.',
       fig: wall({ p: 'shown', ledger: 'shown', play: true }),
       slider: { min: 0, max: U, step: 0.1, tick: 0.5, label: 'Bounce speed', unit: 'm s⁻¹', symbol: 'v', dp: 1, start: 0 },
       question: {
-        prompt: 'When is the magnitude of Δp greatest?',
+        prompt: 'Which setting changes A’s momentum the most?',
         options: [
           { id: 'stop', label: 'Stopping dead', hint: 'Set the slider to 0, then to 1.5, and compare Δp.' },
           { id: 'right', label: 'Bouncing back as fast as it came', correct: true },
@@ -348,17 +349,17 @@ export const momentumLesson: Lesson = {
     },
   ],
   youCanNow: [
-    'Calculate momentum with p = mv, in kg m s⁻¹',
-    'Give momentum a sign from a chosen positive direction',
-    'Find a change in momentum for a stop or a bounce',
-    'Add momenta with their signs to find a total',
+    'Draw momentum in the direction of motion',
+    'Read a negative velocity after a rebound',
+    'Recover a final velocity from a change in momentum',
+    'Add signed momenta for bodies moving opposite ways',
   ],
   recap: {
     fig: wall({ trolleys: ['A', 'B'], at: 'after', ledger: 'shown' }),
-    text: `A reverses, B stops. Their signed changes are ${signed(dpA, 2)} and ${sgn(dpB)}. A has the larger |Δp|.`,
+    text: `B stops: Δp = ${sgn(dpB)}. A reverses: Δp = ${sgn(dpA)}. A has the larger change.`,
   },
   card: {
     formula: 'p = mv',
-    idea: 'Momentum is a vector. From the same initial momentum, a rebound gives a larger |Δp| than a stop.',
+    idea: 'Reversing direction takes the momentum past zero. For the same incoming trolley, a rebound changes p by more than a stop.',
   },
 };

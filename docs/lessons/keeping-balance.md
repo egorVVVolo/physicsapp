@@ -1,5 +1,16 @@
 # Lesson spec — "Keeping balance"
 
+## 14 Dec update · Balance first, then set a load limit
+
+Predict which piece of the balanced broom is heavier. On the light plank, moving Bruno's ruler moves his actual seat before submission. The plank stays level as a placement diagram, with no tilt or moment totals to reveal the answer. After checking, show the balancing position (1.20 m) separately from the learner’s stored guess; a later load changes the balancing position to 1.35 m.
+
+At `two-rules` the new question reverses the usual support calculation. A crate moves right on a uniform beam with supports at the two ends. Where is the furthest safe centre? The beam alone uses half its weight at each support. The right reaction grows linearly with crate distance from the left (WPH11 16).
+
+- Run 1: (300 − 120/2) × 5 ÷ 400 = **3.0 m**. The left carries 220 N, the right 300 N.
+- Run 2: (250 − 100/2) × 4 ÷ 320 = **2.5 m**. The left carries 170 N, the right 250 N.
+
+The November plan below is historical. Current order and data live in `src/content/keeping-balance.ts`; `src/content/momentum-display.ts` supplies standalone wording and targeted feedback. Stored grades and assessment IDs are unchanged.
+
 19 Nov 2026 · status: **spec and lesson built together** (the owner: "make the lessons, I'll go through them all later"); not yet seen by the owner · format: story + Skill check (`docs/LESSON_FRAMEWORK.md`, 1b)
 
 - **id:** `balance` · level 3 "Momentum and moments", fourth and last lesson · WPH11 point **16** (the principle of moments; the weight of a body acts at its centre of gravity) · ~12 min

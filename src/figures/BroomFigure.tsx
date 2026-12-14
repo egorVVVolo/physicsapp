@@ -8,7 +8,9 @@ import type { BroomFig } from '@/content/types';
 import { useTheme } from '@/theme/ThemeContext';
 import { stroke } from '@/theme/tokens';
 import { phaseOf, STILL, useOnceTime, type DrawClock } from './anim';
-import { CgMark, ForceArrow, MonoLabel, polyPath, rectPath } from './draw';
+import { CgMark, ForceArrow } from './draw';
+import { Label, face } from './momentum/LabKit';
+import { MomentumDrawing } from './MomentumDrawing';
 import { Dim, stage } from './kit';
 
 export const BROOM_VB = { w: 340, h: 230 };
@@ -17,7 +19,7 @@ const PEN = { finger: [0, 0.3], broom: [0.25, 0.6], marks: [0.6, 0.8], forces: [
 const K = 240; // viewBox units per metre
 const CUT_X = 246; // the balance point
 const Y = 122; // the handle's centre line
-const ROD = 7; // the handle's thickness
+const ROD = 14; // the handle's thickness
 const HANDLE_END = 0.9; // m, the handle runs this far left of the cut
 const KW = 10; // viewBox units per newton
 const STUB = 26;
@@ -38,22 +40,15 @@ const NM_H = 44;
 const NM_K = 4.5; // viewBox units of pointer travel per newton
 
 export function BroomFigure({ fig, clock = STILL }: { fig: BroomFig; clock?: DrawClock }) {
-  const { palette: p, soft } = useTheme();
+  const { palette: p } = useTheme();
   const [brushW, handleW] = piecesAtBalance(fig.total, fig.brush, fig.handle);
   const plays = fig.play === true && fig.pieces === 'shown';
   const t = useOnceTime(PART_S + GROW_S, plays);
   const part = plays ? phaseOf(t, 0, PART_S) : 0; // the finger goes, the pieces part
   const grow = plays ? phaseOf(t, PART_S, GROW_S) : 1; // the readings (and the weights) grow
   const dx = part * GAP;
-  const handle = rectPath(xAt(-HANDLE_END), Y - ROD / 2, (HANDLE_END + 0.07) * K, ROD, ROD / 2);
-  const ferrule = rectPath(xAt(0.06), Y - 11, 0.06 * K, 22, 3);
-  const bristles = polyPath([
-    [xAt(0.12), Y - 12],
-    [xAt(0.26), Y - 18],
-    [xAt(0.26), Y + 18],
-    [xAt(0.12), Y + 12],
-  ]);
-  const strands = [-12, -6, 0, 6, 12].map((dy) => `M${xAt(0.13)},${Y + dy} L${xAt(0.255)},${Y + dy * 1.45}`).join(' ');
+  const grip = face('A');
+  const brush = face('B');
   const pieces = fig.pieces;
   const known = pieces === 'shown';
   const piece = (at: number, W: number, name: string) => {
@@ -66,74 +61,77 @@ export function BroomFigure({ fig, clock = STILL }: { fig: BroomFig; clock?: Dra
           <Group opacity={part}>
             {/* the newtonmeter the piece hangs from, at its centre of gravity, so it hangs level */}
             <Circle cx={x} cy={NM_TOP - 3} r={3} fill="none" stroke={p.draw} strokeWidth={stroke.thin} />
-            <Rect x={x - 7} y={NM_TOP} width={14} height={NM_H} rx={3} fill={soft.metal.fill} stroke={p.draw} strokeWidth={stroke.body} />
-            <Path d={[0, 2, 4, 6, 8].map((n) => `M${x - 4},${NM_TOP + 7 + n * NM_K} h3`).join(' ')} stroke={p.draw} strokeWidth={stroke.hair} />
-            <Path d={`M${x - 1},${NM_TOP + 7 + reading * NM_K} h6`} stroke={p.ink} strokeWidth={stroke.force} />
+            <Rect x={x - 10} y={NM_TOP} width={20} height={NM_H} rx={3} fill={brush.top} stroke={brush.side} strokeWidth={2} />
+            <Path d={[0, 2, 4, 6, 8].map((n) => `M${x - 4},${NM_TOP + 7 + n * NM_K} h3`).join(' ')} stroke={brush.side} strokeWidth={1.5} />
+            <Path d={`M${x - 1},${NM_TOP + 7 + reading * NM_K} h6`} stroke={grip.side} strokeWidth={3} />
             {/* the string, broken where it crosses the dimension line's numbers */}
             <Path d={`M${x},${NM_TOP + NM_H} V${DIM_Y - 12} M${x},${DIM_Y + 5} V${Y - ROD / 2}`} stroke={p.draw} strokeWidth={stroke.thin} />
-            <MonoLabel x={x + 11} y={NM_TOP + 26} text={`${fixed(reading, 1)} N`} color={p.ink} size={10} anchor="start" />
+            <Label x={x - 16} y={NM_TOP + 26} text={`${fixed(reading, 1)} N`} color={p.ink} size={15} anchor="end" />
           </Group>
         )}
         {len > 1 && <ForceArrow x1={x} y1={Y} x2={x} y2={Y + 9 + len} color={p.force} dashed={!known} />}
         <CgMark x={x} y={Y} color={p.draw} />
-        {(!plays || grow > 0.98) && <MonoLabel x={x + 9} y={Y + 9 + len - 2} text={known ? `${fixed(W, 1)} N` : 'W = ?'} color={p.forceText} size={9} anchor="start" />}
+        {(!plays || grow > 0.98) && <Label x={x + (at > 0 ? -12 : 12)} y={Y + 9 + len - 2} text={known ? `${fixed(W, 1)} N` : 'W = ?'} color={p.forceText} size={15} anchor={at > 0 ? 'end' : 'start'} />}
       </Group>
     );
   };
 
   return (
-    <Group>
-      {stage(clock, 
+    <MomentumDrawing description={`Broom balanced on one finger. ${pieces ? `Handle centre ${fig.handle} metres left, brush centre ${fig.brush} metres right of the cut.` : 'The brush is close to the finger.'}${known ? ` Handle ${fixed(handleW, 1)} N. Brush ${fixed(brushW, 1)} N.` : ''}`}>
+      {stage(clock,
         PEN.finger,
         <Group opacity={1 - part}>
-          {/* a hand from below, one finger up under the balance point */}
-          <Rect x={CUT_X - 26} y={196} width={52} height={44} rx={14} fill={soft.metal.fill} stroke={p.draw} strokeWidth={stroke.body} />
-          <Rect x={CUT_X - 7} y={Y + ROD / 2} width={14} height={90} rx={7} fill={soft.metal.fill} stroke={p.draw} strokeWidth={stroke.body} />
-          <Path d={`M${CUT_X - 4},${Y + 16} Q${CUT_X},${Y + 19} ${CUT_X + 4},${Y + 16}`} fill="none" stroke={p.draw} strokeWidth={stroke.thin} opacity={0.6} />
+          <Group transform={`translate(${CUT_X} ${Y + ROD / 2})`}>
+            <Path d="M-19 101Q-24 90 -34 75L-44 61Q-46 51 -36 53L-17 66L-12 57L-11 13Q-11 0 0 0Q11 0 11 13L12 50L17 51Q24 48 30 55Q38 56 41 63Q44 77 34 100Z" fill="#AB6246" />
+            <Path d="M-22 101Q-24 90 -34 75L-44 61Q-44 51 -36 56L-15 72L-9 60L-11 13Q-9 0 0 0Q9 0 8 13L8 59Q14 44 24 55Q37 58 38 68Q39 83 30 99Z" fill="#EDAE83" />
+            <Path d="M-10 15C-10 3 6 3 4 16L3 22Q-2 25 -9 22Z" fill="#FFD4B7" />
+            <Path d="M-6 34Q-2 36 4 34M8 57V76M19 54L18 76M29 58L28 75M-14 68Q-4 74 -3 83" fill="none" stroke="#BD7957" strokeWidth={2} strokeLinecap="round" />
+            <Path d="M-25 91Q4 86 37 95V102H-25Z" fill={grip.edge} />
+          </Group>
         </Group>,
       )}
 
-      {stage(clock, 
+      {stage(clock,
         PEN.broom,
         <Group>
-          {dx > 0 ? (
-            <Group>
-              {/* sawn: the handle piece ends at the cut, the brush piece starts there */}
-              <Path d={rectPath(xAt(-HANDLE_END) - dx, Y - ROD / 2, HANDLE_END * K, ROD, ROD / 2).d} fill={soft.A.fill} stroke={soft.A.edge} strokeWidth={2} />
-              <Circle cx={xAt(-HANDLE_END) + 6 - dx} cy={Y} r={1.6} fill={p.draw} />
-              <Group transform={`translate(${dx} 0)`}>
-                <Path d={rectPath(CUT_X, Y - ROD / 2, 0.07 * K, ROD, 1).d} fill={soft.A.fill} stroke={soft.A.edge} strokeWidth={2} />
-                <Path d={bristles.d} fill={soft.B.fill} stroke={soft.B.edge} strokeWidth={2} strokeLinejoin="round" />
-                <Path d={strands} stroke={soft.B.edge} strokeWidth={stroke.thin} opacity={0.55} />
-                <Path d={ferrule.d} fill={soft.metal.fill} stroke={p.draw} strokeWidth={stroke.body} />
-              </Group>
-            </Group>
-          ) : (
-            <Group>
-              <Path d={handle.d} fill={soft.A.fill} stroke={soft.A.edge} strokeWidth={2} />
-              <Circle cx={xAt(-HANDLE_END) + 6} cy={Y} r={1.6} fill={p.draw} />
-              <Path d={bristles.d} fill={soft.B.fill} stroke={soft.B.edge} strokeWidth={2} strokeLinejoin="round" />
-              <Path d={strands} stroke={soft.B.edge} strokeWidth={stroke.thin} opacity={0.55} />
-              <Path d={ferrule.d} fill={soft.metal.fill} stroke={p.draw} strokeWidth={stroke.body} />
-            </Group>
-          )}
+          <Group transform={`translate(${CUT_X - dx} ${Y})`}>
+            <Path d="M0 -7H-210Q-217 -7 -217 0T-210 7H0Z" fill={grip.edge} />
+            <Path d="M0 -7H-210Q-216 -7 -216 -1T-210 4H0Z" fill={grip.fill} />
+            <Path d="M-209 -4H-3" stroke={grip.top} strokeWidth={2} />
+            <Rect x={-220} y={-9} width={45} height={18} rx={6} fill={grip.side} />
+            <Path d="M-207 -5h28" stroke={grip.fill} opacity={.75} strokeWidth={7} strokeDasharray="2 3" />
+            <Circle cx={-214} cy={0} r={3} fill={p.paper} />
+          </Group>
+          <Group transform={`translate(${CUT_X + dx} ${Y})`}>
+            <Path d="M0 -7H24V7H0Z" fill={grip.edge} />
+            <Path d="M0 -7H24V4H0Z" fill={grip.fill} />
+            <Path d="M0 -4H20" stroke={grip.top} strokeWidth={2} />
+            <Path d="M26 -16L70 -27L74 28L26 16Z" fill={brush.side} />
+            <Path d="M26 -16L70 -27L72 21L26 12Z" fill={brush.fill} />
+            <Path d={[-14, -10, -6, -2, 2, 6, 10, 14].map(d => `M29 ${d}L73 ${d * 1.7}`).join(' ')} stroke={brush.edge} strokeWidth={2.2} />
+            <Path d="M25 -15L69 -26" stroke={brush.top} strokeWidth={2} />
+            <Rect x={14} y={-17} width={19} height={34} rx={3} fill="#5D7189" />
+            <Rect x={14} y={-17} width={19} height={28} rx={3} fill="#ACBED4" />
+            <Path d="M16 -11H31" stroke="#F0F6FF" strokeWidth={4} />
+            <Circle cx={23} r={3} fill="#3D526A" />
+          </Group>
           {!pieces && <CgMark x={CUT_X} y={Y} color={p.draw} />}
         </Group>,
       )}
 
-      {stage(clock, 
+      {stage(clock,
         PEN.marks,
         <Group>
           {fig.cut && (
             <Group>
               <Path d={`M${CUT_X},${Y - 40} V${Y + 14}`} stroke={p.ink} strokeWidth={stroke.thin} strokeDasharray="5 4" />
-              {!pieces && <MonoLabel x={CUT_X - 6} y={Y - 18} text="cut" color={p.ink} size={9} anchor="end" />}
+              {!pieces && <Label x={CUT_X - 6} y={Y - 18} text="cut" color={p.ink} size={15} anchor="end" />}
             </Group>
           )}
           {pieces && (
             <Group>
-              {!plays && <MonoLabel x={xAt(-HANDLE_END / 2)} y={DIM_Y - 22} text="Handle piece" color={p.label} size={9} />}
-              {!plays && <MonoLabel x={xAt(0.17)} y={DIM_Y - 22} text="Brush piece" color={p.label} size={9} />}
+              {!plays && <Label x={xAt(-HANDLE_END / 2)} y={DIM_Y - 22} text="Handle piece" color={p.label} size={15} />}
+              {!plays && <Label x={xAt(0.12)} y={DIM_Y - 22} text="Brush piece" color={p.label} size={15} />}
               <Dim a={[xAt(-fig.handle), DIM_Y]} b={[CUT_X, DIM_Y]} text={`${fixed(fig.handle, 2)} m`} />
               <Dim a={[CUT_X, DIM_Y]} b={[xAt(fig.brush), DIM_Y]} text={`${fixed(fig.brush, 2)} m`} />
               {!plays && <Path d={`M${xAt(-fig.handle)},${DIM_Y + 4} V${Y - 8} M${xAt(fig.brush)},${DIM_Y + 4} V${Y - 14}`} stroke={p.label} strokeWidth={stroke.thin} strokeDasharray="2 3" />}
@@ -143,13 +141,13 @@ export function BroomFigure({ fig, clock = STILL }: { fig: BroomFig; clock?: Dra
       )}
 
       {pieces &&
-        stage(clock, 
+        stage(clock,
           PEN.forces,
           <Group>
             {piece(-fig.handle, handleW, 'handle')}
             {piece(fig.brush, brushW, 'brush')}
           </Group>,
         )}
-    </Group>
+    </MomentumDrawing>
   );
 }

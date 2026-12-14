@@ -29,8 +29,8 @@ export const WHEEL = { across: 0.36, F: 20 }; // m, N each hand
 export const BOLT = { M: 90, F: 250, angle: 60 }; // N m, N, degrees to the handle
 
 /** Illustrated prompts omit the givens carried by the diagram; the full standalone text remains below. */
-export const PEDAL_WITH_SKETCH = 'Build the moment about the axle.';
-export const WHEEL_WITH_SKETCH = 'Which line in Joel’s working is wrong?';
+export const PEDAL_WITH_SKETCH = 'Find the turning effect of the pedal force about the axle.';
+export const WHEEL_WITH_SKETCH = 'Joel combines the turns from both hands. Which line goes wrong?';
 
 const mTom = momentAtAngle(F, TOM.r, TOM.angle);
 const mPriya = momentAtAngle(F, PRIYA.r, PRIYA.angle);
@@ -80,11 +80,11 @@ export const turningForces: Lesson = {
   id: 'moments',
   title: 'Turning forces',
   spec: [15],
-  minutes: 12,
+  minutes: 14,
   chapters: [
-    { title: 'The puzzle', from: 'intro' },
-    { title: 'Moment of a force', from: 'tom' },
-    { title: 'Back to the nut', from: 'bar' },
+    { title: 'Free the nut', from: 'intro' },
+    { title: 'Find the lever arm', from: 'tom' },
+    { title: 'Opposing turns', from: 'bar' },
   ],
   cast: ['Priya', 'Tom', 'Maya', 'Joel'],
   story: [
@@ -92,13 +92,13 @@ export const turningForces: Lesson = {
       id: 'intro',
       kind: 'intro',
       title: 'Turning forces',
-      body: `A wheel nut is stuck. Priya and Tom try the same spanner, each pulling with ${F}${NB}N, but in different ways.`,
+      body: `The wheel nut will not budge. Priya pulls at the end of the spanner. Tom moves his hand closer. Both pull with ${F}${NB}N.`,
       fig: nut({}),
     },
     {
       id: 'hook',
       kind: 'predict',
-      prompt: 'Whose pull has the bigger turning effect on the nut?',
+      prompt: 'Would you copy Priya’s grip or Tom’s to get the larger turning effect?',
       fig: nut({}),
       options: [
         { id: 'priya', label: "Priya's: she pulls further from the nut" },
@@ -125,25 +125,25 @@ export const turningForces: Lesson = {
       id: 'moment',
       kind: 'text',
       body: [
-        'The **pivot** is the point the object turns about. The turning effect of a force is its **moment** about that pivot.',
-        'Push a door at right angles near the hinge, then at its handle. The same push turns it more easily at the handle.',
+        'Think of opening a heavy door. Give it the same sideways push close to the hinges and then at the handle. Which feels easier?',
+        'The hinge is the **pivot**. Your push has a greater turning effect, or **moment**, when its line is farther from the pivot.',
       ],
-      card: { term: 'Moment', text: 'For a force at right angles to the lever: moment = force × distance from the pivot. Unit: N m.' },
+      card: { term: 'Moment', text: 'For a perpendicular push, multiply the force in N by the distance from the pivot in m.' },
     },
     {
       id: 'line',
       kind: 'text',
       fig: nut({ pulls: [{ who: 'PRIYA', ...PRIYA }], perp: 'shown' }),
       body: [
-        'Priya pulls at an angle. Extend her arrow both ways: that straight line is the force’s **line of action**.',
-        'The lever arm x runs from the nut to that line at 90°. It is shorter than the distance r to her hand.',
+        'Extend Priya’s force arrow into a straight line. The dashed path is its **line of action**.',
+        'Find the shortest route from the nut to the dashed line. It meets that line at 90°. This is the **lever arm** x, even though Priya’s hand is farther away.',
       ],
       card: { term: 'Moment of a force', text: 'M = Fx. Measure x perpendicular to the line of action.' },
     },
     {
       id: 'angle',
       kind: 'explore',
-      instruction: "Drag the slider to turn Priya's pull. Watch the perpendicular x from the nut.",
+      instruction: 'Turn Priya’s pull from 90° to 0°. What happens to x while her hand stays still?',
       fig: nut({ pulls: [{ who: 'PRIYA', r: PRIYA.r, angle: 90 }], perp: 'shown' }),
       slider: { min: 0, max: 90, step: 5, tick: 15, label: "Priya's angle to the handle", unit: '°', symbol: 'θ', dp: 0, start: 90 },
       question: {
@@ -185,7 +185,10 @@ export const turningForces: Lesson = {
     {
       id: 'sense',
       kind: 'text',
-      body: ['Moments the same way add; opposite ways subtract. The bigger total decides the turn.'],
+      body: [
+        'Push the left end down. The right end rises, so the turn is **anticlockwise**. The weight on the right tries to do the opposite.',
+        'For each side, multiply force by its lever arm. Subtract the smaller moment from the larger. Keep the direction of the larger one.',
+      ],
       fig: barStill,
     },
     {
@@ -328,17 +331,17 @@ export const turningForces: Lesson = {
     },
   ],
   youCanNow: [
-    'Find the moment of a force about a pivot',
-    'Find the perpendicular distance to a line of action',
-    'Handle a force at an angle in two ways',
-    'Add clockwise and anticlockwise moments',
+    'Trace the shortest distance to a force line',
+    'Find a moment without mistaking the handle length for the lever arm',
+    'Choose a force for a specified net turn',
+    'Recognise two forces that turn the same way',
   ],
   recap: {
     fig: nut({ perp: 'shown', moment: 'shown' }),
-    text: "Further out but at an angle, Priya's pull turns the nut less than Tom's.",
+    text: 'Priya’s 30 cm reach gives a 15 cm lever arm. Tom uses all 20 cm of his reach. With 40 N each, Tom gets 8 N m to Priya’s 6 N m.',
   },
   card: {
     formula: 'moment = Fx',
-    idea: "x is the perpendicular distance from the pivot to the force's line of action. Unit: N m.",
+    idea: 'Measure x at right angles to the force line. A force passing through the pivot has zero moment.',
   },
 };

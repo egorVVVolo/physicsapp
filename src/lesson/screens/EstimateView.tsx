@@ -1,4 +1,4 @@
-// Estimate: drag the ruler to a guess (the figure does not follow it), then Check. One try.
+// Estimate: drag the ruler to a guess, then Check. The rider previews placement only; no tilt reveals the answer.
 // After Check the figure turns into its "after" state (the truth plays), the true value drops onto the ruler in green
 // with the tolerance band around it. Within the band: "Correct!"; otherwise the truth is shown
 // (honest outcome from estimateOutcome: a near miss in the story counts as assisted).
@@ -79,7 +79,8 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
   // complete derivation moves behind Why rather than covering the landing.
   // Two full-height answer drawings need a separate comparison beside
   // the measured ruler, not one more line squeezed into the sticky verdict.
-  const tallReview = shortReview && (screen.after.kind === 'lift' || estimateKey === 'balance/seesaw');
+  const placeRider = estimateKey === 'balance/seesaw';
+  const tallReview = shortReview && (screen.after.kind === 'lift' || placeRider);
   if (shortReview && verdict) {
     // Label the common scale once, just as on the graph. Repeating it on
     // both numbers hides the bottom axis under the animated 44 pt controls.
@@ -91,13 +92,15 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
 
   return (
     <Frame
-      fig={<Sheet fig={checked ? screen.after : screen.fig} n={figN} />}
+      fig={<Sheet fig={checked ? screen.after : screen.fig} n={figN}
+        live={placeRider && !checked ? guess : undefined} />}
       figFirst={showEvidence}
       footer={<MainButton label="Check" onPress={check} disabled={!moved || checked} />}
       answerFooter={verdict ? <VerdictFooter verdict={verdict} previewWhy={!shortReview} button={{ label: 'Continue', onPress: continueAfterFeedback }} /> : null}
     >
-      {!showEvidence && <Prompt key="estimate-question">{screen.prompt}</Prompt>}
-      {!showEvidence && originalKnown && <Instruction key="estimate-instruction">Drag the slider to your estimate, then Check.</Instruction>}
+      {!showEvidence && <Prompt key="estimate-question">{placeRider && height <= 680
+        ? 'Move Bruno to balance the light plank.' : screen.prompt}</Prompt>}
+      {!showEvidence && originalKnown && !placeRider && <Instruction key="estimate-instruction">Drag the slider to your estimate, then Check.</Instruction>}
       {tallReview && originalKnown && <Body>{`You: ${said} · ${sc.symbol} = ${truth}`}</Body>}
       {originalKnown ? <Slider
         key="estimate-slider"

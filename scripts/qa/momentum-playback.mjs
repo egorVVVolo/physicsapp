@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { lessons } from '../../src/content/lessons.ts';
+import { momentumDisplay } from '../../src/content/momentum-display.ts';
 import { itemsOf, startState } from '../../src/session/logic.ts';
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const origin = new URL(process.argv[2] || 'http://127.0.0.1:8143');
@@ -17,8 +18,14 @@ async function visit(id, width, height, reduce, step = 'intro') {
   const label = [id, step, width, reduce ? 'still' : 'motion'].join(' ');
   const button = name => page.getByRole('button', { name, exact: true });
   const diagram = page.locator('svg[viewBox^="0 0 340 "]').first();
-  const reading = () => diagram.evaluate(svg => Array.from(svg.querySelectorAll('rect[width="90"]'),
-    cart => cart.getBoundingClientRect().x - svg.getBoundingClientRect().x));
+  // Follow the mass printed on each trolley, independent of bodywork geometry.
+  const reading = async () => {
+    const positions = await diagram.evaluate(svg => Array.from(svg.querySelectorAll('text'))
+      .filter(node => /\d\s*kg$/u.test(node.textContent))
+      .map(node => node.getBoundingClientRect().x - svg.getBoundingClientRect().x));
+    assert.equal(positions.length, 2, 'missing a trolley');
+    return positions;
+  };
   const progress = () => page.evaluate(key => {
     const state = JSON.parse(localStorage[key] || '{}').state || {};
     return [state.index ?? 0, state.picks ?? {}, state.wrong ?? {}, state.outcomes ?? {}, state.marks ?? {}];
@@ -41,7 +48,8 @@ async function visit(id, width, height, reduce, step = 'intro') {
     await page.waitForTimeout(425);
     const before = await progress();
     if (step === 'first-p') {
-      assert(await page.getByText(/^Momentum is mass times velocity/).isVisible(), 'orphaned trolley');
+      const visible = momentumDisplay(id, itemsOf(lesson)[index].screen);
+      assert(await page.getByText(visible.prompt, { exact: true }).isVisible(), 'orphaned trolley');
       assert.match(await diagram.textContent(), /p = \?/);
       if (width === 390) assert(await button('Check').isVisible(), 'answers split off by blank paper');
       else await button('Next part').tap();
@@ -58,7 +66,9 @@ async function visit(id, width, height, reduce, step = 'intro') {
       await page.waitForTimeout(260);
       assert.deepEqual(await reading(), frame);
     } else {
-      if (await replay.isVisible() && !await pause.isVisible()) await replay.tap();
+      // Start from a known frame: slow renderers may finish the opening during hydration.
+      await replay.waitFor({ timeout: 10000 });
+      await replay.tap();
       await pause.tap();
       await play.waitFor();
       const hold = await reading();

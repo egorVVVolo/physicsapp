@@ -3,15 +3,16 @@
 // support pushes act on the same board. Only known magnitudes set the scale.
 // On a single pivot the totals of the clockwise and anticlockwise moments come from src/physics/moments;
 // if they differ the plank tips until its low end rests on the ground, and it lies level once they match.
-import { Circle, G as Group, Line, Path, Rect } from 'react-native-svg';
+import { Circle, G as Group, Line, Path } from 'react-native-svg';
 import { momentsAbout, senseTotals, type Load } from '@/physics/moments';
 import { fixed } from '@/physics/format';
 import type { BeamFig } from '@/content/types';
 import { useTheme } from '@/theme/ThemeContext';
 import { stroke } from '@/theme/tokens';
 import { STILL, useTween, type DrawClock } from './anim';
-import { CgMark, ForceArrow, Hatch, MonoLabel, polyPath } from './draw';
-import { Person } from './people';
+import { CgMark, ForceArrow } from './draw';
+import { Bearing, Label, Plank, Stand } from './momentum/LabKit';
+import { Cargo, Student } from './momentum/BeamLoads';
 import type { TapProps, TapTarget } from './Sheet';
 import { TurnArc } from './turning';
 import { Dim, stage, TapBoxes } from './kit';
@@ -21,10 +22,8 @@ import { MomentumDrawing } from './MomentumDrawing';
 export { BEAM_VB, beamViewBox } from './beam-scene';
 
 const PEN = { ground: [0, 0.25], beam: [0.2, 0.45], loads: [0.4, 0.75], forces: [0.72, 0.88], marks: [0.85, 0.98] } as const;
-const THICK = 8;
-const PERSON_S = 0.6;
-const PERSON_CG_UP = 80 * PERSON_S; // the centre of gravity above the soles
-const PERSON_TOP = 136 * PERSON_S;
+const THICK = 13;
+const PERSON_CG_UP = 46;
 const BOX = { w: 30, h: 24 };
 
 /** A low pivot allows a small visible tilt; tall supports leave the arm dimensions clear. */
@@ -48,15 +47,17 @@ export function beamTargets(fig: BeamFig): TapTarget[] {
 type Props = { fig: BeamFig; live?: number; tap?: TapProps; still?: boolean; clock?: DrawClock };
 
 export function BeamFigure({ fig, live, tap, still = false, clock = STILL }: Props) {
-  const { palette: p, soft } = useTheme();
+  const { palette: p } = useTheme();
   const { x0: X0, x1: X1, k, midY } = beamRange(fig);
   const { reveal, pivot, loads, all, pushes, scale, directionsOnly, description } = beamScene(fig, live);
   const schematic = fig.answer === 'afterCheck' && loads.some((l) => l.asked === 'at');
-  const rest = schematic ? 0 : tiltOf(fig, all);
+  // A placement trial previews the learner's position, not whether it balances.
+  const setting = loads.some(l => l.slide && l.asked === 'at');
+  const rest = schematic || setting ? 0 : tiltOf(fig, all);
   const moving = useTween(rest);
   // A fixed comparison must not inherit the previous tilt, and an unknown
   // position is not a physical trial. Animate only the live/revealed plank.
-  const tilt = still || schematic ? rest : moving;
+  const tilt = still || schematic || setting ? rest : moving;
   const pivotX = X0 + fig.supports[0] * k;
   const apex = midY + THICK / 2; // The support touches the underside of the plank.
   const GROUND = apex + supportHeight(fig);
@@ -68,11 +69,12 @@ export function BeamFigure({ fig, live, tap, still = false, clock = STILL }: Pro
     const a = onPlank(Math.min(from, to))[0];
     const b = onPlank(Math.max(from, to))[0];
     const y = pivot ? GROUND + (fig.weight === undefined ? 20 : 13) + row * 32 : row ? 241 : 221;
+    if (b - a < 0.1) return null;
     const narrow = text && b - a < 88;
     return (
       <Group key={`${from}-${to}`}>
         <Dim a={[a, y]} b={[b, y]} text={narrow ? undefined : text} strong={strong} within={[0, BEAM_VB.w]} />
-        {narrow && <MonoLabel x={(a + b) / 2} y={y + (pivot ? 17 : -8)} text={text} color={p.ink} size={14} />}
+        {narrow && <Label x={(a + b) / 2} y={y + (pivot ? 17 : -8)} text={text} color={p.ink} size={14} />}
       </Group>
     );
   };
@@ -85,8 +87,6 @@ export function BeamFigure({ fig, live, tap, still = false, clock = STILL }: Pro
     const d = (along - fig.supports[0]) * k;
     return [pivotX + d * c - up * s, midY - d * s - up * c];
   };
-  const corners = [onPlank(0, THICK / 2), onPlank(fig.L, THICK / 2), onPlank(fig.L, -THICK / 2), onPlank(0, -THICK / 2)];
-  const plank = polyPath(corners);
   const totals = pivot ? senseTotals(all, fig.supports[0]) : null;
   const balanced = totals !== null && Math.abs(totals.clockwise - totals.anticlockwise) < 1e-6 && Math.abs(tilt) < 0.0001;
   const showTotals = fig.moments && fig.answer !== 'afterCheck' && totals !== null;
@@ -98,26 +98,16 @@ export function BeamFigure({ fig, live, tap, still = false, clock = STILL }: Pro
       {stage(clock,
         PEN.ground,
         <Group>
-          <Hatch x1={X0 - 10} x2={X1 + 10} y={GROUND} color={p.draw} clock={clock} from={PEN.ground[0]} to={PEN.ground[1]} />
-          {fig.supports.map((at) => {
-            const x = X0 + at * k;
-            return pivot ? (
-              <Path key={at} d={polyPath([[x, apex], [x + 20, GROUND], [x - 20, GROUND]]).d} fill={soft.metal.fill} stroke={p.draw} strokeWidth={stroke.body} strokeLinejoin="round" />
-            ) : (
-              <Group key={at}>
-                <Path d={`M${x - 14},${GROUND} L${x - 4},${apex + 4} M${x + 14},${GROUND} L${x + 4},${apex + 4} M${x - 10},${GROUND - 16} H${x + 10}`} stroke={p.draw} strokeWidth={stroke.body} strokeLinecap="round" />
-                <Rect x={x - 12} y={apex} width={24} height={5} rx={1.5} fill={soft.metal.fill} stroke={p.draw} strokeWidth={stroke.thin} />
-              </Group>
-            );
-          })}
+          {fig.supports.map(at =>
+            <Stand key={at} x={X0 + at * k} top={apex} base={GROUND} trestle={!pivot} />)}
         </Group>,
       )}
 
       {stage(clock,
         PEN.beam,
-        <Group>
-          <Path d={plank.d} fill={soft.metal.fill} stroke={p.draw} strokeWidth={stroke.body} strokeLinejoin="round" />
-          {pivot && <Circle cx={pivotX} cy={midY} r={2.4} fill={p.draw} />}
+        <Group transform={`rotate(${(-tilt * 180) / Math.PI} ${pivotX} ${midY})`}>
+          <Plank x={X0} y={midY} width={X1 - X0} thickness={THICK} />
+          {pivot && !fig.candidates && <Bearing x={pivotX} y={midY} r={7} />}
         </Group>,
       )}
 
@@ -130,14 +120,16 @@ export function BeamFigure({ fig, live, tap, still = false, clock = STILL }: Pro
           {loads.map((l, i) => {
             const [x, y] = onPlank(l.at, THICK / 2);
             const who = i % 2 === 1 ? 'B' : 'A';
+            const seated = l.id === 'bruno' || l.id === 'sana';
             return l.look === 'person' ? (
               <Group key={l.id}>
-                <Person x={x} y={y} scale={fig.candidates ? 0.56 : PERSON_S} cg={false} who={who} />
-                {l.name && <MonoLabel x={Math.max(x, 22)} y={y - PERSON_TOP - 7} text={l.name[0] + l.name.slice(1).toLowerCase()} color={p.label} size={9} />}
+                <Student x={x} y={y} tone={who} seated={seated} painter={l.id === 'painter'} />
+                {l.name && <Label x={fig.candidates ? x + 24 : Math.max(28, Math.min(310, x))} y={y - (fig.candidates ? 65 : seated ? 71 : 91)}
+                  anchor={fig.candidates ? 'start' : 'middle'} text={l.name[0] + l.name.slice(1).toLowerCase()} color={p.label} size={15} />}
               </Group>
             ) : (
               <Group key={l.id} transform={`rotate(${(-tilt * 180) / Math.PI} ${x} ${y})`}>
-                <Rect x={x - BOX.w / 2} y={y - BOX.h} width={BOX.w} height={BOX.h} rx={5} fill={soft[who].fill} stroke={soft[who].edge} strokeWidth={2} />
+                <Cargo x={x} y={y} width={BOX.w} />
               </Group>
             );
           })}
@@ -157,14 +149,14 @@ export function BeamFigure({ fig, live, tap, still = false, clock = STILL }: Pro
               <Group>
                 {alone && (
                   <Group>
-                    <MonoLabel x={x} y={95} text="Centre of gravity" color={p.ink} size={16} />
+                    <Label x={x} y={95} text="Centre of gravity" color={p.ink} size={16} />
                     <Line x1={x} y1={105} x2={x} y2={y - 11} stroke={p.label} strokeDasharray="3 4" strokeWidth={stroke.thin} />
                     <Line x1={x} y1={y} x2={x} y2={y + len} stroke={p.paper} strokeWidth={7} />
                   </Group>
                 )}
                 <ForceArrow x1={x} y1={y} x2={x} y2={y + len} color={p.force} />
                 <CgMark x={x} y={y} color={p.draw} />
-                <MonoLabel x={x + (alone ? 25 : 11)} y={y + Math.max(len - 4, 21)} text={label} color={p.forceText} size={14} anchor="start" />
+                <Label x={x + (alone ? 25 : 11)} y={y + Math.max(len - 4, 21)} text={label} color={p.forceText} size={14} anchor="start" />
               </Group>
             );
           })()}
@@ -190,16 +182,17 @@ export function BeamFigure({ fig, live, tap, still = false, clock = STILL }: Pro
             const [x, top] = onPlank(l.at, THICK / 2);
             const unknown = l.asked === 'W' && !reveal;
             const len = directionsOnly ? 32 : unknown ? BEAM_STUB : l.W * scale;
-            const y = top - (pivot ? l.look === 'person' ? PERSON_CG_UP : BOX.h / 2 : len);
+            const y = top - (pivot ? l.look === 'person' ? (l.id === 'zoe' ? PERSON_CG_UP : 35) : BOX.h / 2 : len);
             const label = unknown ? 'W = ?' : `${fixed(l.W, 0)} N`;
-            const outer = l.at < fig.supports[0] && x > 62;
+            const outer = l.id === 'bruno' || l.id === 'sana' || x > 260 || (l.at < fig.supports[0] && x > 78);
             const box = l.look === 'box';
             return (
               <Group key={l.id}>
+                <Line x1={x} y1={y} x2={x} y2={y + len - 4} stroke={p.paper} strokeWidth={6} opacity={.88} />
                 <ForceArrow x1={x} y1={y} x2={x} y2={y + len} color={p.force} dashed={unknown} />
                 <Circle cx={x} cy={y} r={2.6} fill={p.force} />
                 {!directionsOnly && (
-                  <MonoLabel x={box ? x : x + (outer ? -18 : 19)} y={box ? y - 22 : y + len / 2 + 3} text={label}
+                  <Label x={box ? x : x + (outer ? -18 : 23)} y={box ? y - 22 : y + len / 2 + 3} text={label}
                     color={p.forceText} size={14} anchor={box ? 'middle' : outer ? 'end' : 'start'} />
                 )}
               </Group>
@@ -211,14 +204,15 @@ export function BeamFigure({ fig, live, tap, still = false, clock = STILL }: Pro
               <Group key={at}>
                 <ForceArrow x1={x} y1={y} x2={x} y2={y - length} color={p.force} dashed={unknown} />
                 <Line x1={x} y1={34} x2={x} y2={y - length - 9} stroke={p.label} strokeWidth={stroke.hair} strokeDasharray="2 4" />
-                <MonoLabel x={i ? 330 : 10} y={23} text={label} color={p.forceText} size={16} anchor={i ? 'end' : 'start'} />
+                <Label x={i ? 330 : 10} y={23} text={label} color={p.forceText} size={16} anchor={i ? 'end' : 'start'} />
               </Group>
             );
           })}
           {pushes.some((s) => s.unknown) && (
-            <MonoLabel x={170} y={45} text={directionsOnly ? 'Forces not to scale' : 'Dashed pushes not to scale'} color={p.label} size={14} />
+            <Label x={170} y={42} text={directionsOnly ? 'Forces not to scale' : 'Dashed pushes not to scale'} color={p.label} size={14} />
           )}
-          {schematic && <MonoLabel x={170} y={25} text="Position not to scale" color={p.label} size={14} />}
+          {setting && live === 0 && <Label x={210} y={GROUND + 24} text="0 m" color={p.label} />}
+          {schematic && <Label x={170} y={25} text="Position not to scale" color={p.label} size={14} />}
         </Group>,
       )}
 
@@ -229,7 +223,7 @@ export function BeamFigure({ fig, live, tap, still = false, clock = STILL }: Pro
           {!fig.candidates && !directionsOnly && loads.map((l) => {
             const from = pivot ? fig.supports[0] : 0;
             const d = Math.abs(l.at - from);
-            const text = l.asked === 'at' && !reveal ? 'x = ?' : `${fixed(d, 2)} m`;
+            const text = l.asked === 'at' && !reveal && !l.slide ? 'x = ?' : `${fixed(d, 2)} m`;
             // a farther load on the same side gets its dimension a row lower
             const row = loads.filter((o) => o !== l && Math.sign(o.at - from) === Math.sign(l.at - from) && Math.abs(o.at - from) < d).length;
             return dim(from, l.at, d > 0.01 ? text : undefined, row, l.asked === 'at' && reveal);
@@ -253,11 +247,11 @@ export function BeamFigure({ fig, live, tap, still = false, clock = STILL }: Pro
           {showTotals && totals && (
             <Group>
               <TurnArc cx={X0 + 9} cy={14} r={8} from={-30} sweep={-240} color={p.ink} width={1.6} />
-              <MonoLabel x={X0 + 24} y={18} text={`anticlockwise ${fixed(totals.anticlockwise, 0)} N m`} color={p.ink} size={9} anchor="start" />
+              <Label x={X0 + 24} y={18} text={`anticlockwise ${fixed(totals.anticlockwise, 0)} N m`} color={p.ink} size={15} anchor="start" />
               {/* clockwise on a second row: with readable labels the two totals no longer fit side by side */}
               <TurnArc cx={X1 - 9} cy={35} r={8} from={-150} sweep={240} color={p.ink} width={1.6} />
-              <MonoLabel x={X1 - 24} y={39} text={`clockwise ${fixed(totals.clockwise, 0)} N m`} color={p.ink} size={9} anchor="end" />
-              {balanced && <MonoLabel x={(X0 + X1) / 2} y={60} text="Balanced" color={p.ink} size={9} />}
+              <Label x={X1 - 24} y={39} text={`clockwise ${fixed(totals.clockwise, 0)} N m`} color={p.ink} size={15} anchor="end" />
+              {balanced && <Label x={(X0 + X1) / 2} y={60} text="Balanced" color={p.ink} size={15} />}
             </Group>
           )}
         </Group>,

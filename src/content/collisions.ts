@@ -27,7 +27,7 @@ export const WAGONS = { m1: 25000, u: 3.0, m2: 15000 }; // kg, m s⁻¹, kg at r
 export const ASTRONAUT = { m: 80, wrench: 2.0, v: 6.0 }; // kg, kg, m s⁻¹
 export const GLIDERS = { m1: 2.0, u1: 3.0, m2: 1.0, u2: -2.0, v2: 2.0 }; // right positive
 /** The two snapshots carry the givens in the lesson; standalone questions retain the full prompt. */
-export const GLIDERS_WITH_SKETCH = 'Where does Dev first go wrong?';
+export const GLIDERS_WITH_SKETCH = 'Which line first disagrees with the gliders’ motion?';
 
 const UNIT_P = `${NB}kg${NB}m${NB}s⁻¹`;
 const pA = momentum(A.m, A.u);
@@ -149,11 +149,11 @@ export const collisions: Lesson = {
   id: 'collisions',
   title: 'Collisions',
   spec: [14],
-  minutes: 12,
+  minutes: 14,
   chapters: [
-    { title: 'The puzzle', from: 'intro' },
-    { title: 'Conservation', from: 'stick' },
-    { title: 'Every kind of collision', from: 'apart' },
+    { title: 'Meet on the track', from: 'intro' },
+    { title: 'Follow both trolleys', from: 'stick' },
+    { title: 'Test the system', from: 'apart' },
   ],
   cast: ['Dev'],
   story: [
@@ -161,13 +161,13 @@ export const collisions: Lesson = {
       id: 'intro',
       kind: 'intro',
       title: 'Collisions',
-      body: `On a smooth, level track, A rolls right at ${ms(A.u, 1)}. The heavier C rolls left at ${ms(-C.u, 1)}. A has putty on its front.`,
+      body: `A carries putty towards C at ${ms(A.u, 1)}. C is heavier and approaches at ${ms(-C.u, 1)}. The track is smooth and level.`,
       fig: puzzle({}),
     },
     {
       id: 'hook',
       kind: 'predict',
-      prompt: 'They hit and stick together. Which way does the joined pair move?',
+      prompt: 'The putty joins the trolleys. Which way will they travel together?',
       fig: puzzle({}),
       options: [
         { id: 'right', label: "Right, A's way: A is faster" },
@@ -192,11 +192,11 @@ export const collisions: Lesson = {
       id: 'conserved',
       kind: 'text',
       body: [
-        'Take A and B together, with right positive. On this smooth, level track the net external force along the track is zero.',
-        'B pushes A left. A pushes B right. At every instant these forces are **equal and opposite**, on different trolleys.',
-        'By F = ma, over the same contact time their changes in mv cancel. With unequal masses, their changes in velocity differ in size.',
+        'Follow A alone and its momentum falls. Follow **A and B together** and the total stays fixed. What could account for the difference?',
+        'B pushes A left. A pushes B right. At every instant these contact forces are **equal and opposite**, but they act on different trolleys.',
+        'By F = ma, equal and opposite forces acting for the same contact time give equal and opposite changes in mv. The net external force along this track is zero.',
       ],
-      card: { term: 'Conservation of momentum', text: 'If external forces balance, the pair’s total momentum stays constant, not each trolley’s.' },
+      card: { term: 'Conservation of momentum', text: 'A gives up exactly the momentum B gains when no net external force acts along the track.' },
     },
     {
       id: 'stick-graph',
@@ -212,11 +212,11 @@ export const collisions: Lesson = {
     {
       id: 'heavier',
       kind: 'explore',
-      instruction: "Drag the slider to change B's mass. Watch the Σp marks on the momentum line.",
+      instruction: 'Make B heavier, then lighter. Compare the speed of the pair with the total marked Σp.',
       fig: { ...stickFig, play: true, ledger: 'shown', massRange: MASS_RANGE },
       slider: { min: MASS_RANGE[0], max: MASS_RANGE[1], step: 0.2, tick: 0.4, label: "B's mass", unit: 'kg', symbol: 'm', dp: 1, start: B.m },
       question: {
-        prompt: 'As B gets heavier, what happens to the total momentum after the hit?',
+        prompt: 'As B gets heavier, what happens to the final total momentum?',
         options: [
           { id: 'less', label: 'It gets smaller: the pair moves off slower', hint: 'Slower, but heavier. Watch the AFTER row: Σp stays put.' },
           { id: 'right', label: `It stays ${kgms(pA)}`, correct: true },
@@ -229,17 +229,17 @@ export const collisions: Lesson = {
       id: 'method',
       kind: 'text',
       body: [
-        'Choose a **positive direction**. If the net external force along the track is zero, the signed totals before and after must match.',
-        'If the bodies stick, use one final velocity. If they separate, keep two final velocities.',
+        'Choose **right as positive**. Add the signed momenta before contact. If the trolleys stick, they share one velocity. If they separate, use each final velocity.',
+        'On a smooth, level track the two totals match. For the next run you have only the measurements. Treat them as exact and check whether the totals match.',
       ],
-      card: { term: 'Signed totals', text: 'm₁u₁ + m₂u₂ = m₁v₁ + m₂v₂. Here u is before, v is after.' },
+      card: { term: 'Signed totals', text: 'Δp for the pair = final total − initial total. Zero means no net external impulse.' },
     },
     {
       id: 'apart',
       kind: 'text',
       body: [
-        'A and C start at rest with a compressed spring between them. Take both trolleys and the spring as one **system**.',
-        'The spring pushes A left. The matching reaction is A pushing the spring right, not the force on C.',
+        'What if both trolleys start at rest? Draw a boundary around A, C and the compressed spring. The total momentum inside starts at zero.',
+        'The spring pushes A left. Its partner force is **A pushing the spring right**. The spring’s push on C belongs to a different contact.',
       ],
       fig: springFig({ play: 'approach' }),
     },
@@ -282,11 +282,11 @@ export const collisions: Lesson = {
       id: 'outside',
       kind: 'text',
       body: [
-        'Add the forces from outside the chosen group of bodies. If this **resultant external force** is zero, the group’s total momentum stays constant.',
-        'The change in total momentum equals the net external impulse: the combined effect of outside forces over that time.',
-        'Take a falling ball alone. Earth’s pull is external, so the ball gains downward momentum in free fall.',
+        'A trolley climbs a ramp and slows down. Include just the trolley in your **system**. Earth pulls it downhill, changing its momentum.',
+        'Add the outside forces in the direction you are studying. If this **resultant external force** is zero, the total momentum in that direction stays constant.',
+        'A short hard push and a longer gentle push can give the same change in momentum. This change equals the net external impulse.',
       ],
-      card: { term: 'External force', text: 'A force from outside the chosen group of bodies. Only the resultant external force changes the group’s total momentum.' },
+      card: { term: 'External force', text: 'Choose the system first. A contact between two objects inside it cannot alter the total momentum.' },
     },
     {
       id: 'ramp',
@@ -365,7 +365,7 @@ export const collisions: Lesson = {
     {
       id: 'gliders',
       kind: 'spotError',
-      prompt: `On a level air track P (${fixed(GLIDERS.m1, 1)} kg) goes right at ${ms(GLIDERS.u1, 1)}, Q (${fixed(GLIDERS.m2, 1)} kg) left at ${ms(-GLIDERS.u2, 1)}. Q rebounds right at ${ms(GLIDERS.v2, 1)}. ${GLIDERS_WITH_SKETCH}`,
+      prompt: `On a level air track P (${fixed(GLIDERS.m1, 1)} kg) goes right at ${ms(GLIDERS.u1, 1)}, Q (${fixed(GLIDERS.m2, 1)} kg) left at ${ms(-GLIDERS.u2, 1)}. Q rebounds right at ${ms(GLIDERS.v2, 1)}. Where does Dev first go wrong?`,
       lines: [
         { id: 'signs', text: `Right is +: P is ${fixed(GLIDERS.m1, 1)} kg at +${fixed(GLIDERS.u1, 1)}, Q is ${fixed(GLIDERS.m2, 1)} kg at ${signed(GLIDERS.u2, 1)}.`, hint: 'That line only sets the signs, and they are right.' },
         {
@@ -440,17 +440,17 @@ export const collisions: Lesson = {
     solution: 'B pushes A left. A pushes B right. The forces are equally strong at every instant, but they act on different gliders.',
   },
   youCanNow: [
-    'State when momentum is conserved',
-    'Find the velocity of bodies that stick after a collision',
-    'Find an unknown velocity after a bounce or a push apart',
-    'Use signs for bodies moving opposite ways',
+    'Choose the objects in a system',
+    'Test conservation with signed measurements',
+    'Find one shared velocity or two separate velocities',
+    'Predict how a lighter trolley moves after a spring release',
   ],
   recap: {
     fig: puzzle({ play: undefined, at: 'after', ledger: 'shown' }),
-    text: 'No net external force acts along the track. The total stays zero, so the joined trolleys stop.',
+    text: 'A brings +1.20 kg m s⁻¹ and C brings −1.20 kg m s⁻¹. The putty makes them share one velocity. Zero total momentum means they stop.',
   },
   card: {
     formula: 'Σp before = Σp after',
-    idea: 'With no net external force along the track, the pair’s total momentum along it stays constant.',
+    idea: 'Choose a system. If the net external force along the track is zero, add its signed momenta before and after to get equal totals.',
   },
 };

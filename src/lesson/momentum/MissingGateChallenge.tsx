@@ -21,7 +21,7 @@ import {
   changeGate, gateEntryLimit, gateFigure, gateReason, gateResult, parseGate, reasonReady, toggleSign, writeGate,
   type GateAction, type GateDraft,
 } from './gate-draft';
-import { FlagTimingFigure, MissingPhotogateFigure } from './MissingPhotogateFigure';
+import { FlagTimingFigure, GatePreview, MissingPhotogateFigure } from './MissingPhotogateFigure';
 
 type Props = { screen: ChallengeScreen; saved?: string; onDraft: (value: string) => void; onNext: () => void };
 type Send = (action: GateAction) => void;
@@ -192,28 +192,29 @@ function GatePage({ d, screen, send, finish, invalid }: {
   switch (d.stage) {
     case 'intro': return <Frame center footer={start}>
       <Prompt>{screen.prompt}</Prompt>
-      <Body>Two gliders collide. One timer reading is sealed. Can you predict what the video and the timer will show?</Body>
+      <GatePreview flagMm={gateRuns[d.run].flagMm} />
+      <Body>After the collision, B’s timer reading is sealed. Predict its velocity before you open the record.</Body>
       <Instruction>Simulated experiment · Optional, no marks</Instruction>
       <View style={s.links}>{help}{skip}</View>
     </Frame>;
     case 'warm': return <Frame footer={<Action label="Check the timing" press={() => send('timing')} />}>
-      <Prompt>What starts the clock?</Prompt>
+      <Prompt>When does the timer start and stop?</Prompt>
       <FlagTimingFigure {...gateExample} />
       <Body>{screen.hint}</Body>
       <View style={s.links}><Link label="Go to prediction" press={() => send('start')} />{skip}</View>
     </Frame>;
     case 'timing': return <Frame center footer={start}>
       <Prompt>One flag length passes</Prompt>
-      <Body>The first edge blocks the beam. The last edge clears it. During that time the glider coasts at steady speed.</Body>
+      <Body>The flag starts the timer when its leading edge blocks the light. The trailing edge stops it by clearing the beam.</Body>
       <Timing length={gateExample.flagMm} reading={gateExample.reading} speed />
       <Body>{`Video shows left. With right positive, the velocity is **${number(gateVelocity(gateExample.flagMm, gateExample.reading))} m/s**.`}</Body>
-      <Body>The timer measures how long the beam is blocked, not how long the gliders touch.</Body>
+      <Body>At steady speed, divide flag length by the blocked time. The collision itself happened elsewhere on the track.</Body>
       {skip}
     </Frame>;
     case 'predict': return <Frame footer={<Action label="Check" press={() => send('check')} disabled={!d.raw.trim()} />}>
       {trail && <Prompt>A second run</Prompt>}
-      <Body style={s.note}>A starts left of B. They collide and separate on a smooth, level track. Ignore outside forces along it.</Body>
-      <Body style={s.note}>Masses include flags. Video gives direction. Times show how long each coasting flag blocks the beam.</Body>
+      <Body style={s.note}>A starts to the left of B. They meet and separate on a smooth, level track. Take right as positive.</Body>
+      <Body style={s.note}>Each arrow gives the direction seen on camera. Each time is one flag crossing at steady speed. The masses include the flags.</Body>
       <View style={s.links}>{help}{skip}</View>
       {figure}
       <Entry d={d} send={send} invalid={invalid} />

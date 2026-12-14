@@ -5,10 +5,18 @@ import { supportPushes, type Load } from '../physics/moments.ts';
 export const BEAM_VB = { w: 340, h: 252 };
 const CROP = 52;
 
-/** No moment totals above the CG choices. Crop the empty band, not the
- * drawing or the touch targets: the check panel can stay open on a short phone. */
+// The movable rider has no revealed totals or second row of dimensions.
+// Keep the rider visible above the ruler rather than putting it on a separate page.
+function placement(fig: BeamFig) {
+  return !fig.answer && !fig.moments && fig.loads.length === 2 &&
+    fig.loads.every(l => l.look === 'person') && fig.loads.some(l => l.asked === 'at');
+}
+
+/** Remove unused space, never shrink the labels or the touch targets. */
 export function beamViewBox(fig: Fig) {
-  return fig.kind === 'beam' && fig.candidates ? { ...BEAM_VB, h: BEAM_VB.h - CROP } : BEAM_VB;
+  if (fig.kind !== 'beam') return BEAM_VB;
+  if (placement(fig)) return { ...BEAM_VB, h: 172 };
+  return fig.candidates ? { ...BEAM_VB, h: BEAM_VB.h - CROP } : BEAM_VB;
 }
 
 export const BEAM_STUB = 32;
@@ -19,7 +27,7 @@ const BOX = 52;
 export function beamRange(fig: BeamFig) {
   const x0 = fig.candidates ? 14 : 26;
   const x1 = 340 - x0;
-  return { x0, x1, k: (x1 - x0) / fig.L, midY: 162 - (fig.candidates ? CROP : 0) };
+  return { x0, x1, k: (x1 - x0) / fig.L, midY: placement(fig) ? 102 : 162 - (fig.candidates ? CROP : 0) };
 }
 
 export function candidateBoxes(fig: BeamFig) {
@@ -42,7 +50,11 @@ export function beamScene(fig: BeamFig, live?: number) {
   const [a, b] = fig.supports;
   const directionsOnly = !!fig.pushes && !fig.pushes.known.length && fig.pushes.asked === undefined;
   const loads = fig.loads.map((load) => {
-    if (load.slide && live !== undefined) return { ...load, at: a + live };
+    // The learner sets a position, not a balance indicator. The checked
+    // drawing always uses the supplied solution, never a stale guess.
+    if (!reveal && live !== undefined && (load.slide || (load.asked === 'at' && !fig.answer))) {
+      return { ...load, at: a + live, slide: true };
+    }
     // A build can carry the solved position. Show only which side was supplied,
     // not a ruler for recovering x. Leave the fixed estimate illustration alone.
     if (load.asked === 'at' && fig.answer === 'afterCheck') {
@@ -69,7 +81,9 @@ export function beamScene(fig: BeamFig, live?: number) {
   for (const l of loads) {
     const name = l.name ? l.name[0] + l.name.slice(1).toLowerCase() : 'Box';
     const weight = directionsOnly ? 'load' : l.asked === 'W' && !reveal ? 'unknown weight' : `${fixed(l.W, 0)} N`;
-    const place = l.asked === 'at' && !reveal ? `unknown distance ${l.at < a ? 'left' : 'right'} of pivot` : `${fixed(l.at, 2)} m from the left`;
+    const place = l.slide && live !== undefined ? `${fixed(live, 1)} m right of pivot (your estimate)`
+      : placement(fig) && l.asked !== 'at' ? `${fixed(Math.abs(a - l.at), 2)} m ${l.at < a ? 'left' : 'right'} of pivot`
+      : l.asked === 'at' && !reveal ? `unknown distance ${l.at < a ? 'left' : 'right'} of pivot` : `${fixed(l.at, 2)} m from the left`;
     description.push(`${name}: ${weight} down, ${place}.`);
   }
   if (!fig.candidates && fig.weight !== undefined) description.push(`Beam weight${directionsOnly ? '' : ' ' + fixed(fig.weight, 0) + ' N'} down at the middle.`);

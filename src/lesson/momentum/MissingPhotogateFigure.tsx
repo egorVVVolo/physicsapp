@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { useFrame } from '@/figures/anim';
+import { Rail, face } from '@/figures/momentum/LabKit';
 import { fixed } from '@/physics/format';
 import { position } from '@/physics/kinematics';
 import { useTheme } from '@/theme/ThemeContext';
@@ -95,23 +96,17 @@ function Camera({ headline, height, caption, children }: {
   </View>;
 }
 
-function Rail({ y }: { y: number }) {
-  const { palette: p, material: m } = useTheme();
-  return <G y={y}>
-    <Rect x={4} width={280} height={8} rx={2} fill={m.metal} />
-    <Path d="M5 0H283 M6 8H282" stroke={p.muted} strokeWidth={stroke.thin} />
-    <Path d="M10 4H278" stroke={m.rubber} strokeWidth={stroke.body} strokeLinecap="round" strokeDasharray="1 9" />
-    {[27, 261].map(x => <Path key={x} d={`M${x - 6} 12h12m-6 0v-4`} stroke={p.draw} strokeWidth={stroke.body} />)}
-  </G>;
-}
-
 function Gate({ x, y, height }: { x: number; y: number; height: number }) {
-  const { palette: p, material: m, level } = useTheme();
+  const { palette: p, level } = useTheme();
   return <G x={x} y={y}>
-    <Rect x={-3} y={0} width={6} height={height} fill={m.metalSide} />
-    <Rect x={-7} y={-9} width={14} height={18} rx={4} fill={p.draw} />
-    <Circle r={4.5} fill={p.page} />
-    <Circle r={3} fill={level(levelColors['momentum-moments']).text} />
+    <Rect x={-4} y={0} width={8} height={height} fill="#798CA3" />
+    <Rect x={-3} y={0} width={3} height={height} fill="#CFDCEA" />
+    <Rect x={-8} y={height - 5} width={16} height={5} rx={1} fill="#566581" />
+    <Path d="M-9 -7L-5 -11H11V6L7 10H-9Z" fill="#8095AF" />
+    <Rect x={-9} y={-8} width={17} height={18} rx={4} fill="#27344D" />
+    <Circle r={6} fill={p.page} />
+    <Circle r={4} fill={level(levelColors['momentum-moments']).text} />
+    <Circle cx={-1} cy={-1} r={1.6} fill="white" opacity={.88} />
   </G>;
 }
 
@@ -146,7 +141,7 @@ function FlagClip({ flagMm, reading }: TimingProps) {
     <Record label={label}>
       <Camera headline={`Blocked: ${timer}/${reading.ms} ms`} height={102}>
         <G y={4}>
-          <Rail y={82} />
+          <Rail y={82} end={282} />
           <Gate x={centre} y={43} height={39} />
           <G x={x}>
             <Path d={`M${-span / 2} 20v8m0-4h${span}m0-4v8`} stroke={p.draw} strokeWidth={stroke.thin} fill="none" />
@@ -155,9 +150,12 @@ function FlagClip({ flagMm, reading }: TimingProps) {
             <Rect x={-span / 2} y={30} width={span} height={25} fill={soft.A.fill} stroke={soft.A.edge} strokeWidth={stroke.body} />
             {/* Mark only the part of the flag already past the beam. */}
             <Rect x={reading.dir === 'left' ? -span / 2 : span / 2 - passed} y={34} width={passed} height={17} fill={soft.A.edge} />
-            <Rect x={-65} y={61} width={130} height={19} rx={5} fill={soft.A.fill} stroke={soft.A.edge} strokeWidth={stroke.body} />
-            <Path d="M-59 65H59" stroke={p.page} strokeOpacity={0.65} strokeWidth={stroke.body} strokeLinecap="round" />
-            {[-52, 52].map(cx => <Circle key={cx} cx={cx} cy={71} r={2.5} fill={soft.A.edge} />)}
+            <Path d="M-65 61L-58 57H67V74L62 80H-65Z" fill={face('A').side} />
+            <Path d="M-65 61L-58 57H67L60 61Z" fill={face('A').top} />
+            <Rect x={-65} y={61} width={126} height={17} rx={4} fill={face('A').fill} />
+            <Path d="M-60 64H57" stroke="#FFFFFF" strokeOpacity={0.65} strokeWidth={stroke.body} strokeLinecap="round" />
+            <Path d="M-63 76H58" stroke={face('A').edge} strokeWidth={4} />
+            {[-52, 48].map(cx => <Circle key={cx} cx={cx} cy={69} r={2.5} fill={face('A').side} />)}
           </G>
           <Line x1={centre} x2={centre} y1={28} y2={58} stroke={lens} strokeWidth={stroke.body} strokeDasharray="3 2" />
           <Circle cx={centre} cy={43} r={4} stroke={p.page} strokeWidth={stroke.body} fill={lens} />
@@ -179,16 +177,31 @@ export function FlagTimingFigure(props: TimingProps) {
 }
 
 function Glider({ id, x, flag }: { id: 'A' | 'B'; x: number; flag: number }) {
-  const { palette: p, soft, material: m } = useTheme();
-  const paint = soft[id];
+  const { soft, material: m } = useTheme();
+  const paint = face(id);
   return <G x={x}>
     <Rect x={-bumper} y={32} width={2 * bumper} height={12} rx={2} fill={m.rubber} stroke={soft.metal.edge} strokeWidth={stroke.thin} />
     <Rect x={-2} y={19} width={4} height={10} fill={paint.edge} />
     <Rect x={-flag / 2} y={14} width={flag} height={9} fill={paint.fill} stroke={paint.edge} strokeWidth={stroke.thin} />
-    <Rect x={-23} y={27} width={46} height={22} rx={4} fill={paint.fill} stroke={paint.edge} strokeWidth={stroke.body} />
-    <Path d="M-19 30H19" stroke={p.page} strokeOpacity={0.55} strokeWidth={stroke.thin} strokeLinecap="round" />
-    <SvgText y={44} fill={p.ink} textAnchor="middle" fontFamily={font.display} fontSize={17}>{id}</SvgText>
+    <Path d="M-24 27L-20 24H24V44L19 49H-24Z" fill={paint.side} />
+    <Path d="M-24 27L-20 24H24L19 27Z" fill={paint.top} />
+    <Rect x={-24} y={27} width={44} height={21} rx={3} fill={paint.fill} />
+    <Path d="M-21 29H17" stroke="white" strokeOpacity={0.6} strokeWidth={stroke.thin} strokeLinecap="round" />
+    <Path d="M-23 47H19" stroke={paint.edge} strokeWidth={3} />
+    <SvgText y={43} x={-2} fill="#172335" textAnchor="middle" fontFamily={font.display} fontSize={17}>{id}</SvgText>
   </G>;
+}
+
+export function GatePreview({ flagMm }: { flagMm: number }) {
+  const width = flagMm * pixelsPerMetre / 1000;
+  return <Record label="Two gliders meet between timing gates. The camera records direction. Each flag passes through a light beam.">
+    <Camera headline={`${flagMm} mm flags`} height={66}>
+      <Rail y={51} end={282} slim />
+      {[12, boardWidth - 12].map(x => <Gate key={x} x={x} y={18} height={33} />)}
+      <Glider id="A" x={startA} flag={width} />
+      <Glider id="B" x={startB} flag={width} />
+    </Camera>
+  </Record>;
 }
 
 function ReadingRow({ name, before, after, heading = false, measure }: {
@@ -250,7 +263,7 @@ function Experiment(props: Props) {
   return <View style={s.lab}>
     <Record label={label}>
       <Camera headline={`${run.flagMm} mm flags`} height={66} caption={later ?? guess?.caption}>
-        <Rail y={51} />
+        <Rail y={51} end={282} slim />
         {[12, boardWidth - 12].map(x => <Gate key={x} x={x} y={18} height={33} />)}
         <Glider id="A" x={startA + dxA} flag={flagWidth} />
         <Glider id="B" x={startB + dxB} flag={flagWidth} />

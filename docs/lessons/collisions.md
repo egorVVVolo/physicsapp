@@ -1,5 +1,16 @@
 # Lesson spec — "Collisions"
 
+## 14 Dec update · Can the measured pair be isolated?
+
+In `method`, the learner has just seen how changing the mass changes the joined speed on a smooth track. Now test that assumption on a different run. Treat the pictured velocities as exact readings and calculate **total momentum after minus total momentum before**. Right is positive. The question deliberately gives no promise of a smooth level track.
+
+- Run 1: 0.50 × 2.0 + 1.0 × (−0.4) = +0.60 before. Together 1.50 × 0.2 = +0.30 after. Change **−0.30 kg m s⁻¹**.
+- Run 2: 1.0 × 1.0 + 0.50 × (−1.6) = +0.20 before. Together 1.50 × 0.4 = +0.60 after. Change **+0.40 kg m s⁻¹**.
+
+The external effect can point either way. Sticking tells us the pair shares a final velocity; it does not by itself establish horizontal isolation. The following spring release distinguishes forces at different contacts. The optional missing-gate investigation still separates a prediction from an actual reading (WPH11 14).
+
+The original scoring keys, saved outcomes and optional challenge records stay in place. `src/content/momentum-display.ts` supplies the current standalone question and feedback text.
+
 ## 12 Dec update · From a timer to a prediction
 
 The November tables below are design history. Current order and assessment keys come from `src/content/collisions.ts`. On the smooth level track it is **the external resultant along the track** that must vanish. The two gliders’ direct pushes form a third-law pair. In the spring task the system includes the spring: its two pushes on different trolleys are **not** themselves such a pair. The spring’s momentum is negligible. The worked launch uses A at −0.60 and C at +0.40 m/s, not the assessed −0.90 and +0.60 m/s.

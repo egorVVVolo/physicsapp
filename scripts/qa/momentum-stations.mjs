@@ -1,0 +1,184 @@
+// Run against a local Expo web export. Isolated profiles: never use a real learner's storage.
+// PLAYWRIGHT_MODULE=/path/to/playwright PLAYWRIGHT_CHROMIUM=/path/to/chrome \
+//   node scripts/qa/momentum-stations.mjs http://127.0.0.1:8653
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { lessons } from '../../src/content/lessons.ts';
+import { itemsOf, startState } from '../../src/session/logic.ts';
+import { momentumLab, trialEvidence } from '../../src/lesson/momentum/trials.ts';
+
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const origin = new URL(process.argv[2] || 'http://127.0.0.1:8653');
+assert(['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname));
+const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM });
+const trials = [
+  ['momentum', 'change', [-1, -0.5]],
+  ['collisions', 'method', [-0.3, +0.4]],
+  ['moments', 'sense', [22, 16]],
+  ['balance', 'two-rules', [3, 2.5]],
+];
+const errors = [];
+
+async function run(width, lessonId, step, action, reduce = true) {
+  const page = await browser.newPage({
+    viewport: { width, height: width === 320 ? 568 : 844 },
+    hasTouch: true, isMobile: true, reducedMotion: reduce ? 'reduce' : 'no-preference',
+    colorScheme: width === 320 ? 'dark' : 'light',
+  });
+  page.setDefaultTimeout(7500);
+  const label = `${lessonId}/${step} ${width} ${reduce ? 'still' : 'animated'}`;
+  const lesson = lessons[lessonId];
+  const items = itemsOf(lesson);
+  const index = items.findIndex(it => it.screen?.id === step);
+  assert(index >= 0);
+  const button = name => page.getByRole('button', { name, exact: true });
+  const next = page.getByTestId('phone-page-next').getByRole('button').or(button('View next part')).first();
+  const back = page.getByTestId('phone-page-back').first();
+  const state = () => page.evaluate(key => JSON.parse(localStorage[key]).state, 'progress/v2/' + lessonId);
+  const ready = async () => {
+    await page.getByTestId(`lesson-step-${lessonId}-${step}`).waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(reduce ? 170 : 500);
+  };
+  const enabled = async loc => await loc.isVisible() && await loc.isEnabled();
+  const seek = async item => {
+    const loc = typeof item === 'string' ? button(item) : item;
+    if (await enabled(loc)) return loc;
+    for (let i = 0; i < 10 && await enabled(back); i++) {
+      await back.tap();
+      await page.waitForTimeout(70);
+    }
+    for (let i = 0; i < 10 && !await enabled(loc) && await enabled(next); i++) {
+      await next.tap();
+      await page.waitForTimeout(70);
+    }
+    assert(await enabled(loc), 'Missing: ' + loc + '\n' + (await page.locator('body').ariaSnapshot()).slice(-800));
+    return loc;
+  };
+  const tap = async item => {
+    await (await seek(item)).tap();
+    await page.waitForTimeout(reduce ? 110 : 200);
+  };
+  page.on('pageerror', e => errors.push(label + ': ' + e.message));
+  try {
+    await page.addInitScript(saved => {
+      if (sessionStorage['momentum-seeded']) return;
+      sessionStorage['momentum-seeded'] = 'true';
+      localStorage['prefs/v1'] = JSON.stringify({ mode: 'system', sound: false, haptics: false });
+      localStorage['progress/v2/' + saved.lessonId] = JSON.stringify(saved);
+    }, { v: 2, lessonId, revision: lesson.progressRevision,
+      state: { ...startState, index, picks: { hook: 'unsure' } }, updatedAt: Date.now() });
+    await page.goto(new URL('/lesson/' + lessonId + '?from=learn', origin).href);
+    await ready();
+    await action({ page, ready, tap, seek, state, button, index, screen: items[index].screen });
+    console.log('PASS', label);
+  } catch (e) {
+    errors.push(label + ': ' + e.message);
+  } finally { await page.close(); }
+}
+
+function evidence({ marks, outcomes, picks, wrong }) {
+  return { marks, outcomes, picks, wrong };
+}
+
+async function setValue(record, target) {
+  const slider = await record.seek(record.page.getByRole('slider'));
+  const current = async () => Number(await slider.getAttribute('aria-valuenow'));
+  for (let i = 0; i < 43; i++) {
+    const now = await current();
+    if (Math.abs(now - target) < .001) return;
+    await slider.press(now < target ? 'ArrowRight' : 'ArrowLeft');
+    await record.page.waitForTimeout(30);
+  }
+  assert.equal(await current(), target);
+}
+
+async function estimate(record) {
+  const { page, seek, tap, ready, state } = record;
+  const who = page.locator('svg text').filter({ hasText: /^Bruno$/ }).first();
+  const x = async () => (await (await seek(who)).boundingBox()).x;
+  const before = await x();
+  assert(await page.getByRole('slider').isVisible(), 'The pupil must see Bruno while moving the slider');
+  await setValue(record, 0);
+  assert(await x() < before - 25);
+  await setValue(record, 2);
+  assert(await x() > before + 25);
+  const board = page.locator('svg[viewBox^="0 0 340 "]').first();
+  assert.doesNotMatch(await board.textContent(), /Balanced|1\.20 m/);
+  await tap('Check');
+  await page.waitForTimeout(250);
+  const checked = await state();
+  assert.equal(checked.estimateChecks.seesaw, 2);
+  assert.match(await board.textContent(), /1\.20 m/);
+  assert.match(await board.textContent(), /Balanced/);
+  await page.reload();
+  await ready();
+  assert.deepEqual(evidence(await state()), evidence(checked));
+  assert.equal((await state()).estimateChecks.seesaw, 2);
+  assert.match(await board.textContent(), /1\.20 m/);
+}
+
+async function exercise(record, trial, values) {
+  const { screen, state, tap, page, ready, index } = record;
+  const before = evidence(await state());
+  const read = async () => {
+    for (const _ of screen.body) await tap('Continue');
+  };
+  await read();
+  await tap('Check');
+  await tap('Try again');
+  await tap('Check');
+  await page.getByText('The setting that works', { exact: true }).waitFor();
+  await record.seek(page.getByText(trialEvidence(trial[0]), { exact: true }));
+  await tap('Why?');
+  await tap(page.getByTestId('answer-explanation').getByRole('button', { name: 'Hide explanation' }));
+  assert.deepEqual(evidence(await state()), before);
+  await page.reload();
+  await ready();
+  assert.deepEqual(evidence(await state()), before);
+  await read();
+  for (const [i, value] of values.entries()) {
+    await record.seek(page.getByRole('slider', { name: trial[i].caption, exact: true }));
+    await setValue(record, value);
+    await tap('Check');
+    await page.getByText('That works!', { exact: true }).waitFor();
+    await record.seek(page.getByText(trialEvidence(trial[i]), { exact: true }));
+    assert.doesNotMatch(await page.locator('body').innerText(), /\d+\.\d{7}/);
+    assert.deepEqual(evidence(await state()), before);
+    assert.equal((await state()).index, index);
+    await tap(i === 0 ? 'Another setup' : 'Continue');
+  }
+  assert.equal((await state()).index, index + 1);
+  assert.deepEqual(evidence(await state()), before);
+}
+
+async function replay({ page, tap, screen, state, button }) {
+  const answer = screen.options.find(o => o.correct);
+  await tap(page.getByRole('radio', { name: answer.label, exact: true }));
+  await tap('Check');
+  const again = button('Replay');
+  await again.waitFor();
+  assert.equal(await button('Pause the animation').count(), 0);
+  const before = evidence(await state());
+  await again.tap();
+  await button('Pause the animation').tap();
+  const play = button('Play the animation');
+  await play.waitFor();
+  await page.waitForTimeout(250);
+  await play.tap();
+  await again.waitFor();
+  assert.deepEqual(evidence(await state()), before);
+}
+
+try {
+  for (const width of [320, 390]) {
+    await run(width, 'balance', 'seesaw', estimate);
+    for (const [lesson, id, values] of trials) {
+      await run(width, lesson, id, record => exercise(record, momentumLab(lesson, id), values));
+    }
+  }
+  for (const step of ['tom', 'bar']) await run(390, 'moments', step, replay, false);
+} finally {
+  await browser.close();
+}
+assert.deepEqual(errors, []);

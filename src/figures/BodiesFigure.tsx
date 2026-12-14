@@ -2,33 +2,42 @@
 // p = mv (src/physics/momentum) is a solid ink arrow, all to one scale, so a slow heavy body and a fast light one can be
 // compared at a glance. One lane per body, or all on one track heading at each other (`shared`) with their total.
 import type { ReactNode } from 'react';
-import { G as Group, Line, Path } from 'react-native-svg';
+import { Circle, Ellipse, G as Group, Path } from 'react-native-svg';
 import { momentum, totalMomentum } from '@/physics/momentum';
 import { fixed, signed } from '@/physics/format';
 import type { BodiesFig } from '@/content/types';
 import { useTheme } from '@/theme/ThemeContext';
-import { stroke } from '@/theme/tokens';
 import { STILL, useTween, type DrawClock } from './anim';
-import { ForceArrow, Hatch, MonoLabel } from './draw';
-import { Ball, HollowArrow, stage, TROLLEY, Trolley } from './kit';
+import { ForceArrow } from './draw';
+import { HollowArrow, stage, TROLLEY } from './kit';
+import { Cart, Label, Rail, face } from './momentum/LabKit';
+import { MomentumDrawing } from './MomentumDrawing';
 
 export const BODIES_VB = { w: 340, h: 230 };
 
 const PEN = { ground: [0, 0.35], bodies: [0.25, 0.65], labels: [0.65, 0.95] } as const;
-const LANES = [88, 186]; // centre of each body (lanes mode)
-const START = 74; // where the arrows start (lanes mode)
+const LANES = [52, 168]; // centre of each body (lanes mode)
+const START = 98; // where the arrows start (lanes mode)
 const ROOM = 228; // the longest arrow (lanes mode)
 const SHARED = { floor: 150, KP: 50, KV: 30 };
 
 const NAMES = { cricket: 'Cricket ball', bowling: 'Bowling ball', trolley: 'Trolley' } as const;
-const radius = (look: BodiesFig['bodies'][number]['look']) => (look === 'bowling' ? 27 : look === 'cricket' ? 9 : 0);
+const radius = (look: BodiesFig['bodies'][number]['look']) => (look === 'bowling' ? 37 : look === 'cricket' ? 19 : 0);
 
 type Props = { fig: BodiesFig; clock?: DrawClock };
 
 export function BodiesFigure({ fig, clock = STILL }: Props) {
   const grow = useTween(fig.p === 'shown' ? 1 : 0, fig.p === 'shown' ? 1 : 0, 520);
   const staged = (pen: readonly [number, number], children: ReactNode) => stage(clock, pen, children);
-  return fig.shared ? <Shared fig={fig} grow={grow} stage={staged} /> : <Lanes fig={fig} grow={grow} stage={staged} />;
+  const details = fig.bodies.map(b => {
+    const name = b.look === 'trolley' ? `Trolley ${b.id}` : NAMES[b.look];
+    const value = fig.p === 'shown' ? ` Momentum ${signed(momentum(b.m, b.v), 2)} kg m s⁻¹.` : '';
+    return `${name}, ${b.m} kg, ${b.v} m/s.${value}`;
+  });
+  if (fig.total === 'shown') details.push(`Total momentum ${fixed(totalMomentum(fig.bodies), 2)} kg m s⁻¹.`);
+  return <MomentumDrawing description={`Positive to the right. ${details.join(' ')}`}>
+    {fig.shared ? <Shared fig={fig} grow={grow} stage={staged} /> : <Lanes fig={fig} grow={grow} stage={staged} />}
+  </MomentumDrawing>;
 }
 
 type Part = { fig: BodiesFig; grow: number; stage: (pen: readonly [number, number], children: ReactNode) => ReactNode };
@@ -44,27 +53,21 @@ function Lanes({ fig, grow, stage }: Part) {
       {fig.bodies.map((b, i) => {
         const y = LANES[i];
         const r = radius(b.look);
-        const vLen = Math.max(10, b.v * kv);
+        const vLen = b.v * kv;
+        const id = i === 0 ? 'A' : 'B';
         return (
           <Group key={b.id}>
-            {stage(
-              PEN.ground,
-              b.look === 'cricket' ? (
-                <Line x1={14} y1={y} x2={START - 12} y2={y} stroke={p.label} strokeWidth={stroke.thin} strokeDasharray="2 4" />
-              ) : (
-                <Hatch x1={10} x2={330} y={y + r} color={p.draw} />
-              ),
-            )}
-            {stage(PEN.bodies, <Body look={b.look} x={START - 36} y={y} r={r} tone={i === 0 ? 'A' : 'B'} />)}
-            {stage(
-              PEN.labels,
+            {stage(PEN.ground, <Ellipse cx={48} cy={y + r + 4} rx={r + 6} ry={4} fill={p.label} opacity={.13} />)}
+            {stage(PEN.bodies, <Body look={b.look} x={48} y={y} r={r} tone={id} />)}
+            {stage(PEN.labels,
               <Group>
-                <MonoLabel x={14} y={y - 50} text={`${NAMES[b.look]} · ${fixed(b.m, b.m < 1 ? 2 : 1)} kg · v ${fixed(b.v, Math.abs(b.v) >= 10 ? 0 : 1)} m s⁻¹`} color={p.label} size={8.5} anchor="start" />
-                <HollowArrow from={[START, y - 30]} to={[START + vLen, y - 30]} color={p.label} weight="track" minLen={4} />
+                <Label x={START} y={y - 30} text={`${NAMES[b.look]} · ${fixed(b.m, b.m < 1 ? 2 : 1)} kg`} size={17} anchor="start" />
+                <Label x={START} y={y - 6} text={`v = ${fixed(b.v, Math.abs(b.v) >= 10 ? 0 : 1)} m s⁻¹`} color={p.label} anchor="start" />
+                <HollowArrow from={[START, y + 6]} to={[START + vLen, y + 6]} color={p.label} weight="track" minLen={4} />
                 {fig.p !== undefined && (
                   <Group>
-                    {grow > 0.02 && <ForceArrow x1={START} y1={y - 4} x2={START + ps[i] * kp * grow} y2={y - 4} color={p.ink} width={3.2} />}
-                    <MonoLabel x={START} y={y + 13} text={fig.p === 'shown' ? `p = ${fixed(ps[i], 2)} kg m s⁻¹` : 'p = ?'} color={p.ink} size={9} anchor="start" />
+                    {grow > 0.02 && <ForceArrow x1={START} y1={y + 26} x2={START + ps[i] * kp * grow} y2={y + 26} color={p.ink} width={3.5} />}
+                    <Label x={START} y={y + 48} text={fig.p === 'shown' ? `p = ${fixed(ps[i], 2)} kg m s⁻¹` : 'p = ?'} anchor="start" />
                   </Group>
                 )}
               </Group>,
@@ -86,15 +89,7 @@ function Shared({ fig, grow, stage }: Part) {
   const rears = [24, 316];
   return (
     <Group>
-      {stage(PEN.ground, <Hatch x1={10} x2={330} y={y} color={p.draw} />)}
-      {stage(
-        PEN.ground,
-        <Group>
-          <MonoLabel x={6} y={29} text="+" color={p.label} size={10} anchor="start" />
-          <Path d="M21,26 H41" stroke={p.label} strokeWidth={stroke.thin} />
-          <Path d="M35,22 L41,26 L35,30" stroke={p.label} strokeWidth={stroke.thin} fill="none" />
-        </Group>,
-      )}
+      {stage(PEN.ground, <Rail y={y} />)}
       {fig.bodies.map((b, i) => {
         const facing = i === 0 ? 1 : -1;
         const mid = rears[i] + (facing * TROLLEY.w) / 2;
@@ -102,16 +97,16 @@ function Shared({ fig, grow, stage }: Part) {
         const vLen = b.v * SHARED.KV;
         return (
           <Group key={b.id}>
-            {stage(PEN.bodies, <Trolley rear={rears[i]} floor={y} facing={facing} text={`${b.id} ${fixed(b.m, 2)} kg`} buffer="spring" tone={i === 0 ? 'A' : 'B'} />)}
+            {stage(PEN.bodies, <Cart rear={rears[i]} floor={y} facing={facing} text={`${b.id} ${fixed(b.m, 2)} kg`} buffer="spring" tone={i === 0 ? 'A' : 'B'} />)}
             {stage(
               PEN.labels,
               <Group>
                 <HollowArrow from={[mid, y - 64]} to={[mid + vLen, y - 64]} color={p.label} weight="track" minLen={4} />
-                <MonoLabel x={mid + vLen / 2} y={y - 79} text={`v = ${signed(b.v, 1)} m s⁻¹`} color={p.ink} size={9} />
+                <Label x={mid + vLen / 2} y={y - 79} text={`v = ${signed(b.v, 1)} m s⁻¹`} color={p.ink} size={15} />
                 {fig.p !== undefined && (
                   <Group>
                     {grow > 0.02 && <ForceArrow x1={mid} y1={y - 100} x2={mid + pb * SHARED.KP * grow} y2={y - 100} color={p.ink} width={3.2} />}
-                    <MonoLabel x={mid + (pb * SHARED.KP) / 2} y={y - 113} text={fig.p === 'shown' ? `p = ${signed(pb, 2)}` : 'p = ?'} color={p.ink} size={9} />
+                    <Label x={mid + (pb * SHARED.KP) / 2} y={y - 113} text={fig.p === 'shown' ? `p = ${signed(pb, 2)}` : 'p = ?'} color={p.ink} size={15} />
                   </Group>
                 )}
               </Group>,
@@ -123,16 +118,33 @@ function Shared({ fig, grow, stage }: Part) {
         stage(
           PEN.labels,
           <Group>
-            <MonoLabel x={170} y={y + 35} text={totalText} color={p.ink} size={11} />
-            {fig.p === 'shown' && <MonoLabel x={170} y={y + 60} text="kg m s⁻¹, + to the right" color={p.label} size={8} />}
+            <Label x={170} y={y + 42} text={totalText} color={p.ink} size={17} />
+            {fig.p === 'shown' && <Label x={170} y={y + 68} text="kg m s⁻¹, + to the right" color={p.label} size={14} />}
           </Group>,
         )}
     </Group>
   );
 }
 
-/** A cricket ball (small, with a seam) or a bowling ball (large, three finger holes), flat. */
+/** A cricket ball (small, with a seam) or a bowling ball (large, three recessed finger holes). */
 function Body({ look, x, y, r, tone }: { look: BodiesFig['bodies'][number]['look']; x: number; y: number; r: number; tone: 'A' | 'B' }) {
-  if (look === 'trolley') return <Trolley rear={x - TROLLEY.w / 2} floor={y} facing={1} text="" buffer="none" tone={tone} />;
-  return <Ball look={look} x={x} y={y} r={r} />;
+  if (look === 'trolley') return <Cart rear={x - TROLLEY.w / 2} floor={y} facing={1} text="" buffer="none" tone={tone} />;
+  const c = face(tone);
+  return <Group transform={`translate(${x} ${y}) scale(${r / 32})`}>
+    <Circle r={32} fill={c.side} />
+    <Circle cx={-3} cy={-3} r={29} fill={c.edge} />
+    <Path d="M-31 -5A31 31 0 0 1 28 -12Q24 4 9 10Q-22 23 -31 -5" fill={c.fill} />
+    {look === 'cricket'
+      ? <Group transform="rotate(-33)">
+          <Path d="M-32 0 Q0 26 32 0" fill="none" stroke={c.side} strokeWidth={5} />
+          <Path d="M-32 -1 Q0 25 32 -1" fill="none" stroke="#FFFFFF" strokeWidth={2} strokeDasharray="3 2" />
+        </Group>
+      : [[5, -12], [15, -6], [0, 3]].map(([u, v]) =>
+        <Group key={u}>
+          <Circle cx={u} cy={v + 1} r={4.8} fill={c.top} />
+          <Circle cx={u} cy={v} r={4.6} fill={c.side} />
+          <Circle cx={u} cy={v - 1.5} r={3.1} fill="#25324C" />
+        </Group>)}
+    <Path d="M-24 -10Q-20 -21 -7 -23" stroke="white" opacity={.72} strokeWidth={4} strokeLinecap="round" fill="none" />
+  </Group>;
 }

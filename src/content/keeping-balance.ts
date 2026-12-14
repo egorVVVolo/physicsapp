@@ -27,7 +27,7 @@ export const RULE = { pivot: 0.4, load: 0.5, at: 0.1 }; // m marks, N
 export const BARROW = { W: 400, d: 0.4, handles: 1.2 }; // N, m from the axle
 export const POLE = { L: 2.0, W: 80, bucket: 120, fromFront: 0.5 }; // m, N, N, m
 
-export const TRESTLE_WITH_SKETCH = 'Which forces have a moment about the left trestle?';
+export const TRESTLE_WITH_SKETCH = 'Use the left trestle as the pivot. Which forces have a non-zero moment?';
 
 const sanaLoad: Load = { W: SANA.W, at: PLANK.pivot - SANA.d };
 const boxLoad: Load = { W: BOX.W, at: PLANK.pivot - BOX.d };
@@ -120,11 +120,11 @@ export const keepingBalance: Lesson = {
   id: 'balance',
   title: 'Keeping balance',
   spec: [16],
-  minutes: 12,
+  minutes: 14,
   chapters: [
-    { title: 'The puzzle', from: 'intro' },
-    { title: 'Principle of moments', from: 'sense' },
-    { title: 'Two supports, one broom', from: 'two-rules' },
+    { title: 'Cut the broom', from: 'intro' },
+    { title: 'Move a load', from: 'sense' },
+    { title: 'Share the weight', from: 'two-rules' },
   ],
   cast: ['Kai', 'Sana', 'Bruno', 'Zoe'],
   story: [
@@ -132,13 +132,13 @@ export const keepingBalance: Lesson = {
       id: 'intro',
       kind: 'intro',
       title: 'Keeping balance',
-      body: 'Kai balances a broom on one finger. Then he saws it in two, exactly where it balanced.',
+      body: 'Kai finds the spot where a broom balances on one finger. Imagine cutting straight through the handle there.',
       fig: broom({}),
     },
     {
       id: 'hook',
       kind: 'predict',
-      prompt: 'Which of the two pieces is heavier?',
+      prompt: 'Put the two pieces on separate scales. Which one gives the higher reading?',
       fig: broom({ cut: true }),
       options: [
         { id: 'brush', label: 'The short piece with the brush', correct: true },
@@ -169,10 +169,10 @@ export const keepingBalance: Lesson = {
       id: 'equilibrium',
       kind: 'text',
       body: [
-        'A beam in **equilibrium** has zero resultant force and zero resultant moment. Balancing the forces alone is not enough.',
-        'Choose one pivot. Add the clockwise moments about it; the anticlockwise moments must add to the same value.',
+        'Press down on one end of a ruler and lift the other with an equal force. The forces cancel, but both turn the ruler the same way.',
+        'For **equilibrium**, the resultant force and the resultant moment must both be zero. About one pivot, match the clockwise total to the anticlockwise total.',
       ],
-      card: { term: 'Principle of moments', text: 'For a body in equilibrium, the sum of the clockwise moments about any point equals the sum of the anticlockwise moments.' },
+      card: { term: 'Principle of moments', text: 'For balance, compare the two turning directions about the same point.' },
     },
     {
       id: 'seesaw',
@@ -220,8 +220,8 @@ export const keepingBalance: Lesson = {
         L: PAINTER.L, supports: [PAINTER.L / 2], weight: PAINTER.plank, loads: [],
       },
       body: [
-        'Gravity pulls on every part of the plank. Represent these pulls by one weight at its **centre of gravity**.',
-        'Here the uniform plank rests on its middle. The weight acts through the support, so its moment is zero.',
+        'A plank has weight all along its length. One downward arrow at its **centre of gravity** gives the same turning effect as all those small weights together.',
+        'The material here is spread evenly along the beam. The arrow passes through the middle. Support it there and its own weight has zero moment.',
       ],
       card: { term: 'Centre of gravity', text: 'For a uniform beam, this is its midpoint.' },
     },
@@ -259,7 +259,10 @@ export const keepingBalance: Lesson = {
     {
       id: 'two-rules',
       kind: 'text',
-      body: ['Take moments about the left trestle. Its unknown push acts through that point, so only the other three forces turn the plank about it.'],
+      body: [
+        'Two trestles hold up a plank. Both pushes are unknown. Choose the **left support** as your pivot. Its push acts through the pivot, so its moment is zero.',
+        'Balance the right push against the turning effects of the plank and the load. Then use **upward force = downward force** to find the other push.',
+      ],
       fig: painterFig({ known: [], asked: 1 }),
     },
     {
@@ -407,17 +410,17 @@ export const keepingBalance: Lesson = {
     },
   ],
   youCanNow: [
-    'Use the principle of moments for a body in equilibrium',
-    "Place a body's weight at its centre of gravity",
-    'Find the push of each support on a beam',
-    'Pick a pivot that removes an unknown force',
+    'Check both the forces and the moments',
+    'Place a uniform beam’s weight at its midpoint',
+    'Choose a pivot that removes an unknown force',
+    'Find a safe load position from a support limit',
   ],
   recap: {
     fig: broom({ cut: true, pieces: 'shown' }),
-    text: 'Balanced at its centre of gravity, the short brush piece weighs three times as much as the handle.',
+    text: 'Handle: 2.0 N × 0.45 m. Brush: 6.0 N × 0.15 m. Each gives 0.90 N m about the cut, even though the brush weighs three times as much.',
   },
   card: {
     formula: 'ΣF = 0, ΣM = 0',
-    idea: 'Match clockwise and anticlockwise totals about the same point. Model weight at the centre of gravity.',
+    idea: 'Match the clockwise total and anticlockwise total about the same point. Also check that all the forces add to zero.',
   },
 };

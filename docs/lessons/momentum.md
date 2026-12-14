@@ -1,5 +1,13 @@
 # Lesson spec — "Momentum"
 
+## 14 Dec update · A signed journey through zero
+
+Follow two trolleys with different buffers, freeze the incoming velocities and predict the larger change. A hollow arrow follows velocity. The momentum number line then connects an open initial point to a filled final one. The displacement on **this line** is Δp, not the distance along the track. Towards the wall is positive. Both trolleys lose +1.20 kg m s⁻¹ on stopping; A also acquires −0.80 kg m s⁻¹ on the way back.
+
+The reading at `change` now ends with a reverse problem. Choose a return velocity to produce a specified Δp. For 0.60 kg, +2.0 m s⁻¹ and −1.80 kg m s⁻¹, the final momentum is −0.60 kg m s⁻¹ and the setting is **−1.0 m s⁻¹**. A second setup uses 0.40 kg, +1.5 m s⁻¹ and −0.80 kg m s⁻¹: **−0.5 m s⁻¹**. The second rail responds as the learner moves the control. No time, force or impulse equation is needed (WPH11 13).
+
+The November plan below is historical. The current text and order live in `src/content/momentum.ts`. New assessment wording and targeted feedback live in `src/content/momentum-display.ts`, leaving the original question bank and saved marks unchanged.
+
 18 Nov 2026 · status: **spec and lesson built together** (the owner: "make the lessons, I'll go through them all later"); not yet seen by the owner · format: story + Skill check (`docs/LESSON_FRAMEWORK.md`, 1b)
 
 - **id:** `momentum` · level 3 "Momentum and moments", first lesson · WPH11 point **13** (use p = mv) · ~11 min

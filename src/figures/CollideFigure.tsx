@@ -8,8 +8,9 @@ import type { CollideFig } from '@/content/types';
 import { useTheme } from '@/theme/ThemeContext';
 import { stroke } from '@/theme/tokens';
 import { STILL, type DrawClock } from './anim';
-import { ForceArrow, Hatch, MonoLabel, SheetScale } from './draw';
-import { HollowArrow, stage, TROLLEY, Trolley } from './kit';
+import { ForceArrow, SheetScale } from './draw';
+import { HollowArrow, stage, TROLLEY } from './kit';
+import { Cart, Label, Rail } from './momentum/LabKit';
 import { collisionBodies, collisionClip, collisionFrame, velocityText } from './momentum-frames';
 import { MomentumDrawing, useMomentumTime } from './MomentumDrawing';
 
@@ -34,7 +35,7 @@ export function CollideFigure({ fig, live, playing, still = false, clock = STILL
   const time = useMomentumTime(playing && !clock.on && !still && clip.animate, clip.length, `${fig.join}:${b.id}:${fig.play}`, setEnded);
   const frame = collisionFrame(clip, time, still);
   const { tipA, faceB, squash, vA, vB, after, before } = frame;
-  const floor = fig.ledger ? 94 : 149;
+  const floor = fig.ledger ? 91 : 143;
   const left = tipA - TROLLEY.buf - TROLLEY.w;
   const right = faceB + TROLLEY.w;
   const xA = left + TROLLEY.w / 2;
@@ -50,11 +51,11 @@ export function CollideFigure({ fig, live, playing, still = false, clock = STILL
   const total = known ? ` Total before ${sumText(initial)}${after ? `, after ${sumText(final)}` : ''} kg m s⁻¹.` : '';
   return (
     <MomentumDrawing description={`Right is positive. ${before ? 'Before' : after ? 'After' : 'During contact'}: ${caption}.${total}`}>
-      {stage(clock, PEN.track, <Hatch x1={8} x2={332} y={floor} color={p.draw} />)}
+      {stage(clock, PEN.track, <Rail y={floor} slim={!!fig.ledger} />)}
       {stage(clock, PEN.trolleys,
         <Group>
-          <Trolley rear={left} floor={floor} facing={1} text={`${a.id} ${fixed(a.m, 2)} kg`} buffer={fig.join === 'stick' ? 'putty' : 'spring'} squashed={squash} tone="A" />
-          <Trolley rear={right} floor={floor} facing={-1} text={`${b.id} ${fixed(b.m, 2)} kg`} buffer="none" tone="B" />
+          <Cart rear={left} floor={floor} facing={1} text={`${a.id} ${fixed(a.m, 2)} kg`} buffer={fig.join === 'stick' ? 'putty' : 'spring'} squashed={squash} tone="A" />
+          <Cart rear={right} floor={floor} facing={-1} text={`${b.id} ${fixed(b.m, 2)} kg`} buffer="none" tone="B" />
         </Group>,
       )}
       {stage(clock, PEN.labels,
@@ -63,11 +64,15 @@ export function CollideFigure({ fig, live, playing, still = false, clock = STILL
             <Velocity x={(xA + xB) / 2} y={floor - 60} v={vA} shared />
           ) : (
             <Group>
-              {!before && !after && <MonoLabel x={(xA + xB) / 2} y={floor - 74} text="Contact" color={p.label} size={14} />}
+              {!before && !after && <Label x={(xA + xB) / 2} y={floor - 74} text="Contact" color={p.label} size={14} />}
               <Velocity x={xA} y={floor - 60} v={vA} before={before} contact={!before && !after} />
               <Velocity x={xB} y={floor - 60} v={vB} before={before} contact={!before && !after} />
             </Group>
           )}
+          {!fig.ledger && <Group>
+            <Label x={170} y={194} size={16} color={p.label}
+              text={fig.join === 'apart' ? before ? 'Compressed spring' : 'Spring released' : fig.join === 'stick' ? before ? 'Before contact' : after ? 'One shared velocity' : 'Contact' : 'Spring buffer'} />
+          </Group>}
           {fig.ledger && <Ledger ids={[a.id, b.id]} initial={known ? initial : undefined} final={known && after ? final : undefined} />}
         </Group>,
       )}
@@ -82,7 +87,7 @@ function Velocity({ x, y, v, before, shared, contact }: { x: number; y: number; 
   return (
     <Group transform={`translate(${x},0)`}>
       {Math.abs(v) > 1e-8 && <HollowArrow from={[-len / 2, y]} to={[len / 2, y]} color={p.ink} weight="track" />}
-      {!contact && <MonoLabel x={0} y={y - 14} text={label} color={p.ink} size={14} />}
+      {!contact && <Label x={0} y={y - 14} text={label} color={p.ink} size={14} />}
     </Group>
   );
 }
@@ -108,11 +113,11 @@ function Ledger({ ids, initial, final }: { ids: string[]; initial?: number[]; fi
         const y = first + (narrow ? 2 * row : 52) * i;
         return (
           <Group key={i}>
-            <MonoLabel x={6} y={y + 5} text={i ? 'After' : 'Before'} color={p.label} size={14} anchor="start" />
-            <MonoLabel x={6} y={y + row + 5} text={ps ? `Σp ${sumText(ps)}` : initial ? 'Σp …' : 'Σp ?'} color={p.ink} size={14} anchor="start" />
+            <Label x={6} y={y + 5} text={i ? 'After' : 'Before'} color={p.label} size={14} anchor="start" />
+            <Label x={6} y={y + row + 5} text={ps ? `Σp ${sumText(ps)}` : initial ? 'Σp …' : 'Σp ?'} color={p.ink} size={14} anchor="start" />
             {ids.map((id, j) => (
               <Group key={id}>
-                <MonoLabel x={x0 - 19} y={y + j * row + 5} text={id} color={p.ink} size={14} />
+                <Label x={x0 - 19} y={y + j * row + 5} text={id} color={p.ink} size={14} />
                 <Line x1={x0} y1={y + j * row} x2={x1} y2={y + j * row} stroke={p.draw} strokeWidth={stroke.hair} opacity={0.45} />
                 <Line x1={X(0)} y1={y + j * row - 4} x2={X(0)} y2={y + j * row + 4} stroke={p.label} strokeWidth={stroke.thin} />
               </Group>
@@ -120,29 +125,30 @@ function Ledger({ ids, initial, final }: { ids: string[]; initial?: number[]; fi
             {ps && (
               <Group>
                 <Line x1={X(ps[0])} y1={y} x2={X(ps[0])} y2={y + row} stroke={p.label} strokeWidth={stroke.thin} strokeDasharray="2 3" />
-                <Segment x1={X(0)} x2={X(ps[0])} y={y} />
-                <Segment x1={X(ps[0])} x2={X(sum(ps))} y={y + row} />
+                <Segment tone="A" x1={X(0)} x2={X(ps[0])} y={y} />
+                <Segment tone="B" x1={X(ps[0])} x2={X(sum(ps))} y={y + row} />
               </Group>
             )}
           </Group>
         );
       })}
-      <MonoLabel x={6} y={narrow ? 224 : 222} text="kg m s⁻¹" color={p.label} size={14} anchor="start" />
+      <Label x={6} y={narrow ? 224 : 222} text="kg m s⁻¹" color={p.label} size={14} anchor="start" />
       <Line x1={x0} y1={204} x2={x1} y2={204} stroke={p.label} strokeWidth={stroke.thin} />
       {[-0.8, -0.4, 0, 0.4, 0.8, 1.2].map((v) => (
         <Group key={v}>
           <Line x1={X(v)} y1={201} x2={X(v)} y2={207} stroke={p.label} strokeWidth={stroke.thin} />
           {(!narrow || v === -0.8 || v === 0 || v === 1.2) &&
-            <MonoLabel x={X(v)} y={narrow ? 224 : 223} text={v === 0 ? '0' : signed(v, 1)} color={p.label} size={14} />}
+            <Label x={X(v)} y={narrow ? 224 : 223} text={v === 0 ? '0' : signed(v, 1)} color={p.label} size={14} />}
         </Group>
       ))}
     </Group>
   );
 }
 
-function Segment({ x1, x2, y }: { x1: number; x2: number; y: number }) {
-  const { palette: p } = useTheme();
+function Segment({ x1, x2, y, tone }: { x1: number; x2: number; y: number; tone: 'A' | 'B' }) {
+  const { soft } = useTheme();
+  const color = soft[tone].edge;
   return Math.abs(x2 - x1) < 1
-    ? <Circle cx={x1} cy={y} r={3.5} fill={p.ink} />
-    : <ForceArrow x1={x1} y1={y} x2={x2} y2={y} color={p.ink} width={3} />;
+    ? <Circle cx={x1} cy={y} r={3.5} fill={color} />
+    : <ForceArrow x1={x1} y1={y} x2={x2} y2={y} color={color} width={5} />;
 }
