@@ -227,7 +227,7 @@ function Panel({ title, rows, waterY }: ReturnType<typeof readings> & { waterY: 
     <Group>
       <LabLabel x={x} y={19} text={title} strong color={c.text} size={16} anchor="start" />
       {display.map(([name, value], i) => {
-        const y = liveLevel ? waterY - 23 : four ? 38 + i * 57 : 53 + i * 65;
+        const y = liveLevel ? waterY - 23 : four ? 42 + i * 56 : 53 + i * 65;
         const split = value.lastIndexOf(' ');
         const reading = value.slice(0, split);
         const unit = value.slice(split + 1);
