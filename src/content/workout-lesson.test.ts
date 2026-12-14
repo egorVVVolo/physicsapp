@@ -2,13 +2,30 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { workout } from './motion/workout-lesson.ts';
 import { lessons } from './lessons.ts';
-import { workoutCarts, workoutDrop } from '../physics/motion-workout.ts';
+import { inspectionClock, workoutCarts, workoutDrop } from '../physics/motion-workout.ts';
 import { responseMissCue } from '../session/measurement.ts';
 import { itemsOf, parseProgress, startState } from '../session/logic.ts';
 
 const legacyIds = ['inspection', 'encoder', 'sled', 'beacon', 'drop-data', 'film'];
 const newIds = ['same-speed-or-place', 'runway-clearance', 'cp1-raw-g', 'cp1-trigger'];
 const clean = (text: string) => text.replace(/\s/g, ' ');
+
+test('the inspection clock allocates real elapsed time to each leg, including the stop', () => {
+  const task = workout.skillCheck[0];
+  assert.ok(task.kind === 'response' && 'value' in task.answer);
+  const { legs, elapsed, distance } = inspectionClock;
+  assert.equal(legs[0].start, 0);
+  assert.equal(legs.at(-1)?.end, elapsed);
+  for (const [i, leg] of legs.entries()) {
+    if (i) assert.equal(leg.start, legs[i - 1].end);
+    const span = (leg.end - leg.start) + ' s';
+    const label = leg.metres ? leg.metres + ' m in ' + span : 'waits ' + span;
+    assert.ok(clean(task.prompt).includes(label), label);
+  }
+  assert.equal(elapsed, 150);
+  assert.equal(distance, 600);
+  assert.equal(distance / elapsed, task.answer.value);
+});
 
 test('the mixed Workout appends four fresh checks without changing the order or grades of old checks', () => {
   const productionWorkout = lessons['motion-workout'];

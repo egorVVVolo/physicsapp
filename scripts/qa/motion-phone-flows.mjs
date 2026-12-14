@@ -85,6 +85,28 @@ try {
         return {index, outcomes, picks, marks, wrong};
       },id);
     }
+    await open('motion-workout','inspection');
+    const clock=page.getByRole('img',{name:/480 metres in 80 seconds.*40 seconds.*120 metres in 30 seconds/});
+    await clock.waitFor();
+    const settledTotal=page.getByText('600 m in 150 s',{exact:true});
+    assert.equal(await settledTotal.count(),0);
+    const widths=await clock.locator('svg rect').evaluateAll(rects=>rects.map(r=>Number(r.getAttribute('width'))));
+    const total=widths.reduce((sum,w)=>sum+w,0);
+    assert.deepEqual(widths.map(w=>Math.round(150*w/total)),[80,40,30]);
+    await snapshot('inspection');
+    const correct=width===390;
+    await page.getByRole('textbox').fill(correct?'4 m/s':'5 m/s');
+    await tap('Check answer');
+    await settledTotal.waitFor();
+    assert.ok(await clock.isVisible());
+    assert.equal(await page.getByTestId('phone-page-indicator').count(),0);
+    await snapshot('inspection-graded');
+    assert.deepEqual((await checkpoint('motion-workout')).marks.inspection,[correct?1:0,1]);
+    await tap('Continue');
+    await page.getByTestId('lesson-step-motion-workout-encoder').waitFor();
+    assert.equal(await clock.count(),0);
+    await reach(page.getByText(/graph shows a velocity recording/),'original encoder prompt');
+    await snapshot('encoder');
     await open('distance-direction','endpoint-vector');
     await tap('Draw the displacement');
     const harbourStart=await checkpoint('distance-direction');

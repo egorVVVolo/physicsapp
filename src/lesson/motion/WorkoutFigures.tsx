@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { G, Line, Path, Polyline, Text as SvgText } from 'react-native-svg';
+import Svg, { G, Line, Path, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 import { G as gravity } from '@/physics/kinematics';
-import { workoutCarts, workoutCartSamples, workoutDrop } from '@/physics/motion-workout';
+import { inspectionClock, workoutCarts, workoutCartSamples, workoutDrop } from '@/physics/motion-workout';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, motionTrace, radius } from '@/theme/tokens';
 
@@ -58,7 +58,11 @@ export function WorkoutVelocityGraph() {
 
 // Keep the evidence and its task together. The original prompts remain the
 // standalone wording for contexts that don't render the diagram or table.
-export function workoutResponseBrief(screenId: string) {
+export function workoutResponseBrief(screenId: string, settled = false) {
+  if (screenId === 'inspection') return {
+    task: settled ? `${inspectionClock.distance} m in ${inspectionClock.elapsed} s` : 'Find the mean speed for the full cable inspection.',
+    answer: 'Mean speed (m/s)',
+  };
   // Practice salts the screen ID with the review day.
   switch (screenId.split('|', 1)[0]) {
     case 'runway-clearance': return {
@@ -73,6 +77,37 @@ export function workoutResponseBrief(screenId: string) {
     };
     default: return undefined;
   }
+}
+
+export function WorkoutInspectionClock() {
+  const { dark, palette: p } = useTheme();
+  const { blue, teal } = dark ? motionTrace.dark : motionTrace.light;
+  const { legs, elapsed } = inspectionClock;
+  const pad = 12;
+  const tick = (time: number) => pad + time / elapsed * (width - 2 * pad);
+  const h = 101;
+  const sequence = legs.map(({ start, end, metres }) => metres
+    ? `travels ${metres} metres in ${end - start} seconds` : `waits ${end - start} seconds`);
+  const description = 'A cable inspector ' + sequence.join(', then ') + '.';
+  return <View style={[styles.graph, { aspectRatio: width / h, backgroundColor: p.paper }]}
+    accessible accessibilityRole="image" accessibilityLabel={description}>
+    <Svg width="100%" height="100%" viewBox={`0 0 ${width} ${h}`} aria-hidden>
+      {legs.map(({ start, end, metres }) => {
+        const centre = tick((start + end) / 2);
+        const fill = metres ? blue.edge : teal.edge;
+        return <G key={start}>
+          <SvgText x={centre} y={30} fill={p.ink} textAnchor="middle" fontFamily={font.bodySemi} fontSize={19}>
+            {metres ? metres + ' m' : 'Wait'}
+          </SvgText>
+          <Rect x={tick(start)} y={40} width={tick(end) - tick(start)} height={22} fill={fill} />
+          {!metres && <Path d={`M${centre-4} 44v14M${centre+4} 44v14`} stroke={p.paper} strokeWidth={4} />}
+          <SvgText x={centre} y={87} fill={p.ink} textAnchor="middle" fontFamily={font.bodyBold} fontSize={20}>
+            {end - start + ' s'}
+          </SvgText>
+        </G>;
+      })}
+    </Svg>
+  </View>;
 }
 
 export function WorkoutDropTable() {

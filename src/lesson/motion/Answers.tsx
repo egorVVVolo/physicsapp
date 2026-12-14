@@ -18,7 +18,7 @@ import { BrakingFormula, type BrakingFormulaDraft } from './BrakingFormula';
 import { useRouter } from 'expo-router';
 import { useTutorAttempt } from '@/tutor/AttemptContext';
 import { gateResponseHint } from '@/physics/braking-formula';
-import { workoutResponseBrief } from './WorkoutFigures';
+import { WorkoutInspectionClock, workoutResponseBrief } from './WorkoutFigures';
 
 export function ChallengeView({screen,onNext}:{screen:ChallengeScreen;onNext:()=>void}){
   const [hint,setHint]=useState(false),[shown,setShown]=useState(false);
@@ -143,7 +143,8 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
   }
   // A settled verdict takes more height than Check. Let the question and
   // locked answer paginate independently rather than clipping the mobile input.
-  const workoutBrief = (diagram || screen.evidence === 'runway-side-view') ? workoutResponseBrief(screen.id) : undefined;
+  const inspection = screen.id === 'inspection' && !written && !question && !diagram;
+  const workoutBrief = (inspection || diagram || screen.evidence === 'runway-side-view') ? workoutResponseBrief(screen.id, Boolean(result)) : undefined;
   const splitSettledPrompt = phone && !workoutBrief && Boolean(result && (screen.missCues || (written && !question)));
   return <Frame key="response" fig={screen.fig?<Sheet fig={screen.fig} n={figN}/>:undefined} follow={written && compare ? 1 : 0}
     answerFooter={verdict && <VerdictFooter verdict={verdict} previewWhy={!keepWorkingBehindWhy} button={{label,onPress:submit,disabled:!result&&!entry.trim()}} />}
@@ -151,9 +152,10 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
   >
     {workoutBrief ? <View style={{gap: 4}}>
       <Prompt>{workoutBrief.task}</Prompt>
-      <Body>{workoutBrief.conditions}</Body>
+      {workoutBrief.conditions && <Body>{workoutBrief.conditions}</Body>}
     </View> : question ?? (!phone && <Prompt>{screen.prompt}</Prompt>)}
-    {diagram ?? (screen.evidence ? <MotionEvidenceFigure id={screen.evidence} /> : null)}
+    {inspection ? <WorkoutInspectionClock /> :
+      diagram ?? (screen.evidence ? <MotionEvidenceFigure id={screen.evidence} /> : null)}
     {splitSettledPrompt && <View><Prompt>{screen.prompt}</Prompt></View>}
     <View style={{gap:8}}>
       {workoutBrief ? <Instruction>{workoutBrief.answer}</Instruction>

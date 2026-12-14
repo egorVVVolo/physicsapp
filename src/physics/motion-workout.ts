@@ -1,6 +1,18 @@
 import { fitThroughOrigin } from './free-fall-practical.ts';
 import { position, velocity, type Motion } from './kinematics.ts';
 
+// Boundaries are elapsed seconds on the same watch, including the pause.
+const inspectionLegs = [
+  { start: 0, end: 80, metres: 480 },
+  { start: 80, end: 120, metres: 0 },
+  { start: 120, end: 150, metres: 120 },
+] as const;
+export const inspectionClock = {
+  legs: inspectionLegs,
+  elapsed: inspectionLegs[inspectionLegs.length - 1].end,
+  distance: inspectionLegs.reduce((sum, leg) => sum + leg.metres, 0),
+} as const;
+
 const duration = 7; // s
 const cartA = { s0: 0, u: 4, a: 0 } as const satisfies Motion;
 const cartB = { s0: 0, u: 1, a: 1 } as const satisfies Motion;
