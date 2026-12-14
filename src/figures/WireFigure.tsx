@@ -259,7 +259,7 @@ function Plot({ fig, clock }: { fig: WireFig; clock: DrawClock }) {
           <LabText key={i} x={px(i / 10)} y={PG.y2 + 21} text={fixed(i / 10, 1)} quiet size={15} />
         ))}
         <LabText x={PG.x1 - 34} y={18} text="F / N" quiet size={15} anchor="start" />
-        <LabText x={PG.x2} y={PG.y2 + 45} text="Δx / mm" quiet size={15} anchor="end" />
+        <LabText x={PG.x2} y={18} text="Δx / mm" quiet size={15} anchor="end" />
       </DrawnFade>
       <DrawnFade clock={clock} from={0.4} to={0.95}>
         <Path d={'M'+px(p1.x)+','+py(p1.y)+'H'+px(p2.x)+'V'+py(p2.y)+'Z'} fill={leaf.inner} opacity={.22} />

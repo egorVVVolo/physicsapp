@@ -140,7 +140,7 @@ function WorkGraph({ fig, cm }: { fig: LauncherFig; cm: number }) {
   const { p, trace, detail, leaf, bronze, copper, guide } = useBench();
   const maxCm = fig.meanPush ? 3 : 6;
   const maxF = maxCm*fig.k/100;
-  const left=54, right=315, top=94, bottom=178;
+  const left=54, right=315, top=99, bottom=178;
   const gx = (v:number) => left+v/maxCm*(right-left);
   const gy = (v:number) => bottom-v/maxF*(bottom-top);
   const F = cm*fig.k/100;
@@ -209,8 +209,8 @@ function Pair({ fig, k2, x, clock }: { fig: LauncherFig; k2: number; x: number; 
           <Rect x={30} y={y-15} width={7} height={30} rx={3} fill={steel.side}/>
           <Rect x={end} y={y-15} width={7} height={30} rx={3} fill={steel.edge}/>
           <ForceArrow x1={end+47} x2={end+8} y1={y} y2={y} width={5} color={p.force}/>
-          <LabText x={329} y={y-2} text={fixed(cm,1)+' cm'} anchor="end" ink={ink} primary/>
-          <LabText x={329} y={y+18} text={'E '+energy} anchor="end" size={15} quiet/>
+          <LabText x={329} y={y+2} text={fig.ask ? fixed(cm,1)+' cm' : energy}
+            anchor="end" ink={ink} primary/>
         </G>;
       })}
     </G>)}
