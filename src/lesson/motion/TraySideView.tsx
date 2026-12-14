@@ -7,7 +7,7 @@ import { font, motionTrace, radius } from '@/theme/tokens';
 // A side elevation, not a ballistic trace. All four dimensions use the same
 // scale and floor datum; neither a landing dot nor the result is in the image.
 const width = 340, height = 211;
-const x0 = 112, floor = 152, scale = 150;
+const x0 = 112, floor = 156, scale = 150;
 const release = floor - tray.releaseHeight * scale;
 const rim = floor - tray.trayHeight * scale;
 const near = x0 + tray.minOffset * scale, far = x0 + tray.maxOffset * scale;
