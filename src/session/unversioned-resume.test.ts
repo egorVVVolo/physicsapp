@@ -4,6 +4,8 @@ import { lessons } from '../content/lessons.ts';
 import { course } from '../content/course.ts';
 import { type Lesson, questionIds } from '../content/types.ts';
 import { itemsOf, parseProgress, startState } from './logic.ts';
+import { ribbonOf, trippedUp } from './breakdown.ts';
+import { runReviewAnswers } from '../practice/bank.ts';
 import { readProgressPacket } from './read-progress.ts';
 
 // The v2 save on 4a42c26 stored only an index, not the step id or revision.
@@ -82,4 +84,32 @@ test('missing revision is opt-in and does not shadow a compatible older map', ()
   assert.throws(() => readProgressPacket(unfinished, lesson, true), /Missing lesson step/);
   const motion = lessons['position-graph'];
   assert.equal(readProgressPacket(JSON.stringify({ ...draft, lessonId: motion.id, state: startState }), motion, true), null);
+});
+
+test('resuming beyond a new transfer does not invent a shown answer, a miss or a review card', () => {
+  const original = lessons.momentum;
+  const before = original.story.length;
+  const insertion = { ...original.skillCheck[0], id: 'later-transfer' };
+  const indices = Array.from({ length: itemsOf(original).length + 1 }, (_, i) => i < before ? i : i + 1);
+  const updated: Lesson = { ...original, story: [...original.story, insertion],
+    progressRevision: 1, resumeFrom: { revision: undefined, indices } };
+  const outcomes = Object.fromEntries([...original.story, ...original.skillCheck].flatMap(questionIds).map(id => [id, 'independent']));
+  const reopen = (index: number, finished = false) => readProgressPacket(JSON.stringify({
+    v: 2, lessonId: original.id, updatedAt: 12345, state: { ...startState, index, finished, outcomes },
+  }), updated, true)!.state;
+  const old = reopen(itemsOf(original).length, true);
+  const pending = reopen(before);
+  const completed = { ...pending, index: itemsOf(updated).length, finished: true };
+  for (const restored of [old, pending, completed]) {
+    assert.equal(ribbonOf(updated, restored).counts.revealed, 0);
+    assert.deepEqual(trippedUp(updated, restored), []);
+    assert.deepEqual(runReviewAnswers(updated, restored), runReviewAnswers(original, restored));
+  }
+  for (const answer of ['independent', 'assisted', 'revealed'] as const) {
+    const current = { ...completed, outcomes: { ...completed.outcomes, [insertion.id]: answer } };
+    assert.deepEqual(ribbonOf(updated, current).groups.flatMap(group => group.cells).find(cell => cell.id === insertion.id),
+      { id: insertion.id, outcome: answer });
+    assert.equal(trippedUp(updated, current).length, answer === 'independent' ? 0 : 1);
+    assert.equal(runReviewAnswers(updated, current).find(it => it.key === 'momentum/later-transfer')?.outcome, answer);
+  }
 });

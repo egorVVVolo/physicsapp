@@ -9,7 +9,7 @@ import { minutesOf, onYourOwn, predictionMarks, predictionOf, reviewLine, ribbon
 import type { LessonState, Outcome, Run } from '@/session/logic';
 import { isSelfMarked } from '@/session/self-marking';
 import { setRunFeel } from '@/session/storage';
-import { bankOf } from '@/practice/bank';
+import { runReviewAnswers } from '@/practice/bank';
 import { transferForRun } from '@/practice/motion-transfer';
 import { useTheme } from '@/theme/ThemeContext';
 import { colorOfLesson } from '@/theme/levelColor';
@@ -40,7 +40,7 @@ export function Breakdown({ lesson, runAt, state, onNext, nextLabel, onDone, onR
   const score = skillCheckScore(lesson, state);
   const assistedLabel = score.partial === 0 ? 'after a hint' : score.partial === ribbon.counts.assisted ? 'partial credit' : 'hint or partial credit';
   const hasSelfAssessment = lesson.skillCheck.some(screen => isSelfMarked(lesson, screen.id));
-  const reviewCount = bankOf([lesson.id]).filter(it => (state.outcomes[it.screen.id] ?? 'revealed') !== 'independent').length;
+  const reviewCount = runReviewAnswers(lesson, state).filter(it => it.outcome !== 'independent').length;
   const transfer = onTransfer ? transferForRun(lesson.id, state.outcomes) : undefined;
   const [feel, setFeel] = useState<Run['feel']>(null);
   const [feelFailed, setFeelFailed] = useState(false);

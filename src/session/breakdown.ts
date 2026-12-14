@@ -6,7 +6,7 @@ import { isQuestion, type ExamPart, type Lesson, type Screen } from '../content/
 import { fluidsDisplay } from '../content/fluids-display.ts';
 import { puzzleMoment } from './puzzle.ts';
 import { restoreBuild } from './build.ts';
-import { chapterOf, screenOutcome, STORY_TRIES, type LessonState, type Outcome } from './logic.ts';
+import { chapterOf, countsForRun, screenOutcome, STORY_TRIES, type LessonState, type Outcome } from './logic.ts';
 
 /** What a wrong pick was, in words, and the hint the lesson gave for it (if it has one of its own). */
 export type Picked = { text: string; hint?: string };
@@ -123,7 +123,7 @@ const outcomeFor = (state: LessonState, id: string): Outcome => state.outcomes[i
 export type Ribbon = { groups: { label: string; cells: { id: string; outcome: Outcome }[] }[]; counts: Record<Outcome, number> };
 
 export function ribbonOf(lesson: Lesson, state: LessonState): Ribbon {
-  const entries = entriesOf(lesson);
+  const entries = entriesOf(lesson).filter(e => countsForRun(lesson, state, e.id));
   const counts: Record<Outcome, number> = { independent: 0, assisted: 0, revealed: 0 };
   const groups: Ribbon['groups'] = [];
   const keys: { phase: Entry['phase']; chapter: number | null; label: string }[] = [
@@ -181,7 +181,7 @@ function firstPick(lesson: Lesson, state: LessonState, entry: Entry, first: stri
 export function trippedUp(lesson: Lesson, state: LessonState): Tripped[] {
   const out: Tripped[] = [];
   for (const e of entriesOf(lesson)) {
-    if (outcomeFor(state, e.id) === 'independent') continue;
+    if (!countsForRun(lesson, state, e.id) || outcomeFor(state, e.id) === 'independent') continue;
     const first = state.wrong[e.id]?.[0];
     const p = first === undefined ? null : firstPick(lesson, state, e, first);
     out.push({ id: e.id, prompt: shorten(e.prompt), picked: p ? shorten(p.text, 90) : null, note: p?.hint ?? e.why });

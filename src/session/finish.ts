@@ -3,7 +3,7 @@
 // The callback lives for this attempt only; a real replay creates a new one.
 import { course } from '@/content/course';
 import type { Lesson } from '@/content/types';
-import { bankOf } from '@/practice/bank';
+import { runReviewAnswers } from '@/practice/bank';
 import type { checkedSet, PracticeResult } from '@/practice/checked-set';
 import { recordAnswers, slipsOfPractice, slipsOfRun, type Memory, type Slip } from '@/practice/memory';
 import { levelFinishOf } from './levels';
@@ -40,7 +40,7 @@ export function preparePracticeFinish(set: ReturnType<typeof checkedSet>, result
 export function prepareLessonFinish(lesson: Lesson, state: LessonState, now = new Date()) {
   const today = dayKey(now);
   const run = runOf(lesson, state, now.getTime());
-  const answers = bankOf([lesson.id]).map(it => ({ key: it.key, outcome: state.outcomes[it.screen.id] ?? 'revealed' }));
+  const answers = runReviewAnswers(lesson, state);
   const cards = prepareCards(answers, slipsOfRun(lesson, state.wrong, today), today);
   const addRun = saveOnce((runs: Run[]) => saveRuns(lesson.id, [...runs, run]));
   const register = saveOnce(async (finished: Set<string>) => {

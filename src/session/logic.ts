@@ -267,6 +267,19 @@ export function progressMap(lesson: Lesson, revision: number | undefined) {
     : lesson.olderResumes?.find(map => map.revision === revision);
 }
 
+/**
+ * An unversioned save can reopen past a newly inserted story question. Do
+ * not count a non-existent attempt as a revealed answer on the results page
+ * or write a lapse to Memory. Old questions keep their historical fallback.
+ */
+export function countsForRun(lesson: Lesson, state: LessonState, id: string): boolean {
+  if (state.outcomes[id] || state.marks?.[id] || state.wrong[id]?.length || lesson.edition === 'motion') return true;
+  const legacy = progressMap(lesson, undefined);
+  if (!legacy) return true;
+  const index = lesson.story.findIndex(screen => screen.id === id);
+  return index < 0 || (!state.finished && index >= state.index) || legacy.indices.includes(index);
+}
+
 /** Discard mismatched checked payloads without discarding the learner's marks. */
 function checkedPayloads<S extends { id: string }, V>(raw: unknown, screens: S[], accepts: (s: S, raw: unknown) => raw is V) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
