@@ -127,6 +127,9 @@ function ForceDiagram({ reference, angle: degrees, components, reveal }: {
   const wingX = 6.5 * Math.sin(tipAngle);
   const wingY = 6.5 * Math.cos(tipAngle);
   const fromEast = reference === 'east';
+  // The left gutter fits the 6 N reading, not both a decimal and its unit.
+  // Put the longer value above the horizontal projection guide, away from the arc.
+  const northAboveGuide = north.length > 1;
   const labelAngle = fromEast ? tipAngle / 2 : (Math.PI / 2 + tipAngle) / 2;
   const labelRadius = 67;
   const arc = fromEast
@@ -154,7 +157,8 @@ function ForceDiagram({ reference, angle: degrees, components, reveal }: {
       <SvgText x={ox - 10} y={24} textAnchor="end" fill={p.ink} fontFamily={font.bodySemi} fontSize={19}>North</SvgText>
       {reveal && <>
         <SvgText x={(ox + tx) / 2} y={oy + 22} textAnchor="middle" fill={p.ink} fontFamily={font.bodyBold} fontSize={21}>{east} N</SvgText>
-        <SvgText x={ox - 6} y={(oy + ty) / 2} textAnchor="end" fill={p.ink} fontFamily={font.bodyBold} fontSize={20}>{north} N</SvgText>
+        <SvgText x={northAboveGuide ? ox + 7 : ox - 6} y={northAboveGuide ? Math.max(19, ty - 8) : (oy + ty) / 2}
+          textAnchor={northAboveGuide ? 'start' : 'end'} fill={p.ink} fontFamily={font.bodyBold} fontSize={20}>{north} N</SvgText>
       </>}
     </Svg>
   </View>;
