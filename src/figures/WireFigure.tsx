@@ -4,7 +4,8 @@
 import { Platform } from 'react-native';
 import { Circle, G as Group, Line, Path, Rect } from 'react-native-svg';
 import { fixed, sig } from '@/physics/format';
-import { compressedBlock, press } from '@/physics/material-trials';
+import { press } from '@/physics/material-trials';
+import { fitReading } from '@/physics/material-depth';
 import type { WireFig } from '@/content/types';
 import { STILL, useTween, type DrawClock } from './anim';
 import { DrawnFade, ForceArrow } from './draw';
@@ -31,7 +32,7 @@ export function wireParams(fig: WireFig): string {
 type Props = { fig: WireFig; live?: number; clock?: DrawClock };
 
 export function WireFigure({ fig, live, clock = STILL }: Props) {
-  if (fig.press) return <Press trial={fig.press==='trial'} area={live ?? 50} clock={clock} />;
+  if (fig.press) return <Press trial={fig.press==='trial'} area={live ?? 50} limit={fig.pressLimit} clock={clock} />;
   if (fig.view === 'rig') return <Rig fig={fig} clock={clock} />;
   if (fig.view === 'plot') return <Plot fig={fig} clock={clock} />;
   return <Hanging fig={fig} F={live ?? fig.F} clock={clock} />;
@@ -104,20 +105,23 @@ function Hanging({ fig, F, clock }: { fig: WireFig; F: number; clock: DrawClock 
 
 // Fixed base, moving upper platen. Force stays constant, face width scales
 // with sqrt(A) and the top moves by the computed, magnified shortening.
-function Press({ trial, area, clock }: { trial: boolean; area: number; clock: DrawClock }) {
-  const { p, detail, guide, trace, copper } = useBench();
-  const { stress, shortening } = compressedBlock(area);
+function Press({ trial, area, limit, clock }: { trial: boolean; area: number; limit?: number; clock: DrawClock }) {
+  const { p, detail, guide, trace, copper, bronze } = useBench();
+  const { stress, shortening, fits } = fitReading(area,limit);
   const x = 89;
   const w = Math.sqrt(area)*6;
   const h = 100;
   const base = 177;
   const zero = base-h;
-  const y = zero+h*PRESS_ZOOM*shortening/press.length;
+  const travel = (mm:number) => zero+h*PRESS_ZOOM*mm/press.length;
+  const y = travel(shortening);
+  const fitInk = limit!==undefined&&!fits ? bronze : trace;
   const rows = [
     ['Area', area+' mm²'],
     [trial?'Stress':'Original length', trial?fixed(stress,2)+' MPa':fixed(press.length,1)+' mm'],
     ['Shortening', fixed(shortening,3)+' mm'],
-    ...(trial ? [['Strain', fixed(shortening/press.length*1e3,2)+' × 10⁻³']] : []),
+    ...(limit!==undefined ? [['Fit limit: '+fixed(limit,3)+' mm',fits ? 'Fits' : 'Too much travel']] : []),
+    ...(trial && limit===undefined ? [['Strain', fixed(shortening/press.length*1e3,2)+' × 10⁻³']] : []),
   ];
   const summary = 'A '+press.length+' mm block between plates under '+press.load+' N. '+
     rows.map(([l,v])=>l+' '+v).join('. ')+'. Compression is positive.';
@@ -133,7 +137,11 @@ function Press({ trial, area, clock }: { trial: boolean; area: number; clock: Dr
       <Rect x={x-w/2} y={y} width={4} height={base-y} fill={copper.highlight} />
       <Rect x={x-w/2} y={y} width={w} height={5} fill={copper.edge} />
       <Rail x={43} y={y-14} w={92} />
-      <Bracket start={zero} end={y} at={145} vertical ink={trace}/>
+      <Bracket start={zero} end={y} at={145} vertical ink={fitInk}/>
+      {limit !== undefined && <Group>
+        <Line x1={142} x2={169} y1={travel(limit)} y2={travel(limit)} stroke={fitInk} strokeWidth={2} strokeDasharray="4 3"/>
+        <Circle cx={169} cy={travel(limit)} r={4.5} fill={fitInk}/>
+      </Group>}
       <ForceArrow x1={x} y1={y-49} x2={x} y2={y-15} color={p.force} width={4}/>
       <ForceArrow x1={x} y1={225} x2={x} y2={191} color={p.force} width={4}/>
       <LabText x={x} y={y-57} text={press.load+' N'} size={18}/>
@@ -143,7 +151,7 @@ function Press({ trial, area, clock }: { trial: boolean; area: number; clock: Dr
         const row = trial ? 21+i*55 : 39+i*69;
         return <Group key={label}>
           <LabText x={246} y={row} text={label} quiet />
-          <LabText x={246} y={row+25} text={value} size={19} ink={label==='Shortening'?trace:undefined}/>
+          <LabText x={246} y={row+25} text={value} size={19} ink={label==='Shortening'||(limit!==undefined&&i===3)?fitInk:undefined}/>
           {i<rows.length-1 && <Path d={'M186,'+(row+34)+'H308'} stroke={guide} strokeWidth={1.4} />}
         </Group>;
       })}

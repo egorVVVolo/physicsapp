@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 import { Circle, G, Line, Path, Rect } from 'react-native-svg';
 import { bandForce, energyForForce, launchSpeed, leaveTime, releaseRun, springEnergy } from '@/physics/elastic';
 import { fixed, sig } from '@/physics/format';
+import { compareSpringStops } from '@/physics/material-depth';
 import type { LauncherFig } from '@/content/types';
 import { STILL, type DrawClock } from './anim';
 import { ForceArrow } from './draw';
@@ -26,6 +27,7 @@ const J = (E:number) => sig(E,2)+' J';
 
 export function launcherParams(fig: LauncherFig): string {
   if (fig.view === 'curve') return fig.ask ? 'Rubber band · loading' : 'Each cell: 2 cm × 1 N = 0.02 J';
+  if (fig.compareStops) return 'B twice as stiff · A fixed at 3.0 cm';
   if (fig.panel === 'pair') return 'B twice as stiff as A · same push';
   return 'k = '+sig(fig.k)+' N m⁻¹ · ball '+fixed(fig.m*1000,0)+' g';
 }
@@ -44,6 +46,7 @@ export function LauncherFigure({ fig, live, clock = STILL, ...clip }: Props) {
   const duration = plays && speed>0 ? REST_S+SLOW*(leaveTime(fig.k,fig.m)+CLEAR/CM/100/speed) : 0;
   const t = useBenchTime(duration,clip);
   if (fig.view==='curve') return <Curve clock={clock} shade={!fig.ask} />;
+  if (fig.compareStops && fig.k2) return <StopComparison fig={fig} k2={fig.k2} mix={(live ?? 0)/100} clock={clock} />;
   if (fig.panel==='pair' && fig.k2) return <Pair fig={fig} k2={fig.k2} x={x} clock={clock} />;
 
   const graph = fig.panel==='graph';
@@ -228,6 +231,57 @@ function Pair({ fig, k2, x, clock }: { fig: LauncherFig; k2: number; x: number; 
         </G>;
       })}
       <LabText x={67} y={215} text="0" quiet/>
+    </G>)}
+  </G>;
+}
+
+// A stays put. B's stop moves over real compressions, not a rescaled plot.
+// Both triangular areas are measured on the very same F and Δx axes.
+function StopComparison({ fig, k2, mix, clock }: { fig: LauncherFig; k2: number; mix: number; clock: DrawClock }) {
+  const { p, trace, bronze, copper, leaf, steel, guide } = useBench();
+  const { a, b, winner } = compareSpringStops(fig.k,k2,fig.x,mix);
+  const condition = mix===0 ? 'Same final push' : mix===1 ? 'Same compression' : 'Between the two stops';
+  const status = winner==='equal' ? 'Equal work' : winner+' stores more';
+  const describe = ({x,force,work}:typeof a) => fixed(x*100,1)+' cm, final push '+sig(force,2)+' N, work '+J(work);
+  const x = (cm:number) => 54+cm/(fig.x*100)*244;
+  const y = (f:number) => 189-f/(k2*fig.x)*71;
+  const readings = [a,b];
+  return <G {...instrumentLabel(Platform.OS,condition+'. A stays fixed. '+status+'. A: '+describe(a)+'. B: '+describe(b)+'.')}>
+    {stage(clock,PEN.shelf,<LabText x={170} y={16} text={condition+' · '+status} size={16} />)}
+    {stage(clock,PEN.tube,<G>
+      {readings.map((row,i)=>{
+        const cy = 44+i*43;
+        const end = 175-row.x*100*CM;
+        const ink = i?bronze:trace;
+        return <G key={i}>
+          <Rail x={23} y={cy+12} w={211} h={8}/>
+          <Path d={'M175,'+(cy-15)+'V'+(cy+12)} stroke={guide} strokeWidth={1.6} strokeDasharray="4 4"/>
+          <LabText x={13} y={cy+5} text={i?'B':'A'} ink={ink} size={18}/>
+          <Helix x={35} y={cy} horizontal length={end-35} turns={9} radius={10} warm={!!i}/>
+          <Rect x={26} y={cy-13} width={9} height={26} rx={3} fill={steel.side}/>
+          <Rect x={end} y={cy-13} width={9} height={26} rx={3} fill={ink}/>
+          <ForceArrow x1={end+12+row.force*2.9} x2={end+10} y1={cy} y2={cy} width={3} color={p.force}/>
+          <LabText x={332} y={cy-2} text={fixed(row.x*100,1)+' cm · '+sig(row.force,2)+' N'} anchor="end" ink={ink}/>
+          <LabText x={332} y={cy+18} text={J(row.work)} anchor="end" size={16} />
+        </G>;
+      })}
+    </G>)}
+    {stage(clock,PEN.labels,<G>
+      {[0,.5,1].map(f=><Line key={f} x1={54} y1={y(f*k2*fig.x)} x2={299} y2={y(f*k2*fig.x)} stroke={guide} strokeWidth={1.2}/>)}
+      <Path d="M54 111V189H306" fill="none" stroke={p.draw} strokeWidth={2}/>
+      <LabText x={8} y={105} text="F / N" quiet anchor="start" size={15}/>
+      <LabText x={45} y={y(k2*fig.x)+5} text={sig(k2*fig.x,2)} quiet anchor="end" size={16}/>
+      <LabText x={45} y={y(k2*fig.x/2)+5} text={sig(k2*fig.x/2,2)} quiet anchor="end" size={16}/>
+      {readings.map((row,i)=>{
+        const right=x(row.x*100), top=y(row.force), ink=i?bronze:trace;
+        return <G key={i}>
+          <Path d={'M54,189H'+right+'V'+top+'Z'} fill={i?copper.face:leaf.inner} opacity={.34}/>
+          <Path d={'M54 189L'+right+','+top+'V189'} stroke={ink} strokeWidth={3} fill="none" strokeDasharray={i?'6 4':undefined}/>
+          <Circle cx={right} cy={top} r={4.5} fill={p.paper} stroke={ink} strokeWidth={2}/>
+        </G>;
+      })}
+      <LabText x={54} y={211} text="0" quiet />
+      <LabText x={298} y={211} text={fixed(fig.x*100,1)+' cm'} quiet anchor="end" />
     </G>)}
   </G>;
 }

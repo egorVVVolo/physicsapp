@@ -5,6 +5,7 @@
 // twice as stiff: stiffness belongs to the object, not the material.
 // Every number below comes from src/physics; wrong options are named mistakes, recomputed by the test.
 // Format v3 (V2 task D11): build, graphPick, estimate, spotError; the Skill check ends on an exam-style card.
+import { ALIGN_EXTENSION_CM } from '../physics/material-depth.ts';
 import { stopTest } from '../physics/material-trials.ts';
 import { fixed, sig } from '../physics/format.ts';
 import { cutStiffness, extensionFor, hookeForce, parallelStiffness, stiffness, stiffnessFromPair } from '../physics/springs.ts';
@@ -162,17 +163,17 @@ export const hookesLaw: Lesson = {
     {
       id: 'graph',
       kind: 'explore',
-      instruction: 'Drag from 3 N to 6 N. Follow the settled end of the spring across to the graph.',
-      fig: spring({ springs: [whole({ name: 'SPRING' })], panel: 'graph' }),
+      instruction: 'Set this spring switch to trip after 8.0 cm of stretch. Adjust the load until the end lines up with the detector.',
+      fig: spring({ springs: [whole({ name: 'SPRING' })], panel: 'graph', alignExtension: ALIGN_EXTENSION_CM }),
       slider: { min: 0, max: EXPLORE.max, step: 0.5, tick: 1, label: 'Load on the spring', unit: 'N', symbol: 'F', dp: 1, start: SPRING.W },
       question: {
-        prompt: 'The line rises by 3 N over another 6 cm. What does rise ÷ run measure?',
+        prompt: 'Which load makes the switch trip after 8.0 cm of extension?',
         options: [
-          { id: 'right', label: 'The stiffness k', correct: true },
-          { id: 'ext', label: 'The extension', hint: 'The extension is read along the bottom axis.' },
-          { id: 'length', label: 'The length of the spring', hint: 'The graph shows the extension, not the length.' },
+          { id: 'right', label: '4.0 N', correct: true },
+          { id: 'ext', label: '3.0 N', hint: 'That lines up with 6.0 cm of stretch. Try one more newton.' },
+          { id: 'length', label: '5.0 N', hint: 'Read the vertical line at 8.0 cm, not the next load above it.' },
         ],
-        right: `The extra 3.0 N gives 6.0 cm more stretch. The gradient is k = 3.0 N ÷ 0.060 m = ${NM(k)}. A steeper line means a stiffer spring.`,
+        right: 'The 3.0 N test moved the end by 0.060 m, so k = 3.0 N ÷ 0.060 m = 50 N m⁻¹. The detector is 0.080 m beyond the unloaded end: F = 50 × 0.080 = 4.0 N.',
       },
     },
     {

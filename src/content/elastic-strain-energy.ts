@@ -99,17 +99,17 @@ export const elasticStrainEnergy: Lesson = {
     {
       id: 'mean-push',
       kind: 'explore',
-      instruction: 'Press slowly from 0 to 3 cm. Compare the final push with the mean push.',
-      fig: launcher({ panel: 'graph', meanPush: true }),
-      slider: { min: 0, max: 3, step: 0.5, tick: 1, start: 0, unit: 'cm', symbol: 'Δx', dp: 1, label: 'Compression' },
+      instruction: 'Both springs start with the same final push. Drag B’s stop all the way to match A’s compression. Compare the work done loading them.',
+      fig: launcher({ panel: 'pair', k2: 800, compareStops: true }),
+      slider: { min: 0, max: 100, step: 25, tick: 25, start: 0, unit: '%', symbol: 'Stop', dp: 0, label: 'Travel from equal push to equal compression' },
       question: {
-        prompt: 'The push rises steadily from zero to 12 N. Which constant push would do the same work over 3 cm?',
+        prompt: 'What makes the shaded areas swap which is bigger?',
         options: [
-          { id: 'mean', label: '6 N', correct: true },
-          { id: 'last', label: '12 N', hint: '12 N acts only at the end. Imagine applying it for the whole distance.' },
-          { id: 'zero', label: '0 N', hint: 'The spring pushes back as soon as you begin to compress it.' },
+          { id: 'mean', label: 'Same push: A compresses farther. Same travel: B needs a bigger push.', correct: true },
+          { id: 'last', label: 'B is stiffer, so it always takes more work.', hint: 'At 12 N, the softer spring has the wider triangle.' },
+          { id: 'zero', label: 'Only the final push matters.', hint: 'The two springs can reach 12 N after different distances. Compare both triangle widths.' },
         ],
-        right: 'A 6 N rectangle and the rising triangle cover equal areas. The mean is halfway between 0 and 12 N because the line is straight.',
+        right: 'At 12 N the wider triangle belongs to A: 0.18 J versus 0.090 J. At 3.0 cm the taller triangle belongs to B: 0.36 J versus 0.18 J. Work depends on both width and height.',
       },
     },
     {

@@ -130,17 +130,17 @@ export const readingMaterialGraphs: Lesson = {
     {
       id: 'unload-samples',
       kind: 'explore',
-      instruction: 'Test fresh strips at 2, 3 and 4 N. Compare their lengths after release.',
-      fig: { kind: 'material', view: 'samples', E: E_COPPER },
-      slider: { min: 0, max: 5, step: 1, start: 2, unit: 'N', symbol: 'F', dp: 0, label: 'Peak load on a fresh strip' },
+      instruction: 'One strip recovered after 3.0 N. A fresh strip kept a stretch after 4.0 N. Test a new strip halfway between those loads.',
+      fig: { kind: 'material', view: 'samples', E: E_COPPER, refineRelease: true },
+      slider: { min: 3, max: 4, step: 0.5, start: 3, unit: 'N', symbol: 'F', dp: 1, label: 'Peak load on a fresh strip' },
       question: {
-        prompt: 'A strip recovers at 3 N but keeps 0.20 mm at 4 N. Where is the elastic limit?',
+        prompt: 'Use the 3.5 N result. What range now contains the elastic limit?',
         options: [
-          { id: 'interval', label: 'At least 3 N, below 4 N', correct: true },
-          { id: 'exact', label: 'Exactly 4 N', hint: 'At 4 N there is already lasting extension. Have you tested 3.5 N?' },
-          { id: 'bend', label: 'At the first bend', hint: 'At 3 N the reading no longer follows the same slope. Check the strip after release.' },
+          { id: 'interval', label: '3.5 N or above, below 4.0 N', correct: true },
+          { id: 'exact', label: 'Exactly 3.5 N', hint: 'The 3.5 N trial recovered. Did you test any loads between 3.5 and 4.0 N?' },
+          { id: 'bend', label: 'Below 3.5 N', hint: 'Compare the strip after unloading with its starting mark. Is there any stretch left at 3.5 N?' },
         ],
-        right: 'The first lasting change appears at 4 N. Test fresh samples between 3 and 4 N to narrow the range.',
+        right: 'The 3.5 N strip comes all the way back. The 4.0 N strip keeps 0.20 mm. A fresh test at 3.75 N would narrow the range again.',
       },
     },
     {

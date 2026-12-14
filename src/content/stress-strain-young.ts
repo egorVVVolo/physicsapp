@@ -4,6 +4,7 @@
 // Half as far: length doubles it, width (area ∝ d²) quarters it.
 // Every number below comes from src/physics; wrong options are named mistakes, recomputed by the test.
 // Format v3 (V2 task D12): build, order, spotError; the Skill check ends on an exam-style card.
+import { PRESS_LIMIT_MM } from '../physics/material-depth.ts';
 import { gaugeTest, press } from '../physics/material-trials.ts';
 import { fixed, sci } from '../physics/format.ts';
 import { circleArea, E_STEEL, strain, stress, wireExtension, youngFromGradient, youngModulus } from '../physics/young.ts';
@@ -177,17 +178,17 @@ export const stressStrainYoung: Lesson = {
     {
       id: 'press',
       kind: 'explore',
-      instruction: 'Keep the push at 150 N. Double the block’s area from 50 to 100 mm².',
-      fig: wireFig({ press: 'trial', E: press.E, F: press.load, wires: [] }),
+      instruction: 'Make a spacer for a 150 N press. It may shorten by at most 0.030 mm. Try different widths without changing the material or length.',
+      fig: wireFig({ press: 'trial', pressLimit: PRESS_LIMIT_MM, E: press.E, F: press.load, wires: [] }),
       slider: { min: 25, max: 100, step: 25, tick: 25, start: 50, unit: 'mm²', symbol: 'A', dp: 0, label: 'Original end area' },
       question: {
-        prompt: 'Same material, same length. Twice the area halves the shortening under 150 N. What changed?',
+        prompt: 'Which is the smallest area you tested that meets the limit?',
         options: [
-          { id: 'block', label: 'k doubled, E stayed the same', correct: true },
-          { id: 'both', label: 'Both k and E doubled', hint: 'Compare stress and strain. Both fall by the same factor. What happens to their ratio?' },
-          { id: 'neither', label: 'Neither changed', hint: 'A block that shortens less under the same force is stiffer.' },
+          { id: 'block', label: '75 mm²', correct: true },
+          { id: 'both', label: '100 mm²', hint: 'It fits, but try the next narrower block. Does that fit too?' },
+          { id: 'neither', label: '50 mm²', hint: 'Read the dial at 50 mm². Its shortening is larger than 0.030 mm.' },
         ],
-        right: 'At the same force the shortening falls from 0.040 to 0.020 mm. So k doubles. Stress and strain both halve, so E stays the same.',
+        right: 'At the same force, 50 mm² loses 0.040 mm but 75 mm² loses only 0.027 mm and fits. At 100 mm² the stiffness k doubles compared with 50 mm²; E stays 1.5\u00a0GPa.',
       },
     },
     {

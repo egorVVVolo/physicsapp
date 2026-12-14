@@ -5,6 +5,7 @@
 // view 'sketch': the whole curve of a ductile metal, not to scale, with the points P E Y U B: a legend names them,
 // or, as tap targets, they stay unnamed. view 'compare': three sketched curves A B C, tap targets.
 import { cycleSamples } from '@/physics/material-trials';
+import { releaseTrial } from '@/physics/material-depth';
 import { useBenchTime, type BenchClip } from './useBenchTime';
 import { Bracket, LabText, useBench } from './MaterialsBench';
 import { Platform } from 'react-native';
@@ -14,7 +15,7 @@ import { fixed } from '@/physics/format';
 import { COPPER, loadingStress } from '@/physics/materials';
 import type { MaterialFig } from '@/content/types';
 import { stroke } from '@/theme/tokens';
-import { STILL, type DrawClock } from './anim';
+import { STILL, phaseOf, useOnceTime, type DrawClock } from './anim';
 import { copperReading, instrumentLabel } from './materials-readings';
 import type { TapProps, TapTarget } from './Sheet';
 import { stage, TapBoxes } from './kit';
@@ -37,7 +38,14 @@ export const materialPlays = (fig: MaterialFig, live?: number): boolean => fig.v
 
 export function MaterialFigure({ fig, live, tap, clock = STILL, ...clip }: Props) {
   if (fig.view === 'loop') return <Loop key={materialPlays(fig, live) ? `clip-${fig.reach}` : 'plot'} fig={fig} live={live} {...clip} clock={clock} />;
-  if (fig.view === 'samples') return <SampleStrips live={live} clock={clock} />;
+  if (fig.view === 'samples') {
+    if (fig.refineRelease) {
+      const row = releaseTrial(live ?? 3);
+      return <ProbeStrip key={row.load} row={row} clock={clock} />;
+    }
+    const row = cycleSamples[Math.min(cycleSamples.length-1,Math.max(0,Math.round(live ?? 4)))];
+    return <SampleStrips row={row} clock={clock} />;
+  }
   return <Sketch fig={fig} tap={tap} clock={clock} />;
 }
 
@@ -72,14 +80,25 @@ function partOf(pts: [number, number][], share: number): [number, number][] {
 }
 const pathOf = (pts: [number, number][]) => 'M' + pts.map((q) => `${q[0]},${q[1]}`).join(' L');
 
-function SampleStrips({ live, clock }: { live?: number; clock: DrawClock }) {
-  // Never invent an intermediate observation during a continuous drag.
-  const row = cycleSamples[Math.min(cycleSamples.length-1,Math.max(0,Math.round(live ?? 4)))];
+type StripRecord = typeof cycleSamples[number];
+
+// Illustrate a measured unload once per specimen; do not present its
+// transient drawn position as a new reading or add new experimental data.
+function ProbeStrip({ row, clock }: { row: StripRecord; clock: DrawClock }) {
+  const t = useOnceTime(.72, !clock.on, clock.on);
+  const unloading = t < .72;
+  const after = row.peak+(row.after-row.peak)*phaseOf(t,.15,.57);
+  return <SampleStrips row={row} after={after} unloading={unloading} clock={clock} />;
+}
+
+function SampleStrips({ row, after = row.after, unloading = false, clock }: {
+  row: StripRecord; after?: number; unloading?: boolean; clock: DrawClock;
+}) {
   const { p, trace, bronze, detail, steel, guide } = useBench();
   const zero = 122;
   const gx = (mm:number)=>zero+96*mm;
   const summary = 'A fresh strip at '+row.load+' N. Extension at peak load '+fixed(row.peak,2)+
-    ' mm. After unloading the extension is '+fixed(row.after,2)+' mm.';
+    (unloading ? ' mm. Unloading now.' : ' mm. After unloading the extension is '+fixed(row.after,2)+' mm.');
   return <Group {...instrumentLabel(Platform.OS, summary)}>
     {stage(clock,PEN.axes,<Group>
       <Path d="M122 8V186" stroke={detail} strokeDasharray="4 4" strokeWidth={1.7}/>
@@ -95,7 +114,7 @@ function SampleStrips({ live, clock }: { live?: number; clock: DrawClock }) {
       <Path d="M12,85H326" stroke={guide} strokeWidth={1.5}/>
     </Group>)}
     {stage(clock,PEN.curves,<Group>
-      {[row.peak,row.after].map((mm,i)=>{
+      {[row.peak,after].map((mm,i)=>{
         const y = 52 + i*82;
         const ink = i===0 ? bronze : trace;
         return <Group key={i}>
@@ -104,8 +123,8 @@ function SampleStrips({ live, clock }: { live?: number; clock: DrawClock }) {
           {mm>0 && <Bracket start={zero} end={gx(mm)} at={y+22} ink={ink}/>}
           <Rect x={10} y={y-16} width={16} height={32} rx={3} fill={steel.edge}/>
           <Path d={'M14,'+(y-12)+'v23'} stroke={steel.highlight} strokeWidth={2.2} />
-          <LabText x={12} y={y-30} text={i?'Released':'At '+row.load+' N'} anchor="start" size={17} />
-          <LabText x={325} y={y-30} text={fixed(mm,2)+' mm'} anchor="end" size={19} ink={ink}/>
+          <LabText x={12} y={y-30} text={i?(unloading?'Unloading':'Released'):'At '+row.load+' N'} anchor="start" size={17} />
+          <LabText x={325} y={y-30} text={i&&unloading?'—':fixed(mm,2)+' mm'} anchor="end" size={19} ink={ink}/>
         </Group>;
       })}
     </Group>)}

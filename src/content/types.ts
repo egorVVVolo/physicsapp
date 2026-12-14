@@ -932,6 +932,8 @@ export type SpringFig = {
   view?: 'hang' | 'lines';
   springs: SpringHang[];
   panel: 'readings' | 'halves' | 'graph';
+  /** Fixed extension datum for an optical alignment trial, cm. */
+  alignExtension?: number;
   /** The rows of the readings, in order. */
   rows?: ('load' | 'length' | 'ext' | 'k')[];
   /** The asked value: a reading (row, column), or the bottom half's extension ('half'); "?" for good or until answered. */
@@ -970,6 +972,8 @@ export type WireFig = {
   panel: 'section' | 'readings' | 'graph';
   /** Compare short compression specimens at fixed force. Live value: original area in mm². */
   press?: 'readings' | 'trial';
+  /** Maximum allowed shortening in mm on the press specification. */
+  pressLimit?: number;
   /** The rows of the readings, in order. */
   rows?: ('L' | 'd' | 'A' | 'stress' | 'strain' | 'ext' | 'E')[];
   /** The asked value: a reading (row, column); "?" for good or until the question is answered. */
@@ -1000,6 +1004,8 @@ export type MaterialFig = {
   view: 'loop' | 'sketch' | 'compare' | 'samples';
   E: number; // the Young modulus, Pa (the slope of the unloading line)
   reach?: number; // loop: the strain reached on loading, 10⁻³ (default 5.0)
+  /** A set of three discrete, fresh-strip observations around the limit. */
+  refineRelease?: true;
   /** loop: the load is taken off; 'afterCheck': once the question is answered. */
   unload?: true | 'afterCheck';
   /** loop, with `unload`: the point travels up the loading curve and back down the unloading line, leaving its trail. */
@@ -1025,6 +1031,8 @@ export type LauncherFig = {
   panel: 'readings' | 'graph' | 'pair';
   /** Show the average force over the stroke before introducing the stored energy. */
   meanPush?: true;
+  /** Pair: drag B's stop from equal force to equal compression, keeping A fixed. */
+  compareStops?: true;
   rows?: ('x' | 'F' | 'E')[];
   /** The energy "?" (and, in the pair, the shading) for good or until the question is answered. */
   ask?: 'unknown' | 'afterCheck';
