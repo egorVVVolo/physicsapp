@@ -102,8 +102,9 @@ async function run(id, viewport) {
     await screenshot('investigate');
     await reach(button('Back to question'));
     await choose(button('Back to question'));
-    await reach(radio(wrong.label));
-    assert.ok(await radio(wrong.label).isDisabled(), 'incorrect choice forgotten after experiment');
+    const rejected = radio(wrong.label + ', incorrect');
+    await reach(rejected);
+    assert.ok(await rejected.isDisabled(), 'incorrect choice forgotten after experiment');
     if (phone) {
       const back = button('Back to the model');
       assert.ok(await back.isVisible(), 'retry stranded on a page of its own');
@@ -112,8 +113,8 @@ async function run(id, viewport) {
       await reach(slider);
       assert.equal(Number(await slider.getAttribute('aria-valuenow')), value);
       await button('Go to question').tap();
-      await reach(radio(wrong.label));
-      assert.ok(await radio(wrong.label).isDisabled(), 'incorrect choice forgotten on return');
+      await reach(rejected);
+      assert.ok(await rejected.isDisabled(), 'incorrect choice forgotten on return');
     } else {
       assert.ok(await slider.isVisible());
       assert.ok(await button('Continue').isDisabled());
