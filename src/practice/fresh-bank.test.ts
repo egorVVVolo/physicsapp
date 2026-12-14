@@ -110,9 +110,9 @@ test('all thirty-one items use the advertised course and independently checked a
     'brake-rewind': [0 - 4 * 1.5, 'm/s'],
     'route-left': [2 - 6, 'm'],
     'route-leg': [7 + 0.5 * 12, 'm'],
-    'route-origin': [(1 - 5) - (-3 - 5), 'm'],
+    'route-origin': [(1 - 6) - (-3 - 6), 'm'],
     'route-corner': [Math.sqrt(6 ** 2 + 8 ** 2) / 5, 'm/s'],
-    'slope-basement': [(-2 + 8) / 3, 'm/s'],
+    'slope-basement': [(-3 + 9) / 3, 'm/s'],
     'slope-tangent': [2 * (1 - 3), 'm/s'], // derivative of (t − 3)² at t = 1 s
     'slope-whole': [(-1 + 4) / 6, 'm/s'],
     'slope-parallel': [18 * (5 - 2) / (8 + 1), 's'],
@@ -270,5 +270,64 @@ test('each early lesson unlocks only its two fresh sets and cannot consume the o
     }
     assert.equal(new Set(query.seenFamilyIds).size, 6);
     assert.equal(freshOffer(query), null);
+  }
+});
+
+test('route readings support signed answers without accidental agreement with a single label or leg', () => {
+  for (const id of ['route-home', 'route-left', 'route-origin', 'route-pair']) {
+    const { visual, screen } = freshItem(id)!;
+    assert.ok(visual?.kind === 'route');
+    assert.equal(visual.positive, id === 'route-left' ? 'left' : 'right');
+    assert.equal(!!visual.originAtTurn, id === 'route-origin');
+    const [start, turn, end] = visual.positions;
+    const out = Math.abs(turn - start), back = Math.abs(end - turn);
+    const delta = end - start;
+    assert.ok((turn - start) * (end - turn) < 0);
+    if (screen.kind === 'response') {
+      assert.equal(screen.answer.value, delta);
+      assert.ok(![start, turn, end, out, back].some(value => Math.abs(value) === Math.abs(delta)), id);
+    } else if (id === 'route-pair') {
+      assert.equal((out + back) / 6, 2);
+      assert.equal(delta / 6, 1);
+    } else {
+      assert.equal(delta, 0);
+      assert.equal(out + back, 12);
+    }
+    if (visual.originAtTurn) assert.deepEqual([start - turn, end - turn], [-9, -5]);
+  }
+});
+
+test('each graph supplies the evidence for its key, including a true tangent distinct from the secant', () => {
+  for (const item of freshBank.filter(i => i.skillId === 'position-slope' && i.visual)) {
+    const { id, visual, screen } = item;
+    assert.ok(visual?.kind === 'position');
+    const { points, tangent, focus } = visual;
+    assert.ok(points.every(([t, x], i) => Number.isFinite(x) && (!i || t > points[i - 1][0])));
+    const [t0, x0] = points[0], [t1, x1] = points[points.length - 1];
+    const secant = (x1 - x0) / (t1 - t0);
+    if (id === 'slope-tangent') {
+      assert.ok(screen.kind === 'response' && tangent && focus === 1);
+      const [[a, y], [b, z]] = tangent;
+      assert.ok(a < focus && focus < b);
+      assert.equal((z - y) / (b - a), screen.answer.value);
+      assert.notEqual(secant, screen.answer.value);
+      for (const [t, x] of points) {
+        assert.equal(x, (t - 3) ** 2);
+        const line = y + (t - a) * (z - y) / (b - a);
+        assert.equal(x - line, (t - focus) ** 2, 'only touches the curve at the focal time');
+      }
+    } else if (screen.kind === 'response') {
+      assert.equal(screen.answer.value, secant);
+      assert.ok(points.every(([, x]) => Math.abs(x) !== Math.abs(secant)), id);
+    } else if (id === 'slope-post') {
+      assert.equal(focus, 2);
+      assert.deepEqual(points[1], [focus, 0]);
+      assert.ok(x0 < 0 && points[2][1] > 0);
+    } else {
+      assert.equal(id, 'slope-stop');
+      assert.ok(focus !== undefined && t0 < focus && points[1][0] > focus);
+      assert.equal(x0, 5);
+      assert.equal(points[1][1], x0);
+    }
   }
 });
