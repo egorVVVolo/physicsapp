@@ -45,7 +45,20 @@ try {
       }
       await target.waitFor();
     };
-    const tap = async label => { const b=button(label); await reach(b); await b.tap(); };
+    const tap = async label => {
+      const b = button(label);
+      // The physical page can settle after a state change. If the intended
+      // action has moved behind Next part, turn the page a learner can see.
+      for (let i=0;i<4;i++) {
+        await reach(b);
+        try { await b.tap({timeout:1500}); return; }
+        catch (error) {
+          if (!await part.isVisible() || label==='Next part') throw error;
+          await part.tap();
+        }
+      }
+      await b.tap();
+    };
     try {
       await page.goto(new URL('/lesson/'+id+'?from=learn',origin).href);
       await page.getByRole('button',{name:'Close the lesson',exact:true}).waitFor();

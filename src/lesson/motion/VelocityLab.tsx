@@ -267,8 +267,8 @@ function CompareAreas({ screen, onNext, compactAreasOnArrival }: Props) {
       </View>}
     </View>
       : !shot.playing && (showTotals ? <View style={styles.stack}>
-        <View><TeachingText>Displacement</TeachingText><Formula>{`${run.outward} − ${Math.abs(run.backward)} = +${run.displacement} m`}</Formula></View>
-        <View><TeachingText>Distance</TeachingText><Formula>{`${run.outward} + ${Math.abs(run.backward)} = ${run.distance} m`}</Formula></View>
+        <TeachingText>{`Displacement: ${run.outward} − ${Math.abs(run.backward)} = +${run.displacement} m`}</TeachingText>
+        <TeachingText>{`Distance: ${run.outward} + ${Math.abs(run.backward)} = ${run.distance} m`}</TeachingText>
         {compact && <ToolButton label="Show the worked areas" onPress={() => { setCompact(false); setCompared(false); setWorkedPart('outward'); }} />}
       </View> : <View style={styles.stack}>
         <TeachingText>{workedPart === 'outward' ? 'Use half the base times the height.' : 'Below zero counts towards the left.'}</TeachingText>
