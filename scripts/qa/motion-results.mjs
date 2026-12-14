@@ -38,6 +38,8 @@ try {
     await settle();
     if (!await page.getByTestId('lesson-scene-motion-workout').isVisible()) failures.push([width, 'Workout illustration missing']);
     assert.ok(await button('Continue').isVisible());
+    assert.ok(await button('Continue').isDisabled());
+    await button('Mean velocity').tap();
     await button('Continue').tap();
     await page.getByTestId('lesson-step-motion-workout-check-intro').waitFor();
     await button('Start').tap();

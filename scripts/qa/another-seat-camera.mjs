@@ -178,7 +178,7 @@ try {
     assert.equal(await panel.getByText(/= 6\s+s/).count(),0);
     await press('Why?');
     await page.getByTestId('answer-explanation').getByText(/= 6\s+s/).waitFor();
-    await press('Hide explanation');
+    await page.getByTestId('answer-explanation').getByRole('button', { name: 'Hide explanation', exact: true }).tap();
     const restored = await page.evaluate(id => JSON.parse(localStorage.getItem('progress/v2/' + id)), id);
     assert.equal(restored.state.outcomes.overtake, 'revealed');
     assert.equal(restored.state.wrong.overtake.length, 1);

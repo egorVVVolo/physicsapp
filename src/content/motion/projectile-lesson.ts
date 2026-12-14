@@ -1,13 +1,12 @@
 import { tripDisplacement, type Trip } from '../../physics/kinematics.ts';
 import { flightTime } from '../../physics/projectile.ts';
-import { complementaryFlights, shelfExperiment, trayTransfer } from '../../physics/projectile-lesson.ts';
+import { angleExperiment, shelfExperiment, trayTransfer } from '../../physics/projectile-lesson.ts';
 import { challenge, choice, explain, lab, lesson, note, number } from './author.ts';
 
 const cameraDuration = .4;
 const cameraTrace: Trip = { u: 7, phases: [{ dt: cameraDuration, a: 0 }] };
 
-const levelLaunch = complementaryFlights(0);
-const lowerLaunch = complementaryFlights(4);
+const rangeQuestion = `Both launch at ${angleExperiment.speed} m/s. Ignore drag. Which lands farther?`;
 const trayTime = trayTransfer.landingTime.toFixed(3);
 const trayOffset = trayTransfer.range.toFixed(3);
 const trayMinimum = trayTransfer.minOffset.toFixed(2);
@@ -34,8 +33,7 @@ export const projectiles = {
         { value: 0, cue: 'Gravity acts downwards. What would bring the sideways motion to a stop?' },
       ],
     },
-    lab('level', 'flight', 'Two launches, level ground',
-      `Two balls launch at 12 m/s, one at ${levelLaunch.shallow.angle}° and one at ${levelLaunch.steep.angle}° above horizontal. Both return to launch height. Ignore air resistance.`,
+    lab('level', 'flight', 'Level ground', rangeQuestion,
       'Change the landing height.'),
     choice('turn',
       'Repeat both launches from a 4 m ledge. Ignore drag and take up as positive. Which rule no longer holds at landing?',
@@ -45,8 +43,7 @@ export const projectiles = {
         ['Horizontal velocity vₓ = uₓ', 'Neither ball feels a horizontal force. Would moving the floor change its horizontal speed?'],
       ],
       'The balls land below launch. Flight ends at Δy = −h rather than Δy = 0. Both pass launch height on the way down, then fall another 4 m.'),
-    lab('ledge', 'flight', 'Lower the landing surface',
-      `Keep the launch speeds and angles. The landing surface is now ${lowerLaunch.shallow.depth} m below the launch point.`,
+    lab('ledge', 'flight', 'A 4 m ledge', rangeQuestion,
       'Try a moving observer.'),
     challenge(
       'A train travels in a straight line at constant speed. Release a ball at rest relative to the carriage. Ignore drag. How far horizontally from the floor spot directly below release does it land? Enter the distance in metres.',

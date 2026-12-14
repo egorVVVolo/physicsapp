@@ -16,11 +16,7 @@ import { Body, Prompt, Title } from '../text';
 import { ToolButton } from './Controls';
 import { ApexFigure } from './FreeFallApex';
 
-const points = practicePoints.map(point => ({ ...point, x: plotX(point.timeSquared), y: plotY(point.height) }));
-const [a, b] = points;
 const origin = { x: plotX(0), y: plotY(0) };
-const gauge = { x: origin.x, y: plotY(heightZeroOffset) };
-const end = { x: plotX(.34), y: plotY(readHeight(.34)) };
 const rise = practiceSlope.rise.toFixed(2);
 const run = practiceSlope.run.toFixed(2);
 const slope = practiceSlope.value.toFixed(1);
@@ -34,6 +30,8 @@ const methodLabels = [['origin', 'Origin and A'], ['pair', 'A and B']] as const;
 export function FreeFallSlopeBridge({ screen, onNext }: { screen: TextScreen; onNext: () => void }) {
   const [state, setState] = useState<Bridge>(bridgeStart);
   const [positive, setPositive] = useState<'up' | 'down'>('up');
+  const [flipped, setFlipped] = useState(false);
+  const [zeroed, setZeroed] = useState(false);
   const { stage, selected, triedOrigin } = state;
   const physicalProgress = stage === 'axis' ? 0 : stage === 'choose' ? 1 : stage === 'gradient' ? 2 : 3;
 
@@ -54,7 +52,7 @@ export function FreeFallSlopeBridge({ screen, onNext }: { screen: TextScreen; on
 
   return (
     <Frame scrollToTop={physicalProgress} footer={<MainButton label={buttonLabel[stage]}
-      disabled={stage === 'choose' && !selected} onPress={advance} />}>
+      disabled={(stage === 'axis' && !flipped) || (stage === 'choose' && !selected)} onPress={advance} />}>
       {stage === 'axis' && <>
         <Title>Flip the axis</Title>
         <View style={styles.step}>
@@ -62,7 +60,7 @@ export function FreeFallSlopeBridge({ screen, onNext }: { screen: TextScreen; on
           <View style={styles.methods}>
             {(['up', 'down'] as const).map(axis => <ToolButton key={axis}
               label={axis === 'up' ? 'Up positive' : 'Down positive'} selected={positive === axis} toggle
-              onPress={() => { feedback.pick(); setPositive(axis); }}/>)}
+              onPress={() => { feedback.pick(); setPositive(axis); if (axis === 'down') setFlipped(true); }}/>)}
           </View>
         </View>
         <Body style={styles.cue} accessibilityLiveRegion="polite">
@@ -84,12 +82,18 @@ export function FreeFallSlopeBridge({ screen, onNext }: { screen: TextScreen; on
         </View>
       </>}
       {stage === 'gradient' && <>
-        <Prompt>Divide the rise by the run</Prompt>
-        <PracticeGraph overlay={graphOverlay(state)} />
+        <Prompt>Does the zero matter?</Prompt>
+        <PracticeGraph overlay={graphOverlay(state)} zeroed={zeroed} />
         <View style={styles.step} accessibilityLiveRegion="polite">
-          <Body>Subtract the two readings. The height offset cancels.</Body>
+          <Body style={styles.cue}>{zeroed
+            ? `Both readings fell by ${offset} m. The rise is still ${rise} m.`
+            : 'Divide rise by run. Will the slope change if the gauge starts at zero?'}</Body>
           <MathDisplay expression={[[fraction(`${rise} m`, `${run} s²`), `= ${slope} m/s²`]]}
             spoken={`Gradient equals ${rise} metres divided by ${run} seconds squared, equals ${slope} metres per second squared.`}/>
+          <ToolButton label={zeroed ? 'Restore offset' : 'Re-zero gauge'} onPress={() => {
+            feedback.pick();
+            setZeroed(!zeroed);
+          }}/>
         </View>
       </>}
       {stage === 'gravity' && <>
@@ -102,10 +106,19 @@ export function FreeFallSlopeBridge({ screen, onNext }: { screen: TextScreen; on
   );
 }
 
-function PracticeGraph({ overlay }: { overlay: ReturnType<typeof graphOverlay> }) {
+function PracticeGraph({ overlay, zeroed = false }: { overlay: ReturnType<typeof graphOverlay>; zeroed?: boolean }) {
+  // A new zero translates every reading, not the time axis or the slope triangle.
+  const shift = zeroed ? heightZeroOffset : 0;
+  const points = practicePoints.map(point => {
+    const height = point.height - shift;
+    return { ...point, height, x: plotX(point.timeSquared), y: plotY(height) };
+  });
+  const [a, b] = points;
+  const gauge = { x: origin.x, y: plotY(heightZeroOffset - shift) };
+  const end = { x: plotX(.34), y: plotY(readHeight(.34) - shift) };
   const { dark, palette: p } = useTheme();
   const trace = (dark ? motionTrace.dark : motionTrace.light).blue.edge;
-  const description = `Fitted height reading against time squared, with down positive. At zero, the height gauge reads ${offset} metres. Point A is ${a.timeSquared.toFixed(2)} seconds squared, ${a.height.toFixed(2)} metres. Point B is ${b.timeSquared.toFixed(2)} seconds squared, ${b.height.toFixed(2)} metres.`
+  const description = `Fitted height reading against time squared, with down positive. At zero, the height gauge reads ${(heightZeroOffset - shift).toFixed(2)} metres. Point A is ${a.timeSquared.toFixed(2)} seconds squared, ${a.height.toFixed(2)} metres. Point B is ${b.timeSquared.toFixed(2)} seconds squared, ${b.height.toFixed(2)} metres.`
     + (overlay === 'origin' ? ' The dotted line connects the origin to A, not the height offset to A.'
     : overlay === 'pair' ? ` A and B form a slope triangle. Its rise is ${rise} metre and its run is ${run} seconds squared.` : '');
 
@@ -118,6 +131,8 @@ function PracticeGraph({ overlay }: { overlay: ReturnType<typeof graphOverlay> }
           fill="none" stroke={p.lineStrong} strokeWidth={1} strokeDasharray="3 4" />)}
         {overlay === 'origin' && <Line testID="cp1-origin-guide" x1={origin.x} y1={origin.y} x2={a.x} y2={a.y}
           stroke={p.badText} strokeWidth={2} strokeDasharray="4 3" />}
+        {zeroed && <Line x1={origin.x} y1={plotY(heightZeroOffset)} x2={end.x} y2={plotY(readHeight(.34))}
+          stroke={p.muted} strokeWidth={1.6} strokeDasharray="4 5" />}
         <Line x1={gauge.x} y1={gauge.y} x2={end.x} y2={end.y} stroke={trace} strokeWidth={3} />
         <Circle cx={gauge.x} cy={gauge.y} r={3.5} fill={p.paper} stroke={trace} strokeWidth={1.8} />
         {overlay === 'origin' && <Circle cx={origin.x} cy={origin.y} r={3.5} fill={p.paper} stroke={p.badText} strokeWidth={1.8} />}

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import type { LabScreen } from '@/content/types';
+import { keepUnits } from '@/content/units';
 import { brakingDistance } from '@/physics/kinematics';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius } from '@/theme/tokens';
@@ -16,9 +17,10 @@ import { ToolButton } from './Controls';
 type Ratio = 1 | 2 | 4;
 const ratios = [1, 2, 4] as const;
 const acceleration = -2;
-const study = (velocity: number) => ({ velocity, distance: brakingDistance(velocity, acceleration) });
+const study = (velocity: number, a = acceleration) => ({ velocity, distance: brakingDistance(velocity, a) });
 const slow = study(4);
 const fast = study(8);
+const harder = study(fast.velocity, 2 * acceleration);
 const answer = fast.distance / slow.distance;
 const xFor = (distance: number) => 63 + distance * 13.5;
 const ticks = [0, 4, 8, 12, 16, 20];
@@ -27,6 +29,8 @@ export function BrakingComparison({ screen, onNext }: { screen: LabScreen; onNex
   const [picked, setPicked] = useState<Ratio>();
   const [missed, setMissed] = useState<Ratio[]>([]);
   const [result, setResult] = useState(false);
+  const [stronger, setStronger] = useState(false);
+  const trial = stronger ? harder : fast;
   const limitReached = missed.length === 2;
   const showHint = !result && picked !== undefined && missed.includes(picked);
 
@@ -47,44 +51,47 @@ export function BrakingComparison({ screen, onNext }: { screen: LabScreen; onNex
     <Frame footer={<MainButton label={result ? screen.action : limitReached ? 'Show the stops' : 'Check prediction'}
       disabled={!result && !limitReached && (picked === undefined || showHint)} onPress={check} />}>
       {result ? (
-        <Title>{fast.distance + ' m is ' + answer + ' × ' + slow.distance + ' m'}</Title>
+        <Title>{trial.distance + ' m is ' + trial.distance / slow.distance + ' × ' + slow.distance + ' m'}</Title>
       ) : (
         <View style={styles.flow}>
           <Title>{screen.title}</Title>
-          <Body>{screen.body}</Body>
+          <Body style={styles.cue}>{screen.body}</Body>
         </View>
       )}
-      <BrakingRail prediction={picked} result={result} />
+      <BrakingRail prediction={picked} result={result} trial={trial} />
       {!result && !limitReached && <View style={styles.choices}>
-        {ratios.map(ratio => <ToolButton key={ratio} label={ratio === 1 ? 'Same distance' : ratio + '× as far'}
+        {ratios.map(ratio => <ToolButton key={ratio} label={ratio === 1 ? 'Same' : ratio + '× as far'}
           selected={picked === ratio} disabled={missed.includes(ratio)}
           onPress={() => { feedback.pick(); setPicked(ratio); }} />)}
       </View>}
-      {showHint && <Body accessibilityLiveRegion="polite">
-        {limitReached ? 'Both finish at 0 m/s. Compare their starting speeds squared.'
-          : picked === 1 ? 'Both slow at the same rate, but the faster tug keeps moving for longer.'
-            : 'Doubling the speed doubles the stopping time too. What happens to the distance?'}
+      {showHint && <Body style={styles.cue} accessibilityLiveRegion="polite">
+        {limitReached ? 'Both stop at zero speed. Compare the squares of their starting speeds.'
+          : picked === 1 ? 'B moves faster and brakes for longer.'
+            : 'B takes twice as long too. Try again.'}
       </Body>}
       {result && <View style={styles.flow} accessibilityLiveRegion="polite">
-        <Body>Both stop, so v = 0.</Body>
+        <Body style={styles.cue}>{keepUnits(stronger
+          ? 'B still starts at 8 m/s. Braking at 4 m/s² halves its stopping distance.'
+          : 'Both stop. At the same braking rate, twice the speed gives four times the distance.')}</Body>
         <MathDisplay compact expression={[[variable('Δx'), '=', fraction([variable('u', undefined, '2')], ['−2', variable('a')])]]}
           spoken="Stopping distance equals initial speed squared divided by negative two times the signed acceleration." />
-        <Body>Same braking rate, twice the speed: u² and the stopping distance both quadruple.</Body>
+        <ToolButton label={stronger ? 'Reset brakes' : 'Double B’s braking'}
+          onPress={() => { feedback.pick(); setStronger(!stronger); }} />
       </View>}
     </Frame>
   );
 }
 
-function BrakingRail({ prediction, result }: { prediction?: Ratio; result: boolean }) {
+function BrakingRail({ prediction, result, trial }: { prediction?: Ratio; result: boolean; trial: typeof fast }) {
   const { palette: p, dark } = useTheme();
   const start = xFor(0);
   const slowStop = xFor(slow.distance);
-  const fastStop = result ? xFor(fast.distance) : prediction === undefined ? undefined : xFor(prediction * slow.distance);
+  const fastStop = result ? xFor(trial.distance) : prediction === undefined ? undefined : xFor(prediction * slow.distance);
   const blue = dark ? '#9ACEF5' : '#1E5B8A';
   const amber = dark ? '#F9BA8A' : '#8B4421';
   const label = 'Both tugs start braking at 0 metres. Tug A at ' + slow.velocity + ' metres per second stops after '
-    + slow.distance + ' metres. Tug B starts at ' + fast.velocity + ' metres per second.'
-    + (result ? ' Tug B stops after ' + fast.distance + ' metres.'
+    + slow.distance + ' metres. Tug B starts at ' + trial.velocity + ' metres per second.'
+    + (result ? ' Tug B stops after ' + trial.distance + ' metres.'
       : prediction !== undefined ? ' Predicted stop after ' + (slow.distance * prediction) + ' metres.' : '');
 
   return (
@@ -93,10 +100,15 @@ function BrakingRail({ prediction, result }: { prediction?: Ratio; result: boole
         <SvgText x={start} y={24} fill={p.ink} fontFamily={font.bodyBold} fontSize={23}>Brake line</SvgText>
         <Line x1={start} x2={start} y1={32} y2={155} stroke={p.muted} strokeWidth={2} strokeDasharray="4 4" />
         {[{ name: 'A', y: 76, test: slow, end: slowStop, color: blue },
-          { name: 'B', y: 135, test: fast, end: fastStop, color: amber }].map(lane => (
+          { name: 'B', y: 135, test: trial, end: fastStop, color: amber }].map(lane => (
           <G key={lane.name}>
             <SvgText x={18} y={lane.y + 5} fill={p.ink} fontFamily={font.bodyBold} fontSize={19}>{lane.name}</SvgText>
             <Line x1={start} x2={xFor(20)} y1={lane.y} y2={lane.y} stroke={p.paperLine} strokeWidth={3} />
+            {lane.name === 'B' && result && trial.distance < fast.distance && <>
+              <Path d={`M${xFor(trial.distance)} 135H${xFor(fast.distance)}`} stroke={amber} strokeWidth={2}
+                strokeDasharray="4 5" fill="none" />
+              <Circle cx={xFor(fast.distance)} cy={135} r={5} stroke={amber} strokeWidth={2} fill={p.paper} />
+            </>}
             <SvgText x={start + 13} y={lane.y - 17} fill={lane.color} fontFamily={font.bodyBold} fontSize={24}>
               {lane.test.velocity + ' m/s'}
             </SvgText>
@@ -130,6 +142,7 @@ function BrakingRail({ prediction, result }: { prediction?: Ratio; result: boole
 
 const styles = StyleSheet.create({
   flow: { gap: 8 },
+  cue: { fontSize: 17, lineHeight: 22 },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   rail: { width: '100%', aspectRatio: 360 / 204, borderRadius: radius.m, overflow: 'hidden' },
 });

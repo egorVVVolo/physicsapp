@@ -46,7 +46,7 @@ export const anotherSeat = {
       ],
       'The platform adds the train’s eastward velocity to the passenger’s westward velocity in the train. For the sum to point east, the eastward term must be larger.'),
     lab('replay', 'frame', 'Stay by the lamp',
-      `The train heads east at ${platformReading.train.velocity} m/s. What walking speed keeps the passenger level with the lamp?`,
+      'Walk towards the tail. Can you keep the gap at zero as the train moves east?',
       'Change the walking speed, then compare both cameras at the same instant.'),
     challenge(
       `An inspection cart travels west at ${Math.abs(observerTransfer.observerVelocity)} m/s. Its camera sees a courier moving east at ${observerTransfer.bodyRelativeVelocity} m/s. Predict the courier’s signed velocity from the platform, with east positive.`,
@@ -134,7 +134,7 @@ export const acceleration = {
       ],
       `The slow trolley stops at ${comparisonSlower}² ÷ (2 × ${Math.abs(comparisonAcceleration)}) = ${comparisonMark} m. For the faster one at the ${comparisonMark} m mark, v² = ${comparisonFaster}² − 2 × ${Math.abs(comparisonAcceleration)} × ${comparisonMark} = ${comparisonExit ** 2} m²/s², so v = ${comparisonExit} m/s. At ${slowStopTime} s, when the slow one stops, the faster one is already past the mark and moving at ${fastAtSlowStop} m/s. Same place and same time are different comparisons.`),
     lab('measure', 'brakes', 'Double the speed',
-      'Both tugs brake at 2 m/s². How does doubling the starting speed change the stopping distance?',
+      'Both brake at 2 m/s². How far does B go compared with A?',
       'Try a new stop.'),
     challenge(
       'From speed u, the cart needs distance d to stop. It now starts at 3u and brakes at the same constant rate. How many times d will it travel before its speed falls to u?',

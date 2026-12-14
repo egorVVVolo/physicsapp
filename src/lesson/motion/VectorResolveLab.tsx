@@ -16,6 +16,7 @@ const { magnitude, references } = forceExample;
 const numberLabel = (value: number) => Number(value.toFixed(2)).toString();
 const turns = [references[0].degrees, 45, 60] as const;
 type Turn = typeof turns[number];
+const equalLengths = ({ east, north }: ReturnType<typeof vectorFromAngle>) => Math.abs(east - north) < 1e-8;
 const reading = (value: number) => `${Math.abs(value - Math.round(value)) < 1e-10 ? '=' : '≈'} ${numberLabel(value)} N`;
 
 export function VectorResolveLab({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
@@ -24,6 +25,7 @@ export function VectorResolveLab({ screen, onNext }: { screen: LabScreen; onNext
   const [picked, setPicked] = useState<Prediction>();
   const [wrong, setWrong] = useState<Prediction>();
   const [predicted, setPredicted] = useState(false);
+  const [balanced, setBalanced] = useState(false);
   const [compared, setCompared] = useState(false);
   const [reference, setReference] = useState<AngleReference>('east');
   const [direction, setDirection] = useState<Turn>(turns[0]);
@@ -33,9 +35,11 @@ export function VectorResolveLab({ screen, onNext }: { screen: LabScreen; onNext
   const choices: [Prediction, string][] = relabel ? [['same', 'Stay the same'], ['change', 'Change']] : [['east', 'East'], ['north', 'North']];
   const result = relabel
     ? `Cosine now gives ${reference}. Both lengths stay fixed.`
-    : direction === 45 ? 'The pull splits 90° in half, so both projections have the same length.'
-    : direction === 60 ? 'Compared with 30°, east and north have swapped lengths.'
-    : 'East is adjacent, north is opposite. Turn the pull to make the two equal.';
+    : equalLengths(components) ? 'Halfway between the axes, the projections match.'
+    : direction === 60 ? balanced ? 'The lengths swap from 30°. The pull is still 12 N.'
+      : 'North is longer now. Find the angle where they match.'
+    : balanced ? 'Back at 30°, east is longer. The pull stays 12 N.'
+    : 'East is longer. Turn the pull to make both parts equal.';
 
   function choose(choice: Prediction) {
     setPicked(choice);
@@ -61,7 +65,7 @@ export function VectorResolveLab({ screen, onNext }: { screen: LabScreen; onNext
   }
 
   const footer = revealed
-    ? { label: 'Continue', onPress: onNext }
+    ? { label: 'Continue', onPress: onNext, disabled: !relabel && !balanced }
     : predicted
       ? { label: 'Mark angle from north', onPress: () => markFrom('north') }
       : { label: 'Check prediction', onPress: check, disabled: picked === undefined || wrong === picked };
@@ -85,7 +89,13 @@ export function VectorResolveLab({ screen, onNext }: { screen: LabScreen; onNext
           <ToolButton label="From east" selected={reference === 'east'} toggle onPress={() => markFrom('east')}/>
           <ToolButton label="From north" selected={reference === 'north'} toggle onPress={() => markFrom('north')}/>
         </> : turns.map(value => <ToolButton key={value} label={value + '°'} selected={direction === value} toggle
-          onPress={() => { feedback.pick(); setDirection(value); }} />)}
+          onPress={() => {
+            setDirection(value);
+            if (!balanced && equalLengths(vectorFromAngle(magnitude, value))) {
+              setBalanced(true);
+              feedback.right();
+            } else feedback.pick();
+          }} />)}
       </View>}
     </View>
     {!predicted && <View style={styles.block}>
@@ -145,6 +155,9 @@ function ForceDiagram({ reference, angle: degrees, components, reveal }: {
       {reveal && <>
         <Line x1={ox} y1={oy} x2={tx} y2={oy} stroke={fromEast ? p.force : p.muted} strokeWidth={fromEast ? 4.4 : 2.7} />
         <Line x1={ox} y1={oy} x2={ox} y2={ty} stroke={!fromEast ? p.force : p.muted} strokeWidth={!fromEast ? 4.4 : 2.7} />
+        {equalLengths(components) && <Path
+          d={`M ${(ox + tx) / 2} ${oy - 7} v 14 M ${ox - 7} ${(oy + ty) / 2} h 14`}
+          stroke={p.ink} strokeWidth={2.5} strokeLinecap="round" fill="none" />}
       </>}
       <Path d={arc} fill="none" stroke={p.force} strokeWidth={2} />
       <Line x1={ox} y1={oy} x2={tx} y2={ty} stroke={p.force} strokeWidth={4.6} />

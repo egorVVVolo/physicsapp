@@ -40,10 +40,10 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
   const [playing, setPlaying] = useState(false);
   const time = useSharedValue(0);
   const viewpoint = useSharedValue<Viewpoint>(0);
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => { mounted.current = false; cancelAnimation(time); };
+  const filmId = useRef(0);
+  useEffect(() => () => {
+    filmId.current++;
+    cancelAnimation(time);
   }, [time]);
 
   const setup = challenge ? {
@@ -62,23 +62,25 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
   const complete = challenge ? right : compared;
   const showResults = played && !playing;
   const predicting = !challenge && showResults && !compared;
-  const cameraReading = playing || played || compared;
   const status = challenge
     ? right
       ? camera === 0
-        ? 'The train moves east. The passenger stays by the lamp.'
+        ? compared ? 'Both still here. The gap stays zero in either view.'
+          : 'Level here. Switch to Carriage: will a gap open?'
         : 'Both move west together. The gap stays zero.'
       : ground.passenger.velocity > 0
-        ? 'The passenger drifts east. Walk faster towards the tail.'
-        : 'The passenger drifts west. Try a slower walk.'
+        ? `The passenger drifts east by ${ground.passenger.velocity} m. Walk faster.`
+        : `The passenger drifts west by ${-ground.passenger.velocity} m. Walk slower.`
     : camera === 0
       ? 'Both cameras show the same gap to the lamp at this instant.'
       : prediction === 'east' ? 'East is the platform view. The train moves faster, so you see the passenger drift west.'
       : prediction === 'still' ? 'Only the train is still in this view. The passenger moves west.'
       : 'Correct. West inside the train, east past the platform.';
 
-  function finish() {
-    if (!mounted.current) return;
+  function finish(id: number) {
+    // A skip and a native completion may land on the same frame.
+    if (filmId.current !== id) return;
+    filmId.current++;
     setPlaying(false);
     setPlayed(true);
     if (challenge) {
@@ -87,18 +89,27 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
     }
   }
 
+  function skip() {
+    if (!playing) return;
+    const id = filmId.current;
+    cancelAnimation(time);
+    time.set(1);
+    finish(id);
+  }
+
   function run() {
     if (playing || (challenge && walking === undefined)) return;
+    const id = ++filmId.current;
     time.set(0);
     setPlayed(false);
     if (reduced) {
       time.set(1);
-      finish();
+      finish(id);
       return;
     }
     setPlaying(true);
     time.set(withTiming(1, { duration: 950, easing: Easing.linear }, done => {
-      if (done) scheduleOnRN(finish);
+      if (done) scheduleOnRN(finish, id);
     }));
   }
 
@@ -106,8 +117,8 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
     if (!canCompare || playing || camera === next) return;
     viewpoint.set(next);
     setCamera(next);
+    if (next === 1) setCompared(true);
     if (!challenge && !compared && next === 1) {
-      setCompared(true);
       if (prediction === direction) feedback.right(); else feedback.wrong();
     } else feedback.pick();
   }
@@ -119,14 +130,15 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
     setCamera(0);
     viewpoint.set(0);
     setSolvedReplay(false);
+    setCompared(false);
     setWalking(speed);
     feedback.pick();
   }
 
   const footer = playing
-    ? { label: 'Filming…', onPress: run, disabled: true }
+    ? { label: 'Show final frame', onPress: skip }
     : complete
-      ? { label: challenge ? 'Continue' : 'Read the rule', onPress: onNext }
+      ? { label: challenge ? 'Continue' : 'Read the rule', onPress: onNext, disabled: challenge && !compared }
       : !challenge && played
         ? { label: 'Switch to carriage', onPress: () => moveCamera(1), disabled: !prediction }
         : { label: challenge && played ? 'Run again' : 'Play one second', onPress: run, disabled: challenge && walking === undefined };
@@ -138,18 +150,18 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
   </View>;
 
   return <Frame footer={<MainButton {...footer} />}>
-    {!cameraReading && <View key="intro" style={styles.intro}>
-      <Title>{screen.title}</Title>
-      <Body style={[styles.copy, { color: p.muted }]}>{screen.body}</Body>
-    </View>}
     <View key="film" style={styles.scene}>
-      {!challenge && cameraReading && <Text accessibilityRole="header" style={[styles.cameraTitle, { color: p.ink }]}>
+      {!challenge && <Text accessibilityRole="header" style={[styles.cameraTitle, { color: p.ink }]}>
         {camera === 0 ? 'Platform camera' : 'Carriage camera'}
       </Text>}
       <TrainFilm setup={setup} time={time} viewpoint={viewpoint} camera={camera} playing={playing} elapsed={played ? 1 : 0} />
       {/* A result is a reading of this frame, not a separate page of numbers. */}
       {!challenge && readings}
     </View>
+    {!played && !compared && !solvedReplay && <View key="intro" style={styles.intro}>
+      <Title>{screen.title}</Title>
+      <Body style={[styles.copy, { color: p.muted }]}>{screen.body}</Body>
+    </View>}
     {challenge && readings}
     {predicting && <View style={styles.controls}>
       <Body style={styles.copy}>From the carriage, which way does the passenger move?</Body>
@@ -162,7 +174,7 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
     {challenge && !solvedReplay && (
       <View style={styles.controls}>
         <Body style={styles.copy} accessibilityLiveRegion="polite">
-          {showResults ? status : 'Walking towards the tail:'}
+          {showResults ? status : 'Your speed on board:'}
         </Body>
         <View style={styles.buttons}>
           {walkingChoices.map(speed => <ToolButton key={speed} label={speed + ' m/s'} selected={walking === speed} onPress={() => pickWalk(speed)} disabled={playing} />)}
@@ -182,6 +194,7 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
             setCamera(0);
             setWalking(undefined);
             setSolvedReplay(false);
+            setCompared(false);
             setPlayed(false);
           }} />}
         </View>
@@ -217,6 +230,7 @@ function TrainFilm({ setup, time, viewpoint, camera, playing, elapsed }: {
   const ground = dark ? '#273739' : '#D9D5BC';
   const rail = dark ? '#758A85' : '#57736D';
   const passengerX = origin + scale * atRest.passenger.position;
+  const startX = origin + scale * setup.passengerStart;
   const lampX = origin + scale * atRest.lamp.position;
   const gap = Math.abs(atRest.passenger.position - atRest.lamp.position);
   const trainLabel = 'Train: ' + signed(atRest.train.velocity) + ' m/s';
@@ -257,9 +271,15 @@ function TrainFilm({ setup, time, viewpoint, camera, playing, elapsed }: {
       </AnimatedGroup>
       <Path d="M20 141H339m-10-6 10 6-10 6" fill="none" stroke={line} strokeWidth={2.2} />
       {!playing && <G>
+        {elapsed > 0 && Math.abs(startX - passengerX) > 16 && (
+          <G opacity={.55}>
+            <Circle cx={startX} cy={80} r={4.5} fill="none" stroke={line} strokeWidth={1.7} />
+            <Path d={`M${startX - 7} 96v-3q0-6 7-6t7 6v3z`} fill="none" stroke={line} strokeWidth={1.7} />
+          </G>
+        )}
         <Path d={`M${passengerX} 40V73`} stroke={line} strokeWidth={1.4} strokeDasharray="3 3" fill="none"/>
         <Path d={`M${passengerX} 35v10m0-5H${lampX}`} stroke={line} strokeWidth={2} fill="none"/>
-        <SvgText x={Math.max(58, Math.min(302, (passengerX + lampX) / 2))} y={28} textAnchor="middle" fill={line} fontFamily={font.bodyBold} fontSize={23}>
+        <SvgText x={340} y={28} textAnchor="end" fill={line} fontFamily={font.bodyBold} fontSize={23}>
           {gap + ' m gap'}
         </SvgText>
       </G>}

@@ -91,7 +91,7 @@ try {
         await fit();
         await verdict.getByRole('button', { name:'Why?', exact:true }).tap();
         await page.getByTestId('answer-explanation').getByText(/gravity accelerates it downwards/).waitFor();
-        await button('Hide explanation').tap();
+        await page.getByTestId('answer-explanation').getByRole('button', { name: 'Hide explanation', exact: true }).tap();
         await verdict.getByRole('button', { name:'Continue', exact:true }).tap();
         await page.waitForFunction(({key,index}) => JSON.parse(localStorage.getItem(key)).state.index === index+1,{key,index});
         assert.deepEqual(errors, []);

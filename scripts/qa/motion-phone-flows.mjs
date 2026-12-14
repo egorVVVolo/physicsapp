@@ -171,7 +171,9 @@ try {
     await tap(/^Point A,/);await tap('Check point');await tap(/^Point B,/);await tap('Check point');
     await tap('Move arrow 2 to the tip');await tap('Draw the resultant');await tap('Read the angle');await tap('Draw it on paper');
     await open('adding-vectors','project');
-    await tap('North');await tap('Check prediction');await tap('East');await tap('Check prediction');await tap('Continue');
+    await tap('North');await tap('Check prediction');await tap('East');await tap('Check prediction');
+    assert.ok(await button('Continue').isDisabled());
+    await tap('45°');await tap('Continue');
     await open('adding-vectors','relabel');
     await tap('Change');await tap('Check prediction');await tap('Stay the same');await tap('Check prediction');await tap('Mark angle from north');
     await tap('From east');await tap('From north');await tap('Continue');

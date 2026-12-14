@@ -27,7 +27,11 @@ const h = variable('h');
 
 export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
   const { palette: p } = useTheme();
-  const depth = screen.id === 'ledge' ? 4 : 0;
+  const ledge = screen.id === 'ledge';
+  // This counterfactual is only available after the learner saw both landings.
+  // Never score the original prediction against the substituted surface.
+  const [levelPreview, setLevelPreview] = useState(false);
+  const depth = ledge && !levelPreview ? 4 : 0;
   const [picked, setPicked] = useState<Pick>();
   const [phase, setPhase] = useState<Phase>(0);
   const [hasSeenBoth, setHasSeenBoth] = useState(false);
@@ -38,7 +42,7 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
   const sample = sampleComplementary(time, depth);
   const compared = !explained && phase === 2;
   const replaying = !explained && hasSeenBoth && phase !== 2;
-  const predictionFeedback = depth === 0
+  const predictionFeedback = levelPreview ? 'Only the landing height changed.' : depth === 0
     ? picked === 'same' ? 'Correct prediction.' : 'Not quite. They land at the same spot.'
     : picked === 'same' ? 'Not quite. The ground is lower.'
       : picked === '60' ? 'Not quite. 60° lands closer.'
@@ -53,7 +57,7 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
   const footer = hasSeenBoth
     ? explained
       ? calculation ? { label: 'Hide calculation', onPress: () => setCalculation(false) } : { label: 'Continue', onPress: onNext }
-      : { label: 'Read the explanation', onPress: () => { setPhase(2); setExplained(true); } }
+      : { label: 'Read the explanation', onPress: () => { setLevelPreview(false); setPhase(2); setExplained(true); } }
     : phase === 1
       ? { label: 'Step to the next landing', onPress: () => show(2) }
       : { label: 'Step to the first landing', onPress: () => show(1), disabled: picked === undefined };
@@ -62,7 +66,7 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
     <View style={styles.block}>
       <Title>{calculation ? 'Calculate the range' : explained ? depth === 0 ? 'Why ranges match' : 'The extra 4 m'
         : compared ? 'Both landed' : replaying ? 'Flight replay' : screen.title}</Title>
-      {phase === 0 && !hasSeenBoth && <Body style={{ color: p.muted }}>{screen.body}</Body>}
+      {phase === 0 && !hasSeenBoth && <Body style={styles.question}>{screen.body}</Body>}
     </View>
     {compared ? (
       <View style={[styles.landingSheet, { backgroundColor: p.paper, borderColor: p.line }]}>
@@ -78,7 +82,6 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
       </View>
     ) : !explained && <FlightDiagram depth={depth} phase={phase} time={time} />}
     {!explained && phase === 0 && !hasSeenBoth && <View style={styles.block}>
-      <Body>Which ball will land farther from the launch point?</Body>
       <View style={styles.controls}>
         {choices.map(([choice, label]) => <ToolButton key={choice} label={label} selected={picked === choice} onPress={() => setPicked(choice)} />)}
       </View>
@@ -96,7 +99,11 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
       {compared && <View style={styles.comparisonNote} accessibilityLiveRegion="polite">
         <Body style={styles.strong}>{depth === 0 ? 'Same range, different times' : '30° goes farther, 60° lands later'}</Body>
         <Body style={[styles.comparisonFeedback, { color: p.muted }]}>{predictionFeedback}</Body>
-        <View style={styles.controls}><ToolButton label="Replay the flight" onPress={() => show(0)} /></View>
+        <View style={styles.controls}>
+          <ToolButton label="Replay the flight" onPress={() => show(0)} />
+          {ledge && <ToolButton label={levelPreview ? '4 m ledge' : 'Level ground'}
+            onPress={() => { feedback.pick(); setLevelPreview(!levelPreview); }} />}
+        </View>
       </View>}
       {explained && !calculation && (depth === 0 ? <View style={styles.block}>
         <Body>The launches swap horizontal and vertical speeds. Their product stays the same, so the ranges match.</Body>
@@ -148,7 +155,7 @@ const y = (metres: number, depth: number) => ground - scale * (metres + depth);
 function FlightDiagram({ depth, phase, time, inset = false }: { depth: 0 | 4; phase: Phase; time: number; inset?: boolean }) {
   const { palette: p } = useTheme();
   const now = sampleComplementary(time, depth);
-  const curves = (['shallow', 'steep'] as const).map(key => {
+  const curves = phase === 0 ? [] : (['shallow', 'steep'] as const).map(key => {
     const end = now[key].time;
     const points = Array.from({ length: 31 }, (_, i) => sampleComplementary(end * i / 30, depth)[key]);
     return points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${x(point.x)} ${y(point.y, depth)}`).join(' ');
@@ -167,7 +174,7 @@ function FlightDiagram({ depth, phase, time, inset = false }: { depth: 0 | 4; ph
         <Line x1={107} y1={17} x2={132} y2={17} stroke={p.ink} strokeWidth={3.4} strokeDasharray="5 3" />
         <SvgText x={139} y={24} fill={p.ink} fontFamily={font.bodyBold} fontSize={22}>60°</SvgText>
       </>}
-      {depth > 0 && <SvgText x={width - 11} y={24} textAnchor="end" fill={p.ink}
+      {depth > 0 && phase !== 0 && <SvgText x={width - 11} y={24} textAnchor="end" fill={p.ink}
         fontFamily={font.bodyBold} fontSize={22}>4 m ledge</SvgText>}
       <Rect x={0} y={ground} width={width} height={height - ground} fill={p.drawFill} />
       {depth > 0 && <>
@@ -178,10 +185,20 @@ function FlightDiagram({ depth, phase, time, inset = false }: { depth: 0 | 4; ph
       <SvgText x={width - 11} y={height - 10} textAnchor="end" fill={p.ink} fontFamily={font.bodySemi} fontSize={15}>Ground</SvgText>
       <SvgText x={ox + 5} y={start + 20} fill={p.ink} fontFamily={font.bodySemi} fontSize={15}>Launch</SvgText>
       {phase === 0 ? <>
-        <Line x1={ox} y1={start} x2={ox + 47 * Math.cos(Math.PI / 6)} y2={start - 47 * Math.sin(Math.PI / 6)} stroke={p.force} strokeWidth={4.3} />
-        <Line x1={ox} y1={start} x2={ox + 47 * Math.cos(Math.PI / 3)} y2={start - 47 * Math.sin(Math.PI / 3)} stroke={p.ink} strokeWidth={3.2} strokeDasharray="5 4" />
-        <SvgText x={ox + 47} y={start - 9} fill={p.forceText} fontFamily={font.bodyBold} fontSize={22}>30°</SvgText>
-        <SvgText x={ox + 15} y={start - 47} fill={p.ink} fontFamily={font.bodyBold} fontSize={22}>60°</SvgText>
+        {angleExperiment.angles.map((degrees, i) => {
+          const a = degrees * Math.PI / 180;
+          const dx = Math.cos(a), dy = -Math.sin(a);
+          const tipX = ox + 94 * dx, tipY = start + 94 * dy;
+          const backX = tipX - 15 * dx, backY = tipY - 15 * dy;
+          const color = i === 0 ? p.force : p.ink;
+          return <SvgGroup key={degrees}>
+            <Line x1={ox} y1={start} x2={backX} y2={backY} stroke={color}
+              strokeWidth={4} strokeDasharray={i === 0 ? undefined : '6 4'} />
+            <Path d={`M${tipX} ${tipY}L${backX - dy * 6} ${backY + dx * 6}L${backX + dy * 6} ${backY - dx * 6}Z`} fill={color} />
+            <SvgText x={tipX + 10} y={tipY + 9} fill={i === 0 ? p.forceText : p.ink}
+              fontFamily={font.bodyBold} fontSize={24}>{degrees + '°'}</SvgText>
+          </SvgGroup>;
+        })}
         <Circle cx={ox} cy={start} r={4} fill={p.ink} />
       </> : <>
         <Path d={curves[0]} stroke={p.force} strokeWidth={4} fill="none" />
@@ -239,6 +256,7 @@ function ExtraDropDiagram() {
 
 const styles = StyleSheet.create({
   block: { gap: 8 },
+  question: { fontSize: 18, lineHeight: 24 },
   controls: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   readout: { borderWidth: 1, borderRadius: radius.m, padding: 12, gap: 5 },
   trace: { width: '100%', aspectRatio: width / height },
