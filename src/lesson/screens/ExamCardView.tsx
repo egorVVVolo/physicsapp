@@ -121,7 +121,7 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
   if (settled && checked) {
     const marks = `${checked.got}/${part.marks} ${part.marks === 1 ? 'mark' : 'marks'}.`;
     const correctChoice = part.kind === 'choice' && !checked.ok ? part.options.find((o) => o.correct) : undefined;
-    const answer = correctChoice ? ` ${asAnswerSentence(`The answer is: ${correctChoice.label}`)}` : '';
+    const answer = correctChoice ? ` ${asAnswerSentence(`Answer: ${correctChoice.label}`)}` : '';
     // A replacement on the board is not a value the pupil got right. Name
     // the changed quantity, rather than asking them to infer it from colour.
     const correction = checked.metres ? metreFormat

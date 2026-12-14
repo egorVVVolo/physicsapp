@@ -104,7 +104,7 @@ export function SpotErrorView({
     const chosen = status === 'revealed' ? screen.lines.findIndex(l => l.id === sel) : -1;
     return <Frame key="review" center footer={<VerdictFooter button={button} previewWhy={false}
       verdict={{ ...verdict, text: undefined }}
-      announcement={locked ? label + ': ' + (line.fix ?? line.text) : verdict.text}
+      announcement={locked ? label + (line.fix ? ' corrected: ' + line.fix : ' contains the first mistake.') : verdict.text}
       explanation={locked && (diagram ?? figure)} />}>
       <View style={styles.heading}>
         <Instruction>{chosen >= 0 ? `You chose line ${chosen + 1}. First mistake: line ${lineNo}.`

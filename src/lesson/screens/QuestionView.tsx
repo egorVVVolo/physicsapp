@@ -163,7 +163,7 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
     // Offset Sheet's −12 margin inside the modal's narrower content column.
     return <Frame key={materialReview ? "materials-review" : "energy-review"} center footer={<VerdictFooter previewWhy={!materialReview}
       verdict={locked ? { ...verdict, text: undefined } : verdict} button={sheetButton}
-      announcement={locked ? 'Correct answer: ' + right.label : undefined}
+      announcement={locked && materialReview ? 'Correct answer: ' + right.label : undefined}
       explanation={locked && screen.fig ? <View style={{ paddingHorizontal: 12 }}>
         <Sheet fig={revealed(screen.fig)} n={figN} />
       </View> : undefined} />}>
@@ -187,7 +187,7 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
       : drawing || diagram || (screen.evidence && <MotionEvidenceFigure id={screen.evidence} />));
     return <Frame key="choice-review" center footer={<VerdictFooter previewWhy={false}
       verdict={{ ...verdict, text: undefined }} button={sheetButton} explanation={evidence}
-      announcement={status === 'revealed' ? ['Correct answer: ' + right.label, reason].filter(Boolean).join('. ') : reason} />}>
+      announcement={status === 'revealed' ? [asAnswerSentence('Correct answer: ' + right.label), reason].filter(Boolean).join(' ') : reason} />}>
       {picked && picked.id !== right.id && <Body>{`**Your answer:** ${picked.label}`}</Body>}
       {locked && <Body>{`**Correct answer:** ${right.label}`}</Body>}
       {reason && <Body>{reason}</Body>}

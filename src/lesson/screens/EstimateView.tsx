@@ -45,6 +45,8 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
   const [result, setResult] = useState(saved.result);
   const recover = useRef(saved.pendingGrade);
   const checked = result !== undefined;
+  // A pan can queue one last update on the UI thread before Check disables it.
+  const submitted = useRef(checked);
   const originalKnown = !saved.result || saved.guess !== undefined;
   const shortReview = checked && width <= 520 && height <= 680;
   const showEvidence = shortReview || (checked && screen.showEvidenceAfterCheck === true);
@@ -53,7 +55,8 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
   const truth = withUnit(sig(screen.answer, 3), sc.unit);
 
   const check = () => {
-    if (!moved || checked) return;
+    if (!moved || checked || submitted.current) return;
+    submitted.current = true;
     const o = judge(guess);
     if (o === 'independent') playRight();
     else if (o === 'revealed') feedback.wrong();
@@ -104,9 +107,11 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
       format={(v) => `${sc.symbol} = ${withUnit(fixed(v, sc.dp), sc.unit)}`}
       formatEnd={(v) => withUnit(fixed(v, 0), sc.unit)}
       compact={strainRuler}
+      commitCurrent
       disabled={checked}
       truth={checked && !strainRuler ? { value: screen.answer, band: screen.tolerance, label: `${sc.symbol} = ${truth}` } : undefined}
       onChange={(v) => {
+        if (submitted.current) return;
         feedback.step((v - sc.min) / (sc.max - sc.min));
         setGuess(v);
         setMoved(true);
@@ -124,7 +129,7 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
     >
       {!showEvidence && <Prompt key="estimate-question">{placeRider && height <= 680
         ? 'Move Bruno to balance the light plank.' : screen.prompt}</Prompt>}
-      {!showEvidence && originalKnown && !placeRider && <Instruction key="estimate-instruction">Drag the slider to your estimate, then Check.</Instruction>}
+      {!showEvidence && originalKnown && !placeRider && <Instruction key="estimate-instruction">Tap or drag to set your estimate, then Check.</Instruction>}
       {tallReview && originalKnown && <Body>{`You: ${said} · ${sc.symbol} = ${truth}`}</Body>}
       {originalKnown ? (strainRuler ? (
         // Put the exponent in one normal-flow readout. A fixed-size bubble plus

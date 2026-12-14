@@ -137,7 +137,7 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
     if (status !== 'answering' || !allFilled(filled)) return;
     const res = checkBuild(target, filled);
     if (res.ok) {
-      playRight();
+      if (equation !== 'shown') playRight();
       const hadHelp = equationMisses.length > 0 || boxMisses > 0 || Boolean(historicalMisses?.length);
       persist({ ...draft, status: 'right' }, [], equation === 'shown' ? undefined : outcomeOf(hadHelp ? 1 : 0, phase));
       return;
@@ -198,8 +198,9 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
         persist({ ...draft, filled: f, status: 'answering' });
       },
     };
-  } else if (count >= 1 && status === 'right') verdict = { tone: 'ok', title: equation === 'shown' ? 'Values correct' :
-    scored ? `Correct · ${fullCredit ? '1/1' : '0/1'}` : 'Correct!', why: screen.why };
+  } else if (count >= 1 && status === 'right') verdict = equation === 'shown'
+    ? { tone: 'neutral', title: 'Values correct', text: 'The equation was shown.', why: screen.why }
+    : { tone: 'ok', title: scored ? `Correct · ${fullCredit ? '1/1' : '0/1'}` : 'Correct!', why: screen.why };
   else if (count >= 1 && status === 'revealed' && target !== screen && !wrongBoxes.length)
     verdict = { tone: 'neutral', title: 'This order is valid', text: 'Your earlier score is unchanged.', why: screen.why };
   else if (count >= 1 && status === 'revealed') verdict = { tone: 'bad', title: scored ? 'Not correct · 0/1' : 'Not quite', text: placement === 'metres'
