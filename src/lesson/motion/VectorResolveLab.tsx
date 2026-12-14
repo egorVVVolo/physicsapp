@@ -157,7 +157,7 @@ function ForceDiagram({ reference, angle: degrees, components, reveal }: {
       <SvgText x={ox - 10} y={24} textAnchor="end" fill={p.ink} fontFamily={font.bodySemi} fontSize={19}>North</SvgText>
       {reveal && <>
         <SvgText x={(ox + tx) / 2} y={oy + 22} textAnchor="middle" fill={p.ink} fontFamily={font.bodyBold} fontSize={21}>{east} N</SvgText>
-        <SvgText x={northAboveGuide ? ox + 7 : ox - 6} y={northAboveGuide ? Math.max(19, ty - 8) : (oy + ty) / 2}
+        <SvgText x={northAboveGuide ? ox + 7 : ox - 6} y={northAboveGuide ? Math.max(23, ty - 8) : (oy + ty) / 2}
           textAnchor={northAboveGuide ? 'start' : 'end'} fill={p.ink} fontFamily={font.bodyBold} fontSize={20}>{north} N</SvgText>
       </>}
     </Svg>
