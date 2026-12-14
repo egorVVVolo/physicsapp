@@ -12,6 +12,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withT
 import { fixed } from '@/physics/format';
 import { PuzzleContext } from '@/lesson/puzzle';
 import { SheetMinText, SheetScale, TINY } from './draw';
+import { sheetPlayback } from './sheet-playback';
 import { LIFT_VB, LiftFigure, liftMoves, liftParams, liftShiftX, liftTargets, ShaftMarks } from './LiftFigure';
 import { LIFT_PAIR_VB, LiftPairFigure } from './LiftPairFigure';
 import { SCALES_VB, ScalesFigure } from './ScalesFigure';
@@ -116,9 +117,6 @@ const LAB_KINDS = new Set<DrawingFig['kind']>([
   'tank', 'dunk', 'tube', 'flow', 'spring', 'materialSpecimen', 'wire', 'material', 'launcher',
 ]);
 
-/** Moving figures with no clip to start again: endless flows, or a load that only settles. */
-const NO_REPLAY: Fig['kind'][] = ['lift', 'liftPair', 'flow', 'ride', 'spring'];
-
 /** Every figure is drawn at the same size on every screen, so the drawing never jumps between screens:
  * up to this height, and never more than a share of the screen's height. */
 const MAX_H = 372;
@@ -167,7 +165,7 @@ function Drawing({ fig, n, live, tap: tapIn, caption, opening, compact = false, 
   const [width, setWidth] = useState(prev && shared ? shared.width : 0);
   const [playing, setPlaying] = useState(true);
   const [replays, setReplays] = useState(0);
-  const [trolleyEnded, setTrolleyEnded] = useState(false);
+  const [clipEnded, setClipEnded] = useState(false);
   const reduced = useReducedMotionPref();
   // scrolled mostly out of view (Frame), a compact reminder, or the app in the background: loops pause, changes finish
   const appActive = useAppActive();
@@ -184,22 +182,19 @@ function Drawing({ fig, n, live, tap: tapIn, caption, opening, compact = false, 
     if (memory && !compact) memory.shown = fig.kind === 'lift' ? { ...fig, a: aNow } : fig;
   }, [memory, fig, aNow, compact]);
   const animates = !reduced && ((fig.kind === 'lift' && liftMoves(fig, aNow)) || fig.kind === 'scales' || (fig.kind === 'throw' && throwPlays(fig)) || (fig.kind === 'road' && roadPlays(fig)) || (fig.kind === 'chase' && chasePlays(fig)) || (fig.kind === 'track' && trackPlays(fig) && live === undefined) || (fig.kind === 'bench' && benchPlays(fig) && live === undefined) || (fig.kind === 'kick' && kickPlays(fig) && live === undefined) || (fig.kind === 'crate' && cratePlays(fig) && (live === undefined || cratePlaysLive(fig))) || (fig.kind === 'pulley' && pulleyPlays(fig)) || (fig.kind === 'fall' && fallPlays(fig) && live === undefined) || (fig.kind === 'wall' && wallPlays(fig)) || (fig.kind === 'collide' && collidePlays(fig)) || (fig.kind === 'platform' && platformPlays(fig) && live === undefined) || (fig.kind === 'kinetic' && kineticPlays(fig)) || (fig.kind === 'cliff' && cliffPlays(fig) && live === undefined) || (fig.kind === 'slide' && slidePlays(fig) && live === undefined) || (fig.kind === 'ride' && ridePlays(fig)) || (fig.kind === 'winch' && (winchPlays(fig) || live !== undefined)) || (fig.kind === 'tank' && tankPlays(fig)) || (fig.kind === 'tube' && (tubePlays(fig) || live !== undefined)) || fig.kind === 'flow' || (fig.kind === 'spanner' && spannerPlays(fig, live)) || (fig.kind === 'bar' && barPlays(fig)) || (fig.kind === 'launcher' && launcherPlays(fig, live)) || (fig.kind === 'material' && materialPlays(fig, live)) || (fig.kind === 'spring' && live !== undefined));
-  // A trolley run stops at its last physical frame. One stationary button
-  // changes from Pause to Replay without moving the caption or observation.
-  const trolley = fig.kind === 'wall' || fig.kind === 'collide';
-  const atEnd = trolley && trolleyEnded;
-  const run = playing && !reduced && !still && !atEnd;
+  const once = (fig.kind === 'vectors' || fig.kind === 'resolve' || fig.kind === 'broom') && fig.play === true;
+  const { action, finite, separateReplay, run } = sheetPlayback(fig.kind, {
+    playing, ended: clipEnded, reduced, still, animates, once,
+  });
+  const clip = { playing: run, still: still || reduced, setEnded: setClipEnded };
   useEffect(() => {
-    if (trolley && !animates) setPlaying(true);
-  }, [trolley, animates]);
+    if (finite && !animates) setPlaying(true);
+  }, [finite, animates]);
   function replay() {
     setReplays(n => n + 1);
     setPlaying(true);
-    setTrolleyEnded(false);
+    setClipEnded(false);
   }
-  // a clip with a start (not an endless flow or a figure with its own clock) can be played again from 0
-  const oncePlays = (fig.kind === 'vectors' || fig.kind === 'resolve' || fig.kind === 'broom') && fig.play === true;
-  const replayable = !reduced && !still && ((animates && !NO_REPLAY.includes(fig.kind)) || oncePlays);
   const targets = !tap ? [] : fig.kind === 'lift' ? liftTargets(fig) : fig.kind === 'pairs' ? pairsTargets() : fig.kind === 'vt' ? vtTargets(fig) : fig.kind === 'throw' ? throwTargets(fig) : fig.kind === 'equations' ? equationsTargets(fig) : fig.kind === 'graph' ? graphTargets(fig) : fig.kind === 'sledge' ? sledgeTargets(fig, live) : fig.kind === 'ladder' ? ladderTargets(fig) : fig.kind === 'pole' ? poleTargets(fig) : fig.kind === 'beam' ? beamTargets(fig) : fig.kind === 'flow' ? flowTargets() : fig.kind === 'spring' ? springTargets(fig) : fig.kind === 'material' ? materialTargets(fig) : [];
   const targetDisabled = (id: string) => tap?.marks?.[id] === 'wrong' || tap?.disabled;
   const params = caption ?? paramsOf(fig, aNow, live);
@@ -208,7 +203,7 @@ function Drawing({ fig, n, live, tap: tapIn, caption, opening, compact = false, 
   // suggests a false scale behind the force, distance and velocity arrows.
   const lab = !!opening || LAB_KINDS.has(fig.kind) || (fig.kind === 'graph' && fig.colors !== 'motion-lab');
   // Give adjacent Replay and Pause their own full targets, not intersecting hit slop.
-  const labControls = lab && (replayable || (animates && !still) || !!opening);
+  const labControls = lab && (separateReplay || !!action || !!opening);
   const replayIcon = (
     <Svg width={lab ? 23 : 14} height={lab ? 23 : 14} viewBox="0 0 24 24">
       <Path d="M5.5,12 A6.5,6.5 0 1 0 8,7 M4.5,4.5 V8.5 H8.5" fill="none" stroke={p.label} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
@@ -256,7 +251,7 @@ function Drawing({ fig, n, live, tap: tapIn, caption, opening, compact = false, 
           {params}
         </Text>
         </>}
-        {replayable && !trolley && (
+        {separateReplay && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Replay"
@@ -267,15 +262,15 @@ function Drawing({ fig, n, live, tap: tapIn, caption, opening, compact = false, 
             {replayIcon}
           </Pressable>
         )}
-        {animates && !still && (
+        {action && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={atEnd ? 'Replay' : playing ? 'Pause the animation' : 'Play the animation'}
-            onPress={atEnd ? replay : () => setPlaying(x => !x)}
-            hitSlop={labControls ? undefined : { top: 12, bottom: 12, left: replayable ? 6 : 12, right: 12 }}
+            accessibilityLabel={action}
+            onPress={action === 'Replay' ? replay : () => setPlaying(x => !x)}
+            hitSlop={labControls ? undefined : { top: 12, bottom: 12, left: separateReplay ? 6 : 12, right: 12 }}
             style={[styles.play, labControls && [styles.labPlay, { backgroundColor: p.pillBg }], opening && styles.instrumentPlay, { borderColor: p.paperLine }]}
           >
-            {atEnd ? replayIcon : <Svg width={lab ? 16 : 12} height={lab ? 16 : 12} viewBox="0 0 12 12">
+            {action === 'Replay' ? replayIcon : <Svg width={lab ? 16 : 12} height={lab ? 16 : 12} viewBox="0 0 12 12">
               {playing ? (
                 <>
                   <Rect x={2} y={1.5} width={3} height={9} rx={0.8} fill={p.label} />
@@ -305,8 +300,8 @@ function Drawing({ fig, n, live, tap: tapIn, caption, opening, compact = false, 
               <SheetReplay.Provider value={replays}>
               <SheetScale.Provider value={!compact ? scale : 0}>
               <SheetMinText.Provider value={compact ? TINY / scale : 0}>
-              {fig.kind === 'lift' && <LiftFigure fig={fig} a={aNow} tap={tap} clock={clock} prev={prev?.kind === 'lift' ? prev : undefined} shift={shift} />}
-              {fig.kind === 'scales' && <ScalesFigure fig={fig} playing={run} clock={clock} />}
+              {fig.kind === 'lift' && <LiftFigure fig={fig} {...clip} a={aNow} tap={tap} clock={clock} prev={prev?.kind === 'lift' ? prev : undefined} shift={shift} />}
+              {fig.kind === 'scales' && <ScalesFigure fig={fig} {...clip} clock={clock} />}
               {fig.kind === 'liftPair' && <LiftPairFigure fig={fig} playing={!reduced && !still} />}
               {fig.kind === 'pairs' && <PairsFigure fig={fig} tap={tap} clock={clock} kept={prev !== undefined} />}
               {fig.kind === 'vt' && <VtFigure fig={fig} tap={tap} />}
@@ -326,38 +321,38 @@ function Drawing({ fig, n, live, tap: tapIn, caption, opening, compact = false, 
               {fig.kind === 'bench' && <BenchFigure fig={fig} live={live} playing={run} clock={clock} />}
               {fig.kind === 'kick' && <KickFigure fig={fig} live={live} playing={run} clock={clock} />}
               {fig.kind === 'tow' && <TowFigure fig={fig} />}
-              {fig.kind === 'crate' && <CrateFigure fig={fig} live={live} playing={run} clock={clock} prev={prev?.kind === 'crate' ? prev : undefined} />}
+              {fig.kind === 'crate' && <CrateFigure fig={fig} live={live} {...clip} clock={clock} prev={prev?.kind === 'crate' ? prev : undefined} />}
               {fig.kind === 'ladder' && <LadderFigure fig={fig} tap={tap} clock={clock} />}
               {fig.kind === 'particle' && <ParticleFigure fig={fig} clock={clock} />}
-              {fig.kind === 'pulley' && <PulleyFigure fig={fig} live={live} playing={run} clock={clock} />}
-              {fig.kind === 'fall' && <FallFigure fig={fig} live={live} playing={run} clock={clock} />}
+              {fig.kind === 'pulley' && <PulleyFigure fig={fig} live={live} {...clip} clock={clock} />}
+              {fig.kind === 'fall' && <FallFigure fig={fig} live={live} {...clip} clock={clock} />}
               {fig.kind === 'fallVt' && <FallVtFigure fig={fig} clock={clock} />}
               {fig.kind === 'materialSpecimen' && <MaterialSpecimenFigure fig={fig} />}
               {fig.kind === 'plot' && <PlotFigure fig={fig} clock={clock} />}
-              {fig.kind === 'wall' && <WallFigure fig={fig} live={live} playing={run} setEnded={setTrolleyEnded} still={still || reduced} clock={clock} />}
+              {fig.kind === 'wall' && <WallFigure fig={fig} live={live} {...clip} clock={clock} />}
               {fig.kind === 'bodies' && <BodiesFigure fig={fig} clock={clock} />}
-              {fig.kind === 'collide' && <CollideFigure fig={fig} live={live} playing={run} setEnded={setTrolleyEnded} still={still || reduced} clock={clock} />}
-              {fig.kind === 'spanner' && <SpannerFigure fig={fig} live={live} playing={run} clock={clock} />}
+              {fig.kind === 'collide' && <CollideFigure fig={fig} live={live} {...clip} clock={clock} />}
+              {fig.kind === 'spanner' && <SpannerFigure fig={fig} live={live} {...clip} clock={clock} />}
               {fig.kind === 'pole' && <PoleFigure fig={fig} tap={tap} clock={clock} />}
-              {fig.kind === 'bar' && <BarFigure fig={fig} playing={run} clock={clock} />}
+              {fig.kind === 'bar' && <BarFigure fig={fig} {...clip} clock={clock} />}
               {fig.kind === 'beam' && <BeamFigure fig={fig} live={live} tap={tap} still={still || reduced} clock={clock} />}
               {fig.kind === 'broom' && <BroomFigure fig={fig} clock={clock} />}
-              {fig.kind === 'platform' && <PlatformFigure fig={fig} live={live} playing={run} clock={clock} />}
+              {fig.kind === 'platform' && <PlatformFigure fig={fig} live={live} {...clip} clock={clock} />}
               {fig.kind === 'ramp' && <RampFigure fig={fig} live={live} clock={clock} />}
-              {fig.kind === 'kinetic' && <KineticFigure fig={fig} live={live} playing={run} clock={clock} />}
+              {fig.kind === 'kinetic' && <KineticFigure fig={fig} live={live} {...clip} clock={clock} />}
               {fig.kind === 'height' && <HeightFigure fig={fig} live={live} clock={clock} />}
-              {fig.kind === 'cliff' && <CliffFigure fig={fig} live={live} playing={run} clock={clock} />}
-              {fig.kind === 'slide' && <SlideFigure fig={fig} live={live} playing={run} clock={clock} />}
-              {fig.kind === 'ride' && <RideFigure fig={fig} live={live} playing={run} clock={clock} />}
-              {fig.kind === 'winch' && <WinchFigure fig={fig} live={live} playing={run} clock={clock} />}
-              {fig.kind === 'tank' && <TankFigure fig={fig} live={live} playing={run} clock={clock} />}
+              {fig.kind === 'cliff' && <CliffFigure fig={fig} live={live} {...clip} clock={clock} />}
+              {fig.kind === 'slide' && <SlideFigure fig={fig} live={live} {...clip} clock={clock} />}
+              {fig.kind === 'ride' && <RideFigure fig={fig} live={live} {...clip} clock={clock} />}
+              {fig.kind === 'winch' && <WinchFigure fig={fig} live={live} {...clip} clock={clock} />}
+              {fig.kind === 'tank' && <TankFigure fig={fig} live={live} {...clip} clock={clock} />}
               {fig.kind === 'dunk' && <DunkFigure fig={fig} live={live} clock={clock} />}
-              {fig.kind === 'tube' && <TubeFigure fig={fig} live={live} playing={run} clock={clock} />}
-              {fig.kind === 'flow' && <FlowFigure fig={fig} playing={run} tap={tap} clock={clock} />}
+              {fig.kind === 'tube' && <TubeFigure fig={fig} live={live} {...clip} clock={clock} />}
+              {fig.kind === 'flow' && <FlowFigure fig={fig} {...clip} tap={tap} clock={clock} />}
               {fig.kind === 'spring' && <SpringFigure fig={fig} live={live} playing={run} tap={tap} clock={clock} />}
               {fig.kind === 'wire' && <WireFigure fig={fig} live={live} clock={clock} />}
-              {fig.kind === 'material' && <MaterialFigure fig={fig} live={live} tap={tap} playing={run} clock={clock} />}
-              {fig.kind === 'launcher' && <LauncherFigure fig={fig} live={live} playing={run} clock={clock} />}
+              {fig.kind === 'material' && <MaterialFigure fig={fig} live={live} tap={tap} {...clip} clock={clock} />}
+              {fig.kind === 'launcher' && <LauncherFigure fig={fig} live={live} {...clip} clock={clock} />}
               </SheetMinText.Provider>
               </SheetScale.Provider>
               </SheetReplay.Provider>
