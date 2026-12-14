@@ -17,10 +17,16 @@ type Props = {
   compactRecommendation?: ReactNode;
 };
 
-const statuses = { completed: 'Completed', 'in-progress': 'In progress', 'not-started': 'Not started', locked: 'Locked' };
+const statuses = { completed: 'Done · No score', 'in-progress': 'In progress', 'not-started': 'Not started', locked: 'Locked' };
 const webHidden = Platform.OS === 'web' ? { visibility: 'hidden' } as ViewStyle : undefined;
 const marks = (earned: number, available: number) => earned + '/' + available + (available === 1 ? ' mark' : ' marks');
 const pressedStyle = ({ pressed }: { pressed: boolean }) => pressed ? { opacity: .65 } : undefined;
+
+// Browser Back from a stacked route can leave an inert copy of Me mounted.
+// Measuring it yields zero-sized labels, and its buttons cannot receive focus.
+export function activeMeElement(testID: string) {
+  return document.querySelector<HTMLElement>('[data-testid="' + testID + '"]:not([inert], [inert] *)');
+}
 
 function LessonRow({ lesson, open }: { lesson: LessonEvidence; open?: () => void }) {
   const { palette: p } = useTheme();
@@ -89,8 +95,8 @@ function TopicResults({ level, view, onChange, recommendation, compactRecommenda
   const { lessons } = level;
   const all = view.kind === 'all';
   const detail = view.kind === 'detail' && lessons.find(l => l.id === view.lessonId && l.status === 'completed');
-  const notice = level.unlockBy ? 'Finish ' + level.unlockBy + ' to unlock ' + level.title + '.'
-    : !level.done ? 'Your results will appear here after each lesson.' : null;
+  const notice = level.unlockBy ? 'Finish ' + level.unlockBy + ' first.'
+    : !level.done ? 'Finish a lesson to see your marks.' : null;
 
   // Keep the first hidden lesson fixed when expanding, even though removing
   // the action creates more room. A resize re-finds the page by lesson id.
@@ -124,7 +130,7 @@ function TopicResults({ level, view, onChange, recommendation, compactRecommenda
     if (Platform.OS !== 'web' || prev.kind === view.kind) return;
     const target = prev.kind === 'detail' ? 'me-result-' + prev.lessonId
       : view.kind === 'summary' ? 'me-result-more' : 'me-topic-back';
-    const frame = requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="' + target + '"]')?.focus());
+    const frame = requestAnimationFrame(() => activeMeElement(target)?.focus());
     return () => cancelAnimationFrame(frame);
   }, [view]);
 
@@ -166,8 +172,8 @@ function TopicResults({ level, view, onChange, recommendation, compactRecommenda
         {!all && count < lessons.length && <Pressable testID="me-result-more" accessibilityRole="button"
           onLayout={measure('more')} style={({ pressed }) => [styles.more, pressedStyle({ pressed })]}
           onPress={() => onChange({ kind: 'all', firstHiddenId: lessons[count].id, anchorId: lessons[count].id })}>
-          <Text style={[styles.title, styles.flexText, { color: p.forceText }]}>Show all {lessons.length} lessons</Text>
-          <Art xml={uiIcon('forward')} width={17} color={p.forceText} />
+          <Text style={[styles.title, styles.flexText, { color: p.muted }]}>Show all {lessons.length} lessons</Text>
+          <Art xml={uiIcon('forward')} width={17} color={p.muted} />
         </Pressable>}
         {all && starts.length > 1 && <View onLayout={measure('pager')} style={styles.pager}>
           {pagerButton(true)}

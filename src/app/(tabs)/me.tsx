@@ -6,15 +6,14 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { uiIcon } from '@/art/uiIcons';
-import { MECHANICS_ID } from '@/content/courses';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { MomentumChip, MomentumSheet } from '@/map/Momentum';
 import { courseEvidence } from '@/me/lessonEvidence';
-import { LessonResults, backInResults, overviewResults, type ResultsView } from '@/me/LessonResults';
+import { LessonResults, activeMeElement, backInResults, overviewResults, type ResultsView } from '@/me/LessonResults';
 import { LevelColumns } from '@/me/LevelColumns';
 import { practiceSignal } from '@/me/practiceSignal';
-import { freshOffer, freshSkillForLesson, freshSkillForQuestion } from '@/practice/fresh-bank';
-import { practiceSignals } from '@/practice/practiceSignals';
+import { resultAction, type ResultAction } from '@/me/resultAction';
+import { freshSkillForLesson, freshSkillForQuestion } from '@/practice/fresh-bank';
 import { useFreshOverview } from '@/practice/useFreshOverview';
 import { examTarget } from '@/session/exam';
 import { useCourseState } from '@/session/useCourseState';
@@ -22,6 +21,7 @@ import { useStudyClock } from '@/ui/useStudyClock';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 import { Art } from '@/ui/Art';
+import { feedback } from '@/ui/feedback';
 import { ProgressReadError } from '@/ui/ProgressReadError';
 import { useReducedMotionPref } from '@/ui/motion';
 
@@ -38,10 +38,11 @@ export default function Me() {
   const [retrying, setRetrying] = useState(false);
   const [readAttempt, setReadAttempt] = useState(0);
   const onReadFailure = useCallback(() => { setReadError(true); setRetrying(false); }, []);
+  const launching = useRef(false);
   const [profileReady, setProfileReady] = useState(false);
   const onRead = useCallback((ready: boolean) => {
     setProfileReady(ready);
-    if (ready) { setReadError(false); setRetrying(false); }
+    if (ready) { launching.current = false; setReadError(false); setRetrying(false); }
   }, []);
   const readyState = useCourseState(onRead, { onProgressError: onReadFailure, attempt: readAttempt, strictRuns: true });
   const evidence = useMemo(() => readError || retrying ? null : courseEvidence(readyState), [readError, readyState, retrying]);
@@ -84,7 +85,7 @@ export default function Me() {
         // changes height. Scroll the actual fallback, not the inner clip.
         requestAnimationFrame(() => requestAnimationFrame(() => {
           if (intendedOpen.current) return;
-          const trigger = document.querySelector<HTMLElement>('[data-testid="me-topic-label-' + id + '"]');
+          const trigger = activeMeElement('me-topic-label-' + id);
           const overflow = trigger?.closest<HTMLElement>('[data-testid="me-overflow-scroll"]');
           if (trigger && overflow) {
             const key = trigger.getBoundingClientRect(), viewport = overflow.getBoundingClientRect();
@@ -197,24 +198,40 @@ export default function Me() {
 
   useFocusEffect(useCallback(() => {
     if (Platform.OS !== 'web' || !evidence) return;
-    const sync = () => {
+    const sync = (event?: Event) => {
       if (window.location.pathname !== '/me') return;
       const hash = window.location.hash;
-      if (!hash.startsWith('#me=') && !webTrail.current.hashes.length) return;
+      // Expo can strip the fragment when a stacked lesson or practice set
+      // closes. Only an actual history event should dismiss the open results.
+      if (!hash.startsWith('#me=') && (!event || !webTrail.current.hashes.length)) return;
       const target = readMeHash(hash, evidence.levels);
       const at = webTrail.current.hashes.lastIndexOf(hash);
       if (at >= 0) webTrail.current.at = at;
       if (target.id !== picked) choose(target.id);
       if (meHash(target.id, target.view) !== meHash(picked, view)) setView(target.view);
     };
+    // Focus can return while the URL still belongs to the stacked route.
+    // Let Expo consume its pending history.go before handling local Back.
+    let returning = window.location.pathname !== '/me';
     const pop = (event: PopStateEvent) => {
-      // Only a move within the current Me route belongs to this layer. In
-      // particular, allow Expo Router to handle the stack pop from Practice.
       const id = event.state?.id;
+      if (returning) {
+        returning = false;
+        // Expo rewrites the returned entry to /me. Keep its new state and
+        // restore only our fragment, so Back from a detail finds its summary.
+        const hash = window.location.hash;
+        if (id === webEntry.current && hash.startsWith('#me=')) requestAnimationFrame(() => {
+          const entry = window.history.state;
+          if (entry?.id === id && intendedOpen.current && window.location.pathname === '/me' && !window.location.hash) {
+            window.history.replaceState({ ...entry, meView: true }, '', hash);
+          }
+        });
+        return;
+      }
       if (window.location.pathname !== '/me' || typeof id !== 'string' || id !== webEntry.current) return;
       if (!event.state?.meView && !webTrail.current.hashes.length) return;
       event.stopImmediatePropagation();
-      sync();
+      sync(event);
     };
     if (typeof window.history.state?.id === 'string' && window.location.pathname === '/me') {
       webEntry.current = window.history.state.id;
@@ -246,7 +263,7 @@ export default function Me() {
     const frame = requestAnimationFrame(() => {
       if (!active || !backRef.current) return;
       if (Platform.OS === 'web') {
-        const card = document.querySelector<HTMLElement>('[data-testid="me-topic-back"]');
+        const card = activeMeElement('me-topic-back');
         if (document.activeElement?.getAttribute('data-testid')?.startsWith('me-topic-label-')) card?.focus({ preventScroll: true });
       } else {
         const tag = findNodeHandle(backRef.current);
@@ -258,7 +275,7 @@ export default function Me() {
 
   useEffect(() => {
     if (Platform.OS !== 'web' || !evidence || visible || typeof ResizeObserver === 'undefined') return;
-    const frame = document.querySelector<HTMLElement>('[data-testid="me-root"]');
+    const frame = activeMeElement('me-root');
     const body = frame?.querySelector<HTMLElement>('[data-testid="me-overview-body"]');
     const labels = body?.querySelector<HTMLElement>('[data-testid="me-topic-labels"]');
     if (!frame || !body || !labels) return;
@@ -289,24 +306,17 @@ export default function Me() {
 
   const current = evidence?.levels.find(l => l.id === (picked ?? rendered));
   const displayed = evidence?.levels.find(l => l.id === picked);
-  const state = fresh.kind === 'ready' ? fresh : null;
-  const signal = current && view.kind !== 'all' ? practiceSignal(current, readyState, {
-    skillForQuestion: freshSkillForQuestion, skillForLesson: freshSkillForLesson,
-    signals: state ? practiceSignals(state.fresh.history) : undefined,
-    lessonId: view.kind === 'detail' ? view.lessonId : undefined,
-  }) : null;
-  const offer = signal?.freshSkillId && state && !state.fresh.active ? freshOffer({
-    courseId: MECHANICS_ID, skillId: signal.freshSkillId, lessonId: signal.lessonId,
-    registeredFinished: state.registeredFinished, seenFamilyIds: state.fresh.seenFamilyIds,
-  }) : null;
+  // A tab may still show the last visit's marks during a read. Never launch
+  // a stale practice set, lesson or replay from that cached snapshot.
+  const action = current && evidence && profileReady && fresh.kind !== 'loading'
+    ? resultAction(evidence.levels, current, view, readyState, fresh.kind === 'ready' ? fresh : null)
+    : null;
   const go = () => {
-    if (!signal || !offer || offer.starter) return;
-    router.push({ pathname: '/practice/[mode]', params: {
-      mode: 'fresh', courseId: MECHANICS_ID, skillId: offer.skillId, lessonId: signal.lessonId, count: String(offer.count), from: 'me',
-    } });
+    if (!action || launching.current || !visible || !interactable) return;
+    launching.current = true;
+    feedback.pick();
+    router.push(action.href);
   };
-  const sharedPress = offer && !offer.starter ? go : undefined;
-  const exerciseCount = offer?.count;
   const target = examTarget(readyState.profile.exam, now);
   const overview = (
     <View testID="me-overview-body" style={[styles.column, { paddingTop: safe.top + 10 }]}>
@@ -355,10 +365,8 @@ export default function Me() {
           aria-hidden={!visible || !interactable} accessibilityElementsHidden={!visible || !interactable}
           importantForAccessibility={visible && interactable ? 'auto' : 'no-hide-descendants'}>
           <LessonResults level={current} view={view} onChange={moveView}
-            recommendation={signal && <Suggestion title={signal.title} cue={signal.cue}
-              label={exerciseCount ? `Try ${exerciseCount} new ${exerciseCount === 1 ? 'question' : 'questions'}` : undefined} onPress={sharedPress} />}
-            compactRecommendation={signal && <Suggestion title={signal.title} cue={signal.cue}
-              label={sharedPress ? `Practise ${signal.title.toLowerCase()}` : undefined} onPress={sharedPress} compact />} />
+            recommendation={action && <Suggestion action={action} onPress={go} />}
+            compactRecommendation={action && <Suggestion action={action} onPress={go} compact />} />
         </Animated.View>}
       </>}
     </View>
@@ -395,24 +403,19 @@ function readMeHash(hash: string, levels: readonly { id: string; lessons: { id: 
   return { id: entry.id, view: overviewResults };
 }
 
-function Suggestion({ title, cue, label, onPress, compact = false }: {
-  title: string; cue: string; label?: string; onPress?: () => void; compact?: boolean;
+function Suggestion({ action, onPress, compact = false }: {
+  action: ResultAction; onPress: () => void; compact?: boolean;
 }) {
   const { palette: p } = useTheme();
-  if (compact && !!onPress && !!label) {
-    return <Pressable accessibilityRole="button" onPress={onPress} accessibilityHint={cue}
-      style={({ pressed }) => [styles.suggestion, styles.suggestionButton, { borderTopColor: p.line, opacity: pressed ? .7 : 1 }]}>
-      <Text style={[styles.suggestionTitle, { color: p.forceText }]}>{label}</Text>
-      <Art xml={uiIcon('forward')} width={17} color={p.forceText} />
-    </Pressable>;
-  }
+  const { title, cue, label, compactLabel } = action;
   return <View style={[styles.suggestion, { borderTopColor: p.line }]}>
-    <Text style={[styles.suggestionTitle, { color: p.ink }]}>{title}</Text>
-    <Text style={[styles.cue, { color: p.muted }]}>{cue}</Text>
-    {!!onPress && !!label && <Pressable accessibilityRole="button" onPress={onPress} style={styles.suggestionButton}>
-      <Text style={[styles.suggestionTitle, { color: p.forceText }]}>{label}</Text>
-      <Art xml={uiIcon('forward')} width={17} color={p.forceText} />
-    </Pressable>}
+    {!compact && !!title && <Text style={[styles.suggestionTitle, { color: p.ink }]}>{title}</Text>}
+    {!compact && !!cue && <Text style={[styles.cue, { color: p.muted }]}>{cue}</Text>}
+    <Pressable testID="me-next" accessibilityRole="button" onPress={onPress} accessibilityHint={compact ? cue : undefined}
+      style={({ pressed }) => [styles.suggestionButton, { opacity: pressed ? .65 : 1 }]}>
+      <Text style={[styles.suggestionTitle, { color: p.forceText }]}>{compact && compactLabel ? compactLabel : label}</Text>
+      <View style={styles.forward}><Art xml={uiIcon('forward')} width={17} color={p.forceText} /></View>
+    </Pressable>
   </View>;
 }
 
@@ -436,5 +439,6 @@ const styles = StyleSheet.create({
   suggestion: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 5, gap: 2 },
   suggestionTitle: { flexShrink: 1, fontFamily: font.bodySemi, fontSize: 17, lineHeight: 23 },
   cue: { fontFamily: font.body, fontSize: 15, lineHeight: 20 },
-  suggestionButton: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  suggestionButton: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 7 },
+  forward: { flexShrink: 0 },
 });
