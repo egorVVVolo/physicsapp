@@ -104,7 +104,7 @@ async function run(browser, width, height, colorScheme, reducedMotion) {
     await btn('Start').waitFor();
     await page.waitForURL(origin.href);
     await page.goto(new URL('/lesson/free-body', origin).href);
-    await page.getByText(/Lesson outline/).waitFor();
+    await page.getByTestId('lesson-cover-free-body').waitFor();
     assert.equal(await page.getByTestId('lesson-step-free-body-intro').count(), 0);
     await seed({ 'progress/v2/free-body': draft('free-body', 1) });
     await line('Chapter 1 of 3').waitFor();
