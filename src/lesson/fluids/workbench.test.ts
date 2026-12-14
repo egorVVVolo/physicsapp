@@ -189,3 +189,47 @@ test('a prediction never moves the instruments; only the checked run or a reques
     assert.equal(bench.submittedTrial(name, correct, correct)?.value, correct);
   }
 });
+
+test('cutting uniform wax removes mass and volume in the same proportion', () => {
+  const full = bench.waxSample(false);
+  const piece = bench.waxSample(true);
+  assert.deepEqual(full, { grams: 54, cm3: 60 });
+  assert.equal(piece.grams * 3, full.grams);
+  assert.equal(piece.cm3 * 3, full.cm3);
+  const rho = (piece.grams / 1000) / (piece.cm3 / 1e6);
+  assert.ok(Math.abs(rho - 900) < 1e-8);
+  assert.equal(checkTransfer('density', '900').status, 'right');
+  assert.match(checkTransfer('density', '300').message, /volume/i);
+  assert.match(checkTransfer('density', '2700').message, /mass/i);
+  assert.equal(checkTransfer('density', '800').status, 'invalid');
+});
+
+test('a later dye trace can pass the same point without crossing simultaneous streamlines', () => {
+  const { east, north } = bench.tracerPaths;
+  // North and east are recorded in successive releases, not one velocity field.
+  assert.equal(east.from.y, east.to.y);
+  assert.ok(east.from.x < north.from.x && east.to.x > north.from.x);
+  assert.equal(north.from.x, north.to.x);
+  assert.ok(north.from.y > east.from.y && north.to.y < east.from.y);
+  assert.equal(checkTransfer('flow', 'later').status, 'right');
+  assert.match(checkTransfer('flow', 'never').message, /time|earlier/i);
+  assert.match(checkTransfer('flow', 'eddies').message, /smooth|turbulen/i);
+  assert.equal(checkTransfer('flow', 'B').status, 'invalid');
+});
+
+test('prediction changes do not fire a trial; edits clear the old reading, reveal runs the real case', () => {
+  for (const name of ['density', 'flow'] as const) {
+    const choices = bench.transfers[name].choices;
+    const correct = choices.filter(c => checkTransfer(name, c.value).status === 'right');
+    const wrong = choices.filter(c => checkTransfer(name, c.value).status === 'retry');
+    assert.equal(correct.length, 1);
+    assert.equal(wrong.length, 2);
+    const a = wrong[0].value, b = correct[0].value;
+    assert.equal(bench.submittedTrial(name, a), undefined);
+    assert.equal(bench.submittedTrial(name, a, 'constructor', true), undefined);
+    assert.equal(bench.submittedTrial(name, a, a)?.kind, name);
+    assert.equal(bench.submittedTrial(name, b, a), undefined);
+    assert.equal(bench.submittedTrial(name, b, a, true)?.value, b);
+    assert.equal(bench.submittedTrial(name, b, b)?.value, b);
+  }
+});

@@ -60,30 +60,37 @@ function Lens({ label, options, value, onChange }: { label: string; options: [st
 
 const waterViews: [ReferenceFrame, string][] = [['bench', 'Bench view'], ['water', 'Water view']];
 const loads: [string, string][] = [['empty', 'Before loading'], ['cargo', '60 g aboard']];
+const comparisons = {
+  density: { label: 'Compare wax samples', before: 'Whole bar', after: 'One third' },
+  flow: { label: 'Compare dye releases', before: 'First drop', after: 'Both trails' },
+};
 
 /** Each original reading page now starts with an independent bench decision.
  * Hints, sketch and worked answer are local; no new practice-bank attempt. */
 export function FluidWorkbench({ name, screen, onNext }: Props) {
   const { palette: p } = useTheme();
-  const extension = name === 'density' || name === 'flow' ? undefined : name;
-  const [apply, setApply] = useState(false);
-  const applied = apply && extension !== undefined;
-  const task = applied ? transfers[extension] : samples[name];
+  const [applied, setApply] = useState(false);
+  const task = applied ? transfers[name] : samples[name];
+  const comparison = name === 'density' || name === 'flow' ? comparisons[name] : undefined;
+  const explanation = name === 'density' || name === 'flow' ? [samples[name].takeaway] : screen.body;
+  const [after, setAfter] = useState(true);
   const [frame, setFrame] = useState<ReferenceFrame>('bench');
   const [loaded, setLoaded] = useState(true);
   const [raw, setRaw] = useState('');
   const [checked, setChecked] = useState<string>();
   const [reveal, setReveal] = useState(false);
   const [checks, setChecks] = useState(0);
-  const verify = (value: string) => applied ? checkTransfer(extension, value) : checkExperiment(name, value);
+  const verify = (value: string) => applied ? checkTransfer(name, value) : checkExperiment(name, value);
   const verdict = checked === undefined ? undefined : verify(checked);
   const solved = reveal || verdict?.status === 'right';
-  const canReveal = verdict?.status === 'retry';
+  const canReveal = verdict?.status === 'retry' && checked === raw;
   const invalid = verdict?.status === 'invalid' && checked === raw;
-  const run = applied && (name === 'upthrust' || name === 'stokes')
+  const run = applied && (name === 'upthrust' || name === 'stokes' || name === 'density' || name === 'flow')
     ? submittedTrial(name, raw, checked, reveal) : undefined;
   const action = applied && name === 'upthrust' ? 'Lower the block'
-    : applied && name === 'stokes' ? 'Tow both beads' : canReveal ? 'Check again' : 'Check';
+    : applied && name === 'density' ? 'Cut and weigh'
+    : applied && name === 'flow' ? 'Release dye'
+    : applied && name === 'stokes' ? 'Tow both beads' : verdict?.status === 'retry' ? 'Check again' : 'Check';
 
   function check() {
     Keyboard.dismiss();
@@ -124,7 +131,10 @@ export function FluidWorkbench({ name, screen, onNext }: Props) {
     <View style={s.evidence}>
       <BenchFigures name={name} trial={applied ? solved ? 'limit' : 'empty' : solved && loaded ? 'cargo' : 'empty'}
         frame={frame} applied={applied} setting={solved && applied && name === 'viscosity' ? 'match' : raw}
-        run={run} solved={solved} />
+        run={run} solved={solved} after={after} />
+      {comparison && applied && solved && <Lens label={comparison.label}
+        options={[['before', comparison.before], ['after', comparison.after]]}
+        value={after ? 'after' : 'before'} onChange={v => setAfter(v === 'after')} />}
       {name === 'floating' && solved && !applied && <Lens label="Inspect the box" options={loads}
         value={loaded ? 'cargo' : 'empty'} onChange={v => setLoaded(v === 'cargo')} />}
       {name === 'viscosity' && <Lens label="Choose a reference frame" options={waterViews}
@@ -132,16 +142,16 @@ export function FluidWorkbench({ name, screen, onNext }: Props) {
     </View>
     {solved ? <>
       <Body>{keepUnits(task.working)}</Body>
-      {!applied && screen.body.map((paragraph, i) => <Body key={i}>{keepUnits(paragraph)}</Body>)}
-      {!applied && extension && <Pressable accessibilityRole="button" onPress={startTransfer}
+      {!applied && explanation.map((paragraph, i) => <Body key={i}>{keepUnits(paragraph)}</Body>)}
+      {!applied && <Pressable accessibilityRole="button" onPress={startTransfer}
         style={({ pressed }) => [s.show, { opacity: pressed ? 0.65 : 1 }]}>
-        <Text style={[s.choice, { color: p.forceText }]}>{transfers[extension].link}</Text>
+        <Text style={[s.choice, { color: p.forceText }]}>{transfers[name].link}</Text>
       </Pressable>}
     </> : <>
-      {run && verdict ? <Body accessibilityLiveRegion="polite" style={s.guide}>{keepUnits(verdict.message)}</Body>
-        : <Body>{keepUnits(task.observation)}</Body>}
+      {!run && <Body>{keepUnits(task.observation)}</Body>}
       {'guide' in task && <Body style={[s.guide, { color: p.muted }]}>{keepUnits(task.guide)}</Body>}
       <View style={s.attempt}>
+        {run && verdict && <Body accessibilityLiveRegion="polite" style={s.guide}>{keepUnits(verdict.message)}</Body>}
         <BenchEntry task={task} raw={raw} invalid={invalid} edit={setRaw} />
         {!run && verdict && checked === raw && (canReveal || invalid) && <Body accessibilityLiveRegion="polite"
           style={[s.guide, { color: invalid ? p.badText : p.ink }]}>{keepUnits(verdict.message)}</Body>}

@@ -6,7 +6,7 @@ import { useTween } from '@/figures/anim';
 import { Bead, Block, Glass, LabLabel, Meniscus, useFluidClip, Water } from '@/figures/FluidMaterials';
 import { diagramLabel } from '@/figures/fluids-layout';
 import {
-  currentTrial, displacedCm3, raftReading, raftTrial, samples, spillTarget, towReference,
+  currentTrial, displacedCm3, raftReading, raftTrial, samples, spillTarget, towReference, tracerPaths, waxSample,
   type Experiment, type RaftTrial, type ReferenceFrame, type submittedTrial,
 } from './workbench';
 
@@ -31,6 +31,40 @@ function Balance({ solved }: { solved: boolean }) {
     {solved && <G>
       <Block x={275} y={85} w={22} h={22} depth={13} wood />
       <LabLabel x={283} y={131} text="0.8 g" color={c.text} size={21} strong />
+    </G>}
+  </G>;
+}
+
+function WaxScale({ cut }: { cut: boolean }) {
+  const { palette: p, material: m, level } = useTheme();
+  const c = level(levelColors.fluids);
+  const progress = useFluidClip({ playing: cut }, 'cut', 0.65);
+  const t = cut ? progress / 0.65 : 0;
+  const moving = t > 0 && t < 1;
+  const reading = waxSample(cut);
+  const x = 50, third = 70;
+  const span = third * (cut ? 1 : 3);
+  return <G>
+    <Ellipse cx={160} cy={149} rx={132} ry={5} fill={p.ink} opacity={0.10} />
+    <Rect x={25} y={103} width={260} height={44} rx={9} fill={m.metal} stroke={p.draw} strokeWidth={2} />
+    <Path d="M25 104 l12 -11 H297 l-12 11Z" fill={m.metalSide} stroke={p.draw} strokeWidth={1.6} />
+    <Rect x={110} y={109} width={90} height={32} rx={5} fill={p.page} />
+    <LabLabel x={155} y={133} text={moving ? '…' : reading.grams + ' g'} size={25} strong />
+    <Circle cx={252} cy={124} r={6} fill={p.draw} />
+    {cut ? <>
+      <Rect x={x + third} y={52} width={2 * third} height={49} fill="none"
+        stroke={p.label} strokeWidth={1.6} strokeDasharray="5 5" />
+      {t < 1 && <G opacity={1 - t}>
+        <Block x={x + third + t * 15} y={52 - t * 42} w={2 * third} h={49} depth={11} wood />
+      </G>}
+      <Block x={x} y={52} w={third} h={49} depth={11} wood />
+    </> : <>
+      <Block x={x} y={52} w={span} h={49} depth={11} wood />
+      <Path d="M131 46.5 L120 52 V101" stroke={p.ink} strokeWidth={3} strokeDasharray="5 4" fill="none" />
+    </>}
+    {!moving && <G>
+      <Path d={`M${x} 39 v-7 h${span} v7`} stroke={p.label} strokeWidth={2} fill="none" />
+      <LabLabel x={x + span / 2} y={24} text={reading.cm3 + ' cm³'} size={22} strong color={c.text} />
     </G>}
   </G>;
 }
@@ -158,14 +192,37 @@ function Streams({ solved }: { solved: boolean }) {
   const { palette: p, level } = useTheme();
   const c = level(levelColors.fluids);
   return <G>
-    <LabLabel x={80} y={24} text="A" strong size={24} />
-    <LabLabel x={240} y={24} text="B" strong size={24} />
+    <LabLabel x={80} y={24} text="Bend" strong size={22} />
+    <LabLabel x={240} y={24} text="Crossing" strong size={22} />
     <Line x1={160} y1={36} x2={160} y2={143} stroke={p.line} strokeWidth={1.4} />
     <Path d="M10 73 C60 73 66 44 108 44 H146 M10 103 C60 103 66 74 108 74 H146 M10 133 C60 133 66 104 108 104 H146
       M176 49 L304 129 M176 129 L304 49" stroke={c.text} fill="none" strokeWidth={4} strokeLinecap="round" />
     <Path d="M113 38 l9 6 l-9 6 M113 68 l9 6 l-9 6 M113 98 l9 6 l-9 6 M271 102 l5 10 l-12 -1 M271 76 l5 -10 l-12 1"
       stroke={c.text} fill="none" strokeWidth={3.6} strokeLinejoin="round" />
     {solved && <Circle cx={240} cy={89} r={16} fill="none" stroke={p.ink} strokeWidth={2.5} />}
+  </G>;
+}
+
+// A recording of the previous release, not a second current. The two
+// trajectories share a point but not a time. Never show the second trace
+// before the learner releases the dye, including under reduced motion.
+function Tracer({ released }: { released: boolean }) {
+  const { palette: p, material: m, level } = useTheme();
+  const c = level(levelColors.fluids);
+  const { north, east } = tracerPaths;
+  const elapsed = useFluidClip({ playing: released }, 'release', 0.9);
+  const y = north.from.y + (north.to.y - north.from.y) * (released ? elapsed / 0.9 : 0);
+  return <G>
+    <Rect x={3} y={4} width={314} height={148} rx={18} fill={m.water} stroke={m.waterLine} strokeWidth={2} />
+    <LabLabel x={70} y={58} text="Earlier" color={c.text} size={21} strong />
+    <Path d={`M${east.from.x} ${east.from.y} H${east.to.x}`} fill="none" stroke={c.text} strokeWidth={4}
+      strokeLinecap="round" strokeDasharray="9 8" />
+    <Path d="M282 68 l11 10 -11 10" stroke={c.text} strokeWidth={4} fill="none" strokeLinecap="round" />
+    <LabLabel x={224} y={139} text="Now" size={21} strong />
+    <Path d="M258 139 V111 m-8 9 l8 -9 8 9" stroke={p.ink} strokeWidth={3.5} fill="none" strokeLinecap="round" />
+    {released && <Line x1={north.from.x} y1={north.from.y} x2={north.to.x} y2={y} stroke={p.ink} strokeWidth={4} />}
+    {y <= east.from.y && <Circle cx={north.from.x} cy={east.from.y} r={14} stroke={p.ink} strokeWidth={2.5} fill="none" />}
+    <Circle cx={north.from.x} cy={y} r={9} stroke={p.page} strokeWidth={2} fill={p.ink} />
   </G>;
 }
 
@@ -218,15 +275,20 @@ function Tow({ run }: { run?: Extract<Run, { kind: 'stokes' }> }) {
 
 const velocityWords = (v: number) => v === 0 ? 'stationary' : `${Math.abs(v)} centimetres per second ${v > 0 ? 'down' : 'up'}`;
 
-type LabVisual = { name: Experiment; solved: boolean; trial: RaftTrial; frame: ReferenceFrame; applied: boolean;
+type LabVisual = { name: Experiment; solved: boolean; trial: RaftTrial; frame: ReferenceFrame; applied: boolean; after: boolean;
   setting: string; run?: Run };
 
-export function BenchFigures({ name, solved, trial, frame, applied, setting, run }: LabVisual) {
+export function BenchFigures({ name, solved, trial, frame, applied, setting, run, after }: LabVisual) {
   const width = Math.max(220, Math.min(380, useWindowDimensions().width - 32));
   const motion = currentTrial(frame, applied, setting);
   const spill = run?.kind === 'upthrust' ? run : undefined;
   const tow = run?.kind === 'stokes' ? run : undefined;
-  const label = name === 'flow' ? 'A has parallel curved lines. B has two straight lines crossing in an X.'
+  const changed = after && !!run;
+  const wax = waxSample(changed);
+  const label = name === 'density' && applied ? `${changed ? 'One third of the wax' : 'Whole wax bar, marked at one third'}. ${wax.grams} grams. ${wax.cm3} cubic centimetres.`
+    : name === 'flow' && applied ? 'Dashed recording: the first drop moved right. ' +
+      (changed ? 'The second passed the same point later, moving upwards.' : 'The new drop is below the old trail. The current now flows up.')
+    : name === 'flow' ? 'Bend: parallel curved lines. Crossing: two straight lines forming an X.'
     : name === 'floating' ? raftReading(trial, applied)
     : name === 'upthrust' && applied ? `Full can. Mark at ${spillTarget} cubic centimetres.` +
       (spill ? ` Depth ${spill.depth} centimetres. Collected ${spill.volume} cubic centimetres.` : '')
@@ -236,11 +298,11 @@ export function BenchFigures({ name, solved, trial, frame, applied, setting, run
     : samples[name].instrument;
   return <View style={{ width: '100%', alignItems: 'center' }}>
     <Svg width="100%" height={width * 156 / 320} viewBox="0 0 320 156" {...diagramLabel(Platform.OS, label)}>
-      {name === 'density' && <Balance solved={solved} />}
+      {name === 'density' && (applied ? <WaxScale key={String(changed)} cut={changed} /> : <Balance solved={solved} />)}
       {name === 'upthrust' && <Overflow key={spill?.value} solved={solved} applied={applied} run={spill} />}
       {name === 'floating' && <Raft key={trial} trial={trial} applied={applied} />}
       {name === 'viscosity' && <Current motion={motion} solved={solved} />}
-      {name === 'flow' && <Streams solved={solved} />}
+      {name === 'flow' && (applied ? <Tracer key={String(changed)} released={changed} /> : <Streams solved={solved} />)}
       {name === 'stokes' && (applied ? <Tow key={tow?.value} run={tow} /> : <Micrometer solved={solved} />)}
     </Svg>
   </View>;

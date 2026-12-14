@@ -1,6 +1,6 @@
 // Retrieval during a reading step. This is deliberately separate from the
 // practice bank: a prediction never changes a previous answer, grade or streak.
-import { floatingDisplacement, RHO_WATER, submergedVolume } from '../../physics/fluids.ts';
+import { density, floatingDisplacement, RHO_WATER, submergedVolume } from '../../physics/fluids.ts';
 import { stokesDrag } from '../../physics/viscosity.ts';
 
 export const spillTarget = 70; // cm³
@@ -22,7 +22,8 @@ export const samples = {
     guide: 'ρ = m ÷ V. 1 g/cm³ = 1000 kg/m³.',
     unit: 'kg m⁻³', field: 'Density in kilograms per cubic metre',
     result: '800 kg m⁻³',
-    working: 'V = 5 × 4 × 2 = 40 cm³. Average mass per cm³: 32 ÷ 40 = 0.8 g.',
+    working: '5 × 4 × 2 = 40 cm³. Each cm³ has an average mass of 32 ÷ 40 = 0.8 g.',
+    takeaway: 'A cubic metre holds a million cm³. That’s 800\u00a0000 g, or 800 kg.',
   },
   upthrust: {
     prompt: 'How much water spills?',
@@ -59,16 +60,17 @@ export const samples = {
     working: 'The water overtakes the bead by 1 cm/s. Seen from the water, the bead moves up.',
   },
   flow: {
-    prompt: 'Which flow is impossible?',
-    observation: 'These streamlines lie in one plane. At this instant the liquid is moving at every point.',
-    guide: 'Each line follows the local flow.',
+    prompt: 'Which sketch is impossible?',
+    observation: 'These streamlines show one instant in a plane. Water moves everywhere shown.',
+    guide: 'Each arrow follows the local flow.',
     choices: [
-      choice('A', 'A', 'A smooth turn is allowed. Look for a point with two different flow directions.'),
-      choice('B', 'B'),
+      choice('A', 'Bend', 'A smooth turn is allowed. Look for a point with two different flow directions.'),
+      choice('B', 'Crossing'),
       choice('both', 'Both', 'A single direction can change from place to place. Can it split in two at the same spot?'),
     ],
-    result: 'B gives two directions',
-    working: 'The lines cross. One parcel of moving liquid cannot have two velocities at the same instant. In A the flow curves without crossing.',
+    result: 'The crossing is impossible',
+    working: 'A **streamline** shows the local direction. A crossing would give one drop two velocities at once.',
+    takeaway: '**Laminar** layers slide. **Turbulent** eddies mix. The rule holds for both.',
   },
   stokes: {
     prompt: 'Drag in μN (1 decimal place)',
@@ -118,7 +120,44 @@ export function currentTrial(frame: ReferenceFrame, extension: boolean, setting 
     drag: bead === water ? 'none' : bead > water ? 'up' : 'down' } as const;
 }
 
+/** Same uniform bar. Cutting changes the sample size, not the material. */
+export function waxSample(cut: boolean) {
+  const parts = cut ? 3 : 1;
+  return { grams: 54 / parts, cm3: 60 / parts };
+}
+const piece = waxSample(true);
+const waxDensity = Math.round(density(piece.grams / 1000, piece.cm3 / 1e6));
+
+// Two separate tracer releases. These are stored trajectories, never two
+// simultaneous streamlines. SVG y increases downward; north is toward the top.
+export const tracerPaths = {
+  east: { from: { x: 27, y: 78 }, to: { x: 293, y: 78 } },
+  north: { from: { x: 160, y: 133 }, to: { x: 160, y: 23 } },
+} as const;
+
 export const transfers = {
+  density: {
+    link: 'Cut a wax bar',
+    prompt: 'Density of the small piece (kg/m³)?',
+    observation: 'Cut one third off a uniform wax bar. Predict before weighing it.',
+    choices: [300, 900, 2700].map(value => ({
+      kind: 'density' as const, label: String(value), value: String(value), matches: value === waxDensity,
+    })),
+    result: 'Still 900 kg/m³',
+    working: 'Both mass and volume shrink to one third. The ratio stays the same: 18 ÷ 20 = 0.9 g/cm³.',
+  },
+  flow: {
+    link: 'Try a dye trail',
+    prompt: 'Can the dye tracks cross?',
+    observation: 'A camera traced a drop going right. Now the current flows up. Try a fresh drop.',
+    choices: [
+      { kind: 'flow' as const, label: 'Never', value: 'never', matches: false },
+      { kind: 'flow' as const, label: 'Eddies only', value: 'eddies', matches: false },
+      { kind: 'flow' as const, label: 'Yes, later', value: 'later', matches: true },
+    ],
+    result: 'Same spot, different times',
+    working: 'The dashed line is a recording. The current at the ring pointed right first, then up. The drops never met.',
+  },
   upthrust: {
     link: 'Aim for the mark',
     prompt: `Catch exactly ${spillTarget} cm³`,
@@ -168,7 +207,7 @@ export const transfers = {
 
 // Do not expose a reading on selection or carry over a previous measurement
 // after an edit. A worked answer runs the matching setup, never a wrong guess.
-export function submittedTrial(name: 'upthrust' | 'stokes', raw: string, checked?: string, reveal = false) {
+export function submittedTrial(name: 'upthrust' | 'stokes' | 'flow' | 'density', raw: string, checked?: string, reveal = false) {
   const choices = transfers[name].choices;
   const trial = choices.find(c => c.value === checked);
   if (!trial) return;
@@ -191,10 +230,20 @@ const invalidNumber: Check = { status: 'invalid', message: 'Enter the number onl
 export function checkTransfer(name: Extension, raw: string): Check {
   const sample = transfers[name];
   const right: Check = { status: 'right', message: sample.result };
-  if (name === 'upthrust' || name === 'stokes') {
+  if (name === 'upthrust' || name === 'stokes' || name === 'flow' || name === 'density') {
     const trial = submittedTrial(name, raw, raw);
     if (!trial) return { status: 'invalid', message: 'Choose a setting first.' };
     if (trial.matches) return right;
+    if (trial.kind === 'density') {
+      return retry(trial.value === '300'
+        ? 'Mass fell to a third. What about volume?'
+        : 'Volume fell to a third. Did the mass stay at 54 g?');
+    }
+    if (trial.kind === 'flow') {
+      return retry(trial.value === 'never'
+        ? 'The first drop passed earlier. Did the drops actually meet?'
+        : 'Both currents were smooth. What changed between releases?');
+    }
     if (trial.kind === 'upthrust') {
       return retry(`${trial.volume} cm³. ` + (trial.volume < spillTarget
         ? 'You need 20 cm³ more. How much further should the 20 cm² base go?'
