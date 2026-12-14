@@ -53,7 +53,7 @@ export const testTrack: ExploreScreen = {
 
 export const dropBench: ExploreScreen = {
   id: 'drop-bench', kind: 'explore',
-  instruction: 'No drag. Find when the kinetic and gravitational stores match.',
+  instruction: 'No drag. Find when the camera fires: equal energy bars.',
   fig: { kind: 'cliff', h: 10, u: 0, m: 1, stones: [{ id: 'D', angle: -90 }], follow: 'D' },
   slider: { min: 0, max: 1.4, step: 0.05, tick: 0.2, label: 'Time since release', unit: 's', symbol: 't', dp: 2, start: 0 },
   question: {
