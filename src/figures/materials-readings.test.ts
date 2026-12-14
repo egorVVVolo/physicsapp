@@ -20,6 +20,21 @@ function example<T extends SpringFig | WireFig | MaterialFig>(lesson: Lesson, id
   return (checked ? revealed(s.fig) : s.fig) as T;
 }
 
+test('matching strain takes four times the force on B, yet the end moves twice as far', () => {
+  const graph = example<WireFig>(stressStrainYoung, 'graph', 'wire');
+  assert.equal(graph.referenceLoad, 120);
+  const [a, b] = wireColumns(graph, 30);
+  assert.equal(a.epsilon, b.epsilon);
+  assert.equal(a.sigma, b.sigma);
+  assert.equal(b.drawnExtension, 2 * a.drawnExtension);
+  assert.equal(Math.round(a.sigma / 1e6), 153);
+  for (const load of [0, 10, 20, 40, 50, 60, 70]) {
+    const [active, fixed] = wireColumns(graph, load);
+    assert.equal(fixed.epsilon, b.epsilon);
+    assert.equal(active.epsilon > fixed.epsilon, load > 30);
+  }
+});
+
 test('the 3 N bench weight is not a load, a trial or a prediction of half stiffness', () => {
   const spring = (id: string, checked = false) => springColumns(example<SpringFig>(hookesLaw, id, 'spring', checked));
   const [unloaded, loaded] = spring('stiffness');

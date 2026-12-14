@@ -1,6 +1,6 @@
 import type { ExploreScreen } from '../../content/types.ts';
 import { keepUnits } from '../../content/units.ts';
-import { copperReading, detectorGap, springColumns } from '../../figures/materials-readings.ts';
+import { copperReading, detectorGap, springColumns, wireColumns } from '../../figures/materials-readings.ts';
 import { spacerFitDisplay } from '../../figures/spacer-fit-display.ts';
 import { fixed, sig } from '../../physics/format.ts';
 import { compareSpringStops } from '../../physics/material-depth.ts';
@@ -13,6 +13,11 @@ export function trialPrompt({ id, fig, question }: ExploreScreen, value: number)
     const [spring] = springColumns(fig, value);
     const gap = detectorGap(spring.rest, fig.alignExtension);
     if (gap) return keepUnits(`At ${spring.values.load} N the end stops ${gap}. Which load hits ${fixed(fig.alignExtension, 1)} cm?`);
+  }
+  if (id === 'graph' && fig.kind === 'wire' && fig.referenceLoad !== undefined) {
+    const [a, b] = wireColumns(fig, value);
+    const relation = a.epsilon === b.epsilon ? 'the same strain as' : a.epsilon < b.epsilon ? 'less strain than' : 'more strain than';
+    return keepUnits(`A at ${value} N has ${relation} B at ${fig.referenceLoad} N. What does the stress–strain slope measure?`);
   }
   if (id === 'press' && fig.kind === 'wire' && fig.press === 'trial' && fig.pressLimit !== undefined) {
     const { travel } = spacerFitDisplay(value, fig.pressLimit);

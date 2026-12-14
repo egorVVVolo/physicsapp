@@ -150,17 +150,17 @@ export const stressStrainYoung: Lesson = {
     {
       id: 'graph',
       kind: 'explore',
-      instruction: 'Halve the pull to 30 N. Does the slope change?',
-      fig: wireFig({ wires: [WA], panel: 'graph' }),
+      instruction: 'B now carries 120 N. Adjust A to match B’s strain.',
+      fig: wireFig({ wires: [WA, WB], panel: 'graph', referenceLoad: 120 }),
       slider: { min: 0, max: EXPLORE.max, step: 10, tick: 10, label: 'Load on the wire', unit: 'N', symbol: 'F', dp: 0, start: LOAD },
       question: {
-        prompt: 'The axes read stress and strain. What does the gradient measure?',
+        prompt: 'Different loads, one stress–strain line. What does its slope measure?',
         options: [
           { id: 'right', label: 'The Young modulus E', correct: true },
           { id: 'k', label: 'The stiffness k of the wire', hint: 'k is the gradient of force against extension. This graph is stress against strain.' },
           { id: 'strain', label: 'The strain', hint: 'The strain is read along the bottom axis.' },
         ],
-        right: 'At 30 N, stress and strain both halve. Their ratio stays fixed: the slope is E in Pa. A force–extension plot would give k instead.',
+        right: 'B has four times the area. Its 120 N gives the same stress as 30 N on A. The steel has the same slope E, so the strains match. B is twice as long, so it stretches twice as far here.',
       },
     },
     {

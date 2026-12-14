@@ -17,6 +17,10 @@ test('phone recall uses the current trial, including an overshoot or a different
   assert.match(plain(detector, 3.5), /3\.5 N.*1\.0 cm short/);
   assert.match(plain(detector, 5), /5\.0 N.*2\.0 cm past/);
   assert.doesNotMatch(plain(detector, 4), /4(\.0)? N|short|past/);
+  const wire = lab('young', 'graph');
+  assert.match(plain(wire, 30), /30 N.*same strain.*120 N/);
+  assert.match(plain(wire, 10), /10 N.*less strain/);
+  assert.match(plain(wire, 40), /40 N.*more strain/);
   const press = lab('young', 'press');
   for (const [area, shortening] of [[25, '0.080'], [50, '0.040'], [75, '0.027'], [100, '0.020']] as const) {
     const text = plain(press, area);

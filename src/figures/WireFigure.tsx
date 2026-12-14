@@ -24,6 +24,7 @@ const MAGNIFY = 300;
 const PRESS_ZOOM = 60;
 
 export function wireParams(fig: WireFig): string {
+  if (fig.referenceLoad !== undefined) return 'Wire A · extension drawn × '+MAGNIFY;
   if (fig.press) return 'Shortening drawn × '+PRESS_ZOOM;
   if (fig.view === 'rig') return 'Core Practical 3: steel wire';
   if (fig.view === 'plot') return 'L = '+fixed(fig.wires[0].L,2)+' m · d = '+fixed(fig.wires[0].d*1e3,2)+' mm';
@@ -160,15 +161,19 @@ function Press({ trial, area, limit, clock }: { trial: boolean; area: number; li
 }
 
 function WireScope({ fig, F, clock }: { fig: WireFig; F: number; clock: DrawClock }) {
-  const { p, trace, detail, steel } = useBench();
-  const a = wireColumns(fig,F)[0];
-  const start = F === fig.F ? a : wireColumns(fig)[0];
+  const { p, trace, detail, steel, bronze } = useBench();
+  const [a, b] = wireColumns(fig,F);
+  const reference = fig.referenceLoad === undefined ? undefined : b;
+  const start = reference ?? (F === fig.F ? a : wireColumns(fig)[0]);
+  const matched = a.epsilon === start.epsilon;
+  const comparison = matched ? 'Equal strain' : a.epsilon > start.epsilon ? 'Strain: A > B' : 'Strain: A < B';
   const stress = a.sigma/1e6;
   const strain = a.epsilon*1000;
   const zero = 26+85*fig.wires[0].L;
   const end = zero+85*MAGNIFY*a.drawnExtension;
   const summary = a.description+' Stress '+sig(stress)+' MPa against strain '+fixed(strain,2)+' × 10⁻³.'+
-    (F === fig.F ? '' : ' Starting point at '+fig.F+' N: '+sig(start.sigma / 1e6)+' MPa, strain '+fixed(start.epsilon * 1000, 2)+' × 10⁻³.');
+    (reference ? ' Wire B at '+fig.referenceLoad+' N: '+sig(start.sigma / 1e6)+' MPa, strain '+fixed(start.epsilon*1000,2)+' × 10⁻³. '+comparison+'.'
+      : F === fig.F ? '' : ' Starting point at '+fig.F+' N: '+sig(start.sigma / 1e6)+' MPa, strain '+fixed(start.epsilon * 1000, 2)+' × 10⁻³.');
   return <Group {...instrumentLabel(Platform.OS, summary)}>
     {stage(clock,PEN.top,<Group>
       <Rail x={12} y={64} w={314} h={10}/>
@@ -184,8 +189,12 @@ function WireScope({ fig, F, clock }: { fig: WireFig; F: number; clock: DrawCloc
       <LabText x={13} y={22} text={sig(stress)+' MPa'} primary ink={trace} anchor="start"/>
       <LabText x={328} y={22} text={fixed(strain,2)+' × 10⁻³'} primary ink={trace} anchor="end"/>
     </Group>)}
-    {stage(clock,PEN.labels,<MaterialScope x={strain} y={stress} reference={{ x: start.epsilon * 1000, y: start.sigma / 1e6 }}
-      xAxis={{max:2,ticks:[0,.5,1,1.5,2],label:'Strain / 10⁻³'}} yAxis={{max:400,ticks:[100,200,300,400],label:'Stress / MPa'}}/>)}
+    {stage(clock,PEN.labels,<Group>
+      {reference && <LabText x={315} y={90} anchor="end" text={comparison} ink={matched ? trace : bronze} size={17}/>}
+      <MaterialScope x={strain} y={stress} reference={{ x: start.epsilon * 1000, y: start.sigma / 1e6 }}
+        target={reference && reference.epsilon*1000} matched={matched}
+        xAxis={{max:2,ticks:[0,.5,1,1.5,2],label:'Strain / 10⁻³'}} yAxis={{max:400,ticks:[100,200,300,400],label:'Stress / MPa'}}/>
+    </Group>)}
   </Group>;
 }
 

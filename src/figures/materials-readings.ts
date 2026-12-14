@@ -66,9 +66,10 @@ const wireUnits = {
   E: ['E / Pa', 'Young modulus', 'Pa'],
 } as const;
 
-export function wireColumns(fig: WireFig, F = fig.F) {
+export function wireColumns(fig: WireFig, load = fig.F) {
   const ids = fig.panel === 'readings' ? (fig.rows ?? ['L', 'd']) : [];
   return fig.wires.map((w, i) => {
+    const F = i === 1 ? fig.referenceLoad ?? load : load;
     const area = circleArea(w.d);
     const sigma = stress(F, area);
     const dx = wireExtension(F, w.L, area, fig.E);

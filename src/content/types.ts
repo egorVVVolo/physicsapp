@@ -970,6 +970,7 @@ export type WireFig = {
   view?: 'hang' | 'rig' | 'plot';
   E: number; // the Young modulus of the steel, Pa
   F: number; // the load on each wire, N (on the explore screen the slider's value)
+  referenceLoad?: number; // hold wire B at this load, N, as the learner adjusts A
   wires: WireSpec[];
   panel: 'section' | 'readings' | 'graph';
   /** Compare short compression specimens at fixed force. Live value: original area in mm². */
