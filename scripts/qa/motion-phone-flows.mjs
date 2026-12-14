@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { motionLessons } from '../../src/content/motion/index.ts';
-import { motionReading } from '../../src/content/motion/phone-reading.ts';
+import { alternateReading, motionReading } from '../../src/content/motion/phone-reading.ts';
 import { itemsOf } from '../../src/session/logic.ts';
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -71,6 +71,30 @@ try {
       assert.ok(await loc.isVisible(),'Unreachable: '+label);
     }
     async function tap(name) {const loc=button(name);await reach(loc,String(name));await loc.click();}
+    async function snapshot(label) {
+      await inspect(label);
+      assert.equal(await page.getByTestId('phone-page-fallback').count(),0,label);
+      if (process.env.QA_SHOTS) {
+        await page.waitForTimeout(300);
+        await page.screenshot({path:process.env.QA_SHOTS+'/'+width+'-'+label+'.png'});
+      }
+    }
+    async function checkpoint(id) {
+      return page.evaluate(id => {
+        const {index, outcomes, picks, marks, wrong}=JSON.parse(localStorage.getItem('progress/v2/'+id)).state;
+        return {index, outcomes, picks, marks, wrong};
+      },id);
+    }
+    await open('distance-direction','endpoint-vector');
+    await tap('Draw the displacement');
+    const harbourStart=await checkpoint('distance-direction');
+    for (const [metres,action] of [[20,'Shorten detour'],[16,'Original detour']]) {
+      await page.getByRole('img',{name:new RegExp('displacement.*12 metres east.*detour.*'+metres+' metres','i')}).waitFor();
+      await snapshot('detour-'+metres);
+      assert.equal(await button('Choose a direction').isVisible(),true);
+      await tap(action);
+    }
+    assert.deepEqual(await checkpoint('distance-direction'),harbourStart);
     for(const [id,step,label] of [['another-seat','rule','Switch camera'],['adding-vectors','geometry','Draw the resultant'],['one-clock','components','Find the range']]) {
       await open(id,step);
       const pages=motionReading(id,step);
@@ -100,6 +124,20 @@ try {
         assert.equal(await page.getByTestId('phone-page-fallback').count(),0);
         if(i===0)await tap(label);
       }
+      const alt=alternateReading(pages[1].figure), before=await checkpoint(id);
+      assert.ok(alt);
+      await snapshot(id+'-original');
+      await tap(alt.label);
+      await page.getByRole('img',{name:alt.page.description,exact:true}).waitFor();
+      await snapshot(id+'-compare');
+      const reading=alt.page.formula
+        ? page.getByRole('math',{name:alt.page.formula.spoken,exact:true})
+        : page.getByText(alt.page.body,{exact:true});
+      await reach(reading,id+' alternate explanation');
+      assert.equal(await button('Continue').isVisible(),true,id);
+      await tap('Original');await page.getByRole('heading',{name:pages[1].title,exact:true}).waitFor();
+      await tap(alt.label);
+      assert.deepEqual(await checkpoint(id),before,'Comparing models must never change attempts, grades or progress');
       await tap('Back');await page.getByRole('heading',{name:pages[0].title,exact:true}).waitFor();
       await tap(label);await tap('Continue');await page.getByRole('heading',{name:pages[1].title,exact:true}).waitFor({state:'hidden'});
     }

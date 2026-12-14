@@ -16,8 +16,8 @@ export const direction = {
   ...lesson('distance-direction', 'Average velocity = displacement ÷ time', 'Add the legs for distance. For displacement, look from start to finish.', [
     lab('harbour-routes', 'route', 'Meet at the jetty',
       'Tap a boat to follow its route. Then try the other.', 'See the displacement'),
-    lab('endpoint-vector', 'route', 'Look at the endpoints',
-      'Both boats start at the dock and finish at the jetty.', 'Choose a direction'),
+    lab('endpoint-vector', 'route', 'One arrow',
+      'Which single arrow could replace the whole detour from dock to jetty?', 'Choose a direction'),
     lab('positive-axis', 'route', 'Which way is positive?',
       'The jetty is east of the dock. See what happens when west is positive.', 'Compare the averages'),
     lab('compare-averages', 'route', 'Two different averages',

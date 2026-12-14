@@ -243,23 +243,27 @@ function WorkedRace({ screen, onNext }: { screen: LabScreen; onNext: () => void 
   const { palette: p } = useTheme();
   const [detail, setDetail] = useState(false);
   const [reading, setReading] = useState<'solved' | 'shown'>();
+  const [metres, setMetres] = useState(false);
   if (screen.id === 'compare-times' && !reading) return <DiamondClock screen={screen} onRead={setReading} />;
   const distances = screen.id === 'whole-distance';
   const formula = screen.id === 'average-rule';
   const firstAction = formula ? 'Use the race data' : distances ? 'Show the speed changes' : 'Add the faster legs';
   const lead = formula ? (detail ? '' : screen.body)
-    : distances ? (detail ? screen.body : 'Compare the two full distances.')
+    : distances ? (detail ? screen.body : 'Both carts cover 36 m. Why did A win?')
+    : metres ? 'B covers equal distances. Does that mean equal times?'
     : detail ? 'Cart B spends 2 s longer at 3 m/s but saves only 1 s at 6 m/s.'
     : (reading === 'solved' ? 'Correct. ' : '') + 'B takes ' + runB.change + ' m ÷ (' + runB.slow + ' m/s) = ' + runB.first + ' s.';
   return (
     <Frame footer={<MainButton label={detail ? screen.action : firstAction} onPress={detail ? onNext : () => setDetail(true)} />}>
-      <Title>{screen.title}</Title>
+      <Title>{detail && reading ? (metres ? 'Compare distance' : 'Compare time') : screen.title}</Title>
       {formula && !detail ? <AverageFormula /> :
-        <RaceBars distances={distances} detail={detail} showAverages={formula} />}
+        <RaceBars distances={distances || metres} detail={detail} showAverages={formula} />}
       {formula && detail && <Body style={[styles.setup, { color: p.ink }]}>
         Only A spends equal time at both speeds, so only A can use (3 + 6) ÷ 2.
       </Body>}
       {lead ? <Body style={[styles.setup, { color: p.muted }]} accessibilityLiveRegion="polite">{lead}</Body> : null}
+      {detail && reading && <ToolButton label={metres ? 'Compare seconds' : 'Compare metres'}
+        onPress={() => { feedback.pick(); setMetres(value => !value); }} />}
     </Frame>
   );
 }
@@ -299,6 +303,9 @@ function RaceBars({ distances, detail, showAverages = false }: { distances: bool
                       <Text style={[styles.timeSpeed, { color: colors.label }]}>{run.fast} m/s</Text>
                     </Rise>
                   ) : <View style={{ flex: total - split }} />}
+                  {detail && !showAverages && <View aria-hidden style={[styles.diamond, {
+                    left: `${100 * split / total}%`, backgroundColor: colors.label, borderColor: p.paper,
+                  }]} />}
                 </>
               )}
             </View>
@@ -343,8 +350,10 @@ const styles = StyleSheet.create({
   timeHeader: { flexDirection: 'row', justifyContent: 'space-between', gap: 6 },
   timeTitle: { fontFamily: font.bodyBold, fontSize: 18 },
   timeTotal: { fontFamily: font.bodyBold, fontSize: 18, fontVariant: ['tabular-nums'] },
-  timeBar: { borderRadius: 8, overflow: 'hidden', flexDirection: 'row', gap: 2 },
-  timeLeg: { minHeight: 58, padding: 5, alignItems: 'center', justifyContent: 'center' },
+  timeBar: { borderRadius: 8, overflow: 'hidden', flexDirection: 'row' },
+  timeLeg: { minHeight: 58, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },
+  diamond: { position: 'absolute', top: '50%', marginLeft: -6, marginTop: -6, width: 12, height: 12,
+    borderWidth: 1.5, transform: [{rotate:'45deg'}] },
   timeValue: { fontFamily: font.bodyBold, fontSize: 19 },
   timeSpeed: { fontFamily: font.bodySemi, fontSize: 18, textAlign: 'center' },
   formula: { alignSelf: 'center', alignItems: 'center', gap: 5, paddingVertical: 8 },

@@ -87,6 +87,17 @@ async function test(width, height, id) {
       const plot = page.getByTestId('cp1-practice-plot');
       const bad = page.getByTestId('cp1-origin-guide');
       const good = page.getByTestId('cp1-pair-guide');
+      const arrow = page.getByRole('img',{name:/highest point.*acceleration points down/i});
+      await onPage(arrow, button('Up positive'), button('Down positive'),button('Read the graph'));
+      const initialArrow = await arrow.locator('svg path').last().getAttribute('d');
+      await tap('Down positive');
+      await onPage(arrow, arrow.getByText('a = +g'),button('Read the graph'));
+      assert.equal(await arrow.locator('svg path').last().getAttribute('d'),initialArrow,'reversing the axis cannot reverse gravity');
+      await shot('axis-down');
+      await tap('Up positive');
+      await onPage(arrow, arrow.getByText('a = −g'));
+      await shot('axis-up');
+      assert.deepEqual((await state()).picks,{});
       await tap('Read the graph');
       await onPage(plot, button('Origin and A'), button('A and B'), page.getByText(/0\.10\s+m.*release|release.*0\.10\s+m/i).last());
       assert.equal(await button('Check method').isEnabled(),false);

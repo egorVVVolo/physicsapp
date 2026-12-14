@@ -124,7 +124,8 @@ function ReadSlope({ screen, onNext }: Props) {
   return <Frame follow={checked ? 1 : undefined}
     footer={<MainButton label={right ? screen.action : checked ? 'Try again' : 'Check'} disabled={pick === null} onPress={advance} />}>
     {!checked && <Heading title={screen.title} body={screen.body} />}
-    <PositionPlot trace={risingTrace} intervalIndex={slopeInterval} triangle={right} />
+    <PositionPlot trace={risingTrace} intervalIndex={slopeInterval} triangle={right}
+      misread={checked && !right ? (pick === slopeEnd.position ? 'height' : 'time') : undefined} />
     {right ? <SlopeResult /> : <View style={styles.values}>
       {[slope.elapsed, slope.displacement, slopeEnd.position].map(value =>
         <ToolButton key={value} label={value + ' m'} selected={pick === value} disabled={checked}

@@ -3,6 +3,7 @@ export type Route = readonly [Point, Point, ...Point[]];
 
 export const directRoute = [[0, 0], [12, 0]] as const satisfies readonly Point[];
 export const detourRoute = [[0, 0], [0, 4], [12, 4], [12, 0]] as const satisfies readonly Point[];
+export const shortDetour = [detourRoute[0], [0, 2], [12, 2], detourRoute[3]] as const satisfies Route;
 export const harbourTime = 4;
 export const eastPositions = { start: 2, finish: 14 };
 export const recallTrip = { start: -6, turn: 9, finish: 2 };

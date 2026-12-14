@@ -4,7 +4,7 @@ import Animated, { cancelAnimation, Easing, useAnimatedProps, useSharedValue, wi
 import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Line, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import type { LabScreen } from '@/content/types';
-import { detourRoute, directRoute, eastPositions, harbourTime, lineDisplacement, routeDistance, routePosition, type Route } from '@/physics/displacement';
+import { detourRoute, directRoute, eastPositions, harbourTime, lineDisplacement, routeDistance, routePosition, shortDetour, type Route } from '@/physics/displacement';
 import { rate } from '@/physics/motion-lab';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, touch } from '@/theme/tokens';
@@ -30,7 +30,6 @@ const harbourHeight = 232;
 const berthGap = 34;
 const berthX = westDock - 25;
 const eastJetty = westDock + directDistance * metresToPixels;
-const detourY = dockY - detourRoute[1][1] * metresToPixels;
 type Boat = 'direct' | 'detour';
 
 const routes: Boat[] = ['direct', 'detour'];
@@ -103,26 +102,32 @@ function HarbourRoutes({ screen, onNext }: { screen: LabScreen; onNext: () => vo
 function EndpointExample({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
   const { palette: p } = useTheme();
   const [drawn, setDrawn] = useState(false);
+  const [cut, setCut] = useState(false);
   return (
     <Frame footer={<MainButton label={drawn ? screen.action : 'Draw the displacement'} onPress={drawn ? onNext : () => setDrawn(true)} />}>
       <Title>{screen.title}</Title>
-      <Harbour showArrow={drawn} />
+      <Harbour showArrow={drawn} cut={cut} />
       {drawn ? (
-        <Rise>
-          <Body style={styles.setup}>Both boats have the same **displacement**, 12 m east. It’s a **vector** because it gives a size and a direction.</Body>
-          <Body style={[styles.setup, styles.definition, { color: p.muted }]}>Distance gives a size only. It’s a **scalar**.</Body>
+        <Rise style={styles.definition}>
+          <Body style={styles.setup} accessibilityLiveRegion="polite">
+            {cut ? `Each side leg shrank by 2 m. The trip is ${routeDistance(shortDetour)} m, but neither endpoint moved. The arrow stays put.`
+              : 'Distance is a **scalar**: 20 m via the detour. Displacement is a **vector**: 12 m east either way.'}
+          </Body>
+          <ToolButton label={cut ? 'Original detour' : 'Shorten detour'}
+            onPress={() => { feedback.pick(); setCut(value => !value); }} />
         </Rise>
       ) : <Body style={[styles.setup, { color: p.muted }]}>{screen.body}</Body>}
     </Frame>
   );
 }
 
-function Harbour({ clocks, measured, sailing, onLaunch, showArrow = false }: {
+function Harbour({ clocks, measured, sailing, onLaunch, showArrow = false, cut = false }: {
   clocks?: Record<Boat, SharedValue<number>>;
   measured?: Partial<Record<Boat, boolean>>;
   sailing?: Boat | null;
   onLaunch?: (boat: Boat) => void;
   showArrow?: boolean;
+  cut?: boolean;
 }) {
   const { dark } = useTheme();
   const uid = 'harbour-' + useId().replace(/[^a-zA-Z0-9]/g, '');
@@ -131,8 +136,10 @@ function Harbour({ clocks, measured, sailing, onLaunch, showArrow = false }: {
   const orange = dark ? '#FFD39F' : '#94602E';
   const land = dark ? '#3A5047' : '#DDE8C7';
   const landmark = dark ? '#B9C9A8' : '#728763';
-  const routeOpacity = clocks ? 0.85 : 0.4;
-  const alt = showArrow ? 'The displacement points 12 metres east from the dock to the jetty.'
+  const detour = cut ? shortDetour : detourRoute;
+  const detourY = dockY - detour[1][1] * metresToPixels;
+  const routeOpacity = clocks || showArrow ? 0.85 : 0.4;
+  const alt = showArrow ? `The displacement points ${jettyEast} metres east from the dock to the jetty. The detour measures ${routeDistance(detour)} metres.`
     : 'A solid direct route and a dashed detour connect the dock to the jetty.'
       + (measured?.direct ? ` The direct route measures ${directDistance} metres.` : '')
       + (measured?.detour ? ` The detour measures ${detourDistance} metres.` : '');
@@ -170,7 +177,7 @@ function Harbour({ clocks, measured, sailing, onLaunch, showArrow = false }: {
           {!showArrow && <Line x1={westDock} x2={eastJetty} y1={dockY} y2={dockY} stroke={blue} strokeWidth={2.8} opacity={routeOpacity} />}
           {showArrow && <EndpointArrow ink={ink} />}
           {measured?.direct && <SvgText x={midpoint} y={dockY - 13} textAnchor="middle" fill={blue} fontFamily={font.bodyBold} fontSize={23}>{directDistance + ' m'}</SvgText>}
-          {measured?.detour && <SvgText x={midpoint} y={detourY - 13} textAnchor="middle" fill={orange} fontFamily={font.bodyBold} fontSize={23}>{detourDistance + ' m'}</SvgText>}
+          {(measured?.detour || showArrow) && <SvgText x={midpoint} y={detourY - 13} textAnchor="middle" fill={orange} fontFamily={font.bodyBold} fontSize={23}>{routeDistance(detour) + ' m'}</SvgText>}
           <Circle cx={westDock} cy={dockY} r={4} fill={ink} />
           <Circle cx={eastJetty} cy={dockY} r={4} fill={ink} />
           <SvgText x={westDock + 22} y={dockY + 36} textAnchor="middle" fill={ink} fontFamily={font.bodyBold} fontSize={23}>Dock</SvgText>
@@ -215,7 +222,7 @@ function EndpointArrow({ ink }: { ink: string }) {
     <AnimatedGroup animatedProps={props}>
       <Line x1={westDock + 4} x2={eastJetty - 8} y1={dockY} y2={dockY} stroke={ink} strokeWidth={4.5} />
       <Path d={`M${eastJetty - 17} ${dockY - 8}l14 8 -14 8`} stroke={ink} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      <SvgText x={(westDock + eastJetty) / 2} y={dockY - 15} textAnchor="middle" fill={ink} fontFamily={font.bodyBold} fontSize={25}>12 m east</SvgText>
+      <SvgText x={(westDock + eastJetty) / 2} y={dockY - 11} textAnchor="middle" fill={ink} fontFamily={font.bodyBold} fontSize={23}>{jettyEast + ' m east'}</SvgText>
     </AnimatedGroup>
   );
 }
@@ -473,7 +480,7 @@ function Average({ title, method, amount, unit }: { title: string; method: strin
 }
 
 const styles = StyleSheet.create({
-  definition: { marginTop: 10 },
+  definition: { gap: 8 },
   setup: { fontSize: 17, lineHeight: 24 },
   trialQuestion: { gap: 7 },
   landing: { width: '100%', aspectRatio: 360 / 136, borderRadius: 20 },

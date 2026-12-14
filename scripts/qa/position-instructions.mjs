@@ -101,10 +101,13 @@ try {
     await press('10 m');
     await press('Check');
     await audit('slope-height', plot, page.getByText(/10 m is the final position/));
+    assert.match(await plot.getAttribute('aria-label'), /compare the starting and ending heights/i);
     await press('Try again');
+    assert.doesNotMatch(await plot.getAttribute('aria-label'), /compare the starting and ending heights/i);
     await press('2 m');
     await press('Check');
     await audit('slope-time', plot, page.getByText(/The interval lasts 2 s/));
+    assert.match(await plot.getAttribute('aria-label'), /horizontal span.*seconds/i);
     await press('Try again');
     await press('4 m');
     await press('Check');

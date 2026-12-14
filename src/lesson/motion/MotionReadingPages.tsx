@@ -1,14 +1,17 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Text as SvgText } from 'react-native-svg';
 import { keepUnitsIn } from '@/content/units';
-import { readingInterval, type ReadingFigure, type ReadingPair } from '@/content/motion/phone-reading';
+import { alternateReading, halfSpeedShelf, northRoute, readingInterval, standingPassenger, type ReadingFigure, type ReadingPair } from '@/content/motion/phone-reading';
 import { frameInterval } from '@/physics/relative-motion';
 import { sampleShelf, shelfExperiment } from '@/physics/projectile-lesson';
 import { routeExample } from '@/physics/vector-lesson';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, motionTrace, radius } from '@/theme/tokens';
 import { MainButton } from '@/ui/parts';
+import { feedback } from '@/ui/feedback';
+import { uiIcon } from '@/art/uiIcons';
+import { Art } from '@/ui/Art';
 import { Frame } from '../Frame';
 import { MathDisplay } from '../MathDisplay';
 import { Body, Title } from '../text';
@@ -29,10 +32,10 @@ function Label({ x, y, text, anchor = 'start', color }: {
   return <SvgText x={x} y={y} textAnchor={anchor} fill={color ?? p.ink} fontFamily={font.bodySemi} fontSize={16}>{text}</SvgText>;
 }
 
-function CameraDrawing({ mode }: { mode: 'platform' | 'carriage' }) {
+function CameraDrawing({ mode, standing }: { mode: 'platform' | 'carriage'; standing: boolean }) {
   const { dark, palette: p } = useTheme();
   const colors = motionTrace[dark ? 'dark' : 'light'];
-  const sample = frameInterval(mode, readingInterval);
+  const sample = frameInterval(mode, readingInterval, standing ? standingPassenger : undefined);
   const x = (n: number) => 22 + n * 30;
   return <>
     {['passenger','lamp'].map((subject, i) => {
@@ -61,12 +64,13 @@ function RulerRow({ label, y, start, end, lineEnd, color, quiet, paper }: {
   </>;
 }
 
-function VectorDrawing({ result }: { result:boolean }) {
+function VectorDrawing({ result, north }: { result: boolean; north: boolean }) {
   const { dark, palette:p } = useTheme(), c = motionTrace[dark ? 'dark' : 'light'];
   // Equal x and y scale is essential: the learner measures LENGTH and ANGLE here.
   const scale = 37, x = (east:number) => 35 + east * scale, y = (north:number) => 134 - north * scale;
-  const start = {x:x(0),y:y(0)}, join = {x:x(routeExample.join.east),y:y(routeExample.join.north)}, end = {x:x(routeExample.end.east),y:y(routeExample.end.north)};
-  const heading = routeExample.headingDegrees! * Math.PI / 180;
+  const route = north ? northRoute : routeExample;
+  const start = {x:x(0),y:y(0)}, join = {x:x(route.join.east),y:y(route.join.north)}, end = {x:x(route.end.east),y:y(route.end.north)};
+  const heading = route.headingDegrees! * Math.PI / 180;
   const bendArc = `M${join.x + 27} ${join.y} A27 27 0 0 0 ${join.x+27*Math.cos(Math.PI/3)} ${join.y-27*Math.sin(Math.PI/3)}`;
   const resultArc = `M${start.x+46} ${start.y} A46 46 0 0 0 ${start.x+46*Math.cos(heading)} ${start.y-46*Math.sin(heading)}`;
   return <>
@@ -77,8 +81,9 @@ function VectorDrawing({ result }: { result:boolean }) {
     {result ? <>
       <Path d={arrow(start,end,10)} fill="none" stroke={c.blue.edge} strokeWidth={3.5} strokeLinejoin="round"/>
       <Path d={resultArc} fill="none" stroke={c.blue.edge} strokeWidth={2}/>
-      <Label x={118} y={70} anchor="middle" text={routeExample.magnitude.toFixed(1)+' m'} color={c.blue.edge}/>
-      <Label x={85} y={129} text={Math.round(routeExample.headingDegrees!)+'°'}/>
+      {north && <Path d={`M${join.x - 12} ${join.y}v-12h12`} stroke={p.muted} strokeWidth={2} fill="none"/>}
+      <Label x={north ? 86 : 118} y={70} anchor="middle" text={route.magnitude.toFixed(1)+' m'} color={c.blue.edge}/>
+      <Label x={85} y={129} text={Math.round(route.headingDegrees!)+'°'}/>
       <Label x={28} y={155} text="Start"/>
     </> : <>
       <Line x1={join.x} y1={join.y} x2={x(6)+5} y2={join.y} stroke={p.muted} strokeWidth={1.5} strokeDasharray="4 4"/>
@@ -91,43 +96,57 @@ function VectorDrawing({ result }: { result:boolean }) {
   </>;
 }
 
-function ShelfDrawing({ range }: { range:boolean }) {
+function ShelfDrawing({ range, slower }: { range: boolean; slower: boolean }) {
   const { dark, palette:p } = useTheme(), c = motionTrace[dark ? 'dark' : 'light'];
-  const shelf = shelfExperiment, left=46, scale=64, floor=27+shelf.height*scale;
+  const shelf = slower ? halfSpeedShelf : shelfExperiment, left=46, top=20, scale=64, floor=top+shelf.height*scale;
   const stamps = [0,.25,.5,.75,1].map(f => sampleShelf(f*shelf.landingTime));
-  const x=(n:number)=>left+n*scale, y=(n:number)=>27-n*scale;
-  const path = Array.from({length:25},(_,i)=>sampleShelf(i*shelf.landingTime/24).launched)
-    .map((s,i)=>`${i?'L':'M'}${x(s.x)} ${y(s.y)}`).join(' ');
+  const x = (n: number) => left + n * scale, y = (n: number) => top - n * scale;
+  const path = (speed: number) => Array.from({length:25},(_,i)=>sampleShelf(i*shelf.landingTime/24).launched)
+    .map((s,i)=>`${i?'L':'M'}${x(speed * s.time)} ${y(s.y)}`).join(' ');
   return <>
-    <Path d={`M13 28H${left} M18 29V${floor} M12 ${floor}H272`} fill="none" stroke={p.draw} strokeWidth={2}/>
-    <Path d={path} fill="none" stroke={c.blue.edge} strokeWidth={2}/>
-    <Line x1={left} x2={left} y1={27} y2={floor} stroke={c.teal.edge} strokeWidth={2} strokeDasharray="4 4"/>
+    <Path d={`M13 ${top + 1}H${left} M18 ${top + 2}V${floor} M12 ${floor}H272`} fill="none" stroke={p.draw} strokeWidth={2}/>
+    {slower && <Path d={path(shelfExperiment.horizontalSpeed)} fill="none" stroke={p.muted} strokeDasharray="4 5" strokeWidth={1.7}/>}
+    <Path d={path(shelf.horizontalSpeed)} fill="none" stroke={c.blue.edge} strokeWidth={2}/>
+    <Line x1={left} x2={left} y1={top} y2={floor} stroke={c.teal.edge} strokeWidth={2} strokeDasharray="4 4"/>
 
-    {stamps.map((s,i) => <G key={i}>
-      {!range && i > 0 && <Line x1={left} x2={x(s.launched.x)} y1={y(s.dropped.y)} y2={y(s.launched.y)} stroke={p.muted} strokeDasharray="3 4"/>}
-      {range && i > 0 && <Line x1={x(s.launched.x)} x2={x(s.launched.x)} y1={y(s.launched.y)} y2={floor} stroke={p.muted} strokeDasharray="3 4"/>}
-      <Circle cx={left} cy={y(s.dropped.y)} r={4} fill={p.paper} stroke={c.teal.edge} strokeWidth={2}/>
-      <Circle cx={x(s.launched.x)} cy={y(s.launched.y)} r={3.5} fill={c.blue.edge}/>
-    </G>)}
+    {stamps.map(({launched, dropped}, i) => {
+      const px = x(shelf.horizontalSpeed * launched.time);
+      return <G key={i}>
+        {!range && i > 0 && <Line x1={left} x2={px} y1={y(dropped.y)} y2={y(launched.y)} stroke={p.muted} strokeDasharray="3 4"/>}
+        {range && i > 0 && <Line x1={px} x2={px} y1={y(launched.y)} y2={floor} stroke={p.muted} strokeDasharray="3 4"/>}
+        <Circle cx={left} cy={y(dropped.y)} r={4} fill={p.paper} stroke={c.teal.edge} strokeWidth={2}/>
+        <Circle cx={px} cy={y(launched.y)} r={3.5} fill={c.blue.edge}/>
+      </G>;
+    })}
     {range ? <>
       <Path d={`M${left} ${floor+6}v6 M${x(shelf.range)} ${floor+6}v6 M${left} ${floor+9}H${x(shelf.range)}`} fill="none" stroke={c.blue.edge} strokeWidth={1.8}/>
-      <Label x={(left+x(shelf.range))/2} y={floor-6} anchor="middle" text={shelf.range.toFixed(1)+' m'}/>
+      <Label x={x(shelf.range)+12} y={floor+20} text={shelf.range.toFixed(1)+' m'}/>
     </> : <>
-      <Path d={`M251 27v${floor-27} M247 27h8 M247 ${floor}h8`} fill="none" stroke={p.muted} strokeWidth={1.8}/>
+      <Path d={`M251 ${top}v${floor-top} M247 ${top}h8 M247 ${floor}h8`} fill="none" stroke={p.muted} strokeWidth={1.8}/>
       <Label x={241} y={83} anchor="end" text={shelf.height+' m'}/>
     </>}
   </>;
 }
 
 export function MotionReadingPages({pages,onNext}:{pages:ReadingPair;onNext:()=>void}) {
-  const [index,setIndex] = useState<0|1>(0), page = pages[index];
+  const [index, setIndex] = useState<0|1>(0);
+  const [changed, setChanged] = useState(false);
+  const alternate = alternateReading(pages[index].figure);
+  const page = changed && alternate ? alternate.page : pages[index];
   const {palette:p} = useTheme();
   const nextLabel = pages[0].figure === 'platform' ? 'Switch camera' : pages[0].figure === 'legs' ? 'Draw the resultant' : 'Find the range';
-  const diagram = (f:ReadingFigure) => f === 'platform' || f === 'carriage' ? <CameraDrawing mode={f}/>
-    : f === 'legs' || f === 'resultant' ? <VectorDrawing result={f === 'resultant'}/> : <ShelfDrawing range={f === 'range'}/>;
-  return <Frame scrollToTop={index} stillContent footer={<View style={styles.actions}>
-    {index === 1 && <ToolButton label="Back" onPress={()=>setIndex(0)}/>}
-    <View style={{flex:1}}><MainButton label={index === 0 ? nextLabel : 'Continue'} onPress={()=>index === 0 ? setIndex(1) : onNext()}/></View>
+  const diagram = (f:ReadingFigure) => f === 'platform' || f === 'carriage' ? <CameraDrawing mode={f} standing={changed}/>
+    : f === 'legs' || f === 'resultant' ? <VectorDrawing result={f === 'resultant'} north={changed}/> : <ShelfDrawing range={f === 'range'} slower={changed}/>;
+  return <Frame scrollToTop={changed ? 2 : index} stillContent footer={<View style={styles.actions}>
+    {index === 1 && <Pressable accessibilityRole="button" accessibilityLabel="Back"
+      onPress={() => { setChanged(false); setIndex(0); }}
+      style={({ pressed }) => [styles.back, { borderColor: p.lineStrong, opacity: pressed ? .65 : 1 }]}>
+      <Art xml={uiIcon('back')} width={22} color={p.ink} />
+    </Pressable>}
+    {alternate && <View style={styles.alternate}>
+      <ToolButton label={changed ? 'Original' : alternate.label} onPress={() => { feedback.pick(); setChanged(!changed); }}/>
+    </View>}
+    <View style={styles.next}><MainButton label={index === 0 ? nextLabel : 'Continue'} onPress={()=>index === 0 ? setIndex(1) : onNext()}/></View>
   </View>}>
     <Title>{page.title}</Title>
     <View accessible accessibilityRole="image" accessibilityLabel={page.description} testID="motion-reading-figure"
@@ -136,7 +155,7 @@ export function MotionReadingPages({pages,onNext}:{pages:ReadingPair;onNext:()=>
       {(page.figure === 'platform' || page.figure === 'carriage') && <Text aria-hidden style={[styles.key,{color:p.muted}]}>○ Start　● After 1 s　·　East →</Text>}
       {(page.figure === 'legs' || page.figure === 'resultant') && <Text aria-hidden style={[styles.key,{color:p.muted}]}>Grid: 1 square = 1 m</Text>}
     </View>
-    <View style={styles.block}>
+    <View style={styles.block} accessibilityLiveRegion="polite">
       {page.formula?.label && <Text style={{fontFamily:font.bodyMedium,fontSize:16,color:p.muted}}>{page.formula.label}</Text>}
       {page.formula && <MathDisplay expression={page.formula.expression} spoken={page.formula.spoken}/>}
       <Body>{keepUnitsIn(page.body)}</Body>
@@ -148,6 +167,9 @@ const styles = StyleSheet.create({
   paper: {width:'100%', maxWidth:465, alignSelf:'center',borderRadius:radius.m,borderWidth:1},
   drawing:{width:'100%',aspectRatio:288/168},
   key:{fontFamily:font.bodyMedium,fontSize:15,paddingHorizontal:12,paddingBottom:8},
-  actions:{flexDirection:'row',alignItems:'center',gap:12},
+  actions:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:8},
+  back:{width:44,minHeight:44,borderWidth:1,borderRadius:12,alignItems:'center',justifyContent:'center'},
+  next:{flexGrow:1,flexBasis:120},
+  alternate:{minWidth:102},
   block:{gap:8},
 });

@@ -100,7 +100,7 @@ function Readout({ value, label }: { value: string; label: string }) {
   </View>;
 }
 
-function ApexFigure({ time, revealed }: { time: Time; revealed: boolean }) {
+export function ApexFigure({ time, revealed, positive }: { time: Time; revealed: boolean; positive?: 'up' | 'down' }) {
   const { dark } = useTheme();
   const height = position(time, throwUp);
   const y = 52 + (top - height) * 112;
@@ -110,24 +110,29 @@ function ApexFigure({ time, revealed }: { time: Time; revealed: boolean }) {
   const guide = dark ? '#718CA7' : '#627A91';
   const cool = dark ? '#A9DDFF' : '#235A99';
   const warm = dark ? '#FFBE91' : '#953C20';
+  const axis = positive === 'down' ? 'Down is positive' : 'Up is positive';
+  const acceleration = positive === 'down' ? 'a = +g' : positive === 'up' ? 'a = −g' : 'a';
   const relative = time === 0 ? 'Highest point' : Math.abs(time) + ' seconds ' + instant(time).toLowerCase() + ' the highest point';
   const describe = revealed
     ? (v === 0 ? 'Velocity is zero.' : v > 0 ? 'Velocity points up.' : 'Velocity points down.') + ' Acceleration points down.'
     : 'The ball is momentarily at rest at the top of its flight.';
   return <View style={styles.figure} accessible accessibilityRole="image"
-    accessibilityLabel={relative + '. Up is positive. ' + describe}>
+    accessibilityLabel={relative + '. ' + axis + '. ' + describe + (positive ? ' ' + acceleration : '')}>
     <Svg width="100%" height="100%" viewBox="0 0 360 204" aria-hidden>
       <Rect width={360} height={204} fill={surface} />
       <Line x1={180} x2={180} y1={35} y2={170} stroke={guide} strokeWidth={1.5} strokeDasharray="4 5" />
       <Line x1={19} x2={341} y1={52} y2={52} stroke={guide} strokeWidth={1.25} strokeDasharray="6 5" />
       <SvgText x={21} y={32} fill={ink} fontFamily={font.bodyBold} fontSize={23}>{time === 0 ? 'Apex' : Math.abs(time) + ' s ' + instant(time).toLowerCase()}</SvgText>
-      <SvgText x={21} y={183} fill={ink} fontFamily={font.bodySemi} fontSize={17}>Up is positive</SvgText>
+      {!positive && <SvgText x={21} y={183} fill={ink} fontFamily={font.bodySemi} fontSize={17}>{axis}</SvgText>}
+      {positive && <Path d={positive === 'up' ? 'M37 158V85m-8 12 8-12 8 12' : 'M37 85V158m-8-12 8 12 8-12'}
+        fill="none" stroke={ink} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"/>}
+      {positive && <SvgText x={54} y={positive === 'up' ? 100 : 158} fill={ink} fontFamily={font.bodyBold} fontSize={26}>+</SvgText>}
       <Circle cx={180} cy={y} r={16} fill="#E5854B" stroke={warm} strokeWidth={2} />
       <Circle cx={176} cy={y - 5} r={3.5} fill="#FFD4B7" />
       {revealed && <>
         {v === 0 ? <SvgText x={140} y={y + 28} textAnchor="end" fill={cool} fontFamily={font.bodyBold} fontSize={25}>v = 0</SvgText>
           : <Vector x={142} y={y} delta={-52 * v / sampleSpeed} color={cool} label="v" side="left" />}
-        <Vector x={220} y={y} delta={68} color={warm} label="a" side="right" />
+        <Vector x={220} y={y} delta={68} color={warm} label={acceleration} side="right" />
       </>}
     </Svg>
   </View>;

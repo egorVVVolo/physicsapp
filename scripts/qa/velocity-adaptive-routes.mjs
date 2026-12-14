@@ -134,7 +134,25 @@ async function scenario(width, height, route) {
     // Take the regular route rather than seeding or deep-linking to the branch.
     await tap('Glide for one second');
     await tap('Try two more seconds'); await tap('4 m'); await tap('Check distance');
-    await tap('Read the graph'); await tap('Read the slope'); await tap('See the area build');
+    await tap('Read the graph');
+    await fit(button('Right'));
+    assert.ok(await button('Read the slope').isDisabled());
+    const probeFigure=page.getByRole('img',{name:/height at 3 seconds.*2 metres per second/i});
+    assert.ok(await probeFigure.isVisible());
+    if(route!=='independent') {
+      await tap(route==='sign' ? 'Left' : 'Stopped');
+      await fit(label(route==='sign' ? /dot below zero/ : /dot on the time axis/));
+      assert.ok(await button('Read the slope').isDisabled());
+      assert.equal(await page.getByText(/moving right even/).count(),0);
+    }
+    if(process.env.QA_SHOTS) {
+      await page.waitForTimeout(300);
+      await page.screenshot({path:process.env.QA_SHOTS+'/'+width+'-brake-'+route+'.png'});
+    }
+    await tap('Right');
+    await fit(label(/moving right even/));
+    assert.ok(await button('Read the slope').isEnabled());
+    await tap('Read the slope'); await tap('See the area build');
     await tap('Build a trace');
     for(const seconds of [4,6]) { await tap('Plot 2 metres per second at '+seconds+' seconds'); await tap('Check point'); }
     await tap('2 s'); await tap('Check reversal'); await tap('Compare both directions');

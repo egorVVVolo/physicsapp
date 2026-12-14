@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lessons } from './lessons.ts';
-import { detourRoute, directRoute, eastPositions, lineDisplacement, routeDistance, routePosition } from '../physics/displacement.ts';
+import { detourRoute, directRoute, eastPositions, lineDisplacement, routeDistance, routePosition, shortDetour } from '../physics/displacement.ts';
 import { checkBuild, solvedFilled } from '../session/build.ts';
 import { parseProgress, startState } from '../session/logic.ts';
 
@@ -47,6 +47,9 @@ test('switching the scanner questions from numeric input to formula building ret
 test('the boats share endpoints, and changing the axis only changes the signed component', () => {
   assert.equal(routeDistance(directRoute), 12);
   assert.equal(routeDistance(detourRoute), 20);
+  assert.equal(routeDistance(shortDetour), 16);
+  assert.deepEqual(routePosition(shortDetour, 0), routePosition(detourRoute, 0));
+  assert.deepEqual(routePosition(shortDetour, 16), routePosition(detourRoute, 20));
   assert.deepEqual(routePosition(detourRoute, 4), { east: 0, north: 4 });
   assert.deepEqual(routePosition(detourRoute, 16), { east: 12, north: 4 });
   assert.deepEqual(routePosition(directRoute, 12), routePosition(detourRoute, 20));

@@ -223,7 +223,7 @@ function traceVelocity(velocity: number) {
   return traceBottom - velocity / initialVelocity * (traceBottom - traceTop);
 }
 
-function AreaPlot({ clock, stage }: { clock: SharedValue<number>; stage: Stage }) {
+export function AreaPlot({ clock, stage }: { clock?: SharedValue<number>; stage: Stage | 'split' }) {
   const { dark, palette: p } = useTheme();
   const { blue, teal } = dark ? motionTrace.dark : motionTrace.light;
   const removed = 'removed-' + useId().replace(/[^a-zA-Z0-9]/g, '');
@@ -231,16 +231,17 @@ function AreaPlot({ clock, stage }: { clock: SharedValue<number>; stage: Stage }
   const x = traceTime(duration);
   const y = traceVelocity(finish.velocity);
   const line = useAnimatedProps<{ x2: number; y2: number }>(() => {
-    const sample = accelerationSample(clock.get());
+    const sample = accelerationSample(clock?.get() ?? duration);
     return { x2: traceTime(sample.time), y2: traceVelocity(sample.velocity) };
   });
   const cursor = useAnimatedProps<{ cx: number; cy: number }>(() => {
-    const sample = accelerationSample(clock.get());
+    const sample = accelerationSample(clock?.get() ?? duration);
     return { cx: traceTime(sample.time), cy: traceVelocity(sample.velocity) };
   });
   const graphAlt = 'Velocity against time: a straight line from 8 metres per second at zero seconds to 2 metres per second at 3 seconds.';
   const alt = graphAlt + (remove ? ' The stripe above the trace is 9 metres short of the reference. The area under the trace is 15 metres.'
-    : stage === 'reference' ? ' The initial-velocity reference is the whole 8 by 3 rectangle, 24 metres.' : '');
+    : stage === 'reference' ? ' The initial-velocity reference is the whole 8 by 3 rectangle, 24 metres.'
+    : stage === 'split' ? ` A rectangle covers ${finish.finalRectangle} metres. The triangle above adds ${finish.differenceTriangle} metres.` : '');
 
   return <View style={[styles.plot, { backgroundColor: p.paper }]} accessible accessibilityRole="image" accessibilityLabel={alt}>
     <Svg width="100%" height="100%" viewBox={`0 0 ${traceWidth} ${traceHeight}`} aria-hidden>
@@ -248,6 +249,10 @@ function AreaPlot({ clock, stage }: { clock: SharedValue<number>; stage: Stage }
         <Path d="M-1 1L1 -1M0 7L7 0M6 8L8 6" fill="none" stroke={teal.edge} strokeWidth={1} />
       </Pattern></Defs>}
       {stage === 'reference' && <Rect x={traceX} y={traceTop} width={x - traceX} height={traceBottom - traceTop} fill={blue.fill} />}
+      {stage === 'split' && <>
+        <Rect x={traceX} y={y} width={x - traceX} height={traceBottom - y} fill={blue.fill} />
+        <Path d={`M${traceX} ${traceTop}L${x} ${y}H${traceX}Z`} fill={teal.fill} />
+      </>}
       {remove && <>
         <Path d={`M${traceX} ${traceTop}L${x} ${y}V${traceBottom}H${traceX}Z`} fill={blue.fill} />
         <Path d={`M${traceX} ${traceTop}H${x}V${y}Z`} fill={`url(#${removed})`} />
@@ -270,7 +275,14 @@ function AreaPlot({ clock, stage }: { clock: SharedValue<number>; stage: Stage }
         <AnimatedCircle cx={traceX} cy={traceTop} animatedProps={cursor} r={5} fill={p.paper} stroke={blue.edge} strokeWidth={2} />
       </> : <Line x1={traceX} y1={traceTop} x2={x} y2={y} stroke={blue.edge} strokeWidth={4.5} />}
       {stage === 'reference' && <SvgText x={190} y={105} textAnchor="middle" fill={p.ink} fontFamily={font.bodyBold} fontSize={24}>24 m reference</SvgText>}
-      {remove && <SvgText x={160} y={115} textAnchor="middle" fill={p.ink} fontFamily={font.bodyBold} fontSize={24}>15 m travelled</SvgText>}
+      {remove && <SvgText x={150} y={115} textAnchor="middle" fill={p.ink} fontFamily={font.bodyBold} fontSize={24}>{finish.displacement + ' m'}</SvgText>}
+      {stage === 'split' && <>
+        <Line x1={traceX} x2={x} y1={y} y2={y} stroke={teal.edge} strokeWidth={2} strokeDasharray="5 4" />
+        <SvgText x={traceX + (x - traceX) / 3} y={y - (y - traceTop) / 3 + 6} textAnchor="middle"
+          fill={p.ink} fontFamily={font.bodyBold} fontSize={21}>{finish.differenceTriangle + ' m'}</SvgText>
+        <SvgText x={(traceX + x) / 2} y={(y + traceBottom) / 2 + 7} textAnchor="middle"
+          fill={p.ink} fontFamily={font.bodyBold} fontSize={21}>{finish.finalRectangle + ' m'}</SvgText>
+      </>}
     </Svg>
   </View>;
 }

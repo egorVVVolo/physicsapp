@@ -15,6 +15,7 @@ import { fraction, variable, type MathExpression } from '../math';
 import { MathDisplay } from '../MathDisplay';
 import { Body, Title } from '../text';
 import { ToolButton } from './Controls';
+import { AreaPlot } from './AccelerationLesson';
 
 const u = tugExample.initialVelocity;
 const v = accelerationSample(tugExample.duration).velocity;
@@ -136,6 +137,7 @@ export function AccelerationEquationSteps({ screen, onNext }: { screen: TextScre
         </Body>}
       </> : <>
         <Title>{step.title}</Title>
+        {!last && <AreaPlot stage={index === 0 ? 'subtract' : 'split'} />}
         <View style={styles.copy} accessibilityLiveRegion="polite">
           {last ? <>
             <Body>Multiply the trapezium formula by 2a. Use at = v − u.</Body>
@@ -143,7 +145,7 @@ export function AccelerationEquationSteps({ screen, onNext }: { screen: TextScre
             <MathDisplay expression={step.expression} spoken={step.spoken} />
             <Body>To find Δx, a must not be zero.</Body>
           </> : <>
-            <Body>{screen.body[index]}</Body>
+            <Body style={styles.splitCopy}>{screen.body[index]}</Body>
             <MathDisplay expression={step.expression} spoken={step.spoken} />
           </>}
         </View>
@@ -158,6 +160,7 @@ export function AccelerationEquationSteps({ screen, onNext }: { screen: TextScre
 
 const styles = StyleSheet.create({
   copy: { gap: 7 },
+  splitCopy: { fontSize: 17, lineHeight: 24 },
   diagram: { width: '100%', aspectRatio: 312 / 78, borderRadius: radius.m, maxHeight: 140 },
   solved: { aspectRatio: 312 / 114, maxHeight: 205 },
   example: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8, gap: 7 },

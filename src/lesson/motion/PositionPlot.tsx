@@ -32,11 +32,12 @@ type Props = {
   intervalIndex?: number;
   onInterval?: (index: number) => void;
   triangle?: boolean;
+  misread?: 'height' | 'time';
   clock?: SharedValue<number>;
   liveFrom?: PositionSample;
 };
 
-export function PositionPlot({ trace, visibleCount = trace.length, targets, example, linkSamples, intervalIndex, onInterval, triangle, clock, liveFrom }: Props) {
+export function PositionPlot({ trace, visibleCount = trace.length, targets, example, linkSamples, intervalIndex, onInterval, triangle, misread, clock, liveFrom }: Props) {
   const { palette: p, dark } = useTheme();
   const timeMax = trace[trace.length - 1].time;
   const visible = trace.slice(0, visibleCount);
@@ -51,12 +52,14 @@ export function PositionPlot({ trace, visibleCount = trace.length, targets, exam
     : 'Empty position–time graph. Time runs along the bottom and position up the left.';
   const start = intervalIndex === undefined ? undefined : trace[intervalIndex];
   const end = intervalIndex === undefined ? undefined : trace[intervalIndex + 1];
+  const prompt = misread === 'height' ? ' Compare the starting and ending heights on the vertical axis.'
+    : misread === 'time' ? ' The marked horizontal span is time in seconds.' : '';
   const guide = targets?.selected ?? example;
   const candidates = targets?.points.filter(point => !visible.some(recorded => samePoint(recorded, point)));
 
   return (
     <View style={[styles.plot, { backgroundColor: detail }]}>
-      <View style={StyleSheet.absoluteFill} accessible accessibilityRole="image" accessibilityLabel={description}>
+      <View style={StyleSheet.absoluteFill} accessible accessibilityRole="image" accessibilityLabel={description + prompt}>
         <Svg width="100%" height="100%" viewBox={`0 0 ${width} ${height}`} aria-hidden>
           {start && end && <Rect x={x(start.time)} y={top} width={x(end.time) - x(start.time)} height={baseline - top} fill={selected} />}
           {yTicks.map(tick => <G key={tick}>
@@ -78,6 +81,18 @@ export function PositionPlot({ trace, visibleCount = trace.length, targets, exam
             fill="none" stroke={color} strokeWidth={4} strokeLinejoin="round" strokeLinecap="round" />}
           {start && end && onInterval && <Line x1={x(start.time)} y1={y(start.position)} x2={x(end.time)} y2={y(end.position)}
             stroke={color} strokeWidth={5} strokeLinecap="round" />}
+          {start && end && misread === 'height' && <>
+            {[start, end].map(point => <Line key={point.time} x1={left} x2={x(point.time)}
+              y1={y(point.position)} y2={y(point.position)} stroke={p.ink} strokeWidth={2} strokeDasharray="5 5" />)}
+            <Path d={`M${left + 22} ${y(start.position)}h-11V${y(end.position)}h11`}
+              fill="none" stroke={p.ink} strokeWidth={3} strokeLinecap="round" />
+          </>}
+          {start && end && misread === 'time' && <>
+            <Path d={`M${x(start.time)} ${baseline - 21}v11H${x(end.time)}v-11`}
+              fill="none" stroke={p.ink} strokeWidth={3} strokeLinecap="round" />
+            <SvgText x={(x(start.time) + x(end.time)) / 2} y={baseline - 21}
+              textAnchor="middle" fill={p.ink} fontFamily={font.bodySemi} fontSize={20}>{(end.time - start.time) + ' s'}</SvgText>
+          </>}
           {visible.map(point => <Circle key={point.time} cx={x(point.time)} cy={y(point.position)} r={5.5} fill={color} stroke={detail} strokeWidth={1.6} />)}
           {triangle && start && end && <SlopeTriangle start={start} end={end} from={x(start.time)} to={x(end.time)} color={color} />}
           {clock && <PlotCursor trace={trace} clock={clock} color={color} background={detail} from={liveFrom} />}
@@ -116,7 +131,7 @@ function SlopeTriangle({ start, end, from, to, color }: { start: PositionSample;
   return <G>
     <Path d={`M${from} ${y(start.position)}H${to}V${y(end.position)}`} fill="none" stroke={color} strokeWidth={1.9} strokeDasharray="5 4" />
     <SvgText x={(from + to) / 2} y={y(start.position) + 23} fill={color} textAnchor="middle" fontFamily={font.bodySemi} fontSize={19}>{delta.elapsed + ' s'}</SvgText>
-    <SvgText x={to - 8} y={(y(start.position) + y(end.position)) / 2 + 5} fill={color} textAnchor="end" fontFamily={font.bodySemi} fontSize={19}>{'+' + delta.displacement + ' m'}</SvgText>
+    <SvgText x={to - 8} y={y(start.position) - 13} fill={color} textAnchor="end" fontFamily={font.bodySemi} fontSize={19}>{'+' + delta.displacement + ' m'}</SvgText>
   </G>;
 }
 

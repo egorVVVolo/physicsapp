@@ -25,7 +25,7 @@ type Props = {
   paper?: boolean;
   area?: boolean;
   slope?: boolean;
-  heightGuide?: boolean;
+  heightGuide?: { time: number; highlight: boolean };
   interval?: { from: number; to: number; mode: 'retry' | 'verified' };
   sketch?: PlotInput;
   compact?: boolean;
@@ -48,10 +48,12 @@ export function VelocityPlot({ trace, clock, area, slope, heightGuide, interval,
   const signedArea = area && trace.areaBreak !== undefined && minV < 0;
   const returnArea = area && trace.areaBreak !== undefined ? piece(trace.areaBreak, maxTime) : undefined;
   const hatchId = id + '-negative';
+  const guideSpeed = heightGuide && tripVelocity(heightGuide.time, trip);
   const description = 'Velocity in metres per second against time in seconds. ' +
     points.map(pt => pt.speed + ' metres per second at ' + pt.time + (pt.time === 1 ? ' second' : ' seconds')).join(', ') + '.' +
     (signedArea ? ' Positive area is shaded above zero. Negative area is striped below zero.' : '') +
-    (interval ? ` The marked interval runs from ${interval.from} to ${interval.to} seconds.` : '');
+    (interval ? ` The marked interval runs from ${interval.from} to ${interval.to} seconds.` : '') +
+    (heightGuide ? ` Height at ${heightGuide.time} seconds: ${guideSpeed} metres per second.` : '');
   const blue = paper ? p.ink : dark ? '#A8C6FF' : '#2B51A1';
   const positive = dark ? '#31466D' : '#DAE5FD';
   const negative = dark ? '#573C67' : '#EBDCF6';
@@ -98,8 +100,14 @@ export function VelocityPlot({ trace, clock, area, slope, heightGuide, interval,
       <Polyline points={points.map(pt => x(pt.time) + ',' + y(pt.speed)).join(' ')}
         fill="none" stroke={blue} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" />
       {sketch && points.map(point => <Circle key={point.time} cx={x(point.time)} cy={y(point.speed)} r={5} fill={blue} />)}
-      {heightGuide && <Path d={'M' + left + ' ' + y(2) + 'H' + x(3) + 'V' + y(0)}
-        fill="none" stroke={blue} strokeWidth={2} strokeDasharray="5 5" />}
+      {heightGuide && guideSpeed !== undefined && <>
+        <Path d={`M${left} ${y(guideSpeed)}H${x(heightGuide.time)}V${y(0)}`}
+          fill="none" stroke={blue} strokeWidth={2} strokeDasharray="5 5" />
+        {heightGuide.highlight && <Line x1={x(heightGuide.time)} x2={x(heightGuide.time)}
+          y1={y(guideSpeed)} y2={y(0)} stroke={blue} strokeWidth={4} />}
+        <SvgText x={x(heightGuide.time)} y={bottom + 20} textAnchor="middle" fill={blue}
+          fontFamily={font.bodyBold} fontSize={21}>{heightGuide.time}</SvgText>
+      </>}
       {slope && <Path d={'M' + x(2) + ' ' + y(4) + 'H' + x(4) + 'V' + y(0)}
         fill="none" stroke={blue} strokeWidth={1.8} strokeDasharray="5 6" />}
       {interval && <Path

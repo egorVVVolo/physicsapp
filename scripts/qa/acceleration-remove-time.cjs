@@ -62,7 +62,13 @@ const saved = { v: 2, lessonId: lesson.id, revision: lesson.progressRevision,
         await advance('Build the area under the trace.');
         await advance('Remove the extra area'); await advance('Write the rule');
         await advance('Continue');
+        await p.getByRole('img',{name:/stripe above the trace.*15 metres/i}).waitFor();
+        await noScroll();
+        if (process.env.QA_SHOTS) await p.screenshot({path:process.env.QA_SHOTS+'/'+width+'-split-initial.png'});
         await button('Try the other split').tap();
+        await p.getByRole('img',{name:/rectangle.*6 metres.*triangle.*9 metres/i}).waitFor();
+        await noScroll();
+        if (process.env.QA_SHOTS) await p.screenshot({path:process.env.QA_SHOTS+'/'+width+'-split-final.png'});
         await button('Remove time').tap();
         const verify = button('Check change');
         await verify.waitFor();

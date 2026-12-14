@@ -89,14 +89,25 @@ function Glide({ screen, onNext, onFastCheck }: Props) {
   </Frame>;
 }
 
+const probeTime = 3;
+const probeSpeed = tripVelocity(probeTime, brakeRun.trip);
+const directions = ['Left', 'Stopped', 'Right'] as const;
+type Direction = typeof directions[number];
+
 function ReadTheGraph({ screen, onNext }: Props) {
-  const shot = usePuckPlayback(3);
+  const shot = usePuckPlayback(probeTime);
   const { height } = useWindowDimensions();
   const [step, setStep] = useState<'height' | 'slope' | 'area'>('height');
+  const [picked, setPicked] = useState<Direction>();
+  const solved = picked === 'Right';
+  const cue = solved ? `At +${probeSpeed} m/s the puck is moving right even while it slows.`
+    : picked === 'Left' ? 'The line slopes down. Is the dot below zero?'
+    : picked === 'Stopped' ? 'A stop needs v = 0. Is the dot on the time axis?'
+    : 'Right is positive. Which way is the puck moving?';
   const label = step === 'height' ? 'Read the slope' : step === 'slope' ? 'See the area build'
     : shot.playing ? 'Show the finish' : screen.action;
   function advance() {
-    if (step === 'height') setStep('slope');
+    if (step === 'height') { if (solved) setStep('slope'); }
     else if (step === 'slope') {
       setStep('area');
       shot.play(0, 4);
@@ -104,17 +115,27 @@ function ReadTheGraph({ screen, onNext }: Props) {
     else onNext();
   }
 
-  return <Frame footer={<MainButton label={label} onPress={advance} />}>
+  return <Frame footer={<MainButton label={label} disabled={step === 'height' && !solved} onPress={advance} />}>
     <View style={styles.stack}>
-      <Title>{step === 'height' ? 'Height gives velocity' : step === 'slope' ? 'Slope gives acceleration' : 'Area gives displacement'}</Title>
+      <Title>{step === 'height' ? `At ${probeTime} s` : step === 'slope' ? 'Slope gives acceleration' : 'Area gives displacement'}</Title>
       {shot.playing && height >= 720 && <PuckStage trip={brakeRun.trip} clock={shot.clock} time={shot.at} running />}
-      <VelocityPlot trace={brakeRun} clock={shot.clock} heightGuide={step === 'height'} slope={step === 'slope'} area={step === 'area'} />
+      <VelocityPlot trace={brakeRun} clock={shot.clock}
+        heightGuide={step === 'height' ? { time: probeTime, highlight: !!picked } : undefined}
+        slope={step === 'slope'} area={step === 'area'} />
       <Rise key={step}>
-        <TeachingText>{step === 'height' ? 'At 3 s, +2 m/s means the puck is moving right.'
+        <TeachingText announce>{step === 'height' ? cue
           : step === 'slope' ? 'Velocity drops by 4 m/s in 2 s: −2 m/s². The puck is still moving right.'
           : shot.playing ? 'Watch the area grow as the puck moves.' : 'The triangle gives 8 m to the right. Below zero would count the other way.'}</TeachingText>
       </Rise>
     </View>
+    {step === 'height' && <View style={styles.options}>
+      {directions.map(option => <ToolButton key={option} label={option} selected={picked === option}
+        disabled={solved && option !== picked} onPress={() => {
+          if (solved || picked === option) return;
+          if (option === 'Right') feedback.right(); else feedback.wrong();
+          setPicked(option);
+        }} />)}
+    </View>}
   </Frame>;
 }
 

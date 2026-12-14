@@ -18,8 +18,8 @@ export const average = {
   ...lesson('average-speed', 'Average speed = total distance ÷ elapsed time', 'Use the total distance and all the time from start to finish.', [
     lab('cart-prediction', 'cycle', 'Who finishes first?',
       'Both start at **3 m/s** and speed up to **6 m/s** at the diamond.', ''),
-    lab('whole-distance', 'cycleSwitch', 'Start with distance',
-      'Both cover 36 m. The diamonds mark where they speed up.', 'Compare the times'),
+    lab('whole-distance', 'cycleSwitch', 'Same distance',
+      'A speeds up at 12 m. B waits until halfway. Which cart spends longer at 3 m/s?', 'Compare the times'),
     lab('compare-times', 'cycleSwitch', 'Time to the diamond',
       `How long does B take to cover its first ${equalDistanceRun.change} m at ${equalDistanceRun.slow} m/s?`, 'Compare average speeds'),
     lab('average-rule', 'cycleSwitch', 'Average speed',

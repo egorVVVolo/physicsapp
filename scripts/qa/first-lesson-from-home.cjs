@@ -106,7 +106,15 @@ const steps=['Work out how long each moving leg takes.','Add the leg times and a
   await p.getByText(/18\s*m ÷ \(3\s*m\/s\) = 6\s*s/).waitFor();
   await checkFit('solution');
   for(const key of ['outcomes','wrong','marks','picks'])assert.deepEqual((await current())[key],clockStart[key]);
-  await press('Add the faster legs');await press('Compare average speeds');
+  await press('Add the faster legs');
+  await checkFit('split-times');
+  await press('Compare metres');
+  await p.getByText(/B covers equal distances/).waitFor();
+  await checkFit('split-distance');
+  await press('Compare seconds');
+  await p.getByText(/Cart B spends/).waitFor();
+  for(const key of ['outcomes','wrong','marks','picks'])assert.deepEqual((await current())[key],clockStart[key]);
+  await press('Compare average speeds');
   await p.getByText(/clock keeps running during stops/).waitFor();
   await press('Use the race data');
   const compared = [

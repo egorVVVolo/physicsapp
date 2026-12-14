@@ -14,6 +14,7 @@ import { fraction, variable } from '../math';
 import { MathDisplay } from '../MathDisplay';
 import { Body, Prompt, Title } from '../text';
 import { ToolButton } from './Controls';
+import { ApexFigure } from './FreeFallApex';
 
 const points = practicePoints.map(point => ({ ...point, x: plotX(point.timeSquared), y: plotY(point.height) }));
 const [a, b] = points;
@@ -32,6 +33,7 @@ const methodLabels = [['origin', 'Origin and A'], ['pair', 'A and B']] as const;
 /** A first calculation that distinguishes the gradient from a single height/time² ratio. */
 export function FreeFallSlopeBridge({ screen, onNext }: { screen: TextScreen; onNext: () => void }) {
   const [state, setState] = useState<Bridge>(bridgeStart);
+  const [positive, setPositive] = useState<'up' | 'down'>('up');
   const { stage, selected, triedOrigin } = state;
   const physicalProgress = stage === 'axis' ? 0 : stage === 'choose' ? 1 : stage === 'gradient' ? 2 : 3;
 
@@ -54,8 +56,18 @@ export function FreeFallSlopeBridge({ screen, onNext }: { screen: TextScreen; on
     <Frame scrollToTop={physicalProgress} footer={<MainButton label={buttonLabel[stage]}
       disabled={stage === 'choose' && !selected} onPress={advance} />}>
       {stage === 'axis' && <>
-        <Title>Which way is positive?</Title>
-        <Body>{screen.body[0]}</Body>
+        <Title>Flip the axis</Title>
+        <View style={styles.step}>
+          <ApexFigure time={0} revealed positive={positive}/>
+          <View style={styles.methods}>
+            {(['up', 'down'] as const).map(axis => <ToolButton key={axis}
+              label={axis === 'up' ? 'Up positive' : 'Down positive'} selected={positive === axis} toggle
+              onPress={() => { feedback.pick(); setPositive(axis); }}/>)}
+          </View>
+        </View>
+        <Body style={styles.cue} accessibilityLiveRegion="polite">
+          {positive === 'up' ? screen.body[0] : 'Gravity still points down. Only its sign flips: a = +g. The drop rig uses this axis.'}
+        </Body>
       </>}
       {stage === 'choose' && <>
         <Prompt>Which two points give the gradient?</Prompt>
