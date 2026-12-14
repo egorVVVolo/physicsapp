@@ -6,7 +6,7 @@ import { lessons } from '@/content/lessons';
 import type { Run } from './logic';
 import { readyRefs, type Saved } from './progress';
 import { sameData } from './same';
-import { emptyProfile, loadFinishedLessons, loadProfile, loadMemory, loadProgress, loadRuns, loadStreak, type Profile } from './storage';
+import { emptyProfile, loadFinishedLessons, loadProfile, loadMemory, loadProgress, loadRuns, loadStreak, readMapBatch, type Profile } from './storage';
 import { emptyMemory, type Memory } from '@/practice/memory';
 import { emptyStreak, type Streak } from './streak';
 
@@ -50,12 +50,16 @@ export function useCourseState(
       const strict = !!onProgressError && !browsing;
       const progressRead = browsing && onProgressError ? 'device' : strict;
       (async () => {
-        const [ever, streak, profile, memory] = await Promise.all([loadFinishedLessons(progressRead), loadStreak(strict), loadProfile(), loadMemory(strict)]);
+        const [ever, streak, profile, memory, batch] = await Promise.all([
+          loadFinishedLessons(progressRead), loadStreak(strict), loadProfile(), loadMemory(strict),
+          browsing ? readMapBatch(readyRefs.map(({ r }) => r.id)) : undefined,
+        ]);
+        if (!alive) return;
         const saved: Record<string, Saved> = {};
         const lastRuns: Record<string, Run | undefined> = {};
         await Promise.all(
           readyRefs.map(async ({ r }) => {
-            const [p, runs] = await Promise.all([loadProgress(lessons[r.id], progressRead), loadRuns(r.id, strictRuns)]);
+            const [p, runs] = await Promise.all([loadProgress(lessons[r.id], progressRead, batch), loadRuns(r.id, strictRuns, batch)]);
             if (p) saved[r.id] = { index: p.state.index, finished: p.state.finished };
             lastRuns[r.id] = runs[runs.length - 1];
           }),

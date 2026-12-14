@@ -306,7 +306,7 @@ export function createDrumSnap(anchors: number[], reduced: boolean, runtime: Run
 }
 
 /** Browser-only attachment. Touch scrolling, modified gestures and keys outside the drum stay native. */
-export function attachDrumSnap(node: HTMLElement, anchors: number[], onGesture: () => void) {
+export function attachDrumSnap(node: HTMLElement, anchors: number[], onGesture: () => void, onJump: (top: number) => void) {
   const snap = createDrumSnap(anchors, false, {
     read: () => node.scrollTop,
     write: top => { node.scrollTop = top; },
@@ -316,6 +316,12 @@ export function attachDrumSnap(node: HTMLElement, anchors: number[], onGesture: 
     frame: callback => window.requestAnimationFrame(callback),
     cancelFrame: id => window.cancelAnimationFrame(id),
   });
+  const move = (top: number) => {
+    snap.move(top);
+    // A long jump or reduced-motion pick may be over before the first scroll
+    // event. Mount the destination now; a smooth glide still follows scroll.
+    if (snap.isAt(top)) onJump(top);
+  };
   const passive = { passive: true } as const;
   const doc = node.ownerDocument;
   let pointer: number | undefined;
@@ -361,7 +367,7 @@ export function attachDrumSnap(node: HTMLElement, anchors: number[], onGesture: 
     event.preventDefault();
     onGesture();
     buttons[next].focus({ preventScroll: true });
-    snap.move(anchors[next]);
+    move(anchors[next]);
   };
   // Keep the roving Tab stop consistent after switching from keys to a wheel or finger.
   // Do not steal focus from Start, the next-lesson shortcut or any other control.
@@ -394,5 +400,5 @@ export function attachDrumSnap(node: HTMLElement, anchors: number[], onGesture: 
     doc.removeEventListener('pointercancel', pointerEnd);
   }
 
-  return { place: snap.place, move: snap.move, pause: snap.pause, isAt: snap.isAt, setReduced: snap.setReduced, syncFocus, dispose };
+  return { place: snap.place, move, pause: snap.pause, isAt: snap.isAt, setReduced: snap.setReduced, syncFocus, dispose };
 }
