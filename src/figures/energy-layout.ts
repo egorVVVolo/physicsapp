@@ -1,5 +1,5 @@
 // The measurements behind the existing Energy diagrams. The same values drive the SVG and its spoken reading.
-import type { RampFig, SlideFig } from '../content/types.ts';
+import type { KineticFig, RampFig, SlideFig } from '../content/types.ts';
 import { weight } from '../physics/dynamics.ts';
 import { kineticEnergy, potentialChange, slideSpeed } from '../physics/energy.ts';
 import { fixed, sig } from '../physics/format.ts';
@@ -7,6 +7,14 @@ import { flightTime, projectilePosition, projectileVelocity, type Launch } from 
 import { liftWork, rampPush, workDone } from '../physics/work.ts';
 
 // react-native-svg passes ordinary attributes through to <g> on web, and extracts accessibilityLabel on native.
+// Only the barrier trial has a cap. Keep it attached to the apparatus so
+// the constraint remains visible when Frame splits the instructions out.
+export type RatedTestCar = KineticFig & { energyCap: number };
+
+export function testCarCap(fig: KineticFig): number | undefined {
+  return 'energyCap' in fig && typeof fig.energyCap === 'number' ? fig.energyCap : undefined;
+}
+
 export function diagramLabel(platform: string, label: string): {
   role?: 'img'; 'aria-label'?: string; accessible?: boolean; accessibilityLabel?: string;
 } {

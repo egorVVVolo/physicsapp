@@ -32,7 +32,7 @@ export function RampFigure({ fig, live }: { fig: RampFig; live?: number; clock?:
       <Label x={329} y={21} anchor="end" color={p.label}>Work either way</Label>
       <Datum x={329} y={54} anchor="end" color={c.text} size={29}>{`${sig(work)} J`}</Datum>
     </>}
-    {fit && <Label x={12} y={78} anchor="start" size={16} color={p.label}>{`Limit ${rampSlot.push} N`}</Label>}
+    {fit && <Label x={12} y={78} anchor="start" size={16} color={p.label}>{`Limits ${rampSlot.push} N · ${rampSlot.floor.toFixed(1)} m of floor`}</Label>}
     <Deck y={ground} />
     <Path d="M248 124V77H278Q288 77 293 89L309 120L328 128V169H248Z" fill={m.metal} />
     <Path d="M257 86H278L296 119H257Z" fill={m.rubber} />

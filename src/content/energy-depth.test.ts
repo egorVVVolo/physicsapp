@@ -61,6 +61,7 @@ test('the barrier mission uses the energy cap at the recorded whole speeds and t
   const { m, v } = s.fig;
   assert.equal(v, s.slider.start);
   assert.match(s.instruction, /25[  ]kJ/);
+  assert.ok('energyCap' in s.fig && s.fig.energyCap === 25000, 'keep the limit on the model, not just the preceding prompt');
   const max = (mass: number) => Math.floor(Math.sqrt(2 * 25000 / mass));
   assert.equal(max(m), 11);
   assert.equal(max(m / 2), 15);

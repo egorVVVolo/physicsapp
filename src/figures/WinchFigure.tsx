@@ -107,8 +107,10 @@ export function WinchFigure({ fig, live, ...clip }: { fig: WinchFig; live?: numb
     <Datum x={42} y={84} size={23}>{`${n.m} kg`}</Datum>
     <Label x={42} y={112} size={15} color={p.label}>Rise</Label>
     <Datum x={42} y={138} size={23}>{`${fixed(lift, 1)} m`}</Datum>
-    <Label x={42} y={163} size={15} color={p.label}>Elapsed</Label>
-    <Datum x={42} y={189} size={23}>{`${fixed(seconds, 1)} s`}</Datum>
+    {(!probe || seconds < time - 1e-8) && <>
+      <Label x={42} y={163} size={15} color={p.label}>Elapsed</Label>
+      <Datum x={42} y={189} size={23}>{`${fixed(seconds, 1)} s`}</Datum>
+    </>}
     {moving && !clip.still && <Label x={101} y={226} color={p.label} size={15}>Playback ×4</Label>}
     {probe ? <LoadMeter n={n} time={time} /> : <PowerMeter fig={fig} n={n} />}
   </Instrument>;

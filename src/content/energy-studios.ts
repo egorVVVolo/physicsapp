@@ -3,6 +3,7 @@
 import { kineticEnergy, potentialChange, speedFromKinetic } from '../physics/energy.ts';
 import { efficiency } from '../physics/power.ts';
 import { workDone } from '../physics/work.ts';
+import type { RatedTestCar } from '../figures/energy-layout.ts';
 import type { ExploreScreen, ResponseScreen } from './types.ts';
 
 // v2 saves include the Skill check divider, the optional challenge and the
@@ -35,10 +36,12 @@ export const turnPull: ExploreScreen = {
   },
 };
 
+const barrierCar = { kind: 'kinetic', m: 400, v: 10, square: 'shown', energyCap: 25000 } satisfies RatedTestCar;
+
 export const testTrack: ExploreScreen = {
   id: 'test-track', kind: 'explore',
-  instruction: 'The barrier has a 25 kJ limit. Find the fastest whole-number speed within it.',
-  fig: { kind: 'kinetic', m: 400, v: 10, square: 'shown' },
+  instruction: `Find the fastest whole speed within the ${barrierCar.energyCap / 1000} kJ cap.`,
+  fig: barrierCar,
   slider: { min: 0, max: 20, step: 1, tick: 5, label: 'Test speed', unit: 'm s⁻¹', symbol: 'v', dp: 0, start: 10 },
   question: {
     prompt: 'Each cell is worth half as much for a 200 kg car. What is its fastest whole-number speed within 25 kJ?',

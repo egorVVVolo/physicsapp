@@ -3,6 +3,7 @@ import { kineticEnergy, potentialChange } from '@/physics/energy';
 import { fixed, sig } from '@/physics/format';
 import type { HeightFig, KineticFig } from '@/content/types';
 import type { DrawClock } from './anim';
+import { testCarCap } from './energy-layout';
 import { Car, Datum, Deck, Instrument, Label, useCopper, useEnergyClip, Vector, Wheel, type Clip } from './energy-kit';
 
 export const KINETIC_VB = { w: 340, h: 230 };
@@ -15,6 +16,8 @@ const kJ = (joules: number) => `${sig(joules / 1000)} kJ`;
 const vText = (speed: number) => `${fixed(speed, Number.isInteger(speed) ? 0 : 1)} m s⁻¹`;
 
 export function kineticParams(fig: KineticFig, live?: number) {
+  const cap = testCarCap(fig);
+  if (cap !== undefined) return `${fig.m} kg · ${cap / 1000} kJ limit`;
   return live !== undefined ? `${fig.m} kg · level track` : `${fig.m} kg · no resistance`;
 }
 
@@ -62,6 +65,7 @@ function SpeedSquare({ fig, v, pinned }: { fig: KineticFig; v: number; pinned: b
 export function KineticFigure({ fig, live, ...clip }: { fig: KineticFig; live?: number } & Clip) {
   const { p, c } = useCopper();
   const target = kineticSpeed(fig, live);
+  const cap = testCarCap(fig);
   const accelerate = fig.play && live === undefined;
   const duration = target === 0 ? 0 : accelerate ? target / 5 : 2;
   const time = useEnergyClip(clip, duration, target);
@@ -74,6 +78,7 @@ export function KineticFigure({ fig, live, ...clip }: { fig: KineticFig; live?: 
   const pinned = square && live !== undefined;
   const description = `A ${fig.m} kg car on level ground. ${accelerate ? 'From rest through 10 to ' : ''}${vText(target)}.`
     + (shown ? ` Kinetic energy ${kJ(kineticEnergy(fig.m, target))}.` : '')
+    + (cap !== undefined ? ` Barrier limit ${kJ(cap)}.` : '')
     + (square ? ` Square side ${target} on a grid from 0 to 20 metres per second. Each cell represents ${kineticEnergy(fig.m, 2)} joules.` : '')
     + (pinned ? ` The dashed square marks the starting speed ${vText(fig.v)} and energy ${kJ(kineticEnergy(fig.m, fig.v))}.` : '')
     + (square && fig.stages ? ` First stage ${kJ(kineticEnergy(fig.m, fig.stages[0]))}; additional work ${kJ(kineticEnergy(fig.m, target) - kineticEnergy(fig.m, fig.stages[0]))}.` : '');
