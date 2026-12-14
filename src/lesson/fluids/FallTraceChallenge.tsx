@@ -18,7 +18,7 @@ import {
   changeTrace, currentTrial, etaEntryLimit, parseTrace, traceFigure, traceResult, writeTrace,
   type TraceAction, type TraceDraft,
 } from './fall-trace';
-import { FallLogFigure } from './FallLogFigure';
+import { FallLogFigure, GateSketch } from './FallLogFigure';
 import { FallModelFigure } from './FallModelFigure';
 
 type Props = { screen: ChallengeScreen; saved?: string; onDraft: (value: string) => void; onNext: () => void };
@@ -99,7 +99,7 @@ function hint(id: Round, screen: ChallengeScreen) {
   if (id === 'log') return <>
     <Prompt>Cover the finish line</Prompt>
     <Body>{screen.hint}</Body>
-    <Body>How much does the time change from the shortest gap time to the longest one in each run?</Body>
+    <Body>Subtract the fastest time from the slowest. How large is that spread in each run?</Body>
   </>;
   if (id === 'eta') return <>
     <Prompt>Start with one gap</Prompt>
@@ -138,13 +138,13 @@ function nudge(id: Round, raw: string) {
 
 function why(id: Round) {
   if (id === 'log') return <>
-    <Prompt>The finish clocks tie</Prompt>
+    <Prompt>Both clocks show 12.00 s</Prompt>
     <Body>{keepUnits('Both runs cover 12.00 cm in 12.00 s. That fixes their **average** speed, not the speed in every gap.')}</Body>
     <Body>{keepUnits('R ranges from 3.20 s to 4.80 s, a spread of 1.60 s. S takes 4.00 s each time. Only S passes the 0.02 s test.')}</Body>
     <Prompt>How strong is the evidence?</Prompt>
     <Body>{keepUnits('The repeat ranges from 3.99 s to 4.01 s. Its spread is exactly 0.02 s, so it just passes too.')}</Body>
-    <Body>These timings support steady fall. They can’t rule out changes **within** a gap, prove the liquid was still or tell us which drag law fits.</Body>
-    <Body>Stillness comes from the lab notes: the liquid was disturbed in R and left to settle for S.</Body>
+    <Body>The gates cannot rule out speed changes **within** a gap. To test a drag law, compare its prediction with the force needed for steady fall.</Body>
+    <Body>Mei’s notes say the liquid was disturbed in R. She let it settle before S.</Body>
   </>;
   if (id === 'eta') return <>
     <Prompt>Match the distance to the time</Prompt>
@@ -252,9 +252,9 @@ function TracePage({ d, screen, send, finish, invalid }: {
   switch (d.page) {
     case 'intro': return <Frame center footer={<Actions label="Compare runs" press={() => send('start')} skip={finish} />}>
       <Prompt>{screen.prompt}</Prompt>
-      <Body>A ceramic sphere falls through liquid twice. Can you trust both runs to measure viscosity?</Body>
-      <Body>Four gates time the sphere’s centre over three equal gaps. Each reading is the time for **one gap**.</Body>
-      <Instruction>Simulated experiment · Optional, no marks</Instruction>
+      <GateSketch gapCm={gapCm} />
+      <Body>Mei drops a ceramic sphere twice. Three timers track its centre, one per gap.</Body>
+      <Instruction>Simulation · Optional, no marks</Instruction>
     </Frame>;
     case 'notes': return <Frame footer={back}>{setup(id)}</Frame>;
     case 'hint': return <Frame center footer={back}>{hint(id, screen)}</Frame>;
@@ -285,7 +285,7 @@ function TracePage({ d, screen, send, finish, invalid }: {
       return <Frame footer={check}>
         <View style={s.group}>
           <Prompt>Stokes’ drag vs W − U</Prompt>
-          <Body style={s.note}>Does it fit at the measured speed? Allow ±5% of the required drag.</Body>
+          <Body style={s.note}>How much drag does the law predict? Allow ±5% of the required drag.</Body>
         </View>
         {figure}
         <View style={s.group}>

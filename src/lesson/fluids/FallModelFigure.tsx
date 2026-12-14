@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
+import Svg, { Line, Path, Rect } from 'react-native-svg';
+import { Bead } from '@/figures/FluidMaterials';
 import { sig } from '@/physics/format';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius, stroke } from '@/theme/tokens';
@@ -14,10 +15,11 @@ const intervals = ['AB', 'BC', 'CD'];
 function Diameter() {
   const { palette: p, material: m } = useTheme();
   return <Svg width={50} height={42} viewBox="0 0 50 42">
-    <Circle cx={25} cy={15} r={13} fill={m.ball} stroke={p.draw} strokeWidth={stroke.body} />
-    <Path d="M14 18Q25 27 36 11A11.7 11.7 0 0 1 14 18Z" fill={m.plasticSide} />
-    <Path d="M12 15V40M38 15V40M12 35H38" stroke={p.draw} strokeWidth={stroke.thin} fill="none" />
-    <Path d="M12 35L18 32V38ZM38 35L32 32V38Z" fill={p.draw} />
+    <Path d="M3 2 H47 V7 H3Z M6 7 H13 V27 L6 24Z M37 7 H44 V24 L37 27Z"
+      fill={m.metalSide} stroke={p.draw} strokeWidth={1.3} strokeLinejoin="round" />
+    <Bead x={25} y={19} r={11.5} ceramic />
+    <Path d="M13 27 V41 M37 27 V41 M13 36 H37" stroke={p.draw} strokeWidth={stroke.thin} fill="none" />
+    <Path d="M13 36 L19 33 V39Z M37 36 L31 33 V39Z" fill={p.draw} />
   </Svg>;
 }
 
@@ -30,10 +32,11 @@ function DragBar({ value, share, stacked, model }: { value: number; share: numbe
       <Text style={[s.label, s.name, { color: p.ink }]}>{label}</Text>
       <Text style={[s.number, { color: p.ink }]}>{!stacked && '≈'}{sig(value)} mN</Text>
     </View>
-    <Svg width="100%" height={9} viewBox="0 0 256 9" preserveAspectRatio="none">
-      <Rect width={256} height={9} fill={p.drawFill} />
-      <Rect width={end} height={9} fill={p.force} />
-      {model && <Line x1={0} x2={end} y1={4.5} y2={4.5} stroke={p.paper} strokeWidth={stroke.force} strokeDasharray="2 5" />}
+    <Svg width="100%" height={14} viewBox="0 0 256 14" preserveAspectRatio="none">
+      <Rect y={2} width={256} height={10} fill={p.drawFill} />
+      <Rect y={2} width={end} height={10} fill={p.force} />
+      {model && <Line x1={0} x2={end} y1={7} y2={7} stroke={p.paper} strokeWidth={stroke.force} strokeDasharray="3 6" />}
+      <Line x1={end} x2={end} y1={0} y2={14} stroke={p.ink} strokeWidth={1.6} />
     </Svg>
   </View>;
 }

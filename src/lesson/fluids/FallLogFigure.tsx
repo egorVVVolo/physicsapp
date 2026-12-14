@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
+import { Bead, Glass, LabLabel, Meniscus, Water } from '@/figures/FluidMaterials';
 import { SheetVisible } from '@/figures/anim';
 import { fixed, sig } from '@/physics/format';
 import { useTheme } from '@/theme/ThemeContext';
@@ -23,9 +24,37 @@ function describe(id: string, times: RunSeconds) {
 type Trace = NonNullable<ReturnType<typeof gateTrace>>;
 type Rails = { gap: number; top: number };
 
+/** Establish the one-gap convention without exposing either timing record. */
+export function GateSketch({ gapCm }: { gapCm: number }) {
+  const { palette: p, level } = useTheme();
+  const c = level(levelColors.fluids);
+  const tank = { x: 74, w: 87, top: 2, surface: 10, bottom: 177 };
+  const description = `Four timing gates ${sig(gapCm)} centimetres apart. The first interval starts when the centre crosses A and stops at B.`;
+  return <View style={s.sketch} accessible accessibilityRole="image" accessibilityLabel={description} aria-label={description}>
+    <Svg width="100%" height="100%" viewBox="0 0 310 184" aria-hidden>
+      <Water {...tank} />
+      <Meniscus {...tank} />
+      <Glass {...tank} />
+      {marks.map((mark, i) => <G key={mark} y={31 + i * 42}>
+        <LabLabel x={47} y={6} text={mark} strong />
+        <Path d="M66 -3 H83 L87 0 L83 3 H66Z M169 -3 H152 L148 0 L152 3 H169Z" fill={p.draw} />
+        <Path d="M87 0 H148" stroke={p.draw} strokeWidth={1.5} strokeDasharray="4 4" />
+      </G>)}
+      <Circle cx={117.5} cy={31} r={13} stroke={c.text} strokeWidth={2} strokeDasharray="4 3" fill="none" />
+      <Bead x={117.5} y={73} r={13} ceramic />
+      <Circle cx={117.5} cy={73} r={2.25} fill={p.ink} />
+      <Path d="M179 31 H192 M179 73 H192 M186 31 V73" stroke={c.text} strokeWidth={2} fill="none" />
+      <LabLabel x={205} y={37} text="Start" color={c.text} strong anchor="start" />
+      <LabLabel x={205} y={79} text="Stop" color={c.text} strong anchor="start" />
+      <LabLabel x={205} y={120} text={`${sig(gapCm)} cm`} anchor="start" />
+      <LabLabel x={205} y={143} text="per gap" anchor="start" />
+    </Svg>
+  </View>;
+}
+
 /** A single short replay of the measured crossings. Never animate a restored token. */
 function Beads({ trace, replay, gap, top }: Rails & { trace: Trace; replay: number }) {
-  const { material: m, palette: p, level } = useTheme();
+  const { palette: p, level } = useTheme();
   const fluid = level(levelColors.fluids);
   const previous = useRef(replay);
   const [elapsed, setElapsed] = useState<number | null>(null);
@@ -57,12 +86,12 @@ function Beads({ trace, replay, gap, top }: Rails & { trace: Trace; replay: numb
   return tracks.map((x, i) => {
     const y = top + gap * (pair?.[i] ?? 3);
     return <G key={x}>
-      <Line x1={x} x2={x} y1={top} y2={y} stroke={fluid.text} strokeWidth={stroke.force} />
-      <G x={x} y={y}>
-        <Circle r={8} fill={m.ball} stroke={p.draw} strokeWidth={stroke.body} />
-        <Path d="M-6 2Q1 7 6 -3A6.7 6.7 0 0 1 -6 2Z" fill={m.plasticSide} />
-        <Circle r={2} fill={m.rubber} />
-      </G>
+      {/* These are separate exposures at measured gates, never a string
+          tethering the sphere to a point at the top of the column. */}
+      {marks.map((mark, j) => y > top + gap * j + 12 &&
+        <Circle key={mark} cx={x} cy={top + gap * j} r={5} fill={p.paper} stroke={fluid.text} strokeWidth={1.7} />)}
+      <Bead x={x} y={y} r={8.5} ceramic />
+      <Circle cx={x} cy={y} r={1.8} fill={p.draw} />
     </G>;
   });
 }
@@ -71,9 +100,11 @@ function Beads({ trace, replay, gap, top }: Rails & { trace: Trace; replay: numb
 function Gates({ top, gap }: Rails) {
   const { material: m, palette: p } = useTheme();
   return tracks.map(x => <G key={x} x={x}>
-    <Rect x={-10} y={top - 8} width={20} height={gap * 3 + 16} rx={10} fill={m.water} />
+    <Rect x={-14} y={top - 8} width={28} height={gap * 3 + 16} rx={6} fill={m.water} />
+    <Rect x={-12} y={top - 6} width={2} height={gap * 3 + 12} fill={p.page} opacity={0.65} />
+    <Rect x={10} y={top - 6} width={3} height={gap * 3 + 12} fill={m.waterLine} opacity={0.7} />
     {marks.map((key, index) => <G key={key} y={top + gap * index}>
-      <Line x1={-18} x2={18} y1={0} y2={0} stroke={p.draw} strokeWidth={stroke.thin} />
+      <Line x1={-18} x2={18} y1={0} y2={0} stroke={p.draw} strokeWidth={stroke.thin} strokeDasharray="3 3" />
       <Path d="M-19 -3H-15L-12 0L-15 3H-19ZM19 -3H15L12 0L15 3H19Z" fill={p.draw} />
     </G>)}
   </G>);
@@ -146,6 +177,7 @@ export function FallLogFigure(props: FallLogProps) {
 }
 
 const s = StyleSheet.create({
+  sketch: { width: '100%', maxWidth: 350, aspectRatio: 310 / 184, alignSelf: 'center' },
   sheet: { alignSelf: 'center', width: '100%', maxWidth: 430, borderRadius: radius.m, paddingVertical: 5, paddingHorizontal: 8 },
   row: { flexDirection: 'row', alignItems: 'center' },
   column: { flex: 1 },

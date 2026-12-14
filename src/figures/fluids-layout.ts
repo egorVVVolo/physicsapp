@@ -1,6 +1,6 @@
 // Centimetres in the tank; SI at the physics boundary. The SVGs and the accessibility
 // descriptions use the same revealed readings, not separately calculated answers.
-import type { DunkFig, TankFig, TubeFig } from '../content/types.ts';
+import type { DunkFig, PlotFig, TankFig, TubeFig } from '../content/types.ts';
 import { weight } from '../physics/dynamics.ts';
 import { apparentWeight, floatingDisplacement, RHO_WATER, submergedVolume, upthrust, volumeOf } from '../physics/fluids.ts';
 import { fixed, sci, sig } from '../physics/format.ts';
@@ -142,6 +142,30 @@ export function tubePanel(fig: TubeFig, T: number) {
   const drag = F === undefined ? '? N' : newtons(F);
   return { panel: fig.panel, r, W, U, F, weight, up, drag,
     label: `Inset at steady speed. Weight W down: ${weight}. Upthrust U up: ${up}. Drag F up: ${F === undefined ? 'hidden' : drag}.` };
+}
+
+export const WARM_SECONDS = 5;
+
+export function tubeDuration(fig: TubeFig, data: ReturnType<typeof tubePanel>, eta: number) {
+  if (data.panel === 'timing') return data.start + data.total + 0.9;
+  if (data.panel === 'warm') return WARM_SECONDS;
+  if (data.panel === 'speeds' && fig.balls.length === 1) {
+    const { start, total } = timedDrop(fig.balls[0], fig.rho, eta);
+    return start + total + 0.9; // the opening release must cross BOTH bands
+  }
+  const speeds = fig.balls.map(r => stokesTerminal(r, fig.rho, RHO_GLYCEROL, eta));
+  return Math.min(10, 0.265 / Math.max(...speeds));
+}
+
+/** Read the drawn polyline, not a smoothed curve or the model answer.
+ * A and B have exact samples at each inspection time. C has a flat segment. */
+export function traceSpeed(fig: PlotFig, ms: number) {
+  const i = fig.points.findIndex(p => p.x >= ms);
+  if (i < 0) return fig.points[fig.points.length - 1].y;
+  const b = fig.points[i];
+  if (!i || b.x === ms) return b.y;
+  const a = fig.points[i - 1];
+  return a.y + (b.y - a.y) * (ms - a.x) / (b.x - a.x);
 }
 
 /** In ball radii. Two alternating pairs drift upwards. Over one loop each

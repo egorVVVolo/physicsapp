@@ -30,6 +30,7 @@ export function shortFluidsChoice(key: string | undefined, check: CheckedChoice)
     return;
   }
   if (key === 'density-upthrust/volume') return 'Volume = mass ÷ density.';
+  if (key === 'viscosity/heavier') return 'Volume grows 8×.';
   if (key === 'viscosity/bubble') return 'Rising bubble: drag acts down.';
 }
 
@@ -60,42 +61,55 @@ function percentAt(ms: number) {
 const copy: Record<string, Copy> = keepUnitsIn({
   'density-upthrust/volume': {
     kind: 'choice',
+    prompt: `A steel block of mass ${BLOCK.m} kg is lowered into the can. Its density is ${BLOCK.rho} kg m⁻³. Using ρ = m ÷ V, find the volume in m³.`,
     options: {
       times: { hint: 'Mass × density: what units?' },
       upside: { hint: 'Density ÷ mass: what units?' },
       gcm3: { hint: 'Are kg and g mixed here?' },
     },
-    why: `Divide mass by density to get volume. V = ${BLOCK.m} ÷ ${BLOCK.rho} = ${sci(D.volume.right)} m³ = ${cm3(D.volume.right)}. Only when fully submerged does the block displace its whole volume of water.`,
+    why: `Divide mass by density. The kg cancel: ${BLOCK.m} ÷ ${BLOCK.rho} = ${sci(D.volume.right)} m³. That’s ${cm3(D.volume.right)}. A fully submerged block spills exactly this much from a full can.`,
   },
   'density-upthrust/weigh': {
     kind: 'build',
-    prompt: `A ${sig(D.weigh.weight)} N block hangs still, fully submerged in water and clear of the floor. Find upthrust U. Ignore air buoyancy.`,
+    prompt: `The meter read ${sig(D.weigh.weight)} N in air. The block now hangs still, fully submerged and clear of the base. Use the overflow to find U. Ignore air buoyancy.`,
+    chips: {
+      weight: { hint: 'What did the meter support before any part entered the water?' },
+      times: { hint: 'Check the units of mass multiplied by density. Do you get a volume?' },
+      steel: { hint: 'Is the liquid in the measuring cylinder steel or water?' },
+    },
     why: `The ${cm3(D.volume.right)} of displaced water has mass ${sig(D.weigh.mass)} kg, so U = ${sig(D.weigh.right)} N. The meter reads tension, not weight: T = W − U ≈ ${sig(D.weigh.reading)} N. The block still weighs ${sig(D.weigh.weight)} N.`,
   },
   'density-upthrust/float-sink': {
     kind: 'sort',
-    prompt: `Which solid blocks float in water of density ${RHO_WATER} kg m⁻³?`,
+    prompt: `Sort these solid samples by what happens when you release them in water of density ${RHO_WATER} kg m⁻³.`,
+    items: {
+      ice: { hint: 'The ice is close to the density of water. Does a small part stick out?' },
+      cork: { hint: 'Imagine one cubic metre of each. Which has the smaller mass?' },
+      alu: { hint: 'Can the same volume of water balance this much mass?' },
+      glass: { hint: 'Compare the mass of this block with the water it could displace when fully under.' },
+    },
     why: `Compare the block’s mean density with water’s. Less dense blocks rise; denser ones sink. At equal density a submerged block can stay suspended. A sealed ${pod.grams} g pod of outer volume ${pod.outerCm3} cm³ averages ${sig(podDensity / 1000, 2)} g cm⁻³ = ${sig(podDensity)} kg m⁻³, so it floats.`,
   },
   'density-upthrust/pushed': {
     kind: 'order',
-    prompt: `A floating boat takes on a ${BLOCK.m} kg steel block. Why does it displace extra water once it settles?`,
+    prompt: `Load a toy boat with ${BLOCK.m} kg of steel. Connect the extra weight to the change in displaced volume.`,
     steps: {
       floats: { text: 'Before loading, upthrust balances the empty boat’s weight.' },
       adds: { text: `The load adds ${sig(D.pushed.more)} N, so the final upthrust must increase by that much.` },
       water: { text: `That extra upthrust is the weight of ${BLOCK.m} kg of water.` },
       volume: { text: `This water occupies ${cm3(D.pushed.right)}, more than the block’s own ${cm3(D.volume.right)}.` },
     },
-    hint: 'Start with the empty boat. Which extra force must the water supply?',
+    hint: 'Start with the empty boat.',
     why: `The boat’s own weight cancels in the comparison. The extra water must weigh as much as the load. Extra volume = ${BLOCK.m} ÷ ${RHO_WATER} = ${sci(D.pushed.right)} m³ = ${cm3(D.pushed.right)}.`,
   },
   'density-upthrust/balloon': {
     kind: 'build',
-    why: `The balloon displaces air, not helium. U = ${fixed(BALLOON.air, 2)} × ${BALLOON.V} × ${G} ≈ ${sig(D.balloon.right)} N. That is not the net lift: the balloon and helium also have weight.`,
+    prompt: `A party balloon holds ${BALLOON.V} m³ of helium. The surrounding air has density ${fixed(BALLOON.air, 2)} kg m⁻³. Find the upthrust.`,
+    why: `The balloon displaces air. U = ${fixed(BALLOON.air, 2)} × ${BALLOON.V} × ${G} ≈ ${sig(D.balloon.right)} N. Net lift would also need the weight.`,
   },
   'density-upthrust/forces': {
     kind: 'sort',
-    prompt: 'In still water or air, compare upthrust U with weight W.',
+    prompt: 'Sort by upthrust U compared with weight W. Air and water are still. Check for any other forces.',
     items: {
       cork: { label: 'A released cork speeding upwards in water', hint: 'The cork accelerates upwards despite the downward drag.' },
       boat: { label: 'A boat floating freely at rest', hint: 'There is no drag or support from the bed. What balances the weight?' },
@@ -104,16 +118,16 @@ const copy: Record<string, Copy> = keepUnitsIn({
       balloon: { label: 'A free helium balloon speeding upwards', hint: 'Both the balloon’s weight and air resistance act downwards.' },
       coin: { label: 'A coin resting on a submerged grid', hint: 'Water reaches both faces. The grid also pushes up on the coin.' },
     },
-    why: 'Count all the vertical forces. The grid supports the coin: U + support = W. Drag opposes motion in still fluid. The rising cork needs U > W + drag to speed up. Even a steady fall needs W = U + drag.',
+    why: 'A rising cork speeds up if U > W + drag. The coin is at rest, but U alone need not balance its weight: U + support = W. For a steady fall, W = U + drag.',
   },
   'density-upthrust/river': {
     kind: 'choice',
-    prompt: 'A ship enters a river from the sea. The water is less dense. With the same light load, how does it sit once settled?',
+    prompt: 'A ship sails from salt water into a less dense river. Its light cargo stays aboard. How does the ship sit at rest?',
     options: {
-      same: { label: 'At the same depth' },
+      same: { label: 'At the same depth', hint: 'The required force is unchanged. Does each cubic metre of water still supply as much?' },
       right: { label: 'Lower in the water' },
-      higher: { label: 'Higher in the water' },
-      sinks: { label: 'It sinks completely' },
+      higher: { label: 'Higher in the water', hint: 'If both fluid density and submerged volume fell, what would happen to U?' },
+      sinks: { label: 'It sinks completely', hint: 'Can a lightly loaded hull push aside more water before its deck goes under?' },
     },
     why: 'The floating ship still needs U = W. In U = ρVg, a lower density needs a larger submerged volume. The hull sits lower, but the upthrust is unchanged.',
   },
@@ -121,11 +135,11 @@ const copy: Record<string, Copy> = keepUnitsIn({
     kind: 'examCard',
     parts: {
       a: {
-        text: 'the submerged volume of ice (shown in cm³).',
+        text: 'the volume of ice under the surface. Build in SI units; the result is in cm³.',
         why: `Floating ice displaces ${ICE.m} kg of sea water. Dividing kg by kg m⁻³ gives m³: ${ICE.m} ÷ ${ICE.sea} ≈ ${sci(D.ice.below)} m³. Multiply by 10⁶ to get ${cm3(D.ice.below)}.`,
       },
       b: {
-        text: 'the percentage of the ice’s volume below the surface.',
+        text: 'the percentage of the whole block below the waterline.',
         why: `Divide submerged volume by total volume. Both use the same mass, so it cancels. Convert the fraction to a percentage: (${ICE.rho} ÷ ${ICE.sea}) × 100% ≈ ${sig(D.ice.fraction * 100)}%.`,
       },
     },
@@ -133,33 +147,38 @@ const copy: Record<string, Copy> = keepUnitsIn({
 
   'viscosity/heavier': {
     kind: 'choice',
-    prompt: 'One solid steel ball has twice the diameter of another. How many times as heavy is it?',
-    why: 'Double the radius and the volume grows by 2³ = 8. Both balls have the same density, so weight grows eightfold. Fully submerged in the same liquid, U also grows eightfold, and so does W − U.',
+    prompt: 'Two solid steel balls. One has twice the diameter. How many times as heavy is it?',
+    options: {
+      twice: { hint: 'How many lengths double?' },
+      four: { hint: 'Is volume an area?' },
+    },
+    why: 'Double every length: 2 × 2 × 2 = 8 times the volume. At fixed density, weight grows eightfold. So does the upthrust when both are fully immersed in the same liquid.',
   },
   'viscosity/terminal': {
     kind: 'order',
-    prompt: 'A steel ball starts from rest, fully submerged in still glycerol. How does it approach a steady speed?',
+    prompt: 'Release the steel ball from rest just under the surface of still glycerol. Order the changes until it falls steadily.',
     steps: {
       grows: { text: 'As the ball speeds up, the upward drag grows.' },
       shrinks: { text: 'The resultant W − U − F shrinks. Acceleration falls, but speed still rises.' },
       steady: { text: 'At balance, W = U + F. The ball falls at terminal speed.' },
     },
-    hint: 'Which forces act at release?',
-    why: `As drag grows, acceleration drops. At terminal speed the ball has zero resultant force, not zero speed. Upthrust helps support it, so F = W − U ≈ ${sci(V.balance.F)} N.`,
+    hint: 'Any drag at release?',
+    why: `While W exceeds U + F, speed rises. At terminal speed, zero resultant force means F = W − U ≈ ${sci(V.balance.F)} N.`,
   },
   'viscosity/vt-graph': {
     kind: 'graphPick',
-    prompt: 'A small steel ball starts from rest in still glycerol. Which graph shows its speed just after release?',
+    prompt: 'Steel ball released from rest in still glycerol. Which graph fits the first 6 ms?',
     graphs: {
-      B: { hint: 'A straight line means constant acceleration. What changes as drag grows?' },
+      B: { hint: 'A straight line means constant acceleration. Does the resultant force stay fixed?' },
       C: { hint: `Already flat after ${earlyMs}\u00a0ms? Compare that steep initial slope with the acceleration in free fall.` },
     },
     why: `As drag grows, the slope decreases. At ${nearLimitMs}\u00a0ms the ball is at about ${percentAt(nearLimitMs)}% of terminal speed. At ${START.tMax}\u00a0ms it’s at about ${percentAt(START.tMax)}%, still speeding up. C is too steep: even free fall gives only ${sig(G * earlyMs / 1000 * 100, 2)} cm s⁻¹ in ${earlyMs}\u00a0ms.`,
   },
   'viscosity/flow-sort': {
     kind: 'sort',
-    prompt: 'Is the flow described here laminar or turbulent?',
+    prompt: 'Follow the moving fluid in each scene. Which flows stay in layers and which mix?',
     items: {
+      honey: { label: 'A fine strand of honey draining slowly off a spoon', hint: 'Are the layers sliding past each other or being stirred?' },
       waterfall: { label: 'Water churning at the foot of a waterfall', hint: 'The water mixes as the eddies change.' },
       smoke: { label: 'A smooth thread of smoke just above incense', hint: 'Look close to the stick, before the smoke starts to mix.' },
       boat: { label: 'The churning wake behind a fast boat', hint: 'The wake mixes water in shifting eddies.' },
@@ -170,16 +189,16 @@ const copy: Record<string, Copy> = keepUnitsIn({
   },
   'viscosity/flowTap': {
     kind: 'tapFig',
-    prompt: 'The same steel ball falls in glycerol and in water. Which sketch shows laminar flow?',
+    prompt: 'Ride with the falling ball. The liquid flows up past you. Which sketch shows laminar flow?',
     options: { water: { hint: 'Look for smooth layers rather than a disturbed wake.' } },
-    why: 'Here the glycerol flows smoothly round the ball. The water sketch shows a disturbed wake. Water can also flow in smooth layers under other conditions.',
+    why: 'Follow a line in the glycerol: it curves round the ball and rejoins the smooth flow behind it. The faster fall in water leaves a changing wake. Slower water can also flow in layers.',
   },
   'viscosity/lab': {
     kind: 'build',
-    prompt: `A ball (radius ${fixed(BALLS.small * 1000, 1)} mm) sinks at steady speed in still glycerol: ${fixed(LAB.gap * 100, 1)} cm between bands in ${fixed(LAB.time, 2)} s. Find η. ${FLUIDS_LAB_FILL_CUE}`,
+    prompt: `At steady speed, a ball of radius ${fixed(BALLS.small * 1000, 1)} mm crosses ${fixed(LAB.gap * 100, 1)} cm of still glycerol in ${fixed(LAB.time, 2)} s. Find η. ${FLUIDS_LAB_FILL_CUE}`,
     chips: {
-      diameter: { hint: 'That distance goes all the way across. Which length is r?' },
-      weight: { hint: 'Weight is balanced by two upward forces. What acts alongside drag?' },
+      diameter: { hint: 'The caliper spans both sides of the ball. Which length is r?' },
+      weight: { hint: 'The ball displaces liquid. Which force already supports some of its weight?' },
       cm: { hint: 'Same speed, different unit. The v box takes m s⁻¹.' },
       cmAsM: { hint: 'That relabels centimetres as metres. Convert the distance first.' },
     },
@@ -195,12 +214,12 @@ const copy: Record<string, Copy> = keepUnitsIn({
   },
   'viscosity/castor': {
     kind: 'build',
-    prompt: `A steel ball of diameter ${fixed(CASTOR.r * 2000, 1)} mm falls steadily at ${fixed(CASTOR.v * 100, 1)} cm s⁻¹ in castor oil. Steel: ${RHO_STEEL} kg m⁻³. Oil: ${CASTOR.rho} kg m⁻³. Use Stokes’ law to find η.`,
+    prompt: `Repeat the test in castor oil. A ${fixed(CASTOR.r * 2000, 1)} mm diameter steel ball reaches ${fixed(CASTOR.v * 100, 1)} cm s⁻¹ at terminal speed. Steel: ${RHO_STEEL} kg m⁻³. Oil: ${CASTOR.rho} kg m⁻³. Find η using Stokes’ law.`,
     why: `r = d ÷ 2 = ${fixed(CASTOR.r, 4)} m and v = ${sig(CASTOR.v, 2)} m s⁻¹. Subtract the oil density to account for upthrust: Δρ = ${RHO_STEEL} − ${CASTOR.rho} = ${RHO_STEEL - CASTOR.rho} kg m⁻³. Then η = 2r²Δρg ÷ (9v) ≈ ${sig(V.castor.right)} Pa s.`,
   },
   'viscosity/stokes-sort': {
     kind: 'sort',
-    prompt: 'When can you use Stokes’ law? Take the spheres to be smooth and rigid, far from walls.',
+    prompt: 'Would you trust F = 6πηrv here? Assume smooth rigid spheres, well clear of walls.',
     items: {
       bead: { label: 'A 1 mm spherical bead creeping in treacle', hint: 'The viscous liquid moves slowly around a small sphere.' },
       cricket: { label: 'A cricket ball flying fast through air', hint: 'Air moving this rapidly around a large ball is not creeping flow.' },
@@ -209,27 +228,27 @@ const copy: Record<string, Copy> = keepUnitsIn({
       oil: { label: 'A 2 mm ball creeping through glycerol', hint: 'Small and slow in a viscous liquid: creeping flow is a good approximation.' },
       diver: { label: 'A skydiver falling fast through air', hint: 'Neither a rigid sphere nor a case of creeping flow.' },
     },
-    why: 'Stokes’ law needs a smooth, rigid sphere in creeping flow, away from walls. Smooth-looking flow alone is not enough. If the model fails, that need not mean turbulence.',
+    why: 'A small sphere moving very slowly through a viscous liquid favours creeping flow. A fast ball can break this approximation even before the flow turns turbulent.',
   },
   'viscosity/bubble': {
     kind: 'choice',
-    prompt: 'A bubble rises steadily through still glycerol. Which balance links weight W, upthrust U and drag F?',
-    why: 'The bubble rises, so drag acts downwards with its weight. At steady speed U = W + F. This balance does not assume the drag law for a rigid sphere.',
+    prompt: 'Now a bubble rises at constant speed through still glycerol. Which balance links weight W, drag F and upthrust U?',
+    why: 'Reverse the motion and drag points down. Only upthrust points up. With no acceleration, U = W + F. A bubble need not behave like a rigid sphere for this balance to hold.',
   },
   'viscosity/fall-method': {
     kind: 'examCard',
     parts: {
       a: {
         steps: {
-          rest: { text: 'The ball starts from rest at the surface.' },
+          rest: { text: 'Release the ball from rest just under the surface.' },
           speeds: { text: 'It speeds up, so drag increases.' },
           steady: { text: 'When upthrust and drag balance weight, the speed stays constant.' },
           marks: { text: 'Time this steady part lower down, clear of the bottom.' },
         },
-        why: 'Near the surface the ball is still speeding up. One timing gives only an average. Time its centre over equal gaps, clear of the bottom. Similar times support steady speed but do not prove Stokes’ law applies.',
+        why: 'Near the surface the ball is speeding up. Start and stop on the centre, timing equal gaps well clear of the bottom. Similar times support steady speed. Whether Stokes’ law applies is a separate check.',
       },
       b: {
-        text: 'the viscosity, assuming steady fall and Stokes’ law.',
+        text: 'the liquid’s viscosity from the two marks. Assume steady fall and Stokes’ law.',
         why: `v = ${fixed(EXAM.gap, 3)} ÷ ${fixed(EXAM.time, 2)} ≈ ${sig(V.exam.v)} m s⁻¹. Drag F = W − U = (ρ(steel) − ρ(glycerol)) × (4πr³ ÷ 3) × g ≈ ${sci(V.exam.F)} N. So η = F ÷ (6πrv) ≈ ${sig(V.exam.right)} Pa s.`,
       },
     },

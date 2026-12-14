@@ -12,23 +12,22 @@ import { RHO_WATER } from '@/physics/fluids';
 import { glycerolViscosity, RHO_GLYCEROL, stokesTerminal, streamlineOffset, turbulentTerminal } from '@/physics/viscosity';
 import { FLOW_IDS, type FlowFig } from '@/content/types';
 import { useTheme } from '@/theme/ThemeContext';
-import { stroke } from '@/theme/tokens';
-import { useReducedMotionPref } from '@/ui/parts';
+import { levelColors, stroke } from '@/theme/tokens';
 import { diagramLabel, eddyGeometry } from './fluids-layout';
-import { STILL, useLoopTime, type DrawClock } from './anim';
-import { MonoLabel } from './draw';
+import { STILL, type DrawClock } from './anim';
+import { Bead, LabLabel, useFluidClip, type Clip } from './FluidMaterials';
 import type { TapProps, TapTarget } from './Sheet';
 import { stage, TapBoxes } from './kit';
 
 export const FLOW_VB = { w: 340, h: 230 };
 
 const PEN = { lines: [0, 0.6], ball: [0.3, 0.7], labels: [0.7, 0.98] } as const;
-const A = 15; // the ball's radius in the drawing
-const CY = 128; // the ball's centre
+const A = 18; // the ball's radius in the drawing
+const CY = 134; // the ball's centre
 const TOP = 44;
 const BOTTOM = 192;
 const CX = { glycerol: 88, water: 252 } as const;
-const OFFSETS = [0.3, 0.75, 1.3, 2.0, 2.9, 3.6]; // far upstream, in ball radii
+const OFFSETS = [0.36, 0.9, 1.4, 2.06, 2.76]; // far upstream, in ball radii
 const DASH = 28; // the dashes' period
 const LOOP = 2.4; // s
 
@@ -92,7 +91,9 @@ function turbulentShape(offset: number): WakePoint[] {
 /** The turbulent line at time t: behind the ball it wavers, more and more further back. */
 function wavering(shape: WakePoint[], cx: number, offset: number, side: 1 | -1, t: number): string {
   const pts = shape.map(({ y, along, d }) => {
-    const w = along > 0 ? (Math.sin(along * 1.7 - (2 * Math.PI * t) / LOOP + offset * 2 + (side > 0 ? 0 : 1.6)) * Math.min(0.4, along * 0.11) * 1.4) / Math.max(1, offset) : 0;
+    // Bend neighbouring ribbons together: no spurious intersections in the wake.
+    const w = along > 0 ? Math.sin(along * 1.7 - (2 * Math.PI * t) / LOOP + (side > 0 ? 0 : 1.6))
+      * Math.min(0.4, along * 0.11) / Math.max(1, offset) : 0;
     return `${(cx + side * (d + w) * A).toFixed(1)},${y}`;
   });
   return `M${pts.join(' L')}`;
@@ -110,17 +111,16 @@ function eddy(x: number, y: number, r: number, angle: number, sense: 1 | -1): st
   return `M${pts.join(' L')}`;
 }
 
-type Props = { fig: FlowFig; playing: boolean; tap?: TapProps; clock?: DrawClock };
+type Props = Clip & { fig: FlowFig; tap?: TapProps; clock?: DrawClock };
 
-export function FlowFigure({ fig, playing, tap, clock = STILL }: Props) {
-  const { palette: p, soft } = useTheme();
-  const reduced = useReducedMotionPref();
-  const loop = useLoopTime(playing && !clock.on && !reduced, LOOP, 'flow', 0);
-  const t = reduced ? 0 : loop;
+export function FlowFigure({ fig, playing, still, setEnded, tap, clock = STILL }: Props) {
+  const { palette: p, level } = useTheme();
+  const c = level(levelColors.fluids);
+  const t = useFluidClip({ playing: playing && !clock.on, still, setEnded }, 'wake', 1.75 * LOOP);
   const g = sig(stokesTerminal(fig.r, fig.rho, RHO_GLYCEROL, glycerolViscosity(fig.T)) * 100);
   const w = sig(turbulentTerminal(fig.r, fig.rho, RHO_WATER) * 100, 2);
   const description = `The ball sinks. In its frame liquid moves up. Glycerol: ${g} cm s⁻¹, smooth curves. Water: about ${w} cm s⁻¹, curling swirls behind the ball. Motion is schematic.`;
-  const shift = -(t / LOOP) * DASH; // the dashes stream upwards: each line is drawn from the bottom
+  const shift = -(t / LOOP) * DASH * 2; // the dashes stream upwards: each line is drawn from the bottom
   // the still geometry is worked out once; each frame only moves the dashes, the wavering wake and the eddies
   const laminar = useMemo(() => OFFSETS.flatMap((o) => ([1, -1] as const).map((side) => stokesLine(CX.glycerol, o, side))), []);
   const wake = useMemo(() => OFFSETS.map((o) => turbulentShape(o)), []);
@@ -130,8 +130,9 @@ export function FlowFigure({ fig, playing, tap, clock = STILL }: Props) {
         const d = turbulent ? wavering(wake[i], cx, o, side, t) : laminar[i * 2 + j];
         return (
           <Group key={`${o}${side}`}>
-            <Path d={d} stroke={p.label} strokeWidth={stroke.thin} fill="none" opacity={0.85} />
-            {!turbulent && <Path d={d} stroke={p.ink} strokeWidth={stroke.body} fill="none" strokeLinecap="round" strokeDasharray={`3 ${DASH - 3}`} strokeDashoffset={shift} />}
+            <Path d={d} stroke={c.face} strokeWidth={6} fill="none" opacity={0.14} />
+            <Path d={d} stroke={c.text} strokeWidth={1.6} fill="none" opacity={0.76} />
+            <Path d={d} stroke={c.text} strokeWidth={3} fill="none" strokeLinecap="round" strokeDasharray={`4 ${DASH - 4}`} strokeDashoffset={shift} />
           </Group>
         );
       }),
@@ -144,18 +145,15 @@ export function FlowFigure({ fig, playing, tap, clock = STILL }: Props) {
         PEN.lines,
         <Group>
           {lines(CX.glycerol, false)}
-          {/* the axis: up to the ball's front, on from its back */}
-          <Path d={`M${CX.glycerol},${BOTTOM} V${CY + A} M${CX.glycerol},${CY - A} V${TOP}`} stroke={p.label} strokeWidth={stroke.thin} opacity={0.85} />
           {lines(CX.water, true)}
-          <Path d={`M${CX.water},${BOTTOM} V${CY + A}`} stroke={p.label} strokeWidth={stroke.thin} opacity={0.85} />
           {/* Arrows survive Pause and reduced motion. The incoming liquid rises in both panels. */}
           {FLOW_IDS.map(id => (
-            <Path key={id} d={`M${CX[id] - 3},174 l3,-5 l3,5`} fill="none" stroke={p.ink} strokeWidth={2} strokeLinejoin="round" />
+            <Path key={id} d={`M${CX[id]},188 v-21 m-5,6 l5,-6 l5,6`} fill="none" stroke={p.ink} strokeWidth={2.2} strokeLinejoin="round" />
           ))}
           {[0, 1, 2, 3].map(i => {
             const e = eddyGeometry(i, t / LOOP);
             const d = eddy(CX.water + e.across * A, CY - e.behind * A, e.radius * A, e.angle, e.side);
-            return <Path key={i} d={d} stroke={p.draw} strokeWidth={stroke.thin} opacity={e.opacity} fill="none" />;
+            return <Path key={i} d={d} stroke={c.text} strokeWidth={2.2} opacity={e.opacity} fill="none" />;
           })}
         </Group>,
       )}
@@ -164,7 +162,7 @@ export function FlowFigure({ fig, playing, tap, clock = STILL }: Props) {
         PEN.ball,
         <Group>
           {FLOW_IDS.map((id) => (
-            <Circle key={id} cx={CX[id]} cy={CY} r={A} fill={soft.A.fill} stroke={soft.A.edge} strokeWidth={2} />
+            <Bead key={id} x={CX[id]} y={CY} r={A} />
           ))}
           <Line x1={170} y1={20} x2={170} y2={214} stroke={p.paperLine} strokeWidth={stroke.thin} />
         </Group>,
@@ -178,8 +176,8 @@ export function FlowFigure({ fig, playing, tap, clock = STILL }: Props) {
             const x = CX[id] - 61;
             return (
               <Group key={id}>
-                <MonoLabel x={CX[id]} y={31} text={id === 'glycerol' ? 'Glycerol' : 'Water'} color={p.ink} size={16} />
-                <MonoLabel x={CX[id]} y={211} text={`${id === 'glycerol' ? g : '≈' + w} cm s⁻¹`} color={p.ink} size={16} />
+                <LabLabel x={CX[id]} y={31} strong text={id === 'glycerol' ? 'Glycerol' : 'Water'} color={p.ink} size={18} />
+                <LabLabel x={CX[id]} y={212} strong text={`${id === 'glycerol' ? g : '≈' + w} cm s⁻¹`} color={p.ink} size={18} />
                 {mark === 'right'
                   ? <Path d={`M${x - 6},25 l4,4 l8,-9`} fill="none" stroke={p.ok} strokeWidth={2.5} />
                   : mark === 'wrong'
