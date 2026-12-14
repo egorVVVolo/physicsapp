@@ -17,7 +17,9 @@ export function mapLessons(levels: Level[], x: Learner): { list: MapLesson[]; ne
   const gate = levels.findIndex((l) => l.lessons.some((r) => r.ready && !x.finished.has(r.id)));
   const list = refs.map(({ r, levelId }): MapLesson => {
     const done = x.finished.has(r.id);
-    const started = !done && x.started.has(r.id);
+    // A previous finish and a current replay draft can both exist. Keep the
+    // completion stamp, but name the action after the checkpoint we will open.
+    const started = x.started.has(r.id);
     const behind = gate >= 0 && levels.findIndex((l) => l.id === levelId) > gate;
     const state: PuckState = !r.ready ? 'locked' : done ? (x.gold(r.id) ? 'gold' : 'done') : r.id === next ? 'next' : behind && !started ? 'locked' : 'open';
     return { id: r.id, title: r.title, levelId, ready: r.ready === true, state, started };
@@ -29,8 +31,8 @@ export function mapLessons(levels: Level[], x: Learner): { list: MapLesson[]; ne
 export function dockButton(lesson: MapLesson, unlockBy: string): { label: string; locked: boolean } {
   if (!lesson.ready) return { label: 'Coming soon', locked: true };
   if (lesson.state === 'locked') return { label: `Finish ${unlockBy} to unlock`, locked: true };
-  if (lesson.state === 'gold' || lesson.state === 'done') return { label: 'Play again', locked: false };
-  return { label: lesson.started ? 'Continue' : 'Start', locked: false };
+  if (lesson.started) return { label: 'Continue', locked: false };
+  return { label: lesson.state === 'gold' || lesson.state === 'done' ? 'Play again' : 'Start', locked: false };
 }
 
 /** What a screen reader says after a lesson's title. */

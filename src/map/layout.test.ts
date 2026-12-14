@@ -76,14 +76,23 @@ test('puck states: gold, done, next, open in the level reached, locked after it;
   assert.equal(dockButton(of('f-ma'), some.unlockBy).label, 'Start');
   assert.equal(dockButton(of('work'), some.unlockBy).label, 'Continue');
 
-  // finished once stays done, also while it is being replayed (saved progress says "begun" again)
-  const replay = mapLessons(course.levels, { finished: new Set(['constant-acceleration']), started: new Set(['constant-acceleration']), gold: () => false });
-  const again = replay.list.find((l) => l.id === 'constant-acceleration')!;
-  assert.deepEqual([again.state, again.started, dockButton(again, replay.unlockBy).label], ['done', false, 'Play again']);
-
   const all = mapLessons(course.levels, { finished: new Set(course.levels.flatMap((l) => l.lessons.map((r) => r.id))), started: new Set(), gold: () => true });
   assert.equal(all.next, '');
   assert.ok(all.list.every((l) => l.state === 'gold'));
+});
+
+test('a saved replay keeps the completion stamp but Continue matches the resumed checkpoint', () => {
+  for (const gold of [false, true]) {
+    const finished = new Set(['momentum']);
+    for (const retrying of [false, true]) {
+      const started = new Set(retrying ? ['momentum'] : []);
+      const map = mapLessons(course.levels, { finished, started, gold: () => gold });
+      const row = map.list.find(l => l.id === 'momentum')!;
+      assert.equal(row.state, gold ? 'gold' : 'done');
+      assert.deepEqual(dockButton(row, map.unlockBy), { label: retrying ? 'Continue' : 'Play again', locked: false });
+      assert.equal(map.next, 'average-speed', 'a replay must not become the next required lesson');
+    }
+  }
 });
 
 test('larger text gets room before art on compact phones', () => {
