@@ -151,7 +151,7 @@ export const elasticStrainEnergy: Lesson = {
     {
       id: 'graph',
       kind: 'explore',
-      instruction: 'Try 2 cm, then 3 cm. Compare the last two 1 cm strips.',
+      instruction: 'Start at 3 cm. Try 4 cm, then 5 cm. Compare the last two strips.',
       fig: launcher({ panel: 'graph' }),
       slider: { min: 0, max: EXPLORE.max, step: 0.5, tick: 1, label: 'Squash of the spring', unit: 'cm', symbol: 'Δx', dp: 1, start: 3 },
       question: {
