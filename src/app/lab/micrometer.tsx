@@ -17,7 +17,7 @@ import { RadioGroup } from '@/ui/RadioGroup';
 export default function MicrometerLab() {
   const { palette: p } = useTheme();
   const safe = useSafeAreaInsets();
-  const { width, fontScale } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const [state, setState] = useState(() => startGauge());
   const current = useRef(state);
   const leaving = useRef(false);
@@ -44,6 +44,10 @@ export default function MicrometerLab() {
   const reading = mm(gaugeRun(id).reading);
   const measuring = stage === 'wire';
   const diameter = stage === 'diameter';
+  const instrument = measuring || diameter;
+  // Keep the jaws anchored through a close, check and retry. Leave room for
+  // the tallest feedback + instrument on a short phone before adding air.
+  const clearance = Math.max(0, Math.min(144, (height - safe.top - safe.bottom - 500 * Math.max(1, fontScale)) / 2));
   const settled = mode === 'hit' || mode === 'shown';
   const q = labQuestion(state);
   const verdict = labVerdict(state);
@@ -64,6 +68,7 @@ export default function MicrometerLab() {
       </Pressable>
       <Text style={[s.caption, { color: p.muted }]}>{stage === 'finish' ? 'Micrometer lab' : 'Micrometer ' + id}</Text>
     </View>
+    {instrument && <View style={{ height: clearance }} />}
     <ExplanationReturn.Provider value="Back to lab">
       {stage === 'finish' ? <Frame center footer={<VerdictButton label="Finish lab" onPress={close} />}>
         <Title>Check the zero</Title>
@@ -74,21 +79,19 @@ export default function MicrometerLab() {
         <Pressable accessibilityRole="button" onPress={() => send('replay')} style={s.replay}>
           <Text style={[s.caption, { color: p.forceText, textDecorationLine: 'underline' }]}>Replay the lab</Text>
         </Pressable>
-      </Frame> : <Frame center stillContent key={id + (stage === 'modulus' ? 'estimate' : 'device')}
+      </Frame> : <Frame center={!instrument} stillContent key={id + (instrument ? 'device' : 'estimate')}
+        fig={instrument ? <MicrometerFigure id={id} empty={diameter} /> : <WireComparison id={id} reveal={settled} />}
         footer={measuring ? <VerdictButton label="Close empty jaws" onPress={() => send('close')} />
           : <MainButton label="Check" onPress={() => send('check')} disabled={choice === null} />}
         answerFooter={verdict && <VerdictFooter verdict={verdict} previewWhy={false}
           button={{ label: next, onPress: () => send('next') }} />}>
-        {measuring || diameter
-          ? <MicrometerFigure key="gauge" id={id} empty={diameter} />
-          : <WireComparison id={id} reveal={settled} />}
         {measuring ? <>
           <Title>{id === 'A' ? 'Can you trust it?' : 'A different wire'}</Title>
           <Body>{id === 'A' ? 'You measure a new wire three times at one spot. All three readings agree. What will the gauge show when empty?'
             : 'A second micrometer gives this reading on a new wire. Check its zero before using the diameter.'}</Body>
         </> : <>
-          {diameter ? <Body style={s.detail}>{id === 'A' ? `With wire: **${reading}**. Empty jaws should read zero.`
-            : `With wire: **${reading}**. The jaws are now shut.`}</Body>
+          {diameter ? <Body style={s.detail}>{id === 'A' ? `Diameter reading: **${reading}**. Empty jaws should read zero.`
+            : `Diameter reading: **${reading}**. The jaws are now shut.`}</Body>
             : !verdict && <Body style={s.detail}>{id === 'A' ? 'Young modulus **E = kL/A**. Keep the slope k and length L fixed.'
               : 'Only the diameter in your calculation changes.'}</Body>}
           {!verdict && <Prompt>{q.prompt}</Prompt>}

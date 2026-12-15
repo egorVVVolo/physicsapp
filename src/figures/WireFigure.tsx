@@ -205,24 +205,24 @@ function Rig({ fig, clock }: { fig: WireFig; clock: DrawClock }) {
   const w = fig.wires[0];
   const length = fixed(w.L,2)+' m';
   const diameter = fixed(w.d*1000,2)+' mm';
-  const ticks = Array.from({length: 17},(_,i)=>'M119,'+(110+4*i)+'h'+(i%4?7:13));
+  const ticks = Array.from({length: 17},(_,i)=>'M133,'+(110+4*i)+'h'+(i%4?7:13));
   const summary = 'Measure diameter '+diameter+' with a micrometer before loading. '+
     'The metre rule spans '+length+' from clamp to marker. The marker points at a fixed mm scale. Weights hang below it.';
   return <Group {...instrumentLabel(Platform.OS,summary)}>
     <DrawnFade clock={clock} from={0} to={.4}>
       <Rail x={9} y={6} w={136} />
-      <Bracket start={21} end={142} at={16} vertical />
-      <Rect x={115} y={104} width={27} height={77} rx={4} stroke={steel.edge} fill={ground} strokeWidth={2}/>
+      <Bracket start={21} end={142} at={7} vertical />
+      <Rect x={129} y={104} width={27} height={77} rx={4} stroke={steel.edge} fill={ground} strokeWidth={2}/>
       <Path d={ticks.join(' ')} stroke={detail} strokeWidth={1.5}/>
       <Path d="M164 14V216" stroke={guide} strokeWidth={1.4}/>
     </DrawnFade>
     <DrawnFade clock={clock} from={.15} to={.65}>
-      <Path d="M87 19V188" stroke={steel.edge} strokeWidth={4}/>
-      <Path d="M86 19V188" stroke={steel.highlight} strokeWidth={1.3}/>
-      <Path d="M80 136H99L115 142 99 148H80Z" fill={trace}/>
-      <Mass x={87} y={194} w={64} text="Load" />
-      <LabText x={50} y={78} text={length} primary/>
-      <LabText x={61} y={129} text="Mark" quiet size={15}/>
+      <Path d="M101 19V188" stroke={steel.edge} strokeWidth={4}/>
+      <Path d="M100 19V188" stroke={steel.highlight} strokeWidth={1.3}/>
+      <Path d="M94 136H113L129 142 113 148H94Z" fill={trace}/>
+      <Mass x={101} y={194} w={70} text="Load" />
+      <LabText x={53} y={78} text={length} primary/>
+      <LabText x={75} y={129} text="Mark" quiet size={15}/>
       <LabText x={247} y={19} text="Before loading" quiet />
       <Path d="M199,53V79C199,113 253,114 253,78V56" stroke={steel.side} strokeWidth={13} fill="none" />
       <Path d="M198,53V78C198,107 250,111 250,78V56" stroke={steel.face} strokeWidth={8} fill="none" />

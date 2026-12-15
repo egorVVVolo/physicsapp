@@ -17,7 +17,7 @@ export const startGauge = (id: GaugeId = 'A'): GaugeState =>
 export function labQuestion({ id, stage }: GaugeState) {
   const run = gaugeRun(id);
   if (stage === 'diameter') return {
-    prompt: 'Corrected diameter in mm?',
+    prompt: 'Corrected d (mm)?',
     options: run.options.map(d => d.toFixed(2)),
     correct: run.options.indexOf(run.corrected),
   };
@@ -61,7 +61,7 @@ export function labVerdict(s: GaugeState): Verdict | null {
   const { zero, corrected, gradient, length, raw, fixed } = gaugeRun(s.id);
   if (s.mode === 'miss') {
     const cue = s.stage === 'diameter'
-      ? s.choice === 1 ? 'Repeats share the same zero error.'
+      ? s.choice === 1 ? (s.id === 'A' ? 'Repeats share the same zero error.' : 'That was with the wire. What do the empty jaws read?')
         : `Check the sign. This gauge reads ${zero > 0 ? 'high' : 'low'}.`
       : s.choice === 1 ? 'Same wire. Did the area estimate change?'
         : 'In E = kL/A, you divide by area.';
@@ -82,6 +82,6 @@ export function labVerdict(s: GaugeState): Verdict | null {
     tone, title,
     text: higher ? 'Smaller area, higher estimate.'
       : 'Larger area, lower estimate.',
-    why: `The wire is unchanged. Its initial force–extension slope is ${gradient.toFixed(1)} N/mm and the original length is ${length.toFixed(2)} m. A = πd²/4 changes from ${raw.area.toFixed(3)} to ${fixed.area.toFixed(3)} mm². Using E = kL/A with SI units gives ${Math.round(raw.gpa)} then ${Math.round(fixed.gpa)} GPa.`,
+    why: `The wire is unchanged. At the same pull, a ${higher ? 'smaller' : 'larger'} area gives ${higher ? 'higher' : 'lower'} calculated stress. Strain stays fixed, so the estimate of E ${higher ? 'rises' : 'falls'}.\n\nk = ${gradient.toFixed(1)} N/mm, L = ${length.toFixed(2)} m\nA = πd²/4: ${raw.area.toFixed(3)} to ${fixed.area.toFixed(3)} mm²\nE = kL/A: ${Math.round(raw.gpa)} to ${Math.round(fixed.gpa)} GPa`,
   };
 }

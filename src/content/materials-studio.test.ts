@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { lessons } from './lessons.ts';
 import { materialsDisplay } from './materials-display.ts';
@@ -68,6 +69,26 @@ for (const [id, trial, task, expected, unit, mistake] of trials) {
     assert.ok(bankOf([id]).find(i => i.key === id + '/' + task));
   });
 }
+test('Young: the radius reference lets a learner estimate the modulus without evaluating π in their head', () => {
+  const raw = lessons.young.story.find(q => q.id === 'micrometer');
+  assert.ok(raw?.kind === 'response' && 'unit' in raw.answer);
+  // Practice hashes even punctuation. Keep the existing bank item intact.
+  assert.equal(createHash('sha256').update(JSON.stringify(raw)).digest('hex'),
+    '4b0613801512a1cf33c326937ea1e602a82e6dc81e2e9bf6fa882a4c540224e7');
+  const s = materialsDisplay('young', raw);
+  assert.ok('unit' in s.answer);
+  assert.equal(s.answer, raw.answer);
+  assert.equal(s.fig, raw.fig);
+  assert.doesNotMatch(s.prompt, /0\.49|0\.51|200/);
+  const ref = s.prompt.replaceAll('\u00a0', ' ').match(/0\.25 mm.*?(\d\.\d+) × 10⁻⁷ m²/);
+  assert.ok(ref);
+  const area = Number(ref[1]) * 1e-7;
+  assert.ok(Math.abs(Number((Math.PI * (0.25e-3) ** 2).toPrecision(3)) - area) < 1e-15);
+  const estimate = Math.round(19600 * 2 / area / 1e9);
+  assert.ok(checkMeasurement(estimate + ' GPa', s.answer));
+  assert.ok(!checkMeasurement('50 GPa', s.answer));
+  assert.match(s.why.replaceAll('\u00a0', ' '), /19 600 ÷ 1\.96/);
+});
 test('Materials: every reference plate, problem and explanation carries the evidence it uses', () => {
   for (const id of Object.keys(legacy)) {
     const lesson = lessons[id];

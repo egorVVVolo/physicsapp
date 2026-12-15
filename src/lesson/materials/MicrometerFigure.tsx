@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, G, Path, Rect, Text as Digit } from 'react-native-svg';
 import { EndFace, useBench } from '@/figures/MaterialsBench';
+import { useAppActive } from '@/figures/anim';
 import { gaugeRun, type GaugeId } from '@/physics/micrometer';
 import { font, motion } from '@/theme/tokens';
 import { useReducedMotionPref } from '@/ui/motion';
@@ -13,27 +14,35 @@ import { mm } from './micrometer-lab';
 // before they meet; the display settles only when there is contact again.
 export function MicrometerFigure({ id, empty }: { id: GaugeId; empty: boolean }) {
   const { steel, copper, leaf, dark } = useBench();
-  // A direct web link is pre-rendered with a zero-width window. Use the
-  // measured column for travel, and CSS aspect ratio for the drawing itself.
-  const [width, setWidth] = useState(288);
+  // Set the open position as a fraction of the drawing, even in static
+  // markup. Only the subsequent closing motion needs the measured width.
+  const [width, setWidth] = useState(0);
   const reduced = useReducedMotionPref();
+  const active = useAppActive();
   const run = gaugeRun(id);
   const gap = run.corrected * 90;
   const scale = width / 360;
   const canvas = { width: '100%', height: '100%', viewBox: '0 0 360 160', 'aria-hidden': true } as const;
   const t = useSharedValue(empty ? 1 : 0);
   useEffect(() => {
-    t.set(!empty ? 0 : reduced ? 1 : withTiming(1, { duration: motion.scene, easing: Easing.linear }));
-  }, [empty, reduced, t]);
+    if (!empty || reduced) {
+      t.set(empty ? 1 : 0);
+    } else if (active && t.get() < 1) {
+      t.set(withTiming(1, { duration: motion.scene * (1 - t.get()), easing: Easing.linear }));
+      return () => cancelAnimation(t);
+    }
+  }, [empty, reduced, active, t]);
   const wire = useAnimatedStyle(() => {
     const u = Math.min(1, t.get() * 2);
     return { transform: [{ translateY: -scale * 74 * u * u }], opacity: 1 - u ** 4 };
   });
   const spindle = useAnimatedStyle(() => {
     const u = Math.max(0, t.get() * 2 - 1);
-    return { transform: [{ translateX: gap * scale * (1 - u) ** 2 }] };
+    return { transform: [{ translateX: -gap * scale * u * (2 - u) }] };
   });
-  const display = useAnimatedStyle(() => ({ opacity: empty && !reduced ? Math.max(0, 10 * t.get() - 9) : 1 }));
+  // Keep the new reading hidden from its first paint until contact. React
+  // can replace the digits before a changed worklet runs on the UI thread.
+  const display = useAnimatedStyle(() => ({ opacity: Math.max(0, 20 * t.get() - 19) }));
   const reading = mm(empty ? run.zero : run.reading);
   const frame = 'M9 49 Q9 42 17 42 H34 V77 C34 114 60 128 87 128 Q130 128 144 80 H177 Q168 157 88 157 C42 157 9 130 9 81 Z';
 
@@ -48,7 +57,7 @@ export function MicrometerFigure({ id, empty }: { id: GaugeId; empty: boolean })
           stroke={copper.highlight} strokeWidth={3} strokeLinecap="round" fill="none" />
       </Svg>
     </Animated.View>
-    <Animated.View style={[s.spindle, spindle]}>
+    <Animated.View style={[s.spindle, { left: `${100 * gap / 360}%` }, spindle]}>
       <Svg {...canvas} viewBox="0 0 180 160">
         <Rect x={54} y={51} width={110} height={22} fill={steel.side} />
         <Rect x={57} y={52} width={107} height={17} fill={steel.face} />
@@ -83,7 +92,7 @@ export function MicrometerFigure({ id, empty }: { id: GaugeId; empty: boolean })
         <G fill={steel.face}><Circle cx={146} cy={94} r={3} /><Circle cx={261} cy={94} r={3} /></G>
       </Svg>
     </View>
-    <Animated.View style={[StyleSheet.absoluteFill, display]}>
+    <Animated.View key={reading} style={[StyleSheet.absoluteFill, empty && !reduced && display]}>
       <Svg {...canvas}>
         <Digit x={203} y={68} textAnchor="middle" fontFamily={font.monoBold} fontSize={24} fill="#162621">
           {reading}
@@ -114,7 +123,7 @@ export function WireComparison({ id, reveal }: { id: GaugeId; reveal: boolean })
 
 const s = StyleSheet.create({
   device: { alignSelf: 'center', width: '100%', maxWidth: 430, aspectRatio: 360 / 160, overflow: 'hidden' },
-  spindle: { position: 'absolute', top: 0, left: 0, width: '50%', height: '100%' },
+  spindle: { position: 'absolute', top: 0, width: '50%', height: '100%' },
   comparison: { flexDirection: 'row', alignSelf: 'center', width: '100%', maxWidth: 430, gap: 8 },
   column: { flex: 1, alignItems: 'center', gap: 2 },
   label: { fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 22 },

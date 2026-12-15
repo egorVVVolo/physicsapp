@@ -4,6 +4,21 @@ import { gaugeCorrection, gaugeStep, labQuestion, labVerdict, startGauge, type G
 
 const answer = (s: GaugeState, i: number) => gaugeStep(gaugeStep(s, i), 'check');
 
+test('a single reading on B is not a set of repeats; the estimate follows stress, not a change to the wire', () => {
+  const b = gaugeStep(startGauge('B'), 'close');
+  const cue = labVerdict(answer(b, 1))!.text!;
+  assert.doesNotMatch(cue, /repeat|0\.40/);
+  assert.match(cue, /empty|closed/i);
+  for (const id of ['A', 'B'] as const) {
+    const reading = gaugeStep(startGauge(id), 'close');
+    const estimate = gaugeStep(answer(reading, labQuestion(reading).correct), 'next');
+    const why = labVerdict(answer(estimate, labQuestion(estimate).correct))!.why!;
+    assert.match(why, /stress/);
+    assert.match(why, /strain/i);
+    assert.match(why, /wire is unchanged/i);
+  }
+});
+
 test('close the empty jaws before choosing; skip, stale and incomplete events do nothing', () => {
   assert.equal(gaugeCorrection('A'), '(0.62 − 0.02) mm = 0.60 mm');
   assert.equal(gaugeCorrection('B'), '(0.38 − (−0.02)) mm = 0.40 mm');

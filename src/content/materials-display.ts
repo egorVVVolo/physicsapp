@@ -29,6 +29,7 @@ type Copy =
     | { kind: 'tapFig'; instruction: string }
     | { kind: 'estimate' | 'sort' }
     | { kind: 'graphPick'; graphs?: Hints }
+    | { kind: 'response'; hint: string }
     | { kind: 'order'; hint: string; steps?: Record<string, { text: string }> }
     | { kind: 'spotError'; lines?: Record<string, { text?: string; hint?: string; fix?: string }> }
     | { kind: 'build'; chips?: Hints; rows?: WireFig['rows'];
@@ -171,12 +172,12 @@ const copy = keepUnitsIn<Record<string, Copy>>({
     prompt: 'Core Practical 3: put Hana’s measurements and graph analysis in order to find E.',
     steps: {
       length: { text: 'Mark the test span and measure its original length L.' },
-      diameter: { text: 'Micrometer: check the span at several angles and points. Mean d.' },
+      diameter: { text: 'Micrometer: average diameters along the span at different angles.' },
       load: { text: 'Log the zero reading, then equal load steps.' },
       plot: { text: 'Fit F against Δx on the initial straight section.' },
     },
     hint: 'What tells you where to sample the diameter before loading the wire?',
-    why: 'Use settled readings from a fixed scale. A slipping clamp would inflate Δx, lowering both the fitted slope k and E = kL ÷ A. Check the marks for slip.',
+    why: 'Subtract the micrometer’s zero error before averaging. Take settled readings from a fixed scale. If the clamp slips, Δx looks too large and both k and E = kL ÷ A come out too low.',
   },
   'young/long-thin': {
     kind: 'choice',
@@ -195,6 +196,12 @@ const copy = keepUnitsIn<Record<string, Copy>>({
       perMm: { hint: 'The graph uses millimetres. Convert the horizontal change to metres before dividing.' },
     },
     why: 'The fit rises 6.4 N in 0.40 mm. So k = 16 N/mm or 16\u00a0000\u00a0N/m. Use d = 0.00040 m and L = 1.60 m. Then E = 4kL ÷ (πd²) ≈ 204\u00a0GPa.',
+  },
+  'young/micrometer': {
+    kind: 'response',
+    prompt: 'Find E to the nearest GPa using the mean diameter.\nL = 2.00 m, k = 19.6 N/mm.\nAt r = 0.25 mm, A ≈ 1.96 × 10⁻⁷ m².',
+    hint: 'Halve the mean diameter. For E = kL/A, convert k to N/m first. How many times does 1.96 fit into 19.6?',
+    why: 'Mean d = 0.50 mm, so r = 0.25 mm. Use k = 19 600 N/m in E = kL/A. First, 19 600 ÷ 1.96 = 10 000. Multiply by 2.00 and 10⁷ to get about 2 × 10¹¹ Pa, or 200 GPa.',
   },
   'young/hook-again': {
     kind: 'build',
@@ -520,6 +527,7 @@ export function materialsDisplay<T extends Screen>(lessonId: string, screen: T):
       });
     }
     if (edit.kind === 'spotError' && visible.kind === 'spotError') visible.lines = revise(visible.lines, edit.lines);
+    if (edit.kind === 'response' && visible.kind === 'response') visible.hint = edit.hint;
     if (edit.kind === 'order' && visible.kind === 'order') {
       visible.steps = revise(visible.steps, edit.steps);
       visible.hint = edit.hint;

@@ -3,6 +3,7 @@
 //   node scripts/qa/micrometer-lab.mjs http://127.0.0.1:8585
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { course } from '../../src/content/course.ts';
 import { lessons } from '../../src/content/lessons.ts';
 import { questionIds } from '../../src/content/types.ts';
 import { itemsOf, startState } from '../../src/session/logic.ts';
@@ -11,6 +12,9 @@ const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODUL
 const origin = new URL(process.argv[2] || 'http://127.0.0.1:8585');
 assert.ok(['127.0.0.1', 'localhost', '[::1]'].includes(origin.hostname));
 const lesson = lessons.young;
+const rows = course.levels.flatMap(level => level.lessons.filter(r => r.ready));
+const position = rows.findIndex(r => r.id === lesson.id);
+const finished = rows.slice(0, position).map(r => r.id);
 const outcomes = Object.fromEntries([...lesson.story, ...lesson.skillCheck].flatMap(questionIds).map(k => [k, 'independent']));
 outcomes['steel-wire.b'] = 'assisted';
 const snapshot = {
@@ -69,6 +73,37 @@ async function run(browser, width, height, direct = false) {
     const spindle = await element.locator('svg').nth(1).boundingBox();
     return (spindle.x - box.x) / box.width;
   };
+  // Endpoints alone miss a jump on mount, a moving case and a flash of
+  // the empty reading while the spindle is still touching the wire.
+  const trace = () => page.evaluate(() => {
+    window.samples = [];
+    function sample() {
+      const el = document.querySelector('[aria-label*="Gauge reads"]');
+      if (el && getComputedStyle(el).visibility === 'visible' && !el.closest('[aria-hidden=true]')) {
+        const box = el.getBoundingClientRect();
+        const face = el.querySelectorAll('svg')[1].getBoundingClientRect();
+        const digits = el.querySelector('svg text');
+        window.samples.push({ y: box.y, x: (face.x - box.x) / box.width, label: digits.textContent.trim(),
+          opacity: Number(getComputedStyle(digits.parentElement.parentElement).opacity) });
+      }
+      window.traceId = requestAnimationFrame(sample);
+    }
+    sample();
+  });
+  const verifyTravel = async (label, fraction) => {
+    const frames = await page.evaluate(() => {
+      cancelAnimationFrame(window.traceId);
+      return window.samples;
+    });
+    const open = frames.filter(f => f.label.startsWith(label));
+    const closing = frames.filter(f => !f.label.startsWith(label));
+    assert.ok(open.length && closing.length);
+    const shift = Math.max(...frames.map(f => f.y)) - Math.min(...frames.map(f => f.y));
+    const offset = Math.max(...open.map(f => Math.abs(f.x - fraction)));
+    const flash = closing.filter(f => f.x > 0.002 && f.opacity > 0.05).length;
+    assert.ok(shift <= 1 && offset < 0.001 && !flash,
+      JSON.stringify({ width, label, shift, offset, flash }));
+  };
   const check = async answer => {
     await radio(answer).tap();
     await btn('Check').tap();
@@ -78,15 +113,24 @@ async function run(browser, width, height, direct = false) {
     const modal = page.getByTestId('answer-explanation');
     await modal.waitFor();
     assert.match(await modal.innerText(), expected);
+    if (process.env.QA_SCREENSHOTS) await page.screenshot({path: process.env.QA_SCREENSHOTS + '/lab-' + width + '-why.png'});
+    const scroll = await modal.evaluate(root => [...root.querySelectorAll('div')].some(n =>
+      ['auto', 'scroll'].includes(getComputedStyle(n).overflowY) && n.scrollHeight > n.clientHeight + 1));
+    assert.ok(!scroll, 'Why should fit at normal text size: ' + expected);
     await btn('Back to lab').tap();
     await modal.waitFor({state:'hidden'});
   };
   try {
-    await page.addInitScript(saved => {
+    await page.addInitScript(({saved, done}) => {
+      if (sessionStorage.getItem('lab-fixture')) return;
+      sessionStorage.setItem('lab-fixture', '1');
       localStorage['prefs/v1'] = JSON.stringify({ mode: 'system', sound: false, haptics: false });
-      if (saved && !localStorage['finished/v1']) localStorage['progress/v2/young'] = JSON.stringify(saved);
-    }, direct ? null : snapshot);
-    await page.goto(new URL(direct ? '/lab/micrometer' : '/lesson/young?from=learn', origin).href);
+      if (saved) {
+        localStorage['progress/v2/young'] = JSON.stringify(saved);
+        localStorage['finished/v1'] = JSON.stringify(done);
+      }
+    }, { saved: direct ? null : snapshot, done: finished });
+    await page.goto(new URL(direct ? '/lab/micrometer' : '/learn', origin).href);
     if (direct) {
       await btn('Close empty jaws').waitFor();
       await view('direct');
@@ -107,6 +151,10 @@ async function run(browser, width, height, direct = false) {
       assert.deepEqual(errors, []);
       return;
     }
+    await btn('Open course map').tap();
+    await page.locator('[data-testid="learn-puck-' + position + '"][aria-pressed=true]').waitFor();
+    await btn('Continue').tap();
+    await page.getByTestId('lesson-step-young-steel-wire').waitFor();
     await step(btn('Continue'));
     await page.waitForTimeout(600);
     await step(btn('Continue'));
@@ -116,6 +164,7 @@ async function run(browser, width, height, direct = false) {
     const runs = JSON.parse(recorded['runs/v1/young']);
     assert.equal(runs.length, 1);
     assert.deepEqual(runs[0].marks['steel-wire.b'], [1, 2]);
+    await trace();
     await step(entry);
     await btn('Close empty jaws').waitFor();
     await view('wire');
@@ -123,6 +172,7 @@ async function run(browser, width, height, direct = false) {
     await btn('Close empty jaws').tap();
     await view('zero', width === 320 ? 120 : 820);
     assert.ok(Math.abs(await gauge('0.02 mm')) < 0.001);
+    await verifyTravel('0.62', 0.15);
     assert.ok(await btn('Check').isDisabled());
     await check('0.62');
     await view('retry');
@@ -146,12 +196,14 @@ async function run(browser, width, height, direct = false) {
     assert.match(await body(), /Answer shown/);
     assert.match(await body(), /187\s*GPa[\s\S]*200\s*GPa/);
     await why(/37.7\s*N\/mm/);
+    await trace();
     await btn('Try gauge B').tap();
     await view('second');
     assert.ok(Math.abs(await gauge('0.38 mm') - 0.10) < 0.001);
     await btn('Close empty jaws').tap();
     await view('negative', width === 320 ? 120 : 820);
     assert.ok(Math.abs(await gauge('−0.02 mm')) < 0.001);
+    await verifyTravel('0.38', 0.10);
     await radio('0.36').focus();
     await page.keyboard.press('End');
     assert.ok(await radio('0.40').isChecked());
@@ -163,6 +215,7 @@ async function run(browser, width, height, direct = false) {
     await check('Lower');
     await view('solved');
     assert.match(await body(), /77\s*GPa[\s\S]*69\s*GPa/);
+    await why(/5.8\s*N\/mm/);
     assert.ok(!/Answer shown|on retry/i.test(await body()));
     await btn('Review both tests').tap();
     await view('review');
@@ -205,5 +258,5 @@ try {
   await run(browser, 320, 568, true);
   await run(browser, 320, 568);
   await run(browser, 390, 844);
-  console.log('Micrometer: large-type direct link, 320 + 390 with retry, reveal, replay, back, unchanged runs and next lesson.');
+  console.log('Micrometer: large-type direct link, 320 + 390 Learn → Young, stable gauge travel, retry, reveal, Why, replay, back, unchanged runs and next lesson.');
 } finally { await browser.close(); }

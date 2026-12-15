@@ -197,6 +197,8 @@ test('Core Practical 3 keeps the historic cp2 key and makes the sample span a pr
   assert.equal(firstWrongRow(s, ['diameter', 'length', 'load', 'plot']), 0);
   assert.match(s.steps[0].text, /mark.*span.*length/i);
   assert.match(s.steps[1].text, /micrometer.*span.*angles/i);
+  assert.match(s.steps[1].text, /diameter/i);
+  assert.match(s.why, /zero error/i);
   assert.match(s.steps[2].text, /zero.*load.*steps/i);
   assert.match(s.steps[3].text, /fit.*initial.*straight/i);
   assert.match(s.why, /slip/i);
