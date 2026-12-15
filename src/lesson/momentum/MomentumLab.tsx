@@ -67,7 +67,7 @@ function Experiment({ trial, onNext, repeat }: { trial: Trial; onNext: () => voi
   const [misses, setMisses] = useState(0);
   const [rejected, setRejected] = useState<number>();
   const [checked, setChecked] = useState(false);
-  const { matches, cue, why, insight } = trialReading(trial, value);
+  const { matches, cue, reference, why, insight } = trialReading(trial, value);
   const settled = checked && (matches || misses >= 2);
   // The first attempt is a prediction. On a retry the learner can manipulate
   // the instrument, rather than spending the second attempt on another guess.
@@ -108,6 +108,7 @@ function Experiment({ trial, onNext, repeat }: { trial: Trial; onNext: () => voi
         feedback.step((v - trial.min) / (trial.max - trial.min));
         setValue(v);
       }} />}
+    {checked && !settled && <Body>{keepUnits(reference)}</Body>}
     {settled && <Body style={trial.kind === 'gates' ? {
       fontFamily: font.displaySemi, fontSize: 22, lineHeight: 31,
     } : undefined}>{keepUnits(trialEvidence(trial))}</Body>}

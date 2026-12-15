@@ -38,7 +38,7 @@ const turn = (left: number, d1: number, d2: number, target: number): Trial => ({
 const bridge = (length: number, plank: number, box: number, limit: number, support: 'left' | 'right'): Trial => ({
   kind: 'bridge', length, plank, box, limit, support,
   min: 0.5, max: length - 0.5, step: 0.1, tick: 0.5, start: 1, dp: 1,
-  prompt: `How far ${support} can the crate go without exceeding ${limit} N on the ${support}?`,
+  prompt: `Move the crate as far ${support} as possible. Keep the ${support} scale at or below ${limit} N.`,
   caption: 'Crate centre from left', unit: 'm',
 });
 const labs = new Map<string, Station>([
@@ -120,17 +120,23 @@ export function trialReading(t: Trial, value: number) {
         ? `Stopping gives Δp = ${signed(dp, 2)} kg m s⁻¹. What if it rolls back?`
         : `Δp = ${signed(dp, 2)} kg m s⁻¹. ${dp > t.target
           ? 'Try a faster rebound.' : 'It comes back too fast. Try a gentler rebound.'}`;
-      const after = momentum(t.mass, t.u) + t.target;
-      const insight = `Δp: ${signed(-momentum(t.mass, t.u), 2)} to stop, then ${signed(after, 2)} kg m s⁻¹ to roll back.`;
-      const why = `Initial p = +${fixed(momentum(t.mass, t.u), 2)}. Add the signed change to get ${signed(after, 2)} kg m s⁻¹. Divide by ${fixed(t.mass, 2)} kg. The minus sign means the trolley returns.`;
-      return { matches, cue, why, insight };
+      const before = momentum(t.mass, t.u);
+      const after = before + t.target;
+      const reference = `Target: Δp = ${signed(t.target, 2)} kg m s⁻¹`;
+      const insight = `Δp: ${signed(-before, 2)} to stop, then ${signed(after, 2)} kg m s⁻¹ to roll back.`;
+      const why = `Final p = ${signed(before, 2)} − ${fixed(-t.target, 2)} = ${signed(after, 2)} kg m s⁻¹. ` +
+        `Divide by the mass: ${signed(after, 2)} ÷ ${fixed(t.mass, 2)} = ${formatSetting(t, answer)}. The minus sign means the trolley returns.`;
+      return { matches, cue, reference, why, insight };
     }
     case 'gates': {
       const { before, after } = gateTotals(t);
+      const reference = `Your Δp: ${formatSetting(t, value)}`;
       const cue = `${value === 0 ? 'No change' : 'Your Δp'} predicts ${signed(predictedGateSpeed(t, value), 2)} m/s. The gate read ${signed(t.v, 2)} m/s.`;
       const insight = `Δp = ${formatSetting(t, answer)}. ${answer < 0 ? 'A net push left, yet both roll right.' : 'The net push and motion are both to the right.'}`;
-      const why = `Before: ${fixed(t.a, 2)} × ${fixed(t.u, 1)} + ${fixed(t.b, 2)} × (${signed(t.w, 1)}) = ${signed(before, 2)}. After: ${fixed(t.a + t.b, 2)} × ${fixed(t.v, 1)} = ${signed(after, 2)} kg m s⁻¹. The pair received a net external push ${answer < 0 ? 'left' : 'right'}.`;
-      return { matches, cue, why, insight };
+      const why = `Before: ${fixed(t.a, 1)} × ${fixed(t.u, 1)} + ${fixed(t.b, 1)} × (${signed(t.w, 1)}) = ${signed(before, 2)}. ` +
+        `After: ${fixed(t.a + t.b, 1)} × ${fixed(t.v, 1)} = ${signed(after, 2)}. ` +
+        `Δp = ${fixed(after, 2)} − ${fixed(before, 2)} = ${formatSetting(t, answer)}. The net external push was to the ${answer < 0 ? 'left' : 'right'}.`;
+      return { matches, cue, reference, why, insight };
     }
     case 'turn': {
       const net = turnReading(t, value);
@@ -138,10 +144,12 @@ export function trialReading(t: Trial, value: number) {
       const cue = `${effect} Pull ${value < answer ? 'harder' : 'less'} on the right.`;
       const left = moment(t.left, t.d1);
       const balance = left / t.d2;
+      const reference = `Target: ${momentText(t.target)} ${t.target < 0 ? 'anticlockwise' : 'clockwise'}`;
       const insight = `${fixed(balance, 0)} N balances it. ${fixed(Math.abs(answer - balance), 0)} N ${answer > balance ? 'more' : 'less'} gives ${momentText(t.target)} ${answer > balance ? 'clockwise' : 'anticlockwise'}.`;
-      const why = `The left gives ${fixed(left, 1)} N m anticlockwise. ${t.target < 0
-        ? `Keep ${fixed(-t.target, 1)} N m of that turn.` : `Cancel it and add ${fixed(t.target, 1)} N m clockwise.`} The right needs ${fixed(left + t.target, 1)} N m over ${fixed(t.d2, 2)} m.`;
-      return { matches, cue, why, insight };
+      const why = `Left: ${t.left} × ${fixed(t.d1, 2)} = ${fixed(left, 1)} N m anticlockwise. ` +
+        (t.target < 0 ? `Leave ${momentText(t.target)} of that turn. ` : `Cancel it and add ${momentText(t.target)} clockwise. `) +
+        `Right pull = (${fixed(left, 1)} ${t.target < 0 ? '−' : '+'} ${fixed(Math.abs(t.target), 1)}) ÷ ${fixed(t.d2, 2)} = ${formatSetting(t, answer)}.`;
+      return { matches, cue, reference, why, insight };
     }
     case 'bridge': {
       const [left, right] = bridgeReading(t, value);
@@ -149,14 +157,18 @@ export function trialReading(t: Trial, value: number) {
       const load = limitOnLeft ? left : right;
       const away = limitOnLeft ? 'right' : 'left';
       const toward = t.support;
+      const reference = `${formatSetting(t, value)} from left. ${limitOnLeft ? 'Left' : 'Right'} limit: ${t.limit} N.`;
       const difference = fixed(Math.abs(load - t.limit), 0);
       const cue = load > t.limit ? `${difference} N over the limit. Slide the crate ${away}.`
         : `${difference} N to spare. How much farther ${toward} can you go?`;
       const next = bridgeReading(t, answer + (limitOnLeft ? -t.step : t.step))[limitOnLeft ? 0 : 1];
       const insight = `Stop at ${formatSetting(t, answer)}. Another ${fixed(t.step * 100, 0)} cm ${toward} would give ${fixed(next, 0)} N.`;
-      const distance = limitOnLeft ? `(${t.length} − x)` : 'x';
-      const why = `Take moments about the ${away} end: ${t.limit} × ${t.length} = ${t.plank} × ${fixed(t.length / 2, 1)} + ${t.box} × ${distance}. The uniform beam alone uses ${t.plank / 2} N of each support’s capacity.`;
-      return { matches, cue, why, insight };
+      const spare = t.limit - t.plank / 2;
+      const arm = fixed(limitOnLeft ? t.length - answer : answer, t.dp);
+      const why = `The beam puts ${t.plank / 2} N on each scale. That leaves ${t.limit} − ${t.plank / 2} = ${spare} N for the crate on the ${toward}. ` +
+        `Take moments about the ${away}: ${spare} × ${t.length} ÷ ${t.box} = ${arm} m from the ${away}.` +
+        (limitOnLeft ? ` From the left: ${t.length} − ${arm} = ${formatSetting(t, answer)}.` : '');
+      return { matches, cue, reference, why, insight };
     }
   }
 }

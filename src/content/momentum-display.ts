@@ -91,13 +91,13 @@ const copy: Record<string, Copy> = keepUnitsIn({
   },
   'momentum/tennis': {
     kind: 'choice',
-    prompt: 'A 0.058 kg ball travels at 30 m s⁻¹ into a wall and leaves at 22 m s⁻¹ in the opposite direction. Find the size and direction of Δp.',
+    prompt: 'A 0.058 kg ball hits a wall at 30 m s⁻¹ and rebounds at 22 m s⁻¹. Which Δp fits? Estimate with 0.06 kg.',
     hints: {
       speeds: 'A speed difference of 8 m s⁻¹ describes a ball still going the same way. Follow the reversal through zero.',
       before: 'This would stop the ball at the wall. Account for the momentum it gains on the way back.',
       toward: 'The size fits. Check whether the wall pushes the ball towards itself or away.',
     },
-    why: 'Take the incoming direction as positive. The velocity change is −22 − 30 = −52 m s⁻¹. Multiplying by 0.058 gives −3.016 kg m s⁻¹, about 3.02 kg m s⁻¹ away from the wall.',
+    why: 'Take the incoming direction as positive. Δv = −22 − 30 = −52 m s⁻¹. Estimate: 0.06 × (−52) ≈ −3.1. The actual change is 0.058 × (−52) = −3.016 kg m s⁻¹, about 3.02 kg m s⁻¹ away from the wall.',
   },
   'momentum/rebound': {
     kind: 'examCard',
@@ -142,7 +142,7 @@ const copy: Record<string, Copy> = keepUnitsIn({
   },
   'collisions/ramp': {
     kind: 'sort',
-    prompt: 'Take the named trolley, pair or puck as your system. Does their total momentum stay constant? The track and the ice are level.',
+    prompt: 'Does momentum stay constant for the object or pair in each case? Only the ramp slopes.',
     hints: {
       stick: 'The putty pushes between two members of the system. Look for an outside force along the track.',
       ramp: 'Resolve the weight along the slope. The normal force acts at right angles to that direction.',
@@ -176,12 +176,12 @@ const copy: Record<string, Copy> = keepUnitsIn({
   },
   'collisions/wagons': {
     kind: 'build',
-    prompt: 'A 25 000 kg wagon travelling right at 3.0 m s⁻¹ couples to a stationary 15 000 kg wagon on a smooth, level track. Find the shared velocity, right positive.',
+    prompt: 'On a smooth, level track a 25\u00a0000 kg wagon moving right at 3.0 m s⁻¹ couples to a stationary 15\u00a0000 kg wagon. Find their shared velocity. Right is positive.',
     hints: {
       rest: 'The stationary wagon contributes no initial momentum. Once coupled, its mass is part of the moving pair.',
       half: 'Halving the speed would suit an identical second wagon. Use the actual combined mass.',
     },
-    why: 'The wagons carry 25 000 × 3.0 = 75 000 kg m s⁻¹ between them. The 40 000 kg pair travels at +1.875 m s⁻¹, about +1.88 m s⁻¹ to the right.',
+    why: 'Only the moving wagon brings momentum. Its share of the total mass is 25\u00a0000 ÷ 40\u00a0000 = 5/8. The pair travels at 3.0 × 5/8 = +1.875 m s⁻¹, about +1.88 m s⁻¹ to the right.',
   },
   'collisions/gliders': {
     kind: 'spotError',
@@ -361,8 +361,8 @@ const copy: Record<string, Copy> = keepUnitsIn({
   },
   'balance/beam-cg': {
     kind: 'tapFig',
-    prompt: 'Zoe stands at the left end of a uniform 3.0 m beam. It balances on one support 1.0 m from her.',
-    instruction: 'Tap the point where the beam’s own weight acts.',
+    prompt: 'Zoe balances a uniform 3.0 m beam.',
+    instruction: 'Tap where the beam’s own weight acts.',
     hints: {
       pivot: 'The support sets the point of rotation. The distribution of the beam’s mass sets its centre of gravity.',
       long: 'Look at the full beam, including the metre to the left of the support.',

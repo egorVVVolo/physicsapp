@@ -98,3 +98,36 @@ test('success connects each reading to a physical consequence', () => {
   assert.match(notes[3][0], /3\.0 m.*10 cm.*308 N/);
   assert.match(notes[3][1], /1\.5 m.*10 cm.*258 N/);
 });
+
+test('the first miss keeps the hidden target or submission, not the winning answer', () => {
+  const anchors = [
+    ['Target: Δp = −1.80 kg m s⁻¹', 'Target: Δp = −0.80 kg m s⁻¹'],
+    ['Your Δp: 0.0 kg m s⁻¹', 'Your Δp: 0.0 kg m s⁻¹'],
+    ['Target: 0.8 N m clockwise', 'Target: 1.0 N m anticlockwise'],
+    ['1.0 m from left. Right limit: 300 N.', '1.0 m from left. Left limit: 250 N.'],
+  ];
+  for (const [i, [lesson, id]] of scenarios.entries()) {
+    const trials = momentumLab(lesson, id)!;
+    trials.forEach((t, j) => assert.equal(trialReading(t, t.start).reference, anchors[i][j]));
+  }
+  const [gates] = momentumLab('collisions', 'method')!;
+  assert.equal(trialReading(gates, -0.5).reference, 'Your Δp: −0.5 kg m s⁻¹');
+  const [, bridge] = momentumLab('balance', 'two-rules')!;
+  assert.equal(trialReading(bridge, 0.7).reference, '0.7 m from left. Left limit: 250 N.');
+});
+
+test('Why works from the measured data to the actual dial setting, even after a reveal', () => {
+  const calculations = [
+    [/1\.20 − 1\.80 = −0\.60.*−0\.60 ÷ 0\.60 = −1\.0 m\/s/, /0\.60 − 0\.80 = −0\.20.*−0\.20 ÷ 0\.40 = −0\.5 m\/s/],
+    [/0\.30 − 0\.60 = −0\.3 kg m s⁻¹/, /0\.60 − 0\.20 = \+0\.4 kg m s⁻¹/],
+    [/12 × 0\.30.*\(3\.6 \+ 0\.8\) ÷ 0\.20 = 22 N/, /15 × 0\.20.*\(3\.0 − 1\.0\) ÷ 0\.25 = 8 N/],
+    [/300 − 60 = 240 N.*240 × 5 ÷ 400 = 3\.0 m from the left/, /250 − 50 = 200 N.*200 × 4 ÷ 320 = 2\.5 m from the right.*4 − 2\.5 = 1\.5 m/],
+  ];
+  for (const [i, [lesson, id, , answers]] of scenarios.entries()) {
+    momentumLab(lesson, id)!.forEach((t, j) => {
+      const reveal = trialReading(t, t.start).why;
+      assert.match(reveal, calculations[i][j]);
+      assert.equal(reveal, trialReading(t, answers[j]).why);
+    });
+  }
+});

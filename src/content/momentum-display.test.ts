@@ -46,3 +46,19 @@ test('standalone data, signs and force assumptions survive the shorter versions'
   assert.match(page('balance', 'barrow'), /vertical.*horizontal|horizontal.*vertical/);
   assert.match(page('balance', 'trestles'), /290 N.*710 N/);
 });
+
+test('the tennis check can be estimated mentally without changing the exact data or the sign test', () => {
+  const raw = lessons.momentum.skillCheck.find(s => s.id === 'tennis')!;
+  const screen = momentumDisplay('momentum', raw);
+  assert.ok(screen.kind === 'choice');
+  assert.match(screen.prompt.replaceAll('\u00a0', ' '), /0\.058 kg.*30 m s⁻¹.*22 m s⁻¹.*0\.06 kg/);
+  assert.match(screen.why.replaceAll('\u00a0', ' '), /0\.06 × .*−3\.1.*−3\.016.*away from the wall/);
+});
+
+test('a wagon mass stays together on a narrow phone and cancels to a small fraction in Why', () => {
+  const raw = lessons.collisions.skillCheck.find(s => s.id === 'wagons')!;
+  const screen = momentumDisplay('collisions', raw);
+  assert.ok(screen.kind === 'build');
+  assert.match(screen.prompt, /25\u00a0000\u00a0kg.*15\u00a0000\u00a0kg/);
+  assert.match(screen.why, /5\/8.*1\.875.*1\.88/);
+});
