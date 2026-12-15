@@ -80,25 +80,34 @@ async function run(browser, width, height) {
     }
     assert.deepEqual(flags, [], width + ' ' + name + ': ' + JSON.stringify(flags));
   }
-  async function onPart(node, action = el => el.waitFor({ timeout: 500 })) {
+  async function onPart(node, action) {
     const next = btn('Next part').or(btn('View next part')), prev = btn('Previous part');
     let back = false;
     const end = Date.now() + 7500;
     while (Date.now() < end) {
       await settle();
-      try {
-        if (await node.isVisible()) return await action(node, { timeout: 500 });
-        if (!back && await next.isVisible() && await next.isEnabled()) await next.tap({ timeout: 500 });
-        else if (await prev.isVisible() && await prev.isEnabled()) { back = true; await prev.tap({ timeout: 500 }); }
-        else back = false;
-      } catch (e) {
-        // An answer may move off the first page when its illustration settles.
+      let target;
+      if (await node.isVisible()) {
+        if (!action) return;
+        target = node;
+      } else if (!back && await next.isVisible() && await next.isEnabled()) target = next;
+      else if (await prev.isVisible() && await prev.isEnabled()) target = prev;
+      else { back = false; continue; }
+
+      // An illustration can settle onto another page. Retry only the
+      // actionability check, never a tap that may already have taken effect.
+      try { await target.tap({ trial: true, timeout: 500 }); }
+      catch (e) {
         if (e.name !== 'TimeoutError') throw e;
+        continue;
       }
+      if (target === node) return action(node);
+      back = target === prev;
+      await target.tap();
     }
     throw Error('Not reachable: ' + node);
   }
-  const tap = node => onPart(node, (el, opts) => el.tap(opts));
+  const tap = node => onPart(node, el => el.tap());
   const press = name => tap(btn(name));
   async function focus(node) {
     await node.waitFor(); await settle();
@@ -182,7 +191,7 @@ async function run(browser, width, height) {
     } else {
       const { unit, value } = screen.answer;
       const number = good ? value : screen.missCues?.[0]?.value ?? value + 100;
-      await onPart(role('textbox', 'Value and unit'), (el, opts) => el.fill(number + ' ' + unit, opts));
+      await onPart(role('textbox', 'Value and unit'), el => el.fill(number + ' ' + unit));
     }
     await press('Check');
     await role('heading', good ? 'Correct' : 'Not quite').waitFor();
