@@ -4,15 +4,22 @@ import { freshSources, supportsFreshLesson } from '../content/practice/motion/fr
 import { lessons } from '../content/lessons.ts';
 import { pickables, questionOf } from '../content/mistakes.ts';
 import { readyRefs } from '../session/progress.ts';
-import { motionRefs } from '../content/motion/outline.ts';
-import { FRESH_COURSE_ID, freshBank, freshSkills, type FreshItem, type FreshSkillId } from '../content/practice/motion/fresh-items.ts';
+import { FRESH_COURSE_ID, freshBank as motionItems, freshSkills, type FreshItem, type FreshSkillId } from '../content/practice/motion/fresh-items.ts';
+import { forcesItems } from '../content/practice/fresh-forces.ts';
+import { momentumItems } from '../content/practice/fresh-momentum.ts';
+import { energyItems } from '../content/practice/fresh-energy.ts';
+import { fluidsItems } from '../content/practice/fresh-fluids.ts';
+import { materialsItems } from '../content/practice/fresh-materials.ts';
 import type { Run } from '../session/logic.ts';
 import { responseMissCue } from '../session/measurement.ts';
 import { unresolvedAt } from './fresh-evidence.ts';
 import { bankOf } from './bank.ts';
 import { dueItems, weakSpots, type Memory } from './memory.ts';
 
-export { FRESH_COURSE_ID, freshBank, type FreshItem, type FreshSkillId };
+export { FRESH_COURSE_ID, type FreshItem, type FreshSkillId };
+export const freshBank: readonly FreshItem[] = [
+  ...motionItems, ...forcesItems, ...momentumItems, ...energyItems, ...fluidsItems, ...materialsItems,
+];
 
 export type FreshQuery = {
   courseId: string;
@@ -47,6 +54,10 @@ export function freshSkillTitle(id: string): string | undefined {
   return freshSkills.find(skill => skill.id === id)?.title;
 }
 
+export function freshTakeaway(id: FreshSkillId) {
+  return freshSkills.find(skill => skill.id === id)?.takeaway;
+}
+
 export function freshSkillForLesson(id: string): FreshSkillId | undefined {
   return freshSkills.find(skill => skill.lessonId === id)?.id;
 }
@@ -62,7 +73,7 @@ function available(query: FreshQuery): Candidate[] {
   if (courseId !== FRESH_COURSE_ID) return [];
   const registeredFinished = new Set(readyRefs.filter(({ r }) => query.registeredFinished.has(r.id)).map(({ r }) => r.id));
   // A Me link supplies context, never a bank key. A stale/foreign link must not consume the starter.
-  if (lessonId !== undefined && (!motionRefs.some(r => r.id === lessonId) || !registeredFinished.has(lessonId))) return [];
+  if (lessonId !== undefined && !registeredFinished.has(lessonId)) return [];
   const seen = new Set(query.seenFamilyIds);
   const candidates: Candidate[] = [];
   for (const skill of freshSkills) {

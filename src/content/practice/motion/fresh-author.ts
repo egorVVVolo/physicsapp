@@ -36,6 +36,8 @@ type ChoiceData = { options: ReadonlyArray<[label: string, hint?: string]>; righ
 
 export function author(skillId: FreshSkillId) {
   const skill = freshSkills.find(entry => entry.id === skillId)!;
+  const section = 'section' in skill ? skill.section : 'motion';
+  const familyPrefix = section === 'motion' ? 'kinematics' : section;
   return (id: string, data: Prompt & (NumericData | ChoiceData), starter = false): FreshItem => {
     const { family, title, representation, mistake, prompt, why, hint, feedback } = data;
     const screen: FreshItem['screen'] = 'options' in data ? {
@@ -49,7 +51,7 @@ export function author(skillId: FreshSkillId) {
       missCues: data.cues?.map(([value, cue]) => ({ value, cue })),
     };
     return keepUnitsIn({
-      id, familyId: 'kinematics/' + family, canonicalId: 'motion/' + id, courseIds: [FRESH_COURSE_ID],
+      id, familyId: familyPrefix + '/' + family, canonicalId: section + '/' + id, courseIds: [FRESH_COURSE_ID],
       lessonId: skill.lessonId, skillId: skill.id, prerequisites: starter ? [] : [skill.lessonId],
       starter, title, representation, mistake, hint, feedback, screen,
       ...(data.visual && { visual: data.visual }),

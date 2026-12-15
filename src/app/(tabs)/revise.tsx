@@ -5,6 +5,8 @@ import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Ellipse, G, Path } from 'react-native-svg';
 import { uiIcon } from '@/art/uiIcons';
+import { course as unitOne, levelIdOf } from '@/content/course';
+import { TopicDisc } from '@/map/TopicDisc';
 import { unitOneCheck } from '@/content/diagnostic/unit-one';
 import { freshSkills } from '@/content/practice/motion/fresh-items';
 import { LessonArtwork } from '@/ui/LessonArtwork';
@@ -20,11 +22,13 @@ import { dayKey } from '@/session/streak';
 import { useCourseState } from '@/session/useCourseState';
 import { useStudyClock } from '@/ui/useStudyClock';
 import { useTheme } from '@/theme/ThemeContext';
-import { courseBlue, font } from '@/theme/tokens';
+import { courseBlue, font, levelColors } from '@/theme/tokens';
 import { Art } from '@/ui/Art';
 import { Folio, LeafLink, PageTurn, useLeafSize } from '@/ui/Folio';
 import { MainButton } from '@/ui/parts';
 import { TAB_BAR_HEIGHT } from '@/ui/TabBar';
+
+const sectionOf = new Map(freshSkills.map(skill => [skill.id, levelIdOf(skill.lessonId)] as const));
 
 type ButtonRef = RefObject<ComponentRef<typeof Pressable> | null>;
 
@@ -44,9 +48,11 @@ export default function Practice() {
   const { width, height, fontScale } = useWindowDimensions();
   const { short, rows } = useLeafSize();
   const room = (height - safe.top - safe.bottom - TAB_BAR_HEIGHT) / Math.max(1, fontScale);
+  const compact = room < 580;
   const large = fontScale > 1.15 && room < 530;
   const [leaf, setLeaf] = useState<'home' | 'topics' | 'more'>('home');
   const [chosen, setChosen] = useState<FreshSkillId>();
+  const [sectionId, setSectionId] = useState<string>();
   const [topicAnchor, setTopicAnchor] = useState<FreshSkillId>();
   const topicButton = useRef<ComponentRef<typeof Pressable>>(null);
   const chooser = useRef<ComponentRef<typeof Pressable>>(null);
@@ -67,7 +73,13 @@ export default function Practice() {
     if (leaf === 'topics') focusFromKeyboard(chooser);
     setLeaf('home');
   }, [leaf]);
-  const showTopics = (anchor?: FreshSkillId) => {
+  const back = useCallback(() => {
+    if (leaf !== 'topics' || !sectionId) return closeLeaf();
+    focusFromKeyboard(topicButton);
+    setSectionId(undefined);
+  }, [closeLeaf, leaf, sectionId]);
+  const showTopics = (anchor?: FreshSkillId, section?: string) => {
+    setSectionId(section);
     focusFromKeyboard(topicButton);
     setTopicAnchor(anchor);
     setLeaf('topics');
@@ -84,15 +96,15 @@ export default function Practice() {
       const key = (event: KeyboardEvent) => {
         if (event.key !== 'Escape' || event.defaultPrevented || event.repeat || event.isComposing) return;
         event.preventDefault();
-        closeLeaf();
+        back();
       };
       window.addEventListener('keydown', key);
       return () => window.removeEventListener('keydown', key);
     }
     if (Platform.OS !== 'android') return;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => { closeLeaf(); return true; });
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { back(); return true; });
     return () => sub.remove();
-  }, [closeLeaf, leaf]));
+  }, [back, leaf]));
   const notebook = () => router.push('/notebook');
   const history = () => router.push('/revision-library');
   const tutor = () => router.push('/tutor');
@@ -148,23 +160,56 @@ export default function Practice() {
   if (leaf === 'topics') {
     // Keep the topic, not a page number, through rotation, sorting and a return from Back.
     const perPage = room < 330 ? 1 : room < 430 || large ? 2 : rows;
-    const count = Math.ceil(available.length / perPage);
-    const anchor = Math.max(0, available.findIndex(it => it.skillId === topicAnchor));
-    const page = Math.floor(anchor / perPage);
+    // Small lists stay one tap away. For a full unit, only list sections
+    // with an untried set, in the same order and colours as Learn.
+    const groups = available.length > 5 ? unitOne.levels.map(({ id, title }) => ({
+      id, title, topics: available.filter(it => sectionOf.get(it.skillId) === id),
+    })).filter(group => group.topics.length) : [];
+    const group = groups.find(it => it.id === sectionId);
+    if (groups.length && !group) {
+      const size = room >= 475 && !large ? groups.length : perPage;
+      const anchor = Math.max(0, groups.findIndex(g => g.topics.some(it => it.skillId === topicAnchor)));
+      const page = Math.floor(anchor / size);
+      const count = Math.ceil(groups.length / size);
+      return (
+        <Folio title="Choose a section" back={closeLeaf} insideTab
+          footer={count > 1 && <PageTurn index={page} count={count} onChange={i => showTopics(groups[i * size].topics[0].skillId)} />}>
+          <View style={{ gap: short ? 0 : 16 }}>
+            {groups.slice(page * size, (page + 1) * size).map(({ id, title, topics }, i) => {
+              const selected = topics.find(it => it.skillId === chosen);
+              return <Action key={id} label={title} section={id}
+                detail={`${selected ? 'Selected · ' : ''}${topics.length} ${topics.length === 1 ? 'topic' : 'topics'}`}
+                buttonRef={i === anchor % size ? topicButton : undefined}
+                onPress={() => showTopics((selected ?? topics[0]).skillId, id)} />;
+            })}
+          </View>
+        </Folio>
+      );
+    }
+    const topics = group?.topics ?? available;
+    // A compact group fits up to five illustrated rows without pagination.
+    // Keep the original rhythm for the direct picker and page in split-screen.
+    const denseGroup = group && room >= 490 && width / Math.max(1, fontScale) >= 320;
+    const size = denseGroup ? 5 : perPage;
+    const count = Math.ceil(topics.length / size);
+    const anchor = Math.max(0, topics.findIndex(it => it.skillId === topicAnchor));
+    const page = Math.floor(anchor / size);
     return (
-      <Folio title="Choose a topic" back={closeLeaf} insideTab
-        footer={count > 1 && <PageTurn index={page} count={count} onChange={i => showTopics(available[i * perPage].skillId)} />}>
-        {available.slice(page * perPage, (page + 1) * perPage).map((it, i) => {
-          const skill = freshSkills.find(s => s.id === it.skillId);
-          return <LeafLink key={it.skillId} label={it.title} detail={`${chosen === it.skillId ? 'Selected · ' : ''}${it.count} new`}
-            buttonRef={i === anchor % perPage ? topicButton : undefined}
-            artwork={skill && !large && (
-              <View style={{ width: short ? 72 : 98, height: short ? 56 : 76 }}>
-                <LessonArtwork lessonId={skill.lessonId} testID={'pick-' + it.skillId} />
-              </View>
-            )}
-            onPress={() => { setChosen(it.skillId); closeLeaf(); }} />;
-        })}
+      <Folio title={group?.title ?? 'Choose a topic'} back={back} insideTab
+        footer={count > 1 && <PageTurn index={page} count={count} onChange={i => showTopics(topics[i * size].skillId, group?.id)} />}>
+        <View style={{ gap: denseGroup && short && topics.length === 5 ? 4 : 16 }}>
+          {topics.slice(page * size, (page + 1) * size).map((it, i) => {
+            const skill = freshSkills.find(s => s.id === it.skillId);
+            return <LeafLink key={it.skillId} label={it.title} detail={`${chosen === it.skillId ? 'Selected · ' : ''}${it.count} new`}
+              buttonRef={i === anchor % size ? topicButton : undefined}
+              artwork={skill && !large && (
+                <View style={{ width: short ? 72 : 98, height: short ? 56 : 76 }}>
+                  <LessonArtwork lessonId={skill.lessonId} testID={'pick-' + it.skillId} />
+                </View>
+              )}
+              onPress={() => { setChosen(it.skillId); closeLeaf(); }} />;
+          })}
+        </View>
         {!available.length && <Text style={[styles.description, { color: p.muted }]}>No new topics are available.</Text>}
       </Folio>
     );
@@ -187,7 +232,7 @@ export default function Practice() {
       contentContainerStyle={[styles.shell, { paddingTop: safe.top + (short ? 10 : 24), paddingHorizontal: width < 360 ? 16 : 20,
         paddingBottom: short ? 10 : Math.min(128, Math.max(34, (height - 650) * 0.56)) }]}
     >
-      <View style={[styles.column, { gap: short ? 14 : 22 }]}>
+      <View style={[styles.column, { gap: compact ? 10 : short ? 14 : 22 }]}>
         <View style={styles.header}>
           <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]}>Practice</Text>
           {!large && <Pressable accessibilityRole="button" accessibilityLabel="Notebook" onPress={notebook}
@@ -198,7 +243,7 @@ export default function Practice() {
         </View>
 
         {snapshot.kind === 'loading' ? <View style={[styles.assignment, styles.loading]}><ActivityIndicator color={tint.main} accessibilityLabel="Loading practice" /></View>
-          : <View style={[styles.assignment, !short && styles.roomy]}>
+          : <View style={[styles.assignment, compact && styles.compact, !short && styles.roomy]}>
             {subject && !large && (
               <ScreenEnter key={subject.id} axis="y" from={8} style={styles.apparatus}>
                 <LessonArtwork lessonId={subject.lessonId} testID={'practice-art-' + subject.id} />
@@ -224,14 +269,15 @@ export default function Practice() {
   );
 }
 
-function Action({ label, detail, icon, lens, onPress, buttonRef }: {
-  label: string; detail?: string; icon?: 'replay' | 'practice'; lens?: boolean; onPress: () => void; buttonRef?: ButtonRef;
+function Action({ label, detail, icon, lens, section, onPress, buttonRef }: {
+  label: string; detail?: string; icon?: 'replay' | 'practice'; lens?: boolean; section?: string; onPress: () => void; buttonRef?: ButtonRef;
 }) {
   const { palette: p, dark, level } = useTheme();
   const tint = level(courseBlue);
   return (
     <Pressable ref={buttonRef} accessibilityRole="button" accessibilityLabel={detail ? label + '. ' + detail : label} onPress={onPress}
       style={({ pressed }) => [styles.link, { borderTopColor: p.line }, pressed && styles.tapped]}>
+      {section && <TopicDisc tone={level(levelColors[section])} />}
       {lens
         ? <View style={[styles.lens, { backgroundColor: dark ? p.selectBg : tint.soft }]}>
           <Svg width={29} height={29} viewBox="0 0 32 32" aria-hidden>
@@ -261,6 +307,7 @@ const styles = StyleSheet.create({
   notebook: { minHeight: 44, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 2 },
   headerLink: { flexShrink: 1, fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 21 },
   assignment: { flexGrow: 1, minHeight: 174, justifyContent: 'flex-end', gap: 18 },
+  compact: { gap: 8 },
   roomy: { gap: 24, paddingBottom: 8 },
   prompt: { gap: 6 },
   skill: { fontFamily: font.display, fontSize: 28, lineHeight: 33 },

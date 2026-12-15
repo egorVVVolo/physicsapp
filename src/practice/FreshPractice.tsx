@@ -19,8 +19,8 @@ import { MainButton, Mark, OptionCard, OptionList, useVerdictLock } from '@/ui/p
 import { FinishStatus } from '@/ui/ProgressReadError';
 import { FreshDiagram, hasFreshDiagram, swimComparison } from './FreshDiagram';
 import { usePracticeEscape } from './usePracticeEscape';
-import { freshFeedback, freshItem, freshOffer, freshSkillTitle, type FreshItem, type FreshOffer } from './fresh-bank';
-import { freshEntryError, gradeFresh, parseFreshLink, practiceScore, sameFreshAnswer, submittedNumber, type FreshLink } from './fresh-player';
+import { freshFeedback, freshItem, freshOffer, freshSkillTitle, freshTakeaway, type FreshItem, type FreshOffer } from './fresh-bank';
+import { freshEntryError, gradeFresh, parseFreshLink, practiceScore, sameFreshAnswer, showFreshEvidence, submittedNumber, type FreshLink } from './fresh-player';
 import { FreshConflict, type FreshAction, type FreshAttempt, type FreshDraft, type FreshResult, type FreshSession } from './fresh-state';
 
 type Back = () => void;
@@ -344,7 +344,7 @@ function Question({ item, attempt, last, send, saving }: {
         </View>
       </View>}>
       <Prompt key="prompt">{screen.prompt}</Prompt>
-      {hasFreshDiagram(item) && <FreshDiagram key="figure" item={item} checked={correct || attempt.solutionSeen}
+      {hasFreshDiagram(item) && <FreshDiagram key="figure" item={item} checked={showFreshEvidence(item.visual, attempt)}
         selected={selected} rejected={rejected} onSelect={checked || saving || screen.kind !== 'choice' ? undefined : pick} />}
       {showHint && <Body key="hint" accessibilityLiveRegion="polite">{item.hint}</Body>}
       {pageCue && correction}
@@ -385,13 +385,6 @@ function Explanation({ item, attempt, back, review = false }: {
   </ScreenEnter>;
 }
 
-const takeaway = {
-  'average-speed': 'Count the whole distance and all the time, including stops.',
-  'signed-area': 'The return trip counts against the outward trip.',
-  'braking-signs': 'When speed falls, velocity and acceleration have opposite signs.',
-  displacement: 'Subtract the starting position from the finish. For distance, count every leg.',
-  'position-slope': 'The graph’s height gives position. Its slope gives velocity.',
-};
 const label = {
   independent: 'On your own', corrected: 'Corrected on retry', assisted: 'With a hint',
   revealed: 'Solution shown', incorrect: 'Not quite',
@@ -426,7 +419,7 @@ function Receipt({result, back, allowNext, from}: {
     return () => { live = false; };
   }, [result, skillId, allowNext, attempts, itemIds]);
   const selected = detail && freshItem(detail.itemId);
-  const reminder = result.starter ? 'With equal times, compare distances.' : takeaway[skillId];
+  const reminder = result.starter ? 'With equal times, compare distances.' : freshTakeaway(skillId);
   if (detail && selected) return <Explanation item={selected} attempt={detail} back={close} review />;
   return <ScreenEnter>
     <Frame center footer={<MainButton label="Done" onPress={back} />}>

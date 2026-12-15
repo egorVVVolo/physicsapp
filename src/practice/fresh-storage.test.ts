@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FRESH_COURSE_ID, freshItem, freshOffer, type FreshItem } from './fresh-bank.ts';
+import { readyRefs } from '../session/progress.ts';
 import { createFreshPractice } from './fresh-storage.ts';
 import { FRESH_KEY, FreshConflict, type FreshDraft } from './fresh-state.ts';
 
@@ -19,7 +20,12 @@ test('the real player, eligibility check and local writer agree on all authored 
   }, async () => finished, async date => days.push(date));
   const service = connect();
   const learner = { courseId: FRESH_COURSE_ID, registeredFinished: finished };
-  for (let set = 0; set < 11; set++) {
+  // A returning learner may have exhausted all 31 Motion families before finishing the other sections.
+  for (let set = 0; set < 29; set++) {
+    if (set === 11) {
+      assert.equal((await service.load()).seenFamilyIds.length, 31);
+      readyRefs.forEach(({ r }) => finished.add(r.id));
+    }
     if (set === 1) ['average-speed', 'velocity-graph', 'constant-acceleration', 'distance-direction', 'position-graph'].forEach(id => finished.add(id));
     const { seenFamilyIds } = await service.load();
     const offer = freshOffer({ ...learner, seenFamilyIds })!;
@@ -48,7 +54,7 @@ test('the real player, eligibility check and local writer agree on all authored 
     assert.equal(days.length, set, 'one day event per full regular set; none for the starter');
   }
   const done = await service.load();
-  assert.equal(done.seenFamilyIds.length, 31);
+  assert.equal(done.seenFamilyIds.length, 85);
   assert.equal(freshOffer({ ...learner, seenFamilyIds:done.seenFamilyIds }), null);
   assert.deepEqual([...device.keys()], [FRESH_KEY], 'the writer cannot modify lesson grades, memory or review');
 });

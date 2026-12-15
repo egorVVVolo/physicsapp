@@ -83,7 +83,7 @@ export default function RevisionLibrary() {
           const independent = result.attempts.filter(x => x.outcome === 'independent').length;
           const checked = result.attempts.length;
           const sub = result.complete ? `${independent} of ${checked} on your own` : `${checked} of ${result.itemIds.length} checked · Ended early`;
-          return <Row key={result.sessionId} icon="progress" label={freshSkillTitle(result.skillId) ?? 'Motion practice'} sub={sub}
+          return <Row key={result.sessionId} icon="progress" label={freshSkillTitle(result.skillId) ?? 'Unit 1 practice'} sub={sub}
             date={resultDate(result.finishedAt, now)}
             to={{ pathname: '/practice/[mode]', params: { mode: 'fresh', resultId: result.sessionId } }} />;
         })}

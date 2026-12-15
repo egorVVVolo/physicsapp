@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MECHANICS_ID } from '../content/courses.ts';
 import { lessonStartHref } from '../content/lesson-routes.ts';
-import { freshBank } from '../practice/fresh-bank.ts';
+import { freshBank, freshSkillForQuestion } from '../practice/fresh-bank.ts';
 import { parseFreshLink } from '../practice/fresh-player.ts';
 import { emptyMemory } from '../practice/memory.ts';
 import type { Run } from '../session/logic.ts';
 import { readyRefs } from '../session/progress.ts';
+import { trails } from './skillTrail.ts';
 import { courseEvidence } from './lessonEvidence.ts';
 import { resultAction, type ResultPractice } from './resultAction.ts';
 import { overviewResults, type ResultsView } from './resultPages.ts';
@@ -98,8 +99,9 @@ test('a specific miss opens a fresh set, then resumes only the matching draft; e
   assert.deepEqual(action('motion', overviewResults, null)!.href, card(id));
 });
 
-test('skill cues outside the fresh bank lead to the relevant earned formula, not an arbitrary practice set', () => {
-  const { action, finish } = fixture(all);
+test('skill cues outside the remaining fresh bank lead to the relevant earned formula, not an arbitrary practice set', () => {
+  const { action, finish, practice } = fixture(all);
+  practice.fresh.seenFamilyIds = freshBank.filter(item => item.skillId === 'free-body').map(item => item.familyId);
   finish('free-body', { table: 'assisted' });
   const choice = action('forces');
   assert.ok(choice);
@@ -121,4 +123,32 @@ test('one historic finish in an otherwise locked topic opens exactly that one ca
   assert.ok(only);
   assert.match(only.label, /^Open card: /);
   assert.deepEqual(only.href, card('young'));
+});
+
+test('Me opens each exact earned post-Motion set, not a sibling or stale draft, then falls back to the card', () => {
+  for (const [levelId, skills] of Object.entries(trails)) {
+    if (levelId === 'motion') continue;
+    for (const skill of skills) for (const key of skill.keys) {
+      const [lessonId, partId] = key.split('/');
+      const { action, finish, practice, state } = fixture([lessonId]);
+      finish(lessonId, { [partId]: 'assisted' });
+      const before = structuredClone(state);
+      const pick = () => action(levelId, detail(lessonId))!;
+      const first = pick();
+      assert.ok(typeof first.href !== 'string' && first.href.pathname === '/practice/[mode]', key);
+      assert.deepEqual(parseFreshLink(first.href.params), {
+        kind: 'start', from: 'me', courseId: MECHANICS_ID, lessonId, skillId: lessonId, expectedCount: 3,
+      });
+      practice.fresh.active = draft;
+      assert.deepEqual(pick().href, card(lessonId));
+      const skillId = freshSkillForQuestion(key);
+      assert.ok(skillId);
+      practice.fresh.active = { ...draft, skillId, lessonId };
+      assert.equal(pick().label, 'Continue practice');
+      practice.fresh.active = null;
+      practice.fresh.seenFamilyIds = freshBank.filter(item => item.lessonId === lessonId).map(item => item.familyId);
+      assert.deepEqual(pick().href, card(lessonId));
+      assert.deepEqual(state, before);
+    }
+  }
 });

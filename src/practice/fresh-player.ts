@@ -2,10 +2,10 @@
 // Nothing here imports React Native, storage or the legacy lesson bank.
 import { isFreshSkillId, supportsFreshLesson } from '../content/practice/motion/fresh-skills.ts';
 import { MECHANICS_ID } from '../content/courses.ts';
-import { motionRefs } from '../content/motion/outline.ts';
+import { course } from '../content/course.ts';
 import { checkMeasurement, hasMissingOrDifferentUnit } from '../session/measurement.ts';
 import type { FreshItem, FreshSkillId } from './fresh-bank.ts';
-import type { FreshDraft } from './fresh-state.ts';
+import type { FreshAttempt, FreshDraft } from './fresh-state.ts';
 
 type Source = 'me' | 'practice';
 export type FreshLink = { kind: 'result'; resultId: string; from: Source }
@@ -17,7 +17,7 @@ export function parseFreshLink(params: Record<string, string | string[] | undefi
   if (from !== 'me' && from !== 'practice') return null;
   if (courseId !== undefined && courseId !== MECHANICS_ID) return null;
   if (skillId !== undefined && !isFreshSkillId(skillId)) return null;
-  if (lessonId !== undefined && (typeof lessonId !== 'string' || !motionRefs.some(r => r.id === lessonId))) return null;
+  if (lessonId !== undefined && (typeof lessonId !== 'string' || !course.levels.some(level => level.lessons.some(r => r.ready && r.id === lessonId)))) return null;
   if (skillId && lessonId && !supportsFreshLesson(skillId, lessonId)) return null;
   if (count !== undefined && count !== '1' && count !== '2' && count !== '3') return null;
   const validId = (id: unknown): id is string => typeof id === 'string' && /^f-[a-z0-9]+-[a-z0-9]+$/.test(id);
@@ -28,6 +28,13 @@ export function parseFreshLink(params: Record<string, string | string[] | undefi
   if (sessionId !== undefined) return validId(sessionId) ? { kind: 'resume', sessionId, from, skillId, lessonId } : null;
   if (!courseId || !skillId) return null;
   return { kind: 'start', courseId, skillId, lessonId, from, expectedCount: count ? Number(count) : undefined };
+}
+
+export function showFreshEvidence(visual: FreshItem['visual'], attempt: Pick<FreshAttempt, 'correct' | 'checked' | 'solutionSeen'>) {
+  // A worked diagram can move a load or supply the unknown. Restore the original
+  // apparatus for an editable retry. Keep Motion’s deliberate worked-trace overlays.
+  const apparatus = visual && visual.kind !== 'position' && visual.kind !== 'route';
+  return attempt.correct || (attempt.solutionSeen && (attempt.checked || !apparatus));
 }
 
 const numericPrefix = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/i;

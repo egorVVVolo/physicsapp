@@ -3,6 +3,7 @@ import Svg, { Circle, G, Line, Path, Rect, Text } from 'react-native-svg';
 import { signed } from '@/physics/format';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, motionTrace } from '@/theme/tokens';
+import { FreshPhysics } from './FreshPhysics';
 import { positionPlot, routePlot } from './fresh-plot';
 import type { FreshPoint, FreshVisual } from './fresh-visual';
 
@@ -15,6 +16,8 @@ export function FreshPlot({ visual, reveal }: { visual: FreshVisual; reveal: boo
     <Text x={x} y={y} textAnchor="middle" fill={fill} fontSize={17} fontFamily={bold ? font.bodyBold : font.bodyMedium}>{text}</Text>;
   const dot = (x: number, y: number, color = blue.edge) =>
     <Circle cx={x} cy={y} r={4.5} fill={p.page} stroke={color} strokeWidth={2.5} />;
+
+  if (visual.kind !== 'route' && visual.kind !== 'position') return <FreshPhysics visual={visual} reveal={reveal} />;
 
   let description, scene, height;
   if (visual.kind === 'route') {

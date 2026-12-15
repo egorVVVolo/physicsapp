@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { FRESH_COURSE_ID, freshBank, freshItem, freshItems, freshOffer, freshOffers, freshFeedback, freshSkillForLesson, freshSkillForQuestion } from './fresh-bank.ts';
+import { freshBank as motionItems } from '../content/practice/motion/fresh-items.ts';
 import { freshSources } from '../content/practice/motion/fresh-skills.ts';
 import { questionIds } from '../content/types.ts';
 import { lessons } from '../content/lessons.ts';
@@ -17,10 +18,12 @@ const complete = new Set(['average-speed', 'velocity-graph', 'constant-accelerat
 const ordinary = { ...baseline, registeredFinished: complete };
 const skills = ['average-speed', 'signed-area', 'braking-signs', 'displacement', 'position-slope'] as const;
 
-test('one distinct starter, then 5 × 2 × 3 regular families; selection does not consume stock', () => {
-  assert.equal(freshBank.length, 31);
+test('one starter, 30 regular Motion families and 18 new triples; selection does not consume stock', () => {
+  assert.equal(motionItems.length, 31);
+  assert.deepEqual(freshBank.slice(0, 31), motionItems);
+  assert.equal(freshBank.length, 85);
   for (const key of ['familyId', 'canonicalId', 'id'] as const) {
-    assert.equal(new Set(freshBank.map(it => it[key])).size, 31);
+    assert.equal(new Set(freshBank.map(it => it[key])).size, 85);
   }
   const starter = freshItems(baseline);
   assert.equal(starter.length, 1);
@@ -126,7 +129,7 @@ test('all thirty-one items use the advertised course and independently checked a
     'slope-post': 'Crosses towards +x', // both neighbouring slopes are +2 m/s
     'slope-stop': 'At rest at +5 m', // x = 5 m throughout the first two seconds
   };
-  for (const { id, screen, skillId, lessonId, courseIds, prerequisites, starter, hint, feedback, mistake } of freshBank) {
+  for (const { id, screen, skillId, lessonId, courseIds, prerequisites, starter, hint, feedback, mistake } of motionItems) {
     assert.equal(screen.id, id);
     assert.deepEqual(courseIds, [FRESH_COURSE_ID]);
     assert.deepEqual(prerequisites, starter ? [] : [lessonId]);
@@ -213,7 +216,7 @@ test('a timestamp-only run can rank a recent skill without a fabricated answer o
   }
 });
 
-test('only observed, gradeable Motion questions can link a lesson to a fresh skill', () => {
+test('only observed, gradeable Unit 1 questions can link a lesson to a fresh skill', () => {
   const sources = Object.values(freshSources).flat();
   assert.equal(new Set(sources).size, sources.length);
   for (const key of sources) {

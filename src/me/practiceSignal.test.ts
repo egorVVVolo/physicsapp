@@ -231,3 +231,30 @@ test('every non-fresh editorial skill has a neutral subject cue and no unrelated
     }
   }
 });
+
+test('each post-Motion trail responds to an exact miss and retires only on two later independent checks', () => {
+  for (const [levelId, skills] of Object.entries(trails)) {
+    if (levelId === 'motion') continue;
+    for (const skill of skills) for (const key of skill.keys) {
+      const [lessonId, partId] = key.split('/');
+      const { state, level } = fixture([lessonId]);
+      state.lastRuns[lessonId] = run({ [partId]: 'revealed' });
+      const before = structuredClone(state);
+      const pick = (at: number[]) => practiceSignal(level(levelId), state, {
+        ...bank, signals: { independentAt: { [lessonId]: at }, lastMissAt: {} },
+      });
+      const first = pick([]);
+      assert.equal(first?.freshSkillId, lessonId, key);
+      assert.equal(first?.sourceKey, key);
+      assert.ok(first.cue.length > 10, key);
+      assert.notEqual(first.title, first.cue);
+      const better = pick([noon(3)]);
+      assert.equal(better?.improved, true);
+      assert.notEqual(better?.cue, first.cue);
+      assert.equal(pick([noon(3), noon(4)]), null);
+      assert.deepEqual(state, before);
+      state.registeredFinished.clear();
+      assert.equal(pick([])?.freshSkillId, null);
+    }
+  }
+});

@@ -1,3 +1,4 @@
+import { subjectTopics } from '../content/practice/fresh-topics.ts';
 import { lessons } from '../content/lessons.ts';
 import { questionIds } from '../content/types.ts';
 import { timestamp, unresolvedAt } from '../practice/fresh-evidence.ts';
@@ -65,6 +66,13 @@ const cues: Record<string, string> = {
   'hooke/pair-error': 'Use the change in force and the change in length.',
   'young/extension': 'Convert both length and area to SI units.',
   'material-graphs/unloading': 'Read the strain left when the stress reaches zero.',
+  'normal-reaction/free-fall': 'What pushes on the passenger when both fall together?',
+  'terminal-velocity/down': 'Above terminal speed, compare drag with weight.',
+  'collisions/gliders': 'Keep the sign when adding the second glider’s momentum.',
+  'balance/any': 'Try balancing the moments about a different point.',
+  'conservation/ramps': 'Separate the time taken from the speed gained in a given drop.',
+  'density-upthrust/river': 'How much fresh water weighs as much as the displaced seawater?',
+  'strain-energy/band': 'Compare the areas under the graph over the two intervals.',
   'strain-energy/stretch': 'Use the area under the force–extension graph.',
 };
 
@@ -96,7 +104,7 @@ export function practiceSignal<S extends string>(
       const anchor = anchors.find(a => a.keys.includes(key));
       const skillId = bankId ?? anchor?.keys[0];
       if (!skillId) continue;
-      const title = concepts[skillId]?.[0] ?? anchor?.title;
+      const title = concepts[skillId]?.[0] ?? subjectTopics.find(t => t.id === bankId)?.title ?? anchor?.title;
       const cue = cues[key] ?? concepts[skillId]?.[1] ?? cues[skillId];
       if (!title || !cue) continue;
       const previous = candidates.get(skillId);
@@ -122,6 +130,7 @@ export function practiceSignal<S extends string>(
   const { bankId, source, skillId, improved } = first;
   const prerequisite = bankId && level.lessons.find(l => skillForLesson(l.id) === bankId);
   const freshSkillId = bankId && source.registered && prerequisite?.registered && prerequisite.status === 'completed' ? bankId : null;
-  return { skillId, freshSkillId, title: first.title, cue: improved ? concepts[skillId]?.[2] ?? first.cue : first.cue,
+  const followUp = concepts[skillId]?.[2] ?? subjectTopics.find(t => t.id === bankId)?.reason;
+  return { skillId, freshSkillId, title: first.title, cue: improved ? followUp ?? first.cue : first.cue,
     lessonId: source.id, sourceKey: first.key, unresolved: first.count, improved };
 }
