@@ -15,10 +15,11 @@ import { course } from '@/content/course';
 import { lessonStartHref } from '@/content/lesson-routes';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { Dock, DOCK_H, WASH_H, Wash } from '@/map/Dock';
+import { DrumStepper } from '@/map/DrumStepper';
 import { attachDrumSnap } from '@/map/drumSnap';
 import { headerHeight, LevelHeader, useLevelPosition } from '@/map/LevelHeader';
 import { mapLayout, mapMetrics, nearest, paintBand, scrollFor, seatOf, stops } from '@/map/layout';
-import { NEXT_CHIP_H, NEXT_CHIP_INSET, NEXT_CHIP_W, nextChipPlacement } from '@/map/nextChipLayout';
+import { DETENT_W, NEXT_CHIP_H, NEXT_CHIP_INSET, NEXT_CHIP_W, nextChipPlacement, stepperPlacement } from '@/map/nextChipLayout';
 import { LessonRow } from '@/map/rows';
 import { dockButton, mapLessons } from '@/map/states';
 import { lessons } from '@/content/lessons';
@@ -128,6 +129,7 @@ function Roll({ width, height, fontScale, selected, list, next, unlockBy, finish
   const view = useRef<ComponentRef<typeof Animated.ScrollView>>(null);
   const anchors = useMemo(() => stops(ys, line), [ys, line]);
   const webMotion = useRef<ReturnType<typeof attachDrumSnap>>(null);
+  const nativeTarget = useRef<number | null>(null);
   const interacted = useRef(false);
   const queuedGlide = useRef<ReturnType<typeof setTimeout>>(undefined);
   const cancelQueuedGlide = useCallback(() => {
@@ -137,6 +139,7 @@ function Roll({ width, height, fontScale, selected, list, next, unlockBy, finish
   const takeControl = useCallback(() => {
     // Progress may still be loading when the first touch arrives; cancel a later unlock glide too.
     interacted.current = true;
+    nativeTarget.current = null;
     cancelQueuedGlide();
   }, [cancelQueuedGlide]);
 
@@ -169,12 +172,16 @@ function Roll({ width, height, fontScale, selected, list, next, unlockBy, finish
       // A returning web view can already be at this offset and not emit scroll.
       // Restore the visual focus with the known anchor, not with a later event.
       align(y);
-    } else view.current?.scrollTo({ y, animated: false });
+    } else {
+      nativeTarget.current = y;
+      view.current?.scrollTo({ y, animated: false });
+    }
   };
   const glide = (to: number) => {
     cancelQueuedGlide();
     if (webMotion.current) webMotion.current.move(to);
     else {
+      nativeTarget.current = to;
       // Prime a distant reduced-motion destination without spoofing a native
       // scroll event: the Start guard still checks the physical offset.
       if (reduced) setFocus(nearest(anchors, to));
@@ -292,6 +299,18 @@ function Roll({ width, height, fontScale, selected, list, next, unlockBy, finish
   const button = dockButton(lesson, unlockBy);
   const level = items[focus]?.level ?? 0;
   const position = useLevelPosition(level);
+  const stepper = stepperPlacement(width, header + line, CONTENT_MAX);
+  // Do not show two arrows that would land on the same lesson.
+  const jump = stepper && Math.abs(nextAt - focus) === 1 ? 0 : away;
+  // A tap on Start can beat the first scroll event from a step. Require both
+  // the intended stop and the physical offset, not just the previous label.
+  const seated = () => {
+    if (exitAnchor.current !== null || settling) return false;
+    const target = anchors[focus];
+    if (webMotion.current) return webMotion.current.isAt(target);
+    return (nativeTarget.current === null || nativeTarget.current === target)
+      && !inGesture.get() && Math.abs(scroll.get() - target) <= 1;
+  };
 
   return (
     <View style={[StyleSheet.absoluteFill, !shown && styles.hidden]}>
@@ -349,17 +368,25 @@ function Roll({ width, height, fontScale, selected, list, next, unlockBy, finish
         color={levelColors[lesson.levelId]}
         position={position}
         onPress={() => {
-          // A gesture can beat the React update that disables Start. Never queue that tap.
-          const target = anchors[focus];
-          const aligned = webMotion.current?.isAt(target) ?? (!inGesture.get() && Math.abs(scroll.get() - target) <= 1);
-          if (!aligned || button.locked || exitAnchor.current !== null) return;
+          if (button.locked || !seated()) return;
           takeControl();
-          exitAnchor.current = target;
+          exitAnchor.current = anchors[focus];
           router.push(lessonStartHref(lesson.id, 'learn'));
         }}
       />}
-      <BackButton side={away} placement={nextChipPlacement(width <= CONTENT_MAX, header + line, dockH + 10)}
+      <BackButton side={jump} placement={nextChipPlacement(width <= CONTENT_MAX, header + line, dockH + 10)}
         onPress={() => { takeControl(); glide(scrollFor(ys[home], line)); }} />
+      {shown && readOnFocus && stepper && <DrumStepper
+        placement={stepper}
+        previous={list[focus - 1]?.title}
+        next={list[focus + 1]?.title}
+        onStep={direction => {
+          if (!seated()) return;
+          feedback.pick();
+          takeControl();
+          glide(anchors[focus + direction]);
+        }}
+      />}
     </View>
   );
 }
@@ -418,7 +445,7 @@ function BackButton({ side, placement, onPress }: {
   const face = (pressed: boolean) => (
     <View style={[styles.backFace, { backgroundColor: p.page, borderColor: p.line, transform: [{ translateY: pressed ? 3 : 0 }] }]}>
       <Svg width={22} height={22} viewBox="0 0 22 22">
-        <Path d={way === -1 ? 'M5 14l6-6 6 6' : 'M5 8l6 6 6-6'} stroke={p.ink} strokeWidth={2.6} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d={way === -1 ? 'M5 11l6-6 6 6M5 18l6-6 6 6' : 'M5 4l6 6 6-6M5 11l6 6 6-6'} stroke={p.ink} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
       </Svg>
     </View>
   );
@@ -438,7 +465,7 @@ function BackButton({ side, placement, onPress }: {
 
 const styles = StyleSheet.create({
   hidden: { opacity: 0 },
-  detent: { position: 'absolute', alignSelf: 'center', width: 148, flexDirection: 'row', justifyContent: 'space-between' },
+  detent: { position: 'absolute', alignSelf: 'center', width: DETENT_W, flexDirection: 'row', justifyContent: 'space-between' },
   stop: { width: 11, height: 4, borderRadius: 2 },
   fade: { position: 'absolute', left: 0, top: 0 },
   wash: { position: 'absolute', left: 0, right: 0, bottom: 0, height: WASH_H },
