@@ -128,7 +128,9 @@ async function visit(device, outcome) {
   };
   const explain = async () => {
     await tap('Why?');
-    await page.getByText(/1\.2\s*m\/s.*1\.05\s*m\/s/).waitFor();
+    // The accessible derivation and the decorative lane graphic both carry the readings.
+    await page.getByText(/^Jo averages 24.*1\.2\s*m\/s.*Sam averages 21.*1\.05\s*m\/s/).waitFor();
+    await page.getByTestId('swim-averages').waitFor();
     await tap('Back to answer');
   };
   const reachChoices = async () => {
