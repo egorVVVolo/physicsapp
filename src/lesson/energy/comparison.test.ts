@@ -25,6 +25,7 @@ test('only the seven Energy predictions with controlled comparisons open a secon
 test('the 140 N ramp has no loophole between slider ticks, even at the exact floor boundary', () => {
   const rig = starter('work', 'ramp');
   assert.ok(rig.kind === 'ramp');
+  assert.match(rig.observe, /ramp length.*3 m of floor/i);
   const [short, boundary, long] = rig.stops.map((_, i) => {
     const r = evidence(rig, i);
     assert.ok(r.kind === 'ramp');

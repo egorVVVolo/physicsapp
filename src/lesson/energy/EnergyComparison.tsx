@@ -64,9 +64,9 @@ function insight(t: Evidence) {
         ? 'Each block is 1 s. The longer trip takes twice as long at the same power.'
         : `Each second costs ${t.power} J. Halve the speed to cut drag to ¼ and power to ⅛.`;
     case 'ramp':
-      if (t.floor > t.edge + 1e-9) return `The push fits, but the foot sticks out ${fixed((t.floor - t.edge) * 100, 0)} cm beyond the edge.`;
-      if (t.floor < t.edge - 1e-9) return 'You saved floor space. The same work over a shorter ramp needs a bigger push.';
-      return `Even the longest ramp that fits needs ${fixed(t.push, 0)} N. Shorter ramps need more.`;
+      if (t.floor > t.edge + 1e-9) return `The ${t.length} m ramp saves effort but needs ${fixed((t.floor - t.edge) * 100, 0)} cm more floor.`;
+      if (t.floor < t.edge - 1e-9) return `The ${t.length} m ramp fits. The same work over less distance needs a bigger push.`;
+      return `Longest ramp: ${fixed(t.length, 2)} m. It still needs ${fixed(t.push, 0)} N. Shorter ramps need more.`;
     case 'slide':
       if (t.length === t.longest) return `Even here friction takes only ${fixed(t.heat, 0)} J. Ella still leaves faster than ${t.max} m/s.`;
       return t.original <= t.max

@@ -49,7 +49,7 @@ export function comparison({ id, fig, slider }: ExploreScreen) {
     const lengths = [2.8, edge, 3.6];
     return { kind: 'ramp', fig, lengths, start: 1, inspect: 2,
       action: `Try ${rampSlot.reducedPush} N`, title: `A ${rampSlot.reducedPush} N limit`, control: 'Ramp length',
-      observe: `The dashed line marks ${rampSlot.floor} m of floor. Try placing the foot right on it.`,
+      observe: `Choose a ramp length. The dashed line marks ${rampSlot.floor} m of floor.`,
       stops: [lengths[0] + ' m', 'At edge', lengths[2] + ' m'] } as const;
   }
   if (id === 'longer' && fig.kind === 'slide') {
