@@ -16,7 +16,18 @@ test -s dist/index.html && test -s dist/practice/fresh.html && npx expo serve --
 node scripts/qa/pilot-preflight.cjs http://127.0.0.1:8586/
 ```
 
-**Pass:** two PASS lines, 320 × 568 dark/reduced and 390 × 844 light/normal. Both start at Home without seeded saves, try a wrong clock reading and correct it, leave and resume in a new tab, finish Practice, reload the result and change a sound preference. The small screen reloads a wrong answer before retrying. The larger one takes the first-try path. Both check touch targets and a live change to reduced motion. Stop the server after testing.
+**Pass:** four PASS lines. Each run starts at Home with its own empty, disposable Chromium profile. The two lesson runs predict the cart race, correct a clock reading, test a four-second delay, then leave and resume the same step from Home. The other two go straight to Practice.
+
+| Phone viewport | Route to Practice | Answer history | Expected result |
+|---|---|---|---|
+| 320 × 568 dark, reduced motion | After the lesson opening | Miss, reload, retry | Corrected on retry, 0 of 1 on your own |
+| 390 × 844 light, normal motion | After the lesson opening | Correct first time | On your own, 1 of 1 |
+| 320 × 568 dark, reduced motion | Direct from Home | Hint, then correct | With a hint, 0 of 1 on your own |
+| 390 × 844 light, normal motion | Direct from Home | Miss, reload, read Why?, retry | Correct after seeing the solution, 0 of 1 on your own |
+
+Every run closes Chromium **before submitting the selected answer**, restarts it with the same profile and reopens Practice through Home. A pending retry must say **Retry in progress**. Check that the selected answer, previous checks and help flags survive. Reading Why? after success, reloading the receipt and reopening the answer must leave exactly one result with the original first attempt. The test also checks touch targets, a live reduced-motion change and a saved sound preference. Stop the server after testing.
+
+For a stale preview, verify the serving checkout and current QR host and port before opening Expo Go. A shared app name and version do not identify a build. In Average speed, look for **Test a delayed run** after **Use the race data**. The first reading is 8 s, changing to 12 s only after a prediction and **Run with the wait**. This checks the lesson revision, not the exact commit.
 
 **Physical gate:** repeat that route on an actual iPhone using the intended delivery method. Record the build and whether it ran in Safari or Expo Go. Check the keyboard leaves **Check time** reachable, the close sheet cancels safely, a background/return keeps the step, and sound, haptics and reduced motion match the device settings where supported. Repeat with larger text. Block the pilot on crashes, lost work, unreachable controls, unreadable content or incorrect marking. A browser pass cannot clear this gate.
 

@@ -109,7 +109,6 @@ export default function Practice() {
   const offer = chosen ? available.find(it => it.skillId === chosen) : available[0];
   const activeTitle = active && freshSkillTitle(active.skillId);
   const subject = freshSkills.find(s => s.id === (active?.skillId ?? offer?.skillId));
-  const currentChecks = active?.attempts.filter(it => it.checks > 0).length ?? 0;
   let title = '', description = '', action = '';
   let press: (() => void) | undefined;
   if (snapshot.kind === 'error') {
@@ -118,7 +117,10 @@ export default function Practice() {
     action = 'Try again'; press = refresh;
   } else if (active) {
     title = activeTitle || 'Your practice';
-    description = `${currentChecks} of ${active.itemIds.length} checked`;
+    const current = active.attempts[active.index];
+    description = !current.checked && current.checks > 0
+      ? 'Retry in progress'
+      : `${active.attempts.filter(it => it.checked).length} of ${active.itemIds.length} checked`;
     action = 'Continue practice';
     press = () => router.push({ pathname: '/practice/[mode]', params: { mode: 'fresh', sessionId: active.sessionId, from: 'practice' } });
   } else if (offer) {
