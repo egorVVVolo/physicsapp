@@ -27,7 +27,7 @@ const key = (lessonId: string) => `progress/v2/${lessonId}`;
 const runsKey = (lessonId: string) => `runs/v1/${lessonId}`;
 type LessonBatch = ReadonlyMap<string, string | null>;
 
-/** One native round trip for Learn's progress and run records, scoped to this
+/** One native round trip for Home and Learn's progress and run records, scoped to this
  * focus. A failed batch is ambiguous: fall back to individual reads so a
  * missing run cannot mask a valid draft or silence a failed progress read. */
 export async function readMapBatch(ids: readonly string[]): Promise<LessonBatch | undefined> {

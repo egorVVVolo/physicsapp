@@ -34,8 +34,8 @@ let last: CourseState = empty;
 /** Optional stable listener distinguishes a cached tab snapshot from this visit's device read. */
 export function useCourseState(
   onFocusRead?: (ready: boolean) => void,
-  { onProgressError, attempt = 0, strictRuns = false, browsing = false }: {
-    onProgressError?: () => void; attempt?: number; strictRuns?: boolean; browsing?: boolean;
+  { onProgressError, attempt = 0, strictRuns = false, browsing = false, batchLessons = browsing }: {
+    onProgressError?: () => void; attempt?: number; strictRuns?: boolean; browsing?: boolean; batchLessons?: boolean;
   } = {},
 ): CourseState {
   "use no memo";
@@ -52,7 +52,8 @@ export function useCourseState(
       (async () => {
         const [ever, streak, profile, memory, batch] = await Promise.all([
           loadFinishedLessons(progressRead), loadStreak(strict), loadProfile(), loadMemory(strict),
-          browsing ? readMapBatch(readyRefs.map(({ r }) => r.id)) : undefined,
+          // Batch transport separately from validation. Home still requires a valid draft.
+          batchLessons ? readMapBatch(readyRefs.map(({ r }) => r.id)) : undefined,
         ]);
         if (!alive) return;
         const saved: Record<string, Saved> = {};
@@ -79,7 +80,7 @@ export function useCourseState(
         alive = false;
         onFocusRead?.(false);
       };
-    }, [onFocusRead, onProgressError, attempt, strictRuns, browsing]),
+    }, [onFocusRead, onProgressError, attempt, strictRuns, browsing, batchLessons]),
   );
   return state;
 }

@@ -53,6 +53,27 @@ async function lessonRead(browser) {
   } finally { await page.close(); }
 }
 
+async function optionalRunDenied(browser) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    await page.addInitScript(({ progress, motion, forceDraft }) => {
+      localStorage.setItem('finished/v1', motion);
+      localStorage.setItem(progress, forceDraft);
+      const read = Storage.prototype.getItem;
+      Storage.prototype.getItem = function (key) {
+        if (this === localStorage && key === 'runs/v1/average-speed')
+          throw new DOMException('Optional history unavailable', 'SecurityError');
+        return read.call(this, key);
+      };
+    }, { progress, motion, forceDraft });
+    await page.goto(origin.href);
+    await page.getByRole('button', { name: 'Continue', exact: true }).tap({ timeout: 9000 });
+    await page.getByTestId('lesson-step-free-body-hook').waitFor();
+    assert.equal(await page.evaluate(k => localStorage.getItem(k), progress), forceDraft);
+    console.log('PASS denied run in the same batch → exact saved Forces step');
+  } finally { await page.context().close(); }
+}
+
 async function exercise(browser, scenario) {
   const page = await browser.newPage({ viewport: { width: 320, height: 568 }, reducedMotion: 'reduce', colorScheme: 'dark' });
   try {
@@ -90,6 +111,7 @@ async function exercise(browser, scenario) {
   const b = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM || process.env.CHROMIUM_PATH });
   try {
     await lessonRead(b);
+    await optionalRunDenied(b);
     await exercise(b, { key: registered, data: { [registered]: motion }, action: 'Start' });
     await exercise(b, { key: progress, data: { [registered]: motion, [progress]: forceDraft }, action: 'Continue' });
     await exercise(b, { key: registered, data: { [registered]: motion }, broken: '{invalid', action: 'Start' });

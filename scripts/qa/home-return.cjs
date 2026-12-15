@@ -30,6 +30,15 @@ async function run(browser, width, height, colorScheme, reducedMotion) {
   page.setDefaultTimeout(12000);
   const btn = name => page.getByRole('button', { name, exact: true });
   const line = text => page.getByText(text, { exact: true });
+  async function doubleOpen(label, expected) {
+    // Both activations land before Router can hide Home. One close must always be enough.
+    await btn(label).evaluate(el => { el.click(); el.click(); });
+    await btn(expected).waitFor();
+    await btn('Close the lesson').tap();
+    if (label === 'Continue') await btn('Leave').tap();
+    await page.waitForURL(origin.href);
+    await fit('after double ' + label, btn(label));
+  }
   const shot = async name => {
     if (process.env.QA_SHOTS) await page.screenshot({ path: process.env.QA_SHOTS + '/home-' + width + '-' + name + '.png' });
   };
@@ -63,6 +72,7 @@ async function run(browser, width, height, colorScheme, reducedMotion) {
     await line('Last 7 days').waitFor();
     await page.getByRole('img', { name: /^0 of 7 days.*Today: not counted/ }).waitFor();
     await btn('Got it').tap();
+    await doubleOpen('Start', 'Cart B');
     await btn('Start').tap();
     await btn('Cart B').tap();
     if (reducedMotion !== 'reduce') await btn('Show result').tap();
@@ -74,6 +84,7 @@ async function run(browser, width, height, colorScheme, reducedMotion) {
     await line('Step 2 of ' + itemsOf(lessons['average-speed']).length).waitFor();
     await fit('after leaving', btn('Continue'));
     await shot('return');
+    await doubleOpen('Continue', 'Show the speed changes');
     await btn('Continue').tap();
     await btn('Show the speed changes').waitFor();
     assert.equal(await btn('Cart B').count(), 0);

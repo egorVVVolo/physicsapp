@@ -1,5 +1,5 @@
 // Home always leads straight to one lesson. Questions due for review live in Practice.
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,10 +17,6 @@ import { useLeafSize } from '@/ui/Folio';
 import { useStudyClock } from '@/ui/useStudyClock';
 import { ProgressReadError } from '@/ui/ProgressReadError';
 
-function openLesson(id: string) {
-  router.push(lessonStartHref(id, 'home'));
-}
-
 export default function Home() {
   const { palette: p } = useTheme();
   const insets = useSafeAreaInsets();
@@ -32,12 +28,16 @@ export default function Home() {
   const [ready, setReady] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const launching = useRef(false);
   const onProgressError = useCallback(() => setUnavailable(true), []);
   const onRead = useCallback((next: boolean) => {
     setReady(next);
-    if (next) setUnavailable(false);
+    if (next) {
+      launching.current = false;
+      setUnavailable(false);
+    }
   }, []);
-  const state = useCourseState(onRead, { onProgressError, attempt });
+  const state = useCourseState(onRead, { onProgressError, attempt, batchLessons: true });
   const now = useStudyClock();
   const [momentum, setMomentum] = useState(false);
   const plan = homePlan(state);
@@ -71,7 +71,12 @@ export default function Home() {
             <NextLesson
               lessonId={plan.lessonId}
               saved={state.saved[plan.lessonId]}
-              onStart={() => openLesson(plan.lessonId)}
+              onStart={() => {
+                // Home can still receive a second tap before Router hides this copy.
+                if (launching.current) return;
+                launching.current = true;
+                router.push(lessonStartHref(plan.lessonId, 'home'));
+              }}
             />
           ) : (
             <NextLesson
