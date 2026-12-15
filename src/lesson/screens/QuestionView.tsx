@@ -171,9 +171,13 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
       {locked && <Body>{`**Correct answer:** ${right.label}`}</Body>}
     </Frame>;
   }
+  // The checked drawing already carries the measured answer. Keep it with
+  // the pupil's wrong units and the hint rather than paging through inert options.
+  const momentumRecap = Math.min(width, height) <= 600 && !!verdict
+    && questionKey === 'momentum/first-p' && screen.kind === 'choice';
   const mechanics = questionKey && /^(free-body|f-ma|normal-reaction|terminal-velocity|momentum|collisions|moments|balance)\//.test(questionKey);
   const motionChoice = questionKey && /^(average-speed|distance-direction|position-graph|velocity-graph|another-seat|constant-acceleration|measuring-g|adding-vectors|one-clock|motion-workout|acceleration-graph-pilot)\//.test(questionKey);
-  if (shortPhone && (mechanics || motionChoice) && verdict && screen.kind === 'choice') {
+  if (shortPhone && !momentumRecap && (mechanics || motionChoice) && verdict && screen.kind === 'choice') {
     // At 320pt a read-only option stack can exceed the viewport by 190pt.
     // Explain the learner's choice instead, with checked evidence in Why.
     const reason = locked ? verdictCopy({ ...verdict, text: undefined }, 'settled').summary : verdict.text;
@@ -235,17 +239,18 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
       footer={<CheckButton onPress={check} disabled={!sel || status !== 'answering'} />}
       answerFooter={verdict ? <VerdictFooter verdict={verdict} button={sheetButton} /> : null}
     >
-      <Prompt>{screen.prompt}</Prompt>
-      {diagram ?? (screen.kind === 'choice' && screen.evidence ? <MotionEvidenceFigure id={screen.evidence} /> : null)}
-      {earlierPick && (
+      {momentumRecap && picked && picked.id !== right.id && <Body>{`**Your answer:** ${picked.label}`}</Body>}
+      {!momentumRecap && <Prompt>{screen.prompt}</Prompt>}
+      {!momentumRecap && (diagram ?? (screen.kind === 'choice' && screen.evidence ? <MotionEvidenceFigure id={screen.evidence} /> : null))}
+      {!momentumRecap && earlierPick && (
         <View style={[styles.earlier, { backgroundColor: p.paper }]}>
           <Text style={[styles.earlierText, { color: p.muted }]}>You said earlier: {midSentence(earlierPick.label)}</Text>
         </View>
       )}
-      {screen.kind === 'tapFig' && (status === 'answering'
+      {!momentumRecap && screen.kind === 'tapFig' && (status === 'answering'
         ? <Instruction>{screen.instruction}</Instruction>
         : screen.fig.kind === 'beam' && <Instruction>Where does the beam’s own weight act?</Instruction>)}
-      {pulleyReview ? (
+      {momentumRecap ? null : pulleyReview ? (
         <Instruction>{locked ? `Acceleration: ${right.label}` : `Your answer: ${picked?.label ?? ''}`}</Instruction>
       ) : screen.kind === 'choice' ? (
         <OptionList>
