@@ -6,14 +6,30 @@ import { homePlan, lessonPosition, nextClockChange } from './plan.ts';
 
 const all = readyRefs.map(({ r }) => r.id);
 function plan(done: string[], started: string[]) {
-  return homePlan({ finished: new Set(done), started: new Set(started) });
+  return homePlan({ finished: new Set(done), started: new Set(started), saved: {} });
 }
 
-test('Home chooses one unfinished lesson in course order, never a cover, replay or missing lesson', () => {
+test('Home keeps legacy drafts in course order and never picks a cover, replay or missing lesson', () => {
   assert.deepEqual(plan([], []), { kind: 'lesson', lessonId: 'average-speed' });
   assert.deepEqual(plan([], ['position-graph']), { kind: 'lesson', lessonId: 'position-graph' });
   assert.deepEqual(plan(['average-speed'], ['average-speed', 'retired']), { kind: 'lesson', lessonId: 'distance-direction' });
   assert.deepEqual(plan(['average-speed'], ['velocity-graph', 'position-graph', 'average-speed']), { kind: 'lesson', lessonId: 'position-graph' });
+});
+
+test('Home resumes the most recently saved unfinished lesson, not the earliest draft', () => {
+  const saved = {
+    'average-speed': { index: 4, finished: false, updatedAt: 4000 },
+    'position-graph': { index: 3, finished: false, updatedAt: 2000 },
+    'velocity-graph': { index: 2, finished: false, updatedAt: 3000 },
+  };
+  const state = { started: new Set(Object.keys(saved)), finished: new Set(['average-speed']), saved };
+  assert.deepEqual(homePlan(state), { kind: 'lesson', lessonId: 'velocity-graph' });
+  assert.deepEqual(homePlan({ ...state, saved: { ...saved,
+    'position-graph': { ...saved['position-graph'], updatedAt: 3000 },
+  } }), { kind: 'lesson', lessonId: 'position-graph' });
+  assert.deepEqual(homePlan({ ...state, saved: { ...saved,
+    'velocity-graph': { ...saved['velocity-graph'], updatedAt: Number.NaN },
+  } }), { kind: 'lesson', lessonId: 'position-graph' });
 });
 
 test('completed course uses a separate check for new practice availability', () => {

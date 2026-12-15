@@ -12,8 +12,8 @@ const origin = new URL(process.argv[2] || 'http://127.0.0.1:8240');
 assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname));
 
 const all = readyRefs.map(({ r }) => r.id);
-function draft(id, index) {
-  return { v: 2, lessonId: id, revision: lessons[id].progressRevision, updatedAt: Date.now(),
+function draft(id, index, updatedAt = Date.now()) {
+  return { v: 2, lessonId: id, revision: lessons[id].progressRevision, updatedAt,
     state: { index, finished: false, outcomes: {}, picks: {}, wrong: {} } };
 }
 
@@ -104,6 +104,25 @@ async function run(browser, width, height, colorScheme, reducedMotion) {
     await btn('Continue').tap();
     await page.waitForURL(/\/lesson\/distance-direction/);
     await page.getByTestId('lesson-step-distance-direction-positive-axis').waitFor();
+
+    const previous = draft('distance-direction', 2, 1000);
+    const latest = draft('velocity-graph', 1, 2000);
+    const replay = draft('average-speed', 2, 3000);
+    await seed({ 'finished/v1': ['average-speed'],
+      'progress/v2/distance-direction': previous, 'progress/v2/velocity-graph': latest,
+      'progress/v2/average-speed': replay });
+    // Stop early on the baseline, before the usual visibility timeout.
+    await page.getByRole('heading', { name: /graph|displacement/i }).first().waitFor();
+    assert.equal(await page.getByRole('heading', { name: lessons['velocity-graph'].title, exact: true }).count(),
+      1, 'Home picks the newest unfinished save even if an earlier lesson and a newer replay exist');
+    await fit('most recent draft', btn('Continue'));
+    await btn('Continue').tap();
+    await page.waitForURL(/\/lesson\/velocity-graph/);
+    const resumed = itemsOf(lessons['velocity-graph'])[latest.state.index].screen.id;
+    await page.getByTestId('lesson-step-velocity-graph-' + resumed).waitFor();
+    for (const [id, packet] of [['distance-direction', previous], ['average-speed', replay]]) {
+      assert.equal(await page.evaluate(id => localStorage.getItem('progress/v2/' + id), id), JSON.stringify(packet));
+    }
 
     // Home takes the learner straight to the story. A shared link still has a separate cover.
     const motion = readyRefs.filter(x => x.levelId === 'motion').map(x => x.r.id);

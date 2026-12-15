@@ -61,7 +61,7 @@ export function useCourseState(
         await Promise.all(
           readyRefs.map(async ({ r }) => {
             const [p, runs] = await Promise.all([loadProgress(lessons[r.id], progressRead, batch), loadRuns(r.id, strictRuns, batch)]);
-            if (p) saved[r.id] = { index: p.state.index, finished: p.state.finished };
+            if (p) saved[r.id] = { index: p.state.index, finished: p.state.finished, updatedAt: p.updatedAt };
             lastRuns[r.id] = runs[runs.length - 1];
           }),
         );

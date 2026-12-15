@@ -8,7 +8,7 @@ import { runSkillCheckIds } from './run-skill-check.ts';
 import { dayNumber } from './streak.ts';
 
 /** What is saved for one lesson: where the learner is, and whether it is finished now. */
-export type Saved = { index: number; finished: boolean };
+export type Saved = { index: number; finished: boolean; updatedAt?: number };
 
 export const readyRefs = course.levels.flatMap((l) => l.lessons.map((r) => ({ r, levelId: l.id }))).filter((x) => x.r.ready && lessons[x.r.id]);
 
