@@ -10,6 +10,7 @@ import type { Entry, Queue } from '@/practice/review';
 import { parseMemory, type Memory } from '@/practice/memory';
 import { createTutorVisitStore } from '@/tutor/visit';
 import { createReadinessStore } from '@/practice/readiness';
+import { createMixedStore } from '@/practice/mixed-storage';
 import { createFreshPractice } from '@/practice/fresh-storage';
 import { createAdaptiveVelocityPilotStore } from '@/practice/adaptive-velocity-resume';
 
@@ -333,6 +334,7 @@ export async function resetProgress(): Promise<void> {
   })));
 }
 
+export const mixedReview = createMixedStore(AsyncStorage, withStudyWrite, () => loadFinishedLessons(true));
 export const readinessCheck = createReadinessStore(AsyncStorage, withStudyWrite);
 export const tutorVisits = createTutorVisitStore(AsyncStorage);
 export const freshPractice = createFreshPractice(AsyncStorage, () => loadFinishedLessons(true), date => recordFinishedDay(date, true));

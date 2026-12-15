@@ -53,6 +53,7 @@ function CornerBadge({ kind, color }: { kind: 'ok' | 'bad'; color: string }) {
 export type Tone = 'primary' | 'ok' | 'level' | 'white';
 
 type MainButtonProps = {
+  testID?: string;
   buttonRef?: Ref<ComponentRef<typeof Pressable>>; label: string; onPress?: () => void;
   disabled?: boolean; keepToneWhenDisabled?: boolean; tone?: Tone;
   color?: { main: string; lip: string }; shape?: 'pill' | 'soft';
@@ -79,7 +80,7 @@ export function VerdictButton(props: MainButtonProps) {
 
 /** The one main button per screen: a pill with a darker lip underneath that it presses into. */
 /** `shape`: the pill of every screen, or 'soft' — a rounded rectangle, for a button inside a card. */
-export function MainButton({ buttonRef, label, onPress, disabled, keepToneWhenDisabled = false, tone = 'primary', color, shape = 'pill' }: MainButtonProps) {
+export function MainButton({ buttonRef, testID, label, onPress, disabled, keepToneWhenDisabled = false, tone = 'primary', color, shape = 'pill' }: MainButtonProps) {
   const { palette: p } = useTheme();
   const reduced = useReducedMotionPref();
   const blocked = disabled || !onPress;
@@ -90,7 +91,7 @@ export function MainButton({ buttonRef, label, onPress, disabled, keepToneWhenDi
   // the white button keeps dark ink and a level-coloured one keeps white text in both themes
   const ink = muted ? p.onDisabled : tone === 'white' ? lightInk : tone === 'level' && color ? '#FFFFFF' : p.onPrimary;
   return (
-    <Pressable {...immediatePress} ref={buttonRef} accessibilityRole="button" accessibilityState={{ disabled: blocked }} disabled={blocked}
+    <Pressable {...immediatePress} ref={buttonRef} testID={testID} accessibilityRole="button" accessibilityState={{ disabled: blocked }} disabled={blocked}
       onPress={event => {
         if (blocked) return;
         recordPrimaryPress(event.nativeEvent, Platform.OS === 'web');

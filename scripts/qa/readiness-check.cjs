@@ -170,8 +170,12 @@ async function run(browser, width, height, touch) {
       await button('Why?').waitFor();
       assert.deepEqual(await stored(), entry, 'an explanation is read-only');
       const action = button(i === bank.length - 1 ? 'See results' : 'Next question');
-      if (i === 2) await action.evaluate(el => { el.click(); el.click(); });
-      else await tap(action);
+      if (i === 2) {
+        // Closing Why? can beat the verdict's tap guard. Wait for a real target,
+        // then deliver both clicks in the same frame without Playwright spacing them out.
+        await action.click({ trial: true });
+        await action.evaluate(el => { el.click(); el.click(); });
+      } else await tap(action);
     }
     const result = role('heading', independent + '/' + bank.length + ' on first try');
     await result.waitFor();

@@ -19,11 +19,15 @@ async function run(browser, width, height, colorScheme) {
   const state = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)), FRESH_KEY);
   const settle = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   async function find(node) {
-    await settle();
-    for (let i=0; i<5 && !await node.isVisible(); i++) {
-      const next = button('Next part').or(button('View next part'));
-      if (!await next.isVisible()) break;
-      await next.tap(); await settle();
+    const next = button('Next part').or(button('View next part'));
+    // A pending save can leave the previous question on screen for several frames.
+    // Wait for either the target or its paging control before deciding where to tap.
+    const ready = node.or(next).filter({ visible: true }).first();
+    for (let i = 0; i < 5; i++) {
+      await settle();
+      await ready.waitFor();
+      if (await node.isVisible()) break;
+      await next.tap();
     }
     await node.waitFor(); return node;
   }

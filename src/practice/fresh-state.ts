@@ -107,6 +107,11 @@ function readState(raw: string | null): FreshState {
   return state;
 }
 
+// Recommendations only need receipts. Reading them must not settle a pending day or reserve an item.
+export function readFreshHistory(raw: string | null): readonly FreshResult[] {
+  return readState(raw).history;
+}
+
 function blank(itemId: string): FreshAttempt {
   return { itemId, draft: {}, checks: 0, checked: false, correct: false, firstTryCorrect: null,
     usedHint: false, solutionSeen: false, solutionBeforeCorrect: false, outcome: null };

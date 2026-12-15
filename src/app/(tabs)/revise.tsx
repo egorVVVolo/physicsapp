@@ -11,7 +11,9 @@ import { unitOneCheck } from '@/content/diagnostic/unit-one';
 import { freshSkills } from '@/content/practice/motion/fresh-items';
 import { LessonArtwork } from '@/ui/LessonArtwork';
 import { ScreenEnter } from '@/ui/motion';
-import { readinessCheck } from '@/session/storage';
+import { mixedReview, readinessCheck } from '@/session/storage';
+import { MixedIllustration } from '@/practice/MixedIllustration';
+import { eligibleLessons, firstMix, freshPriorities, mixView, type MixState } from '@/practice/mixed-review';
 import { checkIndex, type Checkpoint } from '@/practice/readiness';
 import { readyRefs } from '@/session/progress';
 import { CONTENT_MAX } from '@/lesson/Frame';
@@ -59,11 +61,36 @@ export default function Practice() {
   const { snapshot, refresh } = useFreshOverview();
   const course = useCourseState();
   const [check, setCheck] = useState<Checkpoint>();
+  const [savedMix, setMix] = useState<MixState | null>(null);
   useFocusEffect(useCallback(() => {
     let live = true;
+    mixedReview.load().then(s => { if (live) setMix(s); }, () => { if (live) setMix(null); });
     readinessCheck.load().then(s => { if (live) setCheck(s); }, () => { if (live) setCheck(undefined); });
     return () => { live = false; };
   }, []));
+  const finished = snapshot.kind === 'ready' ? snapshot.registeredFinished
+    : snapshot.kind === 'error' ? course.registeredFinished : new Set<string>();
+  const mixCount = eligibleLessons(finished).length;
+  const showMix = mixCount >= 2;
+  const mix = savedMix?.lessonIds.every(id => finished.has(id)) ? savedMix : null;
+  const mixButton = useRef<ComponentRef<typeof Pressable>>(null);
+  const returnToMix = useRef(false);
+  const openMix = () => {
+    returnToMix.current = Platform.OS === 'web' && !!document.activeElement?.matches(':focus-visible');
+    router.navigate('/mixed-review');
+  };
+  useFocusEffect(useCallback(() => {
+    if (!showMix || !returnToMix.current || Platform.OS !== 'web') return;
+    const frame = requestAnimationFrame(() => {
+      if (mixButton.current instanceof HTMLElement) {
+        mixButton.current.focus({ preventScroll: true });
+        returnToMix.current = false;
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [showMix, snapshot.kind]));
+  const mixDetail = mix?.stage === 'complete' ? 'View results'
+    : mix ? `Resume ${mixView(mix).index + 1} of ${mix.lessonIds.length}` : `${Math.min(3, mixCount)} cases`;
   const openCheck = () => router.push('/readiness-check');
   const checkDetail = check?.stage === 'complete' ? 'View results'
     : check && (check.answers.length || check.choice) ? `Resume at ${checkIndex(check) + 1} of ${unitOneCheck.length}`
@@ -121,6 +148,8 @@ export default function Practice() {
   const offer = chosen ? available.find(it => it.skillId === chosen) : available[0];
   const activeTitle = active && freshSkillTitle(active.skillId);
   const subject = freshSkills.find(s => s.id === (active?.skillId ?? offer?.skillId));
+  const leadMix = showMix && snapshot.kind === 'ready' && !active && !available.length;
+  let preview: string | undefined;
   let title = '', description = '', action = '';
   let press: (() => void) | undefined;
   if (snapshot.kind === 'error') {
@@ -146,6 +175,18 @@ export default function Practice() {
     title = 'No new questions for this skill.';
     description = 'Choose a different topic to keep practising.';
     action = 'Choose another topic'; press = openTopics;
+  } else if (snapshot.kind === 'ready' && leadMix) {
+    // When the finite Fresh bank runs out, make the next useful activity the main action.
+    const next = mix ?? firstMix(finished, freshPriorities(snapshot.fresh.history), 'preview')!;
+    const completed = next.stage === 'complete';
+    const current = mixView(next);
+    preview = current.item.lessonId;
+    title = completed ? 'Your last mix' : mix ? current.item.title : 'Which rule fits?';
+    description = completed ? 'View the worked solutions or try another mix.'
+      : mix ? `Case ${current.index + 1} of ${current.total}. Pick up where you left off.`
+      : `Choose a method, then solve ${next.lessonIds.length} cases from your lessons.`;
+    action = completed ? 'Mixed review · Results' : mix ? 'Mixed review · Resume' : 'Mixed review';
+    press = openMix;
   } else if (snapshot.kind === 'ready') {
     const hasLessons = readyRefs.some(({ r }) => snapshot.registeredFinished.has(r.id));
     const completedEligibleSkill = hasLessons && freshOffers({
@@ -244,6 +285,11 @@ export default function Practice() {
 
         {snapshot.kind === 'loading' ? <View style={[styles.assignment, styles.loading]}><ActivityIndicator color={tint.main} accessibilityLabel="Loading practice" /></View>
           : <View style={[styles.assignment, compact && styles.compact, !short && styles.roomy]}>
+            {preview && !large && (
+              <View style={[styles.apparatus, { justifyContent: 'center' }]}>
+                <MixedIllustration lessonId={preview} height={compact ? 84 : 112} />
+              </View>
+            )}
             {subject && !large && (
               <ScreenEnter key={subject.id} axis="y" from={8} style={styles.apparatus}>
                 <LessonArtwork lessonId={subject.lessonId} testID={'practice-art-' + subject.id} />
@@ -253,13 +299,25 @@ export default function Practice() {
               <Text accessibilityRole="header" style={[styles.skill, { color: p.ink }]}>{title}</Text>
               <Text style={[styles.description, { color: p.muted }]}>{description}</Text>
             </View>
-            <MainButton label={action} onPress={press} tone="level" color={tint} buttonRef={canChoose ? undefined : chooser} />
+            <MainButton testID={leadMix ? "mixed-review-entry" : undefined} label={action} onPress={press} tone="level" color={tint} buttonRef={leadMix ? mixButton : canChoose ? undefined : chooser} />
           </View>}
 
         <View>
           {canChoose && <Action label="Choose a topic" onPress={openTopics} buttonRef={chooser} />}
-          {!large && <Action label="Unit 1 check" detail={checkDetail} icon="practice" onPress={openCheck} />}
-          <Action label="Tutor" detail={short && canChoose ? undefined : 'Check your reasoning with prompts'} lens onPress={tutor} />
+          {showMix && compact && !large ? (
+            <View style={[styles.pair, { borderColor: p.line }]}>
+              {leadMix ? <Shortcut label="Go to Learn" detail={`${readyRefs.length} lessons`} onPress={learn} />
+                : <Shortcut label="Mixed review" detail={mixDetail} onPress={openMix} testID="mixed-review-entry" buttonRef={mixButton} />}
+              <View style={{ width: StyleSheet.hairlineWidth, height: 32, backgroundColor: p.line }} />
+              <Shortcut label="Unit 1 check" detail={checkDetail} onPress={openCheck} />
+            </View>
+          ) : <>
+            {leadMix && <Action label="Go to Learn" icon="learn" onPress={learn} />}
+            {showMix && !leadMix && <Action label="Mixed review" detail={large ? undefined : mixDetail} icon="learn"
+              testID="mixed-review-entry" buttonRef={mixButton} onPress={openMix} />}
+            {!large && <Action label="Unit 1 check" detail={checkDetail} icon="practice" onPress={openCheck} />}
+          </>}
+          <Action label="Tutor" detail={short && (canChoose || leadMix) ? undefined : 'Check your reasoning with prompts'} lens onPress={tutor} />
           {large
             ? <Action label="More" onPress={() => setLeaf('more')} />
             : <Action label="Review past work" onPress={history} icon="replay" />}
@@ -269,13 +327,25 @@ export default function Practice() {
   );
 }
 
-function Action({ label, detail, icon, lens, section, onPress, buttonRef }: {
-  label: string; detail?: string; icon?: 'replay' | 'practice'; lens?: boolean; section?: string; onPress: () => void; buttonRef?: ButtonRef;
+// Small phones keep both checks visible without shrinking the question preview.
+function Shortcut({ label, detail, onPress, testID, buttonRef }: {
+  label: string; detail: string; onPress: () => void; testID?: string; buttonRef?: ButtonRef;
+}) {
+  const { palette: p } = useTheme();
+  return <Pressable ref={buttonRef} testID={testID} accessibilityRole="button" accessibilityLabel={label + '. ' + detail} onPress={onPress}
+    style={({ pressed }) => [styles.shortcut, pressed && styles.tapped]}>
+    <Text style={[styles.linkLabel, { color: p.ink }]}>{label}</Text>
+    <Text style={[styles.linkDetail, { color: p.muted }]}>{detail}</Text>
+  </Pressable>;
+}
+
+function Action({ label, detail, icon, lens, section, onPress, buttonRef, testID }: {
+  label: string; detail?: string; icon?: 'replay' | 'practice' | 'learn'; testID?: string; lens?: boolean; section?: string; onPress: () => void; buttonRef?: ButtonRef;
 }) {
   const { palette: p, dark, level } = useTheme();
   const tint = level(courseBlue);
   return (
-    <Pressable ref={buttonRef} accessibilityRole="button" accessibilityLabel={detail ? label + '. ' + detail : label} onPress={onPress}
+    <Pressable ref={buttonRef} testID={testID} accessibilityRole="button" accessibilityLabel={detail ? label + '. ' + detail : label} onPress={onPress}
       style={({ pressed }) => [styles.link, { borderTopColor: p.line }, pressed && styles.tapped]}>
       {section && <TopicDisc tone={level(levelColors[section])} />}
       {lens
@@ -290,7 +360,7 @@ function Action({ label, detail, icon, lens, section, onPress, buttonRef }: {
           </Svg>
         </View>
         : icon ? <Art xml={uiIcon(icon)} width={21} color={p.muted} /> : null}
-      <View style={[styles.actionCopy, icon === 'practice' && styles.inline]}>
+      <View style={[styles.actionCopy, (icon === 'practice' || icon === 'learn') && styles.inline]}>
         <Text style={[styles.linkLabel, { color: p.ink }]}>{label}</Text>
         {!!detail && <Text style={[styles.linkDetail, { color: p.muted }]}>{detail}</Text>}
       </View>
@@ -318,6 +388,8 @@ const styles = StyleSheet.create({
   linkLabel: { fontFamily: font.bodySemi, fontSize: 17, lineHeight: 22 },
   linkDetail: { fontFamily: font.body, fontSize: 15, lineHeight: 20 },
   inline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 6 },
+  pair: { flexDirection: 'row', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, gap: 12 },
+  shortcut: { flex: 1, minHeight: 50, paddingVertical: 5, justifyContent: 'center' },
   actionCopy: { flex: 1, minWidth: 0 },
   lens: { width: 35, height: 35, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   tapped: { opacity: 0.62 },

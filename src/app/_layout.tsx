@@ -73,6 +73,7 @@ function Screens() {
         <Stack.Screen name="tutor" options={{ animation: lessonTransition, gestureEnabled: false }} />
         <Stack.Screen name="tutor-attempt" options={{ animation: lessonTransition, gestureEnabled: false }} />
         <Stack.Screen name="pilot/acceleration-graph" options={{ animation: lessonTransition, gestureEnabled: false }} />
+        <Stack.Screen name="mixed-review" options={{ animation: lessonTransition }} />
         <Stack.Screen name="practice/[mode]" options={{ animation: lessonTransition, gestureEnabled: false }} />
         <Stack.Screen name="welcome" options={{ animation: reduced ? 'none' : 'fade', gestureEnabled: false }} />
         <Stack.Screen name="pilot/velocity-adaptive" options={{ animation: lessonTransition, gestureEnabled: false }} />
