@@ -14,6 +14,9 @@ async function exercise(browser, path, mode, motion, action, width = 390) {
   const viewport = { width, height: width === 320 ? 568 : 844 };
   const context = await browser.newContext({ viewport, colorScheme: mode, reducedMotion: motion, hasTouch: true });
   const page = await context.newPage(), found = [];
+  // Orbit belongs to the regular Home illustration. Empty profiles use the
+  // interactive first experiment instead (covered by first-flight.cjs).
+  if (path === '/' && !baseline) await page.addInitScript(() => localStorage.setItem('first-flight/v1', 'done'));
   page.setDefaultTimeout(7500);
   page.on('pageerror', err => found.push(err.message));
   page.on('console', msg => { if (msg.type() === 'error' && /hydration|#418|hydrate/i.test(msg.text())) found.push(msg.text()); });

@@ -70,6 +70,13 @@ export function LaunchProvider({ home, children }: { home: boolean; children: Re
   );
 }
 
+// The first experiment is itself the opening. Skipping it shouldn't start
+// a second animation just because the ordinary Home illustration now mounts.
+export function useSkipLaunch(skip: boolean) {
+  const finish = useContext(Opening);
+  useEffect(() => { if (skip) finish?.(); }, [skip, finish]);
+}
+
 export function Launch() {
   const finish = useContext(Opening);
   return finish ? <Orbits onDone={finish} /> : null;

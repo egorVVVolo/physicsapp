@@ -1,16 +1,20 @@
-// Home always leads straight to one lesson. Questions due for review live in Practice.
+// One optional experiment on a new device, then one real lesson. Review lives in Practice.
 import { useCallback, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { lessonStartHref } from '@/content/lesson-routes';
+import { FirstFlight } from '@/home/FirstFlight';
+import { useFirstFlight } from '@/home/useFirstFlight';
 import { NextLesson } from '@/home/NextLesson';
 import { Greeting } from '@/home/parts';
 import { homePlan } from '@/home/plan';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { MomentumSheet } from '@/map/Momentum';
+import { useSkipLaunch } from '@/map/Launch';
 import { FRESH_COURSE_ID, freshOffer } from '@/practice/fresh-bank';
 import { useFreshOverview } from '@/practice/useFreshOverview';
+import { readyRefs } from '@/session/progress';
 import { useCourseState } from '@/session/useCourseState';
 import { useTheme } from '@/theme/ThemeContext';
 import { useLeafSize } from '@/ui/Folio';
@@ -38,23 +42,40 @@ export default function Home() {
     }
   }, []);
   const state = useCourseState(onRead, { onProgressError, attempt, batchLessons: true });
+  const refreshHome = useCallback(() => {
+    setReady(false);
+    setUnavailable(false);
+    setAttempt(n => n + 1);
+  }, []);
+  const flight = useFirstFlight(attempt, refreshHome);
   const now = useStudyClock();
   const [momentum, setMomentum] = useState(false);
   const plan = homePlan(state);
   const complete = ready && plan.kind === 'complete';
   const { snapshot, refresh } = useFreshOverview(complete);
 
+  const first = plan.kind === 'lesson' && plan.lessonId === readyRefs[0].r.id
+    && !state.finished.size && !Object.keys(state.saved).length
+    && !state.profile.onboarded && !state.profile.exam && !state.streak.days.length
+    && !Object.values(state.lastRuns).some(Boolean);
+  useSkipLaunch(ready && first && flight.state !== undefined && flight.state !== 'done');
+
   // A cached snapshot may belong to the screen before the last lesson. Neither
   // "Start" nor "Course complete" should be actionable until this focus read.
-  if (!ready && unavailable) {
-    return <ProgressReadError onRetry={() => {
-      setUnavailable(false);
-      setAttempt(n => n + 1);
-    }} />;
-  }
-  if (!ready || !state.loaded) return <View style={{ flex: 1, backgroundColor: p.page }} />;
+  if (!ready && unavailable) return <ProgressReadError onRetry={refreshHome} />;
+  if (!ready || !state.loaded || (first && flight.state === undefined)) return <View style={{ flex: 1, backgroundColor: p.page }} />;
   if (complete && snapshot.kind === 'loading') return <View style={{ flex: 1, backgroundColor: p.page }} />;
   if (complete && snapshot.kind === 'error') return <ProgressReadError onRetry={refresh} />;
+  function start(lessonId: string) {
+    // Home can still receive a second tap before Router hides this copy.
+    if (launching.current) return;
+    launching.current = true;
+    router.push(lessonStartHref(lessonId, 'home'));
+  }
+  if (first && flight.state !== undefined && flight.state !== 'done') {
+    return <FirstFlight prediction={flight.state} onPredict={flight.predict}
+      onSkip={() => flight.leave()} onStart={() => flight.leave(() => start(readyRefs[0].r.id))} />;
+  }
   const practiceAvailable = complete && snapshot.kind === 'ready'
     && (!!snapshot.fresh.active || !!freshOffer({ courseId: FRESH_COURSE_ID,
       registeredFinished: snapshot.registeredFinished, seenFamilyIds: snapshot.fresh.seenFamilyIds }));
@@ -71,12 +92,7 @@ export default function Home() {
             <NextLesson
               lessonId={plan.lessonId}
               saved={state.saved[plan.lessonId]}
-              onStart={() => {
-                // Home can still receive a second tap before Router hides this copy.
-                if (launching.current) return;
-                launching.current = true;
-                router.push(lessonStartHref(plan.lessonId, 'home'));
-              }}
+              onStart={() => start(plan.lessonId)}
             />
           ) : (
             <NextLesson

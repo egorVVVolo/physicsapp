@@ -66,7 +66,11 @@ async function run(browser, wh, seed, fixture) {
       await page.getByRole('button', { name: 'Skip the opening animation' }).waitFor({ state: 'hidden', timeout: 12000 });
       await fit(page, `${width} ${seed ? 'populated' : 'fresh'} ${path}`);
     };
-    await open('/', seed ? undefined : 'Average speed');
+    await open('/', seed ? undefined : 'Which lands first?');
+    if (!seed) {
+      await tap(page, 'button', 'Skip to Home');
+      await page.getByRole('heading', { name: 'Average speed', exact: true }).waitFor();
+    }
     const immediate = page.getByRole('button', { name: /^(Start|Continue|Open practice|Open course map)$/ }).filter({visible:true});
     await immediate.waitFor();
     assert.equal(await immediate.count(), 1, 'Home gives one next action even when review is due');

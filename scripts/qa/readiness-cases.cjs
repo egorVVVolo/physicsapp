@@ -61,7 +61,7 @@ async function visit(browser, width, height, keyboard, large = false) {
   };
   try {
     await page.goto(origin.href);
-    await role('heading', 'Average speed').waitFor();
+    await button('Skip to Home').waitFor(); // The guest can go straight to Practice.
     await button('Skip the opening animation').waitFor({ state: 'hidden' });
     await tap(role('tab', 'Practice'));
     await button('Try 1 question').waitFor();

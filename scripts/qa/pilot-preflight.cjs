@@ -58,11 +58,24 @@ async function visit(device, outcome) {
       && box.x + box.width <= width + 1 && box.y + box.height <= height + 1, name + ': ' + JSON.stringify(box));
     await target.tap();
   };
-  const open = async () => {
+  const open = async (fresh = false) => {
     page = await context.newPage();
     const response = await page.goto(origin.href);
     assert.ok(response.ok(), 'Missing export index');
-    await role('heading', 'Average speed').waitFor();
+    if (fresh) {
+      await button('Skip to Home').waitFor();
+      assert.equal(await button('Start').count(), 0, 'No ordinary Home before the first experiment');
+      if (full) {
+        await tap(retry ? 'Dropped ball' : 'Together');
+        await button('Start first lesson').waitFor();
+      } else {
+        await tap('Skip to Home');
+        await button('Start').waitFor();
+      }
+    } else {
+      await role('heading', 'Average speed').waitFor();
+      assert.equal(await button('Skip to Home').count(), 0, 'No repeat experiment after reopening');
+    }
     await button('Skip the opening animation').waitFor({ state: 'hidden' });
   };
   const leave = async () => {
@@ -75,7 +88,7 @@ async function visit(device, outcome) {
   const progressKey = 'progress/v2/average-speed';
   const practiceKey = 'progress/fresh/v1';
   const lesson = async () => {
-    await tap('Start');
+    await tap('Start first lesson');
     await page.waitForURL(url => url.pathname === '/lesson/average-speed');
     await button('Cart B').waitFor();
     assert.equal(await page.getByText('Cart A arrives first').count(), 0, 'No answer before prediction');
@@ -142,8 +155,7 @@ async function visit(device, outcome) {
   };
   try {
     context = await launch(profile, device, errors);
-    await open();
-    await button('Start').waitFor();
+    await open(true);
     assert.equal(await saved(progressKey), null);
     assert.equal(await saved(practiceKey), null);
     const pausedAt = full ? await lesson() : undefined;
@@ -233,7 +245,7 @@ async function visit(device, outcome) {
     assert.equal((await saved(progressKey))?.state.index, pausedAt, 'Keep lesson position');
     assert.equal(await saved('runs/v1/average-speed'), null, 'No unearned lesson result');
     assert.deepEqual(errors, []);
-    console.log('PASS', width, height, colorScheme, reducedMotion, full ? 'guest → cart → resume →' : 'guest →',
+    console.log('PASS', width, height, colorScheme, reducedMotion, full ? 'guest → flight → cart → resume →' : 'guest → skip →',
       'Practice → browser restart →', result, '→ review → preferences → Home');
   } catch (e) {
     console.error('FAIL', width, page && new URL(page.url()).pathname, errors);

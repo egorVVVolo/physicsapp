@@ -20,6 +20,8 @@ async function run(browser, width, height, colorScheme, reducedMotion) {
         && bounds.y + bounds.height <= height + 1, desc + ' fits');
     };
     await page.goto(new URL('/', origin).href);
+    await assertOnScreen(button('Skip to Home'), 'skip first experiment');
+    await button('Skip to Home').tap();
     await heading('Average speed').waitFor();
     await button('Start').tap({ trial: true });
     assert.equal(await button('Start').count(), 1);

@@ -32,6 +32,9 @@ async function run(browser, width, height, colorScheme, reducedMotion) {
   const line = text => page.getByText(text, { exact: true });
   async function doubleOpen(label, expected) {
     // Both activations land before Router can hide Home. One close must always be enough.
+    // JS click() bypasses an open modal. Require a real tap to be possible first,
+    // including while the streak dialog is still animating out.
+    await btn(label).tap({ trial: true });
     await btn(label).evaluate(el => { el.click(); el.click(); });
     await btn(expected).waitFor();
     await btn('Close the lesson').tap();
@@ -64,8 +67,10 @@ async function run(browser, width, height, colorScheme, reducedMotion) {
   try {
     await page.clock.setFixedTime(new Date('2026-12-11T13:00:00+02:00'));
     await page.goto(origin.href);
-    await btn('Skip the opening animation').waitFor({ state: 'hidden' });
+    await fit('first visit', btn('Skip to Home'));
+    await btn('Skip to Home').tap();
     await line('Good afternoon').waitFor();
+    await btn('Skip the opening animation').waitFor({ state: 'hidden' });
     await line('About ' + lessons['average-speed'].minutes + ' min').waitFor();
     await fit('new lesson', btn('Start'));
     await btn('Study streak: 0 days').tap();

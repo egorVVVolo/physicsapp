@@ -4,7 +4,7 @@
 
 ## Before handing over a phone
 
-Get permission through the school and use a test phone. Start each session with an empty, disposable profile. Use the same build and address throughout. The app saves progress locally. Discard the test profile between sessions and verify that Home says **Start**, never **Continue**. Never clear a learner's own progress.
+Get permission through the school and use a test phone. Start each session with an empty, disposable profile. Use the same build and address throughout. The app saves progress locally. Discard the test profile between sessions and verify that Home offers **Which lands first?** and **Skip to Home**, never a saved lesson. Never clear a learner's own progress.
 
 Run the [browser preflight](../../scripts/qa/pilot-preflight.cjs) on the candidate commit. The QA machine needs Playwright and Chromium, separate from the app dependencies. Set `PLAYWRIGHT_MODULE` and `PLAYWRIGHT_CHROMIUM` to their installed paths if necessary.
 
@@ -13,10 +13,11 @@ npm run check
 npx expo export -p web
 test -s dist/index.html && test -s dist/practice/fresh.html && npx expo serve --port 8586
 # In another terminal, with the local static server running:
+node scripts/qa/first-flight.cjs http://127.0.0.1:8586/
 node scripts/qa/pilot-preflight.cjs http://127.0.0.1:8586/
 ```
 
-**Pass:** four PASS lines. Each run starts at Home with its own empty, disposable Chromium profile. The two lesson runs predict the cart race, correct a clock reading, test a four-second delay, then leave and resume the same step from Home. The other two go straight to Practice.
+**Pass:** the first script checks all three predictions, replay, a faster launch, interruption, skipping and reset without earning a mark. The second gives four PASS lines. Each run starts at Home with its own empty, disposable Chromium profile. The two lesson runs predict a landing, open Average speed from the result, predict the cart race, correct a clock reading, test a four-second delay, then leave and resume the same step from Home. The other two skip the experiment before opening Practice.
 
 | Phone viewport | Route to Practice | Answer history | Expected result |
 |---|---|---|---|
@@ -35,7 +36,7 @@ For a stale preview, verify the serving checkout and current QR host and port be
 
 > We're checking the app. This isn't graded. You can stop whenever you want. Please don't enter personal details. Say what you're expecting as you go.
 
-1. **Start (1 min).** “Find the first lesson. Before you choose, which cart do you think will win, and why?”
+1. **Start (1 min).** “What would you try first?” If they try the experiment, ask “What if the sideways speed doubled? What makes you think that?” A skip is fine. Then ask “Can you find the first lesson? Which cart do you think will win, and why?”
 2. **Explore (4 min).** “Try it. Talk me through the result. Carry on until you see ‘Put the steps in order’, then pause.” If they make a mistake, wait. Ask “What would you try next?” rather than explaining the controls.
 3. **Return (2 min).** “Leave the lesson. Now find where you were.” Once back, ask them to leave again.
 4. **Transfer (2 min).** Put the phone face down. “A cyclist travels 30 m at 5 m/s, waits 1 s, then travels 30 m at 10 m/s. What's the average speed for the whole trip? How did you work it out?” Allow scratch paper.
@@ -44,6 +45,8 @@ For a stale preview, verify the serving checkout and current QR host and port be
 ## Facilitator key and decision
 
 Keep this section off the student's screen. Do not prescribe a wrong answer or show the key during the tasks. Only tally group totals if approved. No names, recordings, screenshots, copied answers or analytics. If someone stops, discard their session. If they need a direction or a physics hint from you, leave that task out of the success count but keep it in the denominator.
+
+For the optional opening, listen for a distinction between the distance across and the time to fall. With no air resistance, both balls start with zero vertical speed and have the same downward acceleration. Doubling the sideways speed doubles the range without changing the fall time. Keep this observation separate from the cart score.
 
 | Unprompted success | What to look for | Count |
 |---|---|---|
