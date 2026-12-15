@@ -1,4 +1,4 @@
-import { createContext, useContext, useId, useState, type ReactNode } from 'react';
+import { createContext, useContext, useId, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LeaveDialogBoundary } from '@/lesson/LeaveDialogBoundary';
@@ -17,6 +17,18 @@ export function AnswerExplanation({ pages, onClose }: { pages: ReactNode[]; onCl
   const [page, setPage] = useState(0);
   const position = Math.min(page, pages.length - 1);
   const more = position < pages.length - 1;
+  const primary = useRef<ComponentRef<typeof Pressable>>(null);
+  const returnFocus = useRef(false);
+
+  useLayoutEffect(() => {
+    if (!returnFocus.current || position !== 0) return;
+    returnFocus.current = false;
+    // Back disappears on the first part. Keep the keyboard in the review
+    // instead of dropping focus to the document behind the modal.
+    if (Platform.OS === 'web' && primary.current instanceof HTMLElement) {
+      primary.current.focus({ preventScroll: true });
+    }
+  }, [position]);
 
   const screen = (
     <View accessibilityViewIsModal testID="answer-explanation"
@@ -37,11 +49,13 @@ export function AnswerExplanation({ pages, onClose }: { pages: ReactNode[]; onCl
         {pages[position]}
       </ScrollView>
       <View style={[styles.column, styles.footer]}>
-        {position > 0 && <Pressable accessibilityRole="button" onPress={() => setPage(position - 1)}
-          style={[styles.control, { backgroundColor: p.pillBg }]}>
+        {position > 0 && <Pressable accessibilityRole="button" onPress={() => {
+          returnFocus.current = position === 1;
+          setPage(position - 1);
+        }} style={[styles.control, { backgroundColor: p.pillBg }]}>
           <Text style={[styles.label, { color: p.ink }]}>Back</Text>
         </Pressable>}
-        <Pressable accessibilityRole="button" onPress={more ? () => setPage(position + 1) : onClose}
+        <Pressable ref={primary} accessibilityRole="button" onPress={more ? () => setPage(position + 1) : onClose}
           style={[styles.control, styles.primary, { borderColor: p.ink }]}>
           <Text style={[styles.label, { color: p.ink }]}>{more ? 'Next part' : backLabel}</Text>
         </Pressable>
