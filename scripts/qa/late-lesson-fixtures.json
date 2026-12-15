@@ -24,6 +24,11 @@
       {
         "role": "button",
         "name": "Check"
+      },
+      {
+        "role": "button",
+        "name": "Why?",
+        "optional": true
       }
     ]
   },
@@ -45,7 +50,7 @@
   },
   "one-clock": {
     "id": "tray-transfer",
-    "expected": "Will it reach the tray?"
+    "expected": "At tray height"
   },
   "motion-workout": {
     "id": "cp1-trigger",
@@ -53,15 +58,16 @@
   },
   "free-body": {
     "id": "pole",
-    "expected": "Level floor, steady speed."
+    "expected": "level floor",
+    "expectedRole": "img"
   },
   "f-ma": {
     "id": "tow",
-    "expected": "A car tows a trailer on a level road"
+    "expected": "A car pulls a trailer"
   },
   "normal-reaction": {
     "id": "down-slow",
-    "expected": "A 75 kg passenger rides in a descending lift."
+    "expected": "75 kg passenger rides down"
   },
   "terminal-velocity": {
     "id": "cyclist",
@@ -77,11 +83,11 @@
   },
   "moments": {
     "id": "pedal",
-    "expected": "Build the moment about the axle."
+    "expected": "turning effect of the pedal force"
   },
   "balance": {
     "id": "moment-about",
-    "expected": "Which forces have a moment about the left trestle?"
+    "expected": "Which forces have a non-zero moment?"
   },
   "viscosity": {
     "id": "fall-method",
@@ -113,7 +119,8 @@
   },
   "material-graphs": {
     "id": "breaking",
-    "expected": "Copper wire · end view"
+    "expected": "^End-on view of a circular copper wire\\. Its diameter",
+    "expectedRole": "img"
   },
   "strain-energy": {
     "id": "band",

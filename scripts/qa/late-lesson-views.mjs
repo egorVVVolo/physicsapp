@@ -23,6 +23,7 @@ const layouts=process.env.QA_LAYOUTS==='stress'
  : [[320,568,'dark','reduce'],[390,844,'light','no-preference']];
 function figureAudit(visibilityOnly=false){
  const usable=[...document.querySelectorAll('svg')].flatMap(e=>{
+  if (!e.checkVisibility({opacityProperty:true, visibilityProperty:true})) return [];
   const r=e.getBoundingClientRect();
   const group=e.closest('[role="img"]')?.getBoundingClientRect();
   // Before/after panels can each be narrower than 120px while together they form one labelled figure.
@@ -42,6 +43,24 @@ function figureAudit(visibilityOnly=false){
   return [{x:r.x,y:r.y,w:r.width,h:r.height,labels:labels.map(x=>x.text),clipped,overlap}];
  });
  return visibilityOnly?usable.length>0:{width:innerWidth,doc:document.documentElement.scrollWidth,usable};
+}
+// The authored figure and answer can deliberately occupy different parts on a
+// short display. Follow the controls a learner sees rather than hidden DOM.
+async function reach(page, visible, description) {
+  const backward = page.getByRole('button', {name:'Previous part', exact:true});
+  const forward = page.getByRole('button', {name:/^(?:Next part|View next part|Choose values|Compare with mark point)$/});
+  async function advance(control) {
+    for (let i=0;i<8;i++) {
+      if (await visible()) return true;
+      const button = control.filter({visible:true}).first();
+      if (!await button.isVisible() || !await button.isEnabled()) return false;
+      await button.click();
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    }
+    return await visible();
+  }
+  if (await advance(backward) || await advance(forward)) return;
+  assert.ok(await visible(), 'Could not reach ' + description);
 }
 const browser = await chromium.launch(executablePath ? { executablePath } : {});
 let ok=0, failed=0, labelWarnings=0;
@@ -68,15 +87,29 @@ try {
       await p.getByRole('button',{name:'Close the lesson',exact:true}).waitFor();
       await p.getByRole('button',{name:'Skip the opening animation'}).waitFor({state:'hidden',timeout:12000});
       if(lesson.edition!=='motion') await p.getByRole('button',{name:/^Continue ·/}).click();
-      for(const click of config.actions??[]) await p.getByRole(click.role,{name:click.regex?new RegExp(click.name):click.name,exact:click.exact??true}).first().click();
-      if(config.expected) await p.getByText(config.expected,{exact:config.exact??false}).first().waitFor();
-      await p.waitForFunction(figureAudit,true);
+      await p.getByTestId('lesson-step-' + id + '-' + basename).waitFor();
       await p.evaluate(()=>document.fonts.ready.then(()=>true));
+      await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      for(const click of config.actions??[]) {
+        const name = click.regex ? new RegExp(click.name) : click.name;
+        const target = p.getByRole(click.role,{name,exact:click.exact??true}).filter({visible:true}).first();
+        if (click.optional && !await target.isVisible()) continue;
+        await reach(p, () => target.isVisible(), click.name);
+        await target.click();
+      }
+      if(config.expected) {
+        const target = (config.expectedRole
+          ? p.getByRole(config.expectedRole, {name:new RegExp(config.expected,'i')})
+          : p.getByText(config.expected,{exact:config.exact??false})).filter({visible:true}).first();
+        await reach(p, () => target.isVisible(), config.expected);
+      }
+      await reach(p, () => p.evaluate(figureAudit,true), 'the figure');
       await p.waitForTimeout(reducedMotion==='reduce'?70:950);
       const audit=await p.evaluate(figureAudit);
       if(process.env.STRICT_OVERFLOW!=='0') assert.equal(audit.width,audit.doc,'sideways page spill');
       assert.ok(audit.usable.length,'no mounted figure');
-      const action=p.getByRole('button',{name:/^Check|^Continue$|^Next step$|^Compare with mark point$|^Choose values$/}).last();
+      const action=p.getByRole('button',{name:/^(?:Check.*|Continue|Next part|Next step|Compare with mark point|Choose values|Back to lesson|Test.*|Try again|Try .*|View .*|Make a prediction|Keep going)$/})
+        .filter({visible:true}).last();
       const bounds=await action.boundingBox();
       assert.ok(bounds && bounds.height>=44 && bounds.y+bounds.height<=height+1,'primary action outside viewport or below 44 px');
       assert.deepEqual(errors,[]);
