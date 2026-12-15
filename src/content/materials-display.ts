@@ -115,6 +115,11 @@ const copy = keepUnitsIn<Record<string, Copy>>({
     },
     why: 'Under one pull, P stretches as much as three Qs end to end. Q stretches one third as far, so its stiffness F ÷ Δx is three times as great.',
   },
+  'hooke/bumper-test': {
+    kind: 'response',
+    prompt: 'This bumper spring stays linear. What force holds it at 80 mm? Answer in N.',
+    hint: 'Compare the two readings. How much extra push shortens the spring by 15 mm? Now shorten it another 10 mm.',
+  },
   'hooke/side-by-side': {
     kind: 'examCard',
     context: 'Lena hangs 3.0 N at the centre of a light horizontal bar supported by two identical half springs.',
@@ -129,13 +134,13 @@ const copy = keepUnitsIn<Record<string, Copy>>({
 
   'young/strain': {
     kind: 'choice',
-    prompt: 'Strain = Δx ÷ L. Find it for 2.183 mm over 1.500 m.',
+    prompt: 'Which strain is closest for a 2.183 mm stretch over 1.500 m? Use Δx ÷ L.',
     options: {
       noLength: { hint: 'That is the rounded extension in metres. What fraction of the original length is it?' },
       mixed: { hint: 'Those lengths use different units. Express both in metres or both in millimetres.' },
       upside: { hint: 'That divides the original length by the extension. Which is the small fraction of the other?' },
     },
-    why: 'In millimetres, A grows by 2.183 for every 1500. In metres, ε = 0.002183 ÷ 1.500 ≈ 1.46 × 10⁻³. Both give the same unitless fraction.',
+    why: 'Try a nearby stretch: 2.25 mm ÷ 1500 mm = 0.0015. The wire stretches a little less: ε = 0.002183 ÷ 1.500 ≈ 1.46 × 10⁻³. The units cancel.',
   },
   'young/stress': {
     kind: 'build',
@@ -277,9 +282,15 @@ const copy = keepUnitsIn<Record<string, Copy>>({
   },
   'material-graphs/load': {
     kind: 'choice',
-    prompt: 'A copper wire starts at 0.80 mm diameter. Its ultimate tensile stress is 340\u00a0MPa. What is the greatest pull it carries?',
+    prompt: 'A 0.80 mm diameter wire peaks at 340\u00a0MPa. Which pull is closest? Estimate with π ≈ 3.',
     options: { noPi: { hint: 'A diameter squared gives a square area. What shape is the wire’s cross-section?' } },
-    why: 'A stress of 340\u00a0MPa means 340 N per mm². The radius is 0.40 mm, so the greatest force is 340 × π × 0.40² ≈ 171 N. The final break may take less.',
+    why: 'The radius is 0.40 mm. Area ≈ 3 × 0.16 = 0.48 mm², about half a square millimetre. At 340 N per mm², expect about 170 N. More precisely, 340 × π × 0.40² ≈ 171 N.',
+  },
+  'material-graphs/failure-stress': {
+    kind: 'response',
+    prompt: 'A wire starts with area 0.60 mm². Use the graph to find its breaking stress in MPa.',
+    hint: 'Use the last force on the trace. Each N/mm² is one MPa.',
+    why: 'The trace ends at 150 N. That gives 150 ÷ 0.60 = 250\u00a0MPa. At the peak, 210 ÷ 0.60 = 350\u00a0MPa. Both use the original area.',
   },
   'material-graphs/left-strain': {
     kind: 'estimate',
@@ -420,6 +431,11 @@ const copy = keepUnitsIn<Record<string, Copy>>({
       four: { hint: 'That compares the whole 4 cm with the first 2 cm. Subtract the first triangle.' },
     },
     why: 'The two steps have the same width, 0.020 m. The mean pull rises from 0.5 N to 1.5 N. The work goes from 0.010 J to 0.030 J, a factor of three.',
+  },
+  'strain-energy/strip-estimate': {
+    kind: 'response',
+    prompt: 'Estimate the work to stretch the band by 6 cm. Use three trapezia. Answer in J.',
+    hint: 'For each strip, average the forces at its ends and multiply by 0.02 m. Add the three areas.',
   },
   'strain-energy/ball-up': {
     kind: 'examCard',

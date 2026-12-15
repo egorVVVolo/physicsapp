@@ -149,6 +149,8 @@ test('Visible wire data give exactly the rounded strain, reciprocal and modulus 
     assert.match(plain(s.why), /0\.002183 ÷ 1\.500/);
     assert.doesNotMatch(s.why, /0\.00218(?!3)/);
   }
+  assert.match(plain(a.prompt), /closest|estimate/i);
+  assert.match(plain(a.why), /2\.25.*0\.0015/);
   const strain = 2.183 / 1500;
   assert.equal(plain(a.options.find(o => o.correct)!.label), (strain * 1000).toPrecision(3) + ' × 10⁻³');
   assert.equal(a.options.find(o => o.id === 'upside')!.label, (1 / strain).toFixed(0));
@@ -432,4 +434,48 @@ test('the vertical spring starts held, then releases the ball without attaching 
   assert.ok(Math.abs(b.build.result.value - push * .03 / 2 / (.020 * 9.81)) < 1e-10);
   assert.match(plain(b.why), /includes|already counts/i);
   assert.match(plain(b.why), /3\.0 cm/);
+});
+
+test('fracture uses the plotted load rather than an answer in the question, with an equivalent spoken reading', () => {
+  const rawTrace = raw('material-graphs', 'failure-stress');
+  assert.ok(rawTrace.kind === 'response' && rawTrace.fig?.kind === 'plot');
+  const snapshot = JSON.stringify(rawTrace);
+  const trace = materialsDisplay('material-graphs', rawTrace);
+  assert.match(plain(trace.prompt), /0\.60 mm².*breaking stress.*MPa/);
+  assert.doesNotMatch(plain(trace.prompt), /210|150|250|350/);
+  assert.ok(trace.fig?.kind === 'plot');
+  assert.match(trace.fig.description ?? '', /210.*150/);
+  assert.equal(trace.fig.points.at(-1)?.y, 150);
+  assert.ok('value' in trace.answer);
+  assert.equal(trace.answer.value, 150 / 0.6);
+  assert.match(plain(trace.hint), /last.*N\/mm²/);
+  assert.match(plain(trace.why), /250 MPa.*350 MPa/);
+  assert.equal(JSON.stringify(rawTrace), snapshot);
+});
+
+test('spring and band require reading the instrument, retaining all calibration points and saved answers', () => {
+  const spring = view('hooke', 'bumper-test', 'response');
+  assert.match(plain(spring.prompt), /linear.*80 mm/);
+  assert.doesNotMatch(plain(spring.prompt), /105|90|6 N|15 N/);
+  assert.ok(spring.fig?.kind === 'materialSpecimen' && spring.fig.view === 'lengths');
+  assert.deepEqual(spring.fig.samples.map(s => [s.force, s.length]), [[6, 105], [15, 90]]);
+  assert.ok('value' in spring.answer);
+  assert.equal(spring.answer.value, 15 + (15 - 6) * (90 - 80) / (105 - 90));
+  const band = view('strain-energy', 'strip-estimate', 'response');
+  assert.match(plain(band.prompt), /three trapezia/i);
+  assert.doesNotMatch(plain(band.prompt), /3, 5|[356] N/);
+  assert.ok(band.fig?.kind === 'plot' && band.fig.measured);
+  assert.match(band.fig.description ?? '', /0, 3, 5 and 6 newtons/);
+  const pts = band.fig.points;
+  assert.ok('value' in band.answer);
+  const work = pts.slice(1).reduce((sum, p, i) => sum + (p.y + pts[i].y) / 2 * (p.x - pts[i].x) / 100, 0);
+  assert.ok(Math.abs(band.answer.value - work) < 1e-10);
+  assert.match(plain(band.hint), /0\.02 m/);
+  for (const [lesson, trial] of [['hooke', spring], ['strain-energy', band]] as const) {
+    const source = raw(lesson, trial.id);
+    assert.ok(source.kind === 'response');
+    assert.equal(trial.fig, source.fig);
+    assert.equal(trial.answer, source.answer);
+    assert.equal(trial.missCues, source.missCues);
+  }
 });

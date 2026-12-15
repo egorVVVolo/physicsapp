@@ -23,7 +23,17 @@ const { gapCm, diameterMm, rhoSolid, rhoLiquid, g } = trace;
 const speedFor = (times: Splits) => (3 * gapCm / 100) / times.reduce((a, b) => a + b);
 const radiusM = diameterMm / 2000;
 const speed = speedFor(trace.S); // The repeat is an independent consistency check.
-export const estimate = { radiusM, speed, eta: viscosityFromFall(radiusM, rhoSolid, rhoLiquid, speed, g) };
+export const estimate = {
+  radiusM, speed, densityTerm: 2 * radiusM ** 2 * (rhoSolid - rhoLiquid),
+  eta: viscosityFromFall(radiusM, rhoSolid, rhoLiquid, speed, g),
+};
+
+// For steady runs of the same material in the same liquid, Stokes speed
+// scales as diameter squared. Equal gap lengths invert that ratio for time.
+export function gapModel(sample: Sample) {
+  const scale = trace[sample].diameterMm / diameterMm;
+  return { scale, predictedTime: trace.S[0] / scale ** 2, observedTime: trace[sample].times[0] };
+}
 
 export function compareDrag(predicted: number, required: number) {
   if (!Number.isFinite(predicted) || !Number.isFinite(required) || predicted < 0 || required <= 0) return 'invalid';

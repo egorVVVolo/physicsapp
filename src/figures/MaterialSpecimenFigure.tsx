@@ -99,13 +99,13 @@ export function MaterialSpecimenFigure({ fig }: { fig: MaterialSpecimen }) {
       const scale = 200 / Math.max(...fig.samples.map(s => s.length));
       return <G>
         {fig.samples.map((s, i) => {
-          const y = 34+i*67;
+          const y = 39+i*67;
           const end = 15 + s.length*scale;
           return <G key={i}>
             <Helix x={15} y={y+7} length={end-15} turns={11} horizontal radius={14} />
             <Rect x={10} y={y-10} width={7} height={36} rx={3} fill={steel.edge} />
             <Rect x={end-2} y={y-10} width={7} height={36} rx={3} fill={steel.edge} />
-            <LabText x={(15+end)/2} y={y-14} text={s.length.toFixed(fig.unit==='cm'?1:0)+' '+fig.unit} />
+            <LabText x={(15+end)/2} y={y-14} text={s.length.toFixed(fig.unit==='cm'?1:0)+' '+fig.unit} primary />
             <LabText x={322} y={y+12} text={(s.force ?? '?')+' N'} anchor="end" primary ink={s.force===null?bronze:trace} />
           </G>;
         })}

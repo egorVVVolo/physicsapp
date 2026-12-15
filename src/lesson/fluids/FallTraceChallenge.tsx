@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { ChallengeScreen } from '@/content/types';
 import { keepUnits } from '@/content/units';
-import { analyseSample, assessEta, estimate, trace, type Sample } from '@/physics/fluids-trace';
+import { analyseSample, assessEta, estimate, gapModel, trace, type Sample } from '@/physics/fluids-trace';
 import { fixed, sig } from '@/physics/format';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius, touch } from '@/theme/tokens';
@@ -103,15 +103,18 @@ function hint(id: Round, screen: ChallengeScreen) {
   </>;
   if (id === 'eta') return <>
     <Prompt>Start with one gap</Prompt>
-    <Body>{keepUnits(`For S, change ${sig(gapCm)} cm to metres. Divide that distance by ${sig(trace.S[0])} s, the time for that same gap.`)}</Body>
-    <Body>Sketch the three forces. How much of the weight must drag support?</Body>
-    <Body>Before substituting, check whether you need the full width or half of it.</Body>
+    <Body>{keepUnits(`Find v in m/s: S moves ${sig(gapCm)} cm in ${sig(trace.S[0])} s. Halve the diameter to get r.`)}</Body>
+    <Body>Drag balances weight minus upthrust. Use the difference in densities, Δρ.</Body>
+    <Body>{keepUnits(`In SI, 2r²Δρ = ${fixed(estimate.densityTerm, 3)} kg/m. Divide by 9v, then multiply by g = ${g} N/kg to get η.`)}</Body>
   </>;
+  const gap = gapModel(id);
   return <>
-    <Prompt>One drag, two estimates</Prompt>
-    <Body>Find the measured speed from one gap. Use it in **6πηrv**, keeping the viscosity from S.</Body>
-    <Body>For steady fall, how much drag would balance the weight left over after upthrust?</Body>
-    <Body>Compare the prediction with that requirement, not with the whole weight.</Body>
+    <Prompt>Compare gap times</Prompt>
+    <Body>The force needed grows as r³, but Stokes drag grows as rv. So the model predicts a steady speed proportional to r².</Body>
+    <Body>{keepUnits(`The diameter is ${gap.scale} times that of S. ` + (id === 'large'
+      ? 'Divide S’s 4.00 s by 4² to predict one gap.'
+      : 'Use 1.25 = 5/4. Multiply S’s 4.00 s by (4/5)² to predict one gap.'))}</Body>
+    <Body>{keepUnits(`Observed time: ${sig(gap.observedTime)} s. Model time ÷ observed time gives Stokes drag ÷ required drag. Is that within 5% of 1?`)}</Body>
   </>;
 }
 
@@ -169,11 +172,14 @@ function why(id: Round) {
     <Body>{keepUnits(`Use r = 0.00150 m, g = 9.81 N/kg and v = 0.0100 m/s. This gives **η = ${eta} Pa s**.`)}</Body>
   </>;
   const { speed, modelSpeed, predictedMilliN, requiredMilliN } = analyseSample(id);
+  const gap = gapModel(id);
   const bead = trace[id];
   const distance = fixed(gapCm / 100, 4), time = sig(bead.times[0]);
   const measured = id === 'large' ? sig(speed) : fixed(speed, 6);
   const radius = sig(bead.diameterMm / 2, id === 'large' ? 3 : 4);
   return <>
+    <Prompt>Check it on the clock</Prompt>
+    <Body>{keepUnits(`In the model, speed scales with diameter squared. One gap should take ${sig(trace.S[0])} ÷ ${gap.scale}² = ${sig(gap.predictedTime)} s. It took ${time} s.`)}</Body>
     <Prompt>Use the observed speed</Prompt>
     <MathDisplay compact expression={[[variable('v'), '=', fraction(distance + ' m', time + ' s')], ['= ' + measured + ' m/s']]}
       spoken={`${distance} metres divided by ${time} seconds gives ${measured} metres per second.`} />

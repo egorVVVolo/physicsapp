@@ -228,9 +228,12 @@ function Tracer({ released }: { released: boolean }) {
   </G>;
 }
 
-function Micrometer({ solved }: { solved: boolean }) {
+function Calliper({ solved }: { solved: boolean }) {
   const { palette: p, material: m, level } = useTheme();
   const c = level(levelColors.fluids);
+  // Retract the left half once so the measured width becomes the radius.
+  const elapsed = useFluidClip({ playing: solved }, 'radius', 0.36);
+  const x = solved ? 104 - 43 * (1 - elapsed / 0.36) ** 2 : 61;
   return <G>
     <Path d="M20 20 H300 V43 H20Z M29 43 H61 V107 L45 128 L29 107Z M147 43 H178 V107 L162 128 L147 107Z"
       fill={m.metal} stroke={p.draw} strokeWidth={1.8} strokeLinejoin="round" />
@@ -240,8 +243,8 @@ function Micrometer({ solved }: { solved: boolean }) {
     <Path d={Array.from({ length: 10 }, (_, i) => `M${63 + i * 7} 42 v${i % 5 === 0 ? -14 : -7}`).join(' ')}
       stroke={p.draw} strokeWidth={1.4} />
     <Bead x={104} y={91} r={43} />
-    <Path d={solved ? 'M104 91 H147' : 'M61 91 H147'} stroke={p.ink} strokeWidth={2.2} />
-    <Circle cx={104} cy={91} r={3.5} fill={p.ink} />
+    <Line x1={x} x2={147} y1={91} y2={91} stroke={m.rubber} strokeWidth={2.6} />
+    <Circle cx={104} cy={91} r={3.5} fill={m.rubber} />
     {solved ? <G>
       <LabLabel x={242} y={84} text="Radius" color={p.label} />
       <LabLabel x={242} y={119} text="0.8 mm" size={25} strong color={c.text} />
@@ -298,6 +301,7 @@ export function BenchFigures({ name, solved, trial, frame, applied, setting, run
     : name === 'stokes' && applied ? `At ${towReference.speed} millimetres per second the original bead has ${towReference.force.toFixed(1)} micronewtons of drag.` +
       (tow ? ` The smaller bead at ${tow.speed} millimetres per second has ${tow.force.toFixed(1)} micronewtons of drag.` : '')
     : name === 'viscosity' ? `${frame === 'bench' ? 'Seen from the bench' : 'Moving with the water'}. Bead: ${velocityWords(motion.bead)}. Water: ${velocityWords(motion.water)}.${solved ? motion.drag === 'none' ? ' No drag.' : ' Drag acts ' + motion.drag + '.' : ''}`
+    : name === 'stokes' && solved ? samples.stokes.instrument + ' The radius is 0.8 millimetres.'
     : samples[name].instrument;
   return <View style={{ width: '100%', alignItems: 'center' }}>
     <Svg width="100%" height={width * 156 / 320} viewBox="0 0 320 156" {...diagramLabel(Platform.OS, label)}>
@@ -306,7 +310,7 @@ export function BenchFigures({ name, solved, trial, frame, applied, setting, run
       {name === 'floating' && <Raft key={trial} trial={trial} applied={applied} />}
       {name === 'viscosity' && <Current motion={motion} solved={solved} />}
       {name === 'flow' && (applied ? <Tracer key={String(changed)} released={changed} /> : <Streams solved={solved} />)}
-      {name === 'stokes' && (applied ? <Tow key={tow?.value} run={tow} /> : <Micrometer solved={solved} />)}
+      {name === 'stokes' && (applied ? <Tow key={tow?.value} run={tow} /> : <Calliper solved={solved} />)}
     </Svg>
   </View>;
 }

@@ -10,15 +10,15 @@ import { MainButton, Mark } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Body, Prompt } from '../text';
 import { BenchFigures } from './BenchFigures';
-import { checkExperiment, checkTransfer, samples, submittedTrial, transfers, type Experiment, type ReferenceFrame } from './workbench';
+import { checkExperiment, checkMeterRadius, checkTransfer, dragMeter, samples, submittedTrial, transfers, type Experiment, type ReferenceFrame } from './workbench';
 
 export { fluidExperiment } from './workbench';
 
 type Props = { screen: TextScreen; name: Experiment; onNext: () => void };
 type Exercise = typeof samples[Experiment] | typeof transfers[keyof typeof transfers];
-type Entry = { task: Exercise; raw: string; invalid: boolean; edit: (value: string) => void };
+type Entry = { task: Exercise; symbol?: 'r' | 'F'; raw: string; invalid: boolean; edit: (value: string) => void };
 
-function BenchEntry({ task, raw, invalid, edit }: Entry) {
+function BenchEntry({ task, symbol, raw, invalid, edit }: Entry) {
   const { palette: p } = useTheme();
   if ('choices' in task) {
     return <View style={s.options} accessibilityRole="radiogroup" accessibilityLabel={task.prompt}>
@@ -35,6 +35,7 @@ function BenchEntry({ task, raw, invalid, edit }: Entry) {
     </View>;
   }
   return <View style={[s.input, { backgroundColor: p.paper, borderColor: invalid ? p.bad : p.lineStrong }]}>
+    {symbol && <Text aria-hidden style={[s.unit, { color: p.ink }]}>{symbol} =</Text>}
     <TextInput value={raw} onChangeText={edit} accessibilityLabel={task.field} aria-invalid={invalid}
       maxLength={18} autoComplete="off" autoCorrect={false} inputMode="decimal" returnKeyType="done"
       style={[s.field, { color: p.ink }]} />
@@ -70,7 +71,9 @@ const comparisons = {
 export function FluidWorkbench({ name, screen, onNext }: Props) {
   const { palette: p } = useTheme();
   const [applied, setApply] = useState(false);
-  const task = applied ? transfers[name] : samples[name];
+  const [manual, setManual] = useState(false);
+  const meter = name === 'stokes' && !applied && !manual;
+  const task = applied ? transfers[name] : meter ? dragMeter : samples[name];
   const comparison = name === 'density' || name === 'flow' ? comparisons[name] : undefined;
   const explanation = name === 'density' || name === 'flow' ? [samples[name].takeaway] : screen.body;
   const [after, setAfter] = useState(true);
@@ -80,14 +83,15 @@ export function FluidWorkbench({ name, screen, onNext }: Props) {
   const [checked, setChecked] = useState<string>();
   const [reveal, setReveal] = useState(false);
   const [checks, setChecks] = useState(0);
-  const verify = (value: string) => applied ? checkTransfer(name, value) : checkExperiment(name, value);
+  const verify = (value: string) => applied ? checkTransfer(name, value)
+    : meter ? checkMeterRadius(value) : checkExperiment(name, value);
   const verdict = checked === undefined ? undefined : verify(checked);
   const solved = reveal || verdict?.status === 'right';
   const canReveal = verdict?.status === 'retry' && checked === raw;
   const invalid = verdict?.status === 'invalid' && checked === raw;
   const run = applied && (name === 'upthrust' || name === 'stokes' || name === 'density' || name === 'flow')
     ? submittedTrial(name, raw, checked, reveal) : undefined;
-  const action = applied && name === 'upthrust' ? 'Lower the block'
+  const action = meter ? 'Measure drag' : applied && name === 'upthrust' ? 'Lower the block'
     : applied && name === 'density' ? 'Cut and weigh'
     : applied && name === 'flow' ? 'Release dye'
     : applied && name === 'stokes' ? 'Tow both beads' : verdict?.status === 'retry' ? 'Check again' : 'Check';
@@ -101,14 +105,19 @@ export function FluidWorkbench({ name, screen, onNext }: Props) {
     setChecks(n => n + 1);
   }
 
-  function startTransfer() {
+  function resetEntry() {
+    Keyboard.dismiss();
     feedback.pick();
-    setApply(true);
     setRaw('');
     setChecked(undefined);
     setReveal(false);
     setChecks(0);
     setFrame('bench');
+  }
+
+  function startTransfer() {
+    resetEntry();
+    setApply(true);
   }
 
   const submit = <MainButton label={action} disabled={!raw.trim() || checked === raw} onPress={check} />;
@@ -121,7 +130,7 @@ export function FluidWorkbench({ name, screen, onNext }: Props) {
       </Pressable>
     </View>;
 
-  return <Frame key={`${applied ? 'fresh' : 'first'}-${solved ? 'worked' : 'try'}`} center stillContent
+  return <Frame key={`${applied ? 'fresh' : meter ? 'meter' : 'first'}-${solved ? 'worked' : 'try'}`} center stillContent
     follow={solved ? undefined : checks || undefined} footer={footer}>
     {solved ? <View accessible accessibilityRole="header" accessibilityLiveRegion="polite"
       accessibilityLabel={`${reveal ? 'Worked answer' : 'Correct'}: ${task.result}`} style={s.result}>
@@ -152,7 +161,15 @@ export function FluidWorkbench({ name, screen, onNext }: Props) {
       {'guide' in task && <Body style={[s.guide, { color: p.muted }]}>{keepUnits(task.guide)}</Body>}
       <View style={s.attempt}>
         {run && verdict && <Body accessibilityLiveRegion="polite" style={s.guide}>{keepUnits(verdict.message)}</Body>}
-        <BenchEntry task={task} raw={raw} invalid={invalid} edit={setRaw} />
+        {name === 'stokes' && !applied ? <View style={s.meter}>
+          <View style={s.meterInput}>
+            <BenchEntry task={task} symbol={meter ? 'r' : 'F'} raw={raw} invalid={invalid} edit={setRaw} />
+          </View>
+          <Pressable accessibilityRole="button" onPress={() => { resetEntry(); setManual(!manual); }}
+            style={({ pressed }) => [s.toggle, { opacity: pressed ? 0.65 : 1 }]}>
+            <Text style={[s.choice, { color: p.forceText }]}>{meter ? 'By hand' : 'Use meter'}</Text>
+          </Pressable>
+        </View> : <BenchEntry task={task} raw={raw} invalid={invalid} edit={setRaw} />}
         {!run && verdict && checked === raw && (canReveal || invalid) && <Body accessibilityLiveRegion="polite"
           style={[s.guide, { color: invalid ? p.badText : p.ink }]}>{keepUnits(verdict.message)}</Body>}
         {canReveal && <Pressable accessibilityRole="button" onPress={() => { Keyboard.dismiss(); feedback.reveal(); setReveal(true); }}
@@ -172,6 +189,9 @@ const s = StyleSheet.create({
   lens: { flex: 1, minHeight: touch, padding: 5, justifyContent: 'center', borderRadius: radius.m, borderWidth: 1.5 },
   result: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   attempt: { gap: 10 },
+  meter: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
+  meterInput: { flexBasis: 175, flexGrow: 1 },
+  toggle: { minHeight: touch, paddingHorizontal: 8, justifyContent: 'center' },
   guide: { fontSize: 17, lineHeight: 23 },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   option: { flexGrow: 1, flexBasis: 'auto', minHeight: 50, borderRadius: radius.m, borderWidth: 1.5,

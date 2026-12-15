@@ -69,3 +69,13 @@ test('all trials keep their authored answers and only Materials uses a contextua
   }
   assert.ok(others > 0);
 });
+
+test('compare adjacent, complete strips from the actual launcher without giving away the new spring', () => {
+  const screen = lab('strain-energy', 'graph');
+  assert.match(plain(screen, 5), /0\.140 J.*0\.180 J.*2 N.*cm/);
+  assert.match(plain(screen, 4), /0\.100 J.*0\.140 J/);
+  assert.match(plain(screen, 3.5), /0\.080 J.*0\.120 J/);
+  assert.match(plain(screen, 2), /0\.020 J.*0\.060 J/);
+  for (const v of [0, 0.5, 1, 1.5]) assert.equal(plain(screen, v), screen.question.prompt.replaceAll('\u00a0', ' '));
+  assert.doesNotMatch(plain(screen, 5), /0\.07 J|0\.09 J|4 to 5/);
+});

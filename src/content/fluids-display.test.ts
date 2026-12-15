@@ -189,6 +189,9 @@ test('a volume retry tests the units of the attempted operation, not the solved 
     assert.doesNotMatch(hint(id), /V\s*=|mass ÷ density|[0-9]/i);
   }
   assert.match(shown.why, /divide mass by density/i);
+  assert.match(plain(shown.prompt), /0\.78 kg.*7800 kg m⁻³.*m³/);
+  assert.ok(plain(shown.prompt).length < 75, 'The question must fit together with its choices on a short phone');
+  assert.match(plain(shown.why), /10 000/);
 });
 
 test('a short checked caption cannot turn a hint into a model answer', () => {

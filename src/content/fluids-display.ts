@@ -61,13 +61,13 @@ function percentAt(ms: number) {
 const copy: Record<string, Copy> = keepUnitsIn({
   'density-upthrust/volume': {
     kind: 'choice',
-    prompt: `A steel block of mass ${BLOCK.m} kg is lowered into the can. Its density is ${BLOCK.rho} kg m⁻³. Using ρ = m ÷ V, find the volume in m³.`,
+    prompt: `Steel: ${BLOCK.m} kg at ${BLOCK.rho} kg m⁻³. What volume in m³?`,
     options: {
       times: { hint: 'Mass × density: what units?' },
       upside: { hint: 'Density ÷ mass: what units?' },
       gcm3: { hint: 'Are kg and g mixed here?' },
     },
-    why: `Divide mass by density. The kg cancel: ${BLOCK.m} ÷ ${BLOCK.rho} = ${sci(D.volume.right)} m³. That’s ${cm3(D.volume.right)}. A fully submerged block spills exactly this much from a full can.`,
+    why: `Divide mass by density. A cubic metre of steel is 10 000 times as heavy as this block: ${BLOCK.m} ÷ ${BLOCK.rho} = ${sci(D.volume.right)} m³. That’s ${cm3(D.volume.right)}. A fully submerged block spills exactly this much from a full can.`,
   },
   'density-upthrust/weigh': {
     kind: 'build',

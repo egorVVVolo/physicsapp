@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  analyseSample, assessEta, compareDrag, estimate, passesTiming, trace,
+  analyseSample, assessEta, compareDrag, estimate, gapModel, passesTiming, trace,
 } from './fluids-trace.ts';
 
 function close(value: number, expected: number) {
@@ -89,4 +89,18 @@ test('decimal thresholds survive binary round-off without rounding a real miss i
   assert.equal(compareDrag(0.04515, 0.043), 'fits');
   assert.equal(compareDrag(0.0959499999, 0.101), 'low');
   assert.equal(compareDrag(0.0451500001, 0.043), 'high');
+});
+
+test('the mental shortcut gives the same drag ratio as the full force balance, using the same liquid', () => {
+  for (const id of ['large', 'control'] as const) {
+    const { scale, predictedTime, observedTime } = gapModel(id);
+    const { predictedMilliN, requiredMilliN, verdict } = analyseSample(id);
+    close(scale, id === 'large' ? 4 : 1.25);
+    close(predictedTime, id === 'large' ? 0.25 : 2.56);
+    close(observedTime, id === 'large' ? 0.32 : 2.56);
+    close(predictedTime / observedTime, predictedMilliN / requiredMilliN);
+    assert.equal(compareDrag(predictedTime, observedTime), verdict);
+  }
+  close(estimate.densityTerm, 0.009);
+  close(estimate.densityTerm / (9 * estimate.speed) * trace.g, estimate.eta);
 });

@@ -1,4 +1,4 @@
-import { Circle, G, Path } from 'react-native-svg';
+import { Circle, G, Path, Rect } from 'react-native-svg';
 import type { PlotFig } from '@/content/types';
 import type { DrawClock } from './anim';
 import { DrawnPath } from './draw';
@@ -10,8 +10,9 @@ import { LabText, useBench } from './MaterialsBench';
 const COPPER = 'copper wire, loaded and released';
 const DUCTILE = 'stress against strain, a sketch';
 const FRACTURE = 'Tensile test to fracture';
+const BAND = 'Band readings';
 const headers = new Set([
-  COPPER, DUCTILE, FRACTURE, 'force against extension', 'Spring loading curve', 'Band readings', 'Wire under load',
+  COPPER, DUCTILE, FRACTURE, 'force against extension', 'Spring loading curve', BAND, 'Wire under load',
 ]);
 export const isMaterialPlot = (fig: PlotFig) => headers.has(fig.header);
 
@@ -19,7 +20,7 @@ type Point = PlotFig['points'][number];
 
 export function MaterialPlot({ fig, clock }: { fig: PlotFig; clock: DrawClock }) {
   const { p, guide, bronze, trace, detail } = useBench();
-  const top = fig.measured?29:39;
+  const top = fig.header===BAND ? 34 : fig.measured ? 29 : 39;
   const bottom = fig.measured?129:184;
   const left = fig.sketch?29:52;
   const right = 314;
@@ -37,6 +38,14 @@ export function MaterialPlot({ fig, clock }: { fig: PlotFig; clock: DrawClock })
   const breaking = fig.header===DUCTILE || fig.header===FRACTURE;
   const yStride = (bottom-top)/yTicks.length<20 ? 2 : 1;
   const peak = fig.points[turn];
+  // Keep the grid for reading the axes, but clear it behind the values.
+  const reading = (x: number, y: number, force: number, ink = p.ink) => {
+    const width = force < 10 ? 44 : 68;
+    return <G>
+      <Rect x={x-width} y={y-18} width={width+3} height={22} fill={p.paper}/>
+      <LabText x={x} y={y} text={force+' N'} anchor="end" primary ink={ink}/>
+    </G>;
+  };
   return <G>
     {stage(clock,[0,.25],<G>
       {xTicks.map(t=><G key={t}>
@@ -66,12 +75,13 @@ export function MaterialPlot({ fig, clock }: { fig: PlotFig; clock: DrawClock })
         {q.x>0 && <Path d={'M'+gx(q.x)+','+gy(q.y)+'V'+bottom} stroke={detail}
           strokeDasharray="3 4" strokeWidth={1.3}/>}
         <Circle cx={gx(q.x)} cy={gy(q.y)} r={5.5} fill={p.paper} stroke={trace} strokeWidth={2.6}/>
+        {fig.header===BAND && q.x>0 && reading(gx(q.x)-10,gy(q.y)-8,q.y)}
       </G>)}
       {breaking && <Path d={'M'+(gx(tip.x)-5)+','+(gy(tip.y)-5)+'l10 10m0 -10l-10 10'}
         stroke={bronze} strokeWidth={3.5} strokeLinecap="round"/>}
       {fig.header===FRACTURE && <G>
-        <LabText x={gx(peak.x)-10} y={gy(peak.y)-10} text={peak.y+' N'} anchor="end" primary/>
-        <LabText x={gx(tip.x)-6} y={gy(tip.y)+29} text={tip.y+' N'} anchor="end" primary ink={bronze}/>
+        {reading(gx(peak.x)-10,gy(peak.y)-10,peak.y)}
+        {reading(gx(tip.x)-6,gy(tip.y)+29,tip.y,bronze)}
       </G>}
     </G>)}
   </G>;

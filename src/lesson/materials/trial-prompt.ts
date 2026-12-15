@@ -1,6 +1,6 @@
 import type { ExploreScreen } from '../../content/types.ts';
 import { keepUnits } from '../../content/units.ts';
-import { copperReading, detectorGap, springColumns, wireColumns } from '../../figures/materials-readings.ts';
+import { copperReading, detectorGap, springColumns, wireColumns, workSlice } from '../../figures/materials-readings.ts';
 import { spacerFitDisplay } from '../../figures/spacer-fit-display.ts';
 import { fixed, sig } from '../../physics/format.ts';
 import { compareSpringStops } from '../../physics/material-depth.ts';
@@ -29,6 +29,11 @@ export function trialPrompt({ id, fig, question }: ExploreScreen, value: number)
       return keepUnits(`Strain fell from ${fixed(reach, 1)} × 10⁻³ to ${fixed(release.permanent, 1)} × 10⁻³. Which path fits?`);
     }
     if (reach > 0) return keepUnits('Your wire returned to zero. From 4.0 × 10⁻³ it keeps some strain. Which return path fits?');
+  }
+  if (id === 'graph' && fig.kind === 'launcher' && value >= 2) {
+    const previous = workSlice(fig.k, value - 1).part;
+    const last = workSlice(fig.k, value).part;
+    return keepUnits(`Last two 1 cm strips: ${previous} then ${last}. A new spring needs 2 N per cm. Which step takes more work?`);
   }
   if (id === 'mean-push' && fig.kind === 'launcher' && fig.compareStops && fig.k2) {
     const { a, b, winner } = compareSpringStops(fig.k, fig.k2, fig.x, value / 100);

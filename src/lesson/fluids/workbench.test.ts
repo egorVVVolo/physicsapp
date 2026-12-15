@@ -233,3 +233,24 @@ test('prediction changes do not fire a trial; edits clear the old reading, revea
     assert.equal(bench.submittedTrial(name, b, b)?.value, b);
   }
 });
+
+test('the drag meter takes an SI radius, calculates Stokes drag and diagnoses the measured diameter', () => {
+  const diameterMm = 1.6;
+  const radiusM = diameterMm / 2 / 1000;
+  const drag = 6 * Math.PI * 0.90 * radiusM * 0.005 * 1e6;
+  for (const raw of [String(radiusM), ' ,0008 ', '0.00080']) {
+    assert.deepEqual(bench.checkMeterRadius(raw), { status: 'right', message: drag.toFixed(1) + ' μN' });
+  }
+  assert.equal(bench.dragMeter.unit, 'm');
+  assert.match(bench.dragMeter.field, /radius in metres/i);
+  assert.match(bench.checkMeterRadius('0.0016').message, /135\.7 μN.*diameter/);
+  assert.match(bench.checkMeterRadius('1,6').message, /diameter.*mm/);
+  assert.match(bench.checkMeterRadius('0.8').message, /radius.*mm/);
+  assert.match(bench.checkMeterRadius('0.0004').message, /33\.9 μN/);
+  for (const raw of ['0', '0.000801', '0.008', '67.9']) assert.equal(bench.checkMeterRadius(raw).status, 'retry');
+  for (const raw of ['', 'NaN', '0.0008m', '-0.0008', '0,00.08']) assert.equal(bench.checkMeterRadius(raw).status, 'invalid');
+  // Manual entry remains a different task. Do not silently accept the wrong quantity.
+  assert.equal(checkExperiment('stokes', '0.0008').status, 'retry');
+  assert.equal(checkExperiment('stokes', '67.9').status, 'right');
+  assert.match(checkExperiment('stokes', '68').message, /decimal place/);
+});

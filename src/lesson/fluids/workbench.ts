@@ -78,11 +78,21 @@ export const samples = {
     observation: 'The sphere moves at 5.0 mm/s through still oil. η = 0.90 Pa s. Assume creeping flow.',
     guide: 'F = 6πηrv in SI. 1 N = 10⁶ μN.',
     unit: 'μN', field: 'Drag in micronewtons',
-    result: '67.9 μN',
+    result: `${drag.toFixed(1)} μN`,
     working: 'Halve the diameter: r = 0.0008 m. Then 6π × 0.90 × 0.0008 × 0.005 ≈ 0.00006786 N, or 67.9 μN.',
   },
 };
 export type Experiment = keyof typeof samples;
+
+// Measure the radius first. The same bead can also be solved by hand;
+// switching the input quantity never changes the reference for the tow trial.
+export const dragMeter = {
+  ...samples.stokes,
+  prompt: 'Set the drag meter',
+  observation: 'The bead creeps through oil at 5.0 mm/s. η = 0.90 Pa s.',
+  guide: 'Enter the radius in metres. The meter uses F = 6πηrv.',
+  field: 'Radius in metres', unit: 'm',
+};
 
 export function fluidExperiment(lesson: string, id: string): id is Experiment {
   return (lesson === 'density-upthrust' && (id === 'density' || id === 'upthrust' || id === 'floating'))
@@ -227,6 +237,18 @@ function readPositive(raw: string): number | undefined {
 
 const invalidNumber: Check = { status: 'invalid', message: 'Enter the number only. You can use a decimal point or comma.' };
 
+export function checkMeterRadius(raw: string): Check {
+  const radius = readPositive(raw);
+  if (radius === undefined) return invalidNumber;
+  const target = referenceBead.radius / 1000;
+  if (radius === target) return { status: 'right', message: dragMeter.result };
+  if (radius === referenceBead.radius) return retry('Right radius in mm. Divide by 1000 to enter metres.');
+  if (radius === 2 * referenceBead.radius) return retry('That’s the diameter in mm. Halve it, then convert to metres.');
+  if (radius === 2 * target) return retry(`${(2 * drag).toFixed(1)} μN uses the full diameter. Measure from the centre to one edge.`);
+  if (radius === target / 2) return retry(`${(drag / 2).toFixed(1)} μN is too little. Did you halve the width twice?`);
+  return retry('The jaws span two radii. Halve the reading once, then divide by 1000.');
+}
+
 export function checkTransfer(name: Extension, raw: string): Check {
   const sample = transfers[name];
   const right: Check = { status: 'right', message: sample.result };
@@ -283,6 +305,7 @@ export function checkExperiment(name: Experiment, raw: string): Check {
     return retry('Multiply all three lengths in cm. How many grams share each cubic centimetre?');
   }
   if (n.toFixed(1) === drag.toFixed(1)) return right;
+  if (Math.abs(n - drag) < 0.2) return retry('Close. Keep π until the end and round to one decimal place in μN.');
   if (Math.abs(n - 2 * drag) < 0.2) return retry('Did you use the diameter? The radius is half that length.');
   if (Math.abs(n * 1e6 - drag) < 0.1) return retry('Your value is in newtons. Multiply by a million to get μN.');
   if (Math.abs(n / 1000 - drag) < 0.1) return retry('One length still uses millimetres. Convert both r and v to SI.');

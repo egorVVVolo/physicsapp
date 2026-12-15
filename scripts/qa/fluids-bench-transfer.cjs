@@ -6,6 +6,7 @@ const { mkdirSync } = require('node:fs');
 const { join } = require('node:path');
 const { lessons } = require('../../src/content/lessons.ts');
 const { itemsOf, startState } = require('../../src/session/logic.ts');
+const { find, press, settle } = require('./material-player.cjs');
 const url = new URL(process.argv[2]);
 assert.ok(['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname));
 const capture = process.env.QA_CAPTURE_DIR;
@@ -126,7 +127,7 @@ async function test(browser, task, width, large) {
 
 async function openViscosity(browser, step, small) {
   const page = await browser.newPage({ viewport: small ? { width: 320, height: 568 } : { width: 390, height: 844 },
-    isMobile: true, hasTouch: true, reducedMotion: small ? 'reduce' : 'no-preference' });
+    isMobile: true, hasTouch: true, colorScheme: small ? 'dark' : 'light', reducedMotion: small ? 'reduce' : 'no-preference' });
   page.setDefaultTimeout(6000);
   const index = itemsOf(lessons.viscosity).findIndex(it => it.screen?.id === step);
   assert.ok(index > 0);
@@ -145,6 +146,105 @@ async function checkWarm(browser) {
     assert.ok(await page.getByRole('slider').isVisible(), 'temperature control left the first page');
     assert.ok(await page.locator('svg[viewBox^="0 0 340 "]:visible').first().isVisible(), 'missing tube');
     console.log('PASS warm: prompt, tube and slider together at 320');
+  } finally { await page.context().close(); }
+}
+
+async function checkMeter(browser, small, manual) {
+  const page = await openViscosity(browser, 'stokes', small);
+  const button = name => page.getByRole('button', { name, exact: true });
+  const radio = name => page.getByRole('radio', { name, exact: true });
+  const fill = async (name, value) => {
+    const field = await find(page, page.getByRole('textbox', { name, exact: true }));
+    await field.fill(value);
+    await field.blur();
+  };
+  const progress = () => page.evaluate(() => JSON.parse(localStorage['progress/v2/viscosity']).state);
+  const radius = 'Radius in metres', drag = 'Drag in micronewtons';
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  try {
+    const before = await progress();
+    assert.ok(await (await find(page, 'Measure drag')).isDisabled());
+    await find(page, page.getByText('r =', { exact: true }));
+    await fill(radius, '0,0016');
+    await press(page, 'Measure drag');
+    await find(page, page.getByText(/135\.7\s+μN.*diameter/));
+    assert.ok(await (await find(page, 'Measure drag')).isDisabled());
+    await press(page, 'By hand');
+    await find(page, page.getByText('F =', { exact: true }));
+    assert.equal(await (await find(page, page.getByRole('textbox', { name: drag }))).inputValue(), '');
+    if (manual) {
+      await fill(drag, '68');
+      await press(page, 'Check');
+      await find(page, page.getByText(/round to one decimal place/));
+      await fill(drag, '67.9');
+      await press(page, 'Check again');
+    } else {
+      await press(page, 'Use meter');
+      await fill(radius, '0.8');
+      await press(page, 'Measure drag');
+      await find(page, page.getByText(/Right radius in mm/));
+      await fill(radius, '0,0008');
+      assert.equal(await button('Show working').isVisible(), false);
+      await press(page, 'Measure drag');
+    }
+    await find(page, page.getByRole('heading', { name: /Correct: 67\.9\s+μN/ }));
+    await find(page, page.getByRole('img', { name: /The radius is 0\.8 millimetres/ }));
+    const line = page.locator('svg line[x2="147"][y1="91"]');
+    await page.waitForFunction(() => document.querySelector('svg line[x2="147"][y1="91"]')?.getAttribute('x1') === '104');
+    assert.equal(await line.getAttribute('x1'), '104', 'The solved guide must span one radius.');
+    if (capture) await page.screenshot({path:join(capture, 'meter-'+(small ? 320 : 390)+'-solved.png')});
+    await press(page, 'Match the drag');
+    await press(page, radio('5 mm/s'));
+    await press(page, 'Tow both beads');
+    await find(page, page.getByText(/33\.9\s+μN.*half the drag/));
+    await press(page, radio('10 mm/s'));
+    await press(page, 'Tow both beads');
+    await find(page, page.getByRole('heading', { name: /Correct: Same drag/ }));
+    const after = await progress();
+    for (const key of ['index', 'outcomes', 'marks', 'picks', 'wrong']) assert.deepEqual(after[key], before[key]);
+    await press(page, 'Continue');
+    await page.getByTestId('lesson-step-viscosity-lab').waitFor();
+    assert.deepEqual(errors, []);
+    console.log('PASS', small ? 320 : 390, manual ? 'manual drag' : 'drag meter', 'retry and tow');
+  } finally { await page.context().close(); }
+}
+
+// Follow the measurement all the way through a counterexample and control.
+// A hint or a bad diameter must never alter the graded lesson attempt.
+async function checkTrace(browser, small) {
+  const page = await openViscosity(browser, 'viscosity-trace', small);
+  const tap = name => press(page, name);
+  const choose = name => press(page, page.getByRole('radio', { name, exact: true }));
+  const see = text => find(page, page.getByText(text).first());
+  const eta = async value => {
+    const field = await find(page, page.getByRole('textbox'));
+    await field.fill(value);
+    await field.blur();
+    await tap('Check');
+  };
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  try {
+    await settle(page);
+    await tap('Compare runs');
+    await choose('Both'); await tap('Check'); await tap('Try again');
+    await choose('S'); await tap('Check'); await tap('Find viscosity');
+    await tap('Hint'); await see(/0\.009/); await tap('Back to task');
+    await eta('3.924'); await see(/squared/); await tap('Try again');
+    await eta('0,981'); await tap('Test a larger bead');
+    await tap('Hint'); await see(/4²/); await tap('Back to task');
+    await choose('Fits'); await tap('Check'); await tap('Try again');
+    await choose('Too little'); await tap('Check');
+    await tap('Why?'); await see(/0\.250/); await tap('Back to answer');
+    await tap('Try a new bead');
+    await tap('Hint'); await see(/5\/4/); await tap('Back to task');
+    await choose('Fits'); await tap('Check'); await see(/Correct with help/);
+    await tap('Why?'); await see(/2\.56/); await tap('Back to answer');
+    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage['progress/v2/viscosity']).state.outcomes), {});
+    await tap('Finish');
+    assert.deepEqual(errors, []);
+    console.log('PASS CP2', small ? 320 : 390, 'timing, wrong radius, viscosity, failed prediction and control');
   } finally { await page.context().close(); }
 }
 
@@ -187,6 +287,8 @@ async function checkReplay(browser) {
   try {
     await checkReplay(browser);
     await checkWarm(browser);
+    for (const small of [true, false]) for (const manual of [false, true]) await checkMeter(browser, small, manual);
+    for (const small of [true, false]) await checkTrace(browser, small);
     for (const [width, large] of [[320, false], [390, false], [320, true]]) {
       for (const task of cases) await test(browser, task, width, large);
     }

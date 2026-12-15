@@ -27,6 +27,15 @@ const trials = [
     reason:/fresh test at 3.75\s+N/,
   },
   {
+    id:'strain-energy', key:'graph', label:'Squash of the spring',
+    initial:/Total work 0\.180 J.*Last centimetre 0\.100 J/,
+    probes:[['ArrowRight ArrowRight','4',/Total work 0\.320 J.*Last centimetre 0\.140 J/],
+      ['ArrowRight ArrowRight','5',/Total work 0\.500 J.*Last centimetre 0\.180 J/]],
+    prompt:/0\.140\s+J.*0\.180\s+J.*2\s+N/,
+    wrong:'They take equal work', cue:/What about the force/, right:'From 4 to 5 cm',
+    reason:/0\.07\s+J.*0\.09\s+J/,
+  },
+  {
     id:'strain-energy', key:'mean-push', label:'Travel from equal push to equal compression',
     initial:/Same final push.*A stores more.*A: 3.0 cm, final push 12 N, work 0.18 J.*B: 1.5 cm, final push 12 N, work 0.090 J/,
     probes:[['End','100',/Same compression.*B stores more.*A: 3.0 cm, final push 12 N, work 0.18 J.*B: 3.0 cm, final push 24 N, work 0.36 J/]],
@@ -67,6 +76,7 @@ const trials = [
             await find(page, slider);
           }
           await press(page,go);
+          if (trial.prompt) await find(page, page.getByText(trial.prompt));
           const option = name => page.getByRole('radio',{name,exact:true});
           const next = page.getByRole('button',{name:'Continue',exact:true});
           assert.ok(await (await find(page,next)).isDisabled());
