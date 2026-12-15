@@ -122,7 +122,56 @@ try {
         await page.screenshot({path:join(process.env.QA_SHOTS, `flight-${step}-${width}-both-landed.png`)});
       }
       await click('Replay the flight');
-      await visit(page.getByRole('img', { name: /both balls start there/i }));
+      if (colorScheme === 'dark') {
+        // Reduced motion opens the first still, with the same manual evidence.
+        await visit(page.getByRole('img', { name: /both balls start there/i }));
+        assert.equal(await button('Pause flight').count(), 0);
+      } else {
+        await click('Pause flight');
+        await visit(button('Resume flight'));
+        const steep = page.getByTestId('angle-flight-steep');
+        const paused = await steep.getAttribute('cx');
+        await page.waitForTimeout(150);
+        assert.equal(await steep.getAttribute('cx'), paused, 'Pause must stop the actual SVG');
+        await click('Resume flight');
+        const frames = await page.evaluate(async () => {
+          const samples = [];
+          const readBall = id => {
+            const ball = document.querySelector('[data-testid="angle-flight-' + id + '"]');
+            if (!ball) throw Error('Missing ' + id + ' replay marker');
+            return [+ball.getAttribute('cx'), +ball.getAttribute('cy')];
+          };
+          const until = performance.now() + 6000;
+          while (performance.now() < until) {
+            await new Promise(requestAnimationFrame);
+            const [x1, y1] = readBall('shallow'), [x2, y2] = readBall('steep');
+            samples.push([x1, y1, x2, y2]);
+            if (x2 > 40 && Math.abs(y2 - 159) < 0.001) break;
+          }
+          return samples;
+        });
+        // Independent of the app model: read time from the upper ball's horizontal travel.
+        // Axes 13 drawing units/metre, x=38 at launch. Gravity is 9.81 m/s² here.
+        const depth = ledge ? 4 : 0, vy = 6 * Math.sqrt(3);
+        const firstTime = (6 + Math.sqrt(36 + 2 * 9.81 * depth)) / 9.81;
+        const heightAt = (u, t) => 159 - 13 * (depth + u * t - 4.905 * t * t);
+        let previous = 0, airborne = 0, grounded = 0;
+        for (const [x1, y1, x2, y2] of frames) {
+          const t = (x2 - 38) / (13 * 6);
+          assert.ok(t >= previous - 0.00001, 'The film never rewinds');
+          const low = Math.min(t, firstTime);
+          assert.ok(Math.abs(x1 - (38 + 13 * vy * low)) < 0.05 && Math.abs(y1 - heightAt(6,low)) < 0.05,
+            '30° follows its parabola and stays at first impact');
+          assert.ok(Math.abs(y2 - heightAt(vy,t)) < 0.05, '60° follows the same clock');
+          if (t > previous) {
+            if (t < firstTime) airborne++;
+            else grounded++;
+          }
+          previous = t;
+        }
+        assert.ok(airborne > 7 && grounded > 4, 'Replay shows both stages in motion');
+        assert.ok(Math.abs(frames.at(-1)[3] - 159) < 0.001, 'Both land');
+      }
       await click('First landing');
       await visit(first);
       await click('Launch');

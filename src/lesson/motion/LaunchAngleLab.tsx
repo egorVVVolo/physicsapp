@@ -1,21 +1,29 @@
-import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, G as SvgGroup, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
+import { useContext, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { useAnimatedProps, useDerivedValue, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import Svg, { Circle, ClipPath, Defs, G as SvgGroup, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import type { LabScreen } from '@/content/types';
 import { keepUnits } from '@/content/units';
-import { angleExperiment, complementaryFlights, extraDropEvidence, sampleComplementary } from '@/physics/projectile-lesson';
+import { angleExperiment, complementaryFlights, extraDropEvidence, sampleComplementary, type LandingDepth } from '@/physics/projectile-lesson';
+import { PlayerActive, SheetVisible } from '@/figures/anim';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
-import { MainButton } from '@/ui/parts';
+import { useReducedMotionPref } from '@/ui/motion';
+import { VerdictButton } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { fraction, root, variable } from '../math';
 import { MathDisplay } from '../MathDisplay';
 import { Body, Title } from '../text';
 import { ToolButton } from './Controls';
+import { useActiveTiming } from './active-timing';
+import {
+  anglePlot, angleReplayFrame, angleStageTime, plotAngleClock, plotAngleX as x, plotAngleY as y,
+  replayMsPerSecond, type AngleStage,
+} from './angle-replay';
 
 type Pick = '30' | 'same' | '60';
-type Phase = 0 | 1 | 2;
+type ReplayMode = 'launch' | 'first' | 'playing' | 'paused' | 'finished';
 const choices: [Pick, string][] = [['30', '30°'], ['same', 'Same range'], ['60', '60°']];
 const fmt = (n: number) => n.toFixed(2);
 
@@ -33,39 +41,49 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
   const [levelPreview, setLevelPreview] = useState(false);
   const depth = ledge && !levelPreview ? 4 : 0;
   const [picked, setPicked] = useState<Pick>();
-  const [phase, setPhase] = useState<Phase>(0);
+  const [phase, setPhase] = useState<AngleStage>(0);
+  const [replaying, setReplaying] = useState(false);
   const [hasSeenBoth, setHasSeenBoth] = useState(false);
   const [explained, setExplained] = useState(false);
   const [calculation, setCalculation] = useState(false);
   const { shallow, steep } = complementaryFlights(depth);
-  const time = [0, shallow.landingTime, steep.landingTime][phase];
+  const time = angleStageTime(depth, phase);
   const sample = sampleComplementary(time, depth);
   const compared = !explained && phase === 2;
-  const replaying = !explained && hasSeenBoth && phase !== 2;
   const predictionFeedback = levelPreview ? 'Only the landing height changed.' : depth === 0
     ? picked === 'same' ? 'Correct prediction.' : 'Not quite. They land at the same spot.'
     : picked === 'same' ? 'Not quite. The ground is lower.'
       : picked === '60' ? 'Not quite. 60° lands closer.'
         : 'Correct prediction.';
 
-  function show(next: Phase) {
+  function show(next: AngleStage) {
+    setReplaying(false);
     setPhase(next);
     if (next === 2) setHasSeenBoth(true);
     feedback.pick();
   }
 
+  function readExplanation() {
+    setReplaying(false);
+    setLevelPreview(false);
+    setPhase(2);
+    setExplained(true);
+  }
+
+  if (replaying) return <FlightReplay depth={depth} onBothLanded={() => show(2)} onExplanation={readExplanation} />;
+
   const footer = hasSeenBoth
     ? explained
       ? calculation ? { label: 'Hide calculation', onPress: () => setCalculation(false) } : { label: 'Continue', onPress: onNext }
-      : { label: 'Read the explanation', onPress: () => { setLevelPreview(false); setPhase(2); setExplained(true); } }
+      : { label: 'Read the explanation', onPress: readExplanation }
     : phase === 1
       ? { label: 'Step to the next landing', onPress: () => show(2) }
       : { label: 'Step to the first landing', onPress: () => show(1), disabled: picked === undefined };
 
-  return <Frame scrollToTop={calculation ? 4 : explained ? 3 : phase} footer={<MainButton {...footer} />}>
+  return <Frame scrollToTop={calculation ? 4 : explained ? 3 : phase} footer={<VerdictButton key={footer.label} {...footer} />}>
     <View style={styles.block}>
       <Title>{calculation ? 'Calculate the range' : explained ? depth === 0 ? 'Why ranges match' : 'The extra 4 m'
-        : compared ? 'Both landed' : replaying ? 'Flight replay' : screen.title}</Title>
+        : compared ? 'Both landed' : screen.title}</Title>
       {phase === 0 && !hasSeenBoth && <Body style={styles.question}>{screen.body}</Body>}
     </View>
     {compared ? (
@@ -86,11 +104,6 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
         {choices.map(([choice, label]) => <ToolButton key={choice} label={label} selected={picked === choice} onPress={() => setPicked(choice)} />)}
       </View>
     </View>}
-    {replaying && <View style={styles.controls}>
-      <ToolButton label="Launch" selected={phase === 0} onPress={() => show(0)} />
-      <ToolButton label="First landing" selected={phase === 1} onPress={() => show(1)} />
-      <ToolButton label="Both landed" onPress={() => show(2)} />
-    </View>}
       {!explained && phase === 1 && <View accessibilityLiveRegion="polite">
         <Body style={styles.strong}>{`Shared clock: ${fmt(time)} s`}</Body>
         <Body>{`30°: landed at ${fmt(shallow.range)} m.`}</Body>
@@ -100,7 +113,7 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
         <Body style={styles.strong}>{depth === 0 ? 'Same range, different times' : '30° goes farther, 60° lands later'}</Body>
         <Body style={[styles.comparisonFeedback, { color: p.muted }]}>{predictionFeedback}</Body>
         <View style={styles.controls}>
-          <ToolButton label="Replay the flight" onPress={() => show(0)} />
+          <ToolButton label="Replay the flight" onPress={() => { feedback.pick(); setReplaying(true); }} />
           {ledge && <ToolButton label={levelPreview ? '4 m ledge' : 'Level ground'}
             onPress={() => { feedback.pick(); setLevelPreview(!levelPreview); }} />}
         </View>
@@ -144,47 +157,154 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
   </Frame>;
 }
 
-const width = 300;
-const height = 190;
-const ox = 38;
-const ground = 159;
-const scale = 13;
-const x = (metres: number) => ox + scale * metres;
-const y = (metres: number, depth: number) => ground - scale * (metres + depth);
+const { width, height, origin: ox, ground } = anglePlot;
+const AnimatedBall = Animated.createAnimatedComponent(Circle);
+const AnimatedCrop = Animated.createAnimatedComponent(Rect);
 
-function FlightDiagram({ depth, phase, time, inset = false }: { depth: 0 | 4; phase: Phase; time: number; inset?: boolean }) {
+type ReplayActions = { depth: LandingDepth; onBothLanded: () => void; onExplanation: () => void };
+
+function FlightReplay(props: ReplayActions) {
+  const player = useContext(PlayerActive);
+  const [visible, setVisible] = useState(false);
+  const active = player !== false && visible;
+  return <PlayerActive.Provider value={active}>
+    <ReplayControls {...props} active={active} onVisibility={setVisible} />
+  </PlayerActive.Provider>;
+}
+
+function ReplayControls({ depth, active, onBothLanded, onExplanation, onVisibility }: ReplayActions & {
+  active: boolean; onVisibility: (visible: boolean) => void;
+}) {
+  const { palette: p } = useTheme();
+  const reduced = useReducedMotionPref();
+  const clock = useSharedValue(0);
+  const timing = useActiveTiming(clock);
+  const end = angleStageTime(depth, 2);
+  const first = angleStageTime(depth, 1);
+  const [mode, setMode] = useState<ReplayMode>('launch');
+  // A snapshot is for spoken/printed readings. The markers and clock advance on the animation thread.
+  const [snapshot, setSnapshot] = useState(0);
+  const [reviewImage, setReviewImage] = useState(0);
+  const entered = useRef(false);
+
+  function seek(at: number, next: ReplayMode) {
+    timing.jump(at);
+    setSnapshot(at);
+    setMode(next);
+  }
+  function play(from: number) {
+    setSnapshot(from);
+    setMode('playing');
+    timing.play(from, end, (end - from) * replayMsPerSecond, () => {
+      setSnapshot(end);
+      setMode('finished');
+    });
+  }
+  useLayoutEffect(() => {
+    // Frame initially measures off-screen blocks. Don't burn the beginning of the run there.
+    if (active && !entered.current) {
+      entered.current = true;
+      if (!reduced) play(0);
+    }
+    if (reduced && (mode === 'playing' || mode === 'paused')) seek(0, 'launch');
+  }, [active, reduced, mode]);
+
+  function transport() {
+    feedback.pick();
+    if (mode === 'playing') seek(clock.get(), 'paused');
+    else if (mode === 'paused') play(snapshot);
+    else play(0);
+  }
+
+  const sample = sampleComplementary(snapshot, depth);
+  return <Frame stillContent scrollToTop={reviewImage}
+    footer={<VerdictButton label="Read the explanation" onPress={onExplanation} />}>
+    <Title key="title">Flight replay</Title>
+    <ReplayInstrumentFrame key="instrument" onVisibility={onVisibility}>
+      <FlightDiagram depth={depth} phase={mode === 'first' ? 1 : mode === 'finished' ? 2 : 0}
+        time={snapshot} replay={mode} clock={clock} />
+      {!reduced && <View style={styles.replayActions}>
+        <ToolButton label={mode === 'playing' ? 'Pause flight' : mode === 'paused' ? 'Resume flight' : 'Replay the flight'}
+          onPress={transport} />
+        <Text style={[styles.replayState, { color: p.muted }]} accessibilityLiveRegion="polite">
+          {mode === 'playing' ? 'One shared clock' : mode === 'paused' ? 'Paused at ' + fmt(snapshot) + ' s'
+            : mode === 'finished' ? 'Both have landed' : mode === 'first' ? '30° has landed' : 'At launch'}
+        </Text>
+      </View>}
+    </ReplayInstrumentFrame>
+    <View key="stages" style={styles.stages}>
+      {([
+        ['Launch', 'launch', () => seek(0, 'launch')],
+        ['First landing', 'first', () => seek(first, 'first')],
+        ['Both landed', 'finished', onBothLanded],
+      ] as const).map(([label, stage, action]) => {
+        const selected = mode === stage;
+        return <Pressable key={label} accessibilityRole="button" accessibilityLabel={label}
+          accessibilityState={{ selected }} aria-pressed={selected}
+          onPress={() => {
+            if (stage !== 'finished') { feedback.pick(); setReviewImage(value => value + 1); }
+            action();
+          }}
+          style={({ pressed }) => [styles.stage, { backgroundColor: selected ? p.ink : p.page,
+            borderColor: selected ? p.ink : p.lineStrong, opacity: pressed ? 0.75 : 1 }]}>
+          <Text style={[styles.stageLabel, { color: selected ? p.page : p.ink }]}>{label}</Text>
+        </Pressable>;
+      })}
+    </View>
+    {mode === 'first' && <>
+      <Text key="first-clock" style={[styles.replayReading, { color: p.ink }]} accessibilityLiveRegion="polite">
+        {keepUnits(fmt(snapshot) + ' s · 30° landed at ' + fmt(sample.shallow.x) + ' m')}
+      </Text>
+      <Text key="first-air" style={[styles.replayReading, { color: p.ink }]}>
+        {keepUnits('60° still in the air at ' + fmt(sample.steep.x) + ' m')}
+      </Text>
+    </>}
+  </Frame>;
+}
+
+/** The physical clock belongs to the drawing, not an off-page caption or control. */
+function ReplayInstrumentFrame({ onVisibility, children }: { onVisibility: (visible: boolean) => void; children: ReactNode }) {
+  const visible = useContext(SheetVisible);
+  useLayoutEffect(() => { onVisibility(visible); }, [visible, onVisibility]);
+  return <View testID="angle-flight-replay" style={styles.replay}>{children}</View>;
+}
+
+function FlightDiagram({ depth, phase, time, inset = false, replay, clock }: {
+  depth: LandingDepth; phase: AngleStage; time: number; inset?: boolean; replay?: ReplayMode; clock?: SharedValue<number>;
+}) {
   const { palette: p } = useTheme();
   const now = sampleComplementary(time, depth);
-  const curves = phase === 0 ? [] : (['shallow', 'steep'] as const).map(key => {
-    const end = now[key].time;
-    const points = Array.from({ length: 31 }, (_, i) => sampleComplementary(end * i / 30, depth)[key]);
-    return points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${x(point.x)} ${y(point.y, depth)}`).join(' ');
-  });
+  const initial = angleReplayFrame(time, depth);
+  const showArrows = phase === 0 && (replay === undefined || replay === 'launch');
+  const curves = clock || showArrows ? [] : (['shallow', 'steep'] as const).map(key => anglePath(depth, now[key].time, key));
   const start = y(0, depth);
   const location = depth === 0 ? 'The start and finish are on the same level.' : 'The launch point is on a ledge 4 metres above the ground.';
-  const accessible = phase === 0
-    ? `${location} Both balls start there at ${angleExperiment.speed} metres per second, at 30 and 60 degrees above the horizontal.`
-    : `${location} At ${fmt(time)} seconds, the 30 degree ball has landed. The 60 degree ball ${now.steep.landed ? 'has also landed' : 'is still in the air'}.`;
-  return <View style={[styles.trace, !inset && styles.sheet, { backgroundColor: p.paper, borderColor: p.line }]}
+  const accessible = replay === 'playing' ? location + ' Both balls are on one shared clock. Each stops at its own landing.'
+    : time <= 0 ? location + ' Both balls start there at ' + angleExperiment.speed + ' metres per second, at 30 and 60 degrees above the horizontal.'
+      : location + ' At ' + fmt(time) + ' seconds, the 30 degree ball ' + (now.shallow.landed ? 'has landed' : 'is still in the air')
+        + '. The 60 degree ball ' + (now.steep.landed ? 'has also landed' : 'is still in the air') + '.';
+  return <View testID="angle-flight-diagram" style={[styles.trace, !inset && styles.sheet, { backgroundColor: p.paper, borderColor: p.line }]}
       accessible accessibilityRole="image" accessibilityLabel={accessible}>
     <Svg width="100%" height="100%" viewBox={`0 0 ${width} ${height}`} aria-hidden={true}>
-      {phase !== 0 && <>
+      {!showArrows && <>
         <Line x1={14} y1={17} x2={36} y2={17} stroke={p.force} strokeWidth={4} />
         <SvgText x={43} y={24} fill={p.forceText} fontFamily={font.bodyBold} fontSize={22}>30°</SvgText>
         <Line x1={107} y1={17} x2={132} y2={17} stroke={p.ink} strokeWidth={3.4} strokeDasharray="5 3" />
         <SvgText x={139} y={24} fill={p.ink} fontFamily={font.bodyBold} fontSize={22}>60°</SvgText>
       </>}
-      {depth > 0 && phase !== 0 && <SvgText x={width - 11} y={24} textAnchor="end" fill={p.ink}
+      {depth > 0 && (!showArrows || clock) && <SvgText x={width - 11} y={24} textAnchor="end" fill={p.ink}
         fontFamily={font.bodyBold} fontSize={22}>4 m ledge</SvgText>}
       <Rect x={0} y={ground} width={width} height={height - ground} fill={p.drawFill} />
       {depth > 0 && <>
         <Rect x={0} y={start} width={ox} height={ground - start} fill={p.drawFill} />
         <Path d={`M 0 ${start} H ${ox} V ${ground}`} fill="none" stroke={p.muted} strokeWidth={2} />
       </>}
-      <Line x1={depth > 0 ? ox : 0} y1={ground} x2={width} y2={ground} stroke={p.muted} strokeWidth={2} />
-      <SvgText x={width - 11} y={height - 10} textAnchor="end" fill={p.ink} fontFamily={font.bodySemi} fontSize={15}>Ground</SvgText>
-      <SvgText x={ox + 5} y={start + 20} fill={p.ink} fontFamily={font.bodySemi} fontSize={15}>Launch</SvgText>
-      {phase === 0 ? <>
+      <Line testID="angle-flight-ground" x1={depth > 0 ? ox : 0} y1={ground} x2={width} y2={ground} stroke={p.muted} strokeWidth={2} />
+      {!clock && <>
+        <SvgText x={width - 11} y={height - 10} textAnchor="end" fill={p.ink} fontFamily={font.bodySemi} fontSize={15}>Ground</SvgText>
+        <SvgText x={ox + 5} y={start + 20} fill={p.ink} fontFamily={font.bodySemi} fontSize={15}>Launch</SvgText>
+      </>}
+      {showArrows && <>
         {angleExperiment.angles.map((degrees, i) => {
           const a = degrees * Math.PI / 180;
           const dx = Math.cos(a), dy = -Math.sin(a);
@@ -199,15 +319,64 @@ function FlightDiagram({ depth, phase, time, inset = false }: { depth: 0 | 4; ph
               fontFamily={font.bodyBold} fontSize={24}>{degrees + '°'}</SvgText>
           </SvgGroup>;
         })}
-        <Circle cx={ox} cy={start} r={4} fill={p.ink} />
-      </> : <>
+        {!clock && <Circle cx={ox} cy={start} r={4} fill={p.ink} />}
+      </>}
+      {clock ? <ReplayTraces depth={depth} time={time} clock={clock} />
+      : !showArrows && <>
         <Path d={curves[0]} stroke={p.force} strokeWidth={4} fill="none" />
         <Path d={curves[1]} stroke={p.ink} strokeWidth={3.4} strokeDasharray="6 4" fill="none" />
-        <Circle cx={x(now.shallow.x)} cy={y(now.shallow.y, depth)} r={6} fill={p.force} />
-        <Circle cx={x(now.steep.x)} cy={y(now.steep.y, depth)} r={now.steep.landed && depth === 0 ? 3 : 5} fill={p.paper} stroke={p.ink} strokeWidth={2} />
+        <Circle testID="angle-flight-shallow" cx={initial.shallow.cx} cy={initial.shallow.cy} r={6} fill={p.force} />
+        <Circle testID="angle-flight-steep" cx={initial.steep.cx} cy={initial.steep.cy} r={now.steep.landed && depth === 0 ? 3 : 5}
+          fill={p.paper} stroke={p.ink} strokeWidth={2} />
       </>}
     </Svg>
   </View>;
+}
+
+function anglePath(depth: LandingDepth, end: number, key: 'shallow' | 'steep') {
+  const points = Array.from({ length: 41 }, (_, i) => sampleComplementary(end * i / 40, depth)[key]);
+  return points.map((point, index) => (index === 0 ? 'M ' : 'L ') + x(point.x) + ' ' + y(point.y, depth)).join(' ');
+}
+
+function ReplayTraces({ depth, time, clock }: { depth: LandingDepth; time: number; clock: SharedValue<number> }) {
+  const { palette: p } = useTheme();
+  const id = 'angle-' + useId().replace(/[^a-z0-9]/gi, '');
+  const initial = angleReplayFrame(time, depth);
+  const pose = useDerivedValue(() => angleReplayFrame(clock.get(), depth));
+  const ballA = useAnimatedProps<{ cx: number; cy: number }>(() => {
+    const { cx, cy } = pose.get().shallow;
+    return { cx, cy };
+  });
+  const ballB = useAnimatedProps<{ cx: number; cy: number; r: number }>(() => {
+    const { cx, cy, landed } = pose.get().steep;
+    return { cx, cy, r: landed && depth === 0 ? 3 : 5 };
+  });
+  // x only increases in either flight and stays fixed at impact. Clip static paths
+  // at the live x-positions; no allocation of a new path on each frame.
+  const cropA = useAnimatedProps<{ width: number }>(() => ({ width: pose.get().shallow.cx - ox }));
+  const cropB = useAnimatedProps<{ width: number }>(() => ({ width: pose.get().steep.cx - ox }));
+  const clockMarker = useAnimatedProps<{ cx: number }>(() => ({ cx: pose.get().clockX }));
+  return <>
+    <Defs>
+      <ClipPath id={id + '-30'}><AnimatedCrop x={ox} y={0} height={height} width={initial.shallow.cx - ox} animatedProps={cropA} /></ClipPath>
+      <ClipPath id={id + '-60'}><AnimatedCrop x={ox} y={0} height={height} width={initial.steep.cx - ox} animatedProps={cropB} /></ClipPath>
+    </Defs>
+    <Path d={anglePath(depth, angleStageTime(depth, 1), 'shallow')} stroke={p.force} strokeWidth={4} fill="none" clipPath={'url(#' + id + '-30)'} />
+    <Path d={anglePath(depth, angleStageTime(depth, 2), 'steep')} stroke={p.ink} strokeWidth={3.4}
+      strokeDasharray="6 4" fill="none" clipPath={'url(#' + id + '-60)'} />
+    <AnimatedBall testID="angle-flight-shallow" cx={initial.shallow.cx} cy={initial.shallow.cy} r={6} fill={p.force}
+      animatedProps={ballA} />
+    <AnimatedBall testID="angle-flight-steep" cx={initial.steep.cx} cy={initial.steep.cy} r={initial.steep.landed && depth === 0 ? 3 : 5}
+      fill={p.paper} stroke={p.ink} strokeWidth={2} animatedProps={ballB} />
+    <SvgText x={12} y={184} fill={p.ink} fontFamily={font.bodySemi} fontSize={16}>Clock</SvgText>
+    <Line x1={plotAngleClock(0)} y1={168} x2={plotAngleClock(2.5)} y2={168} stroke={p.muted} strokeWidth={1.6} />
+    {[0, 1, 2].map(t => <SvgGroup key={t}>
+      <Line x1={plotAngleClock(t)} y1={165} x2={plotAngleClock(t)} y2={172} stroke={p.muted} strokeWidth={1.5} />
+      <SvgText x={plotAngleClock(t)} y={188} textAnchor="middle" fill={p.ink} fontFamily={font.bodySemi} fontSize={14}>{t + ' s'}</SvgText>
+    </SvgGroup>)}
+    <AnimatedBall testID="angle-flight-clock" cx={initial.clockX} cy={168} r={3.5}
+      fill={p.force} stroke={p.paper} strokeWidth={1.4} animatedProps={clockMarker} />
+  </>;
 }
 
 function ExtraDropDiagram() {
@@ -266,5 +435,13 @@ const styles = StyleSheet.create({
   landingReading: { fontFamily: font.body, fontSize: 17, lineHeight: 21, fontVariant: ['tabular-nums'] },
   comparisonNote: { gap: 5 },
   comparisonFeedback: { fontSize: 16, lineHeight: 21 },
+  replay: { gap: 8 },
+  stages: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  stage: { flexGrow: 1, minHeight: 44, borderWidth: 1, borderRadius: radius.m,
+    alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, paddingVertical: 6 },
+  stageLabel: { fontFamily: font.bodyMedium, fontSize: 15, textAlign: 'center' },
+  replayActions: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 12, rowGap: 4 },
+  replayState: { fontFamily: font.bodyMedium, fontSize: 15, lineHeight: 20 },
+  replayReading: { fontFamily: font.bodyMedium, fontSize: 15, lineHeight: 21 },
   strong: { fontFamily: font.bodySemi },
 });

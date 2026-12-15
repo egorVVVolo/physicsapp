@@ -1,181 +1,177 @@
-import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import Animated, { cancelAnimation, Easing, useAnimatedProps, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
-import { scheduleOnRN } from 'react-native-worklets';
-import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSharedValue } from 'react-native-reanimated';
 import type { LabScreen } from '@/content/types';
-import { keepUnitsIn } from '@/content/units';
-import { sampleShelf, shelfExperiment } from '@/physics/projectile-lesson';
+import { keepUnits } from '@/content/units';
+import { shelfExperiment } from '@/physics/projectile-lesson';
+import { cameraFrame, heightReading, shelfCamera, type ShutterHeight, type ShutterTime } from '@/physics/shelf-camera';
 import { useTheme } from '@/theme/ThemeContext';
-import { font, motionTrace, radius } from '@/theme/tokens';
+import { font, radius, touch } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
-import { useReducedMotionPref } from '@/ui/motion';
-import { MainButton } from '@/ui/parts';
+import { immediatePress, useReducedMotionPref } from '@/ui/motion';
+import { VerdictButton } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Body, Title } from '../text';
-import { ToolButton } from './Controls';
+import { useActiveTiming } from './active-timing';
+import { ShelfCameraScene } from './ShelfCameraScene';
 
-const size = { width: 340, height: 202 };
-const floor = 157;
-const sphere = 7.5;
-const scale = 58;
-const droppedX = 72;
-const launchedX = 160;
-const shelfSurface = floor - shelfExperiment.height * scale;
-const halfTime = shelfExperiment.landingTime / 2;
-const halfReading = sampleShelf(halfTime);
-const finishReading = sampleShelf(shelfExperiment.landingTime);
-const AnimatedBall = Animated.createAnimatedComponent(Circle);
-const AnimatedGuide = Animated.createAnimatedComponent(Line);
+type Stage = 'shutter' | 'height' | 'measured' | 'landed';
+type Clip = { kind: 'photo'; at: ShutterTime } | { kind: 'floor' };
+const gate = cameraFrame(shelfCamera.times[1]);
+const seconds = (t: number) => `${t.toFixed(2)} s`;
+const metres = (x: number) => `${x.toFixed(2)} m`;
 
-type Stage = 'predict' | 'half' | 'land';
-const options = [
-  { id: 'dropped', label: 'Dropped' },
-  { id: 'launched', label: 'Launched' },
-  { id: 'together', label: 'Together' },
-] as const;
-type Option = typeof options[number]['id'];
-
-export function SharedClockLaunch({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
+export function SharedClockLaunch({ onNext }: { screen: LabScreen; onNext: () => void }) {
   const { palette: p } = useTheme();
   const reduced = useReducedMotionPref();
   const clock = useSharedValue(0);
-  const token = useRef(0);
-  const [picked, setPicked] = useState<Option>();
-  const [stage, setStage] = useState<Stage>('predict');
-  const [running, setRunning] = useState(false);
+  const timing = useActiveTiming(clock);
+  const nextClip = useRef<Clip | null>(null);
+  const [clip, setClip] = useState<Clip | null>(null);
+  const [stage, setStage] = useState<Stage>('shutter');
+  const [shutter, setShutter] = useState<ShutterTime>();
+  const [exposed, setExposed] = useState<ShutterTime>();
+  const [height, setHeight] = useState<ShutterHeight>();
+  const [part, setPart] = useState(0);
+  const photo = exposed === undefined ? null : cameraFrame(exposed);
+  const truth = height === undefined ? null : heightReading(height);
 
-  useEffect(() => () => {
-    token.current++;
-    cancelAnimation(clock);
-  }, [clock]);
-
-  function arrive(id: number) {
-    if (token.current === id) setRunning(false);
+  function finish(run: Clip) {
+    if (nextClip.current !== run) return;
+    nextClip.current = null;
+    setClip(null);
+    if (run.kind === 'floor') setStage('landed');
+    else {
+      setExposed(run.at);
+      if (cameraFrame(run.at).alignment === 'on') setStage('height');
+    }
+    setPart(n => n + 1);
   }
 
-  function showSnapshot(at: number) {
-    token.current++;
-    cancelAnimation(clock);
-    clock.set(at);
-    setRunning(false);
+  function play(run: Clip) {
+    if (nextClip.current) return;
+    nextClip.current = run;
+    const from = run.kind === 'floor' ? gate.time : 0;
+    const to = run.kind === 'floor' ? shelfExperiment.landingTime : run.at;
+    feedback.pick();
+    if (reduced) {
+      timing.jump(to);
+      finish(run);
+    } else {
+      setClip(run);
+      setPart(n => n + 1);
+      timing.play(from, to, (to - from) * 2200, () => finish(run));
+    }
   }
 
-  function runTo(at: number) {
-    if (reduced) return showSnapshot(at);
-    const id = ++token.current;
-    setRunning(true);
-    clock.set(withTiming(at, { duration: 720, easing: Easing.linear },
-      done => { if (done) scheduleOnRN(arrive, id); }));
+  function showEnd() {
+    const run = nextClip.current;
+    if (!run) return;
+    timing.jump(run.kind === 'photo' ? run.at : shelfExperiment.landingTime);
+    finish(run);
   }
 
-  function advance() {
-    if (stage === 'predict') {
-      if (!picked) return;
-      feedback.pick();
-      setStage('half');
-      runTo(halfTime);
-    } else if (running) showSnapshot(stage === 'half' ? halfTime : shelfExperiment.landingTime);
-    else if (stage === 'half') {
-      setStage('land');
-      runTo(shelfExperiment.landingTime);
-    } else onNext();
+  // An accessibility preference changing during a film should end on the
+  // same physical sample as the still path, not leave stale controls running.
+  useLayoutEffect(() => {
+    if (reduced) showEnd();
+  }, [reduced]);
+
+  function checkHeight() {
+    if (height === undefined) return;
+    feedback.pick();
+    setStage('measured');
+    setPart(n => n + 1);
   }
 
-  const time = stage === 'half' ? halfTime : stage === 'land' ? shelfExperiment.landingTime : 0;
-  const title = stage === 'predict' ? screen.title : running ? 'Follow both balls'
-    : stage === 'half' ? 'Halfway in time' : `A tie at ${time.toFixed(2)} s`;
-  const action = stage === 'predict' ? 'Check prediction' : stage === 'half' ? running ? 'Show snapshot' : 'Run to the floor'
-    : running ? 'Show landing' : screen.action;
-  return <Frame scrollToTop={stage === 'predict' ? 0 : stage === 'half' ? 1 : 2}
-    footer={<MainButton label={action} disabled={stage === 'predict' && !picked} onPress={advance} />}>
-    <Title>{title}</Title>
-    <ShelfScene clock={clock} stage={stage} running={running} />
-    {stage === 'predict' ? <>
-      <Body style={styles.copy}>{keepUnitsIn(screen.body)}</Body>
-      <View style={styles.options}>
-        {options.map(option => <ToolButton key={option.id} label={option.label} selected={picked === option.id}
-          onPress={() => { feedback.pick(); setPicked(option.id); }} />)}
-      </View>
-    </> : running
-      ? <Body style={styles.copy} accessibilityLiveRegion="polite">Follow the dashed line. It marks the same vertical level across the two paths.</Body>
-      : stage === 'half' ? <>
-        <Text style={[styles.time, { color: p.ink }]}>{keepUnitsIn(`At ${time.toFixed(2)} s`)}</Text>
-        <Body style={styles.copy} accessibilityLiveRegion="polite">
-          {keepUnitsIn(`Both have fallen ${Math.abs(halfReading.dropped.y).toFixed(2)} m. The launched ball has also moved ${halfReading.launched.x.toFixed(2)} m sideways.`)}
-        </Body>
-      </> : <>
-        <Body style={styles.copy} accessibilityLiveRegion="polite">
-          {keepUnitsIn(`${picked === 'together' ? 'Correct.' : 'Not quite.'} The launched ball moves ${finishReading.launched.x.toFixed(2)} m sideways while the other falls straight down.`)}
-        </Body>
-        <Body style={[styles.copy, { color: p.muted }]}>Both start level with zero vertical speed. Gravity changes their vertical speeds equally.</Body>
+  const title = stage === 'shutter' ? 'Set the shutter' : stage === 'height' || stage === 'measured'
+    ? 'Read the height' : `A tie at ${seconds(shelfExperiment.landingTime)}`;
+  const action = stage === 'shutter' ? clip ? 'Show photo' : 'Take photo'
+    : stage === 'height' ? 'Check height' : stage === 'measured' ? clip ? 'Show landing' : 'Run to the floor' : 'Use the shared time';
+  const disabled = !clip && (stage === 'shutter' ? shutter === undefined || shutter === exposed
+    : stage === 'height' && height === undefined);
+  const onPress = clip ? showEnd : stage === 'shutter'
+    ? () => { if (shutter !== undefined && shutter !== exposed) play({ kind: 'photo', at: shutter }); }
+    : stage === 'height' ? checkHeight : stage === 'measured' ? () => play({ kind: 'floor' }) : onNext;
+
+  let note: string;
+  if (stage === 'shutter') {
+    if (clip) note = 'Track the ball’s sideways motion.';
+    else if (photo) {
+      const early = photo.alignment === 'early';
+      note = `${metres(photo.across)} from launch. ${metres(Math.abs(photo.offset))} ${early ? 'short of the line. Try a later time.' : 'past the line. Try an earlier time.'}`;
+    } else {
+      note = `A ball leaves a shelf horizontally at ${shelfExperiment.horizontalSpeed} m/s. Photograph it at the ${metres(shelfCamera.mark)} line. Ignore air drag.`;
+    }
+  } else if (stage === 'height') {
+    note = `Both leave the same ${metres(shelfExperiment.height)} shelf together. One drops ${metres(gate.fall)}. How high is the launched ball above the floor?`;
+  } else if (stage === 'measured') {
+    const why = truth === 'fall' ? `${metres(height!)} is the drop, not the height.`
+      : truth === 'start' ? `${metres(height!)} was the starting height.` : `They fell ${metres(gate.fall)} from ${metres(shelfExperiment.height)}.`;
+    note = clip ? 'Follow the line through both balls to the floor.' : `${why} Both are ${metres(gate.height)} above the floor.`;
+  } else {
+    note = `The launched ball went ${metres(shelfExperiment.range)} across. Both started with zero vertical speed, so gravity kept their heights equal.`;
+  }
+
+  return <Frame stillContent scrollToTop={part}
+    footer={<VerdictButton key={action} label={action} onPress={onPress} disabled={disabled} />}>
+    <Title key="title">{title}</Title>
+    <ShelfCameraScene key="camera" clock={clock} horizon={stage === 'shutter'} running={!!clip}
+      exposure={stage === 'shutter' && !clip ? exposed : undefined}
+      reveal={stage === 'measured' || stage === 'landed'} landed={stage === 'landed'}
+      guess={stage === 'measured' && !clip && truth !== 'correct' ? height : undefined} />
+    <View key="answer" style={styles.answer}>
+      <Body style={styles.copy} accessibilityLiveRegion="polite">{keepUnits(note)}</Body>
+      {stage === 'shutter' && <>
+        <View style={styles.options}>
+          {shelfCamera.times.map(t => <Pick key={t} label={seconds(t)} selected={t === shutter} disabled={!!clip}
+            onPress={() => { feedback.pick(); setShutter(t); }} />)}
+        </View>
+        {!!photo && !clip && <Quiet label="Show shutter time" onPress={() => play({ kind: 'photo', at: gate.time })} />}
       </>}
+      {stage === 'height' && <View style={styles.options}>
+        {shelfCamera.heights.map(h => <Pick key={h} label={metres(h)} selected={h === height}
+          onPress={() => { feedback.pick(); setHeight(h); }} />)}
+      </View>}
+      {stage === 'measured' && !clip && truth !== 'correct' && <Quiet label="Try another height" onPress={() => {
+        setHeight(undefined);
+        setStage('height');
+        setPart(n => n + 1);
+      }} />}
+    </View>
   </Frame>;
 }
 
-function ShelfScene({ clock, stage, running }: { clock: SharedValue<number>; stage: Stage; running: boolean }) {
-  const { palette: p, dark } = useTheme();
-  const { blue, teal } = dark ? motionTrace.dark : motionTrace.light;
-  const guide = dark ? '#D8A97A' : '#985326';
-  const rail = dark ? '#708999' : '#7B95A3';
-  const terrain = dark ? '#24384A' : '#D9E7ED';
-  const paper = dark ? '#1A2A3A' : '#EDF4F7';
-  const dropped = useAnimatedProps<{ cy: number }>(() => ({
-    cy: shelfSurface - sphere - sampleShelf(clock.get()).dropped.y * scale,
-  }));
-  const launched = useAnimatedProps<{ cx: number; cy: number }>(() => {
-    const { x, y } = sampleShelf(clock.get()).launched;
-    return { cx: launchedX + x * scale, cy: shelfSurface - sphere - y * scale };
-  });
-  const guideProps = useAnimatedProps<{ x2: number; y1: number; y2: number }>(() => {
-    const { x, y } = sampleShelf(clock.get()).launched;
-    const level = shelfSurface - sphere - y * scale;
-    return { x2: launchedX + x * scale, y1: level, y2: level };
-  });
-  const midX = launchedX + halfReading.launched.x * scale;
-  const endX = launchedX + finishReading.launched.x * scale;
-  const labelledX = stage === 'half' ? midX : endX;
-  const description = stage === 'predict'
-    ? `Both balls start ${shelfExperiment.height} metres above the floor. The dropped ball has no sideways motion. The launched ball starts at ${shelfExperiment.horizontalSpeed} metres per second horizontally.`
-    : running ? 'Both balls are moving on one timer.'
-      : stage === 'half' ? `At ${halfTime.toFixed(2)} seconds, both balls are at the same height. Only the launched ball has moved sideways.`
-        : `Both balls touch the floor at ${shelfExperiment.landingTime.toFixed(2)} seconds. The launched ball lands ${shelfExperiment.range.toFixed(1)} metres from its release line.`;
-  return <View style={[styles.scene, { backgroundColor: paper }]} accessible accessibilityRole="image" accessibilityLabel={description}>
-    <Svg width="100%" height="100%" viewBox={`0 0 ${size.width} ${size.height}`} aria-hidden>
-      <Rect x={0} y={floor} width={size.width} height={size.height - floor} fill={terrain} />
-      <Line x1={0} y1={floor} x2={size.width} y2={floor} stroke={rail} strokeWidth={1.7} />
-      <Line x1={113} x2={113} y1={51} y2={floor - 6} stroke={rail} strokeDasharray="3 5" opacity={0.65} />
-      <Path d={`M21 ${shelfSurface}H${droppedX}v6H21ZM124 ${shelfSurface}H160v6H124Z`}
-        fill={terrain} stroke={rail} strokeWidth={1.2} />
-      <Path d={`M16 ${shelfSurface}V${floor}M12 ${shelfSurface}h8M12 ${floor}h8`}
-        stroke={rail} strokeWidth={1.2} fill="none" />
-      <SvgText x={droppedX} y={27} fill={p.ink} textAnchor="middle" fontFamily={font.bodyBold} fontSize={23}>Dropped</SvgText>
-      <SvgText x={launchedX + 27} y={27} fill={p.ink} textAnchor="middle" fontFamily={font.bodyBold} fontSize={23}>Launched</SvgText>
-      <SvgText x={23} y={(floor + shelfSurface) / 2 + 5} fill={p.muted} fontFamily={font.bodyBold} fontSize={22}>{shelfExperiment.height} m</SvgText>
-      <Path d={`M174 ${shelfSurface - sphere}h36m-6 -4 6 4-6 4`} stroke={teal.edge} strokeWidth={1.8} fill="none" />
-      <SvgText x={217} y={shelfSurface - 3} fill={teal.edge} fontFamily={font.bodyBold} fontSize={23}>{shelfExperiment.horizontalSpeed} m/s</SvgText>
-      {stage !== 'predict' && <>
-        <Line x1={droppedX} x2={droppedX} y1={shelfSurface} y2={floor} stroke={blue.edge} strokeDasharray="3 5" opacity={0.55} />
-        <Line x1={launchedX} x2={launchedX} y1={shelfSurface} y2={floor} stroke={teal.edge} strokeDasharray="3 5" opacity={0.55} />
-        <AnimatedGuide x1={droppedX} x2={launchedX} y1={shelfSurface - sphere} y2={shelfSurface - sphere}
-          animatedProps={guideProps} stroke={guide} strokeWidth={2.4} strokeDasharray="5 5" />
-      </>}
-      <AnimatedBall cx={droppedX} cy={shelfSurface - sphere} animatedProps={dropped} r={sphere} fill={blue.fill} stroke={blue.edge} strokeWidth={2} />
-      <AnimatedBall cx={launchedX} cy={shelfSurface - sphere} animatedProps={launched} r={sphere} fill={teal.fill} stroke={teal.edge} strokeWidth={2} />
-      {stage !== 'predict' && !running && <>
-        <Path d={`M${launchedX} 174H${labelledX}m-${labelledX - launchedX} -4v8M${labelledX} 170v8`}
-          stroke={teal.edge} fill="none" strokeWidth={2.4} />
-        <SvgText x={(launchedX + labelledX) / 2} y={195} fill={teal.edge} textAnchor="middle" fontFamily={font.bodyBold} fontSize={23}>
-          {(stage === 'half' ? halfReading.launched.x : finishReading.launched.x).toFixed(2)} m
-        </SvgText>
-      </>}
-    </Svg>
-  </View>;
+function Pick({ label, selected, disabled = false, onPress }: {
+  label: string; selected: boolean; disabled?: boolean; onPress: () => void;
+}) {
+  const { palette: p } = useTheme();
+  return <Pressable {...immediatePress} accessibilityRole="button" accessibilityLabel={label}
+    accessibilityState={{ selected, disabled }} aria-pressed={selected} disabled={disabled}
+    style={({ pressed }) => [styles.option, {
+      borderColor: selected ? p.select : p.lineStrong,
+      backgroundColor: selected || pressed ? p.selectBg : p.page,
+    }]} onPress={onPress}>
+    <Text style={[styles.optionText, { color: selected ? p.forceText : p.ink }]}>{label}</Text>
+  </Pressable>;
+}
+
+function Quiet({ label, onPress }: { label: string; onPress: () => void }) {
+  const { palette: p } = useTheme();
+  return <Pressable {...immediatePress} accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
+    style={({ pressed }) => [styles.quiet, { backgroundColor: pressed ? p.selectBg : p.paper }]}>
+    <Text style={[styles.quietText, { color: p.forceText }]}>{label}</Text>
+  </Pressable>;
 }
 
 const styles = StyleSheet.create({
-  options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  copy: { fontSize: 17, lineHeight: 24 },
-  scene: { width: '100%', aspectRatio: size.width / size.height, overflow: 'hidden', borderRadius: radius.m },
-  time: { fontFamily: font.displaySemi, fontSize: 26, lineHeight: 33 },
+  answer: { gap: 7 },
+  copy: { fontSize: 17, lineHeight: 23 },
+  options: { flexDirection: 'row', gap: 6 },
+  option: { flex: 1, minWidth: 0, minHeight: touch, justifyContent: 'center', alignItems: 'center',
+    paddingHorizontal: 4, paddingVertical: 3, borderRadius: radius.m, borderWidth: 1.5 },
+  optionText: { fontFamily: font.bodySemi, fontSize: 18, lineHeight: 24, textAlign: 'center' },
+  quiet: { minHeight: touch, alignSelf: 'flex-start', justifyContent: 'center', alignItems: 'center',
+    borderRadius: radius.m, paddingHorizontal: 10, paddingVertical: 3 },
+  quietText: { fontFamily: font.bodySemi, fontSize: 16, lineHeight: 21, textAlign: 'center' },
 });

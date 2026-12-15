@@ -13,6 +13,43 @@ const specs = [
   ['position-graph','read-slope',['4 m','Check','Try a slower run'],'Twice as steep','Half as steep','Plot the second run','4-second run. 2 m/s','8-second run. 1 m/s','Look for a stop'],
   ['velocity-graph','turn',['Right of start','Check prediction','Find the return area','Compare the totals','Try a stronger return'],'West of start','At the start','Overlay the new return','Smaller return area. +4 m','Matching areas. 0 m','Check the reasoning'],
 ];
+// Infer elapsed time from the moving hand, not React state. The two cars
+// share the 36 m axis; only the delayed one stops between 4 and 8 s.
+async function positions(page, film = false) {
+  return page.getByTestId('gate-wait-scene').evaluate(async (scene, film) => {
+    const get = suffix => scene.querySelector('[data-testid="gate-wait-' + suffix + '"]');
+    const cartX = id => get(id + '-cart').transform.baseVal.getItem(0).matrix.e;
+    const gate = +get('gate').getAttribute('x1'), end = +get('finish').getAttribute('x1');
+    const start = gate - (end - gate) / 2;
+    const metres = id => (cartX(id) - start) * 36 / (end - start);
+    const until = performance.now() + 7000, frames = [];
+    do {
+      await new Promise(requestAnimationFrame);
+      const t = (+get('clock-hand').getAttribute('x1') - 101) / 14;
+      frames.push([t, metres('original'), metres('delayed')]);
+      if (t >= 12 - 0.0001) break;
+    } while (film && performance.now() < until);
+    return frames;
+  }, film);
+}
+
+function verifyPositions(frames, expected) {
+  let previous = 0;
+  const seen = [0, 0, 0];
+  for (const [t, a, b] of frames) {
+    assert.ok(t >= previous - 0.0001 && t <= 12.0001, 'Shared clock must be monotone');
+    const leg = t < 4 ? 0 : t < 8 ? 1 : 2;
+    if (t > previous) seen[leg]++;
+    const cart = t < 4 ? 3 * t : Math.min(36, 12 + 6 * (t - 4));
+    const delayed = t < 4 ? 3 * t : t <= 8 ? 12 : 12 + 6 * (t - 8);
+    assert.ok(Math.abs(a - cart) < 0.02 && Math.abs(b - delayed) < 0.02,
+      'Both positions follow the clock, including the wait: ' + [t,a,b]);
+    previous = t;
+  }
+  assert.ok(Math.abs(previous - expected) < 0.01, 'Observed time ' + previous + ' vs ' + expected);
+  if (frames.length > 1) assert.ok(seen.every(n => n > 8), 'Three moving phases, not a still');
+}
+
 const shots = process.env.QA_SHOTS;
 if (shots) mkdirSync(shots,{recursive:true});
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM });
@@ -70,6 +107,17 @@ try {
       if(await button(run).isVisible()) assert.equal(await button(run).isDisabled(),true);
       await tap(width===320?wrong:right);
       await tap(run);
+      if (id === 'average-speed' && !reduced) {
+        await tap('Pause');
+        await reach(button('Resume'));
+        const held = await positions(page);
+        await page.waitForTimeout(180);
+        assert.deepEqual(await positions(page), held, 'Pausing holds both carts and the clock');
+        await tap('Resume');
+        const film = await positions(page, true);
+        assert.ok(film.length > 24, 'The comparison runs in time');
+        verifyPositions(film, 12);
+      }
       await reach(role('img',result));
       const response = page.getByText(width===320?'You chose: '+wrong:'Your prediction fits',{exact:true}).filter({visible:true});
       await reach(response);
@@ -79,21 +127,23 @@ try {
       }
       assert.equal(await page.getByTestId('phone-page-indicator').count(),0,'The new result must fit with its evidence');
       const original=button('Show original'), change=button('Show change');
-      const blocks = label => role('img',label).locator('svg rect').evaluateAll(nodes =>
-        nodes.map(node => [Number(node.getAttribute('x')),Number(node.getAttribute('width'))]));
-      const delayed = id === 'average-speed' ? await blocks(result) : [];
+      if (id === 'average-speed') {
+        verifyPositions(await positions(page),12);
+        if (reduced) {
+          await tap('Replay');
+          verifyPositions(await positions(page),4);
+          await tap('Next snapshot');
+          verifyPositions(await positions(page),8);
+          await tap('Next snapshot');
+          verifyPositions(await positions(page),12);
+        }
+      }
       await tap('Show original');
       assert.ok(await role('img',pre).isVisible());
       assert.equal(await role('img',result).count(),0);
       assert.ok(await response.isVisible(),'The learner’s prediction and verdict must not reset');
       assert.ok(await change.isVisible());
-      if (id === 'average-speed') {
-        const moving = await blocks(pre);
-        assert.equal(delayed.length,3);
-        assert.equal(moving.length,2);
-        assert.deepEqual(moving,delayed.slice(0,2),'A stop adds time on the same scale');
-        assert.equal(delayed[2][1],moving[1][1],'The second leg still takes 4 s');
-      }
+      if (id === 'average-speed') verifyPositions(await positions(page),8);
       await tap('Show change');
       assert.ok(await role('img',result).isVisible());
       assert.ok(await original.isVisible());

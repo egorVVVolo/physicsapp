@@ -233,6 +233,13 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
     </Frame>;
   }
 
+  // Keep the authored speed and its unit. At 320pt the longer stem pushes
+  // all four choices onto a second page in both the lesson and Practice.
+  const prompt = shortPhone && questionKey === 'average-speed/recall-scale-trip'
+    ? screen.prompt.replace('Its next trip covers twice the distance in three times the time. What is its new average speed?',
+        'It flies twice as far in three times as long. New average speed?')
+    : screen.prompt;
+
   return (
     <Frame
       scrollToTop={shortFlow && status === 'answering' && wrong.length > 0 ? wrong.length : undefined}
@@ -243,7 +250,7 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
       answerFooter={verdict ? <VerdictFooter verdict={verdict} button={sheetButton} /> : null}
     >
       {momentumRecap && picked && picked.id !== right.id && <Body>{`**Your answer:** ${picked.label}`}</Body>}
-      {!momentumRecap && <Prompt>{screen.prompt}</Prompt>}
+      {!momentumRecap && <Prompt>{prompt}</Prompt>}
       {!momentumRecap && (diagram ?? (screen.kind === 'choice' && screen.evidence ? <MotionEvidenceFigure id={screen.evidence} /> : null))}
       {!momentumRecap && earlierPick && (
         <View style={[styles.earlier, { backgroundColor: p.paper }]}>

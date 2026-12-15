@@ -112,23 +112,102 @@ try {
       await click('Read the angle'); await reach(page.getByText(/6\.08\s+m at 25\.3° north of east/));
       await click('Draw it on paper');
       assert.deepEqual((await state(vectors)).outcomes, {});
-      for (const prediction of ['Dropped','Together']) {
-        await open(projectiles,'pair','opening-'+prediction);
-        assert.equal(await btn('Check prediction').isEnabled(),false);
-        assert.equal(await page.getByText(/0.60 s/).count(),0);
-        await click(prediction); await click('Check prediction');
-        await btn('Run to the floor').waitFor(); await settle();
-        await reach(page.getByRole('img',{name:/At 0.30 seconds, both balls are at the same height/}));
+      // The camera reuses the Home experiment, but a remembered tie isn't the answer.
+      const id = suffix => page.getByTestId('shelf-camera-' + suffix);
+      const xTracker = async () => Number(await id('x-tracker').getAttribute('cx'));
+      const labelGaps = async () => {
+        const clashes = await id('scene').locator('svg text').evaluateAll(nodes => {
+          const bad = [];
+          for (let i = 0; i < nodes.length; i++) {
+            const a = nodes[i].getBoundingClientRect();
+            for (const next of nodes.slice(i + 1)) {
+              const b = next.getBoundingClientRect();
+              const sameRow = Math.abs(a.top + a.height / 2 - b.top - b.height / 2) < 0.5 * Math.min(a.height,b.height);
+              if (sameRow && Math.max(a.left,b.left) - Math.min(a.right,b.right) < 4)
+                bad.push([nodes[i].textContent,next.textContent]);
+            }
+          }
+          return bad;
+        });
+        assert.deepEqual(clashes, [], 'Camera labels must be visually distinct');
+      };
+      for (const [time, heightPick, reason] of [
+        ['0.30 s','0.80 m',/is the drop, not the height/],
+        ['0.55 s','1.80 m',/was the starting height/],
+        ['0.40 s','1.00 m',null],
+      ]) {
+        await open(projectiles,'pair','camera-' + time);
+        const before = await state(projectiles);
+        assert.equal(await btn('Take photo').isEnabled(),false);
+        assert.equal(await id('launched').count(),0,'A choice comes before the launch trace');
+        await labelGaps();
+        const originX = await xTracker();
+        if (time !== '0.40 s') {
+          await click(time); await click('Take photo');
+          if (time === '0.55 s' && width === 390) {
+            // Keep RAF alive while signalling that the browser is backgrounded.
+            await page.evaluate(() => {
+              Object.defineProperty(document,'visibilityState',{configurable:true,value:'hidden'});
+              document.dispatchEvent(new Event('visibilitychange'));
+            });
+            await settle();
+            const paused = await xTracker();
+            await page.waitForTimeout(240);
+            assert.equal(await xTracker(),paused);
+            assert.ok(paused > originX && paused < originX + 2.20 * 58, 'The shutter paused mid-run');
+            await page.evaluate(() => {
+              Reflect.deleteProperty(document,'visibilityState');
+              document.dispatchEvent(new Event('visibilitychange'));
+            });
+          }
+          await reach(page.getByText(time === '0.30 s' ? /0\.40\s*m short of the line/ : /0\.60\s*m past the line/));
+          const expectedMetres = time === '0.30 s' ? 1.20 : 2.20;
+          assert.ok(Math.abs(await xTracker() - originX - expectedMetres * 58) < 0.05);
+          assert.equal(await id('launched').count(),0);
+          assert.equal(await btn('Check height').count(),0);
+          await shoot('shutter-' + time.slice(0,4));
+        }
+        if (time === '0.55 s') await click('Show shutter time');
+        else { await click('0.40 s'); await click('Take photo'); }
+        await reach(page.getByRole('heading',{name:'Read the height',exact:true}));
+        await settle();
+        assert.equal(await btn('Check height').isEnabled(),false);
+        assert.equal(await id('launched').count(),0,'The vertical answer is still hidden');
+        await click(heightPick); await click('Check height');
+        await reach(id('launched'));
+        const pair = () => id('scene').evaluate(scene =>
+          ['dropped','launched'].map(k => {
+            const node = scene.querySelector('[data-testid="shelf-camera-' + k + '"]');
+            return [+node.getAttribute('cx'), +node.getAttribute('cy')];
+          }));
+        if (reason) {
+          await reach(page.getByText(reason));
+          await shoot('height-' + heightPick.slice(0,4));
+          if (time === '0.30 s') {
+            await click('Try another height');
+            assert.equal(await id('launched').count(),0);
+            await click('1.00 m'); await click('Check height');
+          }
+        }
+        await reach(btn('Run to the floor'));
+        await settle();
+        await labelGaps();
+        const gate = await pair();
+        assert.ok(Math.abs(gate[0][1] - gate[1][1]) < 0.05,'Both at same height at the shutter');
         await click('Run to the floor');
-        await btn('Use the shared time.').waitFor(); await settle();
+        await btn('Use the shared time').waitFor(); await settle();
         assert.equal(await page.getByTestId('phone-page-indicator').isVisible(),false);
-        const floor=page.getByRole('img',{name:/Both balls touch the floor at 0.60 seconds/});
-        await reach(floor);
-        const levels=await floor.locator('svg circle').evaluateAll(nodes=>nodes.map(el=>Number(el.getAttribute('cy'))));
-        assert.deepEqual(levels,[149.5,149.5]);
-        await reach(page.getByText(prediction==='Dropped' ? /^Not quite/ : /^Correct/));
-        await reach(page.getByText(/zero vertical speed/));
-        await shoot('shared-clock-'+prediction);
+        await reach(page.getByText(/A tie at 0\.60\s*s/));
+        await labelGaps();
+        const floor = await pair();
+        assert.ok(Math.abs(floor[0][1] - floor[1][1]) < 0.05,'Both balls hit the same floor');
+        assert.ok(Math.abs(floor[0][0] - gate[0][0]) < 0.05,'Dropped ball moves only vertically');
+        assert.ok(Math.abs(floor[0][1] - gate[0][1] - 58) < 0.05,'At 0.4 s they have 1m left to fall');
+        assert.ok(Math.abs(floor[1][0] - gate[1][0] - 0.8 * 58) < 0.05,'0.20 s more at 4 m/s');
+        await shoot('shared-clock-' + time.slice(0,4));
+        assert.deepEqual(await state(projectiles),before,'Local experiment earns no grade');
+        await click('Use the shared time');
+        await page.waitForFunction(index=>JSON.parse(localStorage.getItem('progress/v2/one-clock')).state.index===index+1,before.index);
         assert.deepEqual((await state(projectiles)).outcomes,{});
       }
       await open(vectors,'project');
@@ -266,7 +345,7 @@ try {
         assert.deepEqual((await state(projectiles)).marks,saved.marks);
       }
       assert.deepEqual(errors,[]);
-      console.log('PASS '+width+'px: rotate a pull, relabel the original, landing condition, scale and tray probes, six numeric misses, five tray submissions and restored marks');
+      console.log('PASS '+width+'px: rotate a pull, relabel the original, three shutter and height choices, landing condition, scale and tray probes, six numeric misses, five tray submissions and restored marks');
     } finally { await page.close(); }
   }
 } finally { await browser.close(); }

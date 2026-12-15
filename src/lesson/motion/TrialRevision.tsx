@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { keepUnitsIn } from '@/content/units';
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Line, Path, Polygon, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Line, Path, Polygon, Text as SvgText } from 'react-native-svg';
 import { feedback } from '@/ui/feedback';
 import { Rise } from '@/ui/motion';
 import { MainButton } from '@/ui/parts';
@@ -10,11 +10,17 @@ import { font, motionTrace, radius } from '@/theme/tokens';
 import { Frame } from '../Frame';
 import { Body, Title } from '../text';
 import { ToolButton } from './Controls';
+import { GateWaitLab } from './GateWaitLab';
 import { trialComparison, type Trial, type TrialKind } from './compare-trials';
 
-export function TrialRevision({ kind, onNext, nextLabel }: {
-  kind: TrialKind; onNext: () => void; nextLabel: string;
-}) {
+type Props = { kind: TrialKind; onNext: () => void; nextLabel: string };
+
+export function TrialRevision({ kind, onNext, nextLabel }: Props) {
+  if (kind === 'speed') return <GateWaitLab onNext={onNext} nextLabel={nextLabel} />;
+  return <StillTrial kind={kind} onNext={onNext} nextLabel={nextLabel} />;
+}
+
+function StillTrial({ kind, onNext, nextLabel }: Props & { kind: Exclude<TrialKind, 'speed'> }) {
   const { palette: p } = useTheme();
   const trial = trialComparison(kind);
   const [picked, setPicked] = useState<string>();
@@ -64,20 +70,7 @@ function TrialPicture({ kind, trial, changed }: { kind: TrialKind; trial: Trial;
   return <View style={[styles.paper, { backgroundColor: p.paper }]} accessible
     accessibilityRole="image" accessibilityLabel={current.caption + '. ' + current.reading}>
     <Svg width="100%" height={height} viewBox={'0 0 '+width+' '+height} aria-hidden>
-      {kind === 'speed' ? <>
-        {/* Keep one time scale: a stop adds a block, never shrinks the two moving legs. */}
-        <Rect x={18} y={55} width={84} height={38} rx={10} fill={primary} />
-        {changed && <Rect x={106} y={55} width={84} height={38} rx={10} fill="none"
-          stroke={p.muted} strokeWidth={2} strokeDasharray="5 4" />}
-        <Rect x={changed ? 194 : 106} y={55} width={84} height={38} rx={10} fill={contrast} />
-        {number({x:150,y:34,text:'36 m in ' + current.reading})}
-        {number({x:60,y:80,text:'4 s',colour:p.page})}
-        {changed && number({x:148,y:80,text:'4 s'})}
-        {number({x:changed ? 236 : 148,y:80,text:'4 s',colour:p.page})}
-        {number({x:60,y:121,text:'12 m',colour:primary})}
-        {changed && number({x:148,y:121,text:'Wait'})}
-        {number({x:changed ? 236 : 148,y:121,text:'24 m',colour:contrast})}
-      </> : kind === 'route' ? <>
+      {kind === 'route' ? <>
         <Path d="M34 110V33H266V110" fill="none" stroke={changed ? p.line : primary} strokeWidth={4} strokeDasharray="8 6" />
         {changed && <Path d="M34 110V71H266V110" fill="none" stroke={primary} strokeWidth={4} />}
         <Line x1={34} x2={266} y1={110} y2={110} stroke={contrast} strokeWidth={4} />
