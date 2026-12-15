@@ -66,7 +66,13 @@ async function run(browser, fixture, width, height) {
     }
     throw new Error('Not reachable in the visible frame: ' + node);
   }
-  const tap = node => onPart(node, (el, options) => el.tap(options));
+  const tap = node => onPart(node, async (el, options) => {
+    // The short timeout is for finding a stable target, not for finishing a
+    // navigation. Once a touch is sent, never replay it on the new page.
+    await el.tap({ ...options, trial: true });
+    try { await el.tap(); }
+    catch (error) { throw new Error('Tap failed after the target settled: ' + el, { cause: error }); }
+  });
   const press = name => tap(btn(name));
   async function inspect(name) {
     await settle();

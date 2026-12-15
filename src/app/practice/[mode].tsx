@@ -84,13 +84,14 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
 
   useEffect(() => {
     let current = true;
-    const raw = practiceTab.open(owner.current, mode);
+    // A one-off example must neither claim the browser tab's Practice
+    // checkpoint nor clear a checked set left in that tab.
     if (oneOff) {
-      practiceTab.write(owner.current, null);
       const item = motionTransfer(mode);
       setStart({ items: item ? [item] : [] });
       return;
     }
+    const raw = practiceTab.open(owner.current, mode);
     (async () => {
       const [finished, mem] = await Promise.all([loadFinishedLessons(true), loadMemory(true)]);
       if (!current) return;
@@ -133,7 +134,7 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
   }, [mode, today, oneOff, retryMode, attempt]);
 
   const back = () => {
-    practiceTab.write(owner.current, null);
+    if (!oneOff) practiceTab.write(owner.current, null);
     if (router.canGoBack()) router.back(); else router.replace('/revise');
   };
   const checkpoint = start?.memory && !oneOff && Platform.OS === 'web' ? (result: PracticeResult, exposed: string | null) => {

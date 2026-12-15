@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 import Svg, { Circle, G, Path, Rect, Text } from 'react-native-svg';
 import { font, type Palette } from '@/theme/tokens';
+import { lessonTransferArt } from './LessonTransferArt';
 
 // These are optional visual readings of the question or its explanation, never
 // the only copy of a value. On short screens Why? keeps the full worked figure.
@@ -159,7 +160,7 @@ export function quickCheckDiagram(id: string, solved: boolean, p: Palette) {
         <Circle cx={243} cy={18} r={5} fill={p.force} />
         {label(32, 25, '50 N')}{label(49, 114, '0')}{label(243, 134, '20 mm')}
       </>;
-      default: return null;
+      default: return lessonTransferArt(id, solved, p);
     }
   }
   const figure = draw();

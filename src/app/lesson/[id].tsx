@@ -43,9 +43,9 @@ function LessonRoute({ lesson, from }: { lesson: Lesson | undefined; from?: stri
   const [returning, setReturning] = useState(false);
   const [levelFinish, setLevelFinish] = useState<LevelFinish | null>(null); // set once the finish is recorded, if it completes a level for the first time
 
-  const leftForVelocityPilot = useRef(false);
+  const leftForExtra = useRef(false);
   useFocusEffect(useCallback(() => {
-    leftForVelocityPilot.current = false;
+    leftForExtra.current = false;
     // Time on a stacked pilot or Tutor is not billed to this lesson's clock.
     setState(current => current && { ...current, lastAt: Date.now() });
   }, []));
@@ -177,6 +177,13 @@ function LessonRoute({ lesson, from }: { lesson: Lesson | undefined; from?: stri
         nextLabel={nextLabel}
         onDone={backToNext}
         onReplay={replay}
+        onQuickCheck={item => {
+          // A public example id is enough. Never put a missed answer, a
+          // score or an attempt in the URL or in the Practice tab.
+          if (leftForExtra.current) return;
+          leftForExtra.current = true;
+          router.push({ pathname: '/quick-check', params: { item } });
+        }}
         onTransfer={lesson.edition === 'motion' ? id => router.push(`/practice/transfer-${id}`) : undefined}
         onMicrometerLab={lesson.id === 'young' ? () => router.navigate('/lab/micrometer') : undefined}
         onAccelerationPilot={lesson.id === 'velocity-graph' ? () => router.push('/pilot/acceleration-graph') : undefined}
@@ -185,8 +192,8 @@ function LessonRoute({ lesson, from }: { lesson: Lesson | undefined; from?: stri
   }
   return <LessonPlayer lesson={lesson} state={state} onChange={update} onClose={back}
     onVelocityPilot={lesson.id === 'velocity-graph' ? () => {
-      if (leftForVelocityPilot.current) return;
-      leftForVelocityPilot.current = true;
+      if (leftForExtra.current) return;
+      leftForExtra.current = true;
       setState(current => current && tick(current, Date.now()));
       router.push({ pathname: '/pilot/velocity-adaptive', params: { from: 'velocity' } });
     } : undefined} />;

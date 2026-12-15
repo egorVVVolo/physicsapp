@@ -5,6 +5,7 @@ import { emptyMemory, recordAnswers } from '../../src/practice/memory.ts';
 import { addDays, dayKey } from '../../src/session/streak.ts';
 import { startState } from '../../src/session/logic.ts';
 import { lessons } from '../../src/content/lessons.ts';
+import { motionResponseDisplay } from '../../src/content/motion/response-display.ts';
 import { motionTransfer } from '../../src/practice/motion-transfer.ts';
 
 const origin = new URL(process.argv[2] || 'http://127.0.0.1:8553');
@@ -61,6 +62,9 @@ try {
       for (const [k,v] of Object.entries(entries)) localStorage.setItem(k, JSON.stringify(v));
     }, { first, progressKey, runKey, state: startState, lessonId, revision: lessons[lessonId].progressRevision, id, earnedCard });
     const button = name => page.getByRole('button', { name, exact: typeof name === 'string' });
+    const practiceSlot = 'practice-tab/v1';
+    const slot = () => page.evaluate(k => sessionStorage.getItem(k), practiceSlot);
+    let checked;
     const get = (...keys) => page.evaluate(a => a.map(key => localStorage.getItem(key)), keys);
     const summary = page.getByRole('heading', { name: /of 1 right first time/ });
     const follow = button('Try a similar problem');
@@ -138,6 +142,10 @@ try {
         await explanation.getByText(/4.25 m\/s².*8.5 m\/s²/).waitFor();
         await explanation.getByRole('button', { name: 'Hide explanation' }).tap();
       }
+      if (!variant) {
+        checked = await slot();
+        assert.equal(JSON.parse(checked).checked[0].key, key, 'keep a genuine unfinished review receipt');
+      }
       await visit(button('Continue')); await button('Continue').tap();
       await summary.waitFor();
       assert.equal(await summary.textContent(), `${correct ? '1' : '0'} of 1 right first time`);
@@ -158,7 +166,15 @@ try {
       const lessonsBefore = await get(progressKey, runKey);
       await original.tap();
       await page.waitForURL(/\/practice\/retry-motion$/);
-      await visit(page.getByText(source.screen.prompt, { exact: true }));
+      // Displayed prompts can differ from immutable bank text. Inspection
+      // now splits the raw sentence between a question and a time strip.
+      if (id === 'inspection') {
+        await visit(page.getByRole('heading', { name: 'Find the mean speed for the full cable inspection.' }));
+        await visit(page.getByRole('img', { name: 'A cable inspector travels 480 metres in 80 seconds, then waits 40 seconds, then travels 120 metres in 30 seconds.' }));
+      } else {
+        const originalPrompt = motionResponseDisplay(lessonId, source.screen).prompt;
+        await visit(page.getByText(originalPrompt, { exact: true }));
+      }
       await solve(answer, ok);
       await checkReceipt();
       assert.deepEqual(await get(progressKey, runKey), lessonsBefore);
@@ -170,9 +186,13 @@ try {
       if (mode) {
         const shown = motionTransfer(mode);
         assert.ok(shown);
+        // A separate Review left in the same tab must survive both opening
+        // and closing this one-off exercise. Use the actual packet above.
+        await page.evaluate(([k, v]) => sessionStorage.setItem(k, v), [practiceSlot, checked]);
         await follow.tap();
         await page.waitForURL(new RegExp(`/practice/${mode}$`));
         await visit(page.getByText(shown.screen.prompt, { exact: true }));
+        assert.equal(await slot(), checked, 'the transfer must not claim the prior review');
         await solve(fresh, freshOk, mode);
         assert.equal(await follow.count(), 0, 'one optional problem only');
         assert.equal(await page.getByText(/lesson score and review schedule are unchanged/).count(), 1);
@@ -196,6 +216,7 @@ try {
       }
       if (await button('Review past work').isVisible()) await button('Review past work').tap();
       await page.getByRole('heading', { name: 'Review past work', exact: true }).waitFor();
+      if (mode) assert.equal(await slot(), checked, 'the transfer must not erase the prior review on exit');
       if (ok) await original.waitFor({ state: 'hidden' });
       else await original.waitFor();
       assert.deepEqual(errors.filter(x => !x.includes('Minified React error #418')), []);

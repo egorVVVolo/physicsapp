@@ -34,6 +34,8 @@ type Props = {
   /** A checked state changes the physical evidence in the figure. */
   figFirst?: boolean;
   stillContent?: boolean;
+  /** Fit text-only pages before exposing controls that the page rail may move. */
+  settleOnOpen?: boolean;
   /** Newly revealed blocks should be brought into view (without advancing the lesson). */
   follow?: number;
   endInView?: number;
@@ -74,7 +76,7 @@ function PartArrow({ forward = false }: { forward?: boolean }) {
   </Svg>;
 }
 
-export function Frame({ children, footer, answerFooter, center, fig, figAfter, figAfterHeading, figFirst, stillContent, follow, endInView, hiddenTailFooter, scrollToTop, startAtEnd }: Props) {
+export function Frame({ children, footer, answerFooter, center, fig, figAfter, figAfterHeading, figFirst, stillContent, settleOnOpen, follow, endInView, hiddenTailFooter, scrollToTop, startAtEnd }: Props) {
   const { width, height: screenHeight } = useWindowDimensions();
   const phone = Math.min(width, screenHeight) <= 600;
   const reduced = useReducedMotionPref();
@@ -117,7 +119,7 @@ export function Frame({ children, footer, answerFooter, center, fig, figAfter, f
   // instrument heights have arrived. Publish the initial composition together
   // rather than showing the temporary unpaged layout and moving it a frame later.
   // This gate never re-arms on answers, page turns, or text-size changes.
-  const fitBeforeFirstPaint = phone && !!(fig || figAfter) && !shared;
+  const fitBeforeFirstPaint = phone && !!(fig || figAfter || settleOnOpen) && !shared;
   const [firstLayoutReady, setFirstLayoutReady] = useState(!fitBeforeFirstPaint);
   useEffect(() => {
     if (firstLayoutReady) return;
@@ -253,7 +255,12 @@ export function Frame({ children, footer, answerFooter, center, fig, figAfter, f
     <KeyboardAvoidingView style={[styles.root, keyboardInset ? { paddingBottom: keyboardInset } : undefined]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined} enabled={Platform.OS === 'ios'}
       testID={phone ? 'phone-lesson-frame' : undefined}>
-      <View {...invisible(!firstLayoutReady)} style={[styles.body, !firstLayoutReady && [styles.measuring, webHidden]]} onLayout={e => setSpace(e.nativeEvent.layout.height)}>
+      <View {...invisible(!firstLayoutReady)} style={[styles.body, !firstLayoutReady && [styles.measuring, webHidden]]} onLayout={e => {
+        // A covered web route reports a zero-width box. Keep the last real
+        // measurements so Back cannot expose an unpaged frame first.
+        const { width, height } = e.nativeEvent.layout;
+        if (!settleOnOpen || width > 0) setSpace(height);
+      }}>
         {paged && <View style={styles.rail}>
           <Pressable testID="phone-page-back" accessibilityRole="button" accessibilityLabel="Previous part"
             accessibilityState={{ disabled: index === 0 }} disabled={!index} style={styles.partArrow}
@@ -295,7 +302,10 @@ export function Frame({ children, footer, answerFooter, center, fig, figAfter, f
                 }}
                 {...invisible(!active)}
                 style={!active ? [styles.offPage, webHidden] : separated ? { marginTop: GAP } : undefined}>
-                <View collapsable={false} onLayout={e => record(item.key,e.nativeEvent.layout.height)} style={styles.measure}>
+                <View collapsable={false} onLayout={e => {
+                  const { width, height } = e.nativeEvent.layout;
+                  if (!settleOnOpen || width > 0) record(item.key, height);
+                }} style={styles.measure}>
                   {item.key === FIG ? <SheetVisible.Provider value={firstLayoutReady && active && figureVisible}>
                     <CheckedSheetRoom.Provider value={sheetRoom}>
                       <LessonFigureColumn.Provider value={Math.max(0, Math.min(CONTENT_MAX, width - CONTENT_GUTTER * 2))}>

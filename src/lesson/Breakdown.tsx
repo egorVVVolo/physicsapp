@@ -2,9 +2,11 @@
 // square for every graded question, what tripped you up (what you picked and why it was wrong), the prediction,
 // what comes back in review, and "How was it?". Everything is counted from the finished lesson (src/session/breakdown.ts).
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useIsFocused } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Lesson } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
+import { LessonFigureColumn } from '@/figures/lesson-column';
 import { minutesOf, onYourOwn, predictionMarks, predictionOf, reviewLine, ribbonLabel, ribbonOf, lessonVerdict, trippedUp } from '@/session/breakdown';
 import { figNumbers, type LessonState, type Outcome, type Run } from '@/session/logic';
 import { runReviewAnswers } from '@/practice/bank';
@@ -12,10 +14,12 @@ import { transferForRun } from '@/practice/motion-transfer';
 import { useTheme } from '@/theme/ThemeContext';
 import { colorOfLesson } from '@/theme/levelColor';
 import { font, reward } from '@/theme/tokens';
-import { MainButton, Mark, CloseIcon } from '@/ui/parts';
+import { MainButton, Mark, CloseIcon, useVerdictLock } from '@/ui/parts';
 import { LessonRadio } from '@/ui/LessonRadio';
 import { RadioGroup } from '@/ui/RadioGroup';
-import { CONTENT_MAX, Frame } from './Frame';
+import { CONTENT_GUTTER, CONTENT_MAX, Frame } from './Frame';
+import { LessonCheckAction } from './LessonCheckAction';
+import { lessonCheck } from './transfer';
 
 type Props = {
   lesson: Lesson;
@@ -28,6 +32,7 @@ type Props = {
   nextLabel: string;
   onDone: () => void;
   onReplay: () => void;
+  onQuickCheck: (id: string) => void;
   onTransfer?: (id: string) => void;
   onAccelerationPilot?: () => void;
   onMicrometerLab?: () => void;
@@ -42,7 +47,7 @@ const FEELS: { id: NonNullable<Run['feel']>; label: string }[] = [
 ];
 
 export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, onNext, nextLabel,
-  onDone, onReplay, onTransfer, onAccelerationPilot, onMicrometerLab }: Props) {
+  onDone, onReplay, onQuickCheck, onTransfer, onAccelerationPilot, onMicrometerLab }: Props) {
   const { palette: p } = useTheme();
   const c = colorOfLesson(lesson.id);
   const insets = useSafeAreaInsets();
@@ -53,13 +58,18 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
   const { score, selfMarked } = lessonVerdict(lesson, state);
   const assistedLabel = score.partial === 0 ? 'after a hint' : score.partial === ribbon.counts.assisted ? 'partial credit' : 'hint or partial credit';
   const reviewCount = runReviewAnswers(lesson, state).filter(it => it.outcome !== 'independent').length;
+  // Back to results and Next part can sit under the very same fingertip.
+  // Reuse the brief pointer-only guard when the existing result regains focus.
+  const focused = useIsFocused();
+  const returning = useVerdictLock(focused);
+  const quick = lessonCheck(lesson, state);
   const transfer = onTransfer ? transferForRun(lesson.id, state.outcomes) : undefined;
   const { width, fontScale } = useWindowDimensions();
   // A local experiment is not a recorded prediction. Only lessons with a
   // prediction step can have a meaningful third result, even on a replay.
   const includesPrediction = lesson.story.some(screen => screen.kind === 'predict');
   const columns = includesPrediction ? 3 : 2;
-  const statsWidth = Math.min(width - 32, CONTENT_MAX); // Frame's horizontal insets
+  const statsWidth = Math.max(0, Math.min(width - 2 * CONTENT_GUTTER, CONTENT_MAX));
   const compact = statsWidth < 328;
   const weighted = compact && includesPrediction;
   const labelWidth = (statsWidth - columns - 1) / columns * (weighted ? 1.08 : 1) - (compact ? 16 : 24);
@@ -69,7 +79,8 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
   const cell = { compact, stacked, weighted };
 
   return (
-    <View style={{ flex: 1, paddingTop: insets.top + 8, paddingBottom: insets.bottom, backgroundColor: p.page }}>
+    <View pointerEvents={returning ? 'box-only' : 'auto'}
+      style={{ flex: 1, paddingTop: insets.top + 8, paddingBottom: insets.bottom, backgroundColor: p.page }}>
       <View style={styles.bar}>
         <Pressable accessibilityRole="button" accessibilityLabel="Close breakdown" onPress={onClose}
           style={({ pressed }) => [styles.close, { backgroundColor: pressed ? p.selectBg : p.page }]}>
@@ -77,12 +88,14 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
         </Pressable>
         <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]}>Your breakdown</Text>
       </View>
-      <Frame footer={<MainButton label={nextLabel} onPress={onNext ?? onDone} tone="level" color={c} />}>
+      <Frame settleOnOpen footer={<MainButton label={nextLabel} onPress={onNext ?? onDone} tone="level" color={c} />}>
         <View style={{ gap: 6 }}>
           <Text style={[styles.lessonName, { color: p.muted }]}>{lesson.title}</Text>
           <Text style={[styles.score, { color: p.ink }]}>Final questions · {score.earned}/{score.available} marks</Text>
           {selfMarked && <Text style={[styles.note, { color: p.muted }]}>Written explanations are self-assessed.</Text>}
         </View>
+
+        {quick && <LessonCheckAction check={quick} onPress={() => onQuickCheck(quick.id)} />}
 
         {/* This count includes in-lesson questions as well as the final check. */}
         <View style={styles.statsSection}>
@@ -159,8 +172,12 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
 
         {/* Keep the full solved diagram and principle available on request.
             Motion uses its own live scene; its archived figures can refer to
-            different trials, so never pair them with a new observation. */}
-        {lesson.edition !== 'motion' && <Sheet fig={lesson.recap.fig} n={figNumbers(lesson).count + 1} caption="the puzzle, solved" />}
+            different trials, so never pair them with a new observation.
+            Reserve the solved figure's real width even before onLayout and
+            while another route covers it. Its height affects the page count. */}
+        {lesson.edition !== 'motion' && <LessonFigureColumn.Provider value={statsWidth}>
+          <Sheet fig={lesson.recap.fig} n={figNumbers(lesson).count + 1} caption="the puzzle, solved" />
+        </LessonFigureColumn.Provider>}
         <View style={{ gap: 6 }}>
           <Text style={[styles.body, { color: p.ink }]}>{lesson.recap.text}</Text>
           <Text style={[styles.note, { color: p.muted }]}>Notebook · {lesson.card.formula}</Text>
@@ -175,8 +192,8 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
 
         {transfer && onTransfer && (
           <View style={[styles.transfer, { borderColor: p.paperLine, backgroundColor: p.paper }]}>
-            <Text style={[styles.h, { color: p.ink }]}>Try a similar problem</Text>
-            <Text style={[styles.body, { color: p.muted }]}>Same idea, new situation. Your lesson score stays the same.</Text>
+            <Text style={[styles.h, { color: p.ink }]}>{quick ? 'Solve a numerical problem' : 'Try a similar problem'}</Text>
+            <Text style={[styles.body, { color: p.muted }]}>Type a value and unit. Your lesson score stays the same.</Text>
             <MainButton label="Start one question" onPress={() => onTransfer(transfer.id)} shape="soft" />
           </View>
         )}
