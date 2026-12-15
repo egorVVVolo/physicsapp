@@ -2,6 +2,8 @@ import { MECHANICS_ID } from '../content/courses.ts';
 import { lessonStartHref } from '../content/lesson-routes.ts';
 import { freshOffer, freshSkillForLesson, freshSkillForQuestion } from '../practice/fresh-bank.ts';
 import type { FreshSession, FreshState } from '../practice/fresh-state.ts';
+import { unresolvedAt } from '../practice/fresh-evidence.ts';
+import { checkForPart, type QuickCheck } from './quickChecks.ts';
 import { practiceSignals } from '../practice/practiceSignals.ts';
 import type { CourseState } from '../session/useCourseState.ts';
 import type { LevelEvidence, LessonEvidence } from './lessonEvidence.ts';
@@ -21,6 +23,7 @@ export type ResultAction = {
   label: string;
   compactLabel?: string;
   href: ReturnType<typeof lessonStartHref>
+    | { pathname: '/quick-check'; params: { item: string } }
     | { pathname: '/notebook'; params: { card: string } }
     | { pathname: '/practice/[mode]'; params: { mode: 'fresh'; from: 'me' } & Record<string, string> };
 };
@@ -79,6 +82,23 @@ export function resultAction(
       ? card(earned, earned === detail ? 'Review formula card' : undefined)
       : lesson(source, detail ? 'lesson' : source.title);
     return { title, cue, ...target };
+  }
+  // Only a complete, readable receipt can offer a follow-up here. A later
+  // independent review clears it, and an unfinished lesson keeps its place.
+  if (detail || !level.lessons.some(row => row.status === 'in-progress' || row.retrying)) {
+    let pick: { check: QuickCheck; at: number } | undefined;
+    for (const row of detail ? [detail] : completed) {
+      if (row.retrying || !row.score) continue;
+      for (const part of row.score.parts) {
+        if (part.earned >= part.available) continue;
+        const key = row.id + '/' + part.id;
+        const check = checkForPart(key);
+        if (!check) continue;
+        const at = unresolvedAt(part.id, state.lastRuns[row.id], state.memory.cards[key]);
+        if (at !== undefined && (!pick || at > pick.at)) pick = { check, at };
+      }
+    }
+    if (pick) return { label: pick.check.action, href: { pathname: '/quick-check', params: { item: pick.check.id } } };
   }
   if (detail) return detail.retrying || !detail.score ? lesson(detail, 'lesson') : card(detail, 'Review formula card');
 
