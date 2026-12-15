@@ -51,6 +51,19 @@ try {
         assert.equal(await step.getByTestId('phone-page-indicator').count(), 0, 'feedback takes one phone screen');
       };
       await step.waitFor();
+      if (width === 320) {
+        await page.evaluate(() => document.fonts.ready);
+        await step.getByRole('radio', { name: /^1\.20\s*N$/ }).waitFor({ timeout: 2500 });
+        await step.getByRole('heading', { name: /find its momentum/i }).waitFor();
+        const cards = await step.getByRole('radio').all();
+        assert.equal(cards.length, 4);
+        const boxes = await Promise.all(cards.map(card => card.boundingBox()));
+        const frame = await step.getByRole('img').first().boundingBox();
+        const check = await button('Check').boundingBox();
+        assert(frame && check && boxes.every(b => b && b.width >= 44 && b.height >= 44 &&
+          b.y >= frame.y + frame.height - 1 && b.y + b.height <= check.y + 1), 'the apparatus, choices and action fit together');
+        assert.equal(await step.getByTestId('phone-page-indicator').count(), 0, 'short options do not need a separate page');
+      }
       await choose(/^1\.20\s*N$/);
       await review({ section: 'Not quite', action: 'Try again', amount: /p = \?/ });
       assert.match(await step.innerText(), /A newton measures a force/);

@@ -51,9 +51,7 @@ async function visit(id, width, height, reduce, step = 'intro') {
       const visible = momentumDisplay(id, itemsOf(lesson)[index].screen);
       assert(await page.getByText(visible.prompt, { exact: true }).isVisible(), 'orphaned trolley');
       assert.match(await diagram.textContent(), /p = \?/);
-      if (width === 390) assert(await button('Check').isVisible(), 'answers split off by blank paper');
-      else await button('Next part').tap();
-      assert(await button('Check').isVisible());
+      assert(await button('Check').isVisible(), 'keep short answers with the trolley and question');
       assert.deepEqual(await progress(), before);
       return;
     }

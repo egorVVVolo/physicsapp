@@ -15,7 +15,7 @@ type Copy =
 const copy: Record<string, Copy> = keepUnitsIn({
   'momentum/first-p': {
     kind: 'choice',
-    prompt: 'Momentum is mass times velocity. A moves towards the wall at 1.5 m s⁻¹. Its mass is 0.80 kg. Find p.',
+    prompt: 'A rolls at 1.5 m s⁻¹. Find its momentum using p = mv.',
     hints: {
       'm-over-v': 'That divides by speed. A faster trolley of the same mass should carry more momentum.',
       'v-over-m': 'Try doubling the mass. Dividing by mass would make the momentum smaller.',

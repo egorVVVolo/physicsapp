@@ -57,7 +57,7 @@ const materialsReviews = new Set([
 
 export function QuestionView({ screen, questionKey, figN, phase, earlierPick, diagram, restoredMisses, restoredOutcome, onOutcome, onWrong, onNext }: Props) {
   const { palette: p } = useTheme();
-  const { width, height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const [initial] = useState(() => resumeQuestion(screen.options, restoredMisses, restoredOutcome, phase));
   const recover = useRef(initial.status === 'revealed' && restoredOutcome === undefined);
   const [sel, setSel] = useState(initial.selected);
@@ -173,8 +173,11 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
   }
   // The checked drawing already carries the measured answer. Keep it with
   // the pupil's wrong units and the hint rather than paging through inert options.
-  const momentumRecap = Math.min(width, height) <= 600 && !!verdict
-    && questionKey === 'momentum/first-p' && screen.kind === 'choice';
+  const momentumChoice = questionKey === 'momentum/first-p' && screen.kind === 'choice';
+  const momentumRecap = Math.min(width, height) <= 600 && !!verdict && momentumChoice;
+  // Four short, comparable quantities fit beside one readout; longer answer
+  // prose and enlarged system type keep the ordinary single column.
+  const momentumColumns = momentumChoice && width >= 320 && width <= 520 && fontScale <= 1.15;
   const mechanics = questionKey && /^(free-body|f-ma|normal-reaction|terminal-velocity|momentum|collisions|moments|balance)\//.test(questionKey);
   const motionChoice = questionKey && /^(average-speed|distance-direction|position-graph|velocity-graph|another-seat|constant-acceleration|measuring-g|adding-vectors|one-clock|motion-workout|acceleration-graph-pilot)\//.test(questionKey);
   if (shortPhone && !momentumRecap && (mechanics || motionChoice) && verdict && screen.kind === 'choice') {
@@ -253,11 +256,12 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
       {momentumRecap ? null : pulleyReview ? (
         <Instruction>{locked ? `Acceleration: ${right.label}` : `Your answer: ${picked?.label ?? ''}`}</Instruction>
       ) : screen.kind === 'choice' ? (
-        <OptionList>
+        <OptionList columns={momentumColumns ? 2 : undefined}>
           {shown.map((o) => (
             <OptionCard
               key={o.id}
               label={o.label}
+              compact={momentumColumns}
               state={stateOf(o.id)} checked={sel === o.id}
               disabled={status !== 'answering' || wrong.includes(o.id)}
               onPress={() => {

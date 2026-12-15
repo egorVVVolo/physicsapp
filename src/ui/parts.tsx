@@ -1,5 +1,5 @@
 // Shared pieces: icons, the main button (dark pill with a bottom lip), answer cards, the verdict sheet.
-import { useLayoutEffect, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { Children, useLayoutEffect, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LessonRadio } from '@/ui/LessonRadio';
 import { RadioGroup } from '@/ui/RadioGroup';
@@ -156,10 +156,13 @@ export function OptionCard({ label, state, onPress, disabled, compact, checked }
   );
 }
 
-export function OptionList({ children, grid }: { children: ReactNode; grid?: boolean }) {
+export function OptionList({ children, grid, columns }: { children: ReactNode; grid?: boolean; columns?: 2 }) {
+  const options = columns === 2 ? Children.toArray(children) : undefined;
   return (
     <RadioGroup style={grid ? styles.grid : styles.list}>
-      {children}
+      {options ? Array.from({ length: Math.ceil(options.length / 2) }, (_, row) => (
+        <View key={row} style={styles.optionRow}>{options.slice(row * 2, row * 2 + 2)}</View>
+      )) : children}
     </RadioGroup>
   );
 }
@@ -196,7 +199,8 @@ const styles = StyleSheet.create({
   card: { borderWidth: 2, borderRadius: radius.m, minHeight: 58, paddingHorizontal: 18, paddingVertical: 14, justifyContent: 'center' },
   // Grow the lip into the padding, not the next option or a new phone page.
   cardSelected: { borderBottomWidth: 2 + LIP, paddingBottom: 14 - LIP },
-  compactSlot: { flex: 1 },
+  optionRow: { flexDirection: 'row', gap: 10, alignItems: 'stretch' },
+  compactSlot: { flex: 1, minWidth: 0 },
   cardCompact: { paddingHorizontal: 10, alignItems: 'center' },
   cardText: { fontSize: 17, lineHeight: 23, fontFamily: font.bodyMedium },
   badge: { position: 'absolute', top: -8, right: -8 },
