@@ -28,6 +28,45 @@ async function run(browser, width, height, colorScheme) {
     await node.waitFor(); return node;
   }
   async function press(name) { await (await find(button(name))).tap(); }
+  async function keyboardStarter() {
+    const focused = async target => {
+      await target.waitFor(); await settle();
+      assert.equal(await target.evaluate(el => el === document.activeElement), true, 'lost focus: ' + await target.innerText());
+    };
+    await page.goto(new URL('/revise', origin).href);
+    await button('Try 1 question').press('Enter');
+    await page.getByTestId('swim-distances').waitFor();
+    assert.equal(await page.getByTestId('swim-averages').count(), 0);
+    await inspect('first-comparison');
+    await role('radio', 'Sam').press('Space');
+    await button('Check').press('Enter');
+    await focused(button('Try again'));
+    await inspect('keyboard-miss');
+    await page.getByText('Shows answer', { exact: true }).waitFor();
+    assert.equal(await page.getByTestId('swim-averages').count(), 0);
+    assert.equal((await state()).active.attempts[0].solutionSeen, false);
+    await button('Why?').press('Enter');
+    await focused(button('Back to answer'));
+    await page.getByTestId('swim-averages').waitFor();
+    await page.keyboard.press('Escape');
+    await focused(button('Why?'));
+    await button('Try again').press('Enter');
+    await focused(role('radio', 'Jo'));
+    assert.ok(await button('Check').isDisabled());
+    await page.keyboard.press('Space');
+    await button('Check').press('Enter');
+    await focused(button('Why?'));
+    await button('See result').press('Enter');
+    const row = button(/^At the whistle\. Correct after seeing the solution$/);
+    await focused(row);
+    const before = await state();
+    assert.equal(before.history[0].attempts[0].outcome, 'revealed');
+    await page.keyboard.press('Enter');
+    await focused(button('Back to results'));
+    await page.keyboard.press('Enter');
+    await focused(row);
+    assert.deepEqual(await state(), before, 'reviewing the answer must not change the result');
+  }
   async function inspect(name) {
     await settle();
     const metrics = await page.evaluate(() => {
@@ -236,8 +275,12 @@ async function run(browser, width, height, colorScheme) {
     await button('Back').waitFor();
     assert.equal(JSON.stringify(await state()), before);
     await interrupted();
+    // Isolate this fresh guest from the interrupted-session fixtures above.
+    await page.goto(new URL('/revise', origin).href);
+    await page.evaluate(() => localStorage.clear());
+    await keyboardStarter();
     assert.deepEqual(errors, []);
-    console.log('PASS', width, colorScheme, 'double taps, Why, changed retries, invalid input, draft, history, early finish, malformed link, storage retry');
+    console.log('PASS', width, colorScheme, 'double taps, Why, changed retries, invalid input, draft, history, early finish, malformed link, storage retry, keyboard handoffs');
   } catch (error) {
     console.error(page.url(), (await page.locator('body').innerText()).slice(-800));
     throw error;

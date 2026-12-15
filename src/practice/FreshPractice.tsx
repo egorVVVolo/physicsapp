@@ -1,6 +1,6 @@
 // One entry point for new questions, a saved set and read-only receipts. The route never
 // opens the legacy lesson bank, even when a requested skill is exhausted or unavailable.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,7 +17,7 @@ import { ScreenEnter } from '@/ui/motion';
 import { FeedbackAnnouncement } from '@/ui/AnswerFeedbackPanel';
 import { MainButton, Mark, OptionCard, OptionList, useVerdictLock } from '@/ui/parts';
 import { FinishStatus } from '@/ui/ProgressReadError';
-import { FreshDiagram, hasFreshDiagram } from './FreshDiagram';
+import { FreshDiagram, hasFreshDiagram, swimComparison } from './FreshDiagram';
 import { usePracticeEscape } from './usePracticeEscape';
 import { freshFeedback, freshItem, freshOffer, freshSkillTitle, type FreshItem, type FreshOffer } from './fresh-bank';
 import { freshEntryError, gradeFresh, parseFreshLink, practiceScore, sameFreshAnswer, submittedNumber, type FreshLink } from './fresh-player';
@@ -119,6 +119,32 @@ const confirmation = {
   leaveLabel: 'End set', stayLabel: 'Keep going',
 };
 
+// Capture the keyboard interaction before awaiting the local writer: Check
+// and the explanation are removed, so the browser would restart Tab at Back.
+function keyboardPlayer() {
+  if (Platform.OS !== 'web' || !document.activeElement?.matches(':focus-visible')) return null;
+  return document.activeElement.closest<HTMLElement>('[data-testid="fresh-player"]');
+}
+const answerControls = '[role="radio"], input, [data-testid="phone-page-next"] [role="button"]';
+const reasonControl = '[data-testid="answer-feedback-panel"] [role="button"]';
+function focusAfter(player: HTMLElement | null, selector: string) {
+  if (!player) return;
+  // Frame briefly hides a new illustration while it measures the first page.
+  // Never steal focus if the learner already moved it somewhere else.
+  const source = document.activeElement;
+  const deadline = performance.now() + 400;
+  function move() {
+    if (!player?.isConnected || player.closest('[inert]')) return;
+    if (document.activeElement === document.body) {
+      const target = Array.from(player.querySelectorAll<HTMLElement>(selector)).find(node =>
+        !node.closest('[inert], [aria-hidden=true], [aria-disabled=true], :disabled') && node.getBoundingClientRect().height > 0);
+      if (target) return target.focus({ preventScroll: true });
+    } else if (document.activeElement !== source) return;
+    if (performance.now() < deadline) requestAnimationFrame(move);
+  }
+  requestAnimationFrame(move);
+}
+
 function Active({ initial, back, onFinish, onConflict }: {
   initial: FreshSession; back: Back; onFinish: (result: FreshResult) => void; onConflict: () => void;
 }) {
@@ -137,13 +163,18 @@ function Active({ initial, back, onFinish, onConflict }: {
   // wait their turn and use the exact revision acknowledged by the previous write.
   function send(action: FreshAction) {
     if (locked.current || failed.current) return;
+    const keyboard = action.type !== 'draft' ? keyboardPlayer() : null;
     if (action.type !== 'draft') { locked.current = true; setSaving(true); Keyboard.dismiss(); }
     queue.current = queue.current.then(async () => {
       // Keystrokes and a Check can already be queued behind a failed write.
       if (failed.current) { unsaved.current.push(action); return; }
       const state = await freshPractice.act(latest.current, action);
       const receipt = state.history.find(r => r.sessionId === initial.sessionId);
-      if (receipt) return onFinish(receipt);
+      if (receipt) {
+        onFinish(receipt);
+        focusAfter(keyboard, '[data-testid^="fresh-result-"]');
+        return;
+      }
       if (!state.active || state.active.sessionId !== initial.sessionId) throw new FreshConflict();
       latest.current = state.active;
       if (action.type === 'draft') return;
@@ -153,6 +184,10 @@ function Active({ initial, back, onFinish, onConflict }: {
       setSession(state.active);
       locked.current = false;
       setSaving(false);
+      // On a miss, another Enter should retry, never reveal the answer.
+      if (action.type === 'check') focusAfter(keyboard, action.correct ? reasonControl : '[data-testid="fresh-continue"] [role="button"]');
+      else if (action.type === 'why') focusAfter(keyboard, '[role="button"]');
+      else focusAfter(keyboard, answerControls);
     }).catch(error => {
       failed.current = true;
       // Never replay over a different screen's newer revision.
@@ -177,6 +212,7 @@ function Active({ initial, back, onFinish, onConflict }: {
   }
   function leave() {
     if (locked.current || issue) return;
+    if (overlay === 'why') focusAfter(keyboardPlayer(), reasonControl);
     if (overlay) return setOverlay(null);
     locked.current = true;
     void queue.current.then(() => { if (!failed.current) back(); });
@@ -219,10 +255,17 @@ function Active({ initial, back, onFinish, onConflict }: {
   </>;
 }
 
-function Link({ label, onPress, besideRetry, disabled }: { label: string; onPress: Back; besideRetry?: boolean; disabled?: boolean }) {
+function Link({ label, onPress, besideRetry, disabled, reveals }: {
+  label: string; onPress: Back; besideRetry?: boolean; disabled?: boolean; reveals?: boolean;
+}) {
   const { palette: p } = useTheme();
-  return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.link, besideRetry && styles.besideRetry, { opacity: pressed ? 0.6 : 1 }]}>
+  const hint = useId();
+  return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress}
+    accessibilityLabel={label} aria-describedby={reveals ? hint : undefined}
+    accessibilityHint={reveals ? 'Shows the answer and records the solution as seen.' : undefined}
+    style={({ pressed }) => [styles.link, besideRetry && styles.besideRetry, { opacity: pressed ? 0.6 : 1 }]}>
     <Text style={[styles.label, { textAlign: 'center', color: p.forceText }]}>{label}</Text>
+    {reveals && <Text nativeID={hint} style={[styles.resultDetail, { color: p.muted }]}>Shows answer</Text>}
   </Pressable>;
 }
 
@@ -237,7 +280,7 @@ function Question({ item, attempt, last, send, saving }: {
   const { palette: p } = useTheme();
   const [draft, setDraft] = useState(attempt.draft);
   const [invalid, setInvalid] = useState(false);
-  const { height } = useWindowDimensions();
+  const { height, width, fontScale } = useWindowDimensions();
   const safe = useSafeAreaInsets();
   const [cueHeight, setCueHeight] = useState(0);
   const { checked, correct } = attempt;
@@ -274,9 +317,11 @@ function Question({ item, attempt, last, send, saving }: {
   const follow = invalid ? 1 : showHint ? 2 : pageCue ? 3 : !checked && attempt.submitted ? 4 : 0;
   const correction = <Text key="cue" style={[styles.cue, { color: p.ink }]}
     onLayout={e => setCueHeight(e.nativeEvent.layout.height)}>{cue}</Text>;
-  const row = screen.kind === 'choice' && screen.options.length === 2 && screen.options.every(o => o.label.length <= 13);
+  const row = screen.kind === 'choice' && ((screen.options.length === 2 && screen.options.every(o => o.label.length <= 13))
+    || (item.id === 'pace-whistle' && width / fontScale >= 320));
   return (
     <Frame center stillContent follow={follow} startAtEnd={!!attempt.submitted}
+      figAfterHeading figAfter={swimComparison(item, correct || attempt.solutionSeen)}
       footer={<View style={styles.actions}>
         {!attempt.usedHint && !attempt.solutionSeen && <Link label="Hint" disabled={saving} onPress={() => send({type: 'hint'})} />}
         <View style={styles.fill}><MainButton label="Check" onPress={check} disabled={empty || unchanged || saving} /></View>
@@ -286,12 +331,12 @@ function Question({ item, attempt, last, send, saving }: {
         <View style={styles.actions}>
           <Mark kind={correct ? 'ok' : 'bad'} size={20} color={correct ? p.okText : p.badText} />
           <Text accessibilityRole="header" style={[styles.verdictTitle, { color: p.ink }]}>{verdict}</Text>
-          <Link label="Why?" disabled={saving} onPress={() => send({type:'why'})} />
+          <Link label="Why?" reveals={!correct && !attempt.solutionSeen} disabled={saving} onPress={() => send({type:'why'})} />
         </View>
         {!pageCue && correction}
         <View style={styles.actions}>
           {!correct && <Link besideRetry label={nextLabel} disabled={locked || saving} onPress={next} />}
-          <View style={styles.fill}><MainButton label={correct ? nextLabel : 'Try again'} disabled={locked || saving} keepToneWhenDisabled
+          <View testID="fresh-continue" style={styles.fill}><MainButton label={correct ? nextLabel : 'Try again'} disabled={locked || saving} keepToneWhenDisabled
             onPress={correct ? next : () => send({ type: 'retry' })} /></View>
         </View>
       </View>}>
@@ -325,7 +370,8 @@ function Explanation({ item, attempt, back, review = false }: {
   const submitted = answerText(item, attempt.draft);
   const first = attempt.firstAnswer && answerText(item, attempt.firstAnswer);
   return <ScreenEnter>
-    <Frame center footer={<MainButton label={review ? 'Back to results' : 'Back to answer'} onPress={back} />}>
+    <Frame center figAfterHeading figAfter={swimComparison(item, true)}
+      footer={<MainButton label={review ? 'Back to results' : 'Back to answer'} onPress={back} />}>
       <Title>{review ? item.title : 'Why?'}</Title>
       {review && <Prompt>{item.screen.prompt}</Prompt>}
       {hasFreshDiagram(item) && <FreshDiagram item={item} checked selected={attempt.draft.choice} />}
@@ -356,7 +402,11 @@ function Receipt({result, back, allowNext, from}: {
   const [offer, setOffer] = useState<FreshOffer | null>(null);
   const [card, setCard] = useState<string>();
   const { skillId, attempts, itemIds } = result;
-  const close = () => detail ? setDetail(undefined) : back();
+  const close = () => {
+    if (!detail) return back();
+    focusAfter(keyboardPlayer(), `[data-testid="fresh-result-${attempts.indexOf(detail)}"]`);
+    setDetail(undefined);
+  };
   useScreenBack(close);
   useEffect(() => {
     if (!allowNext || result.starter || !attempts.length) return;
@@ -386,8 +436,11 @@ function Receipt({result, back, allowNext, from}: {
         const item = freshItem(a.itemId);
         const title = item?.title ?? `Question ${i + 1}`;
         const outcome = a.correct && a.outcome === 'revealed' ? 'Correct after seeing the solution' : a.outcome ? label[a.outcome] : 'Checked';
-        return <Pressable key={a.itemId} accessibilityRole={item ? 'button' : 'text'} disabled={!item}
-          accessibilityLabel={`${title}. ${outcome}`} onPress={() => setDetail(a)}
+        return <Pressable key={a.itemId} testID={`fresh-result-${i}`} accessibilityRole={item ? 'button' : 'text'} disabled={!item}
+          accessibilityLabel={`${title}. ${outcome}`} onPress={() => {
+            focusAfter(keyboardPlayer(), '[role="button"]');
+            setDetail(a);
+          }}
           style={({pressed}) => [styles.receiptRow, { borderTopColor: p.line, opacity: pressed ? 0.62 : 1 }]}>
           <Mark kind={a.correct ? 'ok' : 'bad'} size={18} color={a.correct ? p.okText : p.badText} />
           <View style={styles.fill}>

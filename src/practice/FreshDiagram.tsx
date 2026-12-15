@@ -31,6 +31,40 @@ export function hasFreshDiagram(item: FreshItem) {
   return !!item.visual || isDiagram(item.representation);
 }
 
+// This snapshot contains distances, not a reconstruction of how the swimmers
+// sped up. The same 20 s divisor preserves the 24:21 ratio on the second read.
+export function swimComparison(item: FreshItem, solved: boolean) {
+  if (item.id !== 'pace-whistle') return;
+  return (room: number) => room >= 104
+    ? <SwimLanes solved={solved} height={Math.min(144, room - 1)} /> : null;
+}
+
+function SwimLanes({ solved, height }: { solved: boolean; height: number }) {
+  const { palette: p, dark } = useTheme();
+  const { teal, blue } = motionTrace[dark ? 'dark' : 'light'];
+  function lane(name: string, y: number, metres: number, paint: typeof teal) {
+    const end = 51 + 6 * metres;
+    return <G transform={`translate(0 ${y})`}>
+      <Text x={41} y={7} textAnchor="end" fill={p.ink} fontFamily={font.bodySemi} fontSize={20}>{name}</Text>
+      <Rect x={51} y={-17} width={end - 51} height={34} fill={paint.fill} opacity={0.45} />
+      <Path d={`M51 0 H${end}`} stroke={paint.edge} strokeWidth={3} />
+      <Circle cx={end} cy={0} r={7} fill={p.page} stroke={paint.edge} strokeWidth={4} />
+      <Text x={252} y={7} textAnchor="middle" fill={paint.edge} fontFamily={font.bodySemi} fontSize={19}>
+        {solved ? metres / 20 + ' m/s' : metres + ' m'}
+      </Text>
+    </G>;
+  }
+  return <View style={{ height }} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+    testID={solved ? 'swim-averages' : 'swim-distances'}>
+    <Svg width="100%" height="100%" viewBox="0 0 300 108">
+      {lane('Jo', 29, 24, blue)}{lane('Sam', 79, 21, teal)}
+      <Path d="M51 8 V100" stroke={p.draw} strokeWidth={4} />
+      <Path d="M51 54 H204" stroke={p.muted} strokeWidth={2} strokeDasharray="5 6" />
+      {solved && <Path d="M177 12 V70" stroke={p.muted} strokeWidth={2} strokeDasharray="5 5" />}
+    </Svg>
+  </View>;
+}
+
 export function FreshDiagram({ item, checked, selected, rejected, onSelect }: Props) {
   const { palette: p, dark, material } = useTheme();
   if (item.visual) return <FreshPlot visual={item.visual} reveal={checked} />;
