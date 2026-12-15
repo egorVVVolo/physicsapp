@@ -18,6 +18,11 @@ try {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     const btn = name => page.getByRole('button',{name,exact:true});
+    const closeExplanation = async () => {
+      const overlay = page.getByTestId('answer-explanation');
+      await overlay.getByRole('button', {name:'Hide explanation',exact:true}).tap();
+      await overlay.waitFor({state:'hidden'});
+    };
     const goto = () => page.goto(new URL('/lesson/one-clock',origin).href);
     const inspect = async () => {
       await page.evaluate(() => document.fonts.ready.then(() => new Promise(resolve =>
@@ -94,7 +99,7 @@ try {
         await view('Platform').waitFor();
         await tap('Why?');
         await page.getByTestId('answer-explanation').getByText(/carriage frame/).waitFor();
-        await tap('Hide explanation');
+        await closeExplanation();
         await tap('Try again');
         await reach(original);
         assert.equal(await original.inputValue(),'1.2 m');
@@ -124,7 +129,7 @@ try {
       await inspect(); await shot('carriage-landing');
       await tap('Why?');
       await page.getByTestId('answer-explanation').getByText(/carriage frame/).waitFor();
-      await tap('Hide explanation');
+      await closeExplanation();
       await tap('Try two passes');
       const path = page.getByRole('img',{name:/two crossings at the same height/i});
       await path.waitFor();

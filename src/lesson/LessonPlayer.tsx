@@ -21,7 +21,7 @@ import { LessonFigs, PlayerActive, SharedSheet, useAppActive, type FigMemory, ty
 import { useTheme } from '@/theme/ThemeContext';
 import { colorOfLesson } from '@/theme/levelColor';
 import { font } from '@/theme/tokens';
-import { CloseIcon } from '@/ui/parts';
+import { CloseIcon, useVerdictLock } from '@/ui/parts';
 import { ScreenEnter, useReducedMotionPref } from '@/ui/motion';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { ChapterBanner } from './ChapterBanner';
@@ -91,6 +91,7 @@ import { SpotErrorView } from './screens/SpotErrorView';
 import { WorkedView } from './screens/WorkedView';
 import { QuestionView } from './screens/QuestionView';
 import { CheckIntroView, IntroView, PredictView, TextView } from './screens/Simple';
+import { predictionFamily } from './predictions/selection';
 
 type Props = { lesson: Lesson; state: LessonState; onChange: (s: LessonState) => void; onClose: () => void; onVelocityPilot?: () => void };
 
@@ -158,6 +159,14 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
   const fig = figOf(item);
   const shared: SharedFig | null =
     left && left.index === state.index - 1 && left.fig && fig && left.fig.kind === fig.kind && left.width > 0 ? { prev: left.fig, width: left.width, fromY: left.scrollY } : null;
+
+  // A repeat of the prediction's Continue tap can otherwise press Next part
+  // in the very first observation. Block only pointer events on that new body,
+  // for the remainder of the same existing short tap window.
+  const prior = left?.index === state.index - 1 ? items[left.index] : undefined;
+  const priorHook = prior?.kind === 'screen' && prior.screen.kind === 'predict' &&
+    !!predictionFamily(lesson.id, prior.screen);
+  const lockNewBody = useVerdictLock(priorHook);
 
   // moving forward into a new chapter (not on a resume, not the first): the chapter plate slides in
   const chapter = chapterOf(lesson, state.index);
@@ -307,7 +316,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
         body = <TextView screen={s} figN={n} carried={carriedFig(lesson, state.index)} onNext={go} />;
       }
     }
-    if (s.kind === 'predict') body = <PredictView screen={s} figN={n} picked={state.picks[s.id]} onPick={(id) => change((st) => recordPick(st, s.id, id))} onNext={go} />;
+    if (s.kind === 'predict') body = <PredictView lessonId={lesson.id} screen={s} figN={n} picked={state.picks[s.id]} onPick={(id) => change((st) => recordPick(st, s.id, id))} onNext={go} />;
     if (s.kind === 'explore') body = <ExploreView screen={s} figN={n} onNext={go} />;
     if (s.kind === 'worked') body = <WorkedView screen={s} figN={n} onNext={go} />;
     if (s.kind === 'examCard') {
@@ -389,7 +398,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
     }
     if (s.kind === 'choice' || s.kind === 'tapFig') {
       const earlier = s.kind === 'choice' && s.revisitOf ? lesson.story.find((x) => x.id === s.revisitOf) : undefined;
-      const earlierPick = earlier?.kind === 'predict' ? earlier.options.find((o) => o.id === state.picks[earlier.id]) : undefined;
+      const earlierPick = earlier?.kind === 'predict' ? learnerScreen(lesson.id, earlier).options.find(o => o.id === state.picks[earlier.id]) : undefined;
       body = <QuestionView questionKey={`${lesson.id}/${s.id}`} screen={s} figN={n} phase={item.phase} earlierPick={earlierPick} restoredMisses={state.wrong[s.id]} restoredOutcome={state.outcomes[s.id]} onOutcome={o => grade(s.id,o)} onWrong={(o) => change((st) => recordWrong(st, s.id, o))} onNext={go} />;
     }
   }
@@ -423,7 +432,8 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
         {lesson.edition !== 'motion' && newChapter !== null && lesson.chapters && <ChapterBanner key={newChapter} n={newChapter} title={lesson.chapters[newChapter].title} color={c} />}
       </View>}
       {/* key: every screen starts with fresh local state */}
-      <View style={{ flex: 1, minHeight: 0 }} key={state.index} testID={item ? `lesson-step-${lesson.id}-${item.kind === 'screen' ? item.screen.id : 'check-intro'}` : undefined}>
+      <View style={{ flex: 1, minHeight: 0 }} pointerEvents={lockNewBody && priorHook ? 'none' : undefined}
+        key={state.index} testID={item ? `lesson-step-${lesson.id}-${item.kind === 'screen' ? item.screen.id : 'check-intro'}` : undefined}>
         <LessonFigs.Provider value={memory}>
           <SharedSheet.Provider value={shared}>
             <PuzzleContext.Provider value={puzzle}>

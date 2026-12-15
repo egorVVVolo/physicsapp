@@ -4,6 +4,7 @@ import { fluidsDisplay } from './fluids-display.ts';
 import { forcesDisplay } from './forces-display.ts';
 import { materialsDisplay } from './materials-display.ts';
 import { momentumDisplay } from './momentum-display.ts';
+import { predictionDisplay } from './prediction-display.ts';
 import type { Screen } from './types.ts';
 
 const views = new WeakMap<Screen, { lessonId: string; screen: Screen }>();
@@ -25,6 +26,7 @@ export function learnerScreen<T extends Screen>(lessonId: string, raw: T): T {
     case 'materials': screen = materialsDisplay(lessonId, raw); break;
     default: return raw;
   }
+  if (screen.kind === 'predict') screen = predictionDisplay(lessonId, screen) as T;
   views.set(raw, { lessonId, screen });
   return screen;
 }

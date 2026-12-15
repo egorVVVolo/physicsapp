@@ -5,6 +5,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTimi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Fig, IntroScreen, Lesson, PredictScreen, TextScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
+import { SharedSheet } from '@/figures/anim';
 import { useTheme } from '@/theme/ThemeContext';
 import { observation } from '../opening';
 import { ObservationIcon } from '../cover/ObservationIcon';
@@ -17,6 +18,8 @@ import { CONTENT_GUTTER, CONTENT_MAX, Frame } from '../Frame';
 import { openingInstrumentRoom, openingInstrumentWidth } from '../opening-width';
 import { Body, Prompt, TermCard, Title } from '../text';
 import { ReadingNav, useReadingPages } from './ReadingNav';
+import { CompactPrediction, compactEvidenceFor } from '../predictions/CompactPrediction';
+import { usesCompactPrediction } from '../predictions/selection';
 
 const APPARATUS_OVERHANG = 8;
 const balancedHeading = Platform.OS === 'web' ? { textWrap: 'balance' } as TextStyle : undefined;
@@ -103,30 +106,42 @@ export function TextView({ screen, figN, carried, onNext, sequential = false }: 
 
 /** A prediction: any pick is fine. Once picked, the button says what comes next ("Let's find out").
  * The pick is kept and shown again when the story comes back to it. */
-export function PredictView({ screen, figN, picked, onPick, onNext }: { screen: PredictScreen; figN: number; picked?: string; onPick: (id: string) => void; onNext: () => void }) {
+export function PredictView({ lessonId, screen, figN, picked, onPick, onNext }: {
+  lessonId: string; screen: PredictScreen; figN: number; picked?: string; onPick: (id: string) => void; onNext: () => void;
+}) {
   const [sel, setSel] = useState<string | null>(picked ?? null);
   const options = useMemo(() => shuffled(screen.options, screen.id), [screen]);
-  return (
-    <Frame fig={screen.fig && <Sheet fig={screen.fig} n={figN} />} footer={<MainButton label={sel ? screen.after : 'Continue'} onPress={onNext} disabled={!sel} />}>
-      <Prompt>{screen.prompt}</Prompt>
-      <OptionList grid>
-        {options.map((o) => (
-          <View key={o.id} style={styles.half}>
-            <OptionCard
-              compact
-              label={o.label}
-              state={sel === o.id ? 'selected' : 'idle'}
-              onPress={() => {
-                feedback.pick();
-                setSel(o.id);
-                onPick(o.id);
-              }}
-            />
-          </View>
-        ))}
-      </OptionList>
-    </Frame>
-  );
+  const { width, height, fontScale } = useWindowDimensions();
+  const safe = useSafeAreaInsets();
+  const supported = compactEvidenceFor(lessonId, screen);
+  const family = usesCompactPrediction(width, height - safe.top - safe.bottom, fontScale) ? supported : undefined;
+  const choices = <OptionList key="options" grid>
+    {options.map((o) => (
+      <View key={o.id} style={styles.half}>
+        <OptionCard
+          compact
+          label={o.label}
+          state={sel === o.id ? 'selected' : 'idle'}
+          onPress={() => {
+            feedback.pick();
+            setSel(o.id);
+            onPick(o.id);
+          }}
+        />
+      </View>
+    ))}
+  </OptionList>;
+  const answered = family ? options.some(option => option.id === sel) : Boolean(sel);
+  const primary = <MainButton label={answered ? screen.after : 'Continue'} onPress={onNext} disabled={!answered} />;
+  if (family && screen.fig) return <CompactPrediction lessonId={lessonId} screen={{ ...screen, fig: screen.fig }}
+    figN={figN} family={family} choices={choices} answered={answered} onNext={onNext}/>;
+  const full = <Frame settleOnOpen={!!supported} fig={screen.fig && <Sheet fig={screen.fig} n={figN} />} footer={primary}>
+    <Prompt>{screen.prompt}</Prompt>
+    {choices}
+  </Frame>;
+  // The full opening's optional observation can have a wider drawing column.
+  // Reserve the actual prediction width, not the prior apparatus' last width.
+  return supported ? <SharedSheet.Provider value={null}>{full}</SharedSheet.Provider> : full;
 }
 
 const FLOOD_EASE = Easing.inOut(Easing.cubic);
