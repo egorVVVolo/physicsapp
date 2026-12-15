@@ -20,18 +20,22 @@ try{
     const c=await b.newContext({...devices['iPhone SE'],viewport:{width:w,height:h},colorScheme:mode,reducedMotion:'reduce',deviceScaleFactor:1});
     try{
       const pick=guess==='none'?undefined:predict.options.find(o=>!!o.correct===(guess==='right')).id;
-      await c.addInitScript(({lessonId,finished,pick,predictId})=>{
+      await c.addInitScript(({lessonId,revision,finished,pick,predictId})=>{
         if(sessionStorage.seeded)return;sessionStorage.seeded='1';
-        localStorage.setItem('progress/v2/'+lessonId,JSON.stringify({v:2,lessonId,updatedAt:1,state:{...finished,picks:pick?{[predictId]:pick}:{}}}));
-      },{lessonId:l.id,finished,pick,predictId:predict.id});
+        localStorage.setItem('progress/v2/'+lessonId,JSON.stringify({v:2,lessonId,revision,updatedAt:1,state:{...finished,picks:pick?{[predictId]:pick}:{}}}));
+      },{lessonId:l.id,revision:l.progressRevision,finished,pick,predictId:predict.id});
       const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
       await p.goto(new URL('/lesson/young',origin).toString(),{waitUntil:'domcontentloaded'});
       await p.getByRole('button',{name:'Continue · Skill check'}).click();
-      await p.getByRole('button',{name:'Continue',exact:true}).click();
-      await p.getByRole('heading',{name:'Lesson complete'}).waitFor();
+      await p.getByTestId('lesson-step-young-steel-wire').waitFor();
       const pageNext = p.getByTestId('phone-page-next').getByRole('button');
-      const open = p.getByRole('button',{name:/^(Continue|View results)$/});
       const settled = () => p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      const proceed = p.getByRole('button',{name:'Continue',exact:true});
+      await settled();
+      for(let i=0;i<8 && !await proceed.isVisible() && await pageNext.isVisible();i++) { await pageNext.click(); await settled(); }
+      await proceed.click();
+      await p.getByRole('heading',{name:'Lesson complete'}).waitFor();
+      const open = p.getByRole('button',{name:baseline?/^(Continue|View results)$/:/^View results$/});
       let reachable = false;
       for(let i=0;i<12;i++){
         await settled();

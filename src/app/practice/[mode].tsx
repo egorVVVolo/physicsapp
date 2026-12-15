@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { course } from '@/content/course';
+import { lessons } from '@/content/lessons';
 import { bankOf } from '@/practice/bank';
 import { focusTopics } from '@/practice/focus';
 import { motionTransfer, transferModeForRetry, transferModes } from '@/practice/motion-transfer';
@@ -19,6 +20,7 @@ import { PracticeSummary, type PracticeReceipt } from '@/practice/PracticeSummar
 import { RestorePractice } from '@/practice/RestorePractice';
 import { packPractice, unpackPractice, type RestoredPractice } from '@/practice/tab-checkpoint';
 import { practiceTab } from '@/session/practice-tab';
+import { checkedSelfMarks } from '@/session/breakdown';
 import { mockSetPlan, mockSetRow, practiceLessonIds } from '@/practice/mock-set';
 import { mistakeItems, nextStep, pickReview, pickWeighted, type Memory } from '@/practice/memory';
 import { nextInputOf } from '@/practice/next';
@@ -144,9 +146,10 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
     const set = checkedSet(items, result);
     if (!set.outcomes.length) return back();
     submitting.current = true;
+    const selfMarked = checkedSelfMarks(set.graded.map(item => ({ lesson: lessons[item.lessonId], id: item.screen.id })));
     if (oneOff) {
       // A near-term transfer check does not rewrite a score, the review queue, or the streak.
-      setSummary({ outcomes: set.outcomes, marks: null, marked: 0, unchecked: 0, examParts: 0, reviewLine: 'Your lesson score and review schedule are unchanged.' });
+      setSummary({ outcomes: set.outcomes, marks: null, marked: 0, unchecked: 0, examParts: 0, selfMarked, reviewLine: 'Your lesson score and review schedule are unchanged.' });
       return;
     }
     const commit = preparePracticeFinish(set, result);
@@ -161,7 +164,7 @@ function PracticeSession({ mode, today }: { mode: string; today: string }) {
         concept: matched && start?.earned ? retryCardFor(matched.key, result.outcomes[matched.key], start.earned) : undefined,
         similarMode: matched ? transferModeForRetry(matched.lessonId, matched.screen.id, result.outcomes[matched.key]) : undefined,
         outcomes: set.outcomes, marks: set.marks, unchecked: set.unchecked,
-        examParts: set.examParts, marked: set.marked,
+        examParts: set.examParts, marked: set.marked, selfMarked,
         reviewLine: retryMode
           ? set.outcomes[0] === 'independent'
             ? 'The original lesson score is unchanged.'

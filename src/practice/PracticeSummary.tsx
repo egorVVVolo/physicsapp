@@ -14,6 +14,7 @@ import { questions } from './reviewBrief';
 
 export type PracticeReceipt = Pick<ReturnType<typeof checkedSet>, 'outcomes' | 'marks' | 'marked' | 'examParts' | 'unchecked'> & {
   reviewLine: string;
+  selfMarked: number;
 };
 type Props = PracticeReceipt & {
   title: string; onDone: () => void;
@@ -40,15 +41,20 @@ function Stamp({ outcome, size }: { outcome: Outcome; size: number }) {
   );
 }
 
-function AnswerStrip({ outcomes }: { outcomes: Outcome[] }) {
+const markedLabels = { independent: 'met the mark point', assisted: 'partial credit or help', revealed: 'missed the mark point' };
+const selfAssessment = 'Written explanations are self-assessed.';
+
+function AnswerStrip({ outcomes, selfMarked }: { outcomes: Outcome[]; selfMarked: number }) {
   const { width } = useWindowDimensions();
   const available = Math.min(width - 40, CONTENT_MAX);
   const gap = 6;
   const rows = Math.ceil(outcomes.length / Math.max(1, Math.floor((available + gap) / 38)));
   const count = Math.ceil(outcomes.length / Math.max(1, rows));
   const size = outcomes.length === 1 ? 84 : Math.min(46, Math.floor((available + gap) / Math.max(1, count)) - gap);
+  const words = selfMarked === outcomes.length ? markedLabels : labels;
+  const summary = outcomes.map((o, i) => (i + 1) + ': ' + words[o]).join('. ');
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={outcomes.map((o,i) => (i + 1) + ': ' + labels[o]).join('. ')}
+    <View accessible accessibilityRole="image" accessibilityLabel={summary + (selfMarked > 0 ? '. ' + selfAssessment : '')}
       style={[styles.strip, { gap, maxWidth: count * (size + gap) - gap }]}>
       {outcomes.map((outcome, i) => <Rise key={i} delay={i * 22}>
         <Stamp size={size} outcome={outcome} />
@@ -57,13 +63,14 @@ function AnswerStrip({ outcomes }: { outcomes: Outcome[] }) {
   );
 }
 
-export function PracticeSummary({ title, outcomes, marks, marked, examParts, reviewLine, unchecked, onDone, nextAction }: Props) {
+export function PracticeSummary({ title, outcomes, marks, marked, examParts, reviewLine, unchecked, selfMarked, onDone, nextAction }: Props) {
   const { palette: p, level } = useTheme();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const right = outcomes.filter(o => o === 'independent').length;
   const partial = outcomes.filter(o => o === 'assisted').length;
   const missed = outcomes.length - right - partial;
+  const resultLabel = selfMarked > 0 && selfMarked === outcomes.length ? 'met the mark point' : 'right first time';
   const detail = [partial && partial + ' partial', missed && missed + ' to revisit'].filter(Boolean).join(' · ');
   // A one-mark retry already shows the same score in the heading.
   const showMarks = marks && (outcomes.length > 1 || marks[1] > 1 || marks[0] !== right);
@@ -74,11 +81,12 @@ export function PracticeSummary({ title, outcomes, marks, marked, examParts, rev
       <ScrollView bounces={false} alwaysBounceVertical={false} contentContainerStyle={styles.center}>
         <View style={[styles.column, { gap: height < 670 ? 12 : 22 }]}>
           <Text style={[styles.label, { color: level(courseBlue).text }]}>{title}</Text>
-          <AnswerStrip outcomes={outcomes} />
+          <AnswerStrip outcomes={outcomes} selfMarked={selfMarked} />
           <View style={styles.group}>
             <Text accessibilityRole="header" style={[styles.big, { color: p.ink, maxWidth: outcomes.length < 10 ? 208 : 242 }]}>
-              {right} of {outcomes.length} right first time
+              {right} of {outcomes.length} {resultLabel}
             </Text>
+            {selfMarked > 0 && <Text style={[styles.line, { color: p.muted }]}>{selfAssessment}</Text>}
             {examParts > 0 && <Text style={[styles.line, { color: p.muted }]}>{parts}</Text>}
             {!!detail && <Text style={[styles.line, { color: p.muted }]}>{detail}</Text>}
           </View>

@@ -47,7 +47,9 @@ try {
     for (const {lesson, blankMiss} of cases) {
       const id = lesson.id;
       const outcomes = Object.fromEntries([...lesson.story, ...lesson.skillCheck].flatMap(questionIds).map(key => [key, 'independent']));
-      const marks = Object.fromEntries(lesson.skillCheck.flatMap(questionIds).map(key => [key, paired.has(key) ? [2,2] : [1,1]]));
+      const marks = Object.fromEntries(lesson.skillCheck.flatMap(q => q.kind === 'examCard'
+        ? q.parts.map(part => [q.id + '.' + part.id, [part.marks, part.marks]])
+        : questionIds(q).map(key => [key, paired.has(key) ? [2,2] : [1,1]])));
       const wrong = blankMiss ? {turn: [' ']} : {};
       if (blankMiss) outcomes.turn = 'assisted';
       const state = {...startState, wrong, index: itemsOf(lesson).length - 1, activeMs: 123000, outcomes, marks};
@@ -65,13 +67,14 @@ try {
       const run = await page.evaluate(id => JSON.parse(localStorage.getItem('runs/v1/' + id)).at(-1), id);
       assert.deepEqual(run.wrong, wrong);
       assert.deepEqual(run.marks, marks); assert.deepEqual(run.outcomes, outcomes);
-      if (!await button('View results').isVisible()) failures.push([width, id, 'results buried behind an obsolete recap']);
-      for (let i=0; i<8 && await button('Next part').isVisible(); i++) {
-        await button('Next part').tap(); await settle();
-      }
-      await page.getByRole('button', {name: /^(View results|Continue)$/}).tap(); await settle();
-      await page.getByRole('heading', {name: 'Your breakdown', exact: true}).waitFor();
       const score = skillCheckScore(lesson, state);
+      const marksText = await page.getByTestId('lesson-complete-marks').innerText();
+      assert.equal(marksText.replace(/\s+/g,' '), 'Final questions · ' + score.earned + '/' + score.available + ' marks');
+      assert.ok(await page.getByTestId('lesson-complete-next').isVisible());
+      assert.ok(await button('Play again').isVisible());
+      assert.ok(await button('View results').isVisible(), 'results are not buried behind a recap');
+      await button('View results').tap(); await settle();
+      await page.getByRole('heading', {name: 'Your breakdown', exact: true}).waitFor();
       assert.ok(await page.getByText('Final questions · ' + score.earned + '/' + score.available + ' marks', {exact:true}).isVisible());
       if (await page.getByText('PREDICTION', {exact:true}).count()) failures.push([width, id, 'empty prediction field']);
       if (blankMiss) assert.equal(await page.getByText(/^First answer:\s*$/).count(), 0);

@@ -1,25 +1,37 @@
 // "Your breakdown": the screen after the celebration. Three honest numbers on a drawing-sheet table, a ribbon with a
 // square for every graded question, what tripped you up (what you picked and why it was wrong), the prediction,
 // what comes back in review, and "How was it?". Everything is counted from the finished lesson (src/session/breakdown.ts).
-import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Lesson } from '@/content/types';
-import { minutesOf, onYourOwn, predictionMarks, predictionOf, reviewLine, ribbonLabel, ribbonOf, skillCheckScore, trippedUp } from '@/session/breakdown';
-import type { LessonState, Outcome, Run } from '@/session/logic';
-import { isSelfMarked } from '@/session/self-marking';
-import { setRunFeel } from '@/session/storage';
+import { Sheet } from '@/figures/Sheet';
+import { minutesOf, onYourOwn, predictionMarks, predictionOf, reviewLine, ribbonLabel, ribbonOf, lessonVerdict, trippedUp } from '@/session/breakdown';
+import { figNumbers, type LessonState, type Outcome, type Run } from '@/session/logic';
 import { runReviewAnswers } from '@/practice/bank';
 import { transferForRun } from '@/practice/motion-transfer';
 import { useTheme } from '@/theme/ThemeContext';
 import { colorOfLesson } from '@/theme/levelColor';
 import { font, reward } from '@/theme/tokens';
-import { MainButton, Mark } from '@/ui/parts';
+import { MainButton, Mark, CloseIcon } from '@/ui/parts';
 import { LessonRadio } from '@/ui/LessonRadio';
 import { RadioGroup } from '@/ui/RadioGroup';
 import { CONTENT_MAX, Frame } from './Frame';
 
-type Props = { lesson: Lesson; runAt?: number; state: LessonState; onNext?: () => void; /** The main button's words when there is a next step (default: Next lesson). */ nextLabel?: string; onDone: () => void; onReplay: () => void; onTransfer?: (id: string) => void; onAccelerationPilot?: () => void; onMicrometerLab?: () => void };
+type Props = {
+  lesson: Lesson;
+  state: LessonState;
+  feel?: Run['feel'];
+  feelFailed?: boolean;
+  onRate: (choice: NonNullable<Run['feel']>) => void;
+  onClose: () => void;
+  onNext?: () => void;
+  nextLabel: string;
+  onDone: () => void;
+  onReplay: () => void;
+  onTransfer?: (id: string) => void;
+  onAccelerationPilot?: () => void;
+  onMicrometerLab?: () => void;
+};
 
 const CELL = 18; // a square of the ribbon
 
@@ -29,7 +41,8 @@ const FEELS: { id: NonNullable<Run['feel']>; label: string }[] = [
   { id: 'hard', label: 'Too hard' },
 ];
 
-export function Breakdown({ lesson, runAt, state, onNext, nextLabel, onDone, onReplay, onTransfer, onAccelerationPilot, onMicrometerLab }: Props) {
+export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, onNext, nextLabel,
+  onDone, onReplay, onTransfer, onAccelerationPilot, onMicrometerLab }: Props) {
   const { palette: p } = useTheme();
   const c = colorOfLesson(lesson.id);
   const insets = useSafeAreaInsets();
@@ -37,13 +50,10 @@ export function Breakdown({ lesson, runAt, state, onNext, nextLabel, onDone, onR
   const tripped = trippedUp(lesson, state);
   const prediction = predictionOf(lesson, state);
   const marks = predictionMarks(lesson, state);
-  const score = skillCheckScore(lesson, state);
+  const { score, selfMarked } = lessonVerdict(lesson, state);
   const assistedLabel = score.partial === 0 ? 'after a hint' : score.partial === ribbon.counts.assisted ? 'partial credit' : 'hint or partial credit';
-  const hasSelfAssessment = lesson.skillCheck.some(screen => isSelfMarked(lesson, screen.id));
   const reviewCount = runReviewAnswers(lesson, state).filter(it => it.outcome !== 'independent').length;
   const transfer = onTransfer ? transferForRun(lesson.id, state.outcomes) : undefined;
-  const [feel, setFeel] = useState<Run['feel']>(null);
-  const [feelFailed, setFeelFailed] = useState(false);
   const { width, fontScale } = useWindowDimensions();
   // A local experiment is not a recorded prediction. Only lessons with a
   // prediction step can have a meaningful third result, even on a replay.
@@ -60,18 +70,19 @@ export function Breakdown({ lesson, runAt, state, onNext, nextLabel, onDone, onR
 
   return (
     <View style={{ flex: 1, paddingTop: insets.top + 8, paddingBottom: insets.bottom, backgroundColor: p.page }}>
-      <Frame footer={<MainButton label={onNext ? (nextLabel ?? 'Next lesson') : 'Back to the map'} onPress={onNext ?? onDone} tone="level" color={c} />}>
-        <View style={{ gap: 4 }}>
-          <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]}>
-            Your breakdown
-          </Text>
+      <View style={styles.bar}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close breakdown" onPress={onClose}
+          style={({ pressed }) => [styles.close, { backgroundColor: pressed ? p.selectBg : p.page }]}>
+          <CloseIcon color={p.muted} size={20} />
+        </Pressable>
+        <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]}>Your breakdown</Text>
+      </View>
+      <Frame footer={<MainButton label={nextLabel} onPress={onNext ?? onDone} tone="level" color={c} />}>
+        <View style={{ gap: 6 }}>
           <Text style={[styles.lessonName, { color: p.muted }]}>{lesson.title}</Text>
+          <Text style={[styles.score, { color: p.ink }]}>Final questions · {score.earned}/{score.available} marks</Text>
+          {selfMarked && <Text style={[styles.note, { color: p.muted }]}>Written explanations are self-assessed.</Text>}
         </View>
-
-        {lesson.edition === 'motion' && <View style={{gap:6}}>
-          <Text style={{fontFamily:font.display,fontSize:19,color:p.ink}}>Final questions · {score.earned}/{score.available} marks</Text>
-          {hasSelfAssessment && <Text style={{fontFamily:font.body,color:p.muted}}>Written explanations are self-assessed.</Text>}
-        </View>}
 
         {/* This count includes in-lesson questions as well as the final check. */}
         <View style={styles.statsSection}>
@@ -146,10 +157,21 @@ export function Breakdown({ lesson, runAt, state, onNext, nextLabel, onDone, onR
           </View>
         )}
 
+        {/* Keep the full solved diagram and principle available on request.
+            Motion uses its own live scene; its archived figures can refer to
+            different trials, so never pair them with a new observation. */}
+        {lesson.edition !== 'motion' && <Sheet fig={lesson.recap.fig} n={figNumbers(lesson).count + 1} caption="the puzzle, solved" />}
         <View style={{ gap: 6 }}>
-          <Text style={[styles.h, { color: p.ink }]}>Review later</Text>
-          <Text style={[styles.body, { color: p.ink }]}>{reviewCount === 0 && tripped.length > 0 ? 'No questions are queued from this run.' : reviewLine(reviewCount)}</Text>
+          <Text style={[styles.body, { color: p.ink }]}>{lesson.recap.text}</Text>
+          <Text style={[styles.note, { color: p.muted }]}>Notebook · {lesson.card.formula}</Text>
         </View>
+
+        {(reviewCount > 0 || tripped.length > 0) && (
+          <View style={{ gap: 6 }}>
+            <Text style={[styles.h, { color: p.ink }]}>Review later</Text>
+            <Text style={[styles.body, { color: p.ink }]}>{reviewCount === 0 ? 'No questions are queued from this run.' : reviewLine(reviewCount)}</Text>
+          </View>
+        )}
 
         {transfer && onTransfer && (
           <View style={[styles.transfer, { borderColor: p.paperLine, backgroundColor: p.paper }]}>
@@ -186,14 +208,7 @@ export function Breakdown({ lesson, runAt, state, onNext, nextLabel, onDone, onR
                 <LessonRadio
                   key={f.id}
                   accessibilityState={{ checked: on }}
-                  onPress={async () => {
-                    if (runAt === undefined) return;
-                    try {
-                      await setRunFeel(lesson.id, runAt, f.id);
-                      setFeel(f.id);
-                      setFeelFailed(false);
-                    } catch { setFeelFailed(true); }
-                  }}
+                  onPress={() => onRate(f.id)}
                   style={[styles.pill, { borderColor: on ? p.select : p.line, backgroundColor: on ? p.selectBg : p.page }]}
                 >
                   <Text style={[styles.pillText, { color: on ? p.forceText : p.ink }]}>{f.label}</Text>
@@ -204,17 +219,18 @@ export function Breakdown({ lesson, runAt, state, onNext, nextLabel, onDone, onR
           {feelFailed && <Text accessibilityLiveRegion="polite" style={[styles.body, { color: p.muted }]}>
             Couldn’t save your rating. Tap it to retry.
           </Text>}
-        </View>
 
-        <View>
-          {onNext && (
-            <Text accessibilityRole="button" onPress={onDone} style={[styles.link, { color: p.muted }]}>
-              Back to the map
-            </Text>
-          )}
-          <Text accessibilityRole="button" onPress={onReplay} style={[styles.link, { color: p.muted }]}>
-            Play the lesson again
-          </Text>
+          {/* One last block: never turn to an otherwise empty page for two links. */}
+          <View style={styles.links}>
+            {onNext && (
+              <Pressable accessibilityRole="button" accessibilityLabel="Back to the map" onPress={onDone} style={styles.linkButton}>
+                <Text style={[styles.link, { color: p.muted }]}>Back to the map</Text>
+              </Pressable>
+            )}
+            <Pressable accessibilityRole="button" accessibilityLabel="Play the lesson again" onPress={onReplay} style={styles.linkButton}>
+              <Text style={[styles.link, { color: p.muted }]}>Play again</Text>
+            </Pressable>
+          </View>
         </View>
       </Frame>
     </View>
@@ -253,7 +269,11 @@ function Key({ outcome, color, text }: { outcome: Outcome; color: string; text: 
 }
 
 const styles = StyleSheet.create({
-  title: { fontFamily: font.display, fontSize: 32, lineHeight: 38, letterSpacing: -0.4 },
+  bar: { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8 },
+  close: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  title: { flex: 1, fontFamily: font.display, fontSize: 25, lineHeight: 31, letterSpacing: -0.4 },
+  score: { fontFamily: font.display, fontSize: 19, lineHeight: 25 },
+  note: { fontFamily: font.body, fontSize: 16, lineHeight: 22 },
   lessonName: { fontFamily: font.bodyMedium, fontSize: 17 },
   statsSection: { gap: 7 },
   statsScope: { fontFamily: font.bodySemi, fontSize: 16, lineHeight: 22 },
@@ -289,5 +309,7 @@ const styles = StyleSheet.create({
   feels: { flexDirection: 'row', gap: 8 },
   pill: { flex: 1, minHeight: 44, borderWidth: 2, borderRadius: 22, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
   pillText: { fontFamily: font.bodyMedium, fontSize: 15, textAlign: 'center' },
-  link: { fontFamily: font.bodyMedium, fontSize: 16, textAlign: 'center', textDecorationLine: 'underline', paddingVertical: 12 },
+  links: { flexDirection: 'row', gap: 8 },
+  linkButton: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  link: { fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 22, textAlign: 'center', textDecorationLine: 'underline' },
 });

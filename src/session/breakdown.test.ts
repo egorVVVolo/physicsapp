@@ -4,9 +4,12 @@ import assert from 'node:assert/strict';
 import { lessons } from '../content/lessons.ts';
 import { learnerScreen } from '../content/learner-screen.ts';
 import { questionIds } from '../content/types.ts';
-import { entriesOf, minutesOf, onYourOwn, predictionMarks, predictionOf, reviewLine, ribbonLabel, ribbonOf, shorten, skillCheckScore, stampKind, trippedUp } from './breakdown.ts';
+import { checkedSelfMarks, entriesOf, lessonVerdict, minutesOf, onYourOwn, predictionMarks, predictionOf, reviewLine, ribbonLabel, ribbonOf, shorten, skillCheckScore, stampKind, trippedUp } from './breakdown.ts';
 import { puzzleQuestionId } from './puzzle.ts';
-import { itemsOf, parseProgress, startState, type LessonState, type Outcome } from './logic.ts';
+import { readyRefs, stampOf } from './progress.ts';
+import { bankOf } from '../practice/bank.ts';
+import { checkedSet, type PracticeResult } from '../practice/checked-set.ts';
+import { itemsOf, parseProgress, runOf, startState, type LessonState, type Outcome } from './logic.ts';
 
 const L = lessons['f-ma'];
 const ids = [...L.story, ...L.skillCheck].flatMap(questionIds);
@@ -193,4 +196,80 @@ test('every lesson has a puzzle question, and it is a graded question of its las
     assert.ok(at >= chapterStart, `${lesson.id}: it comes in the last chapter`);
     assert.ok(entriesOf(lesson).some((e) => e.id === id), `${lesson.id}: it is graded`);
   }
+});
+
+test('completion stamp follows real final question parts, not whole exam cards or mark weights', () => {
+  const lesson = lessons['velocity-graph'];
+  const ids = lesson.skillCheck.flatMap(questionIds);
+  const mark = (missed: string[]) => {
+    const outcomes: LessonState['outcomes'] = {}, marks: NonNullable<LessonState['marks']> = {};
+    for (const id of ids) {
+      const wrong = missed.includes(id), worth = id.endsWith('.displacement') ? 2 : 1;
+      outcomes[id] = wrong ? 'revealed' : 'independent';
+      marks[id] = [wrong ? 0 : worth, worth];
+    }
+    const state = { ...startState, finished: true, outcomes, marks };
+    const before = structuredClone(state);
+    const verdict = lessonVerdict(lesson, state);
+    assert.deepEqual(state, before);
+    assert.equal(stampKind(lesson, state), verdict.kind);
+    return verdict;
+  };
+  assert.deepEqual(mark(['hoist-velocity-trace', 'carriage-acceleration']), {
+    kind: 'assisted', stamp: 'With some help', score: { earned: 4, available: 6, partial: 0 }, selfMarked: false,
+  });
+  assert.deepEqual(mark(['hoist-velocity-trace', 'greenhouse-cart.gradient', 'greenhouse-cart.displacement']), {
+    kind: 'revealed', stamp: 'Answers shown', score: { earned: 2, available: 6, partial: 0 }, selfMarked: false,
+  });
+  assert.equal(mark(['greenhouse-cart.displacement', 'hoist-velocity-trace']).stamp, 'With some help');
+});
+
+test('the completion stamp uses the same threshold as a current saved run across every playable lesson', () => {
+  for (const { r } of readyRefs) {
+    const lesson = lessons[r.id], ids = lesson.skillCheck.flatMap(questionIds);
+    for (let mask = 0; mask < 2 ** ids.length; mask++) {
+      const outcomes = Object.fromEntries(ids.map((id, i) => [id, (mask & 1 << i) ? 'revealed' as const : 'independent' as const]));
+      const state = { ...startState, finished: true, outcomes };
+      assert.equal(stampKind(lesson, state), stampOf(lesson.id, runOf(lesson, state, 123)), r.id + '/' + mask);
+    }
+  }
+});
+
+test('the completion receipt keeps honest partial marks, missing records and self-assessment separate', () => {
+  const speed = lessons['average-speed'];
+  const speedPicks = { 'inspection-window': 'A written draft opened for comparison.' };
+  const draft = { ...startState, picks: speedPicks };
+  assert.deepEqual(lessonVerdict(speed, draft), {
+    kind: 'assisted', stamp: 'Incomplete record', score: { earned: 0, available: 2, partial: 0 }, selfMarked: false,
+  });
+  const marked: LessonState = { ...draft, finished: true, outcomes: { 'photo-speed-si': 'independent', 'inspection-window': 'revealed' },
+    marks: { 'photo-speed-si': [1, 1], 'inspection-window': [0, 1] } };
+  assert.deepEqual(lessonVerdict(speed, marked), {
+    kind: 'assisted', stamp: 'With some help', score: { earned: 1, available: 2, partial: 0 }, selfMarked: true,
+  });
+  assert.equal(lessonVerdict(speed, { ...draft, marks: marked.marks }).selfMarked, true, 'explicit marks are also assessment evidence');
+  const oneClock = lessons['one-clock'];
+  const outcomes = Object.fromEntries(oneClock.skillCheck.flatMap(questionIds).map(id => [id, 'independent' as Outcome]));
+  // A transfer with two numeric reads has rubric-shaped catalogue data, not a self-mark.
+  const onlyTray: LessonState = { ...startState, outcomes: { 'tray-transfer': 'assisted' }, marks: { 'tray-transfer': [1, 2] } };
+  assert.equal(lessonVerdict(oneClock, onlyTray).selfMarked, false);
+  assert.deepEqual(lessonVerdict(oneClock, { ...onlyTray, outcomes: { ...outcomes, 'tray-transfer': 'assisted' } }), {
+    kind: 'assisted', stamp: 'Partial credit', score: skillCheckScore(oneClock, { ...onlyTray, outcomes: { ...outcomes, 'tray-transfer': 'assisted' } }), selfMarked: true,
+  });
+});
+
+test('a practice receipt qualifies only actually checked explanations and handles their salted view ids', () => {
+  const items = bankOf(['motion-workout', 'one-clock']).filter(i => ['film', 'inspection', 'tray-transfer', 'shelf'].includes(i.screen.id));
+  const result: PracticeResult = {
+    outcomes: { 'motion-workout/film': 'independent', 'motion-workout/inspection': 'revealed', 'one-clock/tray-transfer': 'assisted' },
+    marks: { 'motion-workout/film': [1, 1], 'motion-workout/inspection': [0, 1], 'one-clock/tray-transfer': [1, 2] },
+    wrong: { 'motion-workout/inspection': ['5 m/s'] },
+  };
+  const checked = checkedSet(items, result);
+  const before = structuredClone(result);
+  assert.equal(checkedSelfMarks(checked.graded.map(i => ({ lesson: lessons[i.lessonId], id: i.screen.id + '|2026-12-15' }))), 1);
+  assert.equal(checked.unchecked, 1);
+  assert.deepEqual(checked.marks, [2, 4]);
+  assert.deepEqual(result, before);
+  assert.equal(checkedSelfMarks([{ lesson: lessons['one-clock'], id: 'tray-transfer' }, { lesson: lessons['average-speed'], id: 'film' }]), 0);
 });

@@ -156,8 +156,8 @@ async function run(browser, width, height, direct = false) {
     await btn('Continue').tap();
     await page.getByTestId('lesson-step-young-steel-wire').waitFor();
     await step(btn('Continue'));
-    await page.waitForTimeout(600);
-    await step(btn('Continue'));
+    await page.getByRole('heading', {name:'Lesson complete'}).waitFor();
+    await btn('View results').tap();
     await page.getByText('Your breakdown', {exact:true}).waitFor();
     await view('entry');
     const recorded = await storage();
@@ -242,9 +242,17 @@ async function run(browser, width, height, direct = false) {
     await entry.tap();
     await btn('Close empty jaws').tap();
     await page.goBack();
+    await page.waitForURL(/\/lesson\/young/);
     await entry.waitFor();
     assert.deepEqual(await storage(), recorded);
-    await step(btn('Next lesson'));
+    // The restored Frame may still be measuring. A mounted footer isn't
+    // necessarily the action on the visible page.
+    const forward = btn('Next lesson');
+    for (let i=0; i<10; i++) {
+      if (await forward.tap({ trial:true, timeout:350 }).then(() => true, () => false)) break;
+      if (await next.isVisible()) await next.tap();
+    }
+    await forward.tap();
     await page.waitForURL(/\/lesson\/material-graphs/);
     assert.deepEqual(errors, []);
   } catch (error) {

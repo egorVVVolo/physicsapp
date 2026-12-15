@@ -2,9 +2,10 @@
 // numbers in the table. No React. Everything is counted from what the learner really did (LessonState).
 import { learnerScreen } from '../content/learner-screen.ts';
 import { materialsUnitCue } from '../content/materials-display.ts';
-import { isQuestion, type ExamPart, type Lesson, type Screen } from '../content/types.ts';
+import { isQuestion, questionIds, type ExamPart, type Lesson, type Screen } from '../content/types.ts';
 import { puzzleMoment } from './puzzle.ts';
 import { restoreBuild } from './build.ts';
+import { isSelfMarked } from './self-marking.ts';
 import { chapterOf, countsForRun, screenOutcome, STORY_TRIES, type LessonState, type Outcome } from './logic.ts';
 
 /** What a wrong pick was, in words, and the hint the lesson gave for it (if it has one of its own). */
@@ -218,9 +219,31 @@ export function reviewLine(n: number): string {
     : `${n} questions to revisit. Find them under Review past work in Practice.`;
 }
 
-/** The stamp on the celebration: gold for all-right Skill check, grey when more than half of it was shown. */
-export function stampKind(lesson: Lesson, state: LessonState): 'independent' | 'assisted' | 'revealed' {
-  const outcomes = lesson.skillCheck.map((q) => screenOutcome(state, q));
-  if (outcomes.every((o) => o === 'independent')) return 'independent';
-  return outcomes.filter((o) => o === 'revealed').length * 2 > outcomes.length ? 'revealed' : 'assisted';
+function kindOf(outcomes: readonly (Outcome | undefined)[]): Outcome {
+  if (outcomes.length > 0 && outcomes.every(o => o === 'independent')) return 'independent';
+  return outcomes.filter(o => o === 'revealed').length * 2 > outcomes.length ? 'revealed' : 'assisted';
+}
+
+/** Each final question part is one piece of evidence, regardless of mark weight. */
+export function stampKind(lesson: Lesson, state: LessonState): Outcome {
+  return kindOf(lesson.skillCheck.flatMap(questionIds).map(id => state.outcomes[id]));
+}
+
+/** Call with checked entries only, not the offered set or unsubmitted writing. */
+export function checkedSelfMarks(items: readonly { lesson: Lesson | undefined; id: string }[]): number {
+  return items.filter(({ lesson, id }) => isSelfMarked(lesson, id.split('|', 1)[0])).length;
+}
+
+export function lessonVerdict(lesson: Lesson, state: LessonState) {
+  const ids = lesson.skillCheck.flatMap(questionIds);
+  const outcomes = ids.map(id => state.outcomes[id]);
+  const kind = kindOf(outcomes);
+  const score = skillCheckScore(lesson, state);
+  const complete = outcomes.length > 0 && outcomes.every(o => o !== undefined);
+  const stamp = !complete ? 'Incomplete record'
+    : kind === 'independent' ? 'On your own'
+    : kind === 'revealed' ? 'Answers shown'
+    : score.partial > 0 ? 'Partial credit' : 'With some help';
+  const selfMarked = ids.some(id => (state.outcomes[id] !== undefined || state.marks?.[id] !== undefined) && isSelfMarked(lesson, id));
+  return { kind, stamp, score, selfMarked };
 }

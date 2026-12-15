@@ -7,9 +7,9 @@ import { course } from '@/content/course';
 import type { Lesson } from '@/content/types';
 import { lessons } from '@/content/lessons';
 import { lessonForRoute, lessonStartHref, opensPlayer } from '@/content/lesson-routes';
-import { startState, tick, type LessonState } from '@/session/logic';
+import { startState, tick, type LessonState, type Run } from '@/session/logic';
 import type { LevelFinish } from '@/session/levels';
-import { clearProgress, liftTransfer, loadProgress, saveProgress } from '@/session/storage';
+import { liftTransfer, loadProgress, saveProgress, setRunFeel } from '@/session/storage';
 import { prepareLessonFinish } from '@/session/finish';
 import { useCheckedSave } from '@/ui/useCheckedSave';
 import { LessonPlayer } from '@/lesson/LessonPlayer';
@@ -37,9 +37,10 @@ function LessonRoute({ lesson, from }: { lesson: Lesson | undefined; from?: stri
   const [unavailable, setUnavailable] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const save = useCheckedSave();
-  const [finish, setFinish] = useState<(FinishInfo & { at: number }) | null>(null); // filled in once the finish is recorded
+  const [finish, setFinish] = useState<(FinishInfo & { at: number; feel?: Run['feel']; feelFailed?: boolean }) | null>(null); // filled in once the finish is recorded
   const [started, setStarted] = useState(false); // overview only when the link did not already launch the player
-  const [stage, setStage] = useState<'celebrate' | 'breakdown' | 'level'>('celebrate'); // celebration, then the breakdown (no way back), then Level complete if this finished a level
+  const [stage, setStage] = useState<'celebrate' | 'breakdown' | 'level'>('celebrate');
+  const [returning, setReturning] = useState(false);
   const [levelFinish, setLevelFinish] = useState<LevelFinish | null>(null); // set once the finish is recorded, if it completes a level for the first time
 
   const leftForVelocityPilot = useRef(false);
@@ -52,7 +53,8 @@ function LessonRoute({ lesson, from }: { lesson: Lesson | undefined; from?: stri
   useEffect(() => {
     if (!lesson) return;
     let active = true;
-    setStarted(false);
+    setFinish(null);
+    setReturning(false);
     setStage('celebrate');
     setLevelFinish(null);
     // timing starts now: time away from the app since the last save does not count
@@ -130,14 +132,32 @@ function LessonRoute({ lesson, from }: { lesson: Lesson | undefined; from?: stri
     const order = course.levels.flatMap((l) => l.lessons);
     const next = order.slice(order.findIndex((r) => r.id === lesson.id) + 1).find((r) => r.ready && lessons[r.id]);
     const replay = () => {
-      clearProgress(lesson.id);
-      setStage('celebrate');
-      setLevelFinish(null);
-      setState({ ...startState, lastAt: Date.now() });
+      // Re-read before starting. A different tab may already have begun
+      // another attempt; opening the lesson must never erase its draft.
+      setStarted(true);
+      setState(null);
+      setAttempt(n => n + 1);
     };
-    const onNext = next ? () => router.replace(lessonStartHref(next.id, 'lesson')) : undefined;
+    const rate = async (choice: NonNullable<Run['feel']>) => {
+      if (!finish) return;
+      const at = finish.at;
+      try {
+        await setRunFeel(lesson.id, at, choice);
+        setFinish(current => current?.at === at ? { ...current, feel: choice, feelFailed: false } : current);
+      } catch {
+        setFinish(current => current?.at === at ? { ...current, feelFailed: true } : current);
+      }
+    };
     const backToNext = () => router.dismissTo({ pathname: '/learn', params: { level: 'next', completed: lesson.id } });
-    if (stage === 'celebrate') return <LessonComplete lesson={lesson} state={state} finish={finish} onContinue={() => setStage('breakdown')} />;
+    // The short result and the optional review offer the same route. Do
+    // not skip a newly completed level or the Motion map after Workout.
+    const workout = lesson.id === 'motion-workout';
+    const onNext = workout ? openMotionMap : levelFinish ? () => setStage('level')
+      : next ? () => router.replace(lessonStartHref(next.id, 'lesson')) : undefined;
+    const nextLabel = workout ? 'Back to Motion' : levelFinish ? 'See level' : next ? 'Next lesson' : 'Back to the map';
+    if (stage === 'celebrate') return <LessonComplete lesson={lesson} state={state} finish={finish}
+      onContinue={() => setStage('breakdown')} returning={returning} onReplay={replay}
+      onNext={onNext ?? backToNext} nextLabel={nextLabel} onDone={backToNext} />;
     if (stage === 'level' && levelFinish) {
       const first = levelFinish.next?.firstLessonId;
       return <LevelComplete finish={levelFinish} onNext={first ? () => router.replace(lessonStartHref(first, 'lesson')) : undefined} onDone={backToNext} />;
@@ -145,11 +165,16 @@ function LessonRoute({ lesson, from }: { lesson: Lesson | undefined; from?: stri
     return (
       <Breakdown
         lesson={lesson}
-        runAt={finish?.at}
+        feel={finish?.feel}
+        feelFailed={finish?.feelFailed}
+        onRate={rate}
+        onClose={() => {
+          setReturning(true);
+          setStage('celebrate');
+        }}
         state={state}
-        // the lesson finished a level: the main button goes to Level complete
-        onNext={lesson.id === 'motion-workout' ? openMotionMap : levelFinish ? () => setStage('level') : onNext}
-        nextLabel={lesson.id === 'motion-workout' ? 'Back to Motion' : levelFinish ? 'Continue' : undefined}
+        onNext={onNext}
+        nextLabel={nextLabel}
         onDone={backToNext}
         onReplay={replay}
         onTransfer={lesson.edition === 'motion' ? id => router.push(`/practice/transfer-${id}`) : undefined}
