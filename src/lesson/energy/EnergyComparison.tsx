@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { keepUnits } from '@/content/units';
-import { fixed, signed } from '@/physics/format';
+import { fixed, sig, signed } from '@/physics/format';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius, touch } from '@/theme/tokens';
 import { AnswerExplanation } from '@/ui/AnswerExplanation';
@@ -26,6 +26,15 @@ function description(t: Evidence) {
       return `At about ${fixed(t.time, 1)} s both are ${fixed(t.height, 0)} m up. Kinetic and potential energy to the nearest joule: ${t.mass} kg, ${fixed(t.light.kinetic, 0)} and ${fixed(t.light.potential, 0)} J. ${2*t.mass} kg, ${fixed(t.heavy.kinetic, 0)} and ${fixed(t.heavy.potential, 0)} J.`;
     case 'gates':
       return `Drag ${t.drag} N, riding power ${t.power} W. ${t.near.distance} m costs ${t.near.work} J in ${t.near.time} s; ${t.far.distance} m costs ${t.far.work} J in ${t.far.time} s.`;
+    case 'ramp':
+      return `${fixed(t.length, 2)} m ramp. Push ${fixed(t.push, 0)} N, limit ${t.maxPush} N. Floor ${fixed(t.floor, 2)} m, limit ${t.edge} m.`;
+    case 'slide':
+      return `Exit speed over ${fixed(t.length, 1)} m: original ${fixed(t.original, 2)} m/s, slick ${t.slickFriction} N surface ${fixed(t.slick, 2)} m/s. Limit ${t.max} m/s.`;
+    case 'winch': {
+      const report = (lift: typeof t.full) => lift.fits
+        ? `arrives in ${sig(lift.time, 2)} s` : `has risen ${fixed(lift.rise, 1)} m after ${t.deadline} s`;
+      return `Each load is ${t.mass} kg. At full power it ${report(t.full)}. At half power it ${report(t.half)}.`;
+    }
   }
 }
 
@@ -54,6 +63,20 @@ function insight(t: Evidence) {
       return t.far.time === 2
         ? 'Each block is 1 s. The longer trip takes twice as long at the same power.'
         : `Each second costs ${t.power} J. Halve the speed to cut drag to ¼ and power to ⅛.`;
+    case 'ramp':
+      if (t.floor > t.edge + 1e-9) return `The push fits, but the foot sticks out ${fixed((t.floor - t.edge) * 100, 0)} cm beyond the edge.`;
+      if (t.floor < t.edge - 1e-9) return 'You saved floor space. The same work over a shorter ramp needs a bigger push.';
+      return `Even the longest ramp that fits needs ${fixed(t.push, 0)} N. Shorter ramps need more.`;
+    case 'slide':
+      if (t.length === t.longest) return `Even here friction takes only ${fixed(t.heat, 0)} J. Ella still leaves faster than ${t.max} m/s.`;
+      return t.original <= t.max
+        ? 'The original slide slows her enough. Less friction leaves more energy for motion.'
+        : 'Both exits are too fast. A longer slide gives friction more distance to act.';
+    case 'winch':
+      if (!t.half.fits) return `The same load rises only ${fixed(t.half.rise, 0)} m in ${t.deadline} s. Halve the load to double the rise.`;
+      return t.half.time < t.deadline - 1e-9
+        ? `The slower lift has ${fixed(t.deadline - t.half.time, 0)} s to spare. How much more could it carry?`
+        : `Half power takes twice as long. This load reaches ${t.height} m just as time runs out.`;
   }
 }
 

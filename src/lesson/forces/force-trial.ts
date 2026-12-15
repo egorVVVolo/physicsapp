@@ -8,7 +8,8 @@ import { position } from '../../physics/kinematics.ts';
 
 export type Shot =
   | { kind: 'rig'; fig: CrateFig | LiftFig; live: number }
-  | { kind: 'track'; object: 'crate' | 'trolley'; points: number[]; limit: number; elapsed: number }
+  | ({ kind: 'track'; points: number[]; limit: number; elapsed: number }
+    & ({ object: 'crate' } | { object: 'trolley'; tension: number }))
   | { kind: 'gain'; start: number; end: number; limit: number }
   | { kind: 'photos'; positions: number[]; times: number[]; interval: 0 | 1 };
 
@@ -42,7 +43,7 @@ export function forceTrial({ id, fig }: ExploreScreen, value: number): ForceTria
       prompt: keepUnits(`Floor: ${fixed(load, 0)} N at ${value}°. Tilt 45° to 60°. How does forward pull change?`),
       action: 'Try 45°', title: 'Is 45° enough?',
       cases: [at(45), at(60)],
-      right: keepUnits('More of the same pull lifts the crate. Forward pull falls from 85 N to 60 N.'),
+      right: keepUnits('More of the pull points up. The forward part falls from 85 N to 60 N.'),
     };
   }
   if (id === 'pull' && fig.kind === 'crate' && fig.slider === 'force' && fig.friction !== undefined) {
@@ -69,16 +70,16 @@ export function forceTrial({ id, fig }: ExploreScreen, value: number): ForceTria
       const run = trolleyRun(fig, mass);
       const points = Array.from({ length: 5 }, (_, j) => run.at(j * 0.1).s);
       return {
-        label: keepUnits(`${fixed(mass, 2)} kg`), shot: { kind: 'track', object: 'trolley', points, limit: fig.drop, elapsed: 0.4 },
-        reason: keepUnits(mass === 0.4
-          ? `The hanger moves too. It pulls ${fixed(fig.trolley + mass, 2)} kg in all.`
-          : `Twice the pull now moves ${fixed(fig.trolley + mass, 2)} kg. It goes only 1½ times as far.`),
+        label: keepUnits(`${fixed(mass, 2)} kg`),
+        shot: { kind: 'track', object: 'trolley', tension: run.T, points, limit: fig.drop, elapsed: 0.4 },
+        reason: keepUnits(`The hanger’s ${fixed(run.W, 2)} N weight drives ${fixed(fig.trolley + mass, 2)} kg in all.`),
       };
     };
     return {
       instruction: keepUnits('Double the hanger mass. Does acceleration double too?'),
-      prompt: keepUnits(`${fixed(value, 2)} kg gave ${fixed(trolleyRun(fig, value).a, 2)} m/s². From 0.40 kg to 0.80 kg, how does a change?`),
+      prompt: keepUnits(`${fixed(value, 2)} kg gave ${fixed(trolleyRun(fig, value).a, 2)} m/s². From 0.40 kg to 0.80 kg, how does acceleration change?`),
       initial: 1, action: keepUnits('Try 0.80 kg'), title: 'Same trolley, heavier hanger.',
+      right: 'The hanger’s weight doubles. String tension and acceleration rise by only 50%.',
       cases: [at(0.4), at(0.8)],
     };
   }

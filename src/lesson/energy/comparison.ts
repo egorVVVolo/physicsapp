@@ -1,15 +1,16 @@
 // The paired test is ungraded and never written to progress. Its fixed data
 // come from the apparatus the student just used, not a second answer key.
 import type { ExploreScreen } from '../../content/types.ts';
-import { rideGate, testCarCap } from '../../figures/energy-layout.ts';
+import { rampNumbers, rideGate, slideNumbers, testCarCap, winchWindow } from '../../figures/energy-layout.ts';
 import { dragForce } from '../../physics/drag.ts';
 import { kineticEnergy, potentialChange, speedFromKinetic } from '../../physics/energy.ts';
+import { chuteWindow, liftSlot, rampFit, rampSlot } from '../../physics/energy-trials.ts';
 import { fixed, signed } from '../../physics/format.ts';
 import { G } from '../../physics/kinematics.ts';
-import { power } from '../../physics/power.ts';
-import { workDone } from '../../physics/work.ts';
+import { liftSpeed, power } from '../../physics/power.ts';
+import { liftWork, workDone } from '../../physics/work.ts';
 
-export function comparison({ id, fig }: ExploreScreen) {
+export function comparison({ id, fig, slider }: ExploreScreen) {
   if (id === 'turn-pull' && fig.kind === 'platform') {
     return { kind: 'pull', force: fig.lanes[0].F, distance: fig.dist, start: 2,
       action: 'Test pulls', inspect: 2,
@@ -42,9 +43,40 @@ export function comparison({ id, fig }: ExploreScreen) {
       observe: 'Each block lasts 1 s. Compare the work in one block with the work for the whole trip.',
       title: 'Two gates, one pace', control: 'Set the riding speed', stops: speeds.map(v => v + ' m/s') } as const;
   }
+  if (id === 'ramp' && fig.kind === 'ramp') {
+    // Sample the continuous boundary as well: no slider tick reaches it.
+    const edge = Math.hypot(fig.h, rampSlot.floor);
+    const lengths = [2.8, edge, 3.6];
+    return { kind: 'ramp', fig, lengths, start: 1, inspect: 2,
+      action: `Try ${rampSlot.reducedPush} N`, title: `A ${rampSlot.reducedPush} N limit`, control: 'Ramp length',
+      observe: `The dashed line marks ${rampSlot.floor} m of floor. Try placing the foot right on it.`,
+      stops: [lengths[0] + ' m', 'At edge', lengths[2] + ' m'] } as const;
+  }
+  if (id === 'longer' && fig.kind === 'slide') {
+    const lengths = [fig.L, slider.max - 0.5, slider.max];
+    return { kind: 'slide', fig, lengths, start: 2, inspect: 0,
+      action: `Try ${chuteWindow.slickFriction} N`, title: 'Two slide surfaces', control: 'Length of both slides',
+      observe: 'Keep the drop fixed. Can the slick slide slow Ella to the dashed line?',
+      stops: lengths.map(l => fixed(l, 1) + ' m') } as const;
+  }
+  if (id === 'heavier' && fig.kind === 'winch') {
+    const useful = power(liftWork(fig.m, fig.h), fig.t);
+    const capacity = fig.m * liftSlot.seconds / fig.t;
+    const masses = [capacity / 4, capacity / 2, capacity];
+    return { kind: 'winch', height: fig.h, useful, masses, start: 1, inspect: 2,
+      action: 'Halve power', title: `${fig.h} m in ${liftSlot.seconds} s`, control: 'Mass on each lift',
+      observe: `Which load uses all ${liftSlot.seconds} s at half power and still reaches the platform?`,
+      stops: masses.map(m => m + ' kg') } as const;
+  }
 }
 
 export type Comparison = NonNullable<ReturnType<typeof comparison>>;
+
+function rampAt(rig: Extract<Comparison, { kind: 'ramp' }>, length: number) {
+  const { F } = rampNumbers(rig.fig, length);
+  const { floor } = rampFit(F, rig.fig.h, length);
+  return { length, push: F, floor, rise: rig.fig.h, maxPush: rampSlot.reducedPush, edge: rampSlot.floor };
+}
 
 // A record of the actual last setting, even if the learner skipped the requested target.
 export function reading(rig: Comparison, value: number) {
@@ -57,6 +89,17 @@ export function reading(rig: Comparison, value: number) {
       return `Your ${fixed(value, 2)} s frame was ${value < Math.sqrt(rig.height / G) ? 'before' : 'after'} the flash.`;
     case 'gates':
       return `At ${value} m/s you rode ${value} m in 1 s against ${dragForce(rig.k, value)} N of drag.`;
+    case 'ramp': {
+      const { push, floor } = rampAt(rig, value);
+      return `Your ${fixed(value, 1)} m ramp needed ${fixed(push, 0)} N and ${fixed(floor, 2)} m of floor.`;
+    }
+    case 'slide':
+      return `On the original ${fixed(value, 1)} m slide, Ella left at ${fixed(slideNumbers(rig.fig, value).v, 2)} m/s.`;
+    case 'winch': {
+      const lift = winchWindow(rig.height, liftSpeed(rig.useful, value));
+      return `At full power your ${value} kg load ` + (lift.fits
+        ? `arrived in ${fixed(lift.time, 1)} s.` : `rose ${fixed(lift.rise, 1)} m in ${liftSlot.seconds} s.`);
+    }
   }
 }
 
@@ -89,6 +132,21 @@ export function evidence(rig: Comparison, index: number) {
       const trip = (distance: number) => ({ distance, time: distance / speed, work: workDone(drag, distance) });
       const near = trip(rig.distance), far = trip(2 * rig.distance);
       return { kind: rig.kind, drag, speed, near, far, power: power(near.work, near.time) };
+    }
+    case 'ramp':
+      return { kind: rig.kind, ...rampAt(rig, rig.lengths[i]) };
+    case 'slide': {
+      const length = rig.lengths[i];
+      const { slickFriction, max } = chuteWindow;
+      const slick = slideNumbers({ ...rig.fig, F: slickFriction }, length);
+      return { kind: rig.kind, length, slickFriction, max, longest: rig.lengths[2],
+        original: slideNumbers(rig.fig, length).v, slick: slick.v, heat: slick.heat };
+    }
+    case 'winch': {
+      const mass = rig.masses[i];
+      const lift = (watts: number) => winchWindow(rig.height, liftSpeed(watts, mass));
+      return { kind: rig.kind, mass, height: rig.height, deadline: liftSlot.seconds,
+        full: lift(rig.useful), half: lift(rig.useful / 2) };
     }
   }
 }

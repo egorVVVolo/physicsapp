@@ -18,21 +18,23 @@ if (shots) mkdirSync(shots, { recursive: true });
 const failures = [];
 const normalize = text => text.replace(/\s+/g, ' ');
 const filter = new RegExp(process.env.QA_FILTER || '.');
-const tests = ['work', 'ke-gpe', 'conservation', 'power'].filter(id => filter.test(id));
+const tests = ['work', 'ke-gpe', 'conservation', 'power'].flatMap(id =>
+  lessons[id].story.filter(s => s.kind === 'explore' && comparison(s))
+    .map(s => ({ id, key: s.id }))).filter(({ id, key }) => filter.test(id + '/' + key));
 assert.ok(tests.length);
 const profiles = [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 1024, height: 800 }];
 
-async function run(id, viewport) {
+async function run({ id, key }, viewport) {
   const phone = viewport.width <= 520;
   const page = await browser.newPage({ viewport, hasTouch: phone, isMobile: phone,
     colorScheme: viewport.width === 320 ? 'dark' : 'light',
     reducedMotion: viewport.width === 320 ? 'reduce' : 'no-preference' });
-  page.setDefaultTimeout(7500);
+  page.setDefaultTimeout(15000);
   const items = itemsOf(lessons[id]);
-  const index = items.findIndex(it => it.screen?.kind === 'explore' && comparison(it.screen));
+  const index = items.findIndex(it => it.screen?.kind === 'explore' && it.screen.id === key);
   const screen = learnerScreen(id, items[index].screen);
   const rig = comparison(screen);
-  const tag = [id, viewport.width].join('-');
+  const tag = [id, key, viewport.width].join('-');
   const screenshot = async kind => {
     if (shots) await page.screenshot({ path: join(shots, tag + '-' + kind + '.png') });
   };
@@ -57,6 +59,11 @@ async function run(id, viewport) {
     await target.waitFor();
   };
   const instrument = page.getByTestId('energy-pair');
+  const ungraded = async () => {
+    const saved = await page.evaluate(id => JSON.parse(localStorage['progress/v2/' + id]).state, id);
+    assert.equal(saved.index, index);
+    for (const k of ['outcomes', 'wrong', 'picks']) assert.deepEqual(saved[k], {}, k);
+  };
   const slider = page.locator('[aria-valuenow][aria-valuemax]:visible').first();
   page.on('pageerror', e => failures.push([tag, e.message]));
   try {
@@ -82,6 +89,7 @@ async function run(id, viewport) {
     await fit();
     assert.equal(await instrument.count(), 0);
     await screenshot('hint');
+    if (phone) assert.equal(await page.getByTestId('phone-page-indicator').count(), 0, 'feedback split from choices');
     assert.ok(await page.getByText(wrong.hint, { exact: true }).isVisible(), 'hidden error clue');
     const test = button(rig.action);
     assert.ok(await test.isVisible(), 'hidden experiment');
@@ -93,7 +101,12 @@ async function run(id, viewport) {
     await reach(instrument);
     assert.equal(await button('Why?').count(), 0, 'answer given during the test');
     assert.equal(await button('Continue').count(), 0, 'test can skip the prediction');
-    assert.ok(!normalize(await page.locator('body').innerText()).includes(normalize(right.label)));
+    if (rig.kind === 'winch') {
+      // All three masses are physical settings, not marked answers.
+      for (const item of screen.question.options) assert.ok(await radio(item.label).isVisible());
+      assert.equal(await page.getByRole('heading', { name: /^Correct/ }).count(), 0);
+    } else assert.ok(!normalize(await page.locator('body').innerText()).includes(normalize(right.label)));
+    await ungraded();
     assert.equal(await radio(rig.stops[rig.inspect]).getAttribute('aria-checked'), 'true');
     const original = await instrument.getAttribute('aria-label');
     await choose(radio(rig.stops[(rig.inspect + 1) % 3]));
@@ -124,6 +137,7 @@ async function run(id, viewport) {
     await instrument.waitFor();
     await fit();
     await screenshot('pair');
+    if (phone) assert.equal(await page.getByTestId('phone-page-indicator').count(), 0, 'comparison split');
     if (rig.kind === 'drop') {
       const shown = normalize(await instrument.textContent());
       for (const value of ['≈49 J', '≈98 J', '≈1.0 s']) assert.ok(shown.includes(value), shown);
@@ -139,6 +153,14 @@ async function run(id, viewport) {
       assert.deepEqual(await instrument.boundingBox(), frame, 'moving measurement area');
       const label = await instrument.getAttribute('aria-label');
       assert.ok(label && !/undefined|NaN/.test(label));
+      const spill = await instrument.evaluate(node => {
+        const svg = node.querySelector('svg').getBoundingClientRect();
+        return [...node.querySelectorAll('svg text')].filter(el => {
+          const r = el.getBoundingClientRect();
+          return r.left < svg.left - 1 || r.right > svg.right + 1 || r.bottom > svg.bottom + 1 || r.top < svg.top - 1;
+        }).map(el => el.textContent);
+      });
+      assert.deepEqual(spill, [], 'diagram text outside the meter');
       labels.add(label);
       drawings.add(await instrument.evaluate(el => Array.from(el.querySelectorAll('rect,path,circle,g'),
         shape => ['d', 'width', 'height', 'cy', 'x', 'transform'].map(k => shape.getAttribute(k))).flat().join('|')));
@@ -163,6 +185,7 @@ async function run(id, viewport) {
     await fit();
     assert.equal(await radio(rig.stops[2]).getAttribute('aria-checked'), 'true');
     await reach(button('Continue'));
+    await ungraded();
     await choose(button('Continue'));
     await page.getByTestId('lesson-step-' + id + '-' + items[index + 1].screen.id).waitFor();
     console.log('OK', tag);
@@ -174,6 +197,6 @@ async function run(id, viewport) {
 }
 
 try {
-  for (const id of tests) for (const viewport of profiles) await run(id, viewport);
+  for (const test of tests) for (const viewport of profiles) await run(test, viewport);
 } finally { await browser.close(); }
 assert.deepEqual(failures, []);

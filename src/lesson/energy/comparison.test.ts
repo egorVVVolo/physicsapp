@@ -5,8 +5,9 @@ import { learnerScreen } from '../../content/learner-screen.ts';
 import { type ExploreScreen } from '../../content/types.ts';
 import { comparison, evidence, flashWorking, reading } from './comparison.ts';
 
-const starter = (id: string) => {
-  const step = learnerScreen(id, lessons[id].story[2]);
+const starter = (id: string, experiment?: string) => {
+  const story = lessons[id].story;
+  const step = learnerScreen(id, experiment ? story.find(s => s.id === experiment)! : story[2]);
   assert.ok(step.kind === 'explore');
   const instrument = comparison(step);
   assert.ok(instrument);
@@ -14,11 +15,63 @@ const starter = (id: string) => {
 };
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-8, a + ' versus ' + b);
 
-test('only the four opening Energy experiments offer a second rig; no other slider inherits a rule', () => {
+test('only the seven Energy predictions with controlled comparisons open a second rig', () => {
   const all = Object.values(lessons).flatMap(l => l.story.filter(
     (x): x is ExploreScreen => x.kind === 'explore' && !!comparison(x)));
-  assert.deepEqual(all.map(s => s.id).sort(), ['drop-bench','gate-pair','test-track','turn-pull']);
+  assert.deepEqual(all.map(s => s.id).sort(), ['drop-bench', 'gate-pair', 'heavier', 'longer', 'ramp', 'test-track', 'turn-pull']);
   assert.ok(all.every(s => comparison({ ...s, id: 'other' }) === undefined));
+});
+
+test('the 140 N ramp has no loophole between slider ticks, even at the exact floor boundary', () => {
+  const rig = starter('work', 'ramp');
+  assert.ok(rig.kind === 'ramp');
+  const [short, boundary, long] = rig.stops.map((_, i) => {
+    const r = evidence(rig, i);
+    assert.ok(r.kind === 'ramp');
+    near(r.push * r.length, 40 * 9.81 * 1.2);
+    near(r.floor ** 2 + 1.2 ** 2, r.length ** 2);
+    assert.equal(r.maxPush, 140);
+    return r;
+  });
+  assert.ok(short.floor < 3 && short.push > boundary.push);
+  near(boundary.floor, 3);
+  assert.ok(boundary.push > 140);
+  assert.ok(long.floor > 3 && long.push < 140);
+  assert.match(reading(rig, 4), /4\.0 m.*118 N.*3\.82 m/);
+});
+
+test('compare both surfaces over the same length, without changing the learner’s slide', () => {
+  const rig = starter('conservation', 'longer');
+  assert.ok(rig.kind === 'slide');
+  const samples = rig.stops.map((_, i) => {
+    const r = evidence(rig, i);
+    assert.ok(r.kind === 'slide');
+    near(0.5 * 25 * r.original ** 2 + 82.625 * r.length, 613.125);
+    near(0.5 * 25 * r.slick ** 2 + 70 * r.length, 613.125);
+    assert.ok(r.slick > r.original);
+    return r;
+  });
+  assert.ok(samples[1].original > 2 && samples[1].original < 3);
+  assert.equal(samples[2].length, 7);
+  assert.ok(samples[2].slick > 3 && samples[2].slick < 3.2);
+  assert.match(reading(rig, 5), /5\.0 m.*4\.00 m\/s/);
+});
+
+test('the 18-second freeze distinguishes arrival, spare time and an unfinished lift', () => {
+  const rig = starter('power', 'heavier');
+  assert.ok(rig.kind === 'winch');
+  const samples = rig.stops.map((_, i) => {
+    const r = evidence(rig, i);
+    assert.ok(r.kind === 'winch');
+    near(r.full.time * 2, r.half.time);
+    near(r.half.rise * 9.81 * r.mass, r.half.end * 392.4);
+    near(r.full.rise, 8);
+    return r;
+  });
+  assert.deepEqual(samples.map(r => [r.mass, Math.round(r.half.end), Math.round(r.half.rise)]),
+    [[45, 9, 8], [90, 18, 8], [180, 18, 4]]);
+  assert.match(reading(rig, 240), /240 kg.*6\.0 m.*18 s/);
+  assert.match(reading(rig, 100), /100 kg.*10\.0 s/);
 });
 
 test('hold both ropes fixed: a vertical displacement uses the component neither floor reading used', () => {
@@ -98,13 +151,18 @@ test('hold steady speed per trial: two legs have different work but identical po
 
 test('every incorrect prediction can be investigated without being graded or naming the answer', () => {
   for (const id of ['work', 'ke-gpe', 'conservation', 'power']) {
-    const rig = starter(id);
-    const step = learnerScreen(id, lessons[id].story[2]);
-    assert.ok(step.kind === 'explore');
-    const correct = step.question.options.find(option => option.correct)!;
-    assert.equal(rig.observe.includes(correct.label), false);
-    assert.ok(rig.action.length <= 14);
-    assert.ok(rig.stops[rig.inspect]);
-    if (rig.kind === 'barrier' || rig.kind === 'drop') assert.notEqual(rig.inspect, rig.start);
+    for (const raw of lessons[id].story) {
+      if (raw.kind !== 'explore') continue;
+      const step = learnerScreen(id, raw);
+      const rig = comparison(step);
+      if (!rig) continue;
+      const correct = step.question.options.find(option => option.correct)!;
+      assert.equal(rig.observe.includes(correct.label), false);
+      assert.ok(rig.action.length <= 14);
+      assert.ok(rig.stops[rig.inspect]);
+      assert.equal(rig.stops.length, 3);
+      assert.equal(new Set(rig.stops).size, 3);
+      if (rig.kind === 'barrier' || rig.kind === 'drop') assert.notEqual(rig.inspect, rig.start);
+    }
   }
 });

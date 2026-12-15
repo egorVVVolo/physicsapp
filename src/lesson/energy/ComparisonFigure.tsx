@@ -5,6 +5,7 @@ import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import { Car, Datum, Label, useCopper, Vector } from '@/figures/energy-kit';
 import { fixed, signed } from '@/physics/format';
 import type { Evidence } from './comparison';
+import { ConstraintFigure } from './ConstraintFigure';
 
 type Sample<K extends Evidence['kind']> = Extract<Evidence, { kind: K }>;
 
@@ -96,7 +97,8 @@ export function ComparisonFigure({ trial, label }: { trial: Evidence; label: str
     <Svg aria-hidden width="100%" height="100%" viewBox="0 0 340 172">
       {trial.kind === 'pull' ? <Pulls trial={trial} />
         : trial.kind === 'barrier' ? <Barrier trial={trial} />
-        : trial.kind === 'drop' ? <Fall trial={trial} /> : <Gates trial={trial} />}
+        : trial.kind === 'drop' ? <Fall trial={trial} />
+        : trial.kind === 'gates' ? <Gates trial={trial} /> : <ConstraintFigure trial={trial} />}
     </Svg>
   </View>;
 }

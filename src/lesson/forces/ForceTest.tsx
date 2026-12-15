@@ -4,7 +4,7 @@ import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import { useTweens } from '@/figures/anim';
 import { Sheet } from '@/figures/Sheet';
 import { Diver } from '@/figures/forces/AirRig';
-import { Cargo, Note, Rail, Trolley, useRig } from '@/figures/forces/Studio';
+import { Cargo, Note, Rail, Trolley, useRig, Vector } from '@/figures/forces/Studio';
 import { MomentumDrawing } from '@/figures/MomentumDrawing';
 import { fixed } from '@/physics/format';
 import { MainButton } from '@/ui/parts';
@@ -18,18 +18,24 @@ type Photos = Extract<Shot, { kind: 'photos' }>;
 type SpeedShot = Extract<Shot, { kind: 'gain' }>;
 
 /** The clock, origin and scale are identical for the two settings. */
-function Track({ object, points, limit, elapsed }: TrackShot) {
+function Track(shot: TrackShot) {
+  const { object, points, limit, elapsed } = shot;
   const { p, violet } = useRig();
   const x = (s: number) => 38 + 252 * s / limit;
   const last = points[points.length - 1];
   const distance = object === 'crate' ? `${fixed(last, 2)} m` : `${fixed(last * 100, 0)} cm`;
-  return <MomentumDrawing description={`The ${object} travels ${distance} in ${fixed(elapsed, 2)} seconds. The gaps between photos ${object === 'crate' ? 'stay equal' : 'grow'}.`}>
+  const tension = shot.object === 'trolley' ? `String tension ${fixed(shot.tension, 2)} N` : '';
+  return <MomentumDrawing description={`The ${object} travels ${distance} in ${fixed(elapsed, 2)} seconds. The gaps between photos ${object === 'crate' ? 'stay equal' : 'grow'}. ${tension}`}>
     <Note primary x={170} y={31} size={24}>{`${distance} in ${fixed(elapsed, 2)} s`}</Note>
     <Rail x={5} y={125} w={330} />
-    <Path d={`M38 52V166 M${x(last)} 125V166`} stroke={p.muted} strokeWidth={2} strokeDasharray="4 5" />
-    {object === 'crate'
+    <Path d={`M38 77V166 M${x(last)} 125V166`} stroke={p.muted} strokeWidth={2} strokeDasharray="4 5" />
+    {shot.object === 'crate'
       ? <Cargo x={x(last)} y={96.2} scale={0.9} />
-      : <Trolley x={x(last)} y={125} w={82} roll={last * 500} />}
+      : <>
+        <Note primary x={170} y={65} size={23} ink={p.forceText}>{tension}</Note>
+        <Trolley x={x(last)} y={125} w={82} roll={last * 500} />
+        <Vector x1={x(last) + 41} x2={x(last) + 41 + shot.tension * 14} y1={97} y2={97} color={p.force} />
+      </>}
     <Path d={`M38 166H${x(last)}`} stroke={violet.text} strokeWidth={3} />
     {points.map((s, i) => <Circle key={i} cx={x(s)} cy={166} r={i === points.length - 1 ? 9 : 5}
       fill={violet.text} stroke={p.page} strokeWidth={1.5} />)}

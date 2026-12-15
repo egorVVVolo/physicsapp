@@ -21,6 +21,25 @@ function get<K extends Screen['kind']>(id: string, key: string, kind: K): Extrac
   return s as Extract<Screen, { kind: K }>;
 }
 
+test('constraint predictions keep the original rig, answer IDs and working with short phone clues', () => {
+  for (const [id, key] of [['work', 'ramp'], ['conservation', 'longer'], ['power', 'heavier']]) {
+    const raw = get(id, key, 'explore');
+    const before = JSON.stringify(raw);
+    const visible = energyDisplay(id, raw);
+    assert.ok(visible.question.prompt.length <= 74, key);
+    for (const option of visible.question.options) {
+      assert.ok(option.label.length <= 28);
+      if (!option.correct) assert.ok(option.hint && option.hint.length <= 65);
+    }
+    const contract = (s: typeof raw) => ({
+      ...s, question: { right: s.question.right, options: s.question.options.map(o => [o.id, o.correct]) },
+    });
+    assert.deepEqual(contract(visible), contract(raw));
+    assert.equal(JSON.stringify(raw), before);
+    assert.deepEqual(energyDisplay(id, visible), visible);
+  }
+});
+
 test('the first mistake in the push is the distance, not rounding a weight', () => {
   const explore = get('work', 'ramp', 'explore');
   const error = get('work', 'ramp-error', 'spotError');

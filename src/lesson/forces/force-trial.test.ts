@@ -42,6 +42,14 @@ test('compare hanger runs before either lands; twice the driving force gives 1.5
   const [a, b] = t.cases;
   assert.ok(a.shot.kind === 'track' && b.shot.kind === 'track');
   assert.equal(a.shot.limit, b.shot.limit);
+  assert.ok(a.shot.object === 'trolley' && b.shot.object === 'trolley');
+  // The weight outside the system doubles. The pull exerted by the
+  // string on the trolley alone rises by only 50%.
+  assert.ok(Math.abs(a.shot.tension - 0.8 * 3.27) < 1e-10);
+  assert.ok(Math.abs(b.shot.tension - 1.5 * a.shot.tension) < 1e-10);
+  assert.match(a.reason, /3\.92\sN/);
+  assert.match(b.reason, /7\.85\sN/);
+  assert.match(t.right!, /tension.*50%/);
   assert.ok(Math.abs(a.shot.points.at(-1)! - 0.2616) < 1e-10);
   assert.ok(Math.abs(b.shot.points.at(-1)! - 0.3924) < 1e-10);
   assert.match(b.reason, /1\.60\skg/);

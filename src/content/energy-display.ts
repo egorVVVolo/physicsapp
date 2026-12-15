@@ -31,6 +31,7 @@ type Steps = Record<string, { text: string }>;
 type PartCopy = { text?: string; why: string; chips?: Hints; steps?: Steps };
 type Copy =
   | { kind: 'examCard'; context?: string; parts: Record<string, PartCopy> }
+  | { kind: 'explore'; prompt: string; options: Record<string, { label?: string; hint?: string }> }
   | ({ prompt?: string; why?: string } & (
     | { kind: 'choice'; options?: Hints }
     | { kind: 'build'; choose?: string; chips?: Hints }
@@ -41,6 +42,28 @@ type Copy =
   ));
 
 const copy: Record<string, Copy> = keepUnitsIn({
+  'work/ramp': {
+    kind: 'explore', prompt: 'Can 140 N push 40 kg up 1.2 m on a ramp that fits 3 m of floor?',
+    options: {
+      less: { hint: 'Try 3.6 m. Where does the foot of the ramp land?' },
+      more: { hint: 'The lift still costs 471 J. Try a shorter ramp.' },
+    },
+  },
+  'conservation/longer': {
+    kind: 'explore', prompt: 'With 70 N of friction, can Ella exit a 7 m slide at 3 m/s or less?',
+    options: {
+      faster: { label: 'Yes, 490 J is enough', hint: 'That leaves 123 J. At 3 m/s she’d have 112.5 J.' },
+      same: { label: 'Yes, only the drop matters', hint: 'Same drop, less heat. Where does the extra energy go?' },
+      right: { label: 'No, she’s still too fast' },
+    },
+  },
+  'power/heavier': {
+    kind: 'explore', prompt: '180 kg just makes 8 m in 18 s. Halve the useful power. Max load?',
+    options: {
+      same: { hint: 'This load rises only 4 m. How can you double the rise?' },
+      quarter: { hint: 'It arrives in 9 s. What load would use all 18 s?' },
+    },
+  },
   'work/transfer': {
     kind: 'choice',
     prompt: 'A satellite travels a quarter of a circular orbit. Gravity changes its velocity. What work does gravity do?',
@@ -478,6 +501,11 @@ export function energyDisplay<T extends Screen>(lessonId: string, screen: T): T 
   const edit = copy[key];
   const fig = observations[key];
   if (!edit || edit.kind !== screen.kind) return screen;
+  if (edit.kind === 'explore') {
+    if (screen.kind !== 'explore') return screen;
+    const q = screen.question;
+    return { ...screen, question: { ...q, prompt: edit.prompt, options: rows(q.options, edit.options) } };
+  }
   if (edit.kind === 'examCard') {
     if (screen.kind !== 'examCard') return screen;
     return {
