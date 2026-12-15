@@ -22,3 +22,9 @@ One URL runs a baseline without requiring the Orbit fix. Two URLs enforce a nonz
 ## Short-screen entry regression
 
 `node --no-warnings scripts/qa/launch-smoothness-entry.cjs "$NEW"` independently exercises Home → Momentum at 320 × 500 CSS px, DPR 3, dark theme and normal motion. The extra-short screen makes room calculation cross a pagination boundary. With a 4× CPU slowdown only at entry, the first 1500 ms after touch release reveal the old sequence: title alone, apparatus insertion, then the page rail pushing it back. The script checks visible title, close control and apparatus for vertical direction reversals, allowing 1 px rounding. The apparatus itself should not shift once visible. The deliberate horizontal entrance and motion **inside** the SVG do not count. Use `QA_BASELINE=1` to report without enforcing the fix on an older export. A frame sample spans browser callbacks, not a guarantee of screen presentation.
+
+## Find the right build in Expo Go
+
+For a LAN preview, use `./scripts/preview-expo-go.sh --port 8116` from the exact checkout you want to test. It adds the checkout ID to the Expo Go manifest name, such as **Physicsapp Preview · bfaa8ed**. Normal app names, the scheme and the slug stay unchanged. Use the current QR on the same network rather than a recent entry with a similar name. Confirm the iOS and Android manifests and their bundle downloads before sending the QR, especially after changing networks or restarting Metro.
+
+For the Momentum answer screen, run `node scripts/qa/momentum-answer-review.mjs "$NEW"` on the static export. It checks that the trolley, the rejected units and the first hint are visible together, that the first miss survives a reload without giving away the value, and that the corrected answer keeps its original assisted outcome.
