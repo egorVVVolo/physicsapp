@@ -79,6 +79,32 @@ async function run(width, lessonId, step, action, reduce = true) {
   } finally { await page.close(); }
 }
 
+async function beamChoice({ page, button, tap, ready, state }) {
+  const radio = name => page.getByRole('radio', { name, exact: true });
+  const choices = ['at the support', 'at the middle', 'at the middle of the longer part'];
+  const together = async () => {
+    const body = page.getByTestId('lesson-step-balance-beam-cg');
+    assert.ok(await body.getByText(/^Tap .*weight acts/).isVisible(), 'The learner sees what to tap next to the beam');
+    assert.ok(await button('Check').isVisible(), 'A choice and Check fit on the same screen');
+    assert.equal(await body.getByTestId('phone-page-indicator').count(), 0, 'No page turn to choose a point');
+  };
+  await together();
+  for (const name of choices) {
+    await tap(radio(name));
+    await together();
+  }
+  await tap('Check');
+  await button('Try again').waitFor();
+  await page.reload();
+  await ready();
+  await tap('Try again');
+  await together();
+  await tap(radio(choices[1]));
+  await tap('Check');
+  await button('Why?').waitFor();
+  assert.equal((await state()).outcomes['beam-cg'], 'assisted');
+}
+
 function evidence({ marks, outcomes, picks, wrong }) {
   return { marks, outcomes, picks, wrong };
 }
@@ -256,6 +282,39 @@ async function resumeSlide({ page, tap, button }) {
   await svg.getByText('R: 400 N', { exact: true }).waitFor();
 }
 
+// On a fast change of pull the previous tilt takes time to unwind. Never
+// label that tilt as the opposite turn, even for one intermediate frame.
+async function changeTurn({ page, tap }) {
+  const svg = page.getByTestId('experiment-turn').locator('svg');
+  await tap(page.getByRole('radio', { name: '12 N', exact: true }));
+  await tap('Release the bar');
+  await tap('Slide 12 N to 0.30 m');
+  await tap('Try new numbers');
+  await tap('Check');
+  await tap('Try again');
+  const slider = page.getByRole('slider');
+  await svg.getByText('1.6 N m anticlockwise').waitFor();
+  for (const [key, final] of [['End', '2.4 N m clockwise'], ['Home', '3.6 N m anticlockwise']]) {
+    await svg.evaluate(root => {
+      root.frames = [];
+      const sample = () => {
+        const tilt = root.querySelector('g[transform^="rotate("]').getCTM().b;
+        const label = [...root.querySelectorAll('text')].find(t => t.textContent.endsWith('clockwise'));
+        root.frames.push([tilt, label?.textContent]);
+        root.sample = requestAnimationFrame(sample);
+      };
+      sample();
+    });
+    await slider.press(key);
+    await svg.getByText(final, { exact: true }).waitFor();
+    await page.waitForTimeout(500);
+    const frames = await svg.evaluate(root => { cancelAnimationFrame(root.sample); return root.frames; });
+    assert.ok(frames.some(([tilt]) => tilt < -.01) && frames.some(([tilt]) => tilt > .01));
+    for (const [tilt, label] of frames) {
+      if (label && Math.abs(tilt) > .005) assert.equal(tilt < 0, label.endsWith('anticlockwise'), label + ' at ' + tilt);
+    }
+  }
+}
 
 // Independent predictions for two slider positions. Neither a static answer
 // nor a meter stuck on the last submitted setting should pass this check.
@@ -265,6 +324,38 @@ const liveReadings = {
   turn: [/1\.6 N m anticlockwise/, /0\.8 N m clockwise/],
   bridge: [/5\.0 m.*L: 380 NR: 140 NBelow limit/, /5\.0 m.*L: 220 NR: 300 NAt limit/],
 };
+
+// Check removes both the question and its slider. Keep the missing half of
+// the comparison next to the apparatus, including on the shortest phone.
+const referenceAtMiss = {
+  rebound: ['Target: Δp = −1.80 kg m s⁻¹', 'Target: Δp = −0.80 kg m s⁻¹'],
+  gates: ['Your Δp: 0.0 kg m s⁻¹', 'Your Δp: 0.0 kg m s⁻¹'],
+  turn: ['Target: 0.8 N m clockwise', 'Target: 1.0 N m anticlockwise'],
+  bridge: ['1.0 m from left. Right limit: 300 N.', '1.0 m from left. Left limit: 250 N.'],
+};
+
+async function checkMiss(record, trial, round) {
+  const { page, button } = record;
+  const label = referenceAtMiss[trial.kind][round];
+  const note = page.getByText(label, { exact: true });
+  const scene = apparatus(page, trial);
+  const retry = button('Try again');
+  await retry.waitFor();
+  if (trial.kind === 'turn') {
+    const clearance = await scene.evaluate(svg => {
+      const arrow = svg.querySelector('path[d*="A42,42"]').parentElement.getBoundingClientRect();
+      const labels = Array.from(svg.querySelectorAll('text')).filter(t => /\d+ N$/.test(t.textContent));
+      return labels.length === 2 ? Math.min(...labels.map(t => t.getBoundingClientRect().top - arrow.bottom)) : -1;
+    });
+    assert.ok(clearance >= 2, 'The turn arrow runs into a force label: ' + clearance);
+  }
+  assert.ok(await note.isVisible(), 'Missing comparison: ' + label);
+  assert.equal(await button('Why?').count(), 0, 'No worked answer before the retry');
+  const [picture, text, action] = await Promise.all([scene, note, retry].map(node => node.boundingBox()));
+  assert.ok(picture && text && action && picture.y >= 0 && picture.y + picture.height <= text.y + 1
+    && text.y + text.height <= action.y && action.y + action.height <= page.viewportSize().height + 1,
+    'Comparison must fit with the experiment and retry button: ' + label);
+}
 
 async function exercise(record, trial, values) {
   const { button, state, tap, page, ready, index } = record;
@@ -304,6 +395,7 @@ async function exercise(record, trial, values) {
   if (trial[0].kind === 'turn') assert.doesNotMatch(undecided, /Starts .*clockwise/);
   if (trial[0].kind === 'bridge') assert.doesNotMatch(undecided, /[LR]: \d/);
   await tap('Check');
+  await checkMiss(record, trial[0], 0);
   const results = await drawing.textContent();
   if (trial[0].kind === 'turn') assert.match(results, /Starts anticlockwise/);
   if (trial[0].kind === 'bridge') assert.match(results, /L: 380 NR: 140 NBelow limit/);
@@ -331,6 +423,11 @@ async function exercise(record, trial, values) {
   await read();
   for (const [i, value] of values.entries()) {
     await record.seek(page.getByRole('slider', { name: trial[i].caption, exact: true }));
+    if (i === 1) {
+      await tap('Check');
+      await checkMiss(record, trial[i], i);
+      await tap('Try again');
+    }
     await setValue(record, value);
     await tap('Check');
     await page.getByText('That works!', { exact: true }).waitFor();
@@ -368,11 +465,13 @@ async function replay({ page, tap, screen, state, button }) {
 try {
   for (const width of [320, 390]) {
     await run(width, 'balance', 'two-rules', resumeSlide, false);
+    await run(width, 'moments', 'sense', changeTurn, false);
     await run(width, 'collisions', 'missing-gate', gatePlayback, false);
     for (const reduce of [false, true]) {
       await run(width, 'momentum', 'change', record => reversal(record, true), reduce);
     }
     await run(width, 'balance', 'seesaw', estimate);
+    await run(width, 'balance', 'beam-cg', beamChoice);
     for (const [lesson, id, values] of trials) {
       await run(width, lesson, id, record => exercise(record, momentumLab(lesson, id), values));
     }

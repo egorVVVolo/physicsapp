@@ -161,7 +161,10 @@ function StartTurning({ t, value, report, guided }: { t: Trial & { kind: 'turn' 
   // The attachment slides along the bar. Moving it and the beam on the
   // same clock puts the beam level as the two moments become equal.
   const [rightArm, shown] = useRigPose(t.d2, target);
-  const moving = Math.abs(rightArm - t.d2) > .005;
+  // A fast pull can reverse the target while the bar is still tilted the
+  // previous way. Let it cross level before announcing the opposite turn.
+  const crossing = Math.abs(shown) > .1 && shown * target <= 0;
+  const moving = Math.abs(rightArm - t.d2) > .005 || crossing;
   const a = shown * Math.PI / 180;
   const cy = 67;
   const cx = 170;
@@ -184,7 +187,9 @@ function StartTurning({ t, value, report, guided }: { t: Trial & { kind: 'turn' 
         <Path d={`M${cx + arm} 30L${x} ${y - 10}`} strokeDasharray="2 3" stroke={p.label} strokeWidth={1.5} />
         <Circle cx={x} cy={y} r={3.5} fill={p.force} />
         {strength > 0 && <ForceArrow x1={x} y1={y} x2={x} y2={y + strength * 2.45} color={p.force} />}
-        <Label x={x - side * 13} y={y + 31} text={`${fixed(strength, 0)} N`} size={20}
+        {/* Reserve a level row below the turn arrow. A label riding the
+            rising arm would cross its arrowhead halfway through the tilt. */}
+        <Label x={cx + arm - side * 13} y={136} text={`${fixed(strength, 0)} N`} size={20}
           color={p.forceText} anchor={side < 0 ? 'start' : 'end'} />
       </G>;
     })}
