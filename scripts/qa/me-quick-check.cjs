@@ -92,6 +92,8 @@ async function sweep(browser, width, height, colorScheme, reducedMotion) {
       await page.waitForURL(u => u.pathname === '/quick-check' && u.searchParams.get('item') === check.id);
       await choices.first().waitFor();
       await checkLayout(lesson + ' question');
+      if (width >= 390) assert.ok(await id('quick-check-givens').isVisible(), lesson + ' missing givens');
+      assert.equal(await id('quick-check-worked').count(), 0, 'no premature solution');
       await shot(lesson + '-question');
       assert.equal(await button('Check').isDisabled(), true);
       const wrong = (check.correct + 1) % 3;
@@ -101,9 +103,12 @@ async function sweep(browser, width, height, colorScheme, reducedMotion) {
       await button('Try again').waitFor();
       await checkLayout(lesson + ' first miss');
       await text(check.hint).waitFor();
+      assert.equal(await id('quick-check-worked').count(), 0, 'a hint is not a reveal');
       assert.equal(await button('Why?').count(), 0);
       await button('Try again').tap();
       await choices.first().waitFor();
+      assert.equal(await id('quick-check-worked').count(), 0, 'retry the original drawing');
+      await checkLayout(lesson + ' retry');
       assert.equal(await choices.nth(wrong).isDisabled(), true);
       const againWrong = topic === 'forces';
       await choices.nth(againWrong ? (check.correct + 2) % 3 : check.correct).tap();
@@ -118,6 +123,8 @@ async function sweep(browser, width, height, colorScheme, reducedMotion) {
       await button('Why?').tap();
       await button('Back to answer').waitFor();
       await text(copy.detail).waitFor();
+      await id('answer-explanation').getByTestId('quick-check-worked').waitFor();
+      await shot(lesson + '-why');
       await button('Back to answer').tap();
       await button('Back to results').tap();
       await text('Last completed attempt').waitFor();

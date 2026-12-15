@@ -24,7 +24,7 @@ export const quickChecks: QuickCheck[] = [
   {
     id: 'gradient', sources: ['velocity-graph/greenhouse-cart.gradient'],
     action: 'Try a new graph slope',
-    prompt: 'A straight line on a velocity graph goes from +6 m/s at 2 s to −2 m/s at 6 s. Acceleration?',
+    prompt: 'Velocity falls steadily from +6 m/s at 2 s to −2 m/s at 6 s. What is the acceleration?',
     options: ['−1 m/s²', '+2 m/s²', '−2 m/s²'], correct: 2,
     hint: 'Use the change in velocity over the time between the two readings.',
     why: 'The line drops by 8 m/s in 4 s. Its slope is (−2 − 6) ÷ (6 − 2) = −2 m/s². The area would give displacement.',
@@ -32,7 +32,7 @@ export const quickChecks: QuickCheck[] = [
   {
     id: 'camera', sources: ['another-seat/camera-speed', 'another-seat/frame-sign', 'motion-workout/film'],
     action: 'Switch to a moving camera',
-    prompt: 'A camera rolls east at 5 m/s. A jogger runs east at 3 m/s. What is the jogger’s velocity relative to the camera?',
+    prompt: 'A camera rolls east at 5 m/s. A jogger runs east at 3 m/s. How does the jogger move in the camera’s frame?',
     options: ['2 m/s east', '2 m/s west', '8 m/s east'], correct: 1,
     hint: 'Compare how far the camera and jogger get in one second.',
     why: 'The camera gains 2 m each second. In its frame the jogger’s velocity is 3 − 5 = −2 m/s: west.',
@@ -48,8 +48,8 @@ export const quickChecks: QuickCheck[] = [
   {
     id: 'curved', sources: ['constant-acceleration/assume'],
     action: 'Read a curved trace',
-    prompt: 'A velocity graph curves above the straight line joining its ends. Using that line gives what displacement?',
-    options: ['Too small', 'Too large', 'Exactly right'], correct: 0,
+    prompt: 'A velocity curve sits above the line joining its ends. How would that line estimate displacement?',
+    options: ['Too small', 'Too large', 'Just right'], correct: 0,
     hint: 'Compare the signed areas beneath the two traces over the same time.',
     why: 'The constant-acceleration line misses the strip between the two traces. A higher velocity at the same time adds displacement.',
   },
@@ -146,7 +146,7 @@ export const quickChecks: QuickCheck[] = [
     id: 'wall', sources: ['free-body/ladder-card.a', 'free-body/ladder-card.b'],
     action: 'Balance a ladder',
     prompt: 'A ladder rests against a smooth wall on its right. Which way does friction at the floor act?',
-    options: ['Left', 'Right', 'Straight up'], correct: 1,
+    options: ['Left', 'Right', 'Up'], correct: 1,
     hint: 'A smooth vertical wall pushes horizontally away from itself.',
     why: 'The wall pushes the ladder left. Static friction at the foot must push right to keep the horizontal resultant zero.',
   },
@@ -259,7 +259,7 @@ export const quickChecks: QuickCheck[] = [
   {
     id: 'work', sources: ['work/work-sort', 'work/stairs.b'],
     action: 'Check the work done',
-    prompt: 'You carry a bag horizontally at constant height for 5 m. What work does its 30 N weight do?',
+    prompt: 'You carry a bag 5 m at a constant height. How much work does its 30 N weight do?',
     options: ['150 J', '0 J', '−150 J'], correct: 1,
     hint: 'How much of the displacement is along the direction of gravity?',
     why: 'Weight acts vertically, but the bag moves horizontally. With no vertical displacement the work done by gravity is zero.',
@@ -356,9 +356,9 @@ export const quickChecks: QuickCheck[] = [
   {
     id: 'viscosity', sources: ['viscosity/castor', 'viscosity/fall-method.b'],
     action: 'Compare two oils',
-    prompt: 'Identical beads fall steadily in two oils of equal density. In Stokes flow, speed halves in oil B. How does viscosity change?',
+    prompt: 'A bead’s terminal speed halves in a second oil of equal density. In Stokes flow, how does viscosity change?',
     options: ['It doubles', 'It halves', 'It stays the same'], correct: 0,
-    hint: 'Weight and upthrust are unchanged, so the drag must be unchanged too.',
+    hint: 'Same weight and upthrust, so the drag stays the same.',
     why: 'In Stokes flow, drag is proportional to viscosity times speed for a fixed radius. Half the speed requires twice the viscosity.',
   },
   {
@@ -397,9 +397,9 @@ export const quickChecks: QuickCheck[] = [
   {
     id: 'parallel', sources: ['hooke/side-by-side.a', 'hooke/side-by-side.b'],
     action: 'Share a load between springs',
-    prompt: 'One linear spring stretches 4 cm under 8 N. Two identical springs now share 8 N equally, side by side. How far does each stretch?',
+    prompt: 'One linear spring stretches 4 cm under 8 N. Two identical springs share 8 N in parallel. How far does each stretch?',
     options: ['4 cm each', '2 cm each', '8 cm each'], correct: 1,
-    hint: 'Apply Hooke’s law to one spring after dividing the total force equally.',
+    hint: 'Split 8 N equally, then use Hooke’s law for one spring.',
     why: 'Each takes 4 N, half the original force. Each extends 2 cm. Together the pair is twice as stiff as one spring.',
   },
   {
