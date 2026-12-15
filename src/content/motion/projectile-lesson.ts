@@ -46,9 +46,9 @@ export const projectiles = {
     lab('ledge', 'flight', 'A 4 m ledge', rangeQuestion,
       'Try a moving observer.'),
     challenge(
-      'A train moves straight at constant speed. Drop a ball at rest relative to the carriage. Ignore drag. How far from the floor mark directly below release does it land? Enter the distance in metres.',
+      'A train travels in a straight line at constant speed. Release a ball at rest relative to the carriage. Ignore drag. How far horizontally from the floor spot directly below release does it land? Enter the distance in metres.',
       'What is the ball’s horizontal velocity relative to the carriage at the instant you release it?',
-      '0 m. In the carriage frame the ball falls straight down. From the platform it follows a curve, but it keeps the same horizontal velocity as the floor mark. Gravity only changes its vertical velocity.'),
+      '0 m. In the carriage frame the ball has zero horizontal velocity at release, and there is no horizontal acceleration. In the ground frame the ball and the point on the floor keep the same horizontal velocity, so there is no horizontal separation.'),
   ], [
     {
       ...number('time', 'A ball leaves a ledge horizontally, 1.25 m above the ground. Ignore drag and use g = 10 m/s². Find its flight time in seconds.',

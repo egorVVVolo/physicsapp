@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { motionResponseDisplay } from './motion/response-display.ts';
 import { workout } from './motion/workout-lesson.ts';
 import { lessons } from './lessons.ts';
 import { inspectionClock, workoutCarts, workoutDrop } from '../physics/motion-workout.ts';
@@ -153,8 +154,12 @@ test('Workout diagnoses common graph, equation and fit mistakes without revealin
 });
 
 test('the trip distinguishes ignoring the wait, averaging unequal legs and using only the first leg', () => {
-  const task = workout.skillCheck[0];
-  assert.ok(task.kind === 'response');
+  const raw = workout.skillCheck[0];
+  assert.ok(raw.kind === 'response');
+  const task = motionResponseDisplay(workout.id, { ...raw, id: raw.id + '|Monday' });
+  assert.equal(raw.missCues, undefined);
+  assert.equal(task.answer, raw.answer);
+  assert.equal(task.id, 'inspection|Monday');
   assert.match(responseMissCue(task, '5 m/s') ?? '', /equal time|different times/);
   assert.match(responseMissCue(task, '5.45 m/s') ?? '', /stop|wait/);
   assert.match(responseMissCue(task, '6 m/s') ?? '', /first leg/);

@@ -7,6 +7,7 @@ import { useIsFocused } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Fig, Lesson } from '@/content/types';
 import { learnerScreen } from '@/content/learner-screen';
+import { motionResponseDisplay } from '@/content/motion/response-display';
 import { GLIDERS_WITH_SKETCH } from '@/content/collisions';
 import { REBOUND_WITH_SKETCH } from '@/content/momentum';
 import { PEDAL_WITH_SKETCH, WHEEL_WITH_SKETCH } from '@/content/turning-forces';
@@ -279,7 +280,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
           onGrade={got => change(st => recordMarks(recordOutcome(st, s.id, got === 2 ? 'independent' : got === 1 ? 'assisted' : 'revealed'), s.id, [got, 2]))} />;
       } else {
         const question = lesson.id === 'average-speed' && s.id === 'photo-speed-si' ? <AverageSpeedPaper prompt={s.prompt} /> : undefined;
-        body = <ResponseView screen={s} figN={n} phase={item.phase} question={question} diagram={s.id === 'cp1-raw-g' ? <WorkoutDropTable /> : lesson.id === 'another-seat' && s.id === 'overtake' ? <OvertakeDiagram /> : undefined} restored={state.outcomes[s.id]} draft={state.picks[s.id]} attempts={state.wrong[s.id]?.length} lastWrong={state.wrong[s.id]?.at(-1)}
+        body = <ResponseView screen={motionResponseDisplay(lesson.id, s)} figN={n} phase={item.phase} question={question} diagram={s.id === 'cp1-raw-g' ? <WorkoutDropTable /> : lesson.id === 'another-seat' && s.id === 'overtake' ? <OvertakeDiagram /> : undefined} restored={state.outcomes[s.id]} draft={state.picks[s.id]} attempts={state.wrong[s.id]?.length} lastWrong={state.wrong[s.id]?.at(-1)}
           onDraft={v => change(st => recordPick(st, s.id, v))} onWrong={v => change(st => recordWrong(st, s.id, v))}
           onOutcome={o => grade(s.id, o)} onNext={go} />;
       }

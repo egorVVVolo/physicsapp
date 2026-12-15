@@ -7,6 +7,7 @@ import { usePreventRemove } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePracticeEscape } from './usePracticeEscape';
 import { learnerScreen } from '@/content/learner-screen';
+import { motionResponseDisplay } from '@/content/motion/response-display';
 import { LEAVE_SHEET_OUT, LeaveSheet, type LeaveCopy } from '@/lesson/LeaveSheet';
 import { checkedSet, pairedCheckOf, type PracticeItem, type PracticeResult } from './checked-set';
 import { mistakeOfPick } from './memory';
@@ -140,7 +141,7 @@ export function PracticePlayer({ items, salt, protectChecked, restored, onCheckp
       ? <TwoMarkCheck screen={s} onDraft={() => {}} onNext={next} onGrade={got => {
           record(item.key, got === 2 ? 'independent' : got === 1 ? 'assisted' : 'revealed', [got, 2]);
         }} />
-      : <ResponseView screen={s} {...graded}
+      : <ResponseView screen={motionResponseDisplay(item.lessonId, s)} {...graded}
           question={is('average-speed', 'photo-speed-si') ? <AverageSpeedPaper prompt={s.prompt} /> : undefined}
           diagram={is('motion-workout', 'cp1-raw-g') ? <WorkoutDropTable />
             : is('another-seat', 'overtake') ? <OvertakeDiagram />

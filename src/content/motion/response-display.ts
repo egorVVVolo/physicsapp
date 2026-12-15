@@ -1,0 +1,47 @@
+import type { ResponseScreen } from '../types.ts';
+import { keepUnitsIn } from '../units.ts';
+import { stationTrains } from '../../physics/motion-evidence.ts';
+
+// These additions are presentation only. Practice fingerprints every raw
+// question, including its hint and feedback, when it saves a checked queue.
+type Copy = Partial<Pick<ResponseScreen, 'prompt' | 'why' | 'hint' | 'feedback' | 'missCues'>>;
+const { ahead, camera } = stationTrains;
+const copy = keepUnitsIn<Record<string, Copy>>({
+  'another-seat/camera-speed': {
+    prompt: 'Find the faster train’s velocity from the camera train. East is positive.',
+    hint: 'Compare the two train fronts at 0 s and 1 s.',
+    missCues: [
+      { value: ahead, cue: 'That is the station view. The camera moves too.' },
+      { value: camera + ahead, cue: 'Both go east. Does the gap grow by the sum or the difference?' },
+      { value: camera - ahead, cue: 'That puts the faster train behind. Which nose leads at 1 s?' },
+    ],
+  },
+  'constant-acceleration/base': {
+    hint: 'Split the area under the velocity graph into a rectangle and a triangle.',
+    feedback: 'The rectangle gives 8 m. The triangle adds another 24 m.',
+    missCues: [
+      { value: 24, cue: 'That covers the acceleration alone. What does the initial speed contribute?' },
+      { value: 8, cue: 'That covers the starting speed alone. Which area does the acceleration add?' },
+      { value: 14, cue: 'That matches the final velocity in m/s. Which part of the graph gives metres?' },
+      { value: 56, cue: 'Was the cart moving at its final speed the whole time?' },
+    ],
+  },
+  'motion-workout/inspection': {
+    why: 'The two legs cover 600 m. The clock runs for 80 + 40 + 30 = 150 s, so 600 ÷ 150 = 4 m/s.',
+    hint: 'How far did the inspector travel? How long did the whole inspection take?',
+    feedback: 'The clock keeps running for all 40 s of the stop.',
+    missCues: [
+      { value: 5, cue: 'The two legs take different times. Can you average their speeds directly?' },
+      { value: 5.45, cue: 'That fits 110 s of motion. Should the clock pause during the wait?' },
+      { value: 6, cue: 'That matches the first leg. Include the second leg and the wait too.' },
+    ],
+  },
+  'motion-workout/sled': {
+    feedback: 'No time needed: twice the distance times the acceleration gives the change in speed squared.',
+  },
+});
+
+export function motionResponseDisplay(lessonId: string, raw: ResponseScreen): ResponseScreen {
+  const update = copy[lessonId + '/' + raw.id.split('|', 1)[0]];
+  return update ? { ...raw, ...update } : raw;
+}

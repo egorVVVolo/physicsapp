@@ -3,7 +3,7 @@ import { components } from '../../physics/vectors.ts';
 import { G, gFromGradient, position } from '../../physics/kinematics.ts';
 import { gradient, rate } from '../../physics/motion-lab.ts';
 import { projectilePosition } from '../../physics/projectile.ts';
-import { inspectionClock, workoutCarts, workoutDrop, workoutWall } from '../../physics/motion-workout.ts';
+import { workoutCarts, workoutDrop, workoutWall } from '../../physics/motion-workout.ts';
 import { choice, explain, graph, lesson, number } from './author.ts';
 
 const firstFitCoordinate = 0.10;
@@ -37,17 +37,7 @@ export const workout = {
     { id: 'brief', kind: 'text', title: 'Motion workout',
       body: [`10 mixed questions · ≈18 min\nWarm-up: the full trip takes ${elapsed} s. Which average is zero?`] },
   ], [
-    { ...number('inspection',
-      'A cable inspector travels 480 m in 80 s, waits 40 s, then travels 120 m in 30 s. Find the mean speed over the full inspection in m/s.',
-      rate(inspectionClock.distance, inspectionClock.elapsed), 'm/s',
-      'The two legs cover 600 m. The clock runs for 80 + 40 + 30 = 150 s, so 600 ÷ 150 = 4 m/s.',
-      'How far did the inspector travel? How long did the whole inspection take?'),
-      feedback: 'The clock keeps running for all 40 s of the stop.',
-      missCues: [
-        { value: 5, cue: 'The two legs take different times. Can you average their speeds directly?' },
-        { value: 5.45, cue: 'That fits 110 s of motion. Should the clock pause during the wait?' },
-        { value: 6, cue: 'That matches the first leg. Include the second leg and the wait too.' },
-      ] },
+    number('inspection','A cable inspector travels 480 m in 80 s, waits 40 s, then travels 120 m in 30 s. Find the mean speed over the full inspection in m/s.',rate(600,150),'m/s','Use the whole 600 m and all 150 s, including the stop.','Include time spent at rest.'),
     { ...number('encoder',
       'The graph shows a velocity recording. Determine the displacement in the first 4 s in metres.',
       position(4, { s0: 0, u: 2, a: 1 }), 'm',
@@ -65,7 +55,6 @@ export const workout = {
       14**2/(2*49), 'm/s²',
       'Use v² − u² = 2aΔx. With u = 0, divide 14² by 2 × 49 to obtain 2 m/s².',
       'Which constant-acceleration equation connects the two speeds and displacement without time?'),
-      feedback: 'No time needed: twice the distance times the acceleration gives the change in speed squared.',
       missCues: [{ value: 4, cue: 'Check the factor multiplying acceleration and displacement in v² − u² = 2aΔx.' }] },
     { ...number('beacon', 'Find the signed east–west displacement component in metres. Take east as positive.',
       -beaconComponents.across, 'm',

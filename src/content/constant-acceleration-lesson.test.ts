@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { westboundRun } from './motion/modelling-evidence.ts';
+import { motionResponseDisplay } from './motion/response-display.ts';
 import { acceleration } from './motion/modelling.ts';
 import { brakingDistance, position, speedAfter, timeAtRest, velocity } from '../physics/kinematics.ts';
 import { itemsOf, parseProgress, startState } from '../session/logic.ts';
@@ -134,12 +135,18 @@ test('measurement format takes priority, and unrecognized numbers get a question
   assert.equal(responseMissCue(screen, '+7.5 m'), 'Use the requested unit: m/s.');
   assert.equal(responseMissCue(screen, '9 m/s'), screen.hint);
   assert.equal(responseMissCue(screen, '−7.5 m/s'), undefined);
-  assert.equal(responseMissCue({ ...screen, missCues: undefined }, '12 m'), undefined);
+  const old = acceleration.story.find(q => q.id === 'base');
+  assert.ok(old?.kind === 'response');
+  assert.equal(responseMissCue(old, '12 m'), undefined);
 });
 
 test('the first cart check distinguishes the rectangle, triangle and final velocity without giving away the sum', () => {
-  const cart = acceleration.story.find(q => q.id === 'base');
-  assert.ok(cart?.kind === 'response');
+  const raw = acceleration.story.find(q => q.id === 'base');
+  assert.ok(raw?.kind === 'response');
+  const cart = motionResponseDisplay(acceleration.id, raw);
+  assert.equal(raw.missCues, undefined);
+  assert.equal(cart.answer, raw.answer);
+  assert.equal(motionResponseDisplay('another-seat', raw), raw);
   for (const [value, clue] of [
     ['24 m', /initial speed/], ['8 m', /accelerat/], ['14 m', /final velocity/], ['56 m', /whole time/],
   ] as const) {
