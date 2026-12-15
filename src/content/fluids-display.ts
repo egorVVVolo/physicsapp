@@ -4,7 +4,7 @@ import { density, RHO_WATER } from '../physics/fluids.ts';
 import { fixed, sci, sig } from '../physics/format.ts';
 import { G } from '../physics/kinematics.ts';
 import { glycerolViscosity, RHO_GLYCEROL, RHO_STEEL, stokesFall } from '../physics/viscosity.ts';
-import { ANSWERS as D, BALLOON, BLOCK, ICE } from './density-and-upthrust.ts';
+import { ANSWERS as D, BALLOON, BLOCK, ICE, TANK } from './density-and-upthrust.ts';
 import type { ExamPart, GraphPickScreen, Screen } from './types.ts';
 import { keepUnits, keepUnitsIn } from './units.ts';
 import { ANSWERS as V, BALLS, CASTOR, EXAM, LAB, START, TEMP } from './viscous-drag.ts';
@@ -40,6 +40,7 @@ type PartCopy = { text?: string; why: string; steps?: Steps };
 type Copy =
   | { kind: 'examCard'; parts: Record<string, PartCopy> }
   | ({ prompt?: string; why?: string } & (
+    | { kind: 'estimate' }
     | { kind: 'choice' | 'tapFig'; options?: Labels }
     | { kind: 'build'; chips?: Record<string, { hint: string }> }
     | { kind: 'graphPick'; graphs: Record<string, { hint: string }> }
@@ -101,6 +102,10 @@ const copy: Record<string, Copy> = keepUnitsIn({
     },
     hint: 'Start with the empty boat.',
     why: `Extra displacement: ${cm3(D.pushed.right)}. The boat’s own weight hasn’t changed. The extra water must weigh as much as the load. Extra volume = ${BLOCK.m} ÷ ${RHO_WATER} = ${sci(D.pushed.right)} m³ = ${cm3(D.pushed.right)}.`,
+  },
+  'density-upthrust/level': {
+    kind: 'estimate',
+    prompt: `Extra water displaced: ${cm3(D.pushed.right)} on deck, ${cm3(D.volume.right)} after the block sinks. Tank base: ${TANK.area * 1e4} cm². Estimate the drop in level.`,
   },
   'density-upthrust/balloon': {
     kind: 'build',

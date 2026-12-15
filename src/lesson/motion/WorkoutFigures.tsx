@@ -71,8 +71,8 @@ export function workoutResponseBrief(screenId: string, settled = false) {
       answer: 'Gap above the wall top (m)',
     };
     case 'cp1-raw-g': return {
-      task: 'Estimate g from a best-fit line.',
-      conditions: 'Released from rest. Plot all four heights against time squared. Use two points far apart on your fit.',
+      task: 'Estimate g on graph paper.',
+      conditions: 'Released from rest. Plot all four heights against time squared. Draw a best-fit line. Use two points far apart on it.',
       answer: 'Your estimate of g (m/s²) · Only the estimate is marked',
     };
     default: return undefined;

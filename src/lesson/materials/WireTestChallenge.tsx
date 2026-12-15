@@ -10,7 +10,7 @@ import { LessonRadio } from '@/ui/LessonRadio';
 import { MainButton, Mark } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { MathDisplay } from '../MathDisplay';
-import { Body, Prompt } from '../text';
+import { Body, Instruction, Prompt } from '../text';
 import {
   isReturn, isStrip, parseWireDraft, wireControls, wireFeedback, wireTrace, writeWireDraft,
   type WireAction, type WireDraft,
@@ -158,6 +158,7 @@ function Task(props: Controls) {
     {d.stage === 'span' && <View style={s.row}>
       <Text style={[s.heading, { color:p.ink }]}>{`Optional · wire ${d.id}`}</Text>
       <Link label="Test setup" press={() => send('setup')} />
+      <Instruction>Use paper to track the strip areas.</Instruction>
     </View>}
     <Trace {...props} />
     <Prompt>{prompt}</Prompt>

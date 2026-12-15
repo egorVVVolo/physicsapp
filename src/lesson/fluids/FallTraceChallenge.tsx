@@ -260,7 +260,7 @@ function TracePage({ d, screen, send, finish, invalid }: {
       <Prompt>{screen.prompt}</Prompt>
       <GateSketch gapCm={gapCm} />
       <Body>Mei drops a ceramic sphere twice. Three timers track its centre, one per gap.</Body>
-      <Instruction>Simulation · Optional, no marks</Instruction>
+      <Instruction>Optional simulation · No marks. A calculator helps with viscosity.</Instruction>
     </Frame>;
     case 'notes': return <Frame footer={back}>{setup(id)}</Frame>;
     case 'hint': return <Frame center footer={back}>{hint(id, screen)}</Frame>;

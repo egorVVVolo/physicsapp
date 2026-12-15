@@ -194,7 +194,7 @@ function GatePage({ d, screen, send, finish, invalid }: {
       <Prompt>{screen.prompt}</Prompt>
       <GatePreview flagMm={gateRuns[d.run].flagMm} />
       <Body>After the collision, B’s timer reading is sealed. Predict its velocity before you open the record.</Body>
-      <Instruction>Simulated experiment · Optional, no marks</Instruction>
+      <Instruction>Optional simulation · No marks. Use paper to track the readings.</Instruction>
       <View style={s.links}>{help}{skip}</View>
     </Frame>;
     case 'warm': return <Frame footer={<Action label="Check the timing" press={() => send('timing')} />}>

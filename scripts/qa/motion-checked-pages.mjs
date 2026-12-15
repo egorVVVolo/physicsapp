@@ -123,7 +123,8 @@ try {
         const scroll = await why.evaluate(el=>[...el.querySelectorAll('div')].some(n=>
           /^(auto|scroll)$/.test(getComputedStyle(n).overflowY) && n.scrollHeight>n.clientHeight+3));
         if (scroll) failures.push(label+' Why needs scrolling');
-        await button('Hide explanation').tap();
+        await why.getByRole('button', { name: 'Hide explanation', exact: true }).tap();
+        await why.waitFor({state: 'hidden'});
         await button('Continue').waitFor();
         scenarios++;
       } catch (e) {

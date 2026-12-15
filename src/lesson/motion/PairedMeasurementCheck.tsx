@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentType } from 'react';
+import { useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Keyboard, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { ResponseScreen } from '@/content/types';
 import { gradeVectorReadings, readVectorDraft, usedWestReference, vectorReading } from '@/session/vector-measurement';
@@ -10,6 +10,7 @@ import { TraySpeedProbe } from './TraySpeedProbe';
 import { TraySideView } from './TraySideView';
 import { WorkoutVelocityGraph } from './WorkoutFigures';
 import { WorkoutCartReplay } from './WorkoutCartReplay';
+import { LessonCalculator } from './LessonCalculator';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
@@ -168,10 +169,12 @@ function PairedMeasurementCheck({ screen, saved, restored, onDraft, onGrade, onN
       <Title>{setup.title}</Title>
       <Text style={[styles.markLabel, { color: p.muted }]} accessibilityLabel={total === 1 ? '1 mark' : total + ' marks'}>({total})</Text>
     </View>
-    <Body style={styles.copy}>{setup.figurePrompt ?? screen.prompt}</Body>
+    <Body style={styles.copy}>{setup === scaledRoute && !checked
+      ? 'Use paper, a ruler and a protractor. ' + screen.prompt : setup.figurePrompt ?? screen.prompt}</Body>
     {setup.Diagram && <setup.Diagram />}
     {(!checked || result) && ([0, 1] as const).map(index => <Quantity key={index} {...setup.fields[index]}
-      value={draft[index]} onChange={value => update(index, value)} checked={result?.[index]} />)}
+      value={draft[index]} onChange={value => update(index, value)} checked={result?.[index]}
+      sideTool={setup === trayFlight && index === 0 && !checked ? <LessonCalculator key={screen.id} /> : undefined} />)}
     {!checked && <Body style={[styles.copy, { color: p.muted }]}>{setup.entryNote}</Body>}
   </Frame>;
 }
@@ -183,8 +186,8 @@ function formatHint(unit: Field['unit'], text: string) {
   return unit === 's' ? 'Enter a number in seconds.' : 'Enter a number in metres.';
 }
 
-function Quantity({ label, unit, read, value, onChange, checked }: Field & {
-  value: string; onChange: (value: string) => void; checked: boolean | undefined;
+function Quantity({ label, unit, read, value, onChange, checked, sideTool }: Field & {
+  value: string; onChange: (value: string) => void; checked: boolean | undefined; sideTool?: ReactNode;
 }) {
   const { palette: p } = useTheme();
   const locked = checked !== undefined;
@@ -193,13 +196,14 @@ function Quantity({ label, unit, read, value, onChange, checked }: Field & {
   const suffix = text.match(/(?:[a-z]+|°)$/)?.[0];
   const includesUnit = suffix === unit || (unit === '°' && suffix === 'deg');
   const tone = hint || checked === false ? p.bad : checked ? p.ok : p.lineStrong;
+  const input = <View style={[styles.inputRow, { backgroundColor: p.page, borderColor: tone }, !!sideTool && styles.sideField]}>
+    <TextInput value={value} onChangeText={onChange} editable={!locked} accessibilityHint={hint} inputMode="decimal" maxLength={14}
+      accessibilityLabel={label} autoCorrect={false} autoCapitalize="none" style={[styles.input, { color: p.ink }]} />
+    {!includesUnit && <Text style={[styles.fieldLabel, { color: p.muted }]}>{unit}</Text>}
+  </View>;
   return <View style={styles.stack}>
     <Text style={[styles.fieldLabel, { color: p.ink }]}>{label}</Text>
-    <View style={[styles.inputRow, { backgroundColor: p.page, borderColor: tone }]}>
-      <TextInput value={value} onChangeText={onChange} editable={!locked} accessibilityHint={hint} inputMode="decimal" maxLength={14}
-        accessibilityLabel={label} autoCorrect={false} autoCapitalize="none" style={[styles.input, { color: p.ink }]} />
-      {!includesUnit && <Text style={[styles.fieldLabel, { color: p.muted }]}>{unit}</Text>}
-    </View>
+    {sideTool ? <View style={styles.sideTools}>{input}{sideTool}</View> : input}
     {hint && <Text accessibilityLiveRegion="polite" style={[styles.markLabel, { color: p.badText }]}>{hint}</Text>}
     {checked !== undefined && <Text style={[styles.markLabel, { color: checked ? p.okText : p.badText }]}>
       {checked ? '1 / 1 mark' : '0 / 1 mark'}
@@ -210,6 +214,8 @@ function Quantity({ label, unit, read, value, onChange, checked }: Field & {
 const styles = StyleSheet.create({
   stack: { gap: 8 },
   heading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
+  sideTools: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  sideField: { flex: 1, minWidth: 0 },
   copy: { fontSize: 19, lineHeight: 26 },
   fieldLabel: { fontFamily: font.bodySemi, fontSize: 17, lineHeight: 23 },
   markLabel: { fontFamily: font.bodyMedium, fontSize: 16 },

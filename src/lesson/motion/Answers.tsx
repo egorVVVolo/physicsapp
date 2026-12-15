@@ -163,6 +163,14 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
   }
   // Practice salts a screen ID with the day. Keep the same evidence there.
   const [authoredId] = screen.id.split('|', 1);
+  // Arithmetic is incidental to these checks. The scratchpad never receives
+  // a worked expression, unit, or callback into the learner's response.
+  const scratch = !written && !!answerUnit && !braking && (
+    (authoredId === 'westbound-gate' && screen.evidence === 'westbound-gates') ||
+    (authoredId === 'fit' && screen.evidence === 'drop-fit-points') ||
+    (authoredId === 'runway-clearance' && screen.evidence === 'runway-side-view') ||
+    (authoredId === 'cp1-raw-g' && !!diagram)
+  );
   const inspection = authoredId === 'inspection' && !written && !question && !diagram;
   const workoutBrief = (inspection || diagram || screen.evidence === 'runway-side-view') ? workoutResponseBrief(authoredId, Boolean(result)) : undefined;
   // Prompt stays beside its field whenever they fit. Never put a long prompt
@@ -173,6 +181,15 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
   const splitPrompt = phone && !workoutBrief && (!written || (result && !question));
   const fieldBorder = formatHint || unchanged || (!written && result === 'revealed') ? p.bad
     : result && !written ? p.ok : p.lineStrong;
+  const entryField = <TextInput accessibilityLabel={written?'Your explanation':'Value and unit'} value={entry} onChangeText={text => {
+      fromWorkbench.current = false;
+      edit(text);
+    }}
+    editable={!result&&(!written||!compare)} placeholder={written?'Write your explanation…':'Value and unit'} placeholderTextColor={p.muted}
+    aria-invalid={malformed} accessibilityHint={formatHint}
+    autoCapitalize="none" autoCorrect={written} multiline={written}
+    style={[{color:p.ink,backgroundColor:p.paper,borderColor:fieldBorder,borderWidth:1.5,borderRadius:12,padding:14,minHeight:written?110:52,fontFamily:font.body,fontSize:18,textAlignVertical:'top'},
+      scratch && {flex:1,minWidth:0}]}/>;
   return <Frame key="response" fig={screen.fig?<Sheet fig={screen.fig} n={figN}/>:undefined} follow={written && compare ? 1 : 0}
     startAtEnd={initial.hint || initial.compared}
     answerFooter={verdict && <VerdictFooter verdict={verdict} previewWhy={!keepWorkingBehindWhy} button={{label,onPress:submit,disabled}} />}
@@ -188,20 +205,17 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
     <View style={{gap:8}}>
       {workoutBrief ? <Instruction>{workoutBrief.answer}</Instruction>
         : phone && !splitPrompt && <Prompt>{screen.prompt}</Prompt>}
-      <TextInput accessibilityLabel={written?'Your explanation':'Value and unit'} value={entry} onChangeText={text => {
-          fromWorkbench.current = false;
-          edit(text);
-        }}
-        editable={!result&&(!written||!compare)} placeholder={written?'Write your explanation…':'Value and unit'} placeholderTextColor={p.muted}
-        aria-invalid={malformed} accessibilityHint={formatHint}
-        autoCapitalize="none" autoCorrect={written} multiline={written} style={{color:p.ink,backgroundColor:p.paper,borderColor:fieldBorder,borderWidth:1.5,borderRadius:12,padding:14,minHeight:written?110:52,fontFamily:font.body,fontSize:18,textAlignVertical:'top'}}/>
+      {scratch ? <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
+        {entryField}
+        {!result && <LessonCalculator key={screen.id} />}
+      </View> : entryField}
       {formatHint && <Body accessibilityLiveRegion="polite" style={{color:p.badText,fontSize:16,lineHeight:22}}>{formatHint}</Body>}
       {braking && !result && <ToolButton label="Build a formula" onPress={() => {
         Keyboard.dismiss();
         setBuilding(true);
       }}/>}
-      {question && !result && answerUnit && !braking && (
-        <LessonCalculator onUseResult={value => edit(value + ' ' + answerUnit)} />
+      {authoredId === 'photo-speed-si' && question && !result && answerUnit && !braking && (
+        <LessonCalculator key={screen.id} onUseResult={value => edit(value + ' ' + answerUnit)} />
       )}
     </View>
     {braking && tutor && verdict && <ToolButton label="Review with Tutor" onPress={openTutor} />}

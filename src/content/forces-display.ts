@@ -34,7 +34,7 @@ const notes: Record<string, Copy> = keepUnitsIn({
     hints: { zero: 'The ladder does not slip. What prevents it from slipping?', weight: 'Weight acts vertically. Look for an arrow along the floor.' },
   },
   'free-body/friction': {
-    kind: 'choice', prompt: 'A 120 N rope rises 30° above the floor. The crate slides straight at constant speed. Find the friction.',
+    kind: 'choice', prompt: 'Steady speed, 120 N pull. Estimate the friction.\nsin 30° = 0.5  cos 30° ≈ 0.866',
     why: 'The velocity is constant, so the horizontal resultant is zero. Only the horizontal projection of the tension needs balancing: F = 120 cos 30° ≈ 104 N to the left.',
     hints: { zero: 'Zero resultant can mean two forces cancel. Which part of the rope pulls forwards?' },
   },

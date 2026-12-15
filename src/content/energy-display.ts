@@ -33,6 +33,7 @@ type Copy =
   | { kind: 'examCard'; context?: string; parts: Record<string, PartCopy> }
   | { kind: 'explore'; prompt: string; options: Record<string, { label?: string; hint?: string }> }
   | ({ prompt?: string; why?: string } & (
+    | { kind: 'response' }
     | { kind: 'choice'; options?: Hints }
     | { kind: 'build'; choose?: string; chips?: Hints }
     | { kind: 'graphPick'; graphs?: Hints }
@@ -42,6 +43,10 @@ type Copy =
   ));
 
 const copy: Record<string, Copy> = keepUnitsIn({
+  'work/return-tug': {
+    kind: 'response',
+    prompt: 'The sled slides 6 m right. Only the rope and friction do work. Find the signed net work in J.\nsin 60° ≈ 0.866  cos 60° = 0.5',
+  },
   'work/ramp': {
     kind: 'explore', prompt: 'Can 140 N push 40 kg up 1.2 m on a ramp that fits 3 m of floor?',
     options: {

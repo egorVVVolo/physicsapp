@@ -6,6 +6,8 @@ import { stationTrains } from '../../physics/motion-evidence.ts';
 // question, including its hint and feedback, when it saves a checked queue.
 type Copy = Partial<Pick<ResponseScreen, 'prompt' | 'why' | 'hint' | 'feedback' | 'missCues'>>;
 const { ahead, camera } = stationTrains;
+// Let the two factors wrap independently, but never split a value from its function.
+const thirtyDegrees = 'sin 30°=0.5  cos 30°≈0.866';
 const copy = keepUnitsIn<Record<string, Copy>>({
   'another-seat/camera-speed': {
     prompt: 'Find the faster train’s velocity from the camera train. East is positive.',
@@ -25,6 +27,16 @@ const copy = keepUnitsIn<Record<string, Copy>>({
       { value: 14, cue: 'That matches the final velocity in m/s. Which part of the graph gives metres?' },
       { value: 56, cue: 'Was the cart moving at its final speed the whole time?' },
     ],
+  },
+  'adding-vectors/north-ref': {
+    prompt: 'How far east, in km?\n' + thirtyDegrees,
+    why: 'The angle starts at north. The eastward component is opposite it, so 18 sin 30° = 18 × 0.5 = 9 km.',
+  },
+  'motion-workout/beacon': {
+    prompt: 'Find the east–west component (m). East is positive.\n' + thirtyDegrees,
+  },
+  'motion-workout/drop-data': {
+    prompt: 'A ball falls from rest. Readings (t², h):\n(0.05 s², 0.246 m)\n(0.25 s², 1.226 m)\nEstimate g in m/s² from the gradient.',
   },
   'motion-workout/inspection': {
     why: 'The two legs cover 600 m. The clock runs for 80 + 40 + 30 = 150 s, so 600 ÷ 150 = 4 m/s.',
