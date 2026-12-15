@@ -319,9 +319,12 @@ function Question({ item, attempt, last, send, saving }: {
     onLayout={e => setCueHeight(e.nativeEvent.layout.height)}>{cue}</Text>;
   const row = screen.kind === 'choice' && ((screen.options.length === 2 && screen.options.every(o => o.label.length <= 13))
     || (item.id === 'pace-whistle' && width / fontScale >= 320));
+  // Keep the same lane height before and after the taller verdict arrives.
+  // A stale 144 pt drawing can briefly create a second page at 320 × 568.
+  const compactSwim = item.id === 'pace-whistle' && width <= 520 && height <= 680;
   return (
-    <Frame center stillContent follow={follow} startAtEnd={!!attempt.submitted}
-      figAfterHeading figAfter={swimComparison(item, correct || attempt.solutionSeen)}
+    <Frame center={!(compactSwim && checked)} stillContent follow={follow} startAtEnd={!!attempt.submitted}
+      figAfterHeading figAfter={swimComparison(item, correct || attempt.solutionSeen, compactSwim ? 104 : 144)}
       footer={<View style={styles.actions}>
         {!attempt.usedHint && !attempt.solutionSeen && <Link label="Hint" disabled={saving} onPress={() => send({type: 'hint'})} />}
         <View style={styles.fill}><MainButton label="Check" onPress={check} disabled={empty || unchanged || saving} /></View>

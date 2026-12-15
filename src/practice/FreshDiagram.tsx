@@ -33,10 +33,10 @@ export function hasFreshDiagram(item: FreshItem) {
 
 // This snapshot contains distances, not a reconstruction of how the swimmers
 // sped up. The same 20 s divisor preserves the 24:21 ratio on the second read.
-export function swimComparison(item: FreshItem, solved: boolean) {
+export function swimComparison(item: FreshItem, solved: boolean, maxHeight = 144) {
   if (item.id !== 'pace-whistle') return;
   return (room: number) => room >= 104
-    ? <SwimLanes solved={solved} height={Math.min(144, room - 1)} /> : null;
+    ? <SwimLanes solved={solved} height={Math.min(maxHeight, room - 1)} /> : null;
 }
 
 function SwimLanes({ solved, height }: { solved: boolean; height: number }) {

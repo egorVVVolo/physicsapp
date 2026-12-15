@@ -58,7 +58,7 @@ function Question({ check }: { check: QuickCheck }) {
   const [picked, pick] = useState<number>();
   const [rejected, reject] = useState<number>();
   const [checked, show] = useState(false);
-  const { width, fontScale } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const right = picked === check.correct;
   const retry = !right && rejected === undefined;
   const space = width / fontScale;
@@ -72,6 +72,10 @@ function Question({ check }: { check: QuickCheck }) {
   };
   const again = () => { reject(picked); pick(undefined); show(false); };
   const diagram = quickCheckDiagram(check.id, checked && !retry, p);
+  // On the shortest phones the verdict takes the space previously occupied
+  // by the drawing. Decide on Check, not a frame later when the footer reports
+  // its height. Why? still has the full drawing; a retry uses the real budget.
+  const shortAnswer = !!diagram && checked && width <= 520 && height <= 600;
   const verdict: Verdict = {
     tone: right ? 'ok' : 'bad', title: right ? rejected === undefined ? 'Correct' : 'Correct on retry' : 'Not quite',
     text: retry ? units(check.hint) : undefined, why: retry ? undefined : units(check.why),
@@ -83,8 +87,8 @@ function Question({ check }: { check: QuickCheck }) {
   </View>;
 
   return <ExplanationReturn.Provider value="Back to answer">
-    <Frame center stillContent startAtEnd={checked} follow={checked ? 1 : undefined}
-      figAfterHeading figAfter={diagram && (room => room >= 142 ? diagram(Math.min(186, room - 1)) : null)}
+    <Frame center={!shortAnswer} stillContent startAtEnd={checked} follow={checked ? 1 : undefined}
+      figAfterHeading figAfter={!shortAnswer && diagram ? room => room >= 142 ? diagram(Math.min(186, room - 1)) : null : undefined}
       footer={<CheckButton disabled={checked || picked === undefined} onPress={submit} />}
       answerFooter={checked && <VerdictFooter stage={retry ? 'retry' : 'settled'}
         verdict={worked ? { ...verdict, text: copy.summary, why: undefined } : verdict}
