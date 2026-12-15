@@ -29,3 +29,17 @@ test('matching positive and negative areas returns to the start, not to zero dis
   assert.deepEqual(areas.changed.values, [8, -8, 0, 16]);
   assert.equal(areas.answer, 'start');
 });
+
+test('each prediction carries a short, distinct explanation tied to the selected misconception', () => {
+  for (const kind of ['speed','route','slope','areas'] as const) {
+    const trial = trialComparison(kind);
+    const feedback = trial.choices.map(([id]) => trial.explain(id));
+    assert.equal(new Set(feedback).size, trial.choices.length);
+    assert.ok(feedback.every(line => line && line.length <= 110));
+    assert.deepEqual(trial.choices.map(([id]) => trial.explain(id)),feedback);
+  }
+  assert.match(trialComparison('speed').explain('same'), /stopped|wait/);
+  assert.match(trialComparison('slope').explain('double'), /divi|half/);
+  assert.match(trialComparison('route').explain('both'), /endpoint|jetty|east/);
+  assert.match(trialComparison('areas').explain('past'), /larger|more|exceed/);
+});

@@ -107,7 +107,7 @@ async function visit(device, outcome) {
     await tap(retry ? 'Higher' : 'Lower');
     await tap('Run with the wait');
     await role('img', '4 s at the gate. 12 s').waitFor();
-    await page.getByText(retry ? 'Compare with your prediction' : 'Your prediction fits', { exact: true }).waitFor();
+    await page.getByText(retry ? 'You chose: Higher' : 'Your prediction fits', { exact: true }).waitFor();
     assert.deepEqual(await saved(progressKey), before, 'A prediction is not a mark');
     await tap('Try the steps');
     const order = 'Put the steps in order';

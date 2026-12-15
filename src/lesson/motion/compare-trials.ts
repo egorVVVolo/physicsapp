@@ -8,7 +8,7 @@ export type Trial = {
   choices: readonly [id: string, label: string][];
   answer: string;
   base: Sample; changed: Sample;
-  explain: string;
+  explain: (picked: string) => string;
 };
 
 const twoSpeeds = cycleRide(false, 3, 6, 36);
@@ -22,11 +22,15 @@ export function trialComparison(kind: TrialKind): Trial {
       const v = rate(twoSpeeds.length, t);
       const slow = rate(twoSpeeds.length, tWithWait);
       return {
-        title: 'The gate closes', prompt: 'The cart waits 4 s at the gate. Its speeds while moving stay the same. What happens to its average speed?',
+        title: 'The gate closes', prompt: 'Add a 4 s stop to this run. What happens to the average speed?',
         action: 'Run with the wait', choices: [['higher', 'Higher'], ['same', 'No change'], ['lower', 'Lower']], answer: 'lower',
         base: { values: [twoSpeeds.length, t, v], reading: t + ' s', caption: 'Original run' },
         changed: { values: [twoSpeeds.length, tWithWait, slow], reading: tWithWait + ' s', caption: '4 s at the gate' },
-        explain: 'The same 36 m takes 12 s instead of 8 s. The moving speeds do not change, but 36 ÷ 12 is only 3 m/s.',
+        explain: picked => picked === 'higher'
+          ? 'The stop adds time, but no distance. A larger divisor makes the average smaller.'
+          : picked === 'same'
+          ? 'The clock keeps running while stopped. Now 36 m takes 12 s, so the average is 3 m/s.'
+          : 'The same 36 m takes 12 s instead of 8 s. The average falls from 4.5 to 3 m/s.',
       };
     }
     case 'route': {
@@ -34,11 +38,15 @@ export function trialComparison(kind: TrialKind): Trial {
       const shorter = routeDistance(shortDetour);
       const endpoint = routeDistance(directRoute);
       return {
-        title: 'A new harbour lane', prompt: 'The boat takes the shorter detour to the same jetty. Which measurement gets smaller?',
+        title: 'A shorter route', prompt: 'Same start and jetty. Which value falls with a shorter route?',
         action: 'Try the shortcut', choices: [['distance', 'Distance only'], ['displacement', 'Displacement only'], ['both', 'Both']], answer: 'distance',
         base: { values: [old, endpoint], reading: old + ' m', caption: 'Original detour' },
         changed: { values: [shorter, endpoint], reading: shorter + ' m', caption: 'Shorter detour' },
-        explain: 'Distance drops from 20 m to 16 m. Only the endpoints fix the displacement: it is still 12 m east.',
+        explain: picked => picked === 'both'
+          ? 'The route shrinks by 4 m. The jetty has not moved, so displacement stays 12 m east.'
+          : picked === 'displacement'
+          ? 'The arrow still joins the same endpoints. The path the boat follows gets shorter.'
+          : 'The boat travels 16 m instead of 20 m. It still ends 12 m east of the start.',
       };
     }
     case 'slope': {
@@ -46,21 +54,29 @@ export function trialComparison(kind: TrialKind): Trial {
       const v = gradient(0, 2, 4, 10);
       const slower = gradient(0, 2, 8, 10);
       return {
-        title: 'Same rise, new clock', prompt: 'The second carrier gets from 2 m to 10 m in 8 s rather than 4 s. How does the slope change?',
+        title: 'Same track', prompt: 'Go from 2 m to 10 m in 8 s instead. How steep is the new line?',
         action: 'Plot the second run', choices: [['double', 'Twice as steep'], ['same', 'Same slope'], ['half', 'Half as steep']], answer: 'half',
         base: { values: [rise, 4, v], reading: v + ' m/s', caption: '4-second run' },
         changed: { values: [rise, 8, slower], reading: slower + ' m/s', caption: '8-second run' },
-        explain: 'Both graphs rise 8 m. The second runs for twice as long, so 8 ÷ 8 is half of 8 ÷ 4.',
+        explain: picked => picked === 'double'
+          ? 'Time is the divisor. Doubling it halves the slope, from 2 m/s to 1 m/s.'
+          : picked === 'same'
+          ? 'The rise stays at 8 m, but it spreads over twice as much time. The line flattens.'
+          : 'Both runs gain 8 m. Dividing by 8 s instead of 4 s halves the slope.',
       };
     }
     case 'areas': {
       const out = area(4, 4), back = area(4, -2), faster = area(4, -4);
       return {
-        title: 'Close the gap', prompt: 'Give the return triangle the same width and height as the outward triangle. Where will the puck finish?',
+        title: 'Close the gap', prompt: 'Match the return area to the outward area. Where does the puck finish?',
         action: 'Overlay the new return', choices: [['further', 'East of start'], ['start', 'At the start'], ['past', 'West of start']], answer: 'start',
         base: { values: [out, back, out + back, out - back], reading: '+4 m', caption: 'Smaller return area' },
         changed: { values: [out, faster, out + faster, out - faster], reading: '0 m', caption: 'Matching areas' },
-        explain: '+8 m and −8 m cancel. The puck is back at the start, but the total distance travelled is 16 m.',
+        explain: picked => picked === 'past'
+          ? 'To finish west, the return area must be larger. Here +8 m and −8 m cancel.'
+          : picked === 'further'
+          ? 'The return now covers the full 8 m back. No eastward displacement remains.'
+          : '+8 m and −8 m cancel. The puck travels 16 m and ends where it started.',
       };
     }
   }

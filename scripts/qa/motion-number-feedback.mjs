@@ -12,6 +12,9 @@ const route = process.argv[3] ?? 'acceleration';
 assert.ok(['acceleration', 'workout'].includes(route), 'choose acceleration or workout');
 const lesson = lessons[route === 'workout' ? 'motion-workout' : 'constant-acceleration'];
 const cases = route === 'workout' ? [
+  ['inspection', '5 m/s', /different times/, /600\s+m.*150\s+s/],
+  ['inspection', '5.45 m/s', /stop|wait/, /600\s+m.*150\s+s/],
+  ['inspection', '4 m/s', /clock/, /600\s+m.*150\s+s/, true],
   ['encoder', '6 m', /final speed.*area/, /= 16\s+m/],
   ['encoder', '1 m', /gradient.*acceleration/, /= 16\s+m/],
   ['encoder', '16 m', /area under the trace over the whole four seconds/, /= 16\s+m/, true],
@@ -52,8 +55,14 @@ try {
         const entry = page.getByRole('textbox', { name: 'Value and unit' });
         await page.getByRole('button', { name: 'Close the lesson' }).waitFor();
         await page.evaluate(() => document.fonts.ready);
-        for (let i = 0; i < 6 && !await entry.isVisible(); i++)
-          await page.getByTestId('phone-page-next').getByRole('button').click();
+        const nextPart = page.getByTestId('phone-page-next').getByRole('button');
+        // Wait for the first measured page. A form that is still mounting is
+        // not evidence that the question needs a second part.
+        for (let i = 0; i < 6; i++) {
+          await entry.or(nextPart).filter({ visible: true }).first().waitFor();
+          if (await entry.isVisible()) break;
+          await nextPart.click();
+        }
         await entry.fill('not a measurement');
         assert.equal(await page.getByRole('button', { name: 'Check answer', exact: true }).isEnabled(), false);
         assert.equal(await page.getByRole('button', { name: 'Why?', exact: true }).count(), 0);

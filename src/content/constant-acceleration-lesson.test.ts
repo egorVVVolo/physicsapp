@@ -134,9 +134,23 @@ test('measurement format takes priority, and unrecognized numbers get a question
   assert.equal(responseMissCue(screen, '+7.5 m'), 'Use the requested unit: m/s.');
   assert.equal(responseMissCue(screen, '9 m/s'), screen.hint);
   assert.equal(responseMissCue(screen, '−7.5 m/s'), undefined);
-  const old = acceleration.story.find(q => q.id === 'base');
-  assert.ok(old?.kind === 'response');
-  assert.equal(responseMissCue(old, '12 m'), undefined);
+  assert.equal(responseMissCue({ ...screen, missCues: undefined }, '12 m'), undefined);
+});
+
+test('the first cart check distinguishes the rectangle, triangle and final velocity without giving away the sum', () => {
+  const cart = acceleration.story.find(q => q.id === 'base');
+  assert.ok(cart?.kind === 'response');
+  for (const [value, clue] of [
+    ['24 m', /initial speed/], ['8 m', /accelerat/], ['14 m', /final velocity/], ['56 m', /whole time/],
+  ] as const) {
+    const hint = responseMissCue(cart, value) ?? '';
+    assert.match(hint, clue);
+    assert.doesNotMatch(hint, /32/);
+  }
+  assert.equal(responseMissCue(cart, '32 m'), undefined);
+  assert.equal(responseMissCue(cart, '24 m/s'), 'Use the requested unit: m.');
+  assert.equal(responseMissCue(cart, '12 m'), cart.hint);
+  assert.match(cart.feedback ?? '', /rectangle.*triangle/);
 });
 
 test('the recap traces the same three-second tug observation, not an extra second to rest', () => {

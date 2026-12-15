@@ -151,3 +151,15 @@ test('Workout diagnoses common graph, equation and fit mistakes without revealin
   assert.doesNotMatch(estimate.feedback ?? '', /you (plotted|used|fit)|all four/i);
   assert.match(responseMissCue(estimate, '4.9 m/s') ?? '', /requested unit: m\/s²/);
 });
+
+test('the trip distinguishes ignoring the wait, averaging unequal legs and using only the first leg', () => {
+  const task = workout.skillCheck[0];
+  assert.ok(task.kind === 'response');
+  assert.match(responseMissCue(task, '5 m/s') ?? '', /equal time|different times/);
+  assert.match(responseMissCue(task, '5.45 m/s') ?? '', /stop|wait/);
+  assert.match(responseMissCue(task, '6 m/s') ?? '', /first leg/);
+  assert.equal(responseMissCue(task, '4 m/s'), undefined);
+  assert.equal(responseMissCue(task, '5 m'), 'Use the requested unit: m/s.');
+  assert.equal(responseMissCue(task, '12 m/s'), task.hint);
+  assert.match(task.feedback ?? '', /clock/);
+});

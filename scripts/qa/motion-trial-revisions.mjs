@@ -71,9 +71,33 @@ try {
       await tap(width===320?wrong:right);
       await tap(run);
       await reach(role('img',result));
-      const response = page.getByText(width===320?'Compare with your prediction':'Your prediction fits',{exact:true}).filter({visible:true});
+      const response = page.getByText(width===320?'You chose: '+wrong:'Your prediction fits',{exact:true}).filter({visible:true});
       await reach(response);
-      if (shots) await page.screenshot({path:shots+'/'+width+'-'+id+'.png'});
+      if (shots) {
+        if (!reduced) await page.waitForTimeout(330);
+        await page.screenshot({path:shots+'/'+width+'-'+id+'.png'});
+      }
+      assert.equal(await page.getByTestId('phone-page-indicator').count(),0,'The new result must fit with its evidence');
+      const original=button('Show original'), change=button('Show change');
+      const blocks = label => role('img',label).locator('svg rect').evaluateAll(nodes =>
+        nodes.map(node => [Number(node.getAttribute('x')),Number(node.getAttribute('width'))]));
+      const delayed = id === 'average-speed' ? await blocks(result) : [];
+      await tap('Show original');
+      assert.ok(await role('img',pre).isVisible());
+      assert.equal(await role('img',result).count(),0);
+      assert.ok(await response.isVisible(),'The learner’s prediction and verdict must not reset');
+      assert.ok(await change.isVisible());
+      if (id === 'average-speed') {
+        const moving = await blocks(pre);
+        assert.equal(delayed.length,3);
+        assert.equal(moving.length,2);
+        assert.deepEqual(moving,delayed.slice(0,2),'A stop adds time on the same scale');
+        assert.equal(delayed[2][1],moving[1][1],'The second leg still takes 4 s');
+      }
+      await tap('Show change');
+      assert.ok(await role('img',result).isVisible());
+      assert.ok(await original.isVisible());
+      assert.equal(await page.getByTestId('phone-page-fallback').count(),0);
       assert.deepEqual(await read(),checkpoint,'Ungraded comparison cannot write a mark or a draft');
       await tap(onward);
       await page.waitForFunction(({key,index})=>JSON.parse(localStorage.getItem(key))?.state?.index===index+1,{key,index});
