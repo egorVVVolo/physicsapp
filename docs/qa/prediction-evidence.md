@@ -16,6 +16,8 @@ Other checks against the experiment:
 
 Only the current eighteen opening forecasts after Motion use the compact comparison. Use the lesson ID, hook and figure kind together. The full-size view remains available under **View full apparatus**; **Back to prediction** restores the choice. A wider, taller phone normally shows the original full apparatus. Shorter wording and labels are display projections, never edits to the question bank, revisions or scores. A compact action uses the same label before and after selection to avoid shifting the last row. The F=ma action tests the first pull of 150 N.
 
+Two of these forecasts lead to [an immediate observation](forecast-observations.md). Choosing a radio alone never starts it. In the lift, **Run the lift** is now the commitment and **Check at rest** follows the observation. In the tank, **Let's find out** runs the drop; **Continue to overflow** opens the original volume check.
+
 ## Checks
 
 Use an exported build on loopback, with the Playwright setup in [First pilot](first-pilot.md):

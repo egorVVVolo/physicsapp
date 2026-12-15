@@ -32,3 +32,17 @@ test('the shared incoming velocity and common launch point are clear even in a s
   assert.match(cliff.options.find(o => o.id === 'C')!.label, /45° down/);
   assert.equal(cliff.options.find(o => o.correct)?.id, 'same');
 });
+
+test('the lift action runs the experiment before the original at-rest check', () => {
+  const id = 'normal-reaction';
+  const raw = lessons[id].story[1];
+  assert.ok(raw.kind === 'predict');
+  const view = learnerScreen(id, raw);
+  assert.equal(raw.after, 'Check at rest');
+  assert.deepEqual(view, { ...raw, after: 'Run the lift' });
+  assert.equal(predictionDisplay(id, view), view);
+  assert.equal(predictionDisplay('unrelated', raw), raw);
+  for (const other of [{ ...raw, id: 'later' }, { ...raw, after: 'Inspect' }]) {
+    assert.equal(predictionDisplay(id, other), other);
+  }
+});

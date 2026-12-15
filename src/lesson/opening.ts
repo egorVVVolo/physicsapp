@@ -34,11 +34,11 @@ export function observation(fig: Fig): Observation | undefined {
         fig: { ...fig, play: undefined, forces: ['T', 'F'], values: true },
       };
     case 'lift': return {
-      label: 'Show forces at rest',
+      label: 'Inspect the scale',
       before: 'Bo stands on scales inside a stationary lift. The display reads 60.0 kg.',
-      after: 'A dot represents Bo. An upward N arrow and a downward W arrow are the same length.',
-      note: 'At rest, the scales push Bo up as strongly as gravity pulls him down. The two arrows balance.',
-      fig: { ...fig, forces: ['W', 'N'] },
+      after: 'A closer view marks the display below Bo, still reading 60.0 kg before the lift starts.',
+      note: 'Look at the display beneath Bo. It reads 60.0 kg before the lift moves.',
+      fig: { ...fig, forces: [], scaleFocus: true },
     };
     case 'fall': return {
       label: 'At release',

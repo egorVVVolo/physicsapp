@@ -12,6 +12,9 @@ export function predictionDisplay(lessonId: string, screen: PredictScreen): Pred
   if (screen.id !== 'hook' || !screen.fig) return screen;
   const fig = screen.fig;
   switch (lessonId + '/' + fig.kind) {
+    case 'normal-reaction/lift':
+      // The at-rest check follows the committed experiment, not the radio choice.
+      return screen.after === 'Check at rest' ? { ...screen, after: 'Run the lift' } : screen;
     case 'momentum/wall':
       // The reduced-motion still shows only the outgoing velocities.
       if (fig.kind !== 'wall') return screen;

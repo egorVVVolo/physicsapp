@@ -36,6 +36,8 @@ export type LiftFig = {
    * 'afterCheck' keeps it hidden until the question is answered, then shows it.
    */
   reading?: 'shown' | 'afterCheck';
+  /** Resting close-up: frame the readout without drawing force arrows. */
+  scaleFocus?: true;
   /** Write the size of each force next to its arrow, in N. */
   values?: true;
   /** Draw three candidate N arrows (shorter / equal to W / longer) to tap. Their ids are CANDIDATE_IDS. */

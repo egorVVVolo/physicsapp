@@ -1,4 +1,4 @@
-import { Circle, G as Group, Path } from 'react-native-svg';
+import { Circle, G as Group, Path, Rect } from 'react-native-svg';
 import { G, position, velocity } from '@/physics/kinematics';
 import { normalInLift, scaleKg, weight } from '@/physics/dynamics';
 import { fixed, signed } from '@/physics/format';
@@ -28,6 +28,7 @@ export function liftParams(fig: LiftFig, a: number, live: boolean) {
   if (fig.comparisonSpeed !== undefined) {
     return `Each rider: ${fig.m} kg`;
   }
+  if (fig.scaleFocus) return 'Scale at rest';
   if (fig.schematicForces && fig.unknownN) return 'Direction only · not to scale';
   return `m = ${fig.m} kg` + (fig.showG ? `, g = ${G} N kg⁻¹` : '') + (fig.motion && fig.showAcc && !live ? `, a = ${signed(a, 1)} m/s²` : '');
 }
@@ -90,8 +91,10 @@ export function LiftFigure({ fig, a, tap, clock = STILL, shift, playing, still, 
   const wTip = UPPER + WLEN;
   const rider = fig.m !== 60 && fig.m !== 80;
   if (fig.comparisonSpeed !== undefined) return <LiftComparison speed={fig.comparisonSpeed} mass={fig.m} a={a} />;
+  const scaleFocus = fig.scaleFocus && known && !moving;
+  const crop = scaleFocus ? `translate(${170 - x * 1.18} -30) scale(1.18)` : undefined;
   return (
-    <Group>
+    <Group transform={crop}>
       {[-1, 1].map(side => (
         <Group key={side} transform={`translate(${x + 78 * side} 0)`}>
           <Path d="M0 5 V236" stroke={p.lineStrong} strokeWidth={3} />
@@ -99,6 +102,8 @@ export function LiftFigure({ fig, a, tap, clock = STILL, shift, playing, still, 
         </Group>
       ))}
       <Cabin x={x} rider={rider} momo={fig.m === 80} broken={a === -G} mood={liftMood(fig, a)} kg={known ? scaleKg(N) : undefined} />
+      {scaleFocus && <Rect x={x - 57} y={185} width={114} height={36} rx={7}
+        fill="none" stroke={violet.text} strokeWidth={2.1} testID="lift-scale-focus" />}
       {fig.nOnPerson && (
         <Group>
           <Vector x1={x} y1={184} x2={x} y2={153} color={p.force} />

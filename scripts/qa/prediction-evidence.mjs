@@ -133,7 +133,21 @@ async function visit(id, width, height) {
     assert.equal(await selected.getAttribute('aria-checked'), 'true');
     await draft(1, option.id);
     await visible(button(action), 'selected action');
+    const trial = hook.getByTestId('prediction-observation');
+    assert.equal(await trial.count(), 0, 'a restored choice must not play the experiment');
     await button(action).tap();
+    if (id === 'normal-reaction' || id === 'density-upthrust') {
+      const lift = id === 'normal-reaction';
+      await trial.getByTestId(lift ? 'lift-trial' : 'density-trial').waitFor();
+      const advance = button(lift ? 'Check at rest' : 'Continue to overflow');
+      await advance.tap({ trial: true });
+      await visible(advance, 'leave the experiment without a wait');
+      assert.equal(await radios.count(), 0, 'the committed station replaces the controls');
+      await draft(1, option.id);
+      await save('experiment');
+      await advance.tap();
+    }
+    await page.getByTestId('lesson-step-' + id + '-' + lessons[id].story[2].id).waitFor();
     await draft(2, option.id);
     passed++;
   } catch (e) {

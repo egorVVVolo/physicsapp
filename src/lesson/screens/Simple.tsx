@@ -20,6 +20,10 @@ import { Body, Prompt, TermCard, Title } from '../text';
 import { ReadingNav, useReadingPages } from './ReadingNav';
 import { CompactPrediction, compactEvidenceFor } from '../predictions/CompactPrediction';
 import { usesCompactPrediction } from '../predictions/selection';
+import { forecastChoice, forecastObservation, type Forecast } from '../predictions/forecast-observation';
+import { ForecastObservationBoundary } from '../predictions/ForecastObservationBoundary';
+import { LiftTrial } from '../forces/LiftTrial';
+import { DensityTrial } from '../fluids/DensityTrial';
 
 const APPARATUS_OVERHANG = 8;
 const balancedHeading = Platform.OS === 'web' ? { textWrap: 'balance' } as TextStyle : undefined;
@@ -110,9 +114,11 @@ export function PredictView({ lessonId, screen, figN, picked, onPick, onNext }: 
   lessonId: string; screen: PredictScreen; figN: number; picked?: string; onPick: (id: string) => void; onNext: () => void;
 }) {
   const [sel, setSel] = useState<string | null>(picked ?? null);
+  const [committed, setCommitted] = useState<Forecast>();
   const options = useMemo(() => shuffled(screen.options, screen.id), [screen]);
   const { width, height, fontScale } = useWindowDimensions();
   const safe = useSafeAreaInsets();
+  const observation = forecastObservation(lessonId, screen);
   const supported = compactEvidenceFor(lessonId, screen);
   const family = usesCompactPrediction(width, height - safe.top - safe.bottom, fontScale) ? supported : undefined;
   const choices = <OptionList key="options" grid>
@@ -131,10 +137,23 @@ export function PredictView({ lessonId, screen, figN, picked, onPick, onNext }: 
       </View>
     ))}
   </OptionList>;
-  const answered = family ? options.some(option => option.id === sel) : Boolean(sel);
-  const primary = <MainButton label={answered ? screen.after : 'Continue'} onPress={onNext} disabled={!answered} />;
+  const answered = family || observation ? options.some(option => option.id === sel) : Boolean(sel);
+  const commitOrContinue = () => {
+    if (!observation) return onNext();
+    const forecast = forecastChoice(options, sel);
+    // Commit once locally. The particular radio already saved through onPick;
+    // the observation must not update that draft, an outcome or the checkpoint.
+    if (forecast) setCommitted(prior => prior ?? forecast);
+  };
+  if (observation && committed) return <ForecastObservationBoundary>
+    {observation.kind === 'density'
+      ? <DensityTrial fig={observation.fig} forecast={committed} onNext={onNext}/>
+      : <LiftTrial fig={observation.fig} forecast={committed} onNext={onNext}/>}
+  </ForecastObservationBoundary>;
+
+  const primary = <MainButton label={answered ? screen.after : 'Continue'} onPress={commitOrContinue} disabled={!answered} />;
   if (family && screen.fig) return <CompactPrediction lessonId={lessonId} screen={{ ...screen, fig: screen.fig }}
-    figN={figN} family={family} choices={choices} answered={answered} onNext={onNext}/>;
+    figN={figN} family={family} choices={choices} answered={answered} onNext={commitOrContinue}/>;
   const full = <Frame settleOnOpen={!!supported} fig={screen.fig && <Sheet fig={screen.fig} n={figN} />} footer={primary}>
     <Prompt>{screen.prompt}</Prompt>
     {choices}

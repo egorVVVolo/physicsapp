@@ -83,3 +83,18 @@ test('the diagrams describe measurements and directions instead of repeating the
   assert.equal(crate.kind, 'intro');
   assert.match(observation(crate.fig)!.before, /120 N.*30°/);
 });
+
+
+test('the resting lift close-up marks the scale without teaching the nearby force comparison', () => {
+  const intro = lessons['normal-reaction'].story[0];
+  assert.equal(intro.kind, 'intro');
+  const view = observation(intro.fig)!;
+  assert.equal(view.label, 'Inspect the scale');
+  assert.equal(view.fig.kind, 'lift');
+  assert.equal(view.fig.scaleFocus, true);
+  assert.deepEqual(view.fig.forces, []);
+  assert.equal(view.fig.a, 0);
+  assert.equal(view.fig.reading, 'shown');
+  assert.match(view.after, /60\.0 kg/);
+  assert.doesNotMatch([view.before, view.after, view.note].join(' '), /equal|balance|weight|gravity|force|69\.2/);
+});

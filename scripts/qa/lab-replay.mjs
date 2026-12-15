@@ -65,6 +65,14 @@ async function visit(kind, reduced) {
     if (await skip.isVisible()) await skip.tap();
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(reduced ? 250 : 500);
+    // Small phones keep a concise prediction plate beside the choices.
+    // The replayable full illustration is behind the expand control.
+    if (step === 'hook' && viewport.width === 320) {
+      const beforeSetup = await progress();
+      await button('View full apparatus').tap();
+      await page.getByTestId('prediction-setup-dialog').waitFor();
+      assert.deepEqual(await progress(), beforeSetup, 'opening the full apparatus changed progress');
+    }
     // Checked choices on short phones keep their large diagram in Why.
     if (reduced && checked && !await scene.isVisible() && await button('Why?').isVisible()) {
       await button('Why?').tap();
