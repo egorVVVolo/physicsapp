@@ -68,9 +68,63 @@ try {
         assert.equal(await btn('Why?').count(), 0);
         assert.equal(await btn('Try two passes').count(), 0);
       }
+      const carriageResult = page.getByTestId('answer-feedback-panel');
+      await original.fill('2.4 m');
+      await tap('Check answer');
+      await carriageResult.getByRole('heading', {name:'Not quite', exact:true}).waitFor();
+      await inspect(); await shot('train-miss');
+      assert.doesNotMatch(await carriageResult.innerText(), /answer is|\b0\s*m\b/, 'A first miss must not reveal the answer');
+      assert.equal(await btn('Why?').count(),0);
+      assert.equal(await btn('Try two passes').count(),0);
+      const view = camera => page.getByRole('img',{name:new RegExp(camera+' view.*halfway','i')});
+      await view('Platform').waitFor();
+      assert.equal(await btn('Replay').count(),width===320 ? 0 : 1);
+      await page.getByText('Your prediction: 2.4 m', {exact:true}).waitFor();
+      await tap('Carriage');
+      await view('Carriage').waitFor();
+      await inspect(); await shot('carriage-midpoint');
+      await tap('Try again');
+      await reach(original);
+      assert.equal(await original.inputValue(),'2.4 m');
+      await original.fill('2.400');
+      assert.ok(await btn('Check answer').isDisabled(), 'The same wrong value cannot be resubmitted');
+      if (width === 390) {
+        await original.fill('1.2 m');
+        await tap('Check answer');
+        await view('Platform').waitFor();
+        await tap('Why?');
+        await page.getByTestId('answer-explanation').getByText(/carriage frame/).waitFor();
+        await tap('Hide explanation');
+        await tap('Try again');
+        await reach(original);
+        assert.equal(await original.inputValue(),'1.2 m');
+      }
       await original.fill('0 m');
       await tap('Check answer');
       await page.getByTestId('answer-feedback-panel').getByRole('heading',{name:'Correct',exact:true}).waitFor();
+      await page.getByRole('img',{name:/Platform view.*landing/i}).waitFor();
+      await inspect(); await shot('platform-landing');
+      assert.equal(await page.getByTestId('phone-page-indicator').count(),0);
+      if (width === 390) {
+        const picture = page.getByRole('img',{name:/Platform view.*landing/i});
+        const centre = async () => picture.locator('svg circle').last().evaluate(ball => {
+          const box = ball.getBoundingClientRect();
+          return [box.x + box.width/2, box.y + box.height/2];
+        });
+        const end = await centre();
+        await tap('Replay');
+        const early = await centre();
+        assert.ok(early[0] < end[0] - 25 && early[1] < end[1] - 25, 'Replay starts at the release point');
+        await page.getByText('Landing',{exact:true}).waitFor();
+        const final = await centre();
+        assert.ok(final.every((v,i)=>Math.abs(v-end[i]) < 1),'No jump at the frozen endpoint');
+      }
+      await tap('Carriage');
+      await page.getByRole('img',{name:/Carriage view.*landing/i}).waitFor();
+      await inspect(); await shot('carriage-landing');
+      await tap('Why?');
+      await page.getByTestId('answer-explanation').getByText(/carriage frame/).waitFor();
+      await tap('Hide explanation');
       await tap('Try two passes');
       const path = page.getByRole('img',{name:/two crossings at the same height/i});
       await path.waitFor();

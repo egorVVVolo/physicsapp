@@ -11,7 +11,7 @@ import { MainButton, VerdictFooter } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Body, Prompt } from '../text';
 import { ToolButton } from './Controls';
-import { fixedEntry, MeasurementChallenge, MeasurementInput } from './MeasurementChallenge';
+import { CarriageChallenge, fixedEntry, MeasurementInput } from './MeasurementChallenge';
 
 type Pass = (typeof flight.passes)[number];
 
@@ -40,9 +40,7 @@ const work = [
 export function OneClockChallenge({screen,onNext}:{screen:ChallengeScreen;onNext:()=>void}) {
   const [selected, select] = useState(false);
   return selected ? <MarkerChallenge onNext={onNext} /> :
-    <MeasurementChallenge screen={screen} onNext={onNext} value={0} unit="m"
-      inputLabel="Horizontal displacement relative to the carriage" placeholder="Enter the displacement"
-      followUp={{label: 'Try two passes', onPress: () => select(true)}} />;
+    <CarriageChallenge screen={screen} onNext={onNext} onSecond={() => select(true)} />;
 }
 
 function MarkerChallenge({onNext}:{onNext:()=>void}) {

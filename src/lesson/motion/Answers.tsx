@@ -58,7 +58,8 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
     onOutcome(initial.recovered);
   }, [initial.recovered, onOutcome, restored]);
   const { palette: p } = useTheme();
-  const phone = useWindowDimensions().width <= 520;
+  const { width, height } = useWindowDimensions();
+  const phone = width <= 520;
   const playRight = useRightSound(screen.id);
   const submitted = useRef(compare);
   const settled = useRef(result !== undefined);
@@ -166,6 +167,9 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
   const workoutBrief = (inspection || diagram || screen.evidence === 'runway-side-view') ? workoutResponseBrief(authoredId, Boolean(result)) : undefined;
   // Prompt stays beside its field whenever they fit. Never put a long prompt
   // and a field inside a single unbreakable block above an expanded verdict.
+  // The chosen train positions, the submitted value and the cue should stay
+  // together on a short phone. Only the repeated prompt can go after grading.
+  const stationReceipt = result && screen.evidence === 'station-frames' && height < 720 && !question && !diagram;
   const splitPrompt = phone && !workoutBrief && (!written || (result && !question));
   const fieldBorder = formatHint || unchanged || (!written && result === 'revealed') ? p.bad
     : result && !written ? p.ok : p.lineStrong;
@@ -180,7 +184,7 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
     </View> : question ?? (!phone && <Prompt>{screen.prompt}</Prompt>)}
     {inspection ? <WorkoutInspectionClock /> :
       diagram ?? (screen.evidence ? <MotionEvidenceFigure id={screen.evidence} /> : null)}
-    {splitPrompt && <Prompt>{screen.prompt}</Prompt>}
+    {splitPrompt && !stationReceipt && <Prompt>{screen.prompt}</Prompt>}
     <View style={{gap:8}}>
       {workoutBrief ? <Instruction>{workoutBrief.answer}</Instruction>
         : phone && !splitPrompt && <Prompt>{screen.prompt}</Prompt>}

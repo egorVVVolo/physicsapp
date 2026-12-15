@@ -76,6 +76,12 @@ try {
         }
         await page.goto(new URL(transfer ? '/practice/transfer-'+q : '/lesson/'+id, origin).href);
         await button(transfer ? 'Leave the practice' : 'Close the lesson').waitFor();
+        if (q === 'camera-speed') {
+          await settle();
+          await button('1 s').tap();
+          await body.getByRole('img', { name: /Station view at 1 second/ }).waitFor();
+          assert.ok(await field.isVisible(), 'Both speeds belong on the page with the question');
+        }
         await reach(field);
         await field.fill(input);
         await reach(button('Check answer'));
@@ -83,6 +89,12 @@ try {
         await button('Check answer').tap();
         await page.getByRole('heading',{name:input===answer ? 'Correct · 1/1' : 'Not correct · 0/1', exact:true}).waitFor();
         await settle();
+        if (q === 'camera-speed') {
+          assert.ok(await body.getByRole('img', { name: /Station view at 1 second/ }).isVisible(),
+            'Keep the chosen instant in sight after checking');
+          assert.ok(await field.isVisible());
+          assert.equal(await page.getByTestId('phone-page-indicator').count(), 0);
+        }
         for (let i=0;i<8 && await available(back);i++) { await back.tap(); await settle(); }
         assert.ok(!await available(back),'first part reachable');
         let sawField = false, sawEvidence = !role;

@@ -51,7 +51,7 @@ export function TrainSnapshots() {
       <EvidenceLabel x={toX(0)} y={115}>Post</EvidenceLabel>
     </EvidencePanel>
     <View style={{flexDirection:'row',gap:8}}>
-      {([0,1] as const).map(t => <View key={t} style={{flex:1}}><ToolButton label={t + ' s'} selected={time===t} onPress={()=>setTime(t)}/></View>)}
+      {([0,1] as const).map(t => <View key={t} style={{flex:1}}><ToolButton label={t + ' s'} toggle selected={time===t} onPress={()=>setTime(t)}/></View>)}
     </View>
   </View>;
 }

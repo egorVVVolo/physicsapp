@@ -7,19 +7,9 @@ import { font } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
 import { MainButton, VerdictFooter } from '@/ui/parts';
 import { Frame } from '../Frame';
-import { Body, Title } from '../text';
+import { Body, Prompt, Title } from '../text';
 import { ToolButton } from './Controls';
-
-type Props = {
-  screen: ChallengeScreen;
-  onNext: () => void;
-  value: number;
-  unit: string;
-  inputLabel: string;
-  placeholder: string;
-  allowSignedEntry?: boolean;
-  followUp?: { label: string; onPress: () => void };
-};
+import { CarriageEvidence } from './CarriageEvidence';
 
 // These fields supply their own unit. A pasted measurement is fine, but a
 // format error must not unlock an explanation or be called a physics error.
@@ -49,43 +39,57 @@ export function MeasurementInput({ entry, edit, inputLabel, placeholder, unit, a
   </View>;
 }
 
-export function MeasurementChallenge({ screen, onNext, value, unit, inputLabel, placeholder, allowSignedEntry = false, followUp }: Props) {
+export function CarriageChallenge({ screen, onNext, onSecond }: {
+  screen: ChallengeScreen; onNext: () => void; onSecond: () => void;
+}) {
   const { palette: p } = useTheme();
   const [entry, setEntry] = useState('');
   const [hint, setHint] = useState(false);
   const [correct, setCorrect] = useState<boolean | null>(null);
+  const [lastWrong, setLastWrong] = useState<number>();
   const checked = correct !== null;
-  const field = fixedEntry(entry, unit);
+  const firstMiss = correct === false && lastWrong === undefined;
+  const field = fixedEntry(entry, 'm');
+  const disabled = field.value === undefined || field.value === lastWrong;
   const check = () => {
-    if (checked || field.value === undefined) return;
+    if (checked || disabled) return;
     Keyboard.dismiss();
-    const expected = { value, unit, tolerance: 0.001 };
-    const right = checkMeasurement(field.hasUnit ? entry : entry + ' ' + unit, expected);
+    const right = field.value === 0;
     if (right) feedback.right(); else feedback.wrong();
     setCorrect(right);
   };
+  const retry = () => {
+    setLastWrong(field.value);
+    setCorrect(null);
+  };
+  const cue = correct ? 'The ball lands on the moving mark.'
+    : firstMiss ? 'Watch the ball and the floor mark. Is either one getting ahead?'
+    : 'Switch to the carriage. Does the ball move sideways as it falls?';
 
   return (
-    <Frame footer={<MainButton label="Check answer" disabled={field.value === undefined} onPress={check} />}
-      answerFooter={checked ? <VerdictFooter verdict={{ tone: correct ? 'ok' : 'bad', title: correct ? 'Correct' : 'Not quite',
-        text: correct ? undefined : 'The answer is: ' + value + ' ' + unit + '.', why: screen.solution }}
-        button={{ label: 'Continue', onPress: onNext }} stage="settled" /> : null}>
-      <View style={styles.challengeHeading}>
-        <Title>Challenge</Title>
-        <Body style={styles.examText}>{screen.prompt}</Body>
-      </View>
-      <MeasurementInput entry={entry} edit={setEntry} inputLabel={inputLabel} placeholder={placeholder}
-        unit={unit} allowSignedEntry={allowSignedEntry} checked={checked} field={field} />
-      {checked && followUp && <ToolButton label={followUp.label} onPress={followUp.onPress} />}
-      {!checked && (
-        <>
-          {hint && <Body style={[styles.examText, { color: p.muted }]}>{screen.hint}</Body>}
-          <View style={styles.actions}>
-            {!hint && <ToolButton label="One hint" onPress={() => setHint(true)} />}
-            <ToolButton label="Skip challenge" onPress={onNext} />
-          </View>
-        </>
-      )}
+    <Frame stillContent key={checked ? 'evidence' : 'entry'}
+      footer={<MainButton label="Check answer" disabled={disabled} onPress={check} />}
+      answerFooter={checked && <VerdictFooter stage={firstMiss ? 'retry' : 'settled'} previewWhy={false}
+        verdict={{ tone: correct ? 'ok' : 'bad', title: correct ? 'Correct' : 'Not quite',
+          text: cue, why: screen.solution }}
+        button={{ label: correct ? 'Continue' : 'Try again', onPress: correct ? onNext : retry }} />}>
+      {checked ? <>
+        <Prompt>{correct ? 'One drop, two views' : 'Your prediction: ' + field.value + ' m'}</Prompt>
+        <CarriageEvidence landed={correct} />
+        {correct && <ToolButton label="Try two passes" onPress={onSecond} />}
+      </> : <>
+        <View style={styles.challengeHeading}>
+          <Title>Challenge</Title>
+          <Body style={styles.examText}>{screen.prompt}</Body>
+        </View>
+        <MeasurementInput entry={entry} edit={setEntry} inputLabel="Horizontal displacement relative to the carriage"
+          placeholder="Enter the distance" unit="m" field={field} />
+        {hint && <Body style={[styles.examText, { color: p.muted }]}>{screen.hint}</Body>}
+        <View style={styles.actions}>
+          {!hint && <ToolButton label="One hint" onPress={() => setHint(true)} />}
+          <ToolButton label="Skip challenge" onPress={onNext} />
+        </View>
+      </>}
     </Frame>
   );
 }
