@@ -1,4 +1,4 @@
-import { unitOneCheck as bank } from '../content/diagnostic/unit-one.ts';
+import { unitOneCheck as bank, type CheckQuestion } from '../content/diagnostic/unit-one.ts';
 
 // Separate from graded lessons and fresh practice. Settings' "Reset progress"
 // clears this key too. No scores, profile or answer text are saved.
@@ -17,12 +17,22 @@ export function checkIndex(s: Checkpoint) {
 }
 
 export function moveCheck(s: Checkpoint, action: CheckAction): Checkpoint {
+  return move(s, action, bank);
+}
+
+// An extra case gets its own, in-memory attempt. The original receipt
+// still has six questions, in its original order.
+export function moveCase(s: Checkpoint, action: CheckAction, item: CheckQuestion): Checkpoint {
+  return move(s, action, [item]);
+}
+
+function move(s: Checkpoint, action: CheckAction, questions: readonly CheckQuestion[]): Checkpoint {
   const index = checkIndex(s);
-  const item = bank[index];
+  const item = questions[index];
   if (!item) return s;
   if (action.type === 'next') {
     if (s.stage !== 'settled') return s;
-    return { ...s, stage: s.answers.length === bank.length ? 'complete' : 'pick' };
+    return { ...s, stage: s.answers.length === questions.length ? 'complete' : 'pick' };
   }
   if (action.type === 'retry') return s.stage === 'hint' ? { ...s, stage: 'retry' } : s;
   if (s.stage !== 'pick' && s.stage !== 'retry') return s;

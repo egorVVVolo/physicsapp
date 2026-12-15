@@ -200,7 +200,8 @@ async function run(browser, width, height, touch) {
         assert.deepEqual(await stored(), receipt);
       } else {
         assert.equal(await button('Open lesson').count(), 0);
-        assert.ok((await seen()).includes('Finish Motion to unlock.'));
+        assert.ok((await seen()).includes('Finish Motion first.'));
+        assert.ok(!(await seen()).includes('Finish Motion to unlock.'), 'Motion alone does not unlock all five later sections');
       }
       if (touch) await press('Back'); else await page.keyboard.press('Escape');
       await result.waitFor();

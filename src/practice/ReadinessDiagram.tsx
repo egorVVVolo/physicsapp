@@ -40,12 +40,87 @@ export function ReadinessDiagram({ id, solved = false, height = 152 }: {
     const coils = Array.from({length: 12}, (_, i) => `L${i % 2 ? 14 : -14} ${10 + (i + 0.5) * dy}`).join(' ');
     return <G transform={`translate(${x} 10)`}>
       <Path d={`M-28 0 H28 M0 0 V10 ${coils} L0 ${length * 6 - 10} V${length * 6}`} {...line} fill="none" />
-      <Rect x={-27} y={length * 6} width={54} height={34} rx={6} fill={p.selectBg} {...line} />
-      {label(0, length * 6 + 24, load + ' N')}
+      {load > 0 && <>
+        <Rect x={-27} y={length * 6} width={54} height={34} rx={6} fill={p.selectBg} {...line} />
+        {label(0, length * 6 + 24, load + ' N')}
+      </>}
+    </G>;
+  }
+  // A shared waterline makes the extra draught visible after the prediction.
+  function raft(x: number, loaded: boolean) {
+    const top = loaded ? 81 : 68;
+    return <G transform={`translate(${x} 0)`}>
+      <Rect x={-60} y={top} width={120} height={38} rx={8} fill={p.drawFill} {...line} />
+      <Path d={`M-59 ${top + 9} H59`} stroke={p.muted} strokeWidth={2} />
+      {loaded && <G transform={`translate(0 ${top})`}>
+        <Path d="M-23 -29 C-39 -29 -41 -45 -37 -48 C-33 -34 -19 -45 -14 -38 L4 -38
+          L12 -54 Q22 -62 30 -48 L40 -44 Q42 -34 26 -33 L21 -23 L20 -2 H10 L8 -17
+          H-10 L-17 -2 H-28 L-22 -15 Z" fill={p.selectBg} {...line} />
+        <Path d="M9 -51 Q8 -33 17 -38 L20 -52" fill={p.drawFillDark} {...line} />
+        <Circle cx={27} cy={-47} r={2.2} fill={p.ink} />
+        <Path d="M7 -37 L23 -31" stroke={p.force} strokeWidth={4} />
+      </G>}
+      <Rect x={-68} y={97} width={136} height={25} fill={p.force} opacity={0.19} />
+      <Path d="M-68 97 H68" stroke={p.force} strokeWidth={3} />
     </G>;
   }
   function drawing() {
     switch (id) {
+      case 'glider-return': return <>
+        {solved && <>
+          <Path d="M52 16 V84 H192 Z M192 84 H262 V118 Z" fill={p.force} opacity={0.18} />
+          {label(93, 73, '+4 m', p.forceText)}
+          {label(188, 109, '2 s')}
+          {label(238, 139, '−1 m', p.forceText)}
+          <Path d="M237 122 L248 103" stroke={p.forceText} strokeWidth={2} />
+        </>}
+        <Path d="M52 6 V133 M43 84 H290" {...line} stroke={p.muted} fill="none" />
+        <Path d="M52 118 H262 V84" fill="none" stroke={p.muted} strokeDasharray="4 5" strokeWidth={1.5} />
+        <Path d="M52 16 L262 118" fill="none" stroke={p.force} strokeWidth={4} />
+        {label(25, 23, '+4')}{label(25, 91, '0')}{label(25, 125, '−2')}
+        {label(150, 21, 'v (m/s)')}{label(263, 75, '3 s')}
+        {solved && <Circle cx={192} cy={84} r={5} fill={p.force} />}
+      </>;
+      case 'lift-brakes': return <>
+        <Path d="M84 9 V135 H216 V9" {...line} fill="none" stroke={p.muted} />
+        <Rect x={112} y={119} width={76} height={15} rx={5} {...line} fill={p.drawFillDark} />
+        <Circle cx={150} cy={28} r={14} {...line} fill={p.drawFill} />
+        <Path d="M131 73 V50 Q131 44 138 44 H162 Q169 44 169 50 V73 L162 76 V118 H138 V76 Z"
+          {...line} fill={p.drawFill} />
+        {solved ? <>
+          {arrow(150, 70, 38, -90, p.force)}{arrow(150, 70, 56, 90, p.force)}
+          <Circle cx={150} cy={70} r={5} fill={p.force} />
+          {label(43, 40, 'Push', p.forceText)}{label(258, 126, 'Weight', p.forceText)}
+        </> : <>{arrow(248, 92, 63, -90)}{label(248, 119, 'Up')}</>}
+      </>;
+      case 'carts-cancel': return <>
+        <Path d="M4 114 H296" {...line} />
+        {cart(solved ? 110 : 61, 1)}{cart(solved ? 190 : 239, 3)}
+        {solved ? label(150, 35, '0 m/s', p.forceText) : <>
+          {arrow(27, 41, 96, 0)}{arrow(256, 41, 32, 180)}
+          {label(61, 25, '6 m/s')}{label(239, 25, '2 m/s')}
+        </>}
+      </>;
+      case 'bike-roll': return <>
+        {label(180, 22, solved ? 'Speed' : 'Kinetic energy')}
+        {['Start', 'Now'].map((when, i) => <G key={when} transform={`translate(0 ${54 + 58 * i})`}>
+          {label(36, 7, when)}
+          {solved ? arrow(83, 0, i ? 198 : 66, 0, p.force) :
+            Array.from({ length: i ? 9 : 1 }, (_, n) =>
+              <Rect key={n} x={83 + n * 23} y={-17} width={19} height={34} rx={4} fill={p.force} />)}
+        </G>)}
+      </>;
+      case 'dog-boards': return solved
+        ? <>{raft(75, false)}{raft(225, true)}{label(75, 141, 'Before')}{label(225, 141, '+8 kg', p.forceText)}</>
+        : <>{raft(150, true)}{label(245, 50, '8 kg')}</>;
+      case 'spring-rest': return solved ? <>
+        {spring(64, 8, 0)}{spring(147, 10, 2)}{spring(242, 14, 6)}
+        <Path d="M25 10 H34 M29 10 V58 M25 58 H34" {...line} stroke={p.force} fill="none" />
+        {label(64, 84, '8 cm', p.forceText)}
+      </> : <>
+        {spring(86, 10, 2)}{spring(214, 14, 6)}
+        {label(34, 52, '10 cm')}{label(266, 52, '14 cm')}
+      </>;
       case 'puck-turn': return <>
         {solved && <>
           <Path d="M52 48 V126 L208 48 Z M208 48 H260 V22 Z" fill={p.force} opacity={0.16} />

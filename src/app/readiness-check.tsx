@@ -4,12 +4,12 @@ import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { uiIcon } from '@/art/uiIcons';
 import { course } from '@/content/course';
-import { unitOneCheck as bank, type UnitOneItem } from '@/content/diagnostic/unit-one';
+import { unitOneCheck as bank, unitOneCases, type CheckQuestion } from '@/content/diagnostic/unit-one';
 import { CONTENT_MAX, Frame } from '@/lesson/Frame';
 import { Body, Prompt, Title } from '@/lesson/text';
 import { mapLessons } from '@/map/states';
 import { ReadinessDiagram } from '@/practice/ReadinessDiagram';
-import { checkIndex, checkResult, initialCheck, moveCheck, ReadinessChanged, type CheckAction, type Checkpoint } from '@/practice/readiness';
+import { checkIndex, checkResult, initialCheck, moveCheck, moveCase, ReadinessChanged, type CheckAction, type Checkpoint } from '@/practice/readiness';
 import { usePracticeEscape } from '@/practice/usePracticeEscape';
 import { readinessCheck } from '@/session/storage';
 import { useCourseState } from '@/session/useCourseState';
@@ -27,7 +27,7 @@ type Result = NonNullable<ReturnType<typeof checkResult>>;
 type Row = Result['rows'][number];
 
 const exit = () => router.canGoBack() ? router.back() : router.replace('/revise');
-const option = (item: UnitOneItem, id: string) => item.options.find(o => o.id === id)!;
+const option = (item: CheckQuestion, id: string) => item.options.find(o => o.id === id)!;
 
 // A saved check has its own lifecycle. It never issues a fresh set, writes a
 // lesson result or grants credit for a streak. On failure keep the old key.
@@ -66,9 +66,14 @@ function Player({ initial, temporary, conflict }: { initial: Checkpoint; tempora
   const { palette: p } = useTheme();
   const [s, set] = useState(initial);
   const [detail, show] = useState<Row>();
+  const [practising, practise] = useState(false);
   const save = useCheckedSave();
   const live = useRef(initial);
-  const back = useCallback(() => detail ? show(undefined) : exit(), [detail]);
+  const back = useCallback(() => {
+    if (practising) practise(false);
+    else if (detail) show(undefined);
+    else exit();
+  }, [detail, practising]);
   usePracticeEscape(back);
   useFocusEffect(useCallback(() => {
     if (Platform.OS !== 'android' || !detail) return;
@@ -90,11 +95,7 @@ function Player({ initial, temporary, conflict }: { initial: Checkpoint; tempora
       }
       live.current = next;
       set(next);
-      if (action.type === 'pick') feedback.pick();
-      if (action.type === 'check') {
-        if (s.choice === bank[checkIndex(s)].correctId) feedback.right();
-        else feedback.wrong();
-      }
+      signal(action, s, bank[checkIndex(s)]);
     });
   }
 
@@ -108,26 +109,48 @@ function Player({ initial, temporary, conflict }: { initial: Checkpoint; tempora
         <Art xml={uiIcon('back')} width={24} color={p.ink} />
       </Pressable>
       <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]}>{detail?.item.label ?? item?.label ?? 'Unit 1 check'}</Text>
-      {temporary && <Text style={[styles.note, { color: p.muted }]}>Not saved</Text>}
+      {(temporary || practising) && <Text style={[styles.note, { color: p.muted }]}>
+        {practising ? 'Unscored' : 'Not saved'}
+      </Text>}
       {!!item && <Text accessibilityLiveRegion="polite" style={[styles.note, { color: p.muted }]}>{save.phase === 'saving' ? 'Saving…' : `${at + 1} of ${bank.length}`}</Text>}
     </View>
-    {detail ? <Review row={detail} back={back} /> : result
+    {detail && practising
+      ? <NewCase item={unitOneCases[detail.item.id]} done={() => { practise(false); show(undefined); }} />
+      : detail ? <Review row={detail} onTry={() => practise(true)} /> : result
       ? <Summary result={result} show={show} />
       : <ScreenEnter key={item.id} from={10}><Question s={s} item={item} at={at} send={send} /></ScreenEnter>}
   </>;
 }
 
-const takeaway: Record<string, string> = {
-  'puck-turn': 'Both legs add to the distance, even when velocity changes sign.',
-  'lowering-crate': 'To slow a downward motion, the net force must point up.',
-  'carts-stick': 'The carts carry momentum in opposite directions.',
-  'skier-brakes': 'Halving the speed leaves a quarter of the kinetic energy.',
-  'boat-load': 'The same weight of denser water takes up less space.',
-  'spring-readings': 'Use the change in length, not the whole length.',
-};
+function signal(action: CheckAction, s: Checkpoint, item: CheckQuestion) {
+  if (action.type === 'pick') feedback.pick();
+  if (action.type === 'check') {
+    if (s.choice === item.correctId) feedback.right();
+    else feedback.wrong();
+  }
+}
 
-function Question({ s, item, at, send }: {
-  s: Checkpoint; item: UnitOneItem; at: number; send: (action: CheckAction) => void;
+// Never send a follow-up to readinessCheck.save. Reopening results must always
+// show the first, unassisted answer, even after practising the same idea.
+function NewCase({ item, done }: { item: CheckQuestion; done: () => void }) {
+  const [s, set] = useState(initialCheck);
+  const live = useRef(s);
+  function send(action: CheckAction) {
+    if (live.current !== s) return;
+    const next = moveCase(s, action, item);
+    if (next === s) return;
+    live.current = next;
+    if (next.stage === 'complete') return done();
+    set(next);
+    signal(action, s, item);
+  }
+  return <ScreenEnter from={8}>
+    <Question s={s} item={item} at={0} send={send} nextLabel="Back to results" />
+  </ScreenEnter>;
+}
+
+function Question({ s, item, at, send, nextLabel }: {
+  s: Checkpoint; item: CheckQuestion; at: number; send: (action: CheckAction) => void; nextLabel?: string;
 }) {
   const { palette: p } = useTheme();
   const { width, fontScale } = useWindowDimensions();
@@ -138,8 +161,8 @@ function Question({ s, item, at, send }: {
   const hint = s.stage === 'hint';
   const rejected = s.stage === 'retry' ? answer.first : undefined;
   const row = item.options.every(o => o.label.length <= (width / fontScale >= 375 ? 8 : 5));
-  const next = at + 1 === bank.length ? 'See results' : 'Next question';
-  const cue = submitted && (right ? takeaway[item.id] : submitted.hint);
+  const next = nextLabel ?? (at + 1 === bank.length ? 'See results' : 'Next question');
+  const cue = submitted && (right ? item.takeaway : submitted.hint);
   return (
     <ExplanationReturn.Provider value="Back to answer">
       <Frame center stillContent startAtEnd={checked} follow={checked ? at : undefined}
@@ -171,7 +194,7 @@ function Question({ s, item, at, send }: {
   );
 }
 
-function Worked({ item }: { item: UnitOneItem }) {
+function Worked({ item }: { item: CheckQuestion }) {
   return <View style={styles.lines}>
     <ReadinessDiagram id={item.id} solved />
     <Body>{item.why}</Body>
@@ -186,7 +209,7 @@ function Summary({ result, show }: { result: Result; show: (row: Row) => void })
   return <Frame center footer={<VerdictButton label="Back to Practice" onPress={exit} />}>
     <View style={styles.lines}>
       <Title>{`${independent}/${rows.length} on first try`}</Title>
-      <Text style={[styles.note, { color: p.muted }]}>Pick a topic for a worked answer.</Text>
+      <Text style={[styles.note, { color: p.muted }]}>Pick a topic to review and practise.</Text>
     </View>
     {[rows.slice(0, 3), rows.slice(3)].map(group => <View key={group[0].item.id}>
       {group.map(row => <Pressable key={row.item.id} accessibilityRole="button"
@@ -201,16 +224,14 @@ function Summary({ result, show }: { result: Result; show: (row: Row) => void })
   </Frame>;
 }
 
-function Review({ row: { item, answer, status: outcome }, back }: { row: Row; back: () => void }) {
+function Review({ row: { item, answer, status: outcome }, onTry }: { row: Row; onTry: () => void }) {
   const { palette: p } = useTheme();
   const [ready, setReady] = useState(false);
   const { finished, started } = useCourseState(setReady, { browsing: true });
   const { list, unlockBy } = mapLessons(course.levels, { finished, started, gold: () => false });
   const lesson = list.find(r => r.id === item.lessonId);
   const open = ready && lesson && lesson.state !== 'locked';
-  return <Frame center footer={open
-    ? <MainButton label="Open lesson" onPress={() => router.push({ pathname: '/lesson/[id]', params: { id: item.lessonId } })} />
-    : <MainButton label="Back to results" onPress={back} />}>
+  return <Frame center footer={<MainButton label="Try a new case" onPress={onTry} />}>
     <Prompt>{item.prompt}</Prompt>
     <View style={styles.lines}>
       <Body>{`First try: **${option(item, answer.first).label}**`}</Body>
@@ -218,9 +239,16 @@ function Review({ row: { item, answer, status: outcome }, back }: { row: Row; ba
       {outcome === 'review' && <Body>{`Correct answer: **${option(item, item.correctId).label}**`}</Body>}
     </View>
     <Worked item={item} />
-    {lesson && <Text style={[styles.note, { color: p.muted }]}>
-      {`Lesson: ${lesson.title}${ready && !open ? `. Finish ${unlockBy} to unlock.` : ''}`}
-    </Text>}
+    {open
+      ? <Pressable accessibilityRole="button" accessibilityLabel="Open lesson" accessibilityHint={lesson.title}
+          style={({ pressed }) => [styles.lesson, { opacity: pressed ? 0.6 : 1 }]}
+          onPress={() => router.push({ pathname: '/lesson/[id]', params: { id: item.lessonId } })}>
+          <Text style={[styles.note, { flex: 1, color: p.forceText }]}>Open lesson: {lesson.title}</Text>
+          <Art xml={uiIcon('forward')} width={18} color={p.forceText} />
+        </Pressable>
+      : lesson && <Text style={[styles.note, { minHeight: 44, color: p.muted }]}>
+          {`Lesson: ${lesson.title}${ready && unlockBy ? `. Finish ${unlockBy} first.` : ''}`}
+        </Text>}
   </Frame>;
 }
 
@@ -232,6 +260,7 @@ const styles = StyleSheet.create({
   title: { flex: 1, fontFamily: font.display, fontSize: 22, lineHeight: 28 },
   note: { fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 22 },
   lines: { gap: 6 },
+  lesson: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: StyleSheet.hairlineWidth, minHeight: 47, paddingVertical: 6 },
   subject: { flex: 1, fontFamily: font.bodySemi, fontSize: 18, lineHeight: 24 },
 });
