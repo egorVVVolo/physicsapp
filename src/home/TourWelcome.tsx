@@ -30,8 +30,15 @@ export function TourWelcome({ onStart, onSkip, onExperiment }: Props) {
   const title = 'See how Physicsapp works';
   const wide = width >= 980 && height >= 590 && fontScale <= 1.15;
   const pad = { paddingLeft: safe.left + 18, paddingRight: safe.right + 18 };
+  const actions = <>
+    <MainButton testID="app-tour-start" label="Start tour" onPress={onStart} />
+    {onExperiment && <Pressable accessibilityRole="button" testID="app-tour-experiment"
+      onPress={onExperiment} style={({ pressed }) => [s.link, { alignSelf: 'center', opacity: pressed ? .65 : 1 }]}>
+      <Text style={[s.linkText, { color: p.muted }]}>Ball-drop demo</Text>
+    </Pressable>}
+  </>;
   return <View testID="app-tour-welcome" style={[s.page, { backgroundColor: p.page, paddingTop: safe.top + (short ? 4 : 14) }]}>
-    <View style={[s.column, s.top, pad]}>
+    <View style={[s.column, s.top, wide && s.wideTop, pad]}>
       <Art xml={mark({ ring: p.ink, planet: p.force, star: reward.face })} width={34} />
       <Pressable testID="app-tour-skip" accessibilityRole="button" onPress={onSkip}
         style={({ pressed }) => [s.link, { opacity: pressed ? .65 : 1 }]}>
@@ -50,23 +57,18 @@ export function TourWelcome({ onStart, onSkip, onExperiment }: Props) {
             {condensed ? 'Try the app without changing your progress.'
               : 'Find a lesson, check an answer, and see where your marks go. The tour won’t change your progress.'}
           </Text>
+          {wide && <View style={s.wideActions}>{actions}</View>}
         </View>
-        <TourRoute short={short} />
+        <TourRoute short={short} wide={wide} />
       </View>
     </ScrollView>
-    <View style={[s.column, pad, s.footer, { paddingBottom: short ? 10 : 24 }]}>
-      <MainButton testID="app-tour-start" label="Start tour" onPress={onStart} />
-      {onExperiment && <Pressable accessibilityRole="button" testID="app-tour-experiment"
-        onPress={onExperiment} style={({ pressed }) => [s.link, { alignSelf: 'center', opacity: pressed ? .65 : 1 }]}>
-        <Text style={[s.linkText, { color: p.muted }]}>Ball-drop demo</Text>
-      </Pressable>}
-    </View>
+    {!wide && <View style={[s.column, pad, s.footer, { paddingBottom: short ? 10 : 24 }]}>{actions}</View>}
   </View>;
 }
 
-function TourRoute({ short }: { short: boolean }) {
+function TourRoute({ short, wide }: { short: boolean; wide: boolean }) {
   const { palette: p, level } = useTheme();
-  return <View style={[s.route, short && s.shortRoute]} aria-hidden accessibilityElementsHidden
+  return <View style={[s.route, short && s.shortRoute, wide && s.wideRoute]} aria-hidden accessibilityElementsHidden
     importantForAccessibility="no-hide-descendants" pointerEvents="none">
     <View style={[s.plate, { backgroundColor: p.paper, borderColor: p.line }]}>
       <Svg width="100%" height="100%" viewBox="0 0 300 88" preserveAspectRatio="none" style={StyleSheet.absoluteFill}>
@@ -94,19 +96,22 @@ const s = StyleSheet.create({
   page: { flex: 1 },
   column: { width: '100%', maxWidth: 700, alignSelf: 'center' },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  wideTop: { maxWidth: 916 },
   reading: { flex: 1 },
   outer: { flexGrow: 1, justifyContent: 'center', paddingVertical: 8 },
   body: { gap: 26 },
   tight: { gap: 12 },
   wide: { flexDirection: 'row', alignItems: 'center', gap: 32, maxWidth: 880 },
   copy: { gap: 7 },
-  wideCopy: { flex: 1 },
+  wideCopy: { flex: 1, minWidth: 0 },
   title: { fontFamily: font.display, fontSize: 32, lineHeight: 38 },
   wideTitle: { fontSize: 44, lineHeight: 51 },
   note: { fontFamily: font.body, fontSize: 18, lineHeight: 23 },
-  wideNote: { fontSize: 20, lineHeight: 26, maxWidth: 360 },
+  wideNote: { fontSize: 20, lineHeight: 26, maxWidth: 400 },
+  wideActions: { width: '100%', maxWidth: 360, marginTop: 16 },
   route: { flexGrow: 1, flexShrink: 1, minWidth: 0, gap: 5 },
   shortRoute: { gap: 3 },
+  wideRoute: { flex: 1 },
   plate: { minHeight: 76, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center',
     borderWidth: 1, borderRadius: 16 },
   node: { width: 43, height: 43, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
