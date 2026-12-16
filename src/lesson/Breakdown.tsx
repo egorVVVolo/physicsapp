@@ -79,7 +79,7 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
   const fullPrompts = view === 'review' ? new Map(entriesOf(lesson).map(item => [item.id, item.prompt])) : undefined;
   const backRef = useRef<ComponentRef<typeof Pressable>>(null);
   const surface = useRef<ComponentRef<typeof View>>(null);
-  const returnPart = useRef<string>();
+  const returnPart = useRef<string | undefined>(undefined);
   const moving = useRef(false);
   useEffect(() => {
     if (!moving.current || Platform.OS !== 'web') return;
