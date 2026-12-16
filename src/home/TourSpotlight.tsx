@@ -29,9 +29,9 @@ export function TourSpotlight({ step, cue, onSkip, next, insetTop = false }: {
         <Text accessibilityLiveRegion="polite" style={[s.copy, wide && s.wideCopy, { color: p.ink }]}>{cue}</Text>
       </View>
       <View style={s.actions}>
-        <Pressable {...immediatePress} accessibilityRole="button" testID={'tour-skip-' + step} onPress={onSkip}
+        <Pressable {...immediatePress} accessibilityRole="button" testID={'tour-skip-' + step} accessibilityLabel="Skip tour" onPress={onSkip}
           style={({ pressed }) => [s.skip, { opacity: pressed ? .67 : 1 }]}>
-          <Text style={[s.skipText, { color: accent.text }]}>Skip tour</Text>
+          <Text style={[s.skipText, { color: accent.text }]}>{width < 365 ? 'Skip' : 'Skip tour'}</Text>
         </Pressable>
         {next && <View style={s.next}><MainButton testID={'tour-next-' + step} label={next.label}
           tone="level" color={tones[step]} onPress={next.onPress} /></View>}
@@ -74,7 +74,7 @@ const s = StyleSheet.create({
   actions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8 },
   skip: { minWidth: touch, minHeight: touch, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 4 },
   skipText: { fontFamily: font.bodySemi, fontSize: 16, lineHeight: 21, textAlign: 'center' },
-  next: { flexBasis: 185, flexShrink: 1, minWidth: 112 },
+  next: { flexBasis: 209, flexShrink: 1, minWidth: 112 },
   bracket: { position: 'absolute', zIndex: 2 },
   corner: { position: 'absolute', width: 12, height: 12 },
 });

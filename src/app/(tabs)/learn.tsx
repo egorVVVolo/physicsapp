@@ -99,7 +99,7 @@ export default function Learn() {
   return (
     <View style={{ flex: 1, backgroundColor: p.page }}>
       {guided && <TourSpotlight step="learn" insetTop onSkip={tour.skip}
-        cue={panel === 'map' ? 'Browse lessons here.' : panel === 'topics' ? 'Choose a topic.' : 'Open the course map.'}
+        cue={panel === 'map' ? 'Browse lessons here.' : panel === 'topics' ? 'Choose a topic.' : 'Open the map.'}
         next={panel === 'map' ? { label: 'Next: Practice', onPress: () => tour.next('learn') } : undefined} />}
       <ScreenEnter key={panel} still={!moved} from={panel === 'catalog' ? -16 : 16}>
       {panel === 'catalog' ? (

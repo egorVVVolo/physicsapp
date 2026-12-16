@@ -413,7 +413,7 @@ export default function Me() {
   return (
     <View testID="me-root" style={[styles.root, { backgroundColor: p.page }]}>
       {guided && <TourSpotlight step="me" insetTop onSkip={tour.skip}
-        cue={readError ? 'Results couldn’t load.' : picked === 'motion' ? 'Your results are here.' : 'Choose Motion.'}
+        cue={readError ? 'Results couldn’t load.' : picked === 'motion' ? 'Lesson marks appear here.' : 'Choose Motion.'}
         next={readError || (picked === 'motion' && interactable) ? {
           label: 'Finish tour', onPress: () => tour.next('me'),
         } : undefined} />}

@@ -26,12 +26,13 @@ export function CoursePicker({ state, onOpen, onTopics, guided = false }: {
   const insets = useSafeAreaInsets();
   const { height, width, fontScale } = useWindowDimensions();
   const wide = Platform.OS === 'web' && width >= 880;
+  const tourCompact = guided && width < 365 && height < 660;
   const short = (height - insets.top - insets.bottom) / Math.max(fontScale, 1) < 660;
   // Web text-only zoom need not change fontScale or the viewport. The stable
   // Learn heading lets the drawing yield width without resizing the measured text.
   const [largeText, setLargeText] = useState(false);
   const tight = wide && (largeText || height < 560);
-  const condensedCopy = !wide && short && (largeText || fontScale >= 1.24);
+  const condensedCopy = tourCompact || !wide && short && (largeText || fontScale >= 1.24);
   const actionWidth = wide && (largeText ? styles.largeAction : styles.wideAction);
   const { loaded, finished, started } = state;
   const { summary, compactSummary } = courseTopics(finished, started);
@@ -41,18 +42,18 @@ export function CoursePicker({ state, onOpen, onTopics, guided = false }: {
     <ScrollView bounces={false} alwaysBounceVertical={false} style={{ backgroundColor: p.page }}
       contentContainerStyle={[styles.content, { paddingTop: (guided ? 0 : insets.top) + 12 }]}>
       <View style={[styles.column, wide && styles.wideColumn, tight && styles.tightColumn]}>
-        <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]}
-          onLayout={e => setLargeText(e.nativeEvent.layout.height > 46)}>Learn</Text>
+        {!tourCompact && <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]}
+          onLayout={e => setLargeText(e.nativeEvent.layout.height > 46)}>Learn</Text>}
         {loaded && mechanics && <>
           <View style={[styles.spread, wide && styles.wideSpread, tight && styles.tightSpread]}>
             <View style={[styles.cover, wide && styles.wideCover]}>
               <CourseCradle wide={wide} />
               <View pointerEvents="none" style={[styles.words, short && styles.shortWords, wide && styles.wideWords, actionWidth, tight && styles.tightWords, { marginBottom: actionHeight }]}>
-                <Text accessibilityRole="header" aria-level={2} style={[styles.courseTitle, short && styles.shortTitle, wide && styles.wideTitle, { color: p.ink }]}>
+                <Text accessibilityRole="header" aria-level={tourCompact ? 1 : 2} style={[styles.courseTitle, short && styles.shortTitle, wide && styles.wideTitle, { color: p.ink }]}>
                   {mechanics.title}
                 </Text>
                 <View>
-                  <Text style={[styles.programme, wide && styles.wideType, { color: p.muted }]}>Edexcel International A Level</Text>
+                  {!tourCompact && <Text style={[styles.programme, wide && styles.wideType, { color: p.muted }]}>Edexcel International A Level</Text>}
                   <Text style={[styles.programme, wide && styles.wideType, { color: p.muted }]}>Unit 1 · WPH11</Text>
                 </View>
                 <Text style={[styles.summary, wide && styles.wideType, { color: level(levelColors.motion).text }]}>{condensedCopy ? compactSummary : summary}</Text>
