@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Text as SvgText } from 'react-native-svg';
 import { carriers, endTime, railReading, type Carrier, type GraphPoint } from '@/physics/position-meeting';
@@ -17,7 +18,11 @@ const positions = [-6, 0, 6];
  * come from this same time; there is no animation publishing a future result. */
 export function CrossingSliceGraph({ time, mark, compact = false }: { time: number; mark: GraphPoint; compact?: boolean }) {
   const { palette: p, dark } = useTheme();
-  const { width, height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
+  const [readingHeight, setReadingHeight] = useState(0);
+  // Same chart coordinates on every canvas. For enlarged text, move the
+  // mark label onto the diagram and let the decoration yield before type.
+  const dense = width <= 370 && height < 690 && Math.max(fontScale, readingHeight / 22) > 1.25;
   const tight = compact || (width <= 520 && height < 680);
   const c = carrierColours(dark);
   const reading = railReading(time);
@@ -29,7 +34,7 @@ export function CrossingSliceGraph({ time, mark, compact = false }: { time: numb
   return <View style={s.snapshot} testID="meeting-linked-evidence">
     <View style={[s.plate, { backgroundColor: p.paper, borderColor: p.line }]}
       testID="meeting-evidence-graph" accessible accessibilityRole="image" accessibilityLabel={graphDesc}>
-      <Svg width="100%" height={tight ? 132 : 174} viewBox="0 0 328 146" aria-hidden>
+      <Svg width="100%" height={dense ? 112 : tight ? 132 : 174} viewBox="0 0 328 146" aria-hidden>
         {positions.map(x => <G key={x}>
           <Line x1={43} x2={299} y1={sY(x)} y2={sY(x)} stroke={x === 0 ? p.muted : p.lineStrong} />
           <SvgText x={37} y={sY(x) + 4} textAnchor="end" fill={p.muted} fontFamily={font.body} fontSize={13}>{signed(x)}</SvgText>
@@ -39,6 +44,8 @@ export function CrossingSliceGraph({ time, mark, compact = false }: { time: numb
           <SvgText x={tX(t)} y={125} textAnchor="middle" fill={p.muted} fontFamily={font.body} fontSize={13}>{t}</SvgText>
         </G>)}
         <SvgText x={12} y={17} fill={p.muted} fontFamily={font.bodySemi} fontSize={14}>Position (m)</SvgText>
+        {dense && <SvgText testID="meeting-mark-readout" x={317} y={17} textAnchor="end"
+          fill={p.ink} fontFamily={font.bodySemi} fontSize={18}>{markLine}</SvgText>}
         <SvgText x={207} y={143} fill={p.muted} textAnchor="end" fontFamily={font.bodySemi} fontSize={14}>Time (s)</SvgText>
         <Line testID="meeting-clock-line" x1={tX(time)} x2={tX(time)} y1={20} y2={113}
           stroke={p.forceText} strokeWidth={2} strokeDasharray="3 3" />
@@ -55,7 +62,7 @@ export function CrossingSliceGraph({ time, mark, compact = false }: { time: numb
     <View style={[s.plate, { backgroundColor: p.paper, borderColor: p.line }]}
       testID="meeting-evidence-rail" accessible accessibilityRole="image"
       accessibilityLabel={'Two lanes on the same position ruler. ' + spoken + ' The dashed ruler mark is at ' + signed(mark.position) + ' m.'}>
-      <Svg width="100%" height={tight ? 64 : 82} viewBox="0 0 328 82" aria-hidden>
+      <Svg width="100%" height={dense ? 55 : tight ? 64 : 82} viewBox="0 0 328 82" aria-hidden>
         <Line x1={railX(0)} x2={railX(0)} y1={8} y2={60} stroke={p.lineStrong} strokeWidth={1} />
         <Line testID="meeting-rail-mark" x1={railX(mark.position)} x2={railX(mark.position)} y1={5} y2={65}
           stroke={p.muted} strokeWidth={1.4} strokeDasharray="3 3" />
@@ -73,11 +80,12 @@ export function CrossingSliceGraph({ time, mark, compact = false }: { time: numb
     </View>
     <View style={s.words}>
       <View testID="meeting-clock-reading" style={s.readings} accessibilityLiveRegion="polite">
-        <Text testID="meeting-time-readout" style={[s.value, { color: p.ink }]}>{instant}</Text>
+        <Text testID="meeting-time-readout" onLayout={e => setReadingHeight(e.nativeEvent.layout.height)}
+          style={[s.value, { color: p.ink }]}>{instant}</Text>
         {names.map(name => <Text key={name} testID={'meeting-position-' + name}
           style={[s.value, { color: c[name] }]}>{name + ' ' + signed(reading[name]) + ' m'}</Text>)}
       </View>
-      <Text testID="meeting-mark-readout" style={[s.mark, { color: p.muted }]}>{markLine}</Text>
+      {!dense && <Text testID="meeting-mark-readout" style={[s.mark, { color: p.muted }]}>{markLine}</Text>}
     </View>
   </View>;
 }

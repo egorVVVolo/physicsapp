@@ -13,9 +13,9 @@ export { carrierColours, signed } from './CrossingSliceGraph';
 
 export function CrossingMark({ point, onRetry }: { point: GraphPoint; onRetry: () => void }) {
   const match = inspectMark(point);
-  const clue = match === 'height' ? 'Right time, wrong position. Both carts are at ' + signed(meeting.position) + ' m.'
-    : match === 'A' || match === 'B' ? 'Only ' + match + ' is at your mark. The carts are still apart.'
-    : 'Neither cart is at your mark at this time.';
+  const clue = match === 'height' ? 'Right time, wrong position.'
+    : match === 'A' || match === 'B' ? 'Only cart ' + match + ' is at your mark.'
+    : 'Neither cart is at your mark.';
   return <ExplanationReturn.Provider value="Back to the graph">
     <Frame footer={null} answerFooter={<VerdictFooter stage="settled" previewWhy={false} explanationDialog
       verdict={{ tone: 'bad', title: 'Not quite', text: clue,
@@ -58,9 +58,9 @@ export function CrossingPass({ prediction, checked, onPick, onCheck, onNext, mar
   </Frame>;
 
   const right = prediction === leader;
-  const reason = right ? 'A moves right as B moves left. They only share a place for an instant.'
-    : prediction === 'level' ? 'Their positions matched for an instant. Their velocities didn’t.'
-    : 'B moves left. After the crossing, it is to the left of A.';
+  const reason = right ? 'A moves right. B moves left.'
+    : prediction === 'level' ? 'Same place. Different velocities.'
+    : 'After the crossing, B moves left of A.';
   return <ExplanationReturn.Provider value="Back to the graph">
     <Frame key="evidence" footer={null} answerFooter={<VerdictFooter stage="settled" previewWhy={false} explanationDialog
       verdict={{ tone: right ? 'ok' : 'bad', title: right ? 'Correct' : 'Not quite', text: reason,
