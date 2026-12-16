@@ -9,7 +9,7 @@ import { lessons } from '@/content/lessons';
 import { lessonForRoute, lessonStartHref, opensPlayer } from '@/content/lesson-routes';
 import { startState, tick, type LessonState, type Run } from '@/session/logic';
 import type { LevelFinish } from '@/session/levels';
-import { liftTransfer, loadProgress, saveProgress, secondLookStore, setRunFeel } from '@/session/storage';
+import { liftTransfer, loadFinishedLessons, loadProgress, saveProgress, secondLookStore, setRunFeel, withStudyWrite } from '@/session/storage';
 import type { Repair } from '@/practice/second-look';
 import { hasLessonCheckpoint } from '@/session/read-progress';
 import { SavedWorkUnavailable } from '@/ui/SavedWorkUnavailable';
@@ -80,9 +80,14 @@ function LessonRoute({ lesson, from, guard }: { lesson: Lesson | undefined; from
     // timing starts now: time away from the app since the last save does not count
     // Even when Home just found a draft, this separate read can fail. Don't
     // mount a fresh player that could overwrite it on the next tap.
-    loadProgress(lesson, true).then(saved => {
+    const resumeReplay = guard && !replayRequested.current;
+    const checkpoint = resumeReplay ? withStudyWrite(async () => {
+      const completed = await loadFinishedLessons(true);
+      return completed.has(lesson.id) ? loadProgress(lesson, true) : null;
+    }) : loadProgress(lesson, true);
+    checkpoint.then(saved => {
       if (!active) return;
-      if (guard && !replayRequested.current && (!saved || !hasLessonCheckpoint(lesson, saved.state))) {
+      if (resumeReplay && (!saved || !hasLessonCheckpoint(lesson, saved.state))) {
         setStale(true);
         return;
       }
