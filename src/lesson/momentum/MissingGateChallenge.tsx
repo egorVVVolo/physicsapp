@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { Platform, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import type { ChallengeScreen } from '@/content/types';
 import { keepUnits } from '@/content/units';
 import { fixed, signed } from '@/physics/format';
@@ -12,7 +12,8 @@ import { useTheme } from '@/theme/ThemeContext';
 import { font, radius, touch } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
 import { LessonRadio } from '@/ui/LessonRadio';
-import { MainButton } from '@/ui/parts';
+import { MainButton, VerdictFooter } from '@/ui/parts';
+import { verdictActivation } from '@/ui/verdict-activation';
 import { Frame } from '../Frame';
 import { fraction, variable } from '../math';
 import { MathDisplay } from '../MathDisplay';
@@ -50,6 +51,23 @@ function Action({ label, press, disabled }: { label: string; press: () => void; 
 
 function Entry({ d, send, invalid }: { d: GateDraft; send: Send; invalid: boolean }) {
   const { palette: p } = useTheme();
+  const field = useRef<ComponentRef<typeof TextInput>>(null);
+  const [focusRetry] = useState(() => d.attempts > 0 && verdictActivation().moveFocus);
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !focusRetry || document.activeElement !== document.body) return;
+    let frame = 0;
+    const until = performance.now() + 500;
+    function reach() {
+      if (document.activeElement !== document.body) return;
+      const input = field.current;
+      if (input instanceof HTMLInputElement && !input.closest('[inert],[aria-hidden=true]')) {
+        input.focus({ preventScroll: true });
+        input.select();
+      } else if (performance.now() < until) frame = requestAnimationFrame(reach);
+    }
+    frame = requestAnimationFrame(reach);
+    return () => cancelAnimationFrame(frame);
+  }, [focusRetry]);
   return <View style={s.group}>
     <Prompt>Predict B’s velocity just after contact.</Prompt>
     {invalid && <Body accessibilityLiveRegion="polite" style={[s.note, { color: p.badText }]}>
@@ -62,7 +80,7 @@ function Entry({ d, send, invalid }: { d: GateDraft; send: Send; invalid: boolea
         <Text style={[s.symbol, { color: p.ink }]}>±</Text>
       </Pressable>
       <View style={[s.entry, { backgroundColor: p.paper, borderColor: invalid ? p.bad : p.lineStrong }]}>
-        <TextInput value={d.raw} onChangeText={raw => send({ raw })} maxLength={gateEntryLimit}
+        <TextInput ref={field} value={d.raw} onChangeText={raw => send({ raw })} maxLength={gateEntryLimit}
           accessibilityLabel="B’s velocity in metres per second" aria-invalid={invalid} autoComplete="off" autoCorrect={false}
           inputMode="decimal" returnKeyType="done" style={[s.field, { color: p.ink }]} />
         {!/[a-zA-Z]/.test(d.raw) && <Text aria-hidden style={[s.unit, { color: p.muted }]}>m/s</Text>}
@@ -188,7 +206,13 @@ function GatePage({ d, screen, send, finish, invalid }: {
   const skip = <Link label="Skip" press={finish} />;
   const start = <Action label="Predict" press={() => send('start')} />;
   const help = <Link label="How the gate works" press={() => send('warm')} />;
-  const figure = <MissingPhotogateFigure {...gateFigure(d)} />;
+  const record = gateFigure(d);
+  const figure = <MissingPhotogateFigure {...record} />;
+  // With the outcome fixed at the bottom, let the film and readings flow as
+  // separate phone blocks instead of forcing a tall figure under the footer.
+  const { width } = useWindowDimensions();
+  const reviewFigure = width <= 520 ? <MissingPhotogateFigure {...record} part="camera" /> : figure;
+  const reviewReadings = width <= 520 ? <MissingPhotogateFigure {...record} part="readings" /> : null;
   switch (d.stage) {
     case 'intro': return <Frame center footer={start}>
       <Prompt>{screen.prompt}</Prompt>
@@ -211,7 +235,9 @@ function GatePage({ d, screen, send, finish, invalid }: {
       <Body>At steady speed, divide flag length by the blocked time. The collision itself happened elsewhere on the track.</Body>
       {skip}
     </Frame>;
-    case 'predict': return <Frame footer={<Action label="Check" press={() => send('check')} disabled={!d.raw.trim()} />}>
+    // The value field is the last authored block, even after phone reflow.
+    // The first pass introduces the evidence; a retry returns to the editor.
+    case 'predict': return <Frame startAtEnd={d.attempts > 0} footer={<Action label="Check" press={() => send('check')} disabled={!d.raw.trim()} />}>
       {trail && <Prompt>A second run</Prompt>}
       <Body style={s.note}>A starts to the left of B. They meet and separate on a smooth, level track. Take right as positive.</Body>
       <Body style={s.note}>Each arrow gives the direction seen on camera. Each time is one flag crossing at steady speed. The masses include the flags.</Body>
@@ -219,20 +245,25 @@ function GatePage({ d, screen, send, finish, invalid }: {
       {figure}
       <Entry d={d} send={send} invalid={invalid} />
     </Frame>;
-    case 'miss': return <Frame footer={<Action label="Try again" press={() => send('edit')} />}>
-      <Prompt>{`Not quite. You tried ${withUnit(d.raw)}.`}</Prompt>
-      {figure}
-      <Body>{gateCheck(d.run, d.raw).cue}</Body>
+    case 'miss': return <Frame fig={reviewFigure} figFirst stillContent footer={null}
+      answerFooter={<VerdictFooter stage="retry" previewWhy={false}
+        verdict={{ tone: 'bad', title: 'Not quite', text: gateCheck(d.run, d.raw).cue }}
+        button={{ label: 'Try again', onPress: () => send('edit') }} />}>
+      {reviewReadings}
+      <Body style={s.note}>{'You tried ' + withUnit(d.raw) + '.'}</Body>
       <View style={s.links}><Link label="Show solution" press={() => send('reveal')} />{skip}</View>
     </Frame>;
     case 'observed': {
       const match = gateCheck(d.run, d.raw);
       const result = gateResult(d);
-      const label = result === 'revealed' ? 'Recording revealed' : result === 'retried' ? 'Correct on retry' : 'Correct prediction';
-      return <Frame footer={<Action label="Compare totals" press={() => send('compare')} />}>
-        <Prompt>{label}</Prompt>
-        {figure}
-        <Body>{`You tried **${withUnit(d.raw)}**. ${match.kind === 'match' ? match.cue : 'Does the recording agree?'}`}</Body>
+      const revealed = result === 'revealed';
+      const title = revealed ? 'Recording revealed' : result === 'retried' ? 'Correct on retry' : 'Correct';
+      return <Frame fig={reviewFigure} figFirst stillContent footer={null}
+        answerFooter={<VerdictFooter stage="settled" previewWhy={false}
+          verdict={{ tone: revealed ? 'neutral' : 'ok', title, text: match.kind === 'match' ? match.cue : 'Does the recording agree?' }}
+          button={{ label: 'Compare totals', onPress: () => send('compare') }} />}>
+        {reviewReadings}
+        <Body style={s.note}>{'You tried ' + withUnit(d.raw) + '.'}</Body>
         {skip}
       </Frame>;
     }

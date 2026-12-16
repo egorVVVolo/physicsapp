@@ -15,7 +15,7 @@ export type GateRun = {
   beforeA: GateReading; beforeB: GateReading; afterA: GateReading;
 };
 type TimingProps = { flagMm: number; reading: GateReading };
-type Props = { run: GateRun } & (
+type Props = { run: GateRun; part?: 'camera' | 'readings' } & (
   | { stage: 'sealed'; predictedB?: never; afterB?: never }
   | { stage: 'prediction'; predictedB: number; afterB?: never }
   | { stage: 'observed'; afterB: GateReading; predictedB?: never }
@@ -259,6 +259,18 @@ function Experiment(props: Props) {
     (observed ? ` After contact: ${film.playing ? 'playing in slow motion' : timer + ' milliseconds'}. ` +
       (run.afterA.dir === observed.dir ? `Later, ${order} pass the ${observed.dir} gate.` : later + '.')
       : guess ? ' ' + guess.description : '');
+  const readings = <>
+    <ReadingRow heading name={compact ? 'Mass' : 'Glider'} before="Before" after="After" measure={setCompact} />
+    {compact && <ReadingRow heading name="(kg)" before="(ms)" after="(ms)" />}
+    <ReadingRow name={mass('A', run.aKg)} before={time(run.beforeA)} after={time(run.afterA)} />
+    <ReadingRow name={mass('B', run.bKg)} before={time(run.beforeB)} after={observed ? time(observed) : compact ? '?' : 'Sealed'} />
+  </>;
+  if (props.part === 'readings') return <View style={s.lab}>
+    <Record label={`Photogate readings. A: ${run.aKg} kilograms; before ${describe(run.beforeA)}, after ${describe(run.afterA)}. `
+      + `B: ${run.bKg} kilograms; before ${describe(run.beforeB)}, after ${observed ? describe(observed) : 'sealed'}.`}>
+      {readings}
+    </Record>
+  </View>;
   return <View style={s.lab}>
     <Record label={label}>
       <Camera headline={`${run.flagMm} mm flags`} height={66} caption={later ?? guess?.caption}>
@@ -272,10 +284,7 @@ function Experiment(props: Props) {
         </>}
         {guess && <Arrow x={startB - guess.sign * 13} y={7} dx={guess.sign * 26} />}
       </Camera>
-      <ReadingRow heading name={compact ? 'Mass' : 'Glider'} before="Before" after="After" measure={setCompact} />
-      {compact && <ReadingRow heading name="(kg)" before="(ms)" after="(ms)" />}
-      <ReadingRow name={mass('A', run.aKg)} before={time(run.beforeA)} after={time(run.afterA)} />
-      <ReadingRow name={mass('B', run.bKg)} before={time(run.beforeB)} after={observed ? time(observed) : compact ? '?' : 'Sealed'} />
+      {props.part !== 'camera' && readings}
     </Record>
     {observed && <View style={s.controls}>
       <Text style={[s.value, { flexGrow: 1, color: p.ink }]}>
