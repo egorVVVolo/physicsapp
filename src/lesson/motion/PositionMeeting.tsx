@@ -1,211 +1,273 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions, type GestureResponderEvent } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import type { ChallengeScreen } from '@/content/types';
 import { carriers, endTime, isEndpoint, isMeeting, type Carrier, type GraphPoint } from '@/physics/position-meeting';
+import { meetingPositions, meetingTimes, type MeetingAction, type MeetingDraft } from '@/physics/position-meeting-draft';
 import { useTheme } from '@/theme/ThemeContext';
-import { font } from '@/theme/tokens';
-import { feedback as touchFeedback } from '@/ui/feedback';
-import { MainButton } from '@/ui/parts';
-import { Frame } from '../Frame';
-import { Body, Title } from '../text';
+import { font, LIP, radius, touch } from '@/theme/tokens';
+import { feedback } from '@/ui/feedback';
+import { immediatePress } from '@/ui/motion';
 import { CrossingMark, CrossingPass, carrierColours, signed } from './PositionCrossing';
-import { ToolButton } from './Controls';
 
-type Props = { screen: ChallengeScreen; onNext: () => void };
-type Step = Carrier | 'meeting' | 'result';
-type Endpoints = Partial<Record<Carrier, number>>;
+const names = ['A', 'B'] as const;
+const firstPosition = meetingPositions[0];
+const lastPosition = meetingPositions[meetingPositions.length - 1];
+const axes = {
+  time: { label: 'Time', unit: 's', back: 'Earlier', next: 'Later', values: meetingTimes },
+  position: { label: 'Position', unit: 'm', back: 'Lower', next: 'Higher', values: meetingPositions },
+} as const;
+type Axis = keyof typeof axes;
+type Props = { screen: ChallengeScreen; draft: MeetingDraft; onAction: (action: MeetingAction) => void; onNext: () => void };
+type PlotStep = Carrier | 'meeting';
 
-const carrierNames = ['A', 'B'] as const;
-const positions = [-6, -4, -2, 0, 2, 4, 6];
-const times = [0, 2, 4, endTime];
-const graphHeight = 344;
-const touch = 44;
-function stepValue(value: number | undefined, change: number, min: number, max: number) {
-  return Math.max(min, Math.min(max, (value ?? 0) + change));
-}
-
-export function PositionMeeting({ screen, onNext }: Props) {
-  const { palette: p } = useTheme();
-  const [step, setStep] = useState<Step>('A');
-  const [endpoints, setEndpoints] = useState<Endpoints>({});
-  const [point, setPoint] = useState<GraphPoint>();
-  const [inspecting, setInspecting] = useState(false);
-  const [hint, setHint] = useState(false);
-  const [feedback, setFeedback] = useState('');
-  const [endpointMisses, setEndpointMisses] = useState(0);
+export function PositionMeeting({ screen, draft, onAction, onNext }: Props) {
+  const { palette: p, dark } = useTheme();
+  const colors = carrierColours(dark);
+  const { width, height } = useWindowDimensions();
+  const wide = width >= 835 && height >= 450;
+  const [hintFor, setHintFor] = useState<PlotStep>();
+  const { step, endpoints, point } = draft;
   const placing = step === 'A' || step === 'B';
-  const selection = placing ? endpoints[step] : point?.position;
 
-  function choose(candidate: GraphPoint) {
-    setFeedback('');
-    if (placing) setEndpoints({ ...endpoints, [step]: candidate.position });
-    else setPoint(candidate);
+  if (step === 'result') {
+    return <CrossingPass prediction={draft.prediction} checked={!!draft.predictionChecked}
+      onPick={choice => onAction({ type: 'predict', choice })} onCheck={() => onAction({ type: 'check-prediction' })}
+      onNext={onNext} mark={point} />;
   }
+  if (draft.inspecting && point) return <CrossingMark point={point} onRetry={() => onAction({ type: 'move' })} />;
 
-  function next() {
-    setHint(false);
-    if (step === 'A' || step === 'B') {
-      if (!isEndpoint(step, endpoints[step] ?? NaN)) {
-        touchFeedback.wrong();
-        setEndpointMisses(n => n + 1);
-        setFeedback(step + ' ends at a different position. Apply its velocity for 6 s from the starting dot.');
-      } else {
-        setFeedback('');
-        setStep(step === 'A' ? 'B' : 'meeting');
-      }
-    } else if (point && isMeeting(point)) {
-      touchFeedback.right();
-      setStep('result');
-    } else {
-      touchFeedback.wrong();
-      setInspecting(true);
-    }
-  }
+  const selected: GraphPoint | undefined = placing
+    ? endpoints[step] === undefined ? undefined : { time: endTime, position: endpoints[step]! }
+    : point;
+  const aids = hintFor === step;
+  const instruction = draft.endpointChecked && placing ? 'Use start + velocity × 6 s.'
+    : aids && placing ? 'Add the six-second change to the starting dot.'
+    : aids ? 'Follow one vertical line to both traces.'
+    : placing ? 'Where is ' + step + ' at 6 s?' : 'Mark the time and place they share.';
+  const title = placing ? 'Plot carrier ' + step : 'Find the crossing';
+  const checkLabel = step === 'A' ? 'Place A' : step === 'B' ? 'Plot both lines' : 'Check answer';
 
-  if (step === 'result') return <CrossingPass onNext={onNext} />;
-  if (inspecting && point) return <CrossingMark point={point} onRetry={() => setInspecting(false)} />;
-
-  return (
-    <Frame key={step} scrollToTop={endpointMisses} footer={
-      <MainButton label={step === 'A' ? 'Place A' : step === 'B' ? 'Plot both lines' : 'Check answer'}
-        disabled={selection === undefined} onPress={next} />
-    }>
-      <View style={styles.heading}>
-        <Title>Challenge</Title>
-        <Body>{screen.prompt}</Body>
-        <View style={styles.rates}>
-          {carrierNames.map(carrier => (
-            <Text key={carrier} style={[styles.rate, { color: p.ink }]}>
-              {`${carrier}  ${signed(carriers[carrier].u)} m/s`}
-            </Text>
-          ))}
+  const choose = (candidate: GraphPoint) => {
+    if (candidate.time === selected?.time && candidate.position === selected.position) return;
+    feedback.pick();
+    onAction({ type: 'choose', point: candidate });
+  };
+  const nudge = (axis: Axis, direction: -1 | 1) => {
+    const values: readonly number[] = axes[axis].values;
+    const value = selected?.[axis] ?? 0;
+    const next = values[Math.min(values.length - 1, Math.max(0, values.indexOf(value) + direction))];
+    choose({
+      time: placing ? endTime : axis === 'time' ? next : selected?.time ?? 0,
+      position: axis === 'position' ? next : selected?.position ?? 0,
+    });
+  };
+  const check = () => {
+    if (!selected) return;
+    const correct = placing ? isEndpoint(step, selected.position) : isMeeting(selected);
+    if (!correct) feedback.wrong();
+    else if (!placing) feedback.right();
+    setHintFor(undefined);
+    onAction({ type: 'check' });
+  };
+  const legend = <View style={s.legend}>
+    {names.map(id => <View key={id} style={s.legendItem}>
+      <Svg width={16} height={16} viewBox="0 0 16 16" aria-hidden>
+        <CarrierDot carrier={id} x={8} y={8} color={colors[id]} />
+      </Svg>
+      <Text style={[s.rate, wide && s.wideRate, { color: p.ink }]}>{id} {signed(carriers[id].u)} m/s</Text>
+    </View>)}
+  </View>;
+  const directions = <View style={s.directions}>
+    <Text accessibilityRole="header" testID={'meeting-step-' + step} accessibilityHint={placing ? undefined : screen.prompt}
+      style={[s.title, wide && s.wideTitle, { color: p.ink }]}>{title}</Text>
+    <Text testID="meeting-instruction" accessibilityLiveRegion="polite"
+      style={[s.instruction, wide && s.wideInstruction, { color: draft.endpointChecked ? p.badText : p.ink }]}>
+      {instruction}
+    </Text>
+    {legend}
+  </View>;
+  const plot = <MeetingGraph step={step} endpoints={endpoints} selected={selected}
+    wrong={!!draft.endpointChecked} onChoose={choose} />;
+  const answer = <View style={[s.answer, wide && s.answerWide]}>
+    <View testID="meeting-selection" style={s.readings}>
+      {!placing && <AxisControl axis="time" value={selected?.time} onNudge={n => nudge('time', n)} />}
+      <AxisControl axis="position" value={selected?.position} onNudge={n => nudge('position', n)} />
+    </View>
+    <View style={s.actions}>
+      <Pressable {...immediatePress} accessibilityRole="button"
+        accessibilityLabel={aids ? 'Hide hint' : 'One hint'} accessibilityState={{ expanded: aids }}
+        onPress={() => setHintFor(aids ? undefined : step)} style={({ pressed }) => [s.link, pressed && { opacity: .7 }]}>
+        <Text style={[s.linkText, { color: p.forceText }]}>{aids ? 'Hide hint' : 'Hint'}</Text>
+      </Pressable>
+      <Pressable {...immediatePress} accessibilityRole="button" accessibilityLabel="Skip challenge"
+        onPress={onNext} style={({ pressed }) => [s.link, pressed && { opacity: .7 }]}>
+        <Text style={[s.linkText, { color: p.muted }]}>Skip</Text>
+      </Pressable>
+      <Pressable {...immediatePress} accessibilityRole="button" accessibilityLabel={checkLabel}
+        testID="meeting-check" disabled={!selected} accessibilityState={{ disabled: !selected }}
+        onPress={check} style={({ pressed }) => [s.check, { backgroundColor: selected ? p.primaryLip : p.disabledLip,
+          opacity: pressed ? .83 : 1 }]}>
+        <View style={[s.checkFace, { backgroundColor: selected ? p.primary : p.disabled }]}>
+          <Text style={[s.checkText, { color: selected ? p.onPrimary : p.onDisabled }]}>{step === 'A' ? 'Place A' : step === 'B' ? 'Plot lines' : 'Check'}</Text>
         </View>
-        <Text style={[styles.instruction, { color: p.ink }]} accessibilityLiveRegion="polite">
-          {feedback || (placing ? 'Tap where ' + step + ' will be at 6 s.' : 'Tap where the two lines cross.')}
-        </Text>
-      </View>
-      <MeetingGraph step={step} endpoints={endpoints} point={point} onChoose={choose} />
-      <View style={styles.controls}>
-        <Body>{placing ? 'Set the position at 6 s' : 'Set the time and position of the crossing'}</Body>
-          {step === 'meeting' && (
-            <View style={styles.adjust}>
-              <ToolButton label="Earlier" disabled={point?.time === 0}
-                onPress={() => choose({ position: point?.position ?? 0, time: stepValue(point?.time, -2, 0, endTime) })} />
-              <Text style={[styles.reading, { color: p.ink }]} accessibilityLiveRegion="polite">
-                {point === undefined ? 'Time' : point.time + ' s'}
-              </Text>
-              <ToolButton label="Later" disabled={point?.time === endTime}
-                onPress={() => choose({ position: point?.position ?? 0, time: stepValue(point?.time, 2, 0, endTime) })} />
-            </View>
-          )}
-          <View style={styles.adjust}>
-            <ToolButton label="Lower" disabled={selection === positions[0]}
-              onPress={() => choose({ time: placing ? endTime : point?.time ?? 0, position: stepValue(selection, -2, -6, 6) })} />
-            <Text style={[styles.reading, { color: p.ink }]} accessibilityLiveRegion="polite">
-              {selection === undefined ? 'Position' : signed(selection) + ' m'}
-            </Text>
-            <ToolButton label="Higher" disabled={selection === positions.at(-1)}
-              onPress={() => choose({ time: placing ? endTime : point?.time ?? 0, position: stepValue(selection, 2, -6, 6) })} />
-          </View>
-      </View>
-      {hint && <Body>{placing ? screen.hint : 'Read the one point both lines share. Its horizontal coordinate is the time.'}</Body>}
-      <View style={styles.actions}>
-        {!hint && <ToolButton label="One hint" onPress={() => setHint(true)} />}
-        <ToolButton label="Skip challenge" onPress={onNext} />
-      </View>
-    </Frame>
-  );
+      </Pressable>
+    </View>
+  </View>;
+  return <View style={[s.root, wide && s.wideRoot]}>
+    {wide ? <><View style={s.console}>{directions}{answer}</View><View style={s.wideGraph}>{plot}</View></>
+      : <>{directions}{plot}{answer}</>}
+  </View>;
 }
 
-function MeetingGraph({ step, endpoints, point, onChoose }: {
-  step: Exclude<Step, 'result'>;
-  endpoints: Endpoints;
-  point: GraphPoint | undefined;
-  onChoose: (point: GraphPoint) => void;
+function AxisControl({ axis, value, onNudge }: { axis: Axis; value?: number; onNudge: (n: -1 | 1) => void }) {
+  const { palette: p } = useTheme();
+  const a = axes[axis];
+  return <View style={[s.control, { backgroundColor: p.paper }]}>
+    {[-1, 1].map(n => {
+      const first = n === -1;
+      const disabled = value === a.values[first ? 0 : a.values.length - 1];
+      const arrow = axis === 'time' ? first ? 'm14 5-6 7 6 7' : 'm10 5 6 7-6 7'
+        : first ? 'm5 10 7 6 7-6' : 'm5 14 7-6 7 6';
+      return <Pressable key={n} {...immediatePress} accessibilityRole="button"
+        accessibilityLabel={first ? a.back : a.next} accessibilityState={{ disabled }}
+        testID={'meeting-' + (first ? a.back : a.next).toLowerCase()} disabled={disabled}
+        onPress={() => onNudge(first ? -1 : 1)}
+        style={({ pressed }) => [s.arrow, first ? s.first : s.last, { backgroundColor: pressed ? p.selectBg : p.page,
+          opacity: disabled ? .48 : 1 }]}>
+        <Svg width={22} height={22} viewBox="0 0 24 24" aria-hidden>
+          <Path d={arrow} fill="none" stroke={p.ink} strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
+      </Pressable>;
+    })}
+    <Text accessibilityLiveRegion="polite" style={[s.axisReading, { color: p.ink }]}>
+      {value === undefined ? a.label : a.label + '  ' + (axis === 'position' ? signed(value) : value) + '\u00a0' + a.unit}
+    </Text>
+  </View>;
+}
+
+function MeetingGraph({ step, endpoints, selected, wrong, onChoose }: {
+  step: PlotStep; endpoints: MeetingDraft['endpoints']; selected?: GraphPoint;
+  wrong: boolean; onChoose: (point: GraphPoint) => void;
 }) {
   const { palette: p, dark } = useTheme();
-  const [width, setWidth] = useState(320);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const { width, height } = size;
   const colours = carrierColours(dark);
   const placing = step === 'A' || step === 'B';
-  const left = 43;
-  const right = width - 28;
-  const top = 27;
-  const bottom = top + 6 * touch;
+  const left = 43, right = width - 27;
+  const top = 33, bottom = height - 43;
   const px = (t: number) => left + t / endTime * (right - left);
-  const py = (value: number) => bottom - (value + 6) * touch / 2;
+  const py = (value: number) => bottom - (value - firstPosition) * (bottom - top) / (lastPosition - firstPosition);
+  const tick = height >= 254 ? 16 : 14;
   const description = placing
-    ? 'A starts at minus 6 metres. B starts at plus 6 metres. Plot ' + step + ' at 6 seconds.'
-    : 'Two straight traces. A goes from minus 6 to plus 6 metres. B goes from plus 6 to zero metres. Both traces run from zero to 6 seconds.';
+    ? 'Position in metres against time in seconds. A starts at minus 6 metres. B starts at plus 6 metres. Plot ' + step + ' at 6 seconds.'
+    : 'Position in metres against time in seconds. A’s solid line goes from minus 6 to plus 6 metres. B’s dashed line goes from plus 6 to zero metres. Both traces run from zero to 6 seconds.';
 
-  return (
-    <View onLayout={event => setWidth(event.nativeEvent.layout.width)} style={[styles.graph, { backgroundColor: p.paper }]}>
-      <View accessible accessibilityRole="image" accessibilityLabel={description} style={StyleSheet.absoluteFill}>
-        <Svg width="100%" height={graphHeight} viewBox={'0 0 ' + width + ' ' + graphHeight} aria-hidden>
-          {placing && <Rect x={right - 15} y={top - 15} width={30} height={bottom - top + 30} fill={colours[step]} opacity={0.10} rx={15} />}
-          {positions.map(value => (
-            <G key={value}>
-              <Line x1={left} x2={right} y1={py(value)} y2={py(value)}
-                stroke={value === 0 ? p.muted : p.lineStrong} strokeWidth={value === 0 ? 1.3 : 1} />
-              <SvgText x={left - 8} y={py(value) + 5} textAnchor="end" fill={p.muted} fontFamily={font.body} fontSize={14}>
-                {signed(value)}
-              </SvgText>
-            </G>
-          ))}
-          {times.map(time => (
-            <G key={time}>
-              <Line x1={px(time)} x2={px(time)} y1={top} y2={bottom} stroke={p.lineStrong} />
-              <SvgText x={px(time)} y={bottom + 20} textAnchor="middle" fill={p.muted} fontFamily={font.body} fontSize={14}>{time}</SvgText>
-            </G>
-          ))}
-          <SvgText x={12} y={16} fill={p.muted} fontFamily={font.bodySemi} fontSize={14}>Position / m</SvgText>
-          <SvgText x={(left + right) / 2} y={graphHeight - 8} textAnchor="middle" fill={p.muted} fontFamily={font.bodySemi} fontSize={14}>Time / s</SvgText>
-          {!placing && carrierNames.map(carrier => (
-            <Line key={carrier} x1={left} x2={right} y1={py(carriers[carrier].s0)} y2={py(endpoints[carrier]!)}
-              stroke={colours[carrier]} strokeWidth={2.8} strokeLinecap="round" strokeDasharray={carrier === 'B' ? '8 6' : undefined} />
-          ))}
-          {placing && positions.map(value => <Circle key={value} cx={right} cy={py(value)} r={4.5} fill={p.paper} stroke={colours[step]} />)}
-          {carrierNames.map(carrier => (
-            <G key={carrier}>
-              <CarrierDot carrier={carrier} x={left} y={py(carriers[carrier].s0)} colour={colours[carrier]} />
-              <SvgText x={left + 11} y={py(carriers[carrier].s0) + (carrier === 'A' ? -9 : 18)} fill={colours[carrier]}
-                fontFamily={font.bodyBold} fontSize={15}>{carrier}</SvgText>
-              {endpoints[carrier] !== undefined && (
-                <CarrierDot carrier={carrier} x={right} y={py(endpoints[carrier])} colour={colours[carrier]} />
-              )}
-            </G>
-          ))}
-          {!placing && point && (
-            <Circle cx={px(point.time)} cy={py(point.position)} r={9} fill={p.paper} stroke={p.ink} strokeWidth={2.5} />
-          )}
+  function pick(event: GestureResponderEvent) {
+    const { locationX: x, locationY: y } = event.nativeEvent;
+    if (!Number.isFinite(x) || !Number.isFinite(y) || y < top - 12 || y > bottom + 12 || x < left - 12 || x > right + 14) return;
+    if (placing && x < right - (right - left) / 6) return;
+    const closest = (values: readonly number[], to: number, fn: (x: number) => number) => values.reduce(
+      (best, v) => Math.abs(fn(v) - to) < Math.abs(fn(best) - to) ? v : best);
+    onChoose({
+      time: placing ? endTime : closest(meetingTimes, x, px),
+      position: closest(meetingPositions, y, py),
+    });
+  }
+  const pointColor = wrong ? p.badText : p.ink;
+  return <View accessible={false} onLayout={({ nativeEvent: { layout } }) => {
+    const next = { width: Math.round(layout.width), height: Math.round(layout.height) };
+    setSize(old => old.width === next.width && old.height === next.height ? old : next);
+  }} style={[s.graph, { backgroundColor: p.paper }]}>
+    {width > 0 && height >= 150 && <>
+      <View accessibilityRole="image" accessible accessibilityLabel={description} pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <Svg width={width} height={height} viewBox={'0 0 ' + width + ' ' + height} aria-hidden>
+          {placing && <Rect x={right - 14} y={top - 11} width={28} height={bottom - top + 22}
+            fill={colours[step]} opacity={0.12} rx={10} />}
+          {meetingPositions.map(value => <G key={value}>
+            <Line x1={left} x2={right} y1={py(value)} y2={py(value)}
+              stroke={value === 0 ? p.muted : p.lineStrong} strokeWidth={value === 0 ? 1.4 : 1} />
+            <SvgText x={left - 8} y={py(value) + 4.5} textAnchor="end" fill={p.label}
+              fontFamily={font.body} fontSize={tick}>{signed(value)}</SvgText>
+          </G>)}
+          {meetingTimes.map(time => <G key={time}>
+            <Line x1={px(time)} x2={px(time)} y1={top} y2={bottom} stroke={p.lineStrong} />
+            <SvgText x={px(time)} y={bottom + 20} textAnchor="middle" fill={p.label}
+              fontFamily={font.body} fontSize={tick}>{time}</SvgText>
+          </G>)}
+          <SvgText x={left} y={18} fill={p.ink} fontFamily={font.bodySemi} fontSize={16}>Position (m)</SvgText>
+          <SvgText x={right} y={height - 8} textAnchor="end" fill={p.ink}
+            fontFamily={font.bodySemi} fontSize={16}>Time (s)</SvgText>
+          {names.map(id => {
+            const end = endpoints[id];
+            const candidate = placing && step === id;
+            return <G key={id}>
+              {end !== undefined && <Line x1={left} x2={right} y1={py(carriers[id].s0)} y2={py(end)}
+                stroke={colours[id]} strokeWidth={candidate ? 2 : 3} strokeLinecap="round"
+                opacity={candidate ? .62 : 1} strokeDasharray={candidate ? '3 5' : id === 'B' ? '8 6' : undefined} />}
+              <CarrierDot carrier={id} x={left} y={py(carriers[id].s0)} color={colours[id]} />
+              <SvgText x={left + 11} y={py(carriers[id].s0) + (id === 'A' ? -8 : 17)} fill={colours[id]}
+                fontFamily={font.bodyBold} fontSize={tick}>{id}</SvgText>
+              {end !== undefined && <CarrierDot carrier={id} x={right} y={py(end)} color={colours[id]} />}
+            </G>;
+          })}
+          {placing && meetingPositions.map(value => <Circle key={value} cx={right} cy={py(value)}
+            r={3.5} fill={p.paper} stroke={colours[step]} strokeWidth={1.3} />)}
+          {selected && <G>
+            {!placing && <Path d={`M${left} ${py(selected.position)}H${px(selected.time)}V${bottom}`}
+              fill="none" stroke={p.ink} strokeWidth={1.3} strokeDasharray="3 4" opacity={0.65} />}
+            <Circle cx={px(selected.time)} cy={py(selected.position)} r={8} fill={p.paper} stroke={pointColor} strokeWidth={2.1} />
+            <Circle cx={px(selected.time)} cy={py(selected.position)} r={3.2} fill={pointColor} />
+          </G>}
         </Svg>
       </View>
-      <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
-        {(placing ? [endTime] : times).flatMap(time => positions.map(value => (
-          <Pressable key={time + ':' + value} tabIndex={-1}
-            testID={'meeting-point-' + time + '-' + value}
-            onPress={() => onChoose({ time, position: value })}
-            style={[styles.target, { left: px(time) - touch / 2, top: py(value) - touch / 2 }]} />
-        )))}
+      <Pressable accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+        aria-hidden tabIndex={-1} onPress={pick} testID="meeting-plot" style={StyleSheet.absoluteFill} />
+      <View pointerEvents="none" aria-hidden accessibilityElementsHidden style={StyleSheet.absoluteFill}>
+        {(placing ? [endTime] : meetingTimes).flatMap(time => meetingPositions.map(value => <View key={time + ':' + value}
+          collapsable={false} testID={'meeting-point-' + time + '-' + value}
+          style={{ position: 'absolute', left: px(time) - 1, top: py(value) - 1, width: 2, height: 2 }} />))}
       </View>
-    </View>
-  );
+    </>}
+  </View>;
 }
 
-function CarrierDot({ carrier, x, y, colour }: { carrier: Carrier; x: number; y: number; colour: string }) {
-  if (carrier === 'A') return <Circle cx={x} cy={y} r={5.5} fill={colour} />;
-  return <Path d={'M' + x + ' ' + (y - 7) + 'l7 7-7 7-7-7z'} fill={colour} />;
+function CarrierDot({ carrier, x, y, color }: { carrier: Carrier; x: number; y: number; color: string }) {
+  return carrier === 'A' ? <Circle cx={x} cy={y} r={5} fill={color} />
+    : <Path d={`M${x} ${y - 6}l6 6-6 6-6-6Z`} fill={color} />;
 }
 
-const styles = StyleSheet.create({
-  heading: { gap: 7 },
-  rates: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 4 },
+const s = StyleSheet.create({
+  root: { flex: 1, minHeight: 0, width: '100%', maxWidth: 588, alignSelf: 'center', paddingHorizontal: 16,
+    paddingTop: 1, paddingBottom: 8, gap: 7 },
+  wideRoot: { maxWidth: 1050, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 16, flexDirection: 'row', gap: 26 },
+  console: { flexBasis: 320, maxWidth: 360, minWidth: 0, justifyContent: 'center', gap: 24 },
+  wideGraph: { flex: 1, minWidth: 0, paddingVertical: 6 },
+  directions: { gap: 3 },
+  title: { fontFamily: font.display, fontSize: 28, lineHeight: 33 },
+  wideTitle: { fontSize: 38, lineHeight: 43 },
+  instruction: { fontFamily: font.body, fontSize: 17, lineHeight: 21 },
+  wideInstruction: { fontSize: 20, lineHeight: 25 },
+  legend: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 12, rowGap: 0 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 3, minHeight: 20 },
   rate: { fontFamily: font.bodySemi, fontSize: 16, lineHeight: 22 },
-  instruction: { fontFamily: font.bodySemi, fontSize: 17, lineHeight: 24 },
-  graph: { height: graphHeight, borderRadius: 16 },
-  target: { position: 'absolute', width: touch, height: touch },
-  controls: { gap: 8 },
-  adjust: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
-  reading: { minWidth: 75, textAlign: 'center', fontFamily: font.bodySemi, fontSize: 16, lineHeight: 22 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
+  wideRate: { fontSize: 18, lineHeight: 24 },
+  graph: { flex: 1, minHeight: 156, borderRadius: radius.m, overflow: 'hidden' },
+  answer: { gap: 6, flexShrink: 0 },
+  answerWide: { gap: 12 },
+  readings: { gap: 4 },
+  control: { minHeight: touch + 4, paddingVertical: 2, paddingHorizontal: 2, borderRadius: radius.m,
+    justifyContent: 'center', alignItems: 'center', paddingLeft: touch + 5, paddingRight: touch + 5 },
+  axisReading: { textAlign: 'center', fontFamily: font.bodySemi, fontSize: 17, lineHeight: 22 },
+  arrow: { position: 'absolute', top: 2, bottom: 2, width: touch, minHeight: touch,
+    alignItems: 'center', justifyContent: 'center', borderRadius: radius.s },
+  first: { left: 2 },
+  last: { right: 2 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  link: { minWidth: touch, minHeight: touch, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 2, flexShrink: 1 },
+  linkText: { fontFamily: font.bodySemi, fontSize: 16, lineHeight: 20, textAlign: 'center' },
+  check: { flex: 1, minWidth: 96, paddingBottom: LIP, borderRadius: radius.pill },
+  checkFace: { minHeight: 46, justifyContent: 'center', alignItems: 'center', paddingVertical: 3, paddingHorizontal: 8, borderRadius: radius.pill },
+  checkText: { fontFamily: font.displaySemi, fontSize: 18, lineHeight: 23, textAlign: 'center' },
 });
