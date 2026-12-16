@@ -9,18 +9,23 @@ import type { FreshAttempt, FreshDraft } from './fresh-state.ts';
 
 type Source = 'me' | 'practice';
 export type FreshLink = { kind: 'result'; resultId: string; from: Source }
-  | { kind: 'resume'; sessionId: string; from: Source; skillId?: FreshSkillId; lessonId?: string }
+  | { kind: 'resume'; sessionId: string; from: Source | 'home'; skillId?: FreshSkillId; lessonId?: string }
   | { kind: 'start'; courseId: typeof MECHANICS_ID; skillId: FreshSkillId; from: Source; lessonId?: string; expectedCount?: number };
 
 export function parseFreshLink(params: Record<string, string | string[] | undefined>): FreshLink | null {
   const { courseId, skillId, lessonId, sessionId, resultId, count, from = 'practice' } = params;
+  const validId = (id: unknown): id is string => typeof id === 'string' && /^f-[a-z0-9]+-[a-z0-9]+$/.test(id);
+  if (from === 'home') {
+    // A Home link represents a single existing draft, never issuance or history.
+    return validId(sessionId) && [resultId, skillId, lessonId, courseId, count].every(v => v === undefined)
+      ? { kind: 'resume', sessionId, from } : null;
+  }
   if (from !== 'me' && from !== 'practice') return null;
   if (courseId !== undefined && courseId !== MECHANICS_ID) return null;
   if (skillId !== undefined && !isFreshSkillId(skillId)) return null;
   if (lessonId !== undefined && (typeof lessonId !== 'string' || !course.levels.some(level => level.lessons.some(r => r.ready && r.id === lessonId)))) return null;
   if (skillId && lessonId && !supportsFreshLesson(skillId, lessonId)) return null;
   if (count !== undefined && count !== '1' && count !== '2' && count !== '3') return null;
-  const validId = (id: unknown): id is string => typeof id === 'string' && /^f-[a-z0-9]+-[a-z0-9]+$/.test(id);
   if (resultId !== undefined) {
     return validId(resultId) && [sessionId, skillId, lessonId, courseId, count].every(v => v === undefined)
       ? { kind: 'result', resultId, from } : null;

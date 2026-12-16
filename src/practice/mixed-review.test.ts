@@ -4,7 +4,7 @@ import { course, levelIdOf } from '../content/course.ts';
 import { mixedCases } from '../content/mixed/index.ts';
 import { FRESH_KEY } from './fresh-state.ts';
 import {
-  eligibleLessons, firstMix, freshPriorities, mixResults, mixView, moveMix, nextMix, readMix, writeMix,
+  eligibleLessons, firstMix, freshPriorities, isStartedMix, mixResults, mixView, moveMix, nextMix, readMix, writeMix,
   type MixState,
 } from './mixed-review.ts';
 import { createMixedStore, MIXED_KEY, MixChanged, MixDamaged } from './mixed-storage.ts';
@@ -185,6 +185,40 @@ test('a concurrent second tab, a failed write and a late answer after reset cann
   await assert.rejects(store.act(next, { type: 'check' }), MixChanged);
   assert.equal((await store.open()).state, null);
   assert.equal(data.has(MIXED_KEY), false);
+});
+
+test('a Home link never creates or replaces a mix and only accepts the exact touched eligible ID', async () => {
+  const { store, data, finished, setFail } = memoryStore();
+  assert.equal((await store.openExisting('gone')).state, null);
+  assert.equal(data.has(MIXED_KEY), false);
+  const { state: begun } = await store.open();
+  assert.ok(begun);
+  const untouched = data.get(MIXED_KEY);
+  assert.equal(isStartedMix(begun), false);
+  assert.equal((await store.openExisting(begun.id)).state, null);
+  assert.equal(data.get(MIXED_KEY), untouched);
+
+  const touched = await store.act(begun, { type: 'pick', index: 0 });
+  assert.equal(isStartedMix(touched), true, 'an option picked but not checked is real work');
+  const bytes = data.get(MIXED_KEY);
+  setFail(true); // Prove the existing-entry path does not even attempt a write.
+  assert.deepEqual((await store.openExisting(touched.id)).state, touched);
+  assert.equal((await store.openExisting('moved')).state, null);
+  assert.equal((await store.openExisting('../wrong')).state, null);
+  finished.delete(touched.lessonIds[0]);
+  assert.equal((await store.openExisting(touched.id)).state, null);
+  assert.equal(data.get(MIXED_KEY), bytes);
+  finished.add(touched.lessonIds[0]);
+  const complete = finish(touched);
+  assert.equal(isStartedMix(complete), false);
+  data.set(MIXED_KEY, writeMix(complete));
+  assert.equal((await store.openExisting(complete.id)).state, null);
+  assert.equal(data.get(MIXED_KEY), writeMix(complete));
+  data.set(MIXED_KEY, 'broken');
+  await assert.rejects(store.openExisting(touched.id), MixDamaged);
+  assert.equal(data.get(MIXED_KEY), 'broken');
+  assert.equal(data.get(FRESH_KEY), '{}');
+  assert.equal(data.get('streak/v1'), 'unchanged');
 });
 
 test('corrupt local mixed data needs an explicit restart and never resets unrelated progress', async () => {

@@ -20,6 +20,12 @@ export type MixState = {
 export type MixAction = { type: 'pick'; index: number } | { type: 'check' | 'advance' };
 const bank = new Map(mixedCases.map(item => [item.lessonId, item]));
 export const eligibleLessons = (done: ReadonlySet<string>) => [...bank.keys()].filter(id => done.has(id));
+
+/** An automatically created first card isn't saved learner work. */
+export function isStartedMix(state: MixState) {
+  return state.stage !== 'complete' && (state.answers.length > 0 || state.draft !== null);
+}
+
 const needsReview = (r: Outcomes) => r.method !== 'independent' || r.solve !== 'independent';
 
 type Evidence = Pick<FreshResult, 'skillId' | 'starter'> & {

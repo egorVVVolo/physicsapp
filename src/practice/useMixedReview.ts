@@ -8,7 +8,7 @@ import { MIXED_KEY, MixChanged, MixDamaged, type MixCommand } from './mixed-stor
 type Loaded = Awaited<ReturnType<typeof mixedReview.open>>;
 type Page = { status: 'loading' } | { status: 'error'; damaged: boolean } | { status: 'loaded'; data: Loaded };
 
-export function useMixedReview() {
+export function useMixedReview(expectedId?: string) {
   'use no memo';
   // Retry and cross-tab refresh need a new focus callback even if the request
   // has exactly the same arguments. Preserve the explicit request dependency.
@@ -27,7 +27,8 @@ export function useMixedReview() {
     setSaveFailed(false);
     const replaceDamaged = restart.current;
     restart.current = false;
-    mixedReview.open(replaceDamaged).then(data => {
+    const opened = expectedId === undefined ? mixedReview.open(replaceDamaged) : mixedReview.openExisting(expectedId);
+    opened.then(data => {
       if (visit !== epoch.current) return;
       current.current = data.state;
       setPage({ status: 'loaded', data });
@@ -45,12 +46,12 @@ export function useMixedReview() {
       current.current = null;
       if (Platform.OS === 'web') window.removeEventListener('storage', changed);
     };
-  }, [request]));
+  }, [request, expectedId]));
 
   if (page.status === 'loading') return page;
   if (page.status === 'error') return { ...page, retry: () => { restart.current = page.damaged; refresh(n => n + 1); } };
   const { state, lessons } = page.data;
-  if (!state) return { status: 'locked' as const, completed: lessons.length };
+  if (!state) return expectedId === undefined ? { status: 'locked' as const, completed: lessons.length } : { status: 'stale' as const };
 
   // The pending lock lives in a ref so two taps in one frame cannot both submit.
   const act = (previous: MixState, action: MixCommand) => {

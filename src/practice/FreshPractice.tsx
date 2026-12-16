@@ -17,6 +17,8 @@ import { ScreenEnter } from '@/ui/motion';
 import { answerInk, desktopAnswer, isDesktopAnswer, useDesktopAnswer } from '@/ui/desktop-answer';
 import { FeedbackAnnouncement } from '@/ui/AnswerFeedbackPanel';
 import { MainButton, Mark, OptionCard, OptionList, useVerdictLock } from '@/ui/parts';
+import { SavedWorkUnavailable } from '@/ui/SavedWorkUnavailable';
+import { isFreshResume } from './resume-fresh';
 import { FinishStatus } from '@/ui/ProgressReadError';
 import { FreshDiagram, hasFreshDiagram, swimComparison } from './FreshDiagram';
 import { usePracticeEscape } from './usePracticeEscape';
@@ -29,14 +31,17 @@ type Page =
   | { kind: 'loading' }
   | { kind: 'active'; session: FreshSession }
   | { kind: 'result'; result: FreshResult; allowNext: boolean }
+  | { kind: 'stale' }
   | { kind: 'error'; title: string; retry?: boolean; offer?: FreshOffer | null };
 
 export function FreshPractice() {
   const params = useLocalSearchParams();
   const link = parseFreshLink(params);
+  const fromHome = params.from === 'home' || (Array.isArray(params.from) && params.from.includes('home'));
   const { palette: p } = useTheme();
   const safe = useSafeAreaInsets();
-  const back = () => router.canGoBack() ? router.back() : router.replace(link?.from === 'me' ? '/me' : '/revise');
+  const back = () => router.canGoBack() ? router.back() : router.replace(fromHome ? '/' : link?.from === 'me' ? '/me' : '/revise');
+  if (fromHome && !link) return <SavedWorkUnavailable onBack={back} />;
   return (
     <View testID="fresh-player" style={{ flex: 1, backgroundColor: p.page, paddingTop: safe.top + 6, paddingBottom: safe.bottom }}>
       <OpenPractice key={JSON.stringify(link)} link={link} back={back} />
@@ -72,6 +77,12 @@ function OpenPractice({ link, back }: {link: FreshLink | null; back: Back}) {
           return show({ kind: 'error', title: offer ? 'Your practice set has changed.' : 'No new questions for this skill.', offer });
         }
       }
+      if (target.from === 'home') {
+        const [state, registeredFinished] = await Promise.all([freshPractice.peek(), freshPractice.registeredFinished()]);
+        const active = state.active;
+        return show(active?.sessionId === target.sessionId && isFreshResume(active, registeredFinished)
+          ? { kind: 'active', session: active } : { kind: 'stale' });
+      }
       const state = await freshPractice.load();
       const id = target.kind === 'result' ? target.resultId : target.sessionId;
       const result = state.history.find(r => r.sessionId === id);
@@ -90,6 +101,9 @@ function OpenPractice({ link, back }: {link: FreshLink | null; back: Back}) {
     setPage({ kind: 'loading' }); setRevised(offer?.count); setRequest(n => n + 1);
   }
   if (page.kind === 'loading') return <ActivityIndicator accessibilityLabel="Loading practice" color={p.ink} style={styles.fill} />;
+  if (page.kind === 'stale' || (page.kind === 'error' && target?.from === 'home')) {
+    return <SavedWorkUnavailable onBack={back} onRetry={page.kind === 'error' && page.retry ? () => reload() : undefined} />;
+  }
   if (page.kind === 'error') {
     const { offer, retry } = page;
     return <Frame center footer={<MainButton label="Back" onPress={back} />}>
@@ -99,7 +113,8 @@ function OpenPractice({ link, back }: {link: FreshLink | null; back: Back}) {
     </Frame>;
   }
   if (page.kind === 'result') {
-    return <Receipt result={page.result} back={back} from={target?.from ?? 'practice'} allowNext={page.allowNext} />;
+    const from = target?.from;
+    return <Receipt result={page.result} back={back} from={from === 'me' ? 'me' : 'practice'} allowNext={page.allowNext && from !== 'home'} />;
   }
   return <Active initial={page.session} back={back}
     onFinish={result => setPage({ kind: 'result', result, allowNext: true })}

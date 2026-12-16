@@ -1,6 +1,6 @@
 import { FRESH_KEY, readFreshHistory, type FreshIO } from './fresh-state.ts';
 import {
-  eligibleLessons, firstMix, freshPriorities, moveMix, nextMix, readMix, writeMix, type MixAction, type MixState,
+  eligibleLessons, firstMix, freshPriorities, isStartedMix, moveMix, nextMix, readMix, writeMix, type MixAction, type MixState,
 } from './mixed-review.ts';
 
 export const MIXED_KEY = 'progress/mixed-review/v1';
@@ -30,6 +30,16 @@ export function createMixedStore(
   const save = (s: MixState) => io.setItem(MIXED_KEY, writeMix(s));
   return {
     load: () => serialize(current),
+    // Home selects a specific checkpoint. An absent, changed, or untouched
+    // checkpoint is never permission to generate a replacement or clear one.
+    openExisting: (expectedId: string) => serialize(async () => {
+      if (!/^[a-z0-9-]{1,60}$/i.test(expectedId)) return { state: null, lessons: [] as string[] };
+      const done = await finished();
+      const lessons = eligibleLessons(done);
+      if (lessons.length < 2) return { state: null, lessons };
+      const state = await current();
+      return { state: state?.id === expectedId && isStartedMix(state) && state.lessonIds.every(id => lessons.includes(id)) ? state : null, lessons };
+    }),
     open: (restartDamaged = false) => serialize(async () => {
       const done = await finished();
       const lessons = eligibleLessons(done);

@@ -11,6 +11,8 @@ import { startState, tick, type LessonState, type Run } from '@/session/logic';
 import type { LevelFinish } from '@/session/levels';
 import { liftTransfer, loadProgress, saveProgress, secondLookStore, setRunFeel } from '@/session/storage';
 import type { Repair } from '@/practice/second-look';
+import { hasLessonCheckpoint } from '@/session/read-progress';
+import { SavedWorkUnavailable } from '@/ui/SavedWorkUnavailable';
 import { prepareLessonFinish } from '@/session/finish';
 import { useCheckedSave } from '@/ui/useCheckedSave';
 import { LessonPlayer } from '@/lesson/LessonPlayer';
@@ -27,15 +29,19 @@ import { MainButton } from '@/ui/parts';
 export function generateStaticParams() { return Object.keys(lessons).map(id => ({ id })); }
 
 export default function LessonRouteWrapper() {
-  const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
+  const { id, from, resume } = useLocalSearchParams<{ id: string; from?: string; resume?: string }>();
   const lesson = lessonForRoute(id);
-  return <LessonRoute key={lesson?.id} lesson={lesson} from={from} />;
+  const guard = resume !== undefined && (from === 'home' || (Array.isArray(from) && from.includes('home')));
+  const target = guard && (from !== 'home' || resume !== '1' || lesson?.id !== id) ? undefined : lesson;
+  return <LessonRoute key={`${target?.id}:${guard}`} lesson={target} from={from} guard={guard} />;
 }
 
-function LessonRoute({ lesson, from }: { lesson: Lesson | undefined; from?: string }) {
+function LessonRoute({ lesson, from, guard }: { lesson: Lesson | undefined; from?: string; guard: boolean }) {
   const { palette: p } = useTheme();
   const [state, setState] = useState<LessonState | null>(null);
   const [unavailable, setUnavailable] = useState(false);
+  const [stale, setStale] = useState(false);
+  const replayRequested = useRef(false);
   const [attempt, setAttempt] = useState(0);
   const save = useCheckedSave();
   const [finish, setFinish] = useState<(FinishInfo & { at: number; feel?: Run['feel']; feelFailed?: boolean }) | null>(null); // filled in once the finish is recorded
@@ -75,14 +81,20 @@ function LessonRoute({ lesson, from }: { lesson: Lesson | undefined; from?: stri
     // Even when Home just found a draft, this separate read can fail. Don't
     // mount a fresh player that could overwrite it on the next tap.
     loadProgress(lesson, true).then(saved => {
-      if (active) setState({ ...(saved && !saved.state.finished ? saved.state : startState), lastAt: Date.now() });
+      if (!active) return;
+      if (guard && !replayRequested.current && (!saved || !hasLessonCheckpoint(lesson, saved.state))) {
+        setStale(true);
+        return;
+      }
+      setState({ ...(saved && !saved.state.finished ? saved.state : startState), lastAt: Date.now() });
     }).catch(() => { if (active) setUnavailable(true); });
     return () => { active = false; };
-  }, [lesson, attempt]);
+  }, [lesson, attempt, guard]);
 
   const openMotionMap = () => router.replace({ pathname: '/learn', params: { level: 'motion' } });
   const back = () => {
     if (router.canGoBack()) router.back();
+    else if (guard) router.replace('/');
     else {
       // A deep link has no map in its navigation history. Return to this lesson's
       // level without changing which course the learner last chose in Courses.
@@ -91,6 +103,9 @@ function LessonRoute({ lesson, from }: { lesson: Lesson | undefined; from?: stri
       else router.replace('/learn');
     }
   };
+
+  if (guard && (!lesson || stale || unavailable)) return <SavedWorkUnavailable onBack={back}
+    onRetry={unavailable ? () => { setUnavailable(false); setAttempt(n => n + 1); } : undefined} />;
 
   if (!lesson) {
     return (
@@ -149,6 +164,7 @@ function LessonRoute({ lesson, from }: { lesson: Lesson | undefined; from?: stri
       // Re-read before starting. A different tab may already have begun
       // another attempt; opening the lesson must never erase its draft.
       setStarted(true);
+      replayRequested.current = true;
       setState(null);
       setAttempt(n => n + 1);
     };

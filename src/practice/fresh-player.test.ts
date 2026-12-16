@@ -44,6 +44,17 @@ test('fresh links never turn a stale result or malformed session into a new star
   }
 });
 
+test('Home Fresh links can only reopen one exact session, not a result or new issue', () => {
+  const id = 'f-7e38-wz3';
+  assert.deepEqual(parseFreshLink({ from: 'home', sessionId: id }), { kind: 'resume', from: 'home', sessionId: id });
+  for (const extra of [{ resultId: id }, { count: '1' }, { skillId: 'signed-area' }, { lessonId: 'velocity-graph' },
+    { courseId: 'mechanics-materials' }, { sessionId: [id, id] }, { sessionId: '../f-id' }, { from: ['home', 'practice'] }]) {
+    assert.equal(parseFreshLink({ from: 'home', sessionId: id, ...extra }), null);
+  }
+  assert.equal(parseFreshLink({ from: 'home', resultId: id }), null);
+  assert.equal(parseFreshLink({ from: 'home', skillId: 'signed-area', courseId: 'mechanics-materials' }), null);
+});
+
 test('receipt keeps first-try success distinct and never calls unseen items wrong', () => {
   assert.equal(practiceScore(['independent', 'corrected', 'revealed'], 3), '1 of 3 on your own');
   assert.equal(practiceScore(['assisted', 'incorrect'], 2), '0 of 2 on your own');

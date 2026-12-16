@@ -1,5 +1,5 @@
 import type { Lesson } from '../content/types.ts';
-import { itemsOf, parseProgress, progressMap, type SavedProgress } from './logic.ts';
+import { itemsOf, parseProgress, progressMap, type LessonState, type SavedProgress } from './logic.ts';
 
 /** Use the same validation for single-device reads and prefetched batches. */
 export function readProgressPacket(json: string | null, lesson: Lesson, strict: boolean): SavedProgress | null {
@@ -22,4 +22,9 @@ export function readProgressPacket(json: string | null, lesson: Lesson, strict: 
     if (strict) throw error;
     return null;
   }
+}
+
+/** Match the exact lesson location advertised as open work on Home. */
+export function hasLessonCheckpoint(lesson: Lesson, state: LessonState) {
+  return !state.finished && Number.isInteger(state.index) && state.index > 0 && state.index < itemsOf(lesson).length;
 }

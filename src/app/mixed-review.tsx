@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ActivityIndicator, BackHandler, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { MixCase, MixOutcome } from '@/content/mixed/types';
 import { CONTENT_MAX } from '@/lesson/Frame';
@@ -19,6 +19,7 @@ import { immediatePress } from '@/ui/motion';
 import { desktopAnswer, isDesktopAnswer } from '@/ui/desktop-answer';
 import { CloseIcon, MainButton, Mark, VerdictButton, VerdictFooter, type Verdict } from '@/ui/parts';
 import { RadioGroup } from '@/ui/RadioGroup';
+import { SavedWorkUnavailable } from '@/ui/SavedWorkUnavailable';
 import { verdictActivation } from '@/ui/verdict-activation';
 
 type Review = ReturnType<typeof useMixedReview>;
@@ -28,7 +29,6 @@ type Row = Complete['results'][number];
 const phases = ['method', 'solve'] as const;
 const phaseNames = { method: 'Method', solve: 'Solve' };
 const outcomes: Record<MixOutcome, string> = { independent: 'First try', corrected: 'Corrected', revealed: 'Shown' };
-const exit = () => router.canGoBack() ? router.back() : router.replace('/revise');
 // A browser can paint the resized viewport before the last React layout
 // commits. Keep old controls out of that frame without remounting a focused row.
 const mixedWebLayoutRules = (['portrait', 'landscape'] as const).map(orientation => {
@@ -48,7 +48,16 @@ const mixedActivationKeys = new Set(['Enter', ' ', 'Spacebar', 'Home', 'End',
   'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
 
 export default function MixedReview() {
-  const review = useMixedReview();
+  const { from, mixId } = useLocalSearchParams();
+  const fromHome = from === 'home' || (Array.isArray(from) && from.includes('home'));
+  const expectedId = fromHome ? from === 'home' && typeof mixId === 'string' ? mixId : '' : undefined;
+  return <MixedReviewRoute key={expectedId === undefined ? 'ordinary' : 'home:' + expectedId}
+    expectedId={expectedId} fromHome={fromHome} />;
+}
+
+function MixedReviewRoute({ fromHome, expectedId }: { expectedId?: string; fromHome: boolean }) {
+  const review = useMixedReview(expectedId);
+  const exit = useCallback(() => router.canGoBack() ? router.back() : router.replace(fromHome ? '/' : '/revise'), [fromHome]);
   const { palette: p } = useTheme();
   const safe = useSafeAreaInsets();
   const [detail, show] = useState<number>();
@@ -56,7 +65,7 @@ export default function MixedReview() {
   const reviewPane = useRef<ComponentRef<typeof View>>(null);
   const completed = review.status === 'complete';
   const row = review.status === 'complete' && detail !== undefined ? review.results[detail] : undefined;
-  const back = useCallback(() => row ? show(undefined) : exit(), [row]);
+  const back = useCallback(() => row ? show(undefined) : exit(), [row, exit]);
   useEffect(() => {
     if (!completed) { lastResult.current = 0; return; }
     if (Platform.OS !== 'web') return;
@@ -77,6 +86,10 @@ export default function MixedReview() {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { back(); return true; });
     return () => sub.remove();
   }, [back, row]));
+
+  if (review.status === 'stale' || (fromHome && review.status === 'error')) {
+    return <SavedWorkUnavailable onBack={exit} onRetry={review.status === 'error' ? review.retry : undefined} />;
+  }
 
   const playing = review.status === 'playing' ? review : null;
   const stage = playing ? phaseNames[playing.phase] : row ? 'Worked solution' : review.status === 'complete' ? 'Results' : 'Mixed review';
@@ -106,14 +119,14 @@ export default function MixedReview() {
         : review.status === 'playing' ? <Question key={review.item.lessonId + review.phase} review={review} />
         : review.status === 'complete' ? <View ref={reviewPane} style={s.flex}>
             {row ? <Solution row={row} back={back} />
-              : <Results review={review} show={i => { lastResult.current = i; show(i); }} />}
+              : <Results review={review} exit={exit} fromHome={fromHome} show={i => { lastResult.current = i; show(i); }} />}
           </View>
-        : <Unavailable review={review} />}
+        : <Unavailable review={review} exit={exit} />}
     </View>
   );
 }
 
-function Unavailable({ review }: { review: Extract<Review, { status: 'error' | 'locked' }> }) {
+function Unavailable({ review, exit }: { review: Extract<Review, { status: 'error' | 'locked' }>; exit: () => void }) {
   const { palette: p } = useTheme();
   return <ScrollView bounces={false} contentContainerStyle={[s.column, s.inset, s.center]}>
     <Text accessibilityRole="header" style={[s.title, { color: p.ink }]}>
@@ -441,7 +454,7 @@ function hideQuestion(hidden: boolean) {
     importantForAccessibility: 'no-hide-descendants' as const } : {};
 }
 
-function Results({ review, show }: { review: Complete; show: (i: number) => void }) {
+function Results({ review, show, exit, fromHome }: { review: Complete; show: (i: number) => void; exit: () => void; fromHome: boolean }) {
   const { palette: p } = useTheme();
   const { results, busy } = review;
   const { height } = useWindowDimensions();
@@ -480,7 +493,7 @@ function Results({ review, show }: { review: Complete; show: (i: number) => void
           </Pressable>;
         })}
       </View>
-      <View style={s.actions}>
+      {fromHome ? <View style={s.actions}><MainButton label="Back to Home" onPress={exit} /></View> : <View style={s.actions}>
         <VerdictButton label={weak ? 'Revisit mistakes' : another} disabled={busy} onPress={weak ? review.revisit : review.another} />
         <View style={s.links}>
           {weak && <Pressable {...immediatePress} accessibilityRole="button" disabled={busy} accessibilityState={{ disabled: busy }}
@@ -492,7 +505,7 @@ function Results({ review, show }: { review: Complete; show: (i: number) => void
             <Text style={[s.linkText, { color: p.ink }]}>Back to Practice</Text>
           </Pressable>
         </View>
-      </View>
+      </View>}
     </ScrollView>
   );
 }
