@@ -202,7 +202,8 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
       ) : <Frame key="full" settleOnOpen footer={footer}>
         {scoreBlock}
 
-        {/* This count includes in-lesson questions as well as the final check. */}
+        {/* Legacy missing outcomes are not evidence that an answer was shown. */}
+        {scoreAvailable && <>
         <View style={styles.statsSection}>
           <Text style={[styles.statsScope, type.action, { color: p.ink }]}>Across the whole lesson</Text>
           <View style={[styles.table, stacked && styles.stackedTable, { backgroundColor: p.paper, borderColor: p.paperLine }]}>
@@ -253,6 +254,7 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
             <Key outcome="revealed" color={c.main} text="Answer shown" />
           </View>
         </View>
+        </>}
 
         {tripped.map((t, i) => <MissedStep key={t.id} item={t}
           heading={tripped.length === 1 ? 'What to revisit' : `What to revisit · ${i + 1} of ${tripped.length}`} />)}
@@ -278,7 +280,7 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
           <Text style={[styles.note, type.context, { color: p.muted }]}>Notebook · {lesson.card.formula}</Text>
         </View>
 
-        {(reviewCount > 0 || tripped.length > 0) && (
+        {scoreAvailable && (reviewCount > 0 || tripped.length > 0) && (
           <View style={{ gap: 6 }}>
             <Text style={[styles.h, type.subsection, { color: p.ink }]}>Review later</Text>
             <Text style={[styles.body, type.answer, { color: p.ink }]}>{reviewCount === 0 ? 'No questions are queued from this run.' : reviewLine(reviewCount)}</Text>
