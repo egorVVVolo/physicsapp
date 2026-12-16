@@ -16,6 +16,7 @@ import { ExplanationReturn } from '@/ui/AnswerExplanation';
 import { feedback } from '@/ui/feedback';
 import { LessonRadio } from '@/ui/LessonRadio';
 import { immediatePress } from '@/ui/motion';
+import { desktopAnswer, isDesktopAnswer } from '@/ui/desktop-answer';
 import { CloseIcon, MainButton, Mark, VerdictButton, VerdictFooter, type Verdict } from '@/ui/parts';
 import { RadioGroup } from '@/ui/RadioGroup';
 import { verdictActivation } from '@/ui/verdict-activation';
@@ -149,6 +150,7 @@ function Question({ review: q }: { review: Playing }) {
   const currentLayout = () => matchesMixedOrientation(orientation);
   const safe = useSafeAreaInsets();
   const room = height - safe.top - safe.bottom;
+  const desktop = isDesktopAnswer(width, height);
   const short = room < 720 || width < 360;
   const snug = short || room < 780;
   // Keep the 112pt drawing at full size so axes stay legible. The text gives every reading too.
@@ -347,7 +349,7 @@ function Question({ review: q }: { review: Playing }) {
   );
   const caseNodes = [
     <Text accessibilityRole="header" style={[s.title, short && s.smallTitle, { color: p.ink }]}>{q.item.title}</Text>,
-    <Text testID="mixed-scene" style={[s.body, short && s.compact, { color: p.ink }]}>{q.item.scene}</Text>,
+    <Text testID="mixed-scene" style={[s.body, short && s.compact, desktop && desktopAnswer.cue, { color: p.ink }]}>{q.item.scene}</Text>,
     ...(illustrated ? [<MixedIllustration lessonId={q.item.lessonId} />] : []),
     ...(q.item.readings?.length ? [<View style={[s.readings, { borderColor: p.line, paddingVertical: short ? 6 : illustrated ? 8 : 12 }]}>
       {q.item.readings.map((value, i) => <Text key={i} style={[s.reading, { color: p.ink }]}>{value}</Text>)}
@@ -364,7 +366,7 @@ function Question({ review: q }: { review: Playing }) {
       {cueProbe && <View {...hideQuestion(true)}
         style={[s.column, s.mixedHidden, s.mixedProbe, { paddingHorizontal: width <= 520 && height <= 680 ? 13 : 17 }]}>
         <View collapsable={false} ref={node => refFor(cueProbe, node)} onLayout={e => record(cueProbe, e.nativeEvent.layout.height)} style={s.mixedMeasure}>
-          <Text style={s.mixedCue}>{cueEmphasis(cue!)}</Text>
+          <Text style={[s.mixedCue, desktop && desktopAnswer.cue]}>{cueEmphasis(cue!)}</Text>
         </View>
       </View>}
       <View {...hideQuestion(!ready)} style={[s.mixedViewport, !ready && s.mixedMeasuring]}>
@@ -379,9 +381,9 @@ function Question({ review: q }: { review: Playing }) {
             </View>
             <View {...hideQuestion(!questionShown)} style={!questionShown ? s.mixedHidden : [s.section, { paddingTop: split ? 0 : questionTop }]}>
               {cueInBody && slot('verdict-cue', inPart('question', 0),
-                <Text testID="mixed-review-cue" style={[s.mixedCue, { color: p.ink }]}>{cueEmphasis(cue!)}</Text>)}
+                <Text testID="mixed-review-cue" style={[s.mixedCue, desktop && desktopAnswer.cue, { color: p.ink }]}>{cueEmphasis(cue!)}</Text>)}
               {slot('prompt', inPart('question', promptIndex),
-                <Text style={[s.prompt, short && s.smallPrompt, { color: p.ink }]}>{step.question}</Text>, between(promptIndex))}
+                <Text style={[s.prompt, short && s.smallPrompt, desktop && desktopAnswer.question, { color: p.ink }]}>{step.question}</Text>, between(promptIndex))}
               {pending ? <View ref={choices}>
                 <RadioGroup accessibilityLabel={step.question}>
                   {step.options.map((option, i) => {
@@ -400,12 +402,12 @@ function Question({ review: q }: { review: Playing }) {
                           : <View style={[s.radio, { borderColor: selected ? p.select : p.faint }]}>
                             {selected && <View style={[s.dot, { backgroundColor: p.select }]} />}
                           </View>}
-                        <Text style={[s.option, short && s.compact, { color: excluded ? p.muted : p.ink }]}>{option.label}</Text>
+                        <Text style={[s.option, short && s.compact, desktop && desktopAnswer.cue, { color: excluded ? p.muted : p.ink }]}>{option.label}</Text>
                       </LessonRadio>, between(i + 1));
                   })}
                 </RadioGroup>
               </View> : !correct && picked ? slot('picked', inPart('question', promptIndex + 1),
-                <Text style={[s.body, short && s.compact, { color: p.muted }]}>You chose: {picked.label}</Text>, between(promptIndex + 1)) : null}
+                <Text style={[s.body, short && s.compact, desktop && desktopAnswer.cue, { color: p.muted }]}>You chose: {picked.label}</Text>, between(promptIndex + 1)) : null}
             </View>
           </View>
         </ScrollView>

@@ -14,6 +14,7 @@ import { font } from '@/theme/tokens';
 import { Art } from '@/ui/Art';
 import { feedback } from '@/ui/feedback';
 import { ScreenEnter } from '@/ui/motion';
+import { answerInk, desktopAnswer, isDesktopAnswer, useDesktopAnswer } from '@/ui/desktop-answer';
 import { FeedbackAnnouncement } from '@/ui/AnswerFeedbackPanel';
 import { MainButton, Mark, OptionCard, OptionList, useVerdictLock } from '@/ui/parts';
 import { FinishStatus } from '@/ui/ProgressReadError';
@@ -259,12 +260,13 @@ function Link({ label, onPress, besideRetry, disabled, reveals }: {
   label: string; onPress: Back; besideRetry?: boolean; disabled?: boolean; reveals?: boolean;
 }) {
   const { palette: p } = useTheme();
+  const desktop = useDesktopAnswer();
   const hint = useId();
   return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress}
     accessibilityLabel={label} aria-describedby={reveals ? hint : undefined}
     accessibilityHint={reveals ? 'Shows the answer and records the solution as seen.' : undefined}
     style={({ pressed }) => [styles.link, besideRetry && styles.besideRetry, { opacity: pressed ? 0.6 : 1 }]}>
-    <Text style={[styles.label, { textAlign: 'center', color: p.forceText }]}>{label}</Text>
+    <Text style={[styles.label, desktop && desktopAnswer.cue, { textAlign: 'center', color: p.forceText }]}>{label}</Text>
     {reveals && <Text nativeID={hint} style={[styles.resultDetail, { color: p.muted }]}>Shows answer</Text>}
   </Pressable>;
 }
@@ -308,6 +310,9 @@ function Question({ item, attempt, last, send, saving }: {
   }
   const next = () => send({type: 'next'});
   const nextLabel = last ? 'See result' : 'Next question';
+  const desktop = isDesktopAnswer(width, height);
+  const tone = correct ? 'ok' : 'bad';
+  const result = answerInk(p, tone);
   const verdict = correct ? 'Correct' : 'Not quite';
   const cue = checked ? correct ? item.feedback : freshFeedback(item, draft.choice ?? submittedNumber(draft.value ?? '')) : '';
   // A large-text correction must not leave the graph behind a tall fixed footer.
@@ -315,7 +320,7 @@ function Question({ item, attempt, last, send, saving }: {
   const pageCue = checked && cueHeight > (height - safe.top - safe.bottom) * 0.18;
   const showHint = !checked && attempt.usedHint;
   const follow = invalid ? 1 : showHint ? 2 : pageCue ? 3 : !checked && attempt.submitted ? 4 : 0;
-  const correction = <Text key="cue" style={[styles.cue, { color: p.ink }]}
+  const correction = <Text key="cue" style={[styles.cue, desktop && desktopAnswer.cue, { color: p.ink }]}
     onLayout={e => setCueHeight(e.nativeEvent.layout.height)}>{cue}</Text>;
   const row = screen.kind === 'choice' && ((screen.options.length === 2 && screen.options.every(o => o.label.length <= 13))
     || (item.id === 'pace-whistle' && width / fontScale >= 320));
@@ -329,17 +334,18 @@ function Question({ item, attempt, last, send, saving }: {
         {!attempt.usedHint && !attempt.solutionSeen && <Link label="Hint" disabled={saving} onPress={() => send({type: 'hint'})} />}
         <View style={styles.fill}><MainButton label="Check" onPress={check} disabled={empty || unchanged || saving} /></View>
       </View>}
-      answerFooter={checked && <View testID="answer-feedback-panel" style={styles.verdict}>
+      answerFooter={checked && <View testID="answer-feedback-panel" style={[styles.verdict, desktop && desktopAnswer.dock,
+        desktop && { backgroundColor: result.paper, borderColor: result.paper }]}>
         <FeedbackAnnouncement message={verdict + '. ' + cue} />
         <View style={styles.actions}>
-          <Mark kind={correct ? 'ok' : 'bad'} size={20} color={correct ? p.okText : p.badText} />
-          <Text accessibilityRole="header" style={[styles.verdictTitle, { color: p.ink }]}>{verdict}</Text>
+          <Mark kind={correct ? 'ok' : 'bad'} size={desktop ? 26 : 20} color={result.ink} />
+          <Text accessibilityRole="header" style={[styles.verdictTitle, desktop && desktopAnswer.title, { color: desktop ? result.ink : p.ink }]}>{verdict}</Text>
           <Link label="Why?" reveals={!correct && !attempt.solutionSeen} disabled={saving} onPress={() => send({type:'why'})} />
         </View>
         {!pageCue && correction}
         <View style={styles.actions}>
           {!correct && <Link besideRetry label={nextLabel} disabled={locked || saving} onPress={next} />}
-          <View testID="fresh-continue" style={styles.fill}><MainButton label={correct ? nextLabel : 'Try again'} disabled={locked || saving} keepToneWhenDisabled
+          <View testID="fresh-continue" style={styles.fill}><MainButton resultTone={tone} label={correct ? nextLabel : 'Try again'} disabled={locked || saving} keepToneWhenDisabled
             onPress={correct ? next : () => send({ type: 'retry' })} /></View>
         </View>
       </View>}>
@@ -360,8 +366,8 @@ function Question({ item, attempt, last, send, saving }: {
               autoCorrect={false} autoCapitalize="none" returnKeyType="done" onChangeText={value => edit({value})}
               placeholder="Value and unit" placeholderTextColor={p.muted} onSubmitEditing={check}
               style={[styles.field, { color: p.ink, backgroundColor: p.paper, borderColor: invalid ? p.bad : p.lineStrong }]} />
-            {invalid && <Text accessibilityRole="alert" style={[styles.cue, { color: p.badText }]}>{formatError}</Text>}
-            {unchanged && <Text style={[styles.cue, { color: p.muted }]}>Change the number to try again.</Text>}
+            {invalid && <Text accessibilityRole="alert" style={[styles.cue, desktop && desktopAnswer.cue, { color: p.badText }]}>{formatError}</Text>}
+            {unchanged && <Text style={[styles.cue, desktop && desktopAnswer.cue, { color: p.muted }]}>Change the number to try again.</Text>}
           </View>}
     </Frame>
   );

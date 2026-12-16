@@ -7,6 +7,7 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, LIP, palette as lightPalette, radius, touch } from '@/theme/tokens';
 import { immediatePress, useReducedMotionPref } from './motion';
+import { answerInk, desktopAnswer, useDesktopAnswer } from './desktop-answer';
 import { AnswerFeedbackPanel } from './AnswerFeedbackPanel';
 import { recordPrimaryPress, verdictActivation } from './verdict-activation';
 import { verdictStage, type Verdict, type VerdictStage } from './verdict-copy';
@@ -54,6 +55,7 @@ export type Tone = 'primary' | 'ok' | 'level' | 'white';
 
 type MainButtonProps = {
   testID?: string;
+  resultTone?: Verdict['tone'];
   buttonRef?: Ref<ComponentRef<typeof Pressable>>; label: string; onPress?: () => void;
   disabled?: boolean; keepToneWhenDisabled?: boolean; tone?: Tone;
   color?: { main: string; lip: string }; shape?: 'pill' | 'soft';
@@ -80,14 +82,16 @@ export function VerdictButton(props: MainButtonProps) {
 
 /** The one main button per screen: a pill with a darker lip underneath that it presses into. */
 /** `shape`: the pill of every screen, or 'soft' — a rounded rectangle, for a button inside a card. */
-export function MainButton({ buttonRef, testID, label, onPress, disabled, keepToneWhenDisabled = false, tone = 'primary', color, shape = 'pill' }: MainButtonProps) {
+export function MainButton({ buttonRef, testID, resultTone, label, onPress, disabled, keepToneWhenDisabled = false, tone = 'primary', color, shape = 'pill' }: MainButtonProps) {
   const { palette: p } = useTheme();
   const reduced = useReducedMotionPref();
+  const desktop = useDesktopAnswer();
+  const result = desktop && resultTone ? answerInk(p, resultTone) : null;
   const blocked = disabled || !onPress;
   // Brief transition locks should not flash intermediate disabled colours.
   const muted = blocked && !keepToneWhenDisabled;
-  const main = muted ? p.disabled : tone === 'white' ? '#FFFFFF' : tone === 'ok' ? p.ok : tone === 'level' && color ? color.main : p.primary;
-  const lip = muted ? p.disabledLip : tone === 'white' ? 'rgba(0,0,0,0.22)' : tone === 'ok' ? p.okLip : tone === 'level' && color ? color.lip : p.primaryLip;
+  const main = muted ? p.disabled : result ? result.fill : tone === 'white' ? '#FFFFFF' : tone === 'ok' ? p.ok : tone === 'level' && color ? color.main : p.primary;
+  const lip = muted ? p.disabledLip : result ? result.lip : tone === 'white' ? 'rgba(0,0,0,0.22)' : tone === 'ok' ? p.okLip : tone === 'level' && color ? color.lip : p.primaryLip;
   // the white button keeps dark ink and a level-coloured one keeps white text in both themes
   const ink = muted ? p.onDisabled : tone === 'white' ? lightInk : tone === 'level' && color ? '#FFFFFF' : p.onPrimary;
   return (
@@ -100,7 +104,7 @@ export function MainButton({ buttonRef, testID, label, onPress, disabled, keepTo
         { backgroundColor: pressed && reduced ? main : lip }]}>
       {({ pressed }) => (
         <View style={[styles.button, shape === 'soft' && styles.soft, { backgroundColor: main }, pressed && !reduced && styles.pressed]}>
-          <Text style={[styles.buttonText, { color: ink }]} maxFontSizeMultiplier={1.3}>
+          <Text style={[styles.buttonText, desktop && desktopAnswer.button, { color: ink }]} maxFontSizeMultiplier={1.3}>
             {label}
           </Text>
         </View>
@@ -130,6 +134,7 @@ export function OptionCard({ label, state, onPress, disabled, compact, checked }
 }) {
   const { palette: p } = useTheme();
 
+  const desktop = useDesktopAnswer();
   const border = state === 'selected' ? p.select : state === 'right' ? p.ok : state === 'wrong' ? p.bad : p.line;
   const bg = state === 'right' ? p.okBg : state === 'wrong' ? p.badBg : state === 'selected' ? p.selectBg : p.page;
   const color = state === 'right' ? p.okText : state === 'wrong' ? p.badText : state === 'dim' ? p.faint : p.ink;
@@ -148,7 +153,7 @@ export function OptionCard({ label, state, onPress, disabled, compact, checked }
           state === 'selected' && styles.cardSelected,
         ]}
       >
-        <Text style={[styles.cardText, compact && { textAlign: 'center' }, { color }]} maxFontSizeMultiplier={1.3}>
+        <Text style={[styles.cardText, desktop && desktopAnswer.cue, compact && { textAlign: 'center' }, { color }]} maxFontSizeMultiplier={1.3}>
           {label}
         </Text>
       </LessonRadio>
@@ -178,11 +183,12 @@ export function VerdictFooter({ verdict, button, previewWhy = true, stage, expla
   previewWhy?: boolean; stage?: VerdictStage; explanation?: ReactNode; explanationDialog?: boolean; announcement?: string; measuring?: boolean;
 }) {
   const { palette: p } = useTheme();
+  const desktop = useDesktopAnswer();
   const ok = verdict.tone === 'ok';
   return (
     <AnswerFeedbackPanel measuring={measuring} verdict={verdict} stage={stage ?? verdictStage(button.label)} previewWhy={previewWhy} explanation={explanation} explanationDialog={explanationDialog} announcement={announcement}
-      mark={verdict.tone === 'neutral' ? null : <Mark kind={ok ? 'ok' : 'bad'} size={20} color={ok ? p.okText : p.badText} />}>
-      <VerdictButton {...button} disabled={measuring || button.disabled} />
+      mark={verdict.tone === 'neutral' ? null : <Mark kind={ok ? 'ok' : 'bad'} size={desktop ? 26 : 20} color={ok ? p.okText : p.badText} />}>
+      <VerdictButton {...button} resultTone={verdict.tone} disabled={measuring || button.disabled} />
     </AnswerFeedbackPanel>
   );
 }

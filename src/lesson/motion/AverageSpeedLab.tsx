@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ComponentRef } from 'react';
 import { Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { useAnimatedProps, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useActiveTiming } from './active-timing';
@@ -11,7 +11,8 @@ import { useTheme } from '@/theme/ThemeContext';
 import { font, touch } from '@/theme/tokens';
 import { Rise, useReducedMotionPref } from '@/ui/motion';
 import { feedback } from '@/ui/feedback';
-import { MainButton } from '@/ui/parts';
+import { MainButton, VerdictFooter } from '@/ui/parts';
+import { desktopAnswer, useDesktopAnswer } from '@/ui/desktop-answer';
 import { Frame } from '../Frame';
 import { Body, Title } from '../text';
 import { ToolButton } from './Controls';
@@ -40,6 +41,7 @@ function CartRace({ screen, onNext }: { screen: LabScreen; onNext: () => void })
   const reduced = useReducedMotionPref();
   const elapsed = useSharedValue(0);
   const timing = useActiveTiming(elapsed);
+  const desktop = useDesktopAnswer();
   const [picked, setPicked] = useState<'A' | 'B' | null>(null);
   const [running, setRunning] = useState(false);
   const result = picked !== null && !running;
@@ -76,7 +78,7 @@ function CartRace({ screen, onNext }: { screen: LabScreen; onNext: () => void })
           <View style={styles.result}>
             <View style={styles.resultCopy} accessibilityLiveRegion="polite">
               <Text style={[styles.resultTitle, { color: p.ink }]}>Cart A arrives first</Text>
-              <Body style={[styles.setup, { color: p.muted }]}>{picked === 'A'
+              <Body style={[styles.setup, desktop && desktopAnswer.cue, { color: p.muted }]}>{picked === 'A'
                 ? 'Your prediction matched. A spends less time at 3 m/s.'
                 : 'You picked B. A wins because it spends less time at 3 m/s.'}</Body>
             </View>
@@ -85,8 +87,8 @@ function CartRace({ screen, onNext }: { screen: LabScreen; onNext: () => void })
         </Rise>
       ) : !picked ? (
         <View style={styles.heading}>
-          <Body style={[styles.setup, { color: p.muted }]}>{screen.body}</Body>
-          <Body style={styles.setup}>Tap a cart to choose it and start the race.</Body>
+          <Body style={[styles.setup, desktop && desktopAnswer.cue, { color: p.muted }]}>{screen.body}</Body>
+          <Body style={[styles.setup, desktop && desktopAnswer.cue]}>{desktop ? 'Choose a cart to start the race.' : 'Tap a cart to choose it and start the race.'}</Body>
         </View>
       ) : null}
     </Frame>
@@ -178,6 +180,19 @@ function DiamondClock({ screen, onRead }: { screen: LabScreen; onRead: (result: 
   const elapsed = useSharedValue(0);
   const timing = useActiveTiming(elapsed);
   const [entry, setEntry] = useState('');
+  const desktop = useDesktopAnswer();
+  const field = useRef<ComponentRef<typeof TextInput>>(null);
+  const [editRequest, setEditRequest] = useState(0);
+  // A short window may be on the diagram page. Frame follows the request
+  // to the field first, then select the old trial for instant replacement.
+  useEffect(() => {
+    if (!editRequest || !web) return;
+    const frame = requestAnimationFrame(() => {
+      field.current?.focus();
+      if (field.current instanceof HTMLInputElement) field.current.select();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [editRequest]);
   const [shot, setShot] = useState<ClockReport>();
   const [lastTime, setLastTime] = useState<number>();
   const trial = readMeasurement(entry);
@@ -206,11 +221,18 @@ function DiamondClock({ screen, onRead }: { screen: LabScreen; onRead: (result: 
     setShot(reading);
   }
 
+  const correction = desktop && shot && shot.kind !== 'editing' && (
+    <VerdictFooter stage="retry" verdict={{
+      tone: invalid ? 'neutral' : 'bad', title: invalid ? 'Check the time format' : 'Not quite',
+      text: shot.cue,
+    }} button={{ label: 'Edit time', onPress: () => setEditRequest(n => n + 1) }} />
+  );
   return (
-    <Frame center stillContent footer={<MainButton label="Check time" disabled={disabled} onPress={check} />}>
+    <Frame center stillContent footer={<MainButton label="Check time" disabled={disabled} onPress={check} />}
+      follow={editRequest} answerFooter={correction}>
       <View style={styles.heading}>
         <Title>{screen.title}</Title>
-        <Body style={styles.setup}>{screen.body}</Body>
+        <Body style={[styles.setup, desktop && desktopAnswer.cue]}>{screen.body}</Body>
       </View>
       <View style={[styles.clockTrack, { backgroundColor: p.paper }]} accessible accessibilityRole="image"
         accessibilityLabel={'Cart B is at ' + clockNumber(position, 5) + ' m. The diamond at ' + runB.change + ' m is halfway to the finish.'}>
@@ -227,7 +249,7 @@ function DiamondClock({ screen, onRead }: { screen: LabScreen; onRead: (result: 
       </View>
       <View style={styles.clockAnswer}>
         <View style={[styles.clockInput, { backgroundColor: p.paper, borderColor: invalid ? p.bad : p.lineStrong }]}>
-          <TextInput value={entry} onChangeText={value => {
+          <TextInput ref={field} value={entry} onChangeText={value => {
             setEntry(value);
             if (shot && shot.kind !== 'editing') {
               elapsed.set(0);
@@ -237,10 +259,10 @@ function DiamondClock({ screen, onRead }: { screen: LabScreen; onRead: (result: 
           }} inputMode="decimal" returnKeyType="done" onSubmitEditing={check}
             aria-invalid={invalid} accessibilityHint={invalid ? shot.cue : undefined}
             accessibilityLabel="Time for cart B in seconds" placeholder="Time for cart B" placeholderTextColor={p.muted}
-            style={[styles.clockField, { color: p.ink }]} />
+            style={[styles.clockField, desktop && desktopAnswer.button, { color: p.ink }]} />
           {!/[a-df-z]/i.test(entry) && <Text aria-hidden style={[styles.timeTitle, { color: p.ink }]}>s</Text>}
         </View>
-        {shot && <Body style={[styles.setup, invalid && { color: p.badText }]} accessibilityLiveRegion="polite">{shot.cue}</Body>}
+        {shot && !correction && <Body style={[styles.setup, desktop && desktopAnswer.cue, invalid && { color: p.badText }]} accessibilityLiveRegion="polite">{shot.cue}</Body>}
         {lastTime !== undefined && <ToolButton label="Show calculation"
           onPress={() => { Keyboard.dismiss(); feedback.reveal(); onRead('shown'); }} />}
       </View>
@@ -250,6 +272,7 @@ function DiamondClock({ screen, onRead }: { screen: LabScreen; onRead: (result: 
 
 function WorkedRace({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
   const { palette: p } = useTheme();
+  const desktop = useDesktopAnswer();
   const [detail, setDetail] = useState(false);
   const [reading, setReading] = useState<'solved' | 'shown'>();
   const [metres, setMetres] = useState(false);
@@ -258,21 +281,27 @@ function WorkedRace({ screen, onNext }: { screen: LabScreen; onNext: () => void 
   if (screen.id === 'compare-times' && !reading) return <DiamondClock screen={screen} onRead={setReading} />;
   const distances = screen.id === 'whole-distance';
   const formula = screen.id === 'average-rule';
+  const confirmed = desktop && reading && !detail;
+  const calculation = 'B takes ' + runB.change + ' m ÷ (' + runB.slow + ' m/s) = ' + runB.first + ' s.';
   const firstAction = formula ? 'Use the race data' : distances ? 'Show the speed changes' : 'Add the faster legs';
   const lead = formula ? (detail ? '' : screen.body)
     : distances ? (detail ? screen.body : 'Both carts cover 36 m. Why did A win?')
     : metres ? 'B covers equal distances. Does that mean equal times?'
     : detail ? 'Cart B spends 2 s longer at 3 m/s but saves only 1 s at 6 m/s.'
-    : (reading === 'solved' ? 'Correct. ' : '') + 'B takes ' + runB.change + ' m ÷ (' + runB.slow + ' m/s) = ' + runB.first + ' s.';
+    : (reading === 'solved' ? 'Correct. ' : '') + calculation;
   return (
-    <Frame footer={<MainButton label={detail && formula ? 'Test a delayed run' : detail ? screen.action : firstAction} onPress={detail ? formula ? () => setTesting(true) : onNext : () => setDetail(true)} />}>
+    <Frame center={!!confirmed} answerFooter={confirmed && <VerdictFooter
+      verdict={{ tone: reading === 'solved' ? 'ok' : 'neutral', title: reading === 'solved' ? 'Correct' : 'Calculation shown',
+        text: calculation, why: 'Use the speed before the diamond. B only speeds up after covering the first 18 m.' }}
+      button={{ label: 'Compare both journeys', onPress: () => setDetail(true) }} />}
+      footer={<MainButton label={detail && formula ? 'Test a delayed run' : detail ? screen.action : firstAction} onPress={detail ? formula ? () => setTesting(true) : onNext : () => setDetail(true)} />}>
       <Title>{detail && reading ? (metres ? 'Compare distance' : 'Compare time') : screen.title}</Title>
       {formula && !detail ? <AverageFormula /> :
         <RaceBars distances={distances || metres} detail={detail} showAverages={formula} />}
-      {formula && detail && <Body style={[styles.setup, { color: p.ink }]}>
+      {formula && detail && <Body style={[styles.setup, desktop && desktopAnswer.cue, { color: p.ink }]}>
         Only A spends equal time at both speeds, so only A can use (3 + 6) ÷ 2.
       </Body>}
-      {lead ? <Body style={[styles.setup, { color: p.muted }]} accessibilityLiveRegion="polite">{lead}</Body> : null}
+      {!confirmed && lead ? <Body style={[styles.setup, desktop && desktopAnswer.cue, { color: p.muted }]} accessibilityLiveRegion="polite">{lead}</Body> : null}
       {detail && reading && <ToolButton label={metres ? 'Compare seconds' : 'Compare metres'}
         onPress={() => { feedback.pick(); setMetres(value => !value); }} />}
     </Frame>

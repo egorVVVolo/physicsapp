@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from '
 import { AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius, touch } from '@/theme/tokens';
+import { answerInk, desktopAnswer, isDesktopAnswer } from './desktop-answer';
 import { feedback } from './feedback';
 import { immediatePress, Pop } from './motion';
 import { AnswerExplanation } from './AnswerExplanation';
@@ -46,6 +47,8 @@ export function FeedbackAnnouncement({ message }: { message: string }) {
 function Panel({ verdict, stage, previewWhy, explanation, explanationDialog, mark, children, announcement, measuring }: Props) {
   const { palette: p } = useTheme();
   const { height, width } = useWindowDimensions();
+  const desktop = isDesktopAnswer(width, height);
+  const result = answerInk(p, verdict.tone);
   const phone = width <= 520;
   const short = phone && height <= 680;
   const dialog = phone || explanationDialog;
@@ -76,15 +79,16 @@ function Panel({ verdict, stage, previewWhy, explanation, explanationDialog, mar
     <View ref={panel} testID={measuring ? undefined : 'answer-feedback-panel'}
       {...(measuring ? { pointerEvents: 'none' as const, 'aria-hidden': true, accessibilityElementsHidden: true,
         importantForAccessibility: 'no-hide-descendants' as const } : {})}
-      style={[s.sheet, short && s.shortSheet, { backgroundColor: p.paper, borderColor: p.lineStrong }, measuring && s.measuring]}>
+      style={[s.sheet, short && s.shortSheet, { backgroundColor: p.paper, borderColor: p.lineStrong },
+        desktop && desktopAnswer.dock, desktop && { backgroundColor: result.paper, borderColor: result.paper }, measuring && s.measuring]}>
       {!measuring && <FeedbackAnnouncement message={[verdict.title, announcement ?? summary].filter(Boolean).join(' ')} />}
       <View style={[s.head, short && s.shortHead]}>
         <View style={[s.result, short && s.shortResult]}>
           {mark && <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-            style={[s.mark, short && s.shortMark, { backgroundColor: verdict.tone === 'ok' ? p.okBg : p.badBg }]}>
+            style={[s.mark, short && s.shortMark, { backgroundColor: verdict.tone === 'ok' ? p.okBg : p.badBg }, desktop && desktopAnswer.mark, desktop && { backgroundColor: p.page }]}>
             {stamp ? <Pop trigger>{mark}</Pop> : mark}
           </View>}
-          <Text accessibilityRole="header" style={[s.title, short && s.shortTitle, { color: p.ink }]}>{verdict.title}</Text>
+          <Text accessibilityRole="header" style={[s.title, short && s.shortTitle, desktop && desktopAnswer.title, { color: desktop ? result.ink : p.ink }]}>{verdict.title}</Text>
         </View>
         {!!(detail || extra) && (
           <Pressable {...immediatePress} disabled={measuring} accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
@@ -98,16 +102,16 @@ function Panel({ verdict, stage, previewWhy, explanation, explanationDialog, mar
               if (!open) feedback.reveal();
               setOpen(!open);
             }}
-            style={({ pressed }) => [s.toggle, short && s.shortToggle, { backgroundColor: p.pillBg, opacity: pressed ? 0.75 : 1 }]}>
-            <Text style={[s.toggleText, { color: p.ink }]}>{open ? 'Hide' : 'Why?'}</Text>
+            style={({ pressed }) => [s.toggle, short && s.shortToggle, { backgroundColor: desktop ? p.page : p.pillBg, opacity: pressed ? 0.75 : 1 }]}>
+            <Text style={[s.toggleText, desktop && desktopAnswer.cue, { color: desktop ? result.ink : p.ink }]}>{open ? 'Hide' : 'Why?'}</Text>
           </Pressable>
         )}
       </View>
       {!!(summary || (!dialog && open && (detail || extra))) && (
         <ScrollView key={String(open)} style={{ maxHeight: Math.max(66, Math.min(256, height * 0.28)) }}
           nestedScrollEnabled keyboardShouldPersistTaps="handled">
-          {!!summary && <Text style={[s.body, { color: p.ink }]}>{emphasis(summary)}</Text>}
-          {!dialog && open && !!detail && <Text style={[s.body, s.detail, { color: p.muted }]}>{emphasis(detail)}</Text>}
+          {!!summary && <Text style={[s.body, desktop && desktopAnswer.cue, { color: p.ink }]}>{emphasis(summary)}</Text>}
+          {!dialog && open && !!detail && <Text style={[s.body, s.detail, desktop && desktopAnswer.cue, { color: desktop ? p.ink : p.muted }]}>{emphasis(detail)}</Text>}
           {!dialog && open && extra}
         </ScrollView>
       )}
