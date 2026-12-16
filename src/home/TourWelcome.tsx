@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
@@ -23,6 +24,10 @@ export function TourWelcome({ onStart, onSkip, onExperiment }: Props) {
   const safe = useSafeAreaInsets();
   const { width, height, fontScale } = useWindowDimensions();
   const short = width <= 360 || (height - safe.top - safe.bottom - TAB_BAR_HEIGHT) / Math.max(1, fontScale) < 595;
+  const [skipHeight, setSkipHeight] = useState(0);
+  // A large browser font may not be reflected in native fontScale.
+  const condensed = short && Math.max(fontScale, skipHeight / 23) > 1.25;
+  const title = 'See how Physicsapp works';
   const wide = width >= 980 && height >= 590 && fontScale <= 1.15;
   const pad = { paddingLeft: safe.left + 18, paddingRight: safe.right + 18 };
   return <View testID="app-tour-welcome" style={[s.page, { backgroundColor: p.page, paddingTop: safe.top + (short ? 4 : 14) }]}>
@@ -30,17 +35,20 @@ export function TourWelcome({ onStart, onSkip, onExperiment }: Props) {
       <Art xml={mark({ ring: p.ink, planet: p.force, star: reward.face })} width={34} />
       <Pressable testID="app-tour-skip" accessibilityRole="button" onPress={onSkip}
         style={({ pressed }) => [s.link, { opacity: pressed ? .65 : 1 }]}>
-        <Text style={[s.linkText, { color: p.forceText }]}>Skip to Home</Text>
+        <Text onLayout={e => setSkipHeight(e.nativeEvent.layout.height)}
+          style={[s.linkText, { color: p.forceText }]}>Skip to Home</Text>
       </Pressable>
     </View>
     <ScrollView style={s.reading} contentContainerStyle={[s.outer, pad]} bounces={false} alwaysBounceVertical={false}>
       <View style={[s.column, s.body, wide && s.wide, short && s.tight]}>
         <View style={[s.copy, wide && s.wideCopy]}>
-          <Text testID="app-tour-title" accessibilityRole="header" style={[s.title, wide && s.wideTitle, { color: p.ink }]}>
-            See how Physicsapp works
+          <Text testID="app-tour-title" accessibilityRole="header" accessibilityLabel={title}
+            style={[s.title, wide && s.wideTitle, { color: p.ink }]}>
+            {condensed ? 'App tour' : title}
           </Text>
           <Text style={[s.note, wide && s.wideNote, { color: p.muted }]}>
-            Find a lesson, check an answer, and see where your marks go. The tour won’t change your progress.
+            {condensed ? 'Try the app without changing your progress.'
+              : 'Find a lesson, check an answer, and see where your marks go. The tour won’t change your progress.'}
           </Text>
         </View>
         <TourRoute short={short} />
