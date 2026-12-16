@@ -43,6 +43,7 @@ function CartRace({ screen, onNext }: { screen: LabScreen; onNext: () => void })
   const timing = useActiveTiming(elapsed);
   const desktop = useDesktopAnswer();
   const [picked, setPicked] = useState<'A' | 'B' | null>(null);
+  const prediction = useRef<'A' | 'B' | null>(null);
   const [running, setRunning] = useState(false);
   const result = picked !== null && !running;
 
@@ -60,7 +61,13 @@ function CartRace({ screen, onNext }: { screen: LabScreen; onNext: () => void })
     timing.play(0,runB.total,3000,() => setRunning(false));
   }
 
+  useEffect(() => {
+    if (reduced && running) reveal();
+  }, [reduced, running]);
+
   function pick(cart: 'A' | 'B') {
+    if (prediction.current) return;
+    prediction.current = cart;
     setPicked(cart);
     play();
   }
@@ -72,7 +79,7 @@ function CartRace({ screen, onNext }: { screen: LabScreen; onNext: () => void })
   return (
     <Frame footer={footer}>
       <Title>{screen.title}</Title>
-      <RaceTrack elapsed={elapsed} showTimes={result} onPick={picked ? undefined : pick} />
+      <RaceTrack elapsed={elapsed} measured={result} onPick={picked ? undefined : pick} />
       {result ? (
         <Rise delay={100}>
           <View style={styles.result}>
@@ -95,19 +102,20 @@ function CartRace({ screen, onNext }: { screen: LabScreen; onNext: () => void })
   );
 }
 
-function RaceTrack({ elapsed, showTimes, onPick }: { elapsed: SharedValue<number>; showTimes: boolean; onPick?: (cart: 'A' | 'B') => void }) {
+function RaceTrack({ elapsed, measured, onPick }: { elapsed: SharedValue<number>; measured: boolean; onPick?: (cart: 'A' | 'B') => void }) {
   const { dark } = useTheme();
   const id = 'cart-race-' + useId().replace(/[^a-zA-Z0-9]/g, '');
   const caption = dark ? '#E1E9FD' : '#283F62';
   const lane = dark ? '#3A4B69' : '#FCFDFF';
   const track = dark ? '#23324A' : '#B0C7E4';
-  const trackDescription = showTimes
+  const trackDescription = measured
     ? 'Cart A finishes in 8 seconds. Cart B finishes in 9 seconds.'
+    : !onPick ? 'The race is running on two equal length tracks.'
     : 'Two equal length tracks. Cart A speeds up one third of the way along. Cart B speeds up halfway along.';
 
   return (
     <View style={styles.scene}>
-      <View style={StyleSheet.absoluteFill} accessible accessibilityRole="image" accessibilityLabel={trackDescription}>
+      <View testID="average-race-track" style={StyleSheet.absoluteFill} accessible accessibilityRole="image" accessibilityLabel={trackDescription}>
         <Svg width="100%" height="100%" viewBox="0 0 360 224" aria-hidden>
           <Defs>
             <LinearGradient id={id} x1="0%" y1="0%" x2="95%" y2="100%">
@@ -132,8 +140,8 @@ function RaceTrack({ elapsed, showTimes, onPick }: { elapsed: SharedValue<number
                 <Path d={'M' + (marker - 5) + ' ' + (y - 25) + 'l5 -5 5 5 -5 5z'} fill={colors.shell} />
                 <Line x1={trackEnd} y1={y - 19} x2={trackEnd} y2={y + 19} stroke={caption} strokeWidth={2} strokeDasharray="3 3" />
                 <SvgText x={trackStart} y={y + 42} textAnchor="middle" fill={caption} fontFamily={font.bodyBold} fontSize={23}>{name}</SvgText>
-                {showTimes && <SvgText x={trackEnd} y={y + 42} textAnchor="middle" fill={caption} fontFamily={font.bodyBold} fontSize={23}>{run.total + ' s'}</SvgText>}
-                <Cart elapsed={elapsed} run={run} y={y} colors={colors} />
+                <ArrivalStamp elapsed={elapsed} name={name.toLowerCase()} run={run} y={y} ink={caption} />
+                <Cart testID={'average-race-cart-' + name.toLowerCase()} elapsed={elapsed} run={run} y={y} colors={colors} />
               </G>
             );
           })}
@@ -151,13 +159,26 @@ function RaceTrack({ elapsed, showTimes, onPick }: { elapsed: SharedValue<number
   );
 }
 
-function Cart({ elapsed, run, y, colors }: { elapsed: SharedValue<number>; run: Run; y: number; colors: typeof cartA }) {
+function ArrivalStamp({ elapsed, run, y, ink, name }: {
+  elapsed: SharedValue<number>; run: Run; y: number; ink: string; name: string;
+}) {
+  // Same clock as the carts: A earns its time while B is still moving.
+  // Don't fade or interpolate the stamp before either cart actually arrives.
+  const arrived = useAnimatedProps(() => ({ opacity: elapsed.get() >= run.total ? 1 : 0 }));
+  return <AnimatedGroup testID={'average-race-arrival-' + name} opacity={0} animatedProps={arrived}>
+    <SvgText x={trackEnd} y={y + 42} textAnchor="middle" fill={ink} fontFamily={font.bodyBold} fontSize={23}>{run.total + ' s'}</SvgText>
+  </AnimatedGroup>;
+}
+
+function Cart({ elapsed, run, y, colors, testID }: {
+  elapsed: SharedValue<number>; run: Run; y: number; colors: typeof cartA; testID?: string;
+}) {
   const movement = useAnimatedProps<{ transform?: string; matrix?: number[] }>(() => {
     const x = trackStart + trackLength * pacePosition(run, elapsed.get()) / run.length;
     return web ? { transform: `translate(${x} ${y})` } : { matrix: [1, 0, 0, 1, x, y] };
   });
   return (
-    <AnimatedGroup transform={`translate(${trackStart} ${y})`} animatedProps={movement}>
+    <AnimatedGroup testID={testID} transform={`translate(${trackStart} ${y})`} animatedProps={movement}>
       <Ellipse cx={1} cy={8} rx={22} ry={12} fill="#172945" opacity={0.19} />
       <Rect x={-15} y={-13} width={31} height={7} rx={2} fill="#27344D" />
       <Rect x={-15} y={7} width={31} height={7} rx={2} fill="#27344D" />
