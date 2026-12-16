@@ -4,6 +4,7 @@ const {join}=require('node:path');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const origin=new URL(process.argv[2]||'http://127.0.0.1:8240');
 assert.ok(['localhost','127.0.0.1','[::1]'].includes(origin.hostname));
+const home = origin.pathname.replace(/\/$/, '') + '/';
 const executablePath=process.env.PLAYWRIGHT_CHROMIUM || process.env.CHROMIUM_PATH;
 const steps=['Work out how long each moving leg takes.','Add the leg times and any time stopped.','Divide the distance in metres by the elapsed time in seconds.'];
 (async()=>{const browser=await chromium.launch({executablePath});try{
@@ -37,9 +38,13 @@ const steps=['Work out how long each moving leg takes.','Add the leg times and a
   const press=async n=>(await reach(btn(n))).tap();
   const next=()=>press('Continue');
   const current=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('progress/v2/average-speed')||'{}').state);
-  await p.goto(new URL('/',origin).href,{waitUntil:'domcontentloaded'});
+  await p.goto(new URL(home,origin).href,{waitUntil:'domcontentloaded'});
   await btn('Skip the opening animation').waitFor({state:'hidden',timeout:12000});
-  await p.getByRole('heading',{name:'Average speed',exact:true}).waitFor();
+  const opening = btn('Skip to Home');
+  const firstLesson = p.getByRole('heading',{name:'Average speed',exact:true});
+  await opening.or(firstLesson).first().waitFor();
+  if (await opening.isVisible()) await opening.tap();
+  await firstLesson.waitFor();
   await btn('Start').waitFor();
   assert.equal(await btn('Start').count(),1,'only the one active Start control on Home');
   assert.equal(await p.getByRole('button',{name:/Review (questions|first)|Practise first/i}).count(),0);
@@ -224,7 +229,9 @@ const steps=['Work out how long each moving leg takes.','Add the leg times and a
   await panel.getByRole('heading',{name:'Correct',exact:true}).waitFor();
   await reach(p.getByText('12 s finish · 12 s target',{exact:true}));await next();
   await p.getByRole('heading',{name:'Lesson complete',exact:true}).waitFor();
-  await press('View results');await p.getByText('Final questions · 1/2 marks',{exact:true}).waitFor();
+  await press('View results');
+  await p.getByRole('heading',{name:'Your breakdown',exact:true}).waitFor();
+  await p.getByText('1/2 marks in the final check',{exact:true}).waitFor();
   await p.waitForFunction(()=>JSON.parse(localStorage.getItem('runs/v1/average-speed')||'[]').length===1);
   const run=await p.evaluate(()=>JSON.parse(localStorage.getItem('runs/v1/average-speed')).at(-1));
   assert.deepEqual(run.marks,beforeChallenge.marks,'optional challenge must not change the skill-check marks');
