@@ -6,6 +6,7 @@ import type { ExploreScreen } from '@/content/types';
 import { keepUnits } from '@/content/units';
 import { fixed, signed } from '@/physics/format';
 import { Sheet } from '@/figures/Sheet';
+import { LessonFigureColumn } from '@/figures/lesson-column';
 import { shuffled } from '@/session/shuffle';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
@@ -13,7 +14,7 @@ import { Mark, MainButton, OptionCard, OptionList, useVerdictLock, VerdictButton
 import { recordPrimaryPress } from '@/ui/verdict-activation';
 import { Slider } from '@/ui/Slider';
 import { feedback } from '@/ui/feedback';
-import { Frame } from '../Frame';
+import { CONTENT_GUTTER, CONTENT_MAX, Frame } from '../Frame';
 import { comparison } from '../energy/comparison';
 import { EnergyComparison, EnergyTest } from '../energy/EnergyComparison';
 import { canCommitEnergyGoal, energyGoal, type EnergyGoal } from '../energy/goal';
@@ -127,16 +128,24 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
     : goal?.kind === 'gate' ? keepUnits('Same 8 m/s, now ride 16 m. What changes?')
     : force?.prompt ?? (showModel ? q.prompt : trialPrompt(screen, value));
 
+  // The inline rebound ledger must occupy its reading column on the first frame,
+  // before the slider becomes actionable on a direct resume.
+  const modelSheet = <Sheet fig={screen.fig} n={figN} live={value}
+    caption={goal?.kind === 'gate' ? keepUnits(`Gate at ${goal.distance} m`) : endpoints ? 'Right is positive' : undefined}
+    reboundComparison={!!endpoints}
+    gateObservation={goal?.kind === 'gate' ? { sample, onSettled: onGateSettled } : undefined} />;
+
   return (
     <Frame scrollToTop={answering ? 1 : 0} footer={retry || next}>
       {showModel && <Prompt>{goal?.kind === 'gate'
         ? keepUnits(`Reach ${goal.distance} m in 1 s.`)
         : endpoints ? 'Compare the Δp arrows.' : force?.instruction ?? screen.instruction}</Prompt>}
       {showModel && <View style={styles.model}>
-        <Sheet fig={screen.fig} n={figN} live={value}
-          caption={goal?.kind === 'gate' ? keepUnits(`Gate at ${goal.distance} m`) : endpoints ? 'Right is positive' : undefined}
-          reboundComparison={!!endpoints}
-          gateObservation={goal?.kind === 'gate' ? { sample, onSettled: onGateSettled } : undefined} />
+        {endpoints ? (
+          <LessonFigureColumn.Provider value={Math.max(0, Math.min(CONTENT_MAX, width - CONTENT_GUTTER * 2))}>
+            {modelSheet}
+          </LessonFigureColumn.Provider>
+        ) : modelSheet}
         <View style={shortPhone && styles.shortSlider}>
           <View style={shortPhone && styles.track}>
             <Slider compact={shortPhone}

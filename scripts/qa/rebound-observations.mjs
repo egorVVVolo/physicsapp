@@ -107,6 +107,23 @@ async function grade({ width, dark, still, order, large, touch }, tag) {
   const route = () => page.goto(new URL('/lesson/' + id + '?from=home', origin).href);
   try {
     await page.addInitScript(({ saved, key, large }) => {
+      // Lens into the real first rendered controls, not a Playwright action
+      // that waits for the authored view to settle.
+      window.qaReboundOpening = [];
+      const observe = () => {
+        const panel = document.querySelector('[data-testid="lesson-step-momentum-bounce"]');
+        const ruler = panel?.querySelector('[role="slider"][aria-label="Bounce speed"]');
+        const r = ruler?.getBoundingClientRect();
+        const hit = r && ruler.getAttribute('aria-disabled') !== 'true' &&
+          ruler.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+        if (hit && window.qaReboundOpening.length < 12) {
+          const ink = panel.querySelector('[data-testid="rebound-ledger-reading"]');
+          window.qaReboundOpening.push({ y: r.top, ink: Boolean(ink?.checkVisibility({ opacityProperty: true }) &&
+            ink.getBoundingClientRect().width > 0) });
+        }
+        if (window.qaReboundOpening.length < 12) requestAnimationFrame(observe);
+      };
+      requestAnimationFrame(observe);
       if (!sessionStorage.getItem('momentum-bounce-prepared')) {
         sessionStorage.setItem('momentum-bounce-prepared', '1');
         localStorage.setItem(key, JSON.stringify(saved));
@@ -124,7 +141,13 @@ async function grade({ width, dark, still, order, large, touch }, tag) {
     await settle();
     await seek(speed);
     const raw = await packet();
-    if (!large) assert.equal(await page.getByTestId('phone-page-indicator').count(), 0, 'ordinary model split into phone parts');
+    if (!large) {
+      assert.equal(await page.getByTestId('phone-page-indicator').count(), 0, 'ordinary model split into phone parts');
+      const opening = await page.evaluate(() => window.qaReboundOpening);
+      assert.ok(opening.length && opening[0].ink, 'the first actionable ruler had no reading on the shared scale');
+      assert.ok(opening.every(f => f.ink && Math.abs(f.y - opening[0].y) < 1.5),
+        'the ruler moved or lost its reading on opening: ' + JSON.stringify(opening));
+    }
 
     // Old behavior allowed this at one small motion; neither endpoint has
     // been selected. Try the disabled coordinate as a real learner.
