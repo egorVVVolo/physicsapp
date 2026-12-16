@@ -381,7 +381,8 @@ function PracticeLanding() {
   };
   const canChoose = !loading && !leadMix && !active && available.length > 1 && action !== 'Choose another topic';
   const alternatives = !loading && (repairLayout ? <>
-    {mixedBesideFresh && <Action label="Resume Mixed review" detail={mixedDraftCase} onPress={openMix}
+    {mixedBesideFresh && <Action label={width < 360 ? "Resume mix" : "Resume Mixed review"}
+      speak={"Resume Mixed review. " + mixedDraftCase} detail={mixedDraftCase} onPress={openMix}
       testID="mixed-review-entry" buttonRef={mixButton} wide={wide} />}
     {!!otherRepair && !!repair && <Action label="Second look" detail={repair.check.action} onPress={() => openRepair(repair)}
       testID="second-look-entry" buttonRef={repairButton} wide={wide} />}
@@ -413,8 +414,7 @@ function PracticeLanding() {
       : <Action label="Review past work" onPress={history} icon="replay" wide={wide} />}
   </>);
   const tools = alternatives && <View>{alternatives}</View>;
-  const showArt = !hubLarge && (!mixedBesideFresh || wide || (!compact && !large));
-  const drawing = showArt && <>
+  const drawing = !hubLarge && <>
     {preview && <View style={[styles.apparatus, { justifyContent: 'center' }]}>
       <MixedIllustration lessonId={preview} height={wide ? 164 : compact ? 84 : 112} />
     </View>}
@@ -422,7 +422,7 @@ function PracticeLanding() {
       <LessonArtwork lessonId={subject.lessonId} testID={'practice-art-' + subject.id} />
     </ScreenEnter>}
   </>;
-  const hasDrawing = showArt && (!!preview || !!subject);
+  const hasDrawing = !hubLarge && (!!preview || !!subject);
   const assignment = <>
     <View style={styles.prompt}>
       <Text accessibilityRole="header" style={[styles.skill, wide && styles.skillWide, { color: p.ink }]}>{title}</Text>
