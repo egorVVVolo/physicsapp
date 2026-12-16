@@ -10,7 +10,8 @@ import { font } from '@/theme/tokens';
 import { MainButton } from '@/ui/parts';
 import { Glide, Rise, ScreenEnter, useReducedMotionPref } from '@/ui/motion';
 import { fitPhonePages, pageOfBlock } from './page-fit';
-import { READING_MAX, wideLesson } from './reading';
+import { isDesktopAnswer } from '@/ui/desktop-answer';
+import { READING_MAX } from './reading';
 import { Instruction, Prompt, Title } from './text';
 
 export const CONTENT_MAX = 560;
@@ -83,7 +84,7 @@ function PartArrow({ forward = false }: { forward?: boolean }) {
 
 export function Frame({ children, footer, answerFooter, center, fig, figAfter, figAfterHeading, figFirst, stillContent, settleOnOpen, calculation, follow, endInView, hiddenTailFooter, scrollToTop, startAtEnd }: Props) {
   const { width, height: screenHeight } = useWindowDimensions();
-  const wide = wideLesson(width);
+  const wide = isDesktopAnswer(width, screenHeight);
   const phone = Math.min(width, screenHeight) <= 600;
   const reduced = useReducedMotionPref();
   const { palette: p } = useTheme();

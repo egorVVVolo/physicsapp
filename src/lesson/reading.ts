@@ -1,8 +1,8 @@
-import { Platform, StyleSheet, useWindowDimensions } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { useDesktopAnswer } from '@/ui/desktop-answer';
 
 // A laptop has room for a longer reading line as well as larger type.
 // Only lesson content opts in; never scale the canvas, diagram or tap coordinates.
-export const wideLesson = (width: number) => Platform.OS === 'web' && width >= 880;
 export const READING_MAX = 680;
 
 const desktop = StyleSheet.create({
@@ -15,6 +15,5 @@ const desktop = StyleSheet.create({
 });
 
 export function useLessonType() {
-  const { width } = useWindowDimensions();
-  return wideLesson(width) ? desktop : undefined;
+  return useDesktopAnswer() ? desktop : undefined;
 }
