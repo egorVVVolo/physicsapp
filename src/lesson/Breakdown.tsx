@@ -78,6 +78,8 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
     : finalMisses;
   const fullPrompts = view === 'review' ? new Map(entriesOf(lesson).map(item => [item.id, item.prompt])) : undefined;
   const backRef = useRef<ComponentRef<typeof Pressable>>(null);
+  const surface = useRef<ComponentRef<typeof View>>(null);
+  const returnPart = useRef<string>();
   const moving = useRef(false);
   useEffect(() => {
     if (!moving.current || Platform.OS !== 'web') return;
@@ -98,6 +100,27 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
   // Reuse the brief pointer-only guard when the existing result regains focus.
   const focused = useIsFocused();
   const returning = useVerdictLock(focused);
+  const tryReview = (item: FocusReview) => {
+    if (Platform.OS === 'web' && document.activeElement?.matches(':focus-visible')) returnPart.current = item.id;
+    item.onPress();
+  };
+  useEffect(() => {
+    if (!focused || Platform.OS !== 'web' || !returnPart.current) return;
+    const frame = requestAnimationFrame(() => {
+      const part = returnPart.current;
+      returnPart.current = undefined;
+      if (!(surface.current instanceof HTMLElement) || !part) return;
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && active !== document.body && active.getBoundingClientRect().height > 0) return;
+      const id = view === 'review' ? 'lesson-review-step-' + part : 'lesson-revisit-steps';
+      const target = surface.current.querySelector<HTMLElement>('[data-testid="' + id + '"]');
+      if (target && !target.closest('[inert],[aria-hidden=true]') && target.getBoundingClientRect().height > 0) {
+        if (view === 'review') target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+      } else if (backRef.current instanceof HTMLElement) backRef.current.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focused, view]);
   const desktop = useDesktopAnswer();
   const type = desktop ? readingType.wide : readingType.compact;
   const transfer = onTransfer ? transferForRun(lesson.id, state.outcomes) : undefined;
@@ -130,7 +153,7 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
   );
 
   return (
-    <View pointerEvents={returning ? 'box-only' : 'auto'}
+    <View ref={surface} pointerEvents={returning ? 'box-only' : 'auto'}
       style={{ flex: 1, paddingTop: insets.top + 8, paddingBottom: insets.bottom, backgroundColor: p.page }}>
       <View style={styles.bar}>
         <Pressable ref={backRef} accessibilityRole="button" accessibilityLabel={hasSummary && view !== 'summary' ? 'Back to results overview' : 'Close breakdown'}
@@ -146,19 +169,23 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
             <View style={[styles.summaryColumn, tightSummary && styles.summaryColumnTight]}>
               {scoreBlock}
               {review && <View style={[styles.focusCard, { backgroundColor: p.paper }]}>
-                <LessonCheckAction testID="lesson-miss-action" check={review} onPress={review.onPress} note="Ungraded" embedded />
+                <LessonCheckAction testID="lesson-miss-action" check={review} onPress={() => tryReview(review)} note="Ungraded" embedded />
                 {!!review.cue && <Text style={[styles.body, type.answer, styles.focusCue, { color: p.ink, borderTopColor: p.line }]}>{review.cue}</Text>}
               </View>}
-              <View style={styles.summaryActions}>
-                <Pressable testID="lesson-revisit-steps" accessibilityRole="button" onPress={() => open('review')}
-                  style={({ pressed }) => [styles.summaryLink, { opacity: pressed ? .65 : 1 }]}>
+              <View style={[styles.summaryActions, tightSummary && styles.summaryActionsTight]}>
+                <Pressable testID="lesson-revisit-steps" accessibilityRole="button"
+                  accessibilityLabel={finalMisses.length === 1 ? 'Review this step' : `Review ${finalMisses.length} steps`}
+                  onPress={() => open('review')}
+                  style={({ pressed }) => [styles.summaryLink, tightSummary && styles.summaryLinkTight, { opacity: pressed ? .65 : 1 }]}>
                   <Text style={[styles.link, type.action, { color: p.forceText }]}>
-                    {finalMisses.length === 1 ? 'Review this step' : `Review ${finalMisses.length} steps`}
+                    {tightSummary ? (finalMisses.length === 1 ? 'Review step' : 'Review steps')
+                      : finalMisses.length === 1 ? 'Review this step' : `Review ${finalMisses.length} steps`}
                   </Text>
                 </Pressable>
-                <Pressable testID="lesson-full-breakdown" accessibilityRole="button" onPress={() => open('full')}
-                  style={({ pressed }) => [styles.summaryLink, { opacity: pressed ? .65 : 1 }]}>
-                  <Text style={[styles.link, type.action, { color: p.muted }]}>Full breakdown</Text>
+                <Pressable testID="lesson-full-breakdown" accessibilityRole="button" accessibilityLabel="Full breakdown"
+                  onPress={() => open('full')}
+                  style={({ pressed }) => [styles.summaryLink, tightSummary && styles.summaryLinkTight, { opacity: pressed ? .65 : 1 }]}>
+                  <Text style={[styles.link, type.action, { color: p.muted }]}>{tightSummary ? 'Full results' : 'Full breakdown'}</Text>
                 </Pressable>
               </View>
             </View>
@@ -168,7 +195,7 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
       ) : view === 'review' ? (
         <Frame key="review" settleOnOpen footer={footer}>
           {reviewOrder.map((t, i) => <MissedStep key={t.id} item={{ ...t, prompt: fullPrompts?.get(t.id) ?? t.prompt }}
-            action={missedActions?.find(item => item.id === t.id)}
+            review action={missedActions?.find(item => item.id === t.id)} onTry={tryReview}
             heading={reviewOrder.length === 1 ? 'Review this step' : `Step ${i + 1} of ${reviewOrder.length}`} />)}
         </Frame>
       ) : <Frame key="full" settleOnOpen footer={footer}>
@@ -321,17 +348,22 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
   );
 }
 
-function MissedStep({ item, heading, action }: { item: ReturnType<typeof trippedUp>[number]; heading: string; action?: FocusReview }) {
+function MissedStep({ item, heading, action, review, onTry }: {
+  item: ReturnType<typeof trippedUp>[number]; heading: string; action?: FocusReview; review?: boolean; onTry?: (action: FocusReview) => void;
+}) {
   const { palette: p } = useTheme();
   const type = useDesktopAnswer() ? readingType.wide : readingType.compact;
-  return <View style={styles.reviewStep}>
+  const reason = <Text style={[styles.body, type.answer, { color: p.ink }]}>{item.note}</Text>;
+  return <View testID={review ? 'lesson-review-step-' + item.id : undefined} style={styles.reviewStep}>
     <Text accessibilityRole="header" style={[styles.h, type.subsection, { color: p.ink }]}>{heading}</Text>
+    {action && onTry && <LessonCheckAction testID={'lesson-step-action-' + item.id} check={action}
+      onPress={() => onTry(action)} note="Ungraded" />}
+    {review && reason}
     <View style={[styles.trip, { borderColor: p.line }]}>
       <Text style={[styles.tripQ, type.answer, { color: p.ink }]}>{item.prompt}</Text>
       {!!item.picked && <Text style={[styles.body, type.answer, { color: p.muted }]}>First answer: {item.picked}</Text>}
-      <Text style={[styles.body, type.answer, { color: p.ink }]}>{item.note}</Text>
+      {!review && reason}
     </View>
-    {action && <LessonCheckAction testID={'lesson-step-action-' + item.id} check={action} onPress={action.onPress} note="Ungraded" />}
   </View>;
 }
 
@@ -380,7 +412,9 @@ const styles = StyleSheet.create({
   focusCard: { borderRadius: 16, paddingHorizontal: 12, paddingVertical: 4, gap: 0 },
   focusCue: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 6, paddingBottom: 8 },
   summaryActions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18 },
+  summaryActionsTight: { flexWrap: 'nowrap', columnGap: 6 },
   summaryLink: { minHeight: 44, justifyContent: 'center' },
+  summaryLinkTight: { flex: 1, alignItems: 'center' },
   summaryFooter: { alignItems: 'center', paddingHorizontal: CONTENT_GUTTER, paddingTop: 6, paddingBottom: 12 },
   summaryFooterColumn: { width: '100%', maxWidth: CONTENT_MAX },
   reviewStep: { gap: 10 },
