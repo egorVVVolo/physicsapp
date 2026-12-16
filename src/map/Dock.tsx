@@ -14,9 +14,9 @@ export const DOCK_H = 92;
 const REACH = 130;
 export const WASH_H = DOCK_H + REACH;
 
-type Props = { height?: number; bottomPadding?: number; label: string; locked: boolean; settling?: boolean; color: LevelColor; position: SharedValue<number>; onPress: () => void };
+type Props = { height?: number; wide?: boolean; bottomPadding?: number; label: string; locked: boolean; settling?: boolean; color: LevelColor; position: SharedValue<number>; onPress: () => void };
 
-export function Dock({ height = DOCK_H, bottomPadding = 16, label, locked, settling, color, position, onPress }: Props) {
+export function Dock({ height = DOCK_H, bottomPadding = 16, wide = false, label, locked, settling, color, position, onPress }: Props) {
   const { palette: p } = useTheme();
   return (
     <View pointerEvents="box-none" style={[styles.dock, { height, paddingBottom: bottomPadding }]}>
@@ -25,7 +25,7 @@ export function Dock({ height = DOCK_H, bottomPadding = 16, label, locked, settl
       <View style={styles.column}>
         {locked ? (
           <View accessible accessibilityRole="button" accessibilityState={{ disabled: true }} aria-disabled style={[styles.locked, { backgroundColor: p.disabled }]}>
-            <Text style={[styles.lockedText, { color: p.onDisabled }]} maxFontSizeMultiplier={1.3}>
+            <Text style={[styles.lockedText, wide && styles.lockedWide, { color: p.onDisabled }]} maxFontSizeMultiplier={1.5}>
               {label}
             </Text>
           </View>
@@ -78,5 +78,6 @@ const styles = StyleSheet.create({
   column: { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center' },
   // as tall as the main button with its lip, so the card does not jump
   locked: { minHeight: 58, borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
-  lockedText: { fontFamily: font.displaySemi, fontSize: 15, lineHeight: 19, textAlign: 'center' },
+  lockedText: { fontFamily: font.displaySemi, fontSize: 17, lineHeight: 22, textAlign: 'center' },
+  lockedWide: { fontSize: 20, lineHeight: 26 },
 });

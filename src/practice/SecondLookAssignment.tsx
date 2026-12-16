@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { useState, type ComponentRef, type RefObject } from 'react';
+import { useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
 import type { Pressable } from 'react-native';
 import { levelIdOf } from '@/content/course';
 import { quickCheckDiagram } from '@/me/QuickCheckDiagram';
@@ -9,10 +9,11 @@ import { LessonArtwork } from '@/ui/LessonArtwork';
 import { MainButton } from '@/ui/parts';
 import type { Repair } from './second-look';
 
-export function SecondLookAssignment({ repair, lesson, wide, onOpen, buttonRef }: {
+export function SecondLookAssignment({ repair, lesson, wide, onOpen, buttonRef, alternatives }: {
   repair: Repair;
   lesson: string;
   wide: boolean;
+  alternatives?: ReactNode;
   onOpen: () => void;
   buttonRef: RefObject<ComponentRef<typeof Pressable> | null>;
 }) {
@@ -32,9 +33,10 @@ export function SecondLookAssignment({ repair, lesson, wide, onOpen, buttonRef }
       <View style={[styles.words, wide && styles.wideWords]}>
         <View style={styles.copy}>
           <Text accessibilityRole="header" style={[styles.title, wide && styles.wideTitle, { color: p.ink }]}>{repair.check.action}</Text>
-          <Text style={[styles.source, { color: p.muted }]}>Second look · {lesson}</Text>
+          <Text style={[styles.source, wide && styles.wideSource, { color: p.muted }]}>Second look · {lesson}</Text>
         </View>
         <MainButton testID="second-look-entry" label="Try a similar question" tone="level" color={tone} onPress={onOpen} buttonRef={buttonRef} />
+        {alternatives}
       </View>
       {wide && <View style={styles.figure}>{figure}</View>}
     </View>
@@ -43,7 +45,7 @@ export function SecondLookAssignment({ repair, lesson, wide, onOpen, buttonRef }
 
 const styles = StyleSheet.create({
   assignment: { flexGrow: 1, justifyContent: 'flex-end' },
-  wide: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 30, paddingVertical: 18 },
+  wide: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 30, paddingVertical: 10 },
   words: { gap: 16 },
   wideWords: { flex: 1, minWidth: 0, maxWidth: 530 },
   figure: { flex: 1.15, minWidth: 0 },
@@ -53,4 +55,5 @@ const styles = StyleSheet.create({
   title: { fontFamily: font.display, fontSize: 32, lineHeight: 36 },
   wideTitle: { fontSize: 42, lineHeight: 46, letterSpacing: -0.8 },
   source: { fontFamily: font.body, fontSize: 17, lineHeight: 23 },
+  wideSource: { fontSize: 20, lineHeight: 27 },
 });

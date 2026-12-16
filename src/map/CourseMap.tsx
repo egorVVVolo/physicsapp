@@ -43,7 +43,12 @@ export function CourseMap({ state: s, readOnFocus, onBack }: {
 }) {
   const { palette: p } = useTheme();
   const insets = useSafeAreaInsets();
-  const { fontScale } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
+  const wide = Platform.OS === 'web' && width >= 880;
+  const [countHeight, setCountHeight] = useState(0);
+  // Measuring one real single-line control catches browser text enlargement,
+  // which can leave the native fontScale unchanged.
+  const textScale = Math.max(fontScale, countHeight / (wide ? 24 : 22));
   const selected = useRef<string | undefined>(undefined);
   const [size, setSize] = useState({ width: 0, height: 0 });
 
@@ -61,12 +66,12 @@ export function CourseMap({ state: s, readOnFocus, onBack }: {
         <View style={styles.topBar}>
           <Pressable accessibilityRole="button" accessibilityLabel="Back to all courses" onPress={onBack} hitSlop={8} style={({ pressed }) => [styles.courses, { opacity: pressed ? 0.6 : 1 }]}>
             <Art xml={uiIcon('back')} width={22} color={p.ink} />
-            <Text style={[styles.coursesText, { color: p.ink }]} maxFontSizeMultiplier={1.3}>Learn</Text>
+            <Text style={[styles.coursesText, wide && styles.coursesWide, { color: p.ink }]} maxFontSizeMultiplier={1.5}>Courses</Text>
           </Pressable>
-          <View style={{ flex: 1 }} />
           <View style={styles.count} accessible accessibilityLabel={`${doneCount} of ${ready.length} lessons done`}>
-            <Text style={[styles.countText, { color: p.muted }]} maxFontSizeMultiplier={1.3}>
-              {doneCount} / {ready.length} done
+            <Text style={[styles.countText, wide && styles.countWide, { color: p.muted }]} maxFontSizeMultiplier={1.5}
+              onLayout={e => setCountHeight(e.nativeEvent.layout.height)}>
+              {doneCount} of {ready.length} done
             </Text>
           </View>
         </View>
@@ -80,8 +85,8 @@ export function CourseMap({ state: s, readOnFocus, onBack }: {
           if (width > 0 && height > 0) setSize((old) => (old.width === width && old.height === height ? old : { width, height }));
         }}
       >
-        {s.loaded && size.height > 0 && <Roll key={`${size.width}x${size.height}:${fontScale}`}
-          width={size.width} height={size.height} fontScale={fontScale} selected={selected}
+        {s.loaded && size.height > 0 && <Roll key={`${size.width}x${size.height}:${textScale}`}
+          width={size.width} height={size.height} fontScale={textScale} wide={wide} selected={selected}
           list={list} next={next} unlockBy={unlockBy} finished={s.finished} saved={s.saved} readOnFocus={readOnFocus} />}
       </View>
     </View>
@@ -89,20 +94,20 @@ export function CourseMap({ state: s, readOnFocus, onBack }: {
 }
 
 type RollProps = {
-  width: number; height: number; fontScale: number; selected: RefObject<string | undefined>; readOnFocus: boolean;
+  width: number; height: number; fontScale: number; wide: boolean; selected: RefObject<string | undefined>; readOnFocus: boolean;
   list: ReturnType<typeof mapLessons>['list']; next: string; unlockBy: string; finished: Set<string>; saved: Record<string, Saved>;
 };
 
 /** The plate, the scrolling part and the card, once the room and the learner's state are known: it can stand in place from its first frame. */
-function Roll({ width, height, fontScale, selected, list, next, unlockBy, finished, saved, readOnFocus }: RollProps) {
+function Roll({ width, height, fontScale, wide, selected, list, next, unlockBy, finished, saved, readOnFocus }: RollProps) {
   const reduced = useReducedMotionPref();
-  const header = headerHeight(width, fontScale);
+  const header = headerHeight(width, fontScale, wide);
   const mapHeight = height - header;
   const tight = mapHeight < 360 && fontScale > 1.15;
   const dockRise = width <= 450 ? Math.round(Math.min(48, Math.max(0, (mapHeight - 590) * 0.33))) : 0;
-  const dockH = (tight ? 76 : DOCK_H) + dockRise;
+  const dockH = DOCK_H + dockRise;
   const visible = mapHeight - dockH;
-  const metrics = useMemo(() => mapMetrics(width, visible, fontScale), [width, visible, fontScale]);
+  const metrics = useMemo(() => mapMetrics(width, visible, fontScale, wide), [width, visible, fontScale, wide]);
   const line = metrics.line;
   const band = paintBand(metrics, visible);
   const { items, ys, contentHeight } = useMemo(() => {
@@ -314,7 +319,7 @@ function Roll({ width, height, fontScale, selected, list, next, unlockBy, finish
 
   return (
     <View style={[StyleSheet.absoluteFill, !shown && styles.hidden]}>
-      <LevelHeader level={level} position={position} height={header} />
+      <LevelHeader level={level} position={position} height={header} wide={wide} />
       <View style={{ height: mapHeight }}>
         <View pointerEvents="none" style={[styles.wash, { height: WASH_H + dockRise }]}>
           <Wash position={position} name="back" full={(WASH_H - DOCK_H - 2) / (WASH_H + dockRise)} />
@@ -361,6 +366,7 @@ function Roll({ width, height, fontScale, selected, list, next, unlockBy, finish
       </View>
       {shown && readOnFocus && <Dock
         height={dockH}
+        wide={wide}
         bottomPadding={(tight ? 8 : 16) + dockRise}
         label={button.label}
         locked={button.locked}
@@ -470,11 +476,13 @@ const styles = StyleSheet.create({
   fade: { position: 'absolute', left: 0, top: 0 },
   wash: { position: 'absolute', left: 0, right: 0, bottom: 0, height: WASH_H },
   column: { width: '100%', maxWidth: CONTENT_MAX + 40, alignSelf: 'center', paddingHorizontal: 20 },
-  topBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 6, paddingBottom: 8 },
+  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, paddingTop: 6, paddingBottom: 8 },
   courses: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, paddingRight: 8 },
-  coursesText: { fontFamily: font.displaySemi, fontSize: 16 },
+  coursesText: { fontFamily: font.displaySemi, fontSize: 17, lineHeight: 22 },
+  coursesWide: { fontSize: 20, lineHeight: 25 },
   count: { alignItems: 'flex-end', justifyContent: 'center', minHeight: 44 },
-  countText: { fontFamily: font.bodyMedium, fontSize: 14, fontVariant: ['tabular-nums'] },
+  countText: { fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 22, fontVariant: ['tabular-nums'] },
+  countWide: { fontSize: 19, lineHeight: 24 },
   back: { position: 'absolute', left: NEXT_CHIP_INSET, width: NEXT_CHIP_W, height: NEXT_CHIP_H },
   backLip: { width: NEXT_CHIP_W, height: NEXT_CHIP_H, borderRadius: NEXT_CHIP_W / 2, paddingBottom: 4 },
   backFace: { width: NEXT_CHIP_W, height: NEXT_CHIP_H - 4, borderRadius: NEXT_CHIP_W / 2, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },

@@ -1,7 +1,7 @@
 // A short index, not six extra course cards. A locked topic is still a valid
 // destination: the map, not this list, decides whether a lesson can start.
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { uiIcon } from '@/art/uiIcons';
 import { CONTENT_MAX } from '@/lesson/Frame';
@@ -25,6 +25,8 @@ type Props = {
 export function TopicIndex({ state, selected, onBrowse, onSelect, onBack }: Props) {
   const { palette: p, level } = useTheme();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const wide = Platform.OS === 'web' && width >= 880;
   const { finished, started, loaded } = state;
   const { rows } = courseTopics(finished, started);
   const [space, setSpace] = useState(0);
@@ -45,7 +47,7 @@ export function TopicIndex({ state, selected, onBrowse, onSelect, onBack }: Prop
               <Art xml={uiIcon('back')} width={24} color={p.ink} />
             </View>
           </Pressable>
-          <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]}>Topics</Text>
+          <Text accessibilityRole="header" style={[styles.title, wide && styles.titleWide, { color: p.ink }]}>Topics</Text>
         </View>
         <View style={styles.room} onLayout={e => setSpace(e.nativeEvent.layout.height)}>
           {loaded && (
@@ -72,10 +74,10 @@ export function TopicIndex({ state, selected, onBrowse, onSelect, onBack }: Prop
                         style={[styles.row, { borderTopColor: p.line }]}>
                         <TopicDisc tone={tone} />
                         <View style={styles.details}>
-                          <Text style={[styles.topic, { color: p.ink }]}>{title}</Text>
+                          <Text style={[styles.topic, wide && styles.topicWide, { color: p.ink }]}>{title}</Text>
                           <View style={styles.status}>
                             {!!unlockBy && <Art xml={uiIcon('lock')} width={15} color={p.muted} />}
-                            <Text style={[styles.meta, { color: p.muted }]}>{status}</Text>
+                            <Text style={[styles.meta, wide && styles.metaWide, { color: p.muted }]}>{unlockBy ? `Finish ${unlockBy} first` : status}</Text>
                           </View>
                         </View>
                         <Art xml={uiIcon('forward')} width={18} color={p.muted} />
@@ -104,6 +106,9 @@ const styles = StyleSheet.create({
   row: { minHeight: 82, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderTopWidth: StyleSheet.hairlineWidth },
   details: { flex: 1, gap: 2 },
   topic: { fontFamily: font.displaySemi, fontSize: 20, lineHeight: 25 },
+  titleWide: { fontSize: 40, lineHeight: 46 },
+  topicWide: { fontSize: 24, lineHeight: 30 },
   status: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   meta: { flexShrink: 1, fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 21 },
+  metaWide: { fontSize: 18, lineHeight: 24 },
 });

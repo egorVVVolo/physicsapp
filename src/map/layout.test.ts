@@ -107,6 +107,18 @@ test('larger text gets room before art on compact phones', () => {
   assert.ok(mapMetrics(320, 281, 1.45).artH < mapMetrics(320, 281).artH);
 });
 
+test('desktop headings scale before the drawing, and browser-enlarged compact names keep full room', () => {
+  const desk = mapMetrics(1024, 420, 1, true);
+  assert.deepEqual([desk.titleSize, desk.titleLine, desk.titleWidth], [32, 37, 470]);
+  for (const [width, height, wide] of [[320, 262, false], [1024, 402, true]] as const) {
+    const standard = mapMetrics(width, height, 1, wide);
+    const enlarged = mapMetrics(width, height, 1.5, wide);
+    assert.ok(enlarged.titleH >= enlarged.titleLine * 4.5, 'three genuinely enlarged lines');
+    assert.ok(enlarged.line + enlarged.below <= height);
+    assert.ok(enlarged.artH <= standard.artH);
+  }
+});
+
 test('passing through focus does not abruptly reverse the zoom or fade', () => {
   const row = 400;
   const centre = drum(0, row);

@@ -24,21 +24,23 @@ const ART_BEFORE_PEEK = 176;
 const ART_MAX = 240;
 
 /** The sizes of the map for the room it has: the drawing's box, the height of a row, and where the focus line is. */
-export type Metrics = { artW: number; artH: number; row: number; line: number; titleH: number; below: number; compactTitle: boolean };
+export type Metrics = { artW: number; artH: number; row: number; line: number; titleH: number; below: number; titleSize: number; titleLine: number; titleWidth: number };
 
 /**
  * `visible`: height of the map above the bottom card. The lesson in focus stands just above the card, its drawing,
  * puck and title whole. Its drawing is big; where there is room to spare, the lesson before shows above it. `line` is
  * where the focused puck's top face then is.
  */
-export function mapMetrics(width: number, visible: number, fontScale = 1): Metrics {
-  const scale = Math.max(1, Math.min(1.45, fontScale));
+export function mapMetrics(width: number, visible: number, fontScale = 1, wide = false): Metrics {
+  const scale = Math.max(1, Math.min(1.5, fontScale));
   const compact = width <= 375;
-  const lineHeight = compact ? 28 : 31;
-  const measure = Math.min(350, width - 36) / scale;
+  const titleSize = wide ? 32 : compact ? 24 : 26;
+  const titleLine = wide ? 37 : compact ? 28 : 31;
+  const titleWidth = wide ? 470 : 350;
+  const measure = Math.min(titleWidth, width - 36) / scale;
   // The longest title can need a third line even at a modest increase on 320 pt.
   const titleLines = width < 320 && measure < 215 ? 4 : scale > 1.15 || (measure < 272 && scale > 1) ? 3 : 2;
-  const titleH = Math.max(TITLE_H, Math.ceil(titleLines * lineHeight * scale) + 2);
+  const titleH = Math.max(TITLE_H, Math.ceil(titleLines * titleLine * scale) + 2);
   const below = BELOW + titleH - TITLE_H;
   const around = ART_GAP + PUCK_FACE + below;
   const room = Math.max(0, visible - around - 4);
@@ -49,7 +51,7 @@ export function mapMetrics(width: number, visible: number, fontScale = 1): Metri
   const grow = tallPhone ? Math.min(28, Math.max(0, (visible - 510) * 0.4)) : 0;
   const artH = room < 52 ? 0 : Math.round(Math.max(artMin, Math.min(ART_MAX + grow, Math.max(whole - PEEK, Math.min(ART_BEFORE_PEEK, whole)))));
   const artW = Math.round(Math.min(width - 32, artH * 1.3, grow > 0 ? 354 : 320));
-  return { artH, artW, titleH, below, compactTitle: width <= 375, row: artH + around + ROW_GAP, line: Math.round(Math.max(artH + ART_GAP + PUCK_FACE, visible - below - 4)) };
+  return { artH, artW, titleH, below, titleSize, titleLine, titleWidth, row: artH + around + ROW_GAP, line: Math.round(Math.max(artH + ART_GAP + PUCK_FACE, visible - below - 4)) };
 }
 
 export type MapItem = { level: number; index: number; y: number };

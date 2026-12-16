@@ -82,7 +82,7 @@ function PaintedRow({ lesson, index, y, focused, metrics: m, scroll, flat, chapt
         </View>
       </Animated.View>
       <View style={[styles.titleBox, { height: m.titleH }]}>
-        <Text testID={`learn-puck-title-${index}`} style={[styles.title, m.compactTitle && styles.compactTitle, { color: focused ? p.ink : p.muted }]} maxFontSizeMultiplier={1.45}>
+        <Text testID={`learn-puck-title-${index}`} style={[styles.title, { fontSize: m.titleSize, lineHeight: m.titleLine, maxWidth: m.titleWidth, color: focused ? p.ink : p.muted }]} maxFontSizeMultiplier={1.5}>
           {lesson.title}
         </Text>
       </View>
@@ -98,6 +98,5 @@ const styles = StyleSheet.create({
   puck: { width: PUCK_W, height: PUCK_H, transformOrigin: `50% ${PUCK_FACE}px` },
   press: { transform: [{ translateY: 3 }] },
   titleBox: { marginTop: TITLE_GAP, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
-  title: { fontFamily: font.displaySemi, fontSize: 26, lineHeight: 31, textAlign: 'center', maxWidth: 350 },
-  compactTitle: { fontSize: 24, lineHeight: 28 },
+  title: { fontFamily: font.displaySemi, textAlign: 'center' },
 });

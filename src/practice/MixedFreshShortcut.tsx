@@ -7,12 +7,13 @@ import { Art } from '@/ui/Art';
 
 type Props = {
   compact: boolean;
+  wide?: boolean;
   onPress: () => void;
   buttonRef?: RefObject<ComponentRef<typeof Pressable> | null>;
 };
 
 /** A secondary route, not a second primary or preview for the open mix. */
-export function MixedFreshShortcut({ compact, onPress, buttonRef }: Props) {
+export function MixedFreshShortcut({ compact, wide = false, onPress, buttonRef }: Props) {
   const { palette: p } = useTheme();
   return (
     <Pressable ref={buttonRef} testID="fresh-practice-after-mix" accessibilityRole="button"
@@ -21,7 +22,7 @@ export function MixedFreshShortcut({ compact, onPress, buttonRef }: Props) {
       style={({ pressed }) => [styles.base, compact ? styles.paired : [styles.row, { borderTopColor: p.line }],
         pressed && styles.tapped]}>
       <View style={styles.copy}>
-        <Text style={[styles.label, { color: p.ink }]}>New questions</Text>
+        <Text style={[styles.label, wide && styles.wideLabel, { color: p.ink }]}>New questions</Text>
       </View>
       {!compact && <Art xml={uiIcon('forward')} width={18} color={p.muted} />}
     </Pressable>
@@ -34,5 +35,6 @@ const styles = StyleSheet.create({
   row: { borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10 },
   copy: { minWidth: 0, flexShrink: 1, flexGrow: 1, justifyContent: 'center' },
   label: { fontFamily: font.bodySemi, fontSize: 17, lineHeight: 22 },
+  wideLabel: { fontSize: 20, lineHeight: 26 },
   tapped: { opacity: 0.62 },
 });

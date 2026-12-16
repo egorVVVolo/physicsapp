@@ -7,9 +7,13 @@ import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 import { useReducedMotionPref } from '@/ui/motion';
 
-export function headerHeight(width: number, fontScale: number) {
-  const scale = Math.max(1, Math.min(1.35, fontScale));
-  return width < 345 || scale > 1 ? Math.max(44, Math.ceil(2 * 25 * scale) + 4) : 44;
+export function headerHeight(width: number, fontScale: number, wide = false) {
+  const scale = Math.max(1, Math.min(1.5, fontScale));
+  const line = wide ? 30 : 26;
+  // Reserve two lines before the longest section can wrap. The header must leave the
+  // same room for every section so the drum does not jump when it rotates.
+  const lines = !wide && (width < 345 || width / scale < 360) ? 2 : 1;
+  return Math.max(wide ? 48 : 44, Math.ceil(lines * line * scale) + 6);
 }
 const ROLL = 13;
 export const CHANGE_MS = 220;
@@ -24,7 +28,7 @@ export function useLevelPosition(level: number): SharedValue<number> {
   return position;
 }
 
-export function LevelHeader({ level, position, height }: { level: number; position: SharedValue<number>; height: number }) {
+export function LevelHeader({ level, position, height, wide = false }: { level: number; position: SharedValue<number>; height: number; wide?: boolean }) {
   const { palette: p } = useTheme();
   const now = course.levels[level];
   return (
@@ -32,7 +36,7 @@ export function LevelHeader({ level, position, height }: { level: number; positi
       <View accessible accessibilityRole="header" accessibilityLabel={`Section ${level + 1}, ${now.title}`} style={[styles.column, { borderTopColor: p.line }]}>
         {course.levels.map((l, i) => (
           <Name key={l.id} i={i} position={position}>
-            <Text style={[styles.title, { color: p.ink }]} maxFontSizeMultiplier={1.35}>
+            <Text style={[styles.title, wide && styles.wideTitle, { color: p.ink }]} maxFontSizeMultiplier={1.5}>
               {l.title}
             </Text>
           </Name>
@@ -58,5 +62,6 @@ const styles = StyleSheet.create({
   box: { paddingHorizontal: 20 },
   column: { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', flex: 1, overflow: 'hidden', borderTopWidth: StyleSheet.hairlineWidth },
   name: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
-  title: { fontFamily: font.displaySemi, fontSize: 20, lineHeight: 25, textAlign: 'center' },
+  title: { fontFamily: font.displaySemi, fontSize: 21, lineHeight: 26, textAlign: 'center' },
+  wideTitle: { fontSize: 24, lineHeight: 30 },
 });

@@ -51,8 +51,8 @@ export function CoursePicker({ state, onOpen, onTopics }: {
                   {mechanics.title}
                 </Text>
                 <View>
-                  <Text style={[styles.programme, wide && styles.wideType, { color: p.muted }]}>{programme}</Text>
-                  <Text style={[styles.programme, wide && styles.wideType, { color: p.muted }]}>{unit}</Text>
+                  <Text style={[styles.programme, wide && styles.wideType, { color: p.muted }]}>Edexcel International A Level</Text>
+                  <Text style={[styles.programme, wide && styles.wideType, { color: p.muted }]}>Unit 1 · WPH11</Text>
                 </View>
                 <Text style={[styles.summary, wide && styles.wideType, { color: level(levelColors.motion).text }]}>{condensedCopy ? compactSummary : summary}</Text>
               </View>
