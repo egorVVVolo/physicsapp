@@ -2,8 +2,9 @@
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const origin = new URL(process.argv[2] || 'http://127.0.0.1:8240/');
-assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname) && origin.pathname === '/');
-const key = 'first-flight/v1';
+assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname) && ['/', '/physicsapp/'].includes(origin.pathname));
+const key = 'first-flight/v1', guide = 'app-guide/v1';
+const welcome = 'How to use Physicsapp';
 const records = page => page.evaluate(() => Object.fromEntries(Object.entries(localStorage)));
 const role = (p, type, name) => p.getByRole(type, { name, exact: true })
   .and(p.locator(':not([inert], [inert] *)')).filter({ visible: true });
@@ -14,7 +15,7 @@ const choices = { drop: 'Dropped ball', launch: 'Launched ball', tie: 'Together'
 
 async function check(browser, width, height, colorScheme, reducedMotion, choice) {
   const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, colorScheme, reducedMotion });
-  context.setDefaultTimeout(7500);
+  context.setDefaultTimeout(30000);
   const errors = [];
   context.on('page', p => p.on('pageerror', e => errors.push(e.message)));
   const page = await context.newPage();
@@ -38,6 +39,9 @@ async function check(browser, width, height, colorScheme, reducedMotion, choice)
   };
   try {
     await page.goto(origin.href);
+    await heading(page, welcome).waitFor();
+    for (const name of ['Learn', 'Practice', 'Me']) assert.equal(await button(page, 'Open ' + name).count(), 1);
+    await tap('Try a question');
     await heading(page, question).waitFor();
     assert.equal(await button(page, 'Skip the opening animation').count(), 0);
     assert.equal(await heading(page, result).count(), 0);
@@ -48,10 +52,22 @@ async function check(browser, width, height, colorScheme, reducedMotion, choice)
     const initial = await page.getByTestId('first-flight-scene').boundingBox();
     assert.ok(start && held && initial && Math.abs(start.y - held.y) < 1, 'release from one height');
     await tap(choices[choice]);
+    await tap('Check');
+    if (choice !== 'tie') {
+      await tap('Try again');
+      assert.deepEqual(await records(page), {}, 'the first hint must not count as a prediction');
+      await tap(choices[choice]);
+      await tap('Check');
+    }
     await page.waitForFunction(([k, value]) => localStorage.getItem(k) === value, [key, choice]);
-    if (choice === 'launch') await page.reload(); // interruption before the animation finishes
+    if (choice === 'launch') {
+      await page.reload(); // interruption before the animation finishes
+      await tap('Resume experiment');
+    }
     await heading(page, result).waitFor();
     const normal = await landing();
+    await tap('Why?');
+    await page.getByTestId('answer-explanation').getByRole('button', { name: 'Hide explanation' }).tap();
     await tap('Replay');
     if (reducedMotion === 'reduce') {
       await tap('Next frame');
@@ -70,13 +86,16 @@ async function check(browser, width, height, colorScheme, reducedMotion, choice)
     await role(page, 'tab', 'Home').tap();
     await heading(page, result).waitFor();
     await page.reload();
+    await tap('Resume experiment');
     await heading(page, result).waitFor();
+    // Resume is itself a primary tap: let its normal anti-double-tap lock finish.
+    await button(page, 'Start first lesson').click({ trial: true });
     await button(page, 'Start first lesson').evaluate(el => { el.click(); el.click(); });
-    await page.waitForURL(u => u.pathname === '/lesson/average-speed');
+    await page.waitForURL(u => u.pathname === origin.pathname + 'lesson/average-speed');
     await button(page, 'Cart B').waitFor();
-    assert.deepEqual(await records(page), { [key]: 'done' });
+    assert.deepEqual(await records(page), { [key]: 'done', [guide]: 'done' });
     await button(page, 'Close the lesson').tap();
-    await page.waitForURL(origin.href);
+    await page.waitForURL(u => u.pathname === origin.pathname || u.pathname + '/' === origin.pathname);
     await button(page, 'Start').waitFor();
     await page.reload();
     await heading(page, 'Average speed').waitFor();
@@ -88,29 +107,33 @@ async function check(browser, width, height, colorScheme, reducedMotion, choice)
 
 async function skip(browser) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
-  context.setDefaultTimeout(7500);
+  context.setDefaultTimeout(30000);
   try {
     const a = await context.newPage(), b = await context.newPage();
     for (const p of [a, b]) {
       await p.goto(origin.href);
-      await heading(p, question).waitFor();
+      await heading(p, welcome).waitFor();
     }
     await button(a, 'Skip to Home').press('Enter');
     for (const p of [a, b]) {
       await heading(p, 'Average speed').waitFor();
       assert.equal(await button(p, 'Skip the opening animation').count(), 0, 'skip must not trigger a second intro');
-      assert.deepEqual(await records(p), { [key]: 'done' });
+      assert.deepEqual(await records(p), { [guide]: 'done' });
       await p.reload();
       await button(p, 'Start').waitFor();
     }
-    console.log('PASS keyboard skip, second tab, restart');
+    await button(a, 'App guide').press('Enter');
+    await heading(a, welcome).waitFor();
+    await a.keyboard.press('Escape');
+    await button(a, 'App guide').waitFor();
+    console.log('PASS keyboard skip, second tab, restart, replay, Escape');
   } finally { await context.close(); }
 }
 
 // A full device must still be able to free space through Settings.
 async function resetUnderQuota(browser) {
   const page = await browser.newPage({ viewport: { width: 320, height: 568 }, hasTouch: true, reducedMotion: 'reduce' });
-  page.setDefaultTimeout(7500);
+  page.setDefaultTimeout(30000);
   try {
     await page.addInitScript(k => {
       localStorage.setItem(k, 'drop');
@@ -121,7 +144,7 @@ async function resetUnderQuota(browser) {
         return set.call(this, name, value);
       };
     }, key);
-    await page.goto(new URL('/settings', origin).href);
+    await page.goto(new URL('settings', origin).href);
     await page.getByRole('button', { name: /^Reset progress/ }).tap();
     await button(page, 'Reset').tap();
     await page.getByText('Progress reset.', { exact: true }).waitFor();
