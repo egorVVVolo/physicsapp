@@ -13,11 +13,14 @@ import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
 
+import { TourBracket } from '@/home/TourSpotlight';
+
 type Props = {
   lesson: MapLesson;
   index: number;
   y: number;
   focused: boolean;
+  tourTarget?: boolean;
   /** Near enough to mount its artwork and scroll worklets. */
   drawn: boolean;
   metrics: Metrics;
@@ -56,7 +59,7 @@ export const LessonRow = memo(function LessonRow(props: Props) {
   );
 });
 
-function PaintedRow({ lesson, index, y, focused, metrics: m, scroll, flat, chaptersDone, chapters, pressed }: Props & { pressed: boolean }) {
+function PaintedRow({ lesson, index, y, focused, tourTarget, metrics: m, scroll, flat, chaptersDone, chapters, pressed }: Props & { pressed: boolean }) {
   const { palette: p } = useTheme();
   const line = m.line;
   const row = m.row;
@@ -77,6 +80,7 @@ function PaintedRow({ lesson, index, y, focused, metrics: m, scroll, flat, chapt
         </View>
       )}
       <Animated.View style={[styles.puck, turn]}>
+        {tourTarget && <TourBracket target="lesson-puck" inset={-5} />}
         <View style={pressed ? styles.press : undefined}>
           <MapPuck levelId={lesson.levelId} state={lesson.state} chaptersDone={chaptersDone} chapters={chapters} />
         </View>

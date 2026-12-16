@@ -7,6 +7,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { courseCradle, CRADLE_H, CRADLE_W } from '@/art/courseCradle';
 import { uiIcon } from '@/art/uiIcons';
 import { courses, MECHANICS_ID, type CourseArt, type CourseEntry } from '@/content/courses';
+import { TourBracket } from '@/home/TourSpotlight';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import type { CourseState } from '@/session/useCourseState';
 import { useTheme } from '@/theme/ThemeContext';
@@ -18,8 +19,8 @@ const mechanics = courses.find(c => c.id === MECHANICS_ID && c.ready);
 const programme = 'Pearson Edexcel International A Level';
 const unit = 'Unit 1 (WPH11)';
 
-export function CoursePicker({ state, onOpen, onTopics }: {
-  state: CourseState; onOpen: () => void; onTopics: () => void;
+export function CoursePicker({ state, onOpen, onTopics, guided = false }: {
+  state: CourseState; onOpen: () => void; onTopics: () => void; guided?: boolean;
 }) {
   const { palette: p, level } = useTheme();
   const insets = useSafeAreaInsets();
@@ -38,7 +39,7 @@ export function CoursePicker({ state, onOpen, onTopics }: {
 
   return (
     <ScrollView bounces={false} alwaysBounceVertical={false} style={{ backgroundColor: p.page }}
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + 12 }]}>
+      contentContainerStyle={[styles.content, { paddingTop: (guided ? 0 : insets.top) + 12 }]}>
       <View style={[styles.column, wide && styles.wideColumn, tight && styles.tightColumn]}>
         <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]}
           onLayout={e => setLargeText(e.nativeEvent.layout.height > 46)}>Learn</Text>
@@ -65,6 +66,7 @@ export function CoursePicker({ state, onOpen, onTopics }: {
                   <View style={[styles.lip, actionWidth, { backgroundColor: p.primaryLip }]} onLayout={e => setActionHeight(e.nativeEvent.layout.height)}>
                     <View style={[styles.face, { backgroundColor: p.primary, transform: [{ translateY: pressed ? LIP : 0 }] }]}>
                       <Text style={[styles.action, wide && styles.wideButton, { color: p.onPrimary }]} maxFontSizeMultiplier={1.3}>Open course map</Text>
+                      {guided && <TourBracket target="course-map" inset={-5} />}
                     </View>
                   </View>
                 )}

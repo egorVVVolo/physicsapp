@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type ComponentRef, type ReactNode, type R
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Path, SvgXml } from 'react-native-svg';
+import { TourBracket } from '@/home/TourSpotlight';
 import { levelColumns, type ColumnPlace } from '@/art/progress3d';
 import { uiIcon } from '@/art/uiIcons';
 import { useTheme } from '@/theme/ThemeContext';
@@ -14,6 +15,7 @@ import type { LevelEvidence } from './lessonEvidence';
 
 type Props = {
   top: number;
+  tourMotion?: boolean;
   evidence: { levels: LevelEvidence[]; done: number; total: number } | null;
   picked: string | null;
   onPick: (id: string | null) => void;
@@ -28,7 +30,7 @@ type Props = {
 };
 
 export function DesktopMe({
-  top, evidence, picked, onPick, titleRef, onBack, viewingSummary, onLabelRef, toolbar, target, recovery, results,
+  top, tourMotion, evidence, picked, onPick, titleRef, onBack, viewingSummary, onLabelRef, toolbar, target, recovery, results,
 }: Props) {
   const { palette: p, dark, level } = useTheme();
   const { height } = useWindowDimensions();
@@ -55,7 +57,7 @@ export function DesktopMe({
                 <Text style={[styles.caption, { color: p.muted }]}>lessons done</Text>
               </View>
             </View>
-            <DesktopKeys counts={evidence.levels} chosen={picked} onPick={onPick} onLabelRef={onLabelRef} />
+            <DesktopKeys tourMotion={tourMotion} counts={evidence.levels} chosen={picked} onPick={onPick} onLabelRef={onLabelRef} />
             {target && <View style={[styles.target, { borderTopColor: p.line }]}>{target}</View>}
           </View>
           <View testID="me-desktop-results" style={[styles.sheet, { backgroundColor: p.paper }, !dark && { borderWidth: 1, borderColor: p.line }]}>
@@ -84,8 +86,8 @@ export function DesktopMe({
   );
 }
 
-function DesktopKeys({ counts, chosen, onPick, onLabelRef }: {
-  counts: LevelEvidence[]; chosen: string | null; onPick: (id: string | null) => void; onLabelRef: Props['onLabelRef'];
+function DesktopKeys({ counts, chosen, onPick, onLabelRef, tourMotion }: {
+  counts: LevelEvidence[]; chosen: string | null; onPick: (id: string | null) => void; onLabelRef: Props['onLabelRef']; tourMotion?: boolean;
 }) {
   const { palette: p, dark, level } = useTheme();
   const tones = dark ? darkSolidTones : solidTones;
@@ -127,6 +129,7 @@ function DesktopKeys({ counts, chosen, onPick, onLabelRef }: {
             style={({ pressed }) => [styles.key, large && styles.largeKey,
               { borderColor: selected ? color.text : dark ? 'transparent' : p.line,
                 backgroundColor: selected ? p.selectBg : dark ? p.paper : p.page, opacity: pressed ? .72 : 1 }]}>
+            {tourMotion && c.id === 'motion' && <TourBracket step="me" target="motion" inset={2} />}
             <View aria-hidden style={[styles.keyDot, { backgroundColor: color.main }]} />
             <View style={[styles.keyCopy, large && styles.largeKeyCopy]}>
               <Text onLayout={c.id === 'motion' ? e => setLargeLabel(e.nativeEvent.layout.height > 30) : undefined}

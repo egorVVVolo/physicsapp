@@ -8,7 +8,7 @@ type Overview = { kind: 'loading' } | { kind: 'error' } | {
 };
 
 /** Never render a cached offer as current while the route refreshes. */
-export function useFreshOverview(enabled = true) {
+export function useFreshOverview(enabled = true, readOnly = false) {
   'use no memo';
   const [snapshot, setSnapshot] = useState<Overview>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -16,11 +16,11 @@ export function useFreshOverview(enabled = true) {
     if (!enabled) return;
     let alive = true;
     setSnapshot({ kind: 'loading' });
-    Promise.all([freshPractice.load(), freshPractice.registeredFinished()]).then(
+    Promise.all([readOnly ? freshPractice.peek() : freshPractice.load(), freshPractice.registeredFinished()]).then(
       ([fresh, registeredFinished]) => { if (alive) setSnapshot({ kind: 'ready', fresh, registeredFinished }); },
       () => { if (alive) setSnapshot({ kind: 'error' }); },
     );
     return () => { alive = false; };
-  }, [attempt, enabled]));
+  }, [attempt, enabled, readOnly]));
   return { snapshot, refresh: () => setAttempt(n => n + 1) };
 }

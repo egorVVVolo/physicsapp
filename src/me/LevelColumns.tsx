@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import { TourBracket } from '@/home/TourSpotlight';
 import { levelColumns } from '@/art/progress3d';
 import { svg } from '@/art/svg';
 import { uiIcon } from '@/art/uiIcons';
@@ -32,13 +33,14 @@ const shortLabel = (title: string) => title.replace(' and ', ' & ');
 
 type Props = {
   counts: LevelEvidence[];
+  tourMotion?: boolean;
   chosen: string | null;
   open: SharedValue<number>;
   onChoose: (levelId: string | null) => void;
   onLabelRef: (id: string, node: ComponentRef<typeof Pressable> | null) => void;
 };
 
-export function LevelColumns({ counts, chosen, open, onChoose, onLabelRef }: Props) {
+export function LevelColumns({ counts, chosen, open, onChoose, onLabelRef, tourMotion = false }: Props) {
   const { palette: p, dark, level } = useTheme();
   const { width, height, fontScale } = useWindowDimensions();
   const safe = useSafeAreaInsets();
@@ -128,7 +130,7 @@ export function LevelColumns({ counts, chosen, open, onChoose, onLabelRef }: Pro
             top: Math.max(0, head + c.top*ky - 4), h: Math.max(44, (c.bottom-c.top)*ky + 4) };
           const to = { left: flatX(i) - rowW/2, width: rowW, top: narrow ? Math.floor(i/3)*44 : 0, h: narrow ? 44 : flat };
           return <Target key={id} id={id} name={keyName(item)} selected={chosen === id} expanded={expanded}
-            open={open} from={narrow ? to : from} to={to} {...press(id)} />;
+            tour={expanded && tourMotion && id === 'motion'} open={open} from={narrow ? to : from} to={to} {...press(id)} />;
         })}
         {expanded && <Animated.View pointerEvents="none" style={[{
           position: 'absolute', top: flatY(counts.findIndex(c => c.id === chosen)) + 11,
@@ -150,6 +152,7 @@ export function LevelColumns({ counts, chosen, open, onChoose, onLabelRef }: Pro
                 <Text onLayout={c.id === counts[0].id ? e => setLargeLabel(e.nativeEvent.layout.height > 27) : undefined}
                   style={[styles.labelText, { color: p.ink }]}>{shortLabel(c.title)}</Text>
                 <Art xml={uiIcon('forward')} width={14} color={p.muted} />
+                {tourMotion && c.id === 'motion' && !expanded && <TourBracket step="me" target="motion" inset={1} />}
               </Pressable>
             ))}
           </View>
@@ -176,8 +179,8 @@ function TrayArt({ xml, width, height }: { xml: string; width: number; height: n
 }
 
 type Box = { left: number; top: number; width: number; h: number };
-function Target({ id, name, selected, expanded, open, from, to, ...press }: {
-  id: string; name: string; selected: boolean; expanded: boolean; open: SharedValue<number>;
+function Target({ id, name, selected, expanded, open, from, to, tour, ...press }: {
+  id: string; name: string; selected: boolean; expanded: boolean; open: SharedValue<number>; tour?: boolean;
   from: Box; to: Box; onPressIn: () => void; onPressOut: () => void; onPress: () => void;
 }) {
   const style = useAnimatedStyle(() => {
@@ -190,7 +193,7 @@ function Target({ id, name, selected, expanded, open, from, to, ...press }: {
       aria-hidden={!expanded} tabIndex={expanded ? 0 : -1}
       importantForAccessibility={expanded ? 'yes' : 'no'}
       accessibilityLabel={name} accessibilityState={{ expanded: selected }}
-      style={[styles.target, style]} {...press} />
+      style={[styles.target, style]} {...press}>{tour && <TourBracket step="me" target="motion" />}</AnimatedPressable>
   );
 }
 

@@ -38,8 +38,8 @@ const FADE = 24;
 const iosTrial = __DEV__ && Platform.OS === 'ios' ? process.env.EXPO_PUBLIC_DRUM_DECELERATION : undefined;
 
 /** `onBack` returns to the list of courses. */
-export function CourseMap({ state: s, readOnFocus, onBack }: {
-  state: CourseState; readOnFocus: boolean; onBack: () => void;
+export function CourseMap({ state: s, readOnFocus, onBack, guided = false }: {
+  state: CourseState; readOnFocus: boolean; onBack: () => void; guided?: boolean;
 }) {
   const { palette: p } = useTheme();
   const insets = useSafeAreaInsets();
@@ -60,7 +60,7 @@ export function CourseMap({ state: s, readOnFocus, onBack }: {
   const doneCount = ready.filter(l => s.finished.has(l.id)).length;
 
   return (
-    <View style={{ flex: 1, backgroundColor: p.page, paddingTop: insets.top }}>
+    <View style={{ flex: 1, backgroundColor: p.page, paddingTop: guided ? 0 : insets.top }}>
       {/* top bar: back to Learn and an honest count of finished lessons */}
       <View style={styles.column}>
         <View style={styles.topBar}>
@@ -87,19 +87,19 @@ export function CourseMap({ state: s, readOnFocus, onBack }: {
       >
         {s.loaded && size.height > 0 && <Roll key={`${size.width}x${size.height}:${textScale}`}
           width={size.width} height={size.height} fontScale={textScale} wide={wide} selected={selected}
-          list={list} next={next} unlockBy={unlockBy} finished={s.finished} saved={s.saved} readOnFocus={readOnFocus} />}
+          list={list} next={next} unlockBy={unlockBy} finished={s.finished} saved={s.saved} readOnFocus={readOnFocus} guided={guided} />}
       </View>
     </View>
   );
 }
 
 type RollProps = {
-  width: number; height: number; fontScale: number; wide: boolean; selected: RefObject<string | undefined>; readOnFocus: boolean;
+  width: number; height: number; fontScale: number; wide: boolean; selected: RefObject<string | undefined>; readOnFocus: boolean; guided: boolean;
   list: ReturnType<typeof mapLessons>['list']; next: string; unlockBy: string; finished: Set<string>; saved: Record<string, Saved>;
 };
 
 /** The plate, the scrolling part and the card, once the room and the learner's state are known: it can stand in place from its first frame. */
-function Roll({ width, height, fontScale, wide, selected, list, next, unlockBy, finished, saved, readOnFocus }: RollProps) {
+function Roll({ width, height, fontScale, wide, selected, list, next, unlockBy, finished, saved, readOnFocus, guided }: RollProps) {
   const reduced = useReducedMotionPref();
   const header = headerHeight(width, fontScale, wide);
   const mapHeight = height - header;
@@ -348,6 +348,7 @@ function Roll({ width, height, fontScale, wide, selected, list, next, unlockBy, 
                 index={i}
                 y={it.y}
                 focused={focus === i}
+                tourTarget={guided && focus === i}
                 drawn={drawn}
                 metrics={metrics}
                 scroll={scroll}

@@ -5,6 +5,8 @@ import type { ComponentRef } from 'react';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useTour } from '@/home/TourContext';
+import { TourSpotlight } from '@/home/TourSpotlight';
 import { uiIcon } from '@/art/uiIcons';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { MomentumChip, MomentumSheet } from '@/map/Momentum';
@@ -33,6 +35,8 @@ const CLOSE_MS = 270;
 
 export default function Me() {
   const now = useStudyClock();
+  const tour = useTour();
+  const guided = tour.step === 'me';
   const { palette: p } = useTheme();
   const safe = useSafeAreaInsets();
   const { height, width, fontScale } = useWindowDimensions();
@@ -50,11 +54,14 @@ export default function Me() {
   const readyState = useCourseState(onRead, { onProgressError: onReadFailure, attempt: readAttempt, strictRuns: true });
   const evidence = useMemo(() => readError || retrying ? null : courseEvidence(readyState), [readError, readyState, retrying]);
   const reduced = useReducedMotionPref();
-  const fresh = useFreshOverview().snapshot;
+  // Me's recommendations are only a preview, not a reason to repair a
+  // pending Practice credit when the learner merely visits during the tour.
+  const fresh = useFreshOverview(true, true).snapshot;
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
   const [overviewOverflow, setOverviewOverflow] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
+  const tourEntry = useRef<{ picked: string | null; view: ResultsView } | null>(null);
   const [rendered, setRendered] = useState<string | null>(null);
   const [view, setView] = useState<ResultsView>(overviewResults);
   const [streak, setStreak] = useState(false);
@@ -139,6 +146,16 @@ export default function Me() {
     setView(overviewResults);
   }, [picked, reduced, swap]);
 
+  useEffect(() => {
+    if (guided) tourEntry.current ??= { picked, view };
+    else if (tourEntry.current) {
+      const prior = tourEntry.current;
+      tourEntry.current = null;
+      if (picked !== prior.picked) choose(prior.picked);
+      if (view !== prior.view) setView(prior.view);
+    }
+  }, [guided, picked, view, choose]);
+
   const writeWebView = (levelId: string | null, next: ResultsView, add: boolean, backwards = false): boolean => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return false;
     const hash = meHash(levelId, next);
@@ -179,20 +196,21 @@ export default function Me() {
   };
   const pick = (id: string | null) => {
     if (desktopBackPending.current) return;
+    if (guided) return choose(id);
     const waiting = writeWebView(id, overviewResults, !!id && !picked, !id && (!desktop || !legacyMode && !legacyLevel));
     if (!id) clearLegacy();
     if (!waiting) choose(id);
   };
   const moveView = (next: ResultsView) => {
     if (desktopBackPending.current) return;
-    writeWebView(picked, next, next.kind !== view.kind);
+    if (!guided) writeWebView(picked, next, next.kind !== view.kind);
     setView(next);
   };
   const back = () => {
     if (!picked || desktopBackPending.current) return;
     const previous = backInResults(view);
     if (previous) {
-      if (!writeWebView(picked, previous, false, true)) setView(previous);
+      if (guided || !writeWebView(picked, previous, false, true)) setView(previous);
     }
     else pick(null);
   };
@@ -324,7 +342,7 @@ export default function Me() {
   const displayed = evidence?.levels.find(l => l.id === picked);
   // A tab may still show the last visit's marks during a read. Never launch
   // a stale practice set, lesson or replay from that cached snapshot.
-  const action = current && evidence && profileReady && fresh.kind !== 'loading'
+  const action = !guided && current && evidence && profileReady && fresh.kind !== 'loading'
     ? resultAction(evidence.levels, current, view, readyState, fresh.kind === 'ready' ? fresh : null)
     : null;
   const go = () => {
@@ -358,7 +376,7 @@ export default function Me() {
     recommendation={action && <Suggestion action={action} onPress={go} />}
     compactRecommendation={action && <Suggestion action={action} onPress={go} compact />} />;
   const overview = !desktop && (
-    <View testID="me-overview-body" style={[styles.column, { paddingTop: safe.top + 10 }]}>
+    <View testID="me-overview-body" style={[styles.column, { paddingTop: (guided ? 0 : safe.top) + 10 }]}>
       <View style={styles.header}>
         {visible && <Pressable ref={backRef} testID="me-topic-back" accessibilityRole="button"
           accessibilityLabel={view.kind === 'summary' ? 'Close level' : 'Back to lesson results'} onPress={back} style={styles.back}>
@@ -372,7 +390,7 @@ export default function Me() {
       </View>
       {readError && <ProgressReadError onRetry={retryReading} />}
       {!!evidence && <>
-        <Animated.View style={[styles.fold, courseFold]} aria-hidden={visible}
+        {(!guided || !compact) && <Animated.View style={[styles.fold, courseFold]} aria-hidden={visible}
           accessibilityElementsHidden={visible} importantForAccessibility={visible ? 'no-hide-descendants' : 'auto'}>
           <View onLayout={e => setCourseHeight(e.nativeEvent.layout.height)} style={styles.course}>
             <Text style={[styles.courseTitle, { color: p.ink }]}>Mechanics and Materials</Text>
@@ -380,10 +398,10 @@ export default function Me() {
               Edexcel IAL · Unit 1{!compact && evidence.done > 0 ? ` · ${evidence.done} of ${evidence.total} done` : ''}
             </Text>
             {/* Keep the space, but do not offer the previous month after an edit. */}
-            {targetControl || <Text style={[styles.overviewCue, { color: p.muted }]}>Choose a topic to see your lesson results.</Text>}
+            {!guided && (targetControl || <Text style={[styles.overviewCue, { color: p.muted }]}>Choose a topic to see your lesson results.</Text>)}
           </View>
-        </Animated.View>
-        <LevelColumns counts={evidence.levels} chosen={picked} open={open} onChoose={pick} onLabelRef={rememberLabel} />
+        </Animated.View>}
+        <LevelColumns tourMotion={guided && picked !== 'motion'} counts={evidence.levels} chosen={picked} open={open} onChoose={pick} onLabelRef={rememberLabel} />
         {!!current && <Animated.View style={[styles.section, resultEntry]} pointerEvents={visible && interactable ? 'auto' : 'none'}
           aria-hidden={!visible || !interactable} accessibilityElementsHidden={!visible || !interactable}
           importantForAccessibility={visible && interactable ? 'auto' : 'no-hide-descendants'}>
@@ -394,9 +412,14 @@ export default function Me() {
   );
   return (
     <View testID="me-root" style={[styles.root, { backgroundColor: p.page }]}>
-      {desktop ? <DesktopMe top={safe.top} evidence={evidence} picked={picked} onPick={pick} titleRef={backRef}
+      {guided && <TourSpotlight step="me" insetTop onSkip={tour.skip}
+        cue={readError ? 'Results couldn’t load.' : picked === 'motion' ? 'Your results are here.' : 'Choose Motion.'}
+        next={readError || (picked === 'motion' && interactable) ? {
+          label: 'Finish tour', onPress: () => tour.next('me'),
+        } : undefined} />}
+      {desktop ? <DesktopMe top={guided ? 0 : safe.top} tourMotion={guided && picked !== 'motion'} evidence={evidence} picked={picked} onPick={pick} titleRef={backRef}
         onBack={back} viewingSummary={view.kind === 'summary'} onLabelRef={rememberLabel}
-        toolbar={toolbar} target={targetControl} results={results}
+        toolbar={toolbar} target={guided ? null : targetControl} results={results}
         recovery={readError && <ProgressReadError onRetry={retryReading} />} />
         : scrollAllowed ? <ScrollView testID="me-overflow-scroll" bounces={false} contentContainerStyle={styles.fill}>{overview}</ScrollView> : overview}
       {streak && <MomentumSheet streak={readyState.streak} now={now} onClose={closeStreak} />}
