@@ -62,23 +62,23 @@ function LessonRow({ lesson, open }: { lesson: LessonEvidence; open?: () => void
   ) : content;
 }
 
-function Attempt({ lesson }: { lesson: LessonEvidence }) {
+function Attempt({ lesson, compact }: { lesson: LessonEvidence; compact: boolean }) {
   const { palette: p } = useTheme();
   const { score } = lesson;
   const desktop = useDesktopAnswer();
   const unit = score?.parts.some(part => part.id.includes('.') || part.available > 1) ? 'part' : 'question';
   const body = [styles.body, desktop && styles.desktopBody, { color: p.muted }];
   return (
-    <View style={styles.attempt}>
+    <View style={[styles.attempt, compact && styles.attemptCompact]}>
       <Text accessibilityRole="header" testID="me-attempt-heading" style={[styles.attemptTitle, desktop && styles.desktopAttemptTitle, { color: p.ink }]}>{lesson.title}</Text>
       <Text style={body}>Last completed attempt</Text>
       {score ? <>
-        <Text style={[styles.score, desktop && styles.desktopLabel, { color: p.ink }]}>Final questions: {marks(score.earned, score.available)} · {score.percent}%</Text>
+        <Text style={[styles.score, compact && styles.scoreCompact, desktop && styles.desktopLabel, { color: p.ink }]}>Final questions: {marks(score.earned, score.available)} · {score.percent}%</Text>
         {!score.full && <Text style={body}>
-          {score.belowFull + ' ' + unit + (score.belowFull === 1 ? '' : 's') + ' below full marks.'}
+          {score.belowFull + ' ' + unit + (score.belowFull === 1 ? '' : 's') + (compact ? ' lost marks.' : ' below full marks.')}
         </Text>}
-        {lesson.hasSelfAssessment && <Text style={body}>Written explanations use self-assessment.</Text>}
-        {score.partial > 0 && <Text style={body}>{score.partial} {score.partial === 1 ? 'part' : 'parts'} earned partial credit.</Text>}
+        {lesson.hasSelfAssessment && <Text style={body}>{compact ? 'Writing is self-marked.' : 'Written explanations use self-assessment.'}</Text>}
+        {score.partial > 0 && <Text style={body}>{score.partial} {score.partial === 1 ? 'part' : 'parts'} {compact ? 'with partial credit.' : 'earned partial credit.'}</Text>}
       </> : <Text style={body}>No score was saved for this attempt.</Text>}
       {lesson.retrying && <Text style={body}>Retry in progress</Text>}
     </View>
@@ -92,6 +92,10 @@ export function LessonResults(props: Props) {
 function TopicResults({ level, view, onChange, recommendation, compactRecommendation }: Props) {
   const { palette: p } = useTheme();
   const desktop = useDesktopAnswer();
+  const { width, height } = useWindowDimensions();
+  // On the short phone, save room for the review link with shorter copy and
+  // spacing. The visit's marks and all assessment caveats remain readable.
+  const compactDetail = width < 360 && height < 670 && !!compactRecommendation;
   const [sizes, setSizes] = useState<Record<string, number>>({});
   const measure = (key: string) => (event: LayoutChangeEvent) => {
     const h = Math.ceil(event.nativeEvent.layout.height);
@@ -156,7 +160,7 @@ function TopicResults({ level, view, onChange, recommendation, compactRecommenda
       bounces={false} alwaysBounceVertical={false} style={styles.viewport}
       onContentSizeChange={(_, h) => setSizes(prev => prev.content === h ? prev : { ...prev, content: h })}
       scrollEnabled={sizes.content > sizes.viewport + 1}>
-      {detail ? <View onLayout={measure('attempt')}><Attempt lesson={detail} /></View> : <>
+      {detail ? <View onLayout={measure('attempt')}><Attempt lesson={detail} compact={compactDetail} /></View> : <>
         <Text accessibilityRole="header" style={[styles.heading, desktop && styles.desktopHeading, { color: p.ink }]} onLayout={measure('title')}>Lesson results</Text>
         {!all && !!notice && <Text onLayout={measure('notice')} style={[styles.body, desktop && styles.desktopBody, styles.notice, { color: p.muted }]}>{notice}</Text>}
         {lessons.map((lesson, i) => {
@@ -215,8 +219,10 @@ const styles = StyleSheet.create({
   range: { flexShrink: 1, fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 22, fontVariant: ['tabular-nums'] },
   arrow: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
   attempt: { gap: 5, paddingTop: 4, paddingBottom: 15 },
+  attemptCompact: { gap: 3, paddingBottom: 8 },
   attemptTitle: { fontFamily: font.displaySemi, fontSize: 23, lineHeight: 28 },
   score: { fontFamily: font.bodySemi, fontSize: 18, lineHeight: 24, marginTop: 8 },
+  scoreCompact: { marginTop: 4 },
   body: { fontFamily: font.body, fontSize: 16, lineHeight: 22 },
   desktopHeading: { fontSize: 24, lineHeight: 30 },
   desktopAttemptTitle: { fontSize: 27, lineHeight: 33 },
