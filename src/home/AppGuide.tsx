@@ -60,12 +60,14 @@ export function useAppGuide() {
   return { page, close, show: () => setPage('menu'), sample: () => setPage('sample') };
 }
 
-export function GuideLink({ wide, onPress }: { wide?: boolean; onPress: () => void }) {
+export function GuideLink({ wide, onPress, compact, onTextHeight }: {
+  wide?: boolean; onPress: () => void; compact?: boolean; onTextHeight?: (height: number) => void;
+}) {
   const { palette: p } = useTheme();
   return <Pressable testID="app-guide-replay" accessibilityRole="button" accessibilityLabel="App guide" onPress={onPress}
     style={({ pressed }) => [s.link, { alignSelf: wide ? 'flex-start' : 'center', opacity: pressed ? .65 : 1 }]}>
-    <Art xml={uiIcon('why')} width={22} color={p.forceText} />
-    <Text style={[s.action, wide && s.wideAction, { color: p.forceText }]}>App guide</Text>
+    {!compact && <Art xml={uiIcon('why')} width={22} color={p.forceText} />}
+    <Text onLayout={onTextHeight ? e => onTextHeight(e.nativeEvent.layout.height) : undefined} style={[s.action, wide && s.wideAction, { color: p.forceText }]}>App guide</Text>
   </Pressable>;
 }
 

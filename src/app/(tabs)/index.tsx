@@ -1,7 +1,7 @@
 // The app guide is independent of study data and the optional experiment.
-import { useCallback, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { router } from 'expo-router';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { BackHandler, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { lessonStartHref } from '@/content/lesson-routes';
 import { AppGuide, GuideLink, useAppGuide } from '@/home/AppGuide';
@@ -9,14 +9,13 @@ import type { FlightPrediction } from '@/session/first-flight';
 import { FirstFlight } from '@/home/FirstFlight';
 import { useFirstFlight } from '@/home/useFirstFlight';
 import { NextLesson } from '@/home/NextLesson';
+import { goToWork, ResumeList, ResumeShelf, type Work } from '@/home/ResumeShelf';
+import { useResumeWork } from '@/home/useResumeWork';
 import { Greeting } from '@/home/parts';
 import { homePlan } from '@/home/plan';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { MomentumSheet } from '@/map/Momentum';
 import { useSkipLaunch } from '@/map/Launch';
-import { FRESH_COURSE_ID, freshOffer } from '@/practice/fresh-bank';
-import { useFreshOverview } from '@/practice/useFreshOverview';
-import { hasMixedReview } from '@/practice/practice-landing';
 import { readyRefs } from '@/session/progress';
 import { useCourseState } from '@/session/useCourseState';
 import { useTheme } from '@/theme/ThemeContext';
@@ -55,22 +54,50 @@ export default function Home() {
   const flight = useFirstFlight(attempt, refreshHome);
   const now = useStudyClock();
   const [momentum, setMomentum] = useState(false);
+  const [showWork, setShowWork] = useState(false);
+  const keyboardList = useRef(false);
+  const workAnchor = useRef<ComponentRef<typeof Pressable>>(null);
+  const [guideHeight, setGuideHeight] = useState(0);
   const plan = homePlan(state);
-  const complete = ready && plan.kind === 'complete';
-  const { snapshot, refresh } = useFreshOverview(complete);
+  const resume = useResumeWork(state, ready, plan.kind === 'lesson' ? plan.lessonId : undefined);
+  const showList = showWork && resume.length > 1;
+  useEffect(() => {
+    if (showWork && ready && resume.length < 2) setShowWork(false);
+  }, [showWork, ready, resume.length]);
+  const closeWork = useCallback((restore = false) => {
+    setShowWork(false);
+    if (Platform.OS === 'web' && (restore || document.activeElement?.matches(':focus-visible'))) {
+      requestAnimationFrame(() => {
+        if (workAnchor.current instanceof HTMLElement) workAnchor.current.focus({ preventScroll: true });
+      });
+    }
+  }, []);
+  useFocusEffect(useCallback(() => () => { setShowWork(false); }, []));
+  useFocusEffect(useCallback(() => {
+    if (!showList) return;
+    if (Platform.OS === 'web') {
+      const key = (event: KeyboardEvent) => {
+        if (event.key !== 'Escape' || event.defaultPrevented || event.repeat || event.isComposing) return;
+        event.preventDefault();
+        closeWork(true);
+      };
+      window.addEventListener('keydown', key);
+      return () => window.removeEventListener('keydown', key);
+    }
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { closeWork(); return true; });
+    return () => sub.remove();
+  }, [closeWork, showList]));
 
   const first = plan.kind === 'lesson' && plan.lessonId === readyRefs[0].r.id
     && !state.finished.size && !Object.keys(state.saved).length
     && !state.profile.onboarded && !state.profile.exam && !state.streak.days.length
     && !Object.values(state.lastRuns).some(Boolean);
-  useSkipLaunch(guide.page === 'menu' || guide.page === 'sample');
+  useSkipLaunch(guide.page === 'menu' || guide.page === 'sample' || showList);
 
   // A cached snapshot may belong to the screen before the last lesson. Neither
   // "Start" nor "Course complete" should be actionable until this focus read.
   if (!ready && unavailable) return <ProgressReadError onRetry={refreshHome} />;
   if (!ready || !state.loaded || !guide.page || (first && flight.state === undefined)) return <View style={{ flex: 1, backgroundColor: p.page }} />;
-  if (complete && snapshot.kind === 'loading') return <View style={{ flex: 1, backgroundColor: p.page }} />;
-  if (complete && snapshot.kind === 'error') return <ProgressReadError onRetry={refresh} />;
   function start(lessonId: string) {
     // Home can still receive a second tap before Router hides this copy.
     if (launching.current) return;
@@ -93,11 +120,23 @@ export default function Home() {
       onPredict={freshFlight ? flight.predict : setReplay} onSkip={leave}
       onStart={freshFlight ? () => { guide.close(); flight.leave(() => start(readyRefs[0].r.id)); } : undefined} />;
   }
-  const practiceAvailable = complete && snapshot.kind === 'ready'
-    && (!!snapshot.fresh.active || !!freshOffer({ courseId: FRESH_COURSE_ID,
-      registeredFinished: snapshot.registeredFinished, seenFamilyIds: snapshot.fresh.seenFamilyIds })
-      || hasMixedReview(snapshot.registeredFinished));
-  const guideLink = <GuideLink wide={wide} onPress={guide.show} />;
+  function openWork(work: Work) {
+    if (launching.current) return;
+    launching.current = true;
+    setShowWork(false);
+    goToWork(work);
+  }
+  if (showList) return <ResumeList works={resume} onClose={() => closeWork(keyboardList.current)}
+    onOpen={openWork} restoreFocus={keyboardList.current} />;
+
+  const tightWork = resume.length > 0 && width < 370 && height < 690 && Math.max(fontScale, guideHeight / 23) > 1.25;
+  const guideLink = <GuideLink wide={wide} onPress={guide.show}
+    onTextHeight={setGuideHeight} compact={tightWork} />;
+  const tools = <ResumeShelf works={resume} guide={guideLink} wide={wide} anchor={workAnchor} compact={tightWork}
+    onOpen={openWork} onChoose={() => {
+      keyboardList.current = Platform.OS === 'web' && !!document.activeElement?.matches(':focus-visible');
+      setShowWork(true);
+    }} />;
   return (
     <View style={{ flex: 1, backgroundColor: p.page }}>
       <ScrollView
@@ -106,25 +145,26 @@ export default function Home() {
         contentContainerStyle={[styles.content, { paddingTop: insets.top + (short ? 12 : 20), paddingBottom }]}
       >
         <View style={[styles.column, wide && styles.wide]}>
-          <Greeting now={now} streak={state.streak} onMomentum={() => setMomentum(true)} />
+          <Greeting now={now} quiet={tightWork} streak={state.streak} onMomentum={() => setMomentum(true)} />
           {plan.kind === 'lesson' ? (
             <NextLesson
               wide={wide}
-              desktopGuide={guideLink}
+              desktopGuide={tools}
               lessonId={plan.lessonId}
               saved={state.saved[plan.lessonId]}
               onStart={() => start(plan.lessonId)}
             />
           ) : (
+            // Practice has a diagnostic and past work even when no new set is available.
             <NextLesson
               wide={wide}
-              desktopGuide={guideLink}
+              desktopGuide={tools}
               lessonId={undefined}
-              practiceAvailable={practiceAvailable}
-              onStart={() => router.navigate(practiceAvailable ? '/revise' : '/learn?level=motion')}
+              practiceAvailable
+              onStart={() => router.navigate('/revise')}
             />
           )}
-          {!wide && guideLink}
+          {!wide && tools}
         </View>
       </ScrollView>
       {momentum && <MomentumSheet streak={state.streak} now={now} onClose={() => setMomentum(false)} />}
