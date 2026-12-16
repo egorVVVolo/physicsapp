@@ -44,7 +44,11 @@ export function LevelColumns({ counts, chosen, open, onChoose, onLabelRef }: Pro
   const safe = useSafeAreaInsets();
   const room = Math.max(0, Math.min(width - 32, CONTENT_MAX));
   const narrow = room < 264;
-  const oneColumn = fontScale >= 1.4 && width < 410;
+  const [largeLabel, setLargeLabel] = useState(false);
+  const nativeLarge = fontScale >= 1.4 && width < 410;
+  // Browser text scaling can leave fontScale at 1. Read a one-line label
+  // so long topic names use their full width instead of breaking mid-word.
+  const oneColumn = width < 410 && (nativeLarge || largeLabel);
   const themes = dark ? darkSolidTones : solidTones;
   const art = useMemo(() => levelColumns(counts.map(c => ({
     id: c.id, total: c.total, done: c.done, ...themes.levels[c.id],
@@ -55,7 +59,7 @@ export function LevelColumns({ counts, chosen, open, onChoose, onLabelRef }: Pro
   const [labelsHeight, setLabelsHeight] = useState(0);
   const [page, setPage] = useState(0);
   const expanded = chosen !== null;
-  const labelPageSize = oneColumn ? (height < 650 ? 2 : 3) : counts.length;
+  const labelPageSize = nativeLarge ? (height < 650 ? 2 : 3) : counts.length;
   const labelCount = Math.ceil(counts.length / labelPageSize);
   const at = Math.min(page, labelCount - 1);
   const visibleLabels = counts.slice(at * labelPageSize, (at + 1) * labelPageSize);
@@ -143,7 +147,8 @@ export function LevelColumns({ counts, chosen, open, onChoose, onLabelRef }: Pro
                 style={({ pressed }) => [styles.label, { width: oneColumn ? '100%' : '49%',
                   borderTopColor: p.line, opacity: pressed ? .7 : 1 }]}>
                 <Art xml={glyph(c.id)} width={21} color={level(levelColors[c.id]).text} />
-                <Text style={[styles.labelText, { color: p.ink }]}>{shortLabel(c.title)}</Text>
+                <Text onLayout={c.id === counts[0].id ? e => setLargeLabel(e.nativeEvent.layout.height > 27) : undefined}
+                  style={[styles.labelText, { color: p.ink }]}>{shortLabel(c.title)}</Text>
                 <Art xml={uiIcon('forward')} width={14} color={p.muted} />
               </Pressable>
             ))}

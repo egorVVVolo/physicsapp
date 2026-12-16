@@ -2,7 +2,7 @@
 // and resetting progress (asked first in a sheet). Everything is kept on the device in prefs/v1.
 // At the bottom: the app's name and version, and that it is not Pearson's. Send feedback stays hidden until there is a form to send it to.
 import { useEffect, useId, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { AccessibilityInfo, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import Constants from 'expo-constants';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -38,6 +38,7 @@ export default function Settings() {
   const { palette: p, dark, mode, setMode } = useTheme();
   const now = useStudyClock();
   const desktop = useDesktopAnswer();
+  const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotionPref();
   const { prefs, toggle, readError, unsaved, retry: retryPrefs } = usePreferences();
@@ -131,7 +132,8 @@ export default function Settings() {
                         feedback.pick();
                         void setMode(m.mode);
                       }}
-                      style={({ pressed }) => [styles.segment, { backgroundColor: chosen ? p.primary : pressed ? p.selectBg : 'transparent' }]}
+                      style={({ pressed }) => [styles.segment, width <= 360 && m.mode === 'system' && styles.systemSegment,
+                        { backgroundColor: chosen ? p.primary : pressed ? p.selectBg : 'transparent' }]}
                     >
                       <Text style={[styles.segmentText, desktop && styles.wideControl, { color: chosen ? p.onPrimary : p.ink }]}>{m.label}</Text>
                     </LessonRadio>
@@ -316,6 +318,7 @@ const styles = StyleSheet.create({
   divider: { height: 1 },
   segments: { flexDirection: 'row', gap: 2, marginBottom: 14, padding: 3, borderRadius: 14 },
   segment: { flex: 1, minHeight: touch, minWidth: 0, borderRadius: 11, paddingHorizontal: 2, alignItems: 'center', justifyContent: 'center' },
+  systemSegment: { flex: 1.25 },
   segmentText: { fontFamily: font.bodySemi, fontSize: 17, lineHeight: 23, textAlign: 'center' },
   modal: { flex: 1 },
   sheet: { maxHeight: '100%', position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 24, paddingHorizontal: 20 },

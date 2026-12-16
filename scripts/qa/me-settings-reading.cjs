@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const { join } = require('node:path');
 const origin = new URL(process.argv[2] || 'http://127.0.0.1:8517');
+if (!origin.pathname.endsWith('/')) origin.pathname += '/';
 assert.ok(['localhost','127.0.0.1','[::1]'].includes(origin.hostname));
 const fixture = {
   'finished/v1': '["average-speed"]',
@@ -47,11 +48,16 @@ async function read(browser, width, height, colorScheme, scale) {
   `});
   const hasHorizontalSpill = () => page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
   try {
-    await page.goto(new URL('/me',origin).href);
+    await page.goto(new URL('me',origin).href);
     const motion = active(page.getByTestId('me-topic-label-motion'));
     const materials = active(page.getByTestId('me-topic-label-materials'));
     await motion.waitFor();
-    if (scale) await zoom('me-overview-body');
+    if (scale) {
+      await zoom('me-overview-body'); await settle();
+      const longLabel = materials.getByText('Materials',{exact:true});
+      await longLabel.waitFor();
+      assert.ok(await longLabel.evaluate(e=>e.getBoundingClientRect().height <= 33),'Materials stays on one line when enlarged');
+    }
     if (width >= 880) {
       assert.equal(await size(motion.getByText('Motion',{exact:true})),19);
       assert.equal(await size(motion.getByText('1/10',{exact:true})),17);
