@@ -25,6 +25,6 @@ export function readProgressPacket(json: string | null, lesson: Lesson, strict: 
 }
 
 /** Match the exact lesson location advertised as open work on Home. */
-export function hasLessonCheckpoint(lesson: Lesson, state: LessonState) {
+export function hasLessonCheckpoint(lesson: Lesson, state: Pick<LessonState, 'index' | 'finished'>) {
   return !state.finished && Number.isInteger(state.index) && state.index > 0 && state.index < itemsOf(lesson).length;
 }

@@ -1,10 +1,11 @@
 import { lessons } from '../content/lessons.ts';
 import { freshSkillTitle } from '../practice/fresh-bank.ts';
 import type { FreshSession } from '../practice/fresh-state.ts';
-import { eligibleLessons, mixView, type MixState } from '../practice/mixed-review.ts';
+import { eligibleLessons, isStartedMix, mixView, type MixState } from '../practice/mixed-review.ts';
 import { isFreshResume } from '../practice/resume-fresh.ts';
-import { coverButtonLabel, itemsOf } from '../session/logic.ts';
+import { coverButtonLabel } from '../session/logic.ts';
 import { readyRefs } from '../session/progress.ts';
+import { hasLessonCheckpoint } from '../session/read-progress.ts';
 import type { CourseState } from '../session/useCourseState.ts';
 import { lessonPosition } from './plan.ts';
 
@@ -31,7 +32,7 @@ export function resumeWork(course: Course, { fresh, mixed }: Snapshots, heroLess
     work.push({ kind: 'fresh', key: 'fresh:' + fresh.sessionId, sessionId: fresh.sessionId,
       title: freshSkillTitle(fresh.skillId), position });
   }
-  if (mixed && mixed.stage !== 'complete' && (mixed.answers.length > 0 || mixed.draft !== null)) {
+  if (mixed && isStartedMix(mixed)) {
     const eligible = eligibleLessons(registeredFinished);
     if (eligible.length >= 2 && mixed.lessonIds.every(id => eligible.includes(id))) {
       const current = mixView(mixed);
@@ -46,7 +47,7 @@ export function resumeWork(course: Course, { fresh, mixed }: Snapshots, heroLess
     // index zero is not a persisted answer. Registration distinguishes a
     // true replay from another first run (the ordinary Home decision).
     if (lessonId === heroLessonId || !registeredFinished.has(lessonId) || !draft
-      || draft.finished || !Number.isInteger(draft.index) || draft.index <= 0 || draft.index >= itemsOf(lesson).length) continue;
+      || !hasLessonCheckpoint(lesson, draft)) continue;
     const section = coverButtonLabel(lesson, draft.index);
     const position = section === 'Continue · Skill check' ? 'Skill check'
       : section === 'Continue · Optional challenge' ? 'Optional challenge' : lessonPosition(lesson, draft).line;
