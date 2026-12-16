@@ -61,7 +61,7 @@ export default function Practice() {
   const [leaf, setLeaf] = useState<'home' | 'topics' | 'more'>('home');
   const [freshHub, setFreshHub] = useState(false);
   const [mixCueHeight, setMixCueHeight] = useState(0);
-  const [courseRead, setCourseRead] = useState(false);
+  const [courseRead, setCourseRead] = useState<boolean>();
   const [repairRecords, setRepairRecords] = useState<Awaited<ReturnType<typeof secondLookStore.load>> | null>();
   const repairButton = useRef<ComponentRef<typeof Pressable>>(null);
   const basePrimary = useRef<ComponentRef<typeof Pressable>>(null);
@@ -77,7 +77,9 @@ export default function Practice() {
   const moreFromContinuity = useRef(false);
   const mixCue = useRef<ComponentRef<typeof Text>>(null);
   const { snapshot, refresh } = useFreshOverview();
-  const course = useCourseState(setCourseRead);
+  const onCourseRead = useCallback((ready: boolean) => setCourseRead(ready ? true : undefined), []);
+  const onCourseReadFailure = useCallback(() => setCourseRead(false), []);
+  const course = useCourseState(onCourseRead, { onReadFailure: onCourseReadFailure });
   const [check, setCheck] = useState<Checkpoint>();
   const [savedMix, setMix] = useState<MixState | null>();
   useFocusEffect(useCallback(() => {
@@ -177,15 +179,19 @@ export default function Practice() {
     finished, stored: savedMix ?? null, activeFresh: !!active, hasFresh: available.length > 0, freshHub,
   });
   const showMix = mixCount >= 2;
-  // Do not suggest starting something new while a qualified review is still being read.
-  const loading = snapshot.kind === 'loading' || (snapshot.kind === 'ready' && showMix && !active && savedMix === undefined);
+  // Render the first new CTA only after local evidence settles. Existing
+  // drafts take precedence without waiting on this optional read.
+  const optionalRead = snapshot.kind === 'ready' && finished.size > 0 && !active && !resumeMix && !freshHub
+    && (repairRecords === undefined || (repairRecords !== null && courseRead === undefined));
+  const loading = snapshot.kind === 'loading' || optionalRead
+    || (snapshot.kind === 'ready' && showMix && !active && savedMix === undefined);
   const leadMix = snapshot.kind === 'ready' && !loading && primary === 'mixed';
   const repair = snapshot.kind === 'ready' && courseRead && repairRecords ? secondLook(course, repairRecords) : undefined;
   const leadRepair = !loading && !!repair && !freshHub && !active && !resumeMix;
   const otherRepair = !loading && !!repair && !freshHub && !leadRepair;
   const repairLayout = leadRepair || otherRepair;
   const wideRepair = leadRepair && Platform.OS === 'web' && width >= 880 && height >= 560;
-  const observeRepairReturn = !loading && courseRead && repairRecords !== undefined;
+  const observeRepairReturn = !loading && courseRead !== undefined && repairRecords !== undefined;
   useFocusEffect(useCallback(() => {
     if (!observeRepairReturn || !returnToRepair.current || Platform.OS !== 'web') return;
     const frame = requestAnimationFrame(() => {
@@ -367,7 +373,7 @@ export default function Practice() {
 
         {loading ? <View style={[styles.assignment, styles.loading]}><ActivityIndicator color={tint.main} accessibilityLabel="Loading practice" /></View>
           : leadRepair && repair
-            ? <SecondLookAssignment repair={repair} lesson={lessons[repair.lessonId]?.title ?? 'Your lesson'} roomy={room >= 636 || wideRepair}
+            ? <SecondLookAssignment repair={repair} lesson={lessons[repair.lessonId]?.title ?? 'Your lesson'}
                 wide={wideRepair} onOpen={() => openRepair(repair)} buttonRef={repairButton} />
             : <View style={[styles.assignment, compact && styles.compact, !short && styles.roomy]}>
               {preview && !hubLarge && (
@@ -395,7 +401,7 @@ export default function Practice() {
           {leadRepair && !available.length && showMix && <Action label="Mixed review" detail={mixDetail} icon="learn" onPress={openMix} />}
           {((leadMix && !exposeFresh) || (leadRepair && !available.length && !showMix)) &&
             <Action label="Go to Learn" icon="learn" onPress={learn} />}
-          <Action label="More practice options" buttonRef={moreButton} onPress={openMore} />
+          <Action label="More" speak="More practice options" buttonRef={moreButton} onPress={openMore} />
         </View> : <View>
           {canChoose && <Action label="Choose a topic" onPress={openTopics} buttonRef={chooser} />}
           {showMix && compact && !hubLarge ? (
@@ -435,13 +441,13 @@ function Shortcut({ label, detail, onPress, testID, buttonRef }: {
   </Pressable>;
 }
 
-function Action({ label, detail, icon, lens, section, onPress, buttonRef, testID }: {
-  label: string; detail?: string; icon?: 'replay' | 'practice' | 'learn'; testID?: string; lens?: boolean; section?: string; onPress: () => void; buttonRef?: ButtonRef;
+function Action({ label, speak, detail, icon, lens, section, onPress, buttonRef, testID }: {
+  label: string; speak?: string; detail?: string; icon?: 'replay' | 'practice' | 'learn'; testID?: string; lens?: boolean; section?: string; onPress: () => void; buttonRef?: ButtonRef;
 }) {
   const { palette: p, dark, level } = useTheme();
   const tint = level(courseBlue);
   return (
-    <Pressable ref={buttonRef} testID={testID} accessibilityRole="button" accessibilityLabel={detail ? label + '. ' + detail : label} onPress={onPress}
+    <Pressable ref={buttonRef} testID={testID} accessibilityRole="button" accessibilityLabel={speak ?? (detail ? label + '. ' + detail : label)} onPress={onPress}
       style={({ pressed }) => [styles.link, { borderTopColor: p.line }, pressed && styles.tapped]}>
       {section && <TopicDisc tone={level(levelColors[section])} />}
       {lens

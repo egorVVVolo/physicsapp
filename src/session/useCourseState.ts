@@ -34,8 +34,10 @@ let last: CourseState = empty;
 /** Optional stable listener distinguishes a cached tab snapshot from this visit's device read. */
 export function useCourseState(
   onFocusRead?: (ready: boolean) => void,
-  { onProgressError, attempt = 0, strictRuns = false, browsing = false, batchLessons = browsing }: {
-    onProgressError?: () => void; attempt?: number; strictRuns?: boolean; browsing?: boolean; batchLessons?: boolean;
+  { onProgressError, onReadFailure, attempt = 0, strictRuns = false, browsing = false, batchLessons = browsing }: {
+    onProgressError?: () => void;
+    /** Optional observer, without switching the underlying reads to strict mode. */
+    onReadFailure?: () => void; attempt?: number; strictRuns?: boolean; browsing?: boolean; batchLessons?: boolean;
   } = {},
 ): CourseState {
   "use no memo";
@@ -74,13 +76,16 @@ export function useCourseState(
         setState((now) => (sameData(now, next) ? now : next));
         onFocusRead?.(true);
       })().catch(() => {
-        if (alive) onProgressError?.();
+        if (alive) {
+          onProgressError?.();
+          onReadFailure?.();
+        }
       });
       return () => {
         alive = false;
         onFocusRead?.(false);
       };
-    }, [onFocusRead, onProgressError, attempt, strictRuns, browsing, batchLessons]),
+    }, [onFocusRead, onProgressError, onReadFailure, attempt, strictRuns, browsing, batchLessons]),
   );
   return state;
 }
