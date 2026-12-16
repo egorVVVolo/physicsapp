@@ -31,8 +31,11 @@ export function MapToolbar({ wide, doneCount, total, onBack, onTopics, topicsRef
   const backOnly = compact && room < 208;
   const label = [styles.link, wide && styles.wideLink, { color: p.ink }];
 
+  // Reserve the toolbar while measuring, just as the drum reserves its
+  // viewport. Keep the actual controls mounted for keyboard focus restoration.
+  const measuring = !!onTopics && !height;
   return (
-    <View style={styles.bar}>
+    <View style={[styles.bar, measuring && styles.measuring]} pointerEvents={measuring ? 'none' : 'auto'}>
       <Pressable accessibilityRole="button" accessibilityLabel="Back to all courses" onPress={onBack}
         style={({ pressed }) => [styles.action, backOnly && styles.iconOnly, { opacity: pressed ? 0.6 : 1 }]}>
         <Art xml={uiIcon('back')} width={22} color={p.ink} />
@@ -60,6 +63,7 @@ export function MapToolbar({ wide, doneCount, total, onBack, onTopics, topicsRef
 }
 
 const styles = StyleSheet.create({
+  measuring: { opacity: 0 },
   bar: {
     width: '100%', maxWidth: CONTENT_MAX + 40, alignSelf: 'center', paddingHorizontal: 20,
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, paddingTop: 6, paddingBottom: 8,
