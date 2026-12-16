@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lessons } from '../content/lessons.ts';
-import { itemsOf, parseProgress, startState } from '../session/logic.ts';
+import { itemsOf, parseProgress, startState, type LessonState } from '../session/logic.ts';
 import { readyRefs } from '../session/progress.ts';
 import { homePlan, lessonPosition, nextClockChange } from './plan.ts';
 
@@ -71,9 +71,9 @@ test('older F = ma saves read from the mapped item, not the last chapter', () =>
   for (const [index, label] of [[lesson.story.length, 'Skill check'], [items.length - 1, 'Optional challenge']] as const) {
     const oldIndex = legacy.indices.indexOf(index);
     assert.ok(oldIndex >= 0);
-    const raw = JSON.stringify({v: 2, lessonId: lesson.id, revision: legacy.revision,
+    const raw: string = JSON.stringify({v: 2, lessonId: lesson.id, revision: legacy.revision,
       state: { ...startState, index: oldIndex }, updatedAt: 123});
-    const saved = parseProgress(raw, lesson)?.state;
+    const saved: LessonState | undefined = parseProgress(raw, lesson)?.state;
     assert.ok(saved);
     assert.equal(saved.index, index);
     assert.equal(lessonPosition(lesson, saved).line, label);
