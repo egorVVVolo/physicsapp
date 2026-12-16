@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions, type GestureResponderEvent } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions, type GestureResponderEvent } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import type { ChallengeScreen } from '@/content/types';
 import { carriers, endTime, isEndpoint, isMeeting, type Carrier, type GraphPoint } from '@/physics/position-meeting';
@@ -41,7 +41,7 @@ export function PositionMeeting({ screen, draft, onAction, onNext }: Props) {
     ? endpoints[step] === undefined ? undefined : { time: endTime, position: endpoints[step]! }
     : point;
   const aids = hintFor === step;
-  const instruction = draft.endpointChecked && placing ? 'Use start + velocity × 6 s.'
+  const instruction = draft.endpointChecked && placing ? 'Not quite. Use start + velocity × 6 s.'
     : aids && placing ? 'Add the six-second change to the starting dot.'
     : aids ? 'Follow one vertical line to both traces.'
     : placing ? 'Where is ' + step + ' at 6 s?' : 'Mark the time and place they share.';
@@ -165,7 +165,22 @@ function MeetingGraph({ step, endpoints, selected, wrong, onChoose }: {
     : 'Position in metres against time in seconds. A’s solid line goes from minus 6 to plus 6 metres. B’s dashed line goes from plus 6 to zero metres. Both traces run from zero to 6 seconds.';
 
   function pick(event: GestureResponderEvent) {
-    const { locationX: x, locationY: y } = event.nativeEvent;
+    let { locationX: x, locationY: y } = event.nativeEvent;
+    if (Platform.OS === 'web') {
+      // RN Web sends a DOM click (also for touch) instead of an RN
+      // locationX/Y. Use the actual hit plane, not an SVG child offset.
+      const target = event.currentTarget;
+      if (!(target instanceof HTMLElement)) return;
+      const rect = target.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      type BrowserPoint = { clientX?: number; clientY?: number; pageX?: number; pageY?: number };
+      const native = event.nativeEvent as BrowserPoint & { changedTouches?: ArrayLike<BrowserPoint> };
+      const hit = native.changedTouches?.[0] ?? native;
+      const clientX = hit.clientX ?? (hit.pageX ?? NaN) - window.scrollX;
+      const clientY = hit.clientY ?? (hit.pageY ?? NaN) - window.scrollY;
+      x = (clientX - rect.left) * width / rect.width;
+      y = (clientY - rect.top) * height / rect.height;
+    }
     if (!Number.isFinite(x) || !Number.isFinite(y) || y < top - 12 || y > bottom + 12 || x < left - 12 || x > right + 14) return;
     if (placing && x < right - (right - left) / 6) return;
     const closest = (values: readonly number[], to: number, fn: (x: number) => number) => values.reduce(
