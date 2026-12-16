@@ -136,11 +136,11 @@ export function TourPracticeSample({ onNext, onSkip }: { onNext: () => void; onS
         button={page === 'hit' ? { label: 'Next: Me', onPress: onNext }
           : { label: 'Try again', onPress: retry }} />}
     >
-      <Prompt key="prompt">{ready || racing ? phone ? 'Same route. One stop.' : 'Which cart will have the higher average speed?'
-        : 'Which cart is faster on average?'}</Prompt>
-      <RaceBench key="bench" elapsed={elapsed} measured={!ready && !racing} compact={compact} />
-      {(ready || racing) && <Body key="setup" style={[s.setup, { color: p.muted }]}>
-        {phone ? 'Cart B pauses for 2 s.' : 'Both roll at the same speed. B pauses for 2 s.'}
+      <Prompt key="prompt">{ready || racing ? phone ? 'Watch the carts' : 'Which cart will have the higher average speed?'
+        : phone ? 'Higher average speed?' : 'Which cart is faster on average?'}</Prompt>
+      <RaceBench key="bench" elapsed={elapsed} measured={!ready && !racing} compact={compact} brief={phone} />
+      {!phone && (ready || racing) && <Body key="setup" style={[s.setup, { color: p.muted }]}>
+        Both roll at the same speed. B pauses for 2 s.
       </Body>}
       {((!phone && (ready || racing)) || page === 'pick') && <View ref={choicePanel} key="choose">
         <OptionList grid={fontScale < 1.4}>
@@ -154,7 +154,9 @@ export function TourPracticeSample({ onNext, onSkip }: { onNext: () => void; onS
   </View>;
 }
 
-function RaceBench({ elapsed, measured, compact }: { elapsed: SharedValue<number>; measured: boolean; compact: boolean }) {
+function RaceBench({ elapsed, measured, compact, brief }: {
+  elapsed: SharedValue<number>; measured: boolean; compact: boolean; brief: boolean;
+}) {
   const { palette: p, dark } = useTheme();
   const trace = dark ? motionTrace.dark : motionTrace.light;
   const accessibilityLabel = measured
@@ -164,8 +166,8 @@ function RaceBench({ elapsed, measured, compact }: { elapsed: SharedValue<number
     <View testID="tour-race-bench" accessible accessibilityRole="image" accessibilityLabel={accessibilityLabel}
       style={[s.bench, compact && s.compactBench, { backgroundColor: p.paper }]}>
       <View style={[s.benchHead, { borderBottomColor: p.lineStrong }]}>
-        <Text style={[s.reading, { color: p.ink }]}>Same distance</Text>
-        <Text style={[s.reading, { color: p.muted }]}>24 m</Text>
+        <Text style={[s.reading, { color: p.ink }]}>{brief ? 'B pauses 2 s' : 'Same distance'}</Text>
+        <Text style={[s.reading, { color: p.muted }]}>{brief ? '24 m each' : '24 m'}</Text>
       </View>
       <CartTrack cart="a" elapsed={elapsed} tone={trace.blue} measured={measured} />
       <CartTrack cart="b" elapsed={elapsed} tone={trace.teal} measured={measured} />
