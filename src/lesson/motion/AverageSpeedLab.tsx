@@ -313,6 +313,7 @@ function WorkedRace({ screen, onNext }: { screen: LabScreen; onNext: () => void 
   const distances = screen.id === 'whole-distance';
   const formula = screen.id === 'average-rule';
   const confirmed = desktop && reading && !detail;
+  const comparing = !!reading && detail;
   const calculation = 'B takes ' + runB.change + ' m ÷ (' + runB.slow + ' m/s) = ' + runB.first + ' s.';
   const firstAction = formula ? 'Use the race data' : distances ? 'Show the speed changes' : 'Add the faster legs';
   const lead = formula ? (detail ? '' : screen.body)
@@ -321,14 +322,15 @@ function WorkedRace({ screen, onNext }: { screen: LabScreen; onNext: () => void 
     : detail ? 'Cart B spends 2 s longer at 3 m/s but saves only 1 s at 6 m/s.'
     : (reading === 'solved' ? 'Correct. ' : '') + calculation;
   return (
-    <Frame center={!!confirmed} settleOnOpen answerFooter={confirmed && <VerdictFooter
+    <Frame center={!!confirmed} settleOnOpen scrollToTop={comparing ? 1 : undefined} answerFooter={confirmed && <VerdictFooter
       verdict={{ tone: reading === 'solved' ? 'ok' : 'neutral', title: reading === 'solved' ? 'Correct' : 'Calculation shown',
         text: calculation, why: 'Use the speed before the diamond. B only speeds up after covering the first 18 m.' }}
       button={{ label: 'Compare both journeys', onPress: () => setDetail(true) }} />}
       footer={<MainButton label={detail && formula ? 'Test a delayed run' : detail ? screen.action : firstAction} onPress={detail ? formula ? () => setTesting(true) : onNext : () => setDetail(true)} />}>
-      <Title>{detail && reading ? (metres ? 'Compare distance' : 'Compare time') : screen.title}</Title>
+      {!comparing && <Title>{screen.title}</Title>}
       {formula && !detail ? <AverageFormula /> :
         <View key="race-comparison" style={detail && reading ? styles.comparisonTools : undefined}>
+          {comparing && <Text accessibilityRole="header" style={[styles.resultTitle, { color: p.ink }]}>{metres ? 'Distance split' : 'Time split'}</Text>}
           <RaceBars distances={distances || metres} detail={detail} showAverages={formula} />
           {detail && reading && <ToolButton label={metres ? 'Compare seconds' : 'Compare metres'}
             onPress={() => { feedback.pick(); setMetres(value => !value); }} />}
