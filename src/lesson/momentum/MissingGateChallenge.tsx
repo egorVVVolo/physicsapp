@@ -237,7 +237,7 @@ function GatePage({ d, screen, send, finish, invalid }: {
     </Frame>;
     // The value field is the last authored block, even after phone reflow.
     // The first pass introduces the evidence; a retry returns to the editor.
-    case 'predict': return <Frame startAtEnd={d.attempts > 0} footer={<Action label="Check" press={() => send('check')} disabled={!d.raw.trim()} />}>
+    case 'predict': return <Frame startAtEnd={d.attempts > 0} endInView={d.attempts > 0 ? 2 : undefined} footer={<Action label="Check" press={() => send('check')} disabled={!d.raw.trim()} />}>
       {trail && <Prompt>A second run</Prompt>}
       <Body style={s.note}>A starts to the left of B. They meet and separate on a smooth, level track. Take right as positive.</Body>
       <Body style={s.note}>Each arrow gives the direction seen on camera. Each time is one flag crossing at steady speed. The masses include the flags.</Body>
