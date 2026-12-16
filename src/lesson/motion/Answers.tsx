@@ -1,7 +1,8 @@
 import { MotionEvidenceFigure } from '@/lesson/motion/MotionEvidenceFigure';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Keyboard, TextInput, View, useWindowDimensions } from 'react-native';
-import type { ChallengeScreen, ResponseScreen } from '@/content/types';
+import type { ChallengeScreen } from '@/content/types';
+import type { MotionResponseProjection } from '@/content/motion/response-display';
 import { Sheet } from '@/figures/Sheet';
 import { outcomeOf, type Outcome, type Phase } from '@/session/logic';
 import { checkMeasurement, hasMissingOrDifferentUnit, readMeasurement, responseMissCue, sameMeasurement } from '@/session/measurement';
@@ -22,6 +23,8 @@ import { useTutorAttempt } from '@/tutor/AttemptContext';
 import { gateResponseHint } from '@/physics/braking-formula';
 import { WorkoutInspectionClock, workoutResponseBrief } from './WorkoutFigures';
 import { CurvedBrakeWhy } from './CurvedBrakeEvidence';
+import { OvertakeWhy } from './OvertakeWhy';
+import { checkedOvertakeEvidence, restoredOvertakeEvidence } from './overtake-review';
 
 export function ChallengeView({screen,onNext}:{screen:ChallengeScreen;onNext:()=>void}){
   const [hint,setHint]=useState(false),[shown,setShown]=useState(false);
@@ -32,7 +35,7 @@ export function ChallengeView({screen,onNext}:{screen:ChallengeScreen;onNext:()=
     {shown&&<Body>{screen.solution}</Body>}
   </Frame>;
 }
-type Props = {screen:ResponseScreen;figN:number;phase:Phase;onOutcome:(o:Outcome)=>void;onWrong:(v:string)=>void;onNext:()=>void;
+type Props = {screen:MotionResponseProjection;figN:number;phase:Phase;onOutcome:(o:Outcome)=>void;onWrong:(v:string)=>void;onNext:()=>void;
   question?: ReactNode; diagram?: ReactNode; restored?:Outcome;draft?:string;onDraft?:(text:string)=>void;onCompare?:()=>void;attempts?:number;lastWrong?:string};
 export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restored,draft,onDraft,onCompare,attempts=0,lastWrong,question,diagram}:Props){
   const written = 'criterion' in screen.answer;
@@ -48,6 +51,8 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
   const [initial] = useState(() => restoreResponseDraft({ saved: draft, written, restored, attempts, phase }));
   const [entry, setEntry] = useState(initial.text);
   const [result, setResult] = useState<Outcome | undefined>(restored ?? initial.recovered);
+  const [overtakeEvidence, setOvertakeEvidence] = useState(() =>
+    restoredOvertakeEvidence(screen, result, initial.text, lastWrong));
   const [tries, setTries] = useState(attempts);
   const [compare, setCompare] = useState(initial.compared);
   const [hint, setHint] = useState(initial.hint);
@@ -80,10 +85,11 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
     onDraft?.(writeResponseDraft(text, false));
   }
 
-  const finish = (o: Outcome) => {
+  const finish = (o: Outcome, checkedEntry?: string) => {
     if (settled.current) return;
     settled.current = true;
     if (written) feedback.pick();
+    if (screen.workedExperiment === 'overtake') setOvertakeEvidence(checkedOvertakeEvidence(screen, o, checkedEntry));
     setResult(o);
     onOutcome(o);
   };
@@ -101,7 +107,7 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
     onDraft?.(writeResponseDraft(entry, false));
     if (checkMeasurement(entry, screen.answer)) {
       playRight();
-      finish(tries ? 'assisted' : 'independent');
+      finish(tries ? 'assisted' : 'independent', raw);
       return;
     }
     feedback.wrong();
@@ -112,7 +118,7 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
       setHint(true);
       return;
     }
-    finish('revealed');
+    finish('revealed', raw);
   }
   const marks = phase === 'check' ? ` · ${result === 'independent' ? '1/1' : '0/1'}` : '';
   const reference = result === 'revealed' && 'unit' in screen.answer
@@ -123,12 +129,13 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
     const cue = braking ? gateResponseHint(checkedEntry) : responseMissCue(screen, checkedEntry);
     return cue ?? screen.hint;
   };
+  const passEvidence = result && overtakeEvidence;
   const verdict: Verdict | undefined = result ? {
     tone: written ? 'neutral' : result === 'revealed' ? 'bad' : 'ok',
     title: (written ? 'Self-assessed' : result === 'revealed' ? 'Not correct' : result === 'assisted' ? 'Correct on retry' : 'Correct') + marks,
     text: keepWorkingBehindWhy ? (result === 'revealed' ? effectiveHint() : screen.feedback) : reference,
-    // This illustration carries the reasoning on the first Why page.
-    why: curvedBrake ? undefined : screen.why,
+    // These illustrations carry the reasoning on the first Why page.
+    why: curvedBrake || passEvidence ? undefined : screen.why,
     lead: screen.feedback,
   } : unchanged ? {
     tone: 'bad', title: 'Not quite',
@@ -204,7 +211,7 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
   return <Frame key="response" fig={screen.fig?<Sheet fig={screen.fig} n={figN}/>:undefined} follow={written && compare ? 1 : 0}
     startAtEnd={initial.hint || initial.compared}
     answerFooter={verdict && <VerdictFooter verdict={verdict} previewWhy={!keepWorkingBehindWhy}
-      explanation={curvedBrake && result ? <CurvedBrakeWhy /> : undefined}
+      explanation={curvedBrake && result ? <CurvedBrakeWhy /> : passEvidence ? <OvertakeWhy {...passEvidence} /> : undefined}
       button={{label,onPress:submit,disabled}} />}
     footer={written && compare ? null : <MainButton label={label} disabled={disabled} onPress={submit}/>}
   >

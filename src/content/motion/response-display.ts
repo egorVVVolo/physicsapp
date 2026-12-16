@@ -1,6 +1,9 @@
 import type { ResponseScreen } from '../types.ts';
 import { keepUnitsIn } from '../units.ts';
 import { stationTrains } from '../../physics/motion-evidence.ts';
+import { trainPass } from '../../physics/relative-motion.ts';
+
+export type MotionResponseProjection = ResponseScreen & { workedExperiment?: 'overtake' };
 
 // These additions are presentation only. Practice fingerprints every raw
 // question, including its hint and feedback, when it saves a checked queue.
@@ -53,8 +56,12 @@ const copy = keepUnitsIn<Record<string, Copy>>({
   },
 });
 
-export function motionResponseDisplay(lessonId: string, raw: ResponseScreen): ResponseScreen {
+export function motionResponseDisplay(lessonId: string, raw: ResponseScreen): MotionResponseProjection {
   const authoredId = raw.id.split('|', 1)[0];
+  if (lessonId === 'another-seat' && authoredId === 'overtake' && 'unit' in raw.answer &&
+      raw.answer.unit === 's' && raw.answer.value === trainPass.duration) {
+    return { ...raw, workedExperiment: 'overtake' };
+  }
   if (lessonId === 'constant-acceleration' && authoredId === 'assume' && 'criterion' in raw.answer) {
     // The sample trace is an observation, not a second answer or a bank change.
     return { ...raw, prompt: 'Why can assuming constant acceleration give the wrong displacement here?',
