@@ -95,6 +95,21 @@ test('real opened Mix and complete Mix do not qualify; touched Mix and exact reg
   assert.deepEqual(resumeWork(invalid, {fresh:null,mixed:null}), []);
 });
 
+test('a registered replay uses the same phase words as the Home lesson button', () => {
+  const id = 'f-ma', lesson = lessons[id];
+  const story = lesson.chapters[1].from;
+  const cases = [
+    [lesson.story.findIndex(screen => screen.id === story), 'Chapter 2 of 3'],
+    [lesson.story.length, 'Skill check'],
+    [lesson.story.length + 2, 'Skill check'],
+    [itemsOf(lesson).length - 1, 'Optional challenge'],
+  ] as const;
+  for (const [index, position] of cases) assert.deepEqual(resumeWork(
+    {registeredFinished: new Set([id]), saved: {[id]: {index, finished: false}}},
+    {fresh: null, mixed: null}
+  ), [{kind: 'lesson', lessonId: id, title: lesson.title, key: 'lesson:' + id, position}]);
+});
+
 test('peek never credits or rewrites an interrupted ordinary receipt and does not swallow denied reads', async () => {
   const d = device(done);
   let current = (await d.store.start(request)).active!;

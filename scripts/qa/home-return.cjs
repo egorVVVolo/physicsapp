@@ -86,7 +86,7 @@ async function run(browser, width, height, colorScheme, reducedMotion) {
     await btn('Show the speed changes').waitFor();
     await btn('Close the lesson').tap();
     await btn('Leave').tap();
-    await line('Step 2 of ' + itemsOf(lessons['average-speed']).length).waitFor();
+    await line('Experiment').waitFor();
     await fit('after leaving', btn('Continue'));
     await shot('return');
     await doubleOpen('Continue', 'Show the speed changes');

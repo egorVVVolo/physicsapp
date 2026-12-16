@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lessons } from '../content/lessons.ts';
+import { itemsOf, parseProgress, startState } from '../session/logic.ts';
 import { readyRefs } from '../session/progress.ts';
 import { homePlan, lessonPosition, nextClockChange } from './plan.ts';
 
@@ -35,14 +36,48 @@ test('Home resumes the most recently saved unfinished lesson, not the earliest d
 test('completed course uses a separate check for new practice availability', () => {
   assert.deepEqual(plan(all, ['average-speed']), { kind: 'complete' });
 });
-test('the first screen shows authored time, then the actual saved chapter or step', () => {
+test('the first screen shows authored time, then names the actual story activity or chapter', () => {
   const first = lessons['average-speed'];
   assert.deepEqual(lessonPosition(first, undefined), { action: 'Start', line: 'About 7 min' });
   assert.deepEqual(lessonPosition(first, { index: 0, finished: false }), { action: 'Start', line: 'About 7 min' });
-  assert.match(lessonPosition(first, { index: 3, finished: false }).line, /^Step 4 of \d+$/);
+  assert.equal(lessonPosition(first, { index: 1, finished: false }).line, 'Experiment');
+  assert.equal(lessonPosition(first, { index: 4, finished: false }).line, 'Lesson practice');
   const force = lessons['f-ma'];
   const index = force.story.findIndex(screen => screen.id === force.chapters[1].from);
   assert.deepEqual(lessonPosition(force, { index, finished: false }), { action: 'Continue', line: 'Chapter 2 of 3' });
+});
+
+test('Home identifies Skill check splash, answers and the separate challenge in every lesson', () => {
+  for (const id of all) {
+    const lesson = lessons[id];
+    for (const [index, item] of itemsOf(lesson).entries()) {
+      if (index === 0) continue;
+      const saved = { index, finished: false };
+      const position = lessonPosition(lesson, saved);
+      assert.equal(position.action, 'Continue', id + ':' + index);
+      if (item.kind === 'checkIntro' || item.phase === 'check') assert.equal(position.line, 'Skill check', id + ':' + index);
+      else if (item.screen === lesson.challenge) assert.equal(position.line, 'Optional challenge', id);
+      else assert.doesNotMatch(position.line, /Skill check|Optional challenge|Step \d+ of /, id + ':' + index);
+    }
+    assert.equal(lessonPosition(lesson, { index: itemsOf(lesson).length, finished: false }).line, 'Saved lesson', id);
+  }
+});
+
+test('older F = ma saves read from the mapped item, not the last chapter', () => {
+  const lesson = lessons['f-ma'];
+  const legacy = lesson.resumeFrom;
+  assert.ok(legacy);
+  const items = itemsOf(lesson);
+  for (const [index, label] of [[lesson.story.length, 'Skill check'], [items.length - 1, 'Optional challenge']] as const) {
+    const oldIndex = legacy.indices.indexOf(index);
+    assert.ok(oldIndex >= 0);
+    const raw = JSON.stringify({v: 2, lessonId: lesson.id, revision: legacy.revision,
+      state: { ...startState, index: oldIndex }, updatedAt: 123});
+    const saved = parseProgress(raw, lesson)?.state;
+    assert.ok(saved);
+    assert.equal(saved.index, index);
+    assert.equal(lessonPosition(lesson, saved).line, label);
+  }
 });
 
 test('refresh the greeting and streak at each local boundary, including the first day of a year', () => {

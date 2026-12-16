@@ -3,7 +3,6 @@ import { freshSkillTitle } from '../practice/fresh-bank.ts';
 import type { FreshSession } from '../practice/fresh-state.ts';
 import { eligibleLessons, isStartedMix, mixView, type MixState } from '../practice/mixed-review.ts';
 import { isFreshResume } from '../practice/resume-fresh.ts';
-import { coverButtonLabel } from '../session/logic.ts';
 import { readyRefs } from '../session/progress.ts';
 import { hasLessonCheckpoint } from '../session/read-progress.ts';
 import type { CourseState } from '../session/useCourseState.ts';
@@ -48,9 +47,7 @@ export function resumeWork(course: Course, { fresh, mixed }: Snapshots, heroLess
     // true replay from another first run (the ordinary Home decision).
     if (lessonId === heroLessonId || !registeredFinished.has(lessonId) || !draft
       || !hasLessonCheckpoint(lesson, draft)) continue;
-    const section = coverButtonLabel(lesson, draft.index);
-    const position = section === 'Continue · Skill check' ? 'Skill check'
-      : section === 'Continue · Optional challenge' ? 'Optional challenge' : lessonPosition(lesson, draft).line;
+    const position = lessonPosition(lesson, draft).line;
     work.push({ kind:'lesson', key: 'lesson:' + lessonId, lessonId, title: r.title, position });
   }
   return work;

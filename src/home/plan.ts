@@ -1,5 +1,6 @@
 import type { Lesson } from '../content/types.ts';
-import { continueInfo, nextLessonId, readyRefs, type Saved } from '../session/progress.ts';
+import { chapterOf, itemsOf } from '../session/logic.ts';
+import { nextLessonId, readyRefs, type Saved } from '../session/progress.ts';
 import type { CourseState } from '../session/useCourseState.ts';
 
 type HomeState = Pick<CourseState, 'started' | 'finished' | 'saved'>;
@@ -24,10 +25,28 @@ export function homePlan(state: HomeState) {
   return { kind: 'complete' as const };
 }
 
+/** Describe the page Continue really opens. The chapter bars separately keep
+ * their completed state in Skill check; they aren't a location indicator. */
 export function lessonPosition(lesson: Lesson, saved: Saved | undefined) {
-  const info = continueInfo(lesson, saved);
-  if (!info.started) return { action: 'Start', line: `About ${lesson.minutes} min` };
-  const line = info.chapters ? `Chapter ${info.chapter} of ${info.chapters}` : `Step ${info.step} of ${info.steps}`;
+  const index = saved && !saved.finished ? saved.index : 0;
+  if (!(index > 0)) return { action: 'Start', line: `About ${lesson.minutes} min` };
+
+  const item = itemsOf(lesson)[index];
+  let line: string;
+  if (!item) line = 'Saved lesson'; // No precise location can be inferred from a bad index.
+  else if (item.kind === 'checkIntro' || item.phase === 'check') line = 'Skill check';
+  else if (item.screen === lesson.challenge) line = 'Optional challenge';
+  else {
+    const chapter = chapterOf(lesson, index);
+    if (chapter !== null) line = `Chapter ${chapter + 1} of ${lesson.chapters.length}`;
+    else switch (item.screen.kind) {
+      case 'intro': case 'text': line = 'In the lesson'; break;
+      case 'predict': line = 'Prediction'; break;
+      case 'lab': case 'explore': line = 'Experiment'; break;
+      case 'worked': line = 'Worked example'; break;
+      default: line = 'Lesson practice';
+    }
+  }
   return { action: 'Continue', line };
 }
 
