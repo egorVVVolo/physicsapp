@@ -41,15 +41,14 @@ export function FreshPractice() {
   const { palette: p } = useTheme();
   const safe = useSafeAreaInsets();
   const back = () => router.canGoBack() ? router.back() : router.replace(fromHome ? '/' : link?.from === 'me' ? '/me' : '/revise');
-  if (fromHome && !link) return <SavedWorkUnavailable onBack={back} />;
   return (
     <View testID="fresh-player" style={{ flex: 1, backgroundColor: p.page, paddingTop: safe.top + 6, paddingBottom: safe.bottom }}>
-      <OpenPractice key={JSON.stringify(link)} link={link} back={back} />
+      <OpenPractice key={JSON.stringify([fromHome, link])} link={link} back={back} fromHome={fromHome} />
     </View>
   );
 }
 
-function OpenPractice({ link, back }: {link: FreshLink | null; back: Back}) {
+function OpenPractice({ link, back, fromHome }: {link: FreshLink | null; back: Back; fromHome: boolean}) {
   const { palette: p } = useTheme();
   const [page, setPage] = useState<Page>({ kind: 'loading' });
   const [request, setRequest] = useState(0);
@@ -60,7 +59,9 @@ function OpenPractice({ link, back }: {link: FreshLink | null; back: Back}) {
     let alive = true;
     const show = (next: Page) => { if (alive) setPage(next); };
     async function open() {
-      if (!target) return show({ kind: 'error', title: 'This practice link is not valid.' });
+      // Static exports have no query during SSR. Both the normal and invalid
+      // shortcut must hydrate the same loading shell before rendering recovery.
+      if (!target) return show(fromHome ? { kind: 'stale' } : { kind: 'error', title: 'This practice link is not valid.' });
       if (target.kind === 'start') {
         try {
           const { active } = await freshPractice.start({ ...target, expectedCount: revised ?? target.expectedCount });
@@ -95,7 +96,7 @@ function OpenPractice({ link, back }: {link: FreshLink | null; back: Back}) {
     }
     open().catch(() => show({ kind: 'error', title: 'We couldn’t load your practice history.', retry: true }));
     return () => { alive = false; };
-  }, [target, request, revised]);
+  }, [target, request, revised, fromHome]);
 
   function reload(offer?: FreshOffer | null) {
     setPage({ kind: 'loading' }); setRevised(offer?.count); setRequest(n => n + 1);

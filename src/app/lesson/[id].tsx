@@ -70,7 +70,12 @@ function LessonRoute({ lesson, from, guard }: { lesson: Lesson | undefined; from
   }, [lessonId, receiptAt]));
 
   useEffect(() => {
-    if (!lesson) return;
+    if (!lesson) {
+      // The static document renders the ordinary loading shell without its
+      // query. Report a malformed Home-only target after hydration.
+      if (guard) setStale(true);
+      return;
+    }
     let active = true;
     setFinish(null);
     setRepair(undefined);
@@ -109,8 +114,10 @@ function LessonRoute({ lesson, from, guard }: { lesson: Lesson | undefined; from
     }
   };
 
-  if (guard && (!lesson || stale || unavailable)) return <SavedWorkUnavailable onBack={back}
+  if (guard && (stale || unavailable)) return <SavedWorkUnavailable onBack={back}
     onRetry={unavailable ? () => { setUnavailable(false); setAttempt(n => n + 1); } : undefined} />;
+
+  if (guard && !lesson) return <View style={{ flex: 1, backgroundColor: p.page }} />;
 
   if (!lesson) {
     return (
