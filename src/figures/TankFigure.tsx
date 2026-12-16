@@ -11,10 +11,11 @@ import { fixed, sig } from '@/physics/format';
 import type { TankFig } from '@/content/types';
 import { useTheme } from '@/theme/ThemeContext';
 import { levelColors } from '@/theme/tokens';
-import { phaseOf, STILL, type DrawClock } from './anim';
+import { STILL, type DrawClock } from './anim';
 import { Block, Glass, LabLabel, Meniscus, Water, useFluidClip, type Clip } from './FluidMaterials';
 import { Dim, stage } from './kit';
 import { diagramLabel, HULL, levelOf, tankNumbers } from './fluids-layout';
+import { densityDrop, densityPoseAt, type DensityPose } from './tank-motion';
 
 export { tankNumbers } from './fluids-layout';
 
@@ -23,7 +24,6 @@ export const TANK_VB = { w: 340, h: 251 };
 const PEN = { ground: [0, 0.25], tank: [0.1, 0.5], water: [0.35, 0.65], boat: [0.5, 0.8], labels: [0.75, 0.98] } as const;
 const FLOOR = 218; // the tank's inside bottom
 const TANK_H = 20; // cm
-const DROP = { lift: [0.3, 0.6], fall: [0.95, 1.1], end: 2.05 } as const; // s: lifted off the deck, then into the water
 
 /** The block's place: on the deck (it rides on the boat), or in cm from the tank's inside left wall and above its floor. */
 type Spot = 'deck' | { x: number; y: number };
@@ -49,7 +49,7 @@ type Props = Clip & { fig: TankFig; live?: number; clock?: DrawClock };
 
 export function TankFigure({ fig, live, playing, still, setEnded, clock = STILL }: Props) {
   const n = tankNumbers(fig, live);
-  const t = useFluidClip({ playing: playing && !clock.on, still, setEnded }, 'drop', tankPlays(fig) ? DROP.end : 0);
+  const t = useFluidClip({ playing: playing && !clock.on, still, setEnded }, 'drop', tankPlays(fig) ? densityDrop.end : 0);
   const resting = { carried: 0, block: { x: n.floorX, y: n.blockY } };
   if (fig.compare) {
     const k = 5.72;
@@ -64,44 +64,43 @@ export function TankFigure({ fig, live, playing, still, setEnded, clock = STILL 
       </Group>
     );
   }
-  const dropped = fig.drop === true && t >= DROP.end;
-  let state: State = fig.at === 'bottom' || dropped ? resting : { carried: 1, block: 'deck' };
-  if (fig.drop === true && !dropped && t > DROP.lift[0]) {
-    const lift = phaseOf(t, DROP.lift[0], DROP.lift[1]);
-    const start = boatAt(n, 1, n.onBoard).deck;
-    const up = { x: n.boatX + 1.2 + (n.floorX - n.boatX - 1.2) * lift, y: start + 6 * lift };
-    const k = Math.max(0, Math.min(1, (t - DROP.fall[0]) / DROP.fall[1]));
-    state = { carried: 1 - lift, block: { x: up.x, y: up.y * (1 - k * k * (3 - 2 * k)) } };
-  }
-  const level = levelOf(n, state.carried, state.block === 'deck' ? Infinity : state.block.y);
-  const status = state.block === 'deck' ? 'On board' : state.carried > 0 ? 'Lifting' : state.block.y >= level ? 'In the air' : 'Sinking';
+  const dropped = fig.drop === true && t >= densityDrop.end;
+  const state: State = fig.at === 'bottom' || dropped ? resting : { carried: 1, block: 'deck' };
+  // Only the in-flight legacy clip uses the shared contact-respecting pose.
+  // Static, neutral, comparison, and reduced/finished frames keep their established path.
+  const dropPose = fig.drop === true && !dropped && t > densityDrop.liftAt ? densityPoseAt(n, t) : undefined;
+  const level = dropPose?.level ?? levelOf(n, state.carried, state.block === 'deck' ? Infinity : state.block.y);
+  const status = dropPose
+    ? t <= densityDrop.clearAt ? 'Lifting' : dropPose.blockY >= level ? 'In the air' : 'Sinking'
+    : state.block === 'deck' ? 'On board' : state.block.y >= level ? 'In the air' : 'Sinking';
   const levels = fig.levels || dropped;
   const { title, rows } = readings(fig, n, levels, level, status);
   const values = rows.map(([key, val]) => `${key}: ${val.startsWith('?') ? 'hidden' : val}`).join('. ');
   const setup = levels ? (n.neutral ? 'Block suspended under water.' : 'Block resting on the bottom.')
-    : state.block === 'deck' ? 'Floating boat and block.' : 'The boat floats. Block:';
+    : !dropPose && state.block === 'deck' ? 'Floating boat and block.' : 'The boat floats. Block:';
   const label = `${setup} ${title}. ${values}.`;
   return (
     <Group {...diagramLabel(Platform.OS, label)}>
-      <TankScene n={n} k={8.15} x0={35} state={state} clock={clock} levels={levels} ruler />
+      <TankScene n={n} k={8.15} x0={35} state={state} dropPose={dropPose} clock={clock} levels={levels} ruler />
       {stage(clock, PEN.labels, <Panel title={title} rows={rows} waterY={FLOOR - level * 8.15} />)}
     </Group>
   );
 }
 
 /** One tank at `k` viewBox units per cm, its inside left wall at `x0`. */
-function TankScene({ n, k, x0, state, clock, levels, ruler, title, note }: { n: Num; k: number; x0: number; state: State; clock: DrawClock; levels?: boolean; ruler?: boolean; title?: string; note?: string }) {
+function TankScene({ n, k, x0, state, dropPose, clock, levels, ruler, title, note }: { n: Num; k: number; x0: number; state: State; dropPose?: DensityPose; clock: DrawClock; levels?: boolean; ruler?: boolean; title?: string; note?: string }) {
   const { palette: p, level } = useTheme();
   const c = level(levelColors.fluids);
   const X = (cm: number) => x0 + cm * k;
   const Y = (cm: number) => FLOOR - cm * k;
   const w = n.width * k;
   const top = Y(TANK_H);
-  const deck = state.block === 'deck';
-  const L = levelOf(n, state.carried, deck ? Infinity : (state.block as { y: number }).y);
-  const boat = boatAt(n, state.carried, L);
-  const bx = deck ? n.boatX + 1.2 : (state.block as { x: number }).x;
-  const by = deck ? boat.deck : (state.block as { y: number }).y;
+  const onDeck = state.block === 'deck';
+  const L = dropPose?.level ?? levelOf(n, state.carried, onDeck ? Infinity : (state.block as { y: number }).y);
+  const deck = dropPose?.deck ?? boatAt(n, state.carried, L).deck;
+  const bx = dropPose?.blockX ?? (onDeck ? n.boatX + 1.2 : (state.block as { x: number }).x);
+  const by = dropPose?.blockY ?? (onDeck ? deck : (state.block as { y: number }).y);
+  const touchingDeck = dropPose ? bx === n.boatX + 1.2 && by === deck : onDeck;
   const oldLevel = n.onBoard;
   const sameLevel = levels && Math.abs(oldLevel - L) < 1e-8;
   const water = { x: x0, w, bottom: FLOOR, surface: Y(L) };
@@ -113,9 +112,9 @@ function TankScene({ n, k, x0, state, clock, levels, ruler, title, note }: { n: 
       {stage(clock, PEN.water, <Water {...water} />)}
       {stage(clock, PEN.boat,
         <Group>
-          <Pontoon x={X(n.boatX - HULL.len / 2)} y={Y(boat.deck)} w={HULL.len * k} h={HULL.h * k} />
-          <Ellipse cx={X(bx) + 1} cy={deck ? Y(by) : FLOOR - 2} rx={n.bw * k * 0.53} ry={2}
-            fill={p.ink} opacity={deck || by < 0.1 ? 0.25 : 0.06} />
+          <Pontoon x={X(n.boatX - HULL.len / 2)} y={Y(deck)} w={HULL.len * k} h={HULL.h * k} />
+          <Ellipse cx={X(bx) + 1} cy={touchingDeck ? Y(by) : FLOOR - 2} rx={n.bw * k * 0.53} ry={2}
+            fill={p.ink} opacity={touchingDeck || by < 0.1 ? 0.25 : 0.06} />
           <Block x={xl} y={bTop} w={n.bw * k} h={n.bh * k} />
         </Group>,
       )}
@@ -235,7 +234,8 @@ function Panel({ title, rows, waterY }: ReturnType<typeof readings> & { waterY: 
         const emphasis = i === 0 || name === 'After' || name === 'Fall' || name === 'Block adds';
         return (
           <Group key={name}>
-            <LabLabel x={x} y={y} text={`${heading} (${unit})`} color={p.label} size={16} anchor="start" />
+            {/* The settled 'Before (cm)' heading needs one character of right-edge clearance on short large-text phones. */}
+            <LabLabel x={name === 'Before' ? 240 : x} y={y} text={`${heading} (${unit})`} color={p.label} size={16} anchor="start" />
             <LabLabel x={x} y={y + 32} text={reading} color={emphasis ? c.text : p.ink} size={25} strong anchor="start" />
           </Group>
         );
