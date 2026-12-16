@@ -5,6 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 import type { Lesson } from '@/content/types';
 import { useTheme } from '@/theme/ThemeContext';
+import { readingType } from '@/theme/reading';
+import { useDesktopAnswer } from '@/ui/desktop-answer';
 import { colorOfLesson } from '@/theme/levelColor';
 import { font, touch } from '@/theme/tokens';
 import { CloseIcon, MainButton } from '@/ui/parts';
@@ -17,6 +19,7 @@ type Props = { lesson: Lesson; index: number; onStart: () => void; onClose: () =
 
 export function LessonCover({ lesson, index, onStart, onClose }: Props) {
   const { palette: p, level } = useTheme();
+  const desk = useDesktopAnswer();
   const color = level(colorOfLesson(lesson.id));
   const safe = useSafeAreaInsets();
   const { width, height, fontScale } = useWindowDimensions();
@@ -36,10 +39,10 @@ export function LessonCover({ lesson, index, onStart, onClose }: Props) {
         style={({ pressed }) => [styles.close, pressed && { backgroundColor: p.paper }]}>
         <CloseIcon color={p.muted} size={20} />
       </Pressable>
-      <Text style={[styles.section, { color: color.text }]}>{cover.section}</Text>
+      <Text style={[styles.section, desk && readingType.wide.context, { color: color.text }]}>{cover.section}</Text>
     </View>
     <Frame center footer={start}>
-      <Text accessibilityRole="header" style={[styles.title, compact && styles.shortTitle, { color: p.ink }]}>
+      <Text accessibilityRole="header" style={[styles.title, desk ? readingType.wide.heading : compact && readingType.compact.heading, { color: p.ink }]}>
         {lesson.title}
       </Text>
       {cover.scene
@@ -50,7 +53,7 @@ export function LessonCover({ lesson, index, onStart, onClose }: Props) {
         : <IntroDrawing id={lesson.id} />}
       <View style={[styles.focus, compact && { gap: 8 }]}>
         {cover.checkpoint && <Text style={[styles.checkpoint, { color: p.ink }]}>{cover.checkpoint}</Text>}
-        {index <= 0 && <Text style={[styles.question, compact && styles.shortQuestion, { color: p.ink }]}>
+        {index <= 0 && <Text style={[styles.question, desk ? readingType.wide.subsection : compact && readingType.compact.answer, { color: p.ink }]}>
           {cover.caption}
         </Text>}
         <View style={styles.timing}>
@@ -58,7 +61,7 @@ export function LessonCover({ lesson, index, onStart, onClose }: Props) {
             <Circle cx={10} cy={10} r={8} stroke={p.muted} strokeWidth={1.7} fill="none" />
             <Path d="M10 5.5V10L13.5 12" stroke={p.muted} strokeLinecap="round" strokeWidth={1.7} fill="none" />
           </Svg>}
-          <Text style={[styles.time, { color: p.muted }]}>
+          <Text style={[styles.time, desk && readingType.wide.context, { color: p.muted }]}>
             {index > 0 ? cover.caption + ' · ' + cover.time : cover.time}
           </Text>
         </View>
@@ -74,10 +77,8 @@ const styles = StyleSheet.create({
   close: { width: touch, height: touch, alignItems: 'center', justifyContent: 'center', borderRadius: touch / 2 },
   section: { fontFamily: font.bodySemi, fontSize: 16, lineHeight: 22, textAlign: 'right', flexShrink: 1 },
   title: { fontFamily: font.display, fontSize: 42, lineHeight: 46, letterSpacing: -1.3, textAlign: 'center' },
-  shortTitle: { fontSize: 32, lineHeight: 36, letterSpacing: -0.8 },
   focus: { gap: 14, alignItems: 'center' },
-  question: { fontFamily: font.bodyMedium, fontSize: 22, lineHeight: 29, textAlign: 'center', maxWidth: 420 },
-  shortQuestion: { fontSize: 19, lineHeight: 24 },
+  question: { fontFamily: font.bodyMedium, fontSize: 22, lineHeight: 29, textAlign: 'center', maxWidth: 510 },
   checkpoint: { fontFamily: font.displaySemi, fontSize: 24, lineHeight: 30, textAlign: 'center' },
   timing: { flexDirection: 'row', gap: 7, alignItems: 'center' },
   time: { fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 22, textAlign: 'center', flexShrink: 1 },

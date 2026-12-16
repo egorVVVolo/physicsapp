@@ -52,8 +52,8 @@ try{
       for(let i=0;i<8 && !await scope.isVisible() && await pageNext.isVisible();i++) { await pageNext.click(); await settled(); }
       await scope.waitFor();
       await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(100);
-      const stats=await p.evaluate(()=>{
-        const keys=['ON YOUR OWN','TIME','PREDICTION'];
+      const stats=await p.evaluate(baseline=>{
+        const keys=baseline?['ON YOUR OWN','TIME','PREDICTION']:['On your own','Time','Prediction'];
         const nodes=[...document.querySelectorAll('div')];
         return keys.map(k=>{
           const el=nodes.find(x=>x.childNodes.length===1&&x.firstChild?.nodeType===3&&x.textContent===k);
@@ -67,7 +67,7 @@ try{
             valuesTop:Math.round(siblings.top), valuesBottom:Math.round(siblings.bottom),valueWithin:el.parentElement.lastElementChild.scrollWidth<=el.parentElement.lastElementChild.clientWidth+1,
             valueIcons:el.parentElement.lastElementChild.querySelectorAll('svg').length};
         });
-      });
+      }, baseline);
       console.log(w,mode,guess,JSON.stringify(stats));
       assert.ok(stats.every(Boolean), 'All summary labels are present');
       if(baseline && w===320) {
@@ -75,8 +75,8 @@ try{
         if(guess==='wrong')assert.equal(stats[2].valueWithin,false,'reproduce two-mark overflow');
       }
       if(!baseline){
-        assert.ok(stats.every(s=>s.lines===1&&s.font==='11px'&&s.valueWithin),JSON.stringify(stats));
-        if(w>=320)assert.equal(new Set(stats.map(s=>s.valuesTop)).size,1,'aligned value baselines');
+        assert.ok(stats.every(s=>parseFloat(s.font)>=16&&s.valueWithin&&s.widestLine<=s.contentWidth+1),JSON.stringify(stats));
+        if(new Set(stats.map(s=>s.top)).size===1)assert.ok(stats.every(s=>s.valuesTop>=s.top&&s.valuesBottom<=s.bottom),'table values remain within each cell');
         else {
           for(const [i,s] of stats.entries()){
             assert.ok(s.valuesTop>=s.top && s.valuesBottom<=s.bottom,'value fits its own stacked row');

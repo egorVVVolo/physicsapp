@@ -7,6 +7,8 @@ import type { Fig, IntroScreen, Lesson, PredictScreen, TextScreen } from '@/cont
 import { Sheet } from '@/figures/Sheet';
 import { SharedSheet } from '@/figures/anim';
 import { useTheme } from '@/theme/ThemeContext';
+import { readingType } from '@/theme/reading';
+import { useDesktopAnswer } from '@/ui/desktop-answer';
 import { observation } from '../opening';
 import { ObservationIcon } from '../cover/ObservationIcon';
 import { shuffled } from '@/session/shuffle';
@@ -184,6 +186,7 @@ export function CheckIntroView({ lesson, color, onNext, onClose }: {
   const last = lesson.skillCheck[count - 1];
   const parts = last?.kind === 'examCard' ? last.parts.length : 1;
   const workout = lesson.id === 'motion-workout';
+  const type = useDesktopAnswer() ? readingType.wide : readingType.compact;
   const labels = lesson.skillCheck.flatMap((s, i) => s.kind === 'examCard'
     ? s.parts.map((_, j) => `${i + 1}${String.fromCharCode(97 + j)}`) : [String(i + 1)]);
   const showSequence = !workout && labels.length <= 6;
@@ -200,9 +203,9 @@ export function CheckIntroView({ lesson, color, onNext, onClose }: {
     return () => timers.forEach(clearTimeout);
   }, [count, reduced, showSequence]);
   const flood = useAnimatedStyle(() => ({ transform: [{ scale: k.get() }] }));
-  const rule = workout ? 'Your first answer counts. Open **Why?** after checking it to review your method.'
-    : parts > 1 ? 'One try per part. Open **Why?** after each answer to see the method.'
-    : 'One try per question. Open **Why?** after each answer to see the method.';
+  const rule = workout ? 'Your first answer counts. Use **Why?** to see the method.'
+    : parts > 1 ? 'One try per part. Use **Why?** to see the method.'
+    : 'One try per question. Use **Why?** to see the method.';
 
   return (
     <View style={[styles.splash, { backgroundColor: p.page, paddingTop: insets.top + 6, paddingBottom: insets.bottom }]}>
@@ -213,8 +216,8 @@ export function CheckIntroView({ lesson, color, onNext, onClose }: {
       </Pressable>
       <Frame center stillContent footer={<MainButton label="Start" onPress={onNext} />}>
         <View style={styles.introTitle}>
-          <Text style={[styles.context, { color: c.text }]}>{lesson.title}</Text>
-          <Text style={[styles.splashTitle, { color: p.ink }]} accessibilityRole="header">Skill check</Text>
+          <Text style={[styles.context, type.context, { color: c.text }]}>{lesson.title}</Text>
+          <Text style={[styles.splashTitle, type.heading, { color: p.ink }]} accessibilityRole="header">Skill check</Text>
         </View>
         {showSequence && <View style={styles.strip} accessible accessibilityLabel={`Answer order: ${labels.join(', ')}`}>
           <View style={[styles.rail, { backgroundColor: c.text }]} />
@@ -222,7 +225,7 @@ export function CheckIntroView({ lesson, color, onNext, onClose }: {
             delay={motion.base + i * MARK_STAGGER} />)}
         </View>}
         {!workout && <Body>{`**${count} questions.**${parts > 1 ? ' The last has ' + parts + ' parts.' : ''}`}</Body>}
-        <Body style={[styles.rule, { color: p.muted }]}>{rule}</Body>
+        <Body style={[styles.rule, type.answer, { color: p.ink }]}>{rule}</Body>
       </Frame>
     </View>
   );

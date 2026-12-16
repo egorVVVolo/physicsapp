@@ -12,6 +12,8 @@ import { figNumbers, type LessonState, type Outcome, type Run } from '@/session/
 import { runReviewAnswers } from '@/practice/bank';
 import { transferForRun } from '@/practice/motion-transfer';
 import { useTheme } from '@/theme/ThemeContext';
+import { readingType } from '@/theme/reading';
+import { useDesktopAnswer } from '@/ui/desktop-answer';
 import { colorOfLesson } from '@/theme/levelColor';
 import { font, reward } from '@/theme/tokens';
 import { MainButton, Mark, CloseIcon, useVerdictLock } from '@/ui/parts';
@@ -62,6 +64,7 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
   // Reuse the brief pointer-only guard when the existing result regains focus.
   const focused = useIsFocused();
   const returning = useVerdictLock(focused);
+  const type = useDesktopAnswer() ? readingType.wide : readingType.compact;
   const quick = lessonCheck(lesson, state);
   const transfer = onTransfer ? transferForRun(lesson.id, state.outcomes) : undefined;
   const { width, fontScale } = useWindowDimensions();
@@ -74,9 +77,9 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
   const weighted = compact && includesPrediction;
   const labelWidth = (statsWidth - columns - 1) / columns * (weighted ? 1.08 : 1) - (compact ? 16 : 24);
   // Don't clip the longest label or scale type down to squeeze it onto a narrow screen.
-  const stacked = labelWidth < 80 * fontScale;
+  const stacked = labelWidth < 90 * fontScale;
   const rule = [styles.rule, stacked && styles.stackedRule, { backgroundColor: p.paperLine }] as const;
-  const cell = { compact, stacked, weighted };
+  const cell = { compact, stacked, weighted, caption: type.context };
 
   return (
     <View pointerEvents={returning ? 'box-only' : 'auto'}
@@ -86,32 +89,32 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
           style={({ pressed }) => [styles.close, { backgroundColor: pressed ? p.selectBg : p.page }]}>
           <CloseIcon color={p.muted} size={20} />
         </Pressable>
-        <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]}>Your breakdown</Text>
+        <Text accessibilityRole="header" style={[styles.title, type.subsection, { color: p.ink }]}>Your breakdown</Text>
       </View>
       <Frame settleOnOpen footer={<MainButton label={nextLabel} onPress={onNext ?? onDone} tone="level" color={c} />}>
         <View style={{ gap: 6 }}>
-          <Text style={[styles.lessonName, { color: p.muted }]}>{lesson.title}</Text>
-          <Text style={[styles.score, { color: p.ink }]}>Final questions · {score.earned}/{score.available} marks</Text>
-          {selfMarked && <Text style={[styles.note, { color: p.muted }]}>Written explanations are self-assessed.</Text>}
+          <Text style={[styles.lessonName, type.context, { color: p.muted }]}>{lesson.title}</Text>
+          <Text style={[styles.score, type.subsection, { color: p.ink }]}>{score.earned}/{score.available} marks in the final check</Text>
+          {selfMarked && <Text style={[styles.note, type.context, { color: p.muted }]}>Written explanations are self-assessed.</Text>}
         </View>
 
         {quick && <LessonCheckAction check={quick} onPress={() => onQuickCheck(quick.id)} />}
 
         {/* This count includes in-lesson questions as well as the final check. */}
         <View style={styles.statsSection}>
-          <Text style={[styles.statsScope, { color: p.ink }]}>Across the whole lesson</Text>
+          <Text style={[styles.statsScope, type.action, { color: p.ink }]}>Across the whole lesson</Text>
           <View style={[styles.table, stacked && styles.stackedTable, { backgroundColor: p.paper, borderColor: p.paperLine }]}>
-            <Cell {...cell} label="ON YOUR OWN" a11y={`On your own across the lesson: ${onYourOwn(ribbon.counts).replace('/', ' of ')} checks`}>
+            <Cell {...cell} label="On your own" a11y={`On your own across the lesson: ${onYourOwn(ribbon.counts).replace('/', ' of ')} checks`}>
               <Text style={[styles.value, { color: p.ink }]}>{onYourOwn(ribbon.counts)}</Text>
             </Cell>
             <View style={rule} />
-            <Cell {...cell} short label="TIME" a11y={`Time: ${minutesOf(state.activeMs)} min`}>
+            <Cell {...cell} short label="Time" a11y={`Time: ${minutesOf(state.activeMs)} min`}>
               <Text style={[styles.value, { color: p.ink }]}>{minutesOf(state.activeMs)} <Text style={styles.unit}>min</Text></Text>
             </Cell>
             {includesPrediction && (
               <>
                 <View style={rule} />
-                <Cell {...cell} label="PREDICTION" a11y={marks ? `Prediction: ${marks.map((m) => (m ? 'right' : 'wrong')).join(', then ')}` : 'No prediction'}>
+                <Cell {...cell} label="Prediction" a11y={marks ? `Prediction: ${marks.map((m) => (m ? 'right' : 'wrong')).join(', then ')}` : 'No prediction'}>
                   {marks ? (
                     <View style={styles.marks}>
                       {marks.map((ok, i) => (
@@ -133,7 +136,7 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
           <View accessible accessibilityLabel={ribbonLabel(ribbon.counts, assistedLabel)} style={{ gap: 12 }}>
             {ribbon.groups.map((g) => (
               <View key={g.label} style={{ gap: 6 }}>
-                <Text style={[styles.mono, { color: p.muted }]}>{g.label}</Text>
+                <Text style={[styles.caption, type.context, { color: p.muted }]}>{g.label}</Text>
                 <View style={styles.cells}>
                   {g.cells.map((cell) => (
                     <View key={cell.id} style={[styles.cell, cellStyle(cell.outcome, c.main, p)]} />
@@ -151,22 +154,22 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
 
         {tripped.map((t, i) => (
           <View key={t.id} style={{ gap: 8 }}>
-            <Text accessibilityRole="header" style={[styles.h, { color: p.ink }]}>
+            <Text accessibilityRole="header" style={[styles.h, type.subsection, { color: p.ink }]}>
               {tripped.length === 1 ? 'What tripped you up' : `What tripped you up · ${i + 1} of ${tripped.length}`}
             </Text>
             <View style={[styles.trip, { borderColor: p.line }]}>
-              <Text style={[styles.tripQ, { color: p.ink }]}>{t.prompt}</Text>
-              {!!t.picked && <Text style={[styles.body, { color: p.muted }]}>First answer: {t.picked}</Text>}
-              <Text style={[styles.body, { color: p.ink }]}>{t.note}</Text>
+              <Text style={[styles.tripQ, type.answer, { color: p.ink }]}>{t.prompt}</Text>
+              {!!t.picked && <Text style={[styles.body, type.answer, { color: p.muted }]}>First answer: {t.picked}</Text>}
+              <Text style={[styles.body, type.answer, { color: p.ink }]}>{t.note}</Text>
             </View>
           </View>
         ))}
 
         {prediction && (
           <View style={{ gap: 6 }}>
-            <Text style={[styles.h, { color: p.ink }]}>Your prediction</Text>
-            <Text style={[styles.body, { color: p.muted }]}>You said: {prediction.you}</Text>
-            <Text style={[styles.body, { color: p.ink }]}>It was: {prediction.was}</Text>
+            <Text style={[styles.h, type.subsection, { color: p.ink }]}>Your prediction</Text>
+            <Text style={[styles.body, type.answer, { color: p.muted }]}>You said: {prediction.you}</Text>
+            <Text style={[styles.body, type.answer, { color: p.ink }]}>It was: {prediction.was}</Text>
           </View>
         )}
 
@@ -179,45 +182,45 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
           <Sheet fig={lesson.recap.fig} n={figNumbers(lesson).count + 1} caption="the puzzle, solved" />
         </LessonFigureColumn.Provider>}
         <View style={{ gap: 6 }}>
-          <Text style={[styles.body, { color: p.ink }]}>{lesson.recap.text}</Text>
-          <Text style={[styles.note, { color: p.muted }]}>Notebook · {lesson.card.formula}</Text>
+          <Text style={[styles.body, type.answer, { color: p.ink }]}>{lesson.recap.text}</Text>
+          <Text style={[styles.note, type.context, { color: p.muted }]}>Notebook · {lesson.card.formula}</Text>
         </View>
 
         {(reviewCount > 0 || tripped.length > 0) && (
           <View style={{ gap: 6 }}>
-            <Text style={[styles.h, { color: p.ink }]}>Review later</Text>
-            <Text style={[styles.body, { color: p.ink }]}>{reviewCount === 0 ? 'No questions are queued from this run.' : reviewLine(reviewCount)}</Text>
+            <Text style={[styles.h, type.subsection, { color: p.ink }]}>Review later</Text>
+            <Text style={[styles.body, type.answer, { color: p.ink }]}>{reviewCount === 0 ? 'No questions are queued from this run.' : reviewLine(reviewCount)}</Text>
           </View>
         )}
 
         {transfer && onTransfer && (
           <View style={[styles.transfer, { borderColor: p.paperLine, backgroundColor: p.paper }]}>
-            <Text style={[styles.h, { color: p.ink }]}>{quick ? 'Solve a numerical problem' : 'Try a similar problem'}</Text>
-            <Text style={[styles.body, { color: p.muted }]}>Type a value and unit. Your lesson score stays the same.</Text>
+            <Text style={[styles.h, type.subsection, { color: p.ink }]}>{quick ? 'Solve a numerical problem' : 'Try a similar problem'}</Text>
+            <Text style={[styles.body, type.answer, { color: p.muted }]}>Type a value and unit. Your lesson score stays the same.</Text>
             <MainButton label="Start one question" onPress={() => onTransfer(transfer.id)} shape="soft" />
           </View>
         )}
 
         {onMicrometerLab && (
           <View>
-            <Text style={[styles.body, { color: p.ink }]}>Can three matching readings all be wrong?</Text>
+            <Text style={[styles.body, type.answer, { color: p.ink }]}>Can three matching readings all be wrong?</Text>
             <Pressable accessibilityRole="button" onPress={onMicrometerLab}
               style={({ pressed }) => [styles.labLink, { opacity: pressed ? 0.7 : 1 }]}>
-              <Text style={[styles.body, { color: p.forceText, textDecorationLine: 'underline' }]}>Try the micrometer lab</Text>
+              <Text style={[styles.body, type.answer, { color: p.forceText, textDecorationLine: 'underline' }]}>Try the micrometer lab</Text>
             </Pressable>
           </View>
         )}
 
         {onAccelerationPilot && (
           <View style={[styles.transfer, { borderColor: p.paperLine, backgroundColor: p.paper }]}>
-            <Text style={[styles.h, { color: p.ink }]}>Optional Motion pilot</Text>
-            <Text style={[styles.body, { color: p.muted }]}>Use an acceleration graph to work out when a trolley turns.</Text>
+            <Text style={[styles.h, type.subsection, { color: p.ink }]}>Optional Motion pilot</Text>
+            <Text style={[styles.body, type.answer, { color: p.muted }]}>Use an acceleration graph to work out when a trolley turns.</Text>
             <MainButton label="Preview acceleration graphs" onPress={onAccelerationPilot} shape="soft" />
           </View>
         )}
 
         <View style={{ gap: 10 }}>
-          <Text style={[styles.h, { color: p.ink }]}>How was it?</Text>
+          <Text style={[styles.h, type.subsection, { color: p.ink }]}>How was it?</Text>
           <RadioGroup style={styles.feels} accessibilityLabel="How was it?">
             {FEELS.map((f) => {
               const on = feel === f.id;
@@ -228,12 +231,12 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
                   onPress={() => onRate(f.id)}
                   style={[styles.pill, { borderColor: on ? p.select : p.line, backgroundColor: on ? p.selectBg : p.page }]}
                 >
-                  <Text style={[styles.pillText, { color: on ? p.forceText : p.ink }]}>{f.label}</Text>
+                  <Text style={[styles.pillText, type.context, { color: on ? p.forceText : p.ink }]}>{f.label}</Text>
                 </LessonRadio>
               );
             })}
           </RadioGroup>
-          {feelFailed && <Text accessibilityLiveRegion="polite" style={[styles.body, { color: p.muted }]}>
+          {feelFailed && <Text accessibilityLiveRegion="polite" style={[styles.body, type.answer, { color: p.muted }]}>
             Couldn’t save your rating. Tap it to retry.
           </Text>}
 
@@ -241,11 +244,11 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
           <View style={styles.links}>
             {onNext && (
               <Pressable accessibilityRole="button" accessibilityLabel="Back to the map" onPress={onDone} style={styles.linkButton}>
-                <Text style={[styles.link, { color: p.muted }]}>Back to the map</Text>
+                <Text style={[styles.link, type.context, { color: p.muted }]}>Back to the map</Text>
               </Pressable>
             )}
             <Pressable accessibilityRole="button" accessibilityLabel="Play the lesson again" onPress={onReplay} style={styles.linkButton}>
-              <Text style={[styles.link, { color: p.muted }]}>Play again</Text>
+              <Text style={[styles.link, type.context, { color: p.muted }]}>Play again</Text>
             </Pressable>
           </View>
         </View>
@@ -261,15 +264,15 @@ function cellStyle(o: Outcome, level: string, p: { disabled: string; lineStrong:
   return { backgroundColor: p.disabled, borderWidth: 1.5, borderColor: p.lineStrong };
 }
 
-function Cell({ label, a11y, children, compact, stacked, weighted, short }: {
-  label: string; a11y: string; children: React.ReactNode; compact: boolean; stacked: boolean; weighted: boolean; short?: boolean;
+function Cell({ label, a11y, children, compact, stacked, weighted, short, caption }: {
+  label: string; a11y: string; children: React.ReactNode; compact: boolean; stacked: boolean; weighted: boolean; short?: boolean; caption: { fontSize: number; lineHeight: number };
 }) {
   const { palette: p } = useTheme();
   return (
     <View style={[styles.cellBox, compact && styles.compactCell,
       stacked ? styles.stackedCell : !weighted ? styles.equalCell : short ? styles.shortCell : styles.labelCell]}
       accessible accessibilityLabel={a11y}>
-      <Text style={[styles.mono, { color: p.muted }]}>{label}</Text>
+      <Text style={[styles.caption, caption, { color: p.muted }]}>{label}</Text>
       <View style={styles.statValue}>{children}</View>
     </View>
   );
@@ -277,10 +280,11 @@ function Cell({ label, a11y, children, compact, stacked, weighted, short }: {
 
 function Key({ outcome, color, text }: { outcome: Outcome; color: string; text: string }) {
   const { palette: p } = useTheme();
+  const type = useDesktopAnswer() ? readingType.wide : readingType.compact;
   return (
     <View style={styles.key}>
       <View style={[styles.keyCell, cellStyle(outcome, color, p)]} />
-      <Text style={[styles.keyText, { color: p.muted }]}>{text}</Text>
+      <Text style={[styles.keyText, type.context, { color: p.muted }]}>{text}</Text>
     </View>
   );
 }
@@ -306,9 +310,9 @@ const styles = StyleSheet.create({
   statValue: { minHeight: 32, justifyContent: 'center' },
   rule: { width: 1, marginVertical: 2 },
   stackedRule: { height: 1, width: 'auto', marginHorizontal: 12, marginVertical: 0 },
-  mono: { fontFamily: font.mono, fontSize: 11, letterSpacing: 0.6 },
+  caption: { fontFamily: font.bodySemi },
   value: { fontFamily: font.display, fontSize: 24, lineHeight: 30, fontVariant: ['tabular-nums'] },
-  unit: { fontFamily: font.mono, fontSize: 13 },
+  unit: { fontFamily: font.bodyMedium, fontSize: 16 },
   marks: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   arrow: { fontFamily: font.display, fontSize: 18 },
   cells: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
