@@ -109,7 +109,15 @@ async function review(browser, viewport, fixture, enlarge) {
     } else {
       assert.equal(await recent.count(), 0, 'only the desktop empty sheet gets the shortcut');
       await topic.tap();
-      await p.getByTestId('me-result-position-graph').filter({visible:true}).tap();
+      const position = p.getByTestId('me-result-position-graph').filter({visible:true});
+      await role('heading', 'Lesson results').waitFor();
+      if (!await position.isVisible()) {
+        await role('button', /^Show all /).tap();
+        for (let i=0; i<6 && !await position.isVisible() && await role('button','Next page').isEnabled(); i++) {
+          await role('button','Next page').tap();
+        }
+      }
+      await position.tap();
       await p.getByText('Final questions: 2/3 marks · 67%', {exact:true}).waitFor();
       await role('button','Back to lesson results').tap();
       await p.getByTestId('me-result-position-graph').filter({visible:true}).waitFor();
