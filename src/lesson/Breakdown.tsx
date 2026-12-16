@@ -1,10 +1,10 @@
-// "Your breakdown": the screen after the celebration. Three honest numbers on a drawing-sheet table, a ribbon with a
-// square for every graded question, what tripped you up (what you picked and why it was wrong), the prediction,
-// what comes back in review, and "How was it?". Everything is counted from the finished lesson (src/session/breakdown.ts).
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+// Start with the actual final-check result and one follow-up when the receipt
+// supports it. The original drawing-sheet details remain available on request.
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useIsFocused } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { Lesson } from '@/content/types';
+import { questionIds, type Lesson } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
 import { LessonFigureColumn } from '@/figures/lesson-column';
 import { minutesOf, onYourOwn, predictionMarks, predictionOf, reviewLine, ribbonLabel, ribbonOf, lessonVerdict, trippedUp } from '@/session/breakdown';
@@ -21,7 +21,8 @@ import { LessonRadio } from '@/ui/LessonRadio';
 import { RadioGroup } from '@/ui/RadioGroup';
 import { CONTENT_GUTTER, CONTENT_MAX, Frame } from './Frame';
 import { LessonCheckAction } from './LessonCheckAction';
-import { lessonCheck } from './transfer';
+
+export type FocusReview = { id: string; title: string; cue: string; action: string; onPress: () => void };
 
 type Props = {
   lesson: Lesson;
@@ -34,7 +35,7 @@ type Props = {
   nextLabel: string;
   onDone: () => void;
   onReplay: () => void;
-  onQuickCheck: (id: string) => void;
+  focusReview?: FocusReview;
   onTransfer?: (id: string) => void;
   onAccelerationPilot?: () => void;
   onMicrometerLab?: () => void;
@@ -49,15 +50,36 @@ const FEELS: { id: NonNullable<Run['feel']>; label: string }[] = [
 ];
 
 export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, onNext, nextLabel,
-  onDone, onReplay, onQuickCheck, onTransfer, onAccelerationPilot, onMicrometerLab }: Props) {
+  onDone, onReplay, focusReview, onTransfer, onAccelerationPilot, onMicrometerLab }: Props) {
   const { palette: p } = useTheme();
   const c = colorOfLesson(lesson.id);
   const insets = useSafeAreaInsets();
   const ribbon = ribbonOf(lesson, state);
-  const tripped = trippedUp(lesson, state);
+  const tripped = trippedUp(lesson, state).filter(({ id }) =>
+    state.outcomes[id] === 'assisted' || state.outcomes[id] === 'revealed');
   const prediction = predictionOf(lesson, state);
   const marks = predictionMarks(lesson, state);
-  const { score, selfMarked } = lessonVerdict(lesson, state);
+  const { score, selfMarked, stamp } = lessonVerdict(lesson, state);
+  const scoreAvailable = stamp !== 'Incomplete record' && score.available > 0;
+  const finalParts = new Set(lesson.skillCheck.flatMap(questionIds));
+  // An absent outcome is not a recorded miss. Opening the summary never
+  // assigns a result, and a wholly unreadable receipt provides no shortcut.
+  const finalMisses = tripped.filter(({ id }) => finalParts.has(id));
+  const hasSummary = scoreAvailable && finalMisses.length > 0;
+  const review = hasSummary && finalMisses.some(({ id }) => id === focusReview?.id) ? focusReview : undefined;
+  const [detail, setDetail] = useState<'review' | 'full'>();
+  const view = hasSummary ? detail ?? 'summary' : 'full';
+  const backRef = useRef<ComponentRef<typeof Pressable>>(null);
+  const moving = useRef(false);
+  useEffect(() => {
+    if (!moving.current || Platform.OS !== 'web') return;
+    moving.current = false;
+    const frame = requestAnimationFrame(() => {
+      if (backRef.current instanceof HTMLElement) backRef.current.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [view]);
+  const open = (next: typeof detail) => { moving.current = true; setDetail(next); };
   const assistedLabel = score.partial === 0 ? 'after a hint' : score.partial === ribbon.counts.assisted ? 'partial credit' : 'hint or partial credit';
   const reviewCount = runReviewAnswers(lesson, state).filter(it => it.outcome !== 'independent').length;
   // Back to results and Next part can sit under the very same fingertip.
@@ -65,7 +87,6 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
   const focused = useIsFocused();
   const returning = useVerdictLock(focused);
   const type = useDesktopAnswer() ? readingType.wide : readingType.compact;
-  const quick = lessonCheck(lesson, state);
   const transfer = onTransfer ? transferForRun(lesson.id, state.outcomes) : undefined;
   const { width, fontScale } = useWindowDimensions();
   // A local experiment is not a recorded prediction. Only lessons with a
@@ -80,25 +101,59 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
   const stacked = labelWidth < 90 * fontScale;
   const rule = [styles.rule, stacked && styles.stackedRule, { backgroundColor: p.paperLine }] as const;
   const cell = { compact, stacked, weighted, caption: type.context };
+  const footer = <MainButton label={nextLabel} onPress={onNext ?? onDone} tone="level" color={c} />;
+  const displayedScore = scoreAvailable ? `${score.earned}/${score.available} marks in the final check` : 'No complete score saved';
+  const scoreBlock = (
+    <View style={styles.scoreBlock}>
+      <Text style={[styles.lessonName, type.context, { color: p.muted }]}>{lesson.title}</Text>
+      <Text testID="lesson-breakdown-score" style={[styles.score, type.subsection, { color: p.ink }]}>{displayedScore}</Text>
+      {selfMarked && <Text style={[styles.note, type.context, { color: p.muted }]}>Written explanations are self-assessed.</Text>}
+    </View>
+  );
 
   return (
     <View pointerEvents={returning ? 'box-only' : 'auto'}
       style={{ flex: 1, paddingTop: insets.top + 8, paddingBottom: insets.bottom, backgroundColor: p.page }}>
       <View style={styles.bar}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close breakdown" onPress={onClose}
+        <Pressable ref={backRef} accessibilityRole="button" accessibilityLabel={hasSummary && view !== 'summary' ? 'Back to results overview' : 'Close breakdown'}
+          onPress={hasSummary && view !== 'summary' ? () => open(undefined) : onClose}
           style={({ pressed }) => [styles.close, { backgroundColor: pressed ? p.selectBg : p.page }]}>
           <CloseIcon color={p.muted} size={20} />
         </Pressable>
         <Text accessibilityRole="header" style={[styles.title, type.subsection, { color: p.ink }]}>Your breakdown</Text>
       </View>
-      <Frame settleOnOpen footer={<MainButton label={nextLabel} onPress={onNext ?? onDone} tone="level" color={c} />}>
-        <View style={{ gap: 6 }}>
-          <Text style={[styles.lessonName, type.context, { color: p.muted }]}>{lesson.title}</Text>
-          <Text style={[styles.score, type.subsection, { color: p.ink }]}>{score.earned}/{score.available} marks in the final check</Text>
-          {selfMarked && <Text style={[styles.note, type.context, { color: p.muted }]}>Written explanations are self-assessed.</Text>}
+      {view === 'summary' ? (
+        <View style={styles.summary} testID="lesson-breakdown-overview">
+          <ScrollView bounces={false} alwaysBounceVertical={false} contentContainerStyle={styles.summaryReading}>
+            <View style={styles.summaryColumn}>
+              {scoreBlock}
+              {review && <View style={[styles.focusCard, { backgroundColor: p.paper }]}>
+                <Text accessibilityRole="header" style={[styles.h, type.subsection, { color: p.ink }]}>{review.title}</Text>
+                <Text style={[styles.body, type.answer, { color: p.ink }]}>{review.cue}</Text>
+                <LessonCheckAction testID="lesson-miss-action" check={review} onPress={review.onPress} note="Ungraded" embedded />
+              </View>}
+              <View style={styles.summaryActions}>
+                <Pressable testID="lesson-revisit-steps" accessibilityRole="button" onPress={() => open('review')}
+                  style={({ pressed }) => [styles.summaryLink, { opacity: pressed ? .65 : 1 }]}>
+                  <Text style={[styles.link, type.action, { color: p.forceText }]}>
+                    {finalMisses.length === 1 ? 'Review this step' : `Review ${finalMisses.length} steps`}
+                  </Text>
+                </Pressable>
+                <Pressable testID="lesson-full-breakdown" accessibilityRole="button" onPress={() => open('full')}
+                  style={({ pressed }) => [styles.summaryLink, { opacity: pressed ? .65 : 1 }]}>
+                  <Text style={[styles.link, type.action, { color: p.muted }]}>Full breakdown</Text>
+                </Pressable>
+              </View>
+            </View>
+          </ScrollView>
+          <View style={styles.summaryFooter}><View style={styles.summaryFooterColumn}>{footer}</View></View>
         </View>
-
-        {quick && <LessonCheckAction check={quick} onPress={() => onQuickCheck(quick.id)} />}
+      ) : view === 'review' ? (
+        <Frame key="review" settleOnOpen footer={footer}>
+          {finalMisses.map((t, i) => <MissedStep key={t.id} item={t} heading={`Step ${i + 1} of ${finalMisses.length}`} />)}
+        </Frame>
+      ) : <Frame key="full" settleOnOpen footer={footer}>
+        {scoreBlock}
 
         {/* This count includes in-lesson questions as well as the final check. */}
         <View style={styles.statsSection}>
@@ -152,18 +207,8 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
           </View>
         </View>
 
-        {tripped.map((t, i) => (
-          <View key={t.id} style={{ gap: 8 }}>
-            <Text accessibilityRole="header" style={[styles.h, type.subsection, { color: p.ink }]}>
-              {tripped.length === 1 ? 'What tripped you up' : `What tripped you up · ${i + 1} of ${tripped.length}`}
-            </Text>
-            <View style={[styles.trip, { borderColor: p.line }]}>
-              <Text style={[styles.tripQ, type.answer, { color: p.ink }]}>{t.prompt}</Text>
-              {!!t.picked && <Text style={[styles.body, type.answer, { color: p.muted }]}>First answer: {t.picked}</Text>}
-              <Text style={[styles.body, type.answer, { color: p.ink }]}>{t.note}</Text>
-            </View>
-          </View>
-        ))}
+        {tripped.map((t, i) => <MissedStep key={t.id} item={t}
+          heading={tripped.length === 1 ? 'What to revisit' : `What to revisit · ${i + 1} of ${tripped.length}`} />)}
 
         {prediction && (
           <View style={{ gap: 6 }}>
@@ -195,7 +240,7 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
 
         {transfer && onTransfer && (
           <View style={[styles.transfer, { borderColor: p.paperLine, backgroundColor: p.paper }]}>
-            <Text style={[styles.h, type.subsection, { color: p.ink }]}>{quick ? 'Solve a numerical problem' : 'Try a similar problem'}</Text>
+            <Text style={[styles.h, type.subsection, { color: p.ink }]}>{review ? 'Solve a numerical problem' : 'Try a similar problem'}</Text>
             <Text style={[styles.body, type.answer, { color: p.muted }]}>Type a value and unit. Your lesson score stays the same.</Text>
             <MainButton label="Start one question" onPress={() => onTransfer(transfer.id)} shape="soft" />
           </View>
@@ -252,9 +297,22 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
             </Pressable>
           </View>
         </View>
-      </Frame>
+      </Frame>}
     </View>
   );
+}
+
+function MissedStep({ item, heading }: { item: ReturnType<typeof trippedUp>[number]; heading: string }) {
+  const { palette: p } = useTheme();
+  const type = useDesktopAnswer() ? readingType.wide : readingType.compact;
+  return <View style={styles.reviewStep}>
+    <Text accessibilityRole="header" style={[styles.h, type.subsection, { color: p.ink }]}>{heading}</Text>
+    <View style={[styles.trip, { borderColor: p.line }]}>
+      <Text style={[styles.tripQ, type.answer, { color: p.ink }]}>{item.prompt}</Text>
+      {!!item.picked && <Text style={[styles.body, type.answer, { color: p.muted }]}>First answer: {item.picked}</Text>}
+      <Text style={[styles.body, type.answer, { color: p.ink }]}>{item.note}</Text>
+    </View>
+  </View>;
 }
 
 /** The look of a square: yellow when earned alone, a level-coloured outline with a hint, grey when the answer was shown. */
@@ -294,6 +352,16 @@ const styles = StyleSheet.create({
   close: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, fontFamily: font.display, fontSize: 25, lineHeight: 31, letterSpacing: -0.4 },
   score: { fontFamily: font.display, fontSize: 19, lineHeight: 25 },
+  scoreBlock: { gap: 4 },
+  summary: { flex: 1, minHeight: 0 },
+  summaryReading: { paddingHorizontal: CONTENT_GUTTER, paddingVertical: 12, alignItems: 'center' },
+  summaryColumn: { width: '100%', maxWidth: CONTENT_MAX, gap: 14 },
+  focusCard: { borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10, gap: 4 },
+  summaryActions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18 },
+  summaryLink: { minHeight: 44, justifyContent: 'center' },
+  summaryFooter: { alignItems: 'center', paddingHorizontal: CONTENT_GUTTER, paddingTop: 6, paddingBottom: 12 },
+  summaryFooterColumn: { width: '100%', maxWidth: CONTENT_MAX },
+  reviewStep: { gap: 10 },
   note: { fontFamily: font.body, fontSize: 16, lineHeight: 22 },
   lessonName: { fontFamily: font.bodyMedium, fontSize: 17 },
   statsSection: { gap: 7 },

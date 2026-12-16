@@ -57,7 +57,8 @@ export function LessonComplete({ lesson, state, finish, onContinue, onNext, next
     finish?.firstTime ? 'Added to Notebook' : null,
     finish?.newDay && finish.runAfter > 0 ? `${finish.runAfter}-day streak` : null,
   ].filter(Boolean).join(' · ');
-  const marks = `Final questions · ${earned}/${available}\u00a0marks`;
+  const scoreAvailable = verdict.stamp !== 'Incomplete record' && available > 0;
+  const marks = scoreAvailable ? `Final questions · ${earned}/${available}\u00a0marks` : 'No complete score saved';
   const [dimensions, setDimensions] = useState({ body: 0, lesson: 0, heading: 0, idea: 0, score: 0 });
   const [showProgress, setShowProgress] = useState(false);
   const [fresh, setFresh] = useState(!returning);
@@ -118,7 +119,7 @@ export function LessonComplete({ lesson, state, finish, onContinue, onNext, next
                 reading.current?.scrollTo({ y: 0, animated: false });
               }} style={({ pressed }) => [styles.facet, { backgroundColor: pressed ? p.selectBg : p.paper }]}>
               <Text style={[styles.secondaryLabel, { color: p.ink }]}>
-                {showProgress ? 'Show takeaway' : `Progress · ${earned}/${available}`}
+                {showProgress ? 'Show takeaway' : scoreAvailable ? `${earned}/${available} marks` : 'Show progress'}
               </Text>
             </Pressable>}
             <View aria-hidden={split}
@@ -137,7 +138,7 @@ export function LessonComplete({ lesson, state, finish, onContinue, onNext, next
                 <Text testID={split ? undefined : 'lesson-complete-marks'} style={[styles.marks, desk && readingType.wide.answer, { color: p.ink }]}>{marks}</Text>
                 <View style={styles.scoreRow}>
                   <View style={styles.scoreWords}>
-                    <Text style={[styles.note, desk && readingType.wide.context, { color: p.muted }]}>{verdict.stamp}</Text>
+                    {scoreAvailable && <Text style={[styles.note, desk && readingType.wide.context, { color: p.muted }]}>{verdict.stamp}</Text>}
                     {verdict.selfMarked && <Text style={[styles.note, desk && readingType.wide.context, { color: p.muted }]}>Includes self-assessment.</Text>}
                   </View>
                   <CompletionSeal color={tint} kind={verdict.kind} reduced={reduced} returning={returning || split} />
@@ -147,7 +148,7 @@ export function LessonComplete({ lesson, state, finish, onContinue, onNext, next
             </View>
             {split && showProgress && <View style={styles.splitScore}>
               <Text testID="lesson-complete-marks" accessibilityRole="header" style={[styles.marks, desk && readingType.wide.answer, { color: p.ink }]}>{marks}</Text>
-              <Text style={[styles.note, desk && readingType.wide.context, { color: p.muted }]}>{verdict.stamp}</Text>
+              {scoreAvailable && <Text style={[styles.note, desk && readingType.wide.context, { color: p.muted }]}>{verdict.stamp}</Text>}
               {verdict.selfMarked && <Text style={[styles.note, desk && readingType.wide.context, { color: p.muted }]}>Includes self-assessment.</Text>}
               {!!receipt && <Text testID="lesson-complete-receipt" style={[styles.note, desk && readingType.wide.context, { color: p.muted }]}>{receipt}</Text>}
             </View>}
@@ -160,7 +161,7 @@ export function LessonComplete({ lesson, state, finish, onContinue, onNext, next
         <View style={[styles.footerColumn, desk && styles.wideColumn]}>
           <View style={styles.secondary}>
             <Secondary label="View results" onPress={onContinue} locked={lock} />
-            <Secondary label={onSecondLook ? 'Try a similar question' : 'Play again'}
+            <Secondary label={onSecondLook ? 'Try a similar question' : 'Play again'} visualLabel={onSecondLook ? 'Second look' : undefined}
               onPress={onSecondLook ?? onReplay} locked={lock} highlight={!!onSecondLook} />
           </View>
           <NextButton testID="lesson-complete-next" label={nextLabel} onPress={onNext} tone="level" color={color}
@@ -184,8 +185,8 @@ function RecallCard({ lead, evidence, tint, tight, facet = false, onLayout, test
   </View>;
 }
 
-function Secondary({ label, onPress, locked, highlight }: {
-  label: string; onPress: () => void; locked: boolean; highlight?: boolean;
+function Secondary({ label, visualLabel, onPress, locked, highlight }: {
+  label: string; visualLabel?: string; onPress: () => void; locked: boolean; highlight?: boolean;
 }) {
   const { palette: p } = useTheme();
   const desk = useDesktopAnswer();
@@ -193,7 +194,7 @@ function Secondary({ label, onPress, locked, highlight }: {
     testID={highlight ? 'lesson-complete-second-look' : undefined}
     accessibilityHint={highlight ? 'One question. Ungraded.' : undefined} disabled={locked} accessibilityState={{ disabled: locked }}
     style={({ pressed }) => [styles.secondaryButton, { backgroundColor: pressed || highlight ? p.selectBg : p.paper }]}>
-    <Text style={[styles.secondaryLabel, desk && readingType.wide.action, { color: highlight ? p.forceText : p.ink }]}>{label}</Text>
+    <Text style={[styles.secondaryLabel, desk && readingType.wide.action, { color: highlight ? p.forceText : p.ink }]}>{visualLabel ?? label}</Text>
   </Pressable>;
 }
 
