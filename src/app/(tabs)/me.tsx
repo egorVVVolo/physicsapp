@@ -403,8 +403,9 @@ export default function Me() {
       </View>
       <Art xml={uiIcon('forward')} width={17} color={p.forceText} />
     </Pressable> : <View style={styles.target} />);
+  const detailTitle = view.kind === 'detail' ? current?.lessons.find(row => row.id === view.lessonId)?.title : undefined;
   const results = current && <LessonResults level={current} view={view} onChange={moveView}
-    recommendation={action && <Suggestion action={action} onPress={go} />}
+    recommendation={action && <Suggestion action={action} onPress={go} detailTitle={detailTitle} />}
     compactRecommendation={action && <Suggestion action={action} onPress={go} compact />} />;
   const overview = !desktop && (
     <View testID="me-overview-body" style={[styles.column, { paddingTop: (guided ? 0 : safe.top) + 10 }]}>
@@ -483,14 +484,14 @@ function readMeHash(hash: string, levels: readonly { id: string; lessons: { id: 
   return { id: entry.id, view: overviewResults };
 }
 
-function Suggestion({ action, onPress, compact = false }: {
-  action: ResultAction; onPress: () => void; compact?: boolean;
+function Suggestion({ action, onPress, compact = false, detailTitle }: {
+  action: ResultAction; onPress: () => void; compact?: boolean; detailTitle?: string;
 }) {
   const { palette: p } = useTheme();
   const { title, cue, label, compactLabel } = action;
   const desktop = useDesktopAnswer();
   return <View style={[styles.suggestion, { borderTopColor: p.line }]}>
-    {!compact && !!title && <Text style={[styles.suggestionTitle, desktop && styles.desktopLabel, { color: p.ink }]}>{title}</Text>}
+    {!compact && !!title && title !== detailTitle && <Text style={[styles.suggestionTitle, desktop && styles.desktopLabel, { color: p.ink }]}>{title}</Text>}
     {!compact && !!cue && <Text style={[styles.cue, desktop && styles.desktopCue, { color: p.muted }]}>{cue}</Text>}
     <Pressable testID="me-next" accessibilityRole="button" onPress={onPress} accessibilityHint={compact ? cue : undefined}
       style={({ pressed }) => [styles.suggestionButton, { opacity: pressed ? .65 : 1 }]}>
