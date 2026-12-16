@@ -167,3 +167,27 @@ test('the recap traces the same three-second tug observation, not an extra secon
   assert.deepEqual(fig.lines[0].trip, { u: 8, phases: [{ dt: 3, a: -2 }] });
   assert.doesNotMatch(fig.header, /stop/i);
 });
+
+test('the written acceleration check projects evidence without changing the saved mark point or bank data', () => {
+  const raw = acceleration.skillCheck.find(q => q.id === 'assume');
+  assert.ok(raw?.kind === 'response' && 'criterion' in raw.answer);
+  const immutable = JSON.stringify(raw);
+  const shown = motionResponseDisplay(acceleration.id, raw);
+  assert.equal(shown.evidence, 'curved-brake-evidence');
+  assert.match(shown.prompt, /assuming constant acceleration.*wrong displacement/i);
+  assert.doesNotMatch(shown.prompt, /gradient|signed area|straight line|chord|\b[69]\s*m\b/i);
+  assert.equal(shown.answer, raw.answer);
+  assert.equal(shown.hint, raw.hint);
+  assert.equal(shown.why, raw.why);
+  assert.equal(shown.id, raw.id);
+  const review = { ...raw, id: 'assume|2026-12-16' };
+  const reviewed = motionResponseDisplay(acceleration.id, review);
+  assert.deepEqual(reviewed, { ...shown, id: review.id });
+  assert.equal(JSON.stringify(raw), immutable);
+  assert.equal(raw.evidence, undefined);
+  const similarlyNamed = { ...raw, id: 'assume-again' };
+  assert.equal(motionResponseDisplay(acceleration.id, similarlyNamed), similarlyNamed);
+  assert.equal(motionResponseDisplay('velocity-graph', raw), raw);
+  const numeric = { ...raw, answer: { value: 9, unit: 'm', tolerance: 0.1 } };
+  assert.equal(motionResponseDisplay(acceleration.id, numeric), numeric);
+});

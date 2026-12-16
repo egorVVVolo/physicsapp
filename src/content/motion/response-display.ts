@@ -54,6 +54,12 @@ const copy = keepUnitsIn<Record<string, Copy>>({
 });
 
 export function motionResponseDisplay(lessonId: string, raw: ResponseScreen): ResponseScreen {
-  const update = copy[lessonId + '/' + raw.id.split('|', 1)[0]];
+  const authoredId = raw.id.split('|', 1)[0];
+  if (lessonId === 'constant-acceleration' && authoredId === 'assume' && 'criterion' in raw.answer) {
+    // The sample trace is an observation, not a second answer or a bank change.
+    return { ...raw, prompt: 'Why can assuming constant acceleration give the wrong displacement here?',
+      evidence: 'curved-brake-evidence' };
+  }
+  const update = copy[lessonId + '/' + authoredId];
   return update ? { ...raw, ...update } : raw;
 }

@@ -21,6 +21,7 @@ import { useRouter } from 'expo-router';
 import { useTutorAttempt } from '@/tutor/AttemptContext';
 import { gateResponseHint } from '@/physics/braking-formula';
 import { WorkoutInspectionClock, workoutResponseBrief } from './WorkoutFigures';
+import { CurvedBrakeWhy } from './CurvedBrakeEvidence';
 
 export function ChallengeView({screen,onNext}:{screen:ChallengeScreen;onNext:()=>void}){
   const [hint,setHint]=useState(false),[shown,setShown]=useState(false);
@@ -35,6 +36,7 @@ type Props = {screen:ResponseScreen;figN:number;phase:Phase;onOutcome:(o:Outcome
   question?: ReactNode; diagram?: ReactNode; restored?:Outcome;draft?:string;onDraft?:(text:string)=>void;onCompare?:()=>void;attempts?:number;lastWrong?:string};
 export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restored,draft,onDraft,onCompare,attempts=0,lastWrong,question,diagram}:Props){
   const written = 'criterion' in screen.answer;
+  const curvedBrake = written && screen.evidence === 'curved-brake-evidence';
   const braking = !written && screen.workbench === 'braking-exit';
   const keepWorkingBehindWhy = braking || Boolean(screen.missCues);
   const [building, setBuilding] = useState(false);
@@ -125,7 +127,8 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
     tone: written ? 'neutral' : result === 'revealed' ? 'bad' : 'ok',
     title: (written ? 'Self-assessed' : result === 'revealed' ? 'Not correct' : result === 'assisted' ? 'Correct on retry' : 'Correct') + marks,
     text: keepWorkingBehindWhy ? (result === 'revealed' ? effectiveHint() : screen.feedback) : reference,
-    why: screen.why,
+    // This illustration carries the reasoning on the first Why page.
+    why: curvedBrake ? undefined : screen.why,
     lead: screen.feedback,
   } : unchanged ? {
     tone: 'bad', title: 'Not quite',
@@ -178,7 +181,7 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
   // The chosen train positions, the submitted value and the cue should stay
   // together on a short phone. Only the repeated prompt can go after grading.
   const stationReceipt = result && screen.evidence === 'station-frames' && height < 720 && !question && !diagram;
-  const splitPrompt = phone && !workoutBrief && (!written || (result && !question));
+  const splitPrompt = phone && !curvedBrake && !workoutBrief && (!written || (result && !question));
   const fieldBorder = formatHint || unchanged || (!written && result === 'revealed') ? p.bad
     : result && !written ? p.ok : p.lineStrong;
   const entryField = <TextInput accessibilityLabel={written?'Your explanation':'Value and unit'} value={entry} onChangeText={text => {
@@ -190,21 +193,31 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
     autoCapitalize="none" autoCorrect={written} multiline={written}
     style={[{color:p.ink,backgroundColor:p.paper,borderColor:fieldBorder,borderWidth:1.5,borderRadius:12,padding:14,minHeight:written?110:52,fontFamily:font.body,fontSize:18,textAlignVertical:'top'},
       scratch && {flex:1,minWidth:0}]}/>;
+  const rubric = compare && 'criterion' in screen.answer && <>
+    <Instruction>Self-assessment · 1 mark</Instruction>
+    <Body>{screen.answer.criterion}</Body>
+  </>;
+  const selfMark = rubric && !result && <>
+    <ToolButton label="My explanation covers this" onPress={() => finish('independent')} />
+    <ToolButton label="I missed this point" onPress={() => finish('revealed')} />
+  </>;
   return <Frame key="response" fig={screen.fig?<Sheet fig={screen.fig} n={figN}/>:undefined} follow={written && compare ? 1 : 0}
     startAtEnd={initial.hint || initial.compared}
-    answerFooter={verdict && <VerdictFooter verdict={verdict} previewWhy={!keepWorkingBehindWhy} button={{label,onPress:submit,disabled}} />}
+    answerFooter={verdict && <VerdictFooter verdict={verdict} previewWhy={!keepWorkingBehindWhy}
+      explanation={curvedBrake && result ? <CurvedBrakeWhy /> : undefined}
+      button={{label,onPress:submit,disabled}} />}
     footer={written && compare ? null : <MainButton label={label} disabled={disabled} onPress={submit}/>}
   >
     {workoutBrief ? <View style={{gap: 4}}>
       <Prompt>{workoutBrief.task}</Prompt>
       {workoutBrief.conditions && <Body>{workoutBrief.conditions}</Body>}
-    </View> : question ?? (!phone && <Prompt>{screen.prompt}</Prompt>)}
+    </View> : question ?? ((!phone || curvedBrake) && <Prompt>{screen.prompt}</Prompt>)}
     {inspection ? <WorkoutInspectionClock /> :
       diagram ?? (screen.evidence ? <MotionEvidenceFigure id={screen.evidence} /> : null)}
     {splitPrompt && !stationReceipt && <Prompt>{screen.prompt}</Prompt>}
     <View style={{gap:8}}>
       {workoutBrief ? <Instruction>{workoutBrief.answer}</Instruction>
-        : phone && !splitPrompt && <Prompt>{screen.prompt}</Prompt>}
+        : phone && !curvedBrake && !splitPrompt && <Prompt>{screen.prompt}</Prompt>}
       {scratch ? <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
         {entryField}
         {!result && <LessonCalculator key={screen.id} />}
@@ -219,10 +232,13 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
       )}
     </View>
     {braking && tutor && verdict && <ToolButton label="Review with Tutor" onPress={openTutor} />}
-    {written&&compare&&'criterion' in screen.answer&&<View style={{gap:10}}>
-      <Instruction>Self-assessment · 1 mark</Instruction><Body>{screen.answer.criterion}</Body>
-      {!result&&<><ToolButton label="My explanation covers this" onPress={()=>finish('independent')}/>
-        <ToolButton label="I missed this point" onPress={()=>finish('revealed')}/></>}
-    </View>}
+    {rubric && (curvedBrake
+      // Keep the two honest choices together, but let the reader page from a
+      // long mark point to its controls when text grows on a short phone.
+      ? <>
+        <View key="rubric" style={{gap:10}}>{rubric}</View>
+        {selfMark && <View key="self-mark" style={{gap:10}}>{selfMark}</View>}
+      </>
+      : <View style={{gap:10}}>{rubric}{selfMark}</View>)}
   </Frame>;
 }

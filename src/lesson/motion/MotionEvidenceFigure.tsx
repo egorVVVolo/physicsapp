@@ -3,6 +3,7 @@ import { EvidenceLabel, EvidencePanel } from './EvidencePaper';
 import { BeaconBearing, DropTriggerFrames, RunwaySideView } from './WorkoutEvidenceFigures';
 import { CarriageStrobe, TrainSnapshots } from './CameraEvidenceFigures';
 import { DropFitPoints, WestboundGates } from './ModellingEvidenceFigures';
+import { CurvedBrakeEvidence } from './CurvedBrakeEvidence';
 import { inspectionClock, type MotionEvidenceId } from '@/content/motion/evidence';
 import { recallTrip } from '@/physics/displacement';
 import { useTheme } from '@/theme/ThemeContext';
@@ -66,5 +67,6 @@ export function MotionEvidenceFigure({ id }: { id: MotionEvidenceId }) {
     case 'survey-turn': return <SurveyTurn />;
     case 'westbound-gates': return <WestboundGates />;
     case 'drop-fit-points': return <DropFitPoints />;
+    case 'curved-brake-evidence': return <CurvedBrakeEvidence />;
   }
 }
