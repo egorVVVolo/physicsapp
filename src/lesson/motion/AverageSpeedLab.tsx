@@ -242,6 +242,7 @@ function DiamondClock({ onRead }: { onRead: (result: 'solved' | 'shown') => void
     if (pending.current !== trial) return;
     pending.current = null;
     feedback.wrong();
+    setLastTime(trial.time);
     setMoving(false);
     setShot(trial);
   }
@@ -270,7 +271,6 @@ function DiamondClock({ onRead }: { onRead: (result: 'solved' | 'shown') => void
     }
     const time = Math.min(reading.time, runB.total);
     pending.current = reading;
-    setLastTime(reading.time);
     setShot(undefined);
     if (reduced || time === 0) showStill(reading);
     else {
@@ -332,7 +332,7 @@ function DiamondClock({ onRead }: { onRead: (result: 'solved' | 'shown') => void
             style={[styles.clockField, desktop && desktopAnswer.button, { color: p.ink }]} />
           {!/[a-df-z]/i.test(entry) && <Text aria-hidden style={[styles.timeTitle, { color: p.ink }]}>s</Text>}
         </View>
-        {shot && !correction && <Body style={[styles.setup, desktop && desktopAnswer.cue, invalid && { color: p.badText }]} accessibilityLiveRegion="polite">{shot.kind === 'miss' ? shot.observation : shot.cue}</Body>}
+        {shot && !correction && (desktop || shot.kind !== 'editing') && <Body style={[styles.setup, desktop && desktopAnswer.cue, invalid && { color: p.badText }]} accessibilityLiveRegion="polite">{shot.kind === 'miss' ? shot.observation : shot.cue}</Body>}
         {lastTime !== undefined && !moving && <ToolButton label="Show calculation"
           onPress={() => { Keyboard.dismiss(); feedback.reveal(); onRead('shown'); }} />}
       </View>
