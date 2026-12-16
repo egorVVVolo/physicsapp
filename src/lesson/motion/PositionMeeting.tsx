@@ -26,6 +26,7 @@ export function PositionMeeting({ screen, draft, onAction, onNext }: Props) {
   const colors = carrierColours(dark);
   const { width, height } = useWindowDimensions();
   const wide = width >= 835 && height >= 450;
+  const narrow = width < 375;
   const [hintFor, setHintFor] = useState<PlotStep>();
   const { step, endpoints, point } = draft;
   const placing = step === 'A' || step === 'B';
@@ -44,8 +45,8 @@ export function PositionMeeting({ screen, draft, onAction, onNext }: Props) {
   const instruction = draft.endpointChecked && placing ? 'Not quite. Use start + velocity × 6 s.'
     : aids && placing ? 'Add the six-second change to the starting dot.'
     : aids ? 'Follow one vertical line to both traces.'
-    : placing ? 'Where is ' + step + ' at 6 s?' : 'Mark the time and place they share.';
-  const title = placing ? 'Plot carrier ' + step : 'Find the crossing';
+    : placing ? 'Where is ' + step + ' at 6 s?' : narrow ? 'Mark where they meet.' : 'Mark the time and place they share.';
+  const title = placing ? 'Plot carrier ' + step : narrow ? 'The crossing' : 'Find the crossing';
   const checkLabel = step === 'A' ? 'Place A' : step === 'B' ? 'Plot both lines' : 'Check answer';
 
   const choose = (candidate: GraphPoint) => {
