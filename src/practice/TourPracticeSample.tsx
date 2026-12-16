@@ -32,7 +32,8 @@ export function TourPracticeSample({ onNext, onSkip }: { onNext: () => void; onS
   const { palette: p } = useTheme();
   const safe = useSafeAreaInsets();
   const { width, height, fontScale } = useWindowDimensions();
-  const compact = width <= 410 || height <= 620;
+  const phone = width <= 410;
+  const compact = phone || height <= 620;
   const desktop = width >= 880 && height >= 530;
   const reduced = useReducedMotionPref();
   const elapsed = useSharedValue(0);
@@ -91,22 +92,28 @@ export function TourPracticeSample({ onNext, onSkip }: { onNext: () => void; onS
     reject(pick); choose(undefined); setPage('pick');
   }
 
+  const exit = <Pressable testID="tour-practice-exit" accessibilityRole="button" onPress={onSkip}
+    style={({ pressed }) => [s.link, { opacity: pressed ? .7 : 1 }]}>
+    <Text style={[s.linkText, { color: p.muted }]}>Exit tour</Text>
+  </Pressable>;
+  const heading = <Text accessibilityRole="header"
+    style={[s.title, desktop && s.wideTitle, { color: p.ink }]}>Practice</Text>;
   return <View testID="tour-practice-sample" style={[s.root, { backgroundColor: p.page, paddingTop: safe.top + 8 }]}>
-    <View style={s.header}>
+    {phone ? <View style={[s.header, s.phoneHeader]}>
+      <View style={s.phoneHeaderRow}>{heading}{exit}</View>
+      <View style={s.phoneHeaderRow}>
+        <Text style={[s.context, { color: p.forceText }]}>Not graded</Text>
+        <TourRail stop={2} />
+      </View>
+    </View> : <View style={s.header}>
       <View style={s.titleGroup}>
-        <Text accessibilityRole="header" style={[s.title, desktop && s.wideTitle, { color: p.ink }]}>Practice</Text>
+        {heading}
         <Text style={[s.context, { color: p.forceText }]}>Tour sample · Not graded</Text>
       </View>
-      <View style={[s.nav, desktop && s.wideNav]}>
-        <TourRail stop={2} />
-        <Pressable testID="tour-practice-exit" accessibilityRole="button" onPress={onSkip}
-          style={({ pressed }) => [s.link, { opacity: pressed ? .7 : 1 }]}>
-          <Text style={[s.linkText, { color: p.muted }]}>Exit tour</Text>
-        </Pressable>
-      </View>
-    </View>
+      <View style={s.wideNav}><TourRail stop={2} />{exit}</View>
+    </View>}
     <ExplanationReturn.Provider value="Back to sample">
-    <Frame center stillContent
+    <Frame center stillContent settleOnOpen
       footer={
         <View style={s.action}>
           <Pressable testID="tour-practice-skip" accessibilityRole="button" onPress={onNext}
@@ -129,13 +136,16 @@ export function TourPracticeSample({ onNext, onSkip }: { onNext: () => void; onS
         button={page === 'hit' ? { label: 'Next: Me', onPress: onNext }
           : { label: 'Try again', onPress: retry }} />}
     >
-      <Prompt key="prompt">{ready || racing ? 'Which cart will have the higher average speed?' : 'Which cart had the higher average speed?'}</Prompt>
+      <Prompt key="prompt">{ready || racing ? phone ? 'Same route. One stop.' : 'Which cart will have the higher average speed?'
+        : 'Which cart is faster on average?'}</Prompt>
       <RaceBench key="bench" elapsed={elapsed} measured={!ready && !racing} compact={compact} />
-      {ready && <Body key="setup" style={[s.setup, { color: p.muted }]}>Both roll at the same speed. B pauses for 2 s.</Body>}
-      {(ready || page === 'pick') && <View ref={choicePanel} key="choose">
+      {(ready || racing) && <Body key="setup" style={[s.setup, { color: p.muted }]}>
+        {phone ? 'Cart B pauses for 2 s.' : 'Both roll at the same speed. B pauses for 2 s.'}
+      </Body>}
+      {((!phone && (ready || racing)) || page === 'pick') && <View ref={choicePanel} key="choose">
         <OptionList grid={fontScale < 1.4}>
           {options.map(({ id, label }) => <OptionCard label={label} key={id}
-            state={id === pick ? 'selected' : 'idle'} checked={id === pick} disabled={id === rejected}
+            state={id === pick ? 'selected' : 'idle'} checked={id === pick} disabled={racing || id === rejected}
             onPress={() => { feedback.pick(); choose(id); }} compact={fontScale < 1.4} />)}
         </OptionList>
       </View>}
@@ -203,9 +213,10 @@ const s = StyleSheet.create({
   header: { width: '100%', maxWidth: CONTENT_MAX + 32, alignSelf: 'center', paddingHorizontal: 16,
     minHeight: 56, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   titleGroup: { flexShrink: 1, minWidth: 0, paddingVertical: 2 },
-  nav: { flexShrink: 0, alignItems: 'flex-end' },
-  wideNav: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  title: { fontFamily: font.display, fontSize: 28, lineHeight: 33 },
+  phoneHeader: { alignItems: 'stretch', flexDirection: 'column', justifyContent: 'flex-start', gap: 0 },
+  phoneHeaderRow: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'space-between' },
+  wideNav: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  title: { flexShrink: 1, fontFamily: font.display, fontSize: 28, lineHeight: 33 },
   wideTitle: { fontSize: 36, lineHeight: 42 },
   context: { fontFamily: font.bodySemi, fontSize: 16, lineHeight: 21 },
   link: { minHeight: 44, minWidth: 44, flexShrink: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 5 },
