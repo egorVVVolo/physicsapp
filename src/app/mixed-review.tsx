@@ -28,6 +28,23 @@ const phases = ['method', 'solve'] as const;
 const phaseNames = { method: 'Method', solve: 'Solve' };
 const outcomes: Record<MixOutcome, string> = { independent: 'First try', corrected: 'Corrected', revealed: 'Shown' };
 const exit = () => router.canGoBack() ? router.back() : router.replace('/revise');
+// A browser can paint the resized viewport before the last React layout
+// commits. Keep old controls out of that frame without remounting a focused row.
+const mixedWebLayoutRules = (['portrait', 'landscape'] as const).map(orientation => {
+  const opposite = orientation === 'portrait' ? 'landscape' : 'portrait';
+  const actions = `#mixed-review-${opposite} :is(button, [role="button"], [role="radio"])`;
+  return `@media (orientation: ${orientation}) {
+    ${actions} { opacity: 0 !important; }
+    ${actions}:not(:focus) { visibility: hidden !important; }
+    ${actions}, ${actions} * { pointer-events: none !important; }
+  }`;
+}).join(' ');
+
+type MixedOrientation = 'portrait' | 'landscape';
+const matchesMixedOrientation = (orientation: MixedOrientation) =>
+  Platform.OS !== 'web' || window.matchMedia(`(orientation: ${orientation})`).matches;
+const mixedActivationKeys = new Set(['Enter', ' ', 'Spacebar', 'Home', 'End',
+  'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
 
 export default function MixedReview() {
   const review = useMixedReview();
@@ -127,6 +144,9 @@ function Situation({ item, short, illustrated = false }: { item: MixCase; short:
 function Question({ review: q }: { review: Playing }) {
   const { palette: p } = useTheme();
   const { height, width, fontScale } = useWindowDimensions();
+  const orientation = width > height ? 'landscape' : 'portrait';
+  const fittedLayout = useRef<{ orientation: MixedOrientation; at: number }>({ orientation, at: 0 });
+  const currentLayout = () => matchesMixedOrientation(orientation);
   const safe = useSafeAreaInsets();
   const room = height - safe.top - safe.bottom;
   const short = room < 720 || width < 360;
@@ -205,6 +225,47 @@ function Question({ review: q }: { review: Playing }) {
     setSizes(old => Object.entries(next).every(([key, h]) => old[key] === h) ? old : { ...old, ...next });
   });
 
+  useLayoutEffect(() => {
+    if (Platform.OS === 'web' && ready && fittedLayout.current.orientation !== orientation) {
+      fittedLayout.current = { orientation, at: performance.now() };
+    }
+  }, [orientation, ready]);
+
+  useLayoutEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const node = surfaces.current.get('viewport');
+    if (!(node instanceof HTMLElement)) return;
+    let pointer: { at: number; inLayout: boolean } | undefined;
+    const eventTime = (event: Event) => event.timeStamp > performance.timeOrigin
+      ? event.timeStamp - performance.timeOrigin : event.timeStamp || performance.now();
+    const current = () => matchesMixedOrientation(fittedLayout.current.orientation);
+    const start = (event: Event) => {
+      if (event.isTrusted) pointer = { at: eventTime(event), inLayout: current() };
+    };
+    const guard = (event: Event) => {
+      const key = event instanceof KeyboardEvent && mixedActivationKeys.has(event.key) &&
+        !event.ctrlKey && !event.altKey && !event.metaKey;
+      if (!key && event.type !== 'click') return;
+      const at = fittedLayout.current.at;
+      const pointerClick = event instanceof MouseEvent && event.detail > 0;
+      // Pressable consumes the click, not pointerdown. A queued touch may
+      // arrive after refit even though its actual down predates the new layout.
+      const crossedLayout = pointerClick && pointer && (!pointer.inLayout || pointer.at < at);
+      if (pointerClick) pointer = undefined;
+      if (current() && !crossedLayout && (!event.isTrusted || eventTime(event) >= at)) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    const starts = typeof PointerEvent === 'function' ? ['pointerdown'] : ['touchstart', 'mousedown'];
+    const actions = ['click', 'keydown', 'keyup'];
+    starts.forEach(type => node.addEventListener(type, start, true));
+    actions.forEach(type => node.addEventListener(type, guard, true));
+    return () => {
+      starts.forEach(type => node.removeEventListener(type, start, true));
+      actions.forEach(type => node.removeEventListener(type, guard, true));
+    };
+  }, []);
+
   useEffect(() => {
     // Only signal a committed choice or check in this question, never a restored answer.
     const before = prev.current;
@@ -266,13 +327,13 @@ function Question({ review: q }: { review: Playing }) {
     return true;
   }
   function setCurrent(next: typeof part, event?: GestureResponderEvent) {
-    if (next === part || !acceptNavigation('part', event)) return;
+    if (!currentLayout() || next === part || !acceptNavigation('part', event)) return;
     noteKeyboard();
     setPart(next);
   }
   function turnPage(next: number, event?: GestureResponderEvent) {
     const target = pages[next];
-    if (!target || next === index || !acceptNavigation('page', event)) return;
+    if (!currentLayout() || !target || next === index || !acceptNavigation('page', event)) return;
     noteKeyboard();
     setAnchor(old => ({ ...old, [part]: target.from }));
   }
@@ -297,7 +358,9 @@ function Question({ review: q }: { review: Playing }) {
 
   return (
     <View ref={node => refFor('viewport', node)} testID="mixed-question" style={s.mixedViewport}
+      nativeID={Platform.OS === 'web' ? 'mixed-review-' + orientation : undefined}
       onLayout={e => record('viewport', e.nativeEvent.layout.height)}>
+      {Platform.OS === 'web' && <style href="mixed-review-live-layout" precedence="default">{mixedWebLayoutRules}</style>}
       {cueProbe && <View {...hideQuestion(true)}
         style={[s.column, s.mixedHidden, s.mixedProbe, { paddingHorizontal: width <= 520 && height <= 680 ? 13 : 17 }]}>
         <View collapsable={false} ref={node => refFor(cueProbe, node)} onLayout={e => record(cueProbe, e.nativeEvent.layout.height)} style={s.mixedMeasure}>
@@ -330,7 +393,7 @@ function Question({ review: q }: { review: Playing }) {
                       <LessonRadio {...immediatePress} testID={`mixed-choice-${i}`}
                         accessibilityLabel={option.label + (excluded ? ', incorrect' : '')}
                         accessibilityState={{ checked: selected, disabled }} disabled={disabled}
-                        onPress={() => { if (!disabled) q.pick(i); }}
+                        onPress={() => { if (!disabled && currentLayout()) q.pick(i); }}
                         style={({ pressed }) => [s.choice, { minHeight: short ? touch : snug ? 48 : 58,
                           borderColor: selected ? p.select : p.line, backgroundColor: selected || pressed ? p.selectBg : p.page }]}>
                         {excluded ? <Mark kind="bad" color={p.badText} size={18} />
@@ -350,14 +413,14 @@ function Question({ review: q }: { review: Playing }) {
           {slot(footerKey, questionShown, pending
             ? <View style={[s.inset, s.footer]}>
                 <MainButton label="Check" disabled={!ready || !questionShown || q.busy || q.picked === null}
-                  onPress={() => { if (ready && questionShown && !q.busy && q.picked !== null) q.check(); }} />
+                  onPress={() => { if (ready && questionShown && !q.busy && q.picked !== null && currentLayout()) q.check(); }} />
               </View>
             : <View testID="mixed-feedback">
                 <ExplanationReturn.Provider value="Back to question">
                   <VerdictFooter previewWhy={false} explanationDialog={width > 520 && room <= 420} announcement={cueInBody ? cue : undefined}
                     verdict={cueInBody ? { ...verdict, text: undefined } : verdict}
                     button={{ label: retry ? 'Retry' : last ? 'See results' : 'Continue', disabled: !ready || !questionShown || q.busy,
-                      onPress: () => { if (ready && questionShown && !q.busy) q.advance(); } }} />
+                      onPress: () => { if (ready && questionShown && !q.busy && currentLayout()) q.advance(); } }} />
                 </ExplanationReturn.Provider>
               </View>)}
         </View>
