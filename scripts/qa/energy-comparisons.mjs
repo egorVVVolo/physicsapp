@@ -34,6 +34,11 @@ async function run({ id, key }, viewport) {
   const index = items.findIndex(it => it.screen?.kind === 'explore' && it.screen.id === key);
   const screen = learnerScreen(id, items[index].screen);
   const rig = comparison(screen);
+  // Independent positions on the calibrated rigs. End moves the apparatus
+  // past its target; it must not expose the transfer on phones or desktop.
+  const target = id === 'conservation' && key === 'longer' ? 6.4
+    : id === 'power' && key === 'gate-pair' ? 8 : undefined;
+  const separateQuestion = phone || target !== undefined;
   const tag = [id, key, viewport.width].join('-');
   const screenshot = async kind => {
     if (shots) await page.screenshot({ path: join(shots, tag + '-' + kind + '.png') });
@@ -77,10 +82,25 @@ async function run({ id, key }, viewport) {
     await page.evaluate(() => document.fonts.ready);
     await reach(slider);
     await slider.press('End');
-    const value = Number(await slider.getAttribute('aria-valuenow'));
+    let value = Number(await slider.getAttribute('aria-valuenow'));
     assert.equal(value, screen.slider.max);
+    const go = button('Go to question');
+    if (target !== undefined) {
+      assert.equal(await radio(screen.question.options[0].label).count(), 0, 'off-target movement exposed a transfer answer');
+      await reach(go);
+      assert.ok(await go.isDisabled(), 'off-target movement opened the transfer');
+      await screenshot('past-target');
+      await reach(slider);
+      const steps = Math.round((value - target) / screen.slider.step);
+      for (let n = 0; n < steps; n++) await slider.press('ArrowLeft');
+      value = Number(await slider.getAttribute('aria-valuenow'));
+      assert.equal(value, target);
+    }
     await screenshot('trial');
-    if (phone) await button('Go to question').tap();
+    if (separateQuestion) {
+      await reach(go);
+      await choose(go);
+    }
     const wrong = screen.question.options.find(o => !o.correct);
     const right = screen.question.options.find(o => o.correct);
     await reach(radio(wrong.label));
@@ -118,14 +138,15 @@ async function run({ id, key }, viewport) {
     const rejected = radio(wrong.label + ', incorrect');
     await reach(rejected);
     assert.ok(await rejected.isDisabled(), 'incorrect choice forgotten after experiment');
-    if (phone) {
+    if (separateQuestion) {
       const back = button('Back to the model');
       assert.ok(await back.isVisible(), 'retry stranded on a page of its own');
       assert.equal(await button('Continue').count(), 0, 'disabled Continue should give way to retry');
-      await back.tap();
+      await choose(back);
       await reach(slider);
       assert.equal(Number(await slider.getAttribute('aria-valuenow')), value);
-      await button('Go to question').tap();
+      await reach(go);
+      await choose(go);
       await reach(rejected);
       assert.ok(await rejected.isDisabled(), 'incorrect choice forgotten on return');
     } else {

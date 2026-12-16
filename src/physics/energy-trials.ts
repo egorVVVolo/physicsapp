@@ -15,7 +15,8 @@ export const chuteWindow = { min: 2, max: 3, slickFriction: 70 } as const;
 
 export function slideFit(speed: number) {
   const fast = speed > chuteWindow.max + 1e-9, slow = speed < chuteWindow.min - 1e-9;
-  return { fits: !fast && !slow, state: fast ? 'Too fast' : slow ? 'Too slow' : 'In range' };
+  const state = fast ? 'Too fast' : slow ? 'Too slow' : 'In range';
+  return { fits: !fast && !slow, state };
 }
 
 export const liftSlot = { seconds: 18 } as const;

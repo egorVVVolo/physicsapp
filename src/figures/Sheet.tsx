@@ -59,7 +59,7 @@ import { PLATFORM_VB, PlatformFigure, platformParams, platformPlays } from './Pl
 import { RAMP_VB, RampFigure, rampParams } from './RampFigure';
 import { CLIFF_VB, CliffFigure, cliffParams, cliffPlays } from './CliffFigure';
 import { SLIDE_VB, SlideFigure, slideParams, slidePlays } from './SlideFigure';
-import { RIDE_VB, RideFigure, rideParams, ridePlays } from './RideFigure';
+import { RIDE_VB, RideFigure, rideParams, ridePlays, type GateObservation } from './RideFigure';
 import { WINCH_VB, WinchFigure, winchParams, winchPlays } from './WinchFigure';
 import { TANK_VB, TankFigure, tankParams, tankPlays } from './TankFigure';
 import { DUNK_VB, DunkFigure, dunkParams } from './DunkFigure';
@@ -86,6 +86,8 @@ type Props = {
   n: number; // the FIG number on the sheet
   /** The explore slider: a lift's acceleration (defaults to the figure's own a), the time since a throw or since the brakes came on, or a rope's angle. */
   live?: number;
+  /** Report the settled frame of a specific measured run without changing playback. */
+  gateObservation?: GateObservation;
   tap?: TapProps;
   /** Replaces the values in the header (for a figure outside a lesson screen). */
   caption?: string;
@@ -144,7 +146,7 @@ export function Sheet({ fig, ...props }: Props) {
   );
 }
 
-function Drawing({ fig, n, live, tap: tapIn, caption, opening, compact = false, still: stillProp = false }: Omit<Props, 'fig'> & { fig: DrawingFig }) {
+function Drawing({ fig, n, live, gateObservation, tap: tapIn, caption, opening, compact = false, still: stillProp = false }: Omit<Props, 'fig'> & { fig: DrawingFig }) {
   const still = compact || stillProp;
   const tap = still ? undefined : tapIn;
   const { palette: p, soft } = useTheme();
@@ -345,7 +347,8 @@ function Drawing({ fig, n, live, tap: tapIn, caption, opening, compact = false, 
               {fig.kind === 'height' && <HeightFigure fig={fig} live={live} clock={clock} />}
               {fig.kind === 'cliff' && <CliffFigure fig={fig} live={live} {...clip} clock={clock} />}
               {fig.kind === 'slide' && <SlideFigure fig={fig} live={live} {...clip} clock={clock} />}
-              {fig.kind === 'ride' && <RideFigure fig={fig} live={live} {...clip} clock={clock} />}
+              {fig.kind === 'ride' && <RideFigure key={gateObservation?.sample} fig={fig} live={live}
+                gateObservation={gateObservation} {...clip} clock={clock} />}
               {fig.kind === 'winch' && <WinchFigure fig={fig} live={live} {...clip} clock={clock} />}
               {fig.kind === 'tank' && <TankFigure fig={fig} live={live} {...clip} clock={clock} />}
               {fig.kind === 'dunk' && <DunkFigure fig={fig} live={live} clock={clock} />}

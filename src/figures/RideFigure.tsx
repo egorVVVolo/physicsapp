@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react';
 import { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 import { dragForce } from '@/physics/drag';
 import { powerFromForce } from '@/physics/power';
@@ -122,10 +123,25 @@ function Lane({ fig, v, t, compact }: { fig: RideFig; v: number; t: number; comp
   </G>;
 }
 
-export function RideFigure({ fig, live, ...clip }: { fig: RideFig; live?: number } & Clip) {
+export type GateObservation = {
+  sample: number;
+  onSettled: (sample: number, settled: boolean) => void;
+};
+
+export function RideFigure({ fig, live, gateObservation, ...clip }: {
+  fig: RideFig; live?: number; gateObservation?: GateObservation;
+} & Clip) {
   const { p } = useCopper();
   const v = rideSpeed(fig, live);
   const t = useEnergyClip(clip, 1, v);
+  const settled = t >= 1;
+  const sample = gateObservation?.sample;
+  const onSettled = gateObservation?.onSettled;
+  // Share the exact frame that puts At gate on the figure. Playback and
+  // reduced motion still come from the Sheet, not an extra lesson timer.
+  useLayoutEffect(() => {
+    if (sample !== undefined) onSettled?.(sample, settled);
+  }, [sample, onSettled, settled]);
   const compact = fig.compare !== undefined;
   const gate = rideGate(fig);
   const speeds = compact ? [v, fig.compare!] : [v];
@@ -133,7 +149,8 @@ export function RideFigure({ fig, live, ...clip }: { fig: RideFig; live?: number
     const D = dragForce(fig.k, speed);
     return `Steady speed ${speedText(speed)}. Drag to the left and drive to the right, each ${fixed(D, 1)} N.`
       + (fig.perSecond ? ` In a second the rider travels ${fixed(speed, 1)} m.` : '')
-      + (gate === undefined ? '' : ` Timing gate at ${gate} metres. At one second: ${gateResult(gate, speed)}.`)
+      + (gate === undefined ? '' : ` Timing gate at ${gate} metres.`
+        + (gateObservation && !settled ? ' The one-second run is not finished.' : ` At one second: ${gateResult(gate, speed)}.`))
       + (fig.power === 'shown' || compact ? ` Power against drag ${sig(powerFromForce(D, speed))} W.` : '');
   }).join(' ');
   return <Instrument label={summary}>

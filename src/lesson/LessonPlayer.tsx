@@ -317,7 +317,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
       }
     }
     if (s.kind === 'predict') body = <PredictView lessonId={lesson.id} screen={s} figN={n} picked={state.picks[s.id]} onPick={(id) => change((st) => recordPick(st, s.id, id))} onNext={go} />;
-    if (s.kind === 'explore') body = <ExploreView screen={s} figN={n} onNext={go} />;
+    if (s.kind === 'explore') body = <ExploreView lessonId={lesson.id} screen={s} figN={n} onNext={go} />;
     if (s.kind === 'worked') body = <WorkedView screen={s} figN={n} onNext={go} />;
     if (s.kind === 'examCard') {
       const rebound = lesson.id === 'momentum' && s.id === 'rebound';

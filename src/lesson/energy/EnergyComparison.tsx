@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
 import { keepUnits } from '@/content/units';
 import { fixed, sig, signed } from '@/physics/format';
 import { useTheme } from '@/theme/ThemeContext';
@@ -115,7 +115,7 @@ export function EnergyTest({ rig, onBack }: { rig: Comparison; onBack: () => voi
   </Frame>;
 }
 
-type Props = Trial & { setting: number; why: string; onNext: () => void; onBack: () => void };
+type Props = Trial & { setting: number; why: string; onNext: () => void; onBack: (event: GestureResponderEvent) => void };
 
 export function EnergyComparison({ rig, setting, index, setIndex, why, onNext, onBack }: Props) {
   const { palette: p } = useTheme();

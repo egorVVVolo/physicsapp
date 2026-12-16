@@ -14,6 +14,7 @@ import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { course } from '../../src/content/course.ts';
 import { lessons } from '../../src/content/lessons.ts';
+import { learnerScreen } from '../../src/content/learner-screen.ts';
 import { coverButtonLabel, itemsOf } from '../../src/session/logic.ts';
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const origin = new URL(process.argv[2] || 'http://127.0.0.1:8493');
@@ -37,7 +38,7 @@ const tasks = rows.flatMap(r=>{
   kind:it.kind==='screen'?it.screen.kind:it.kind,
   paragraphs:it.kind==='screen'&&it.screen.kind==='text'?it.screen.body:[],
   worked:it.kind==='screen'&&it.screen.kind==='worked'?it.screen.steps.length:0,
-  choices:it.kind==='screen'&&it.screen.kind==='explore'?it.screen.question.options:undefined,
+  choices:it.kind==='screen'&&it.screen.kind==='explore'?learnerScreen(r.id,it.screen).question.options:undefined,
   cover:coverButtonLabel(lesson,index),
  }]);
 }).filter(t=>!selectedSteps || selectedSteps.includes(t.id+':'+t.step));
@@ -187,8 +188,18 @@ async function explore(p,t,errors,w,h){
  const before=await knob.getAttribute('aria-valuenow');
  await knob.press('ArrowRight');
  if(await knob.getAttribute('aria-valuenow')===before)await knob.press('ArrowLeft');
- const modified=await knob.getAttribute('aria-valuenow');assert.notEqual(modified,before);
- const go=p.getByRole('button',{name:'Go to question',exact:true});assert.ok(await findPart(p,go),'cannot reach question from the model');await go.click();
+ let modified=await knob.getAttribute('aria-valuenow');assert.notEqual(modified,before);
+ const go=p.getByRole('button',{name:'Go to question',exact:true});assert.ok(await findPart(p,go),'cannot reach question from the model');
+ const target=t.id==='conservation'&&t.step==='longer'?{value:6.4,step:0.1}:t.id==='power'&&t.step==='gate-pair'?{value:8,step:1}:null;
+ if(target){
+  assert.ok(await go.isDisabled(),'moving one tick did not reach the experimental target');
+  assert.ok(await findPart(p,knob));
+  const n=Math.round((target.value-Number(modified))/target.step);
+  for(let i=0;i<Math.abs(n);i++)await knob.press(n<0?'ArrowLeft':'ArrowRight');
+  modified=await knob.getAttribute('aria-valuenow');assert.equal(Number(modified),target.value);
+  assert.ok(await findPart(p,go));
+ }
+ await go.click();
  const probe=async suffix=>{await settle(p,140);await rewind(p);await inspectPages(p,t,t.step+'~'+suffix,errors,w,h);};
  await probe('prediction');
  const locate=text=>p.getByRole('radio',{name:text,exact:true});

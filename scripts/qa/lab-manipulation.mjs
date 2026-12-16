@@ -32,7 +32,8 @@ const depth = {
   'ke-gpe/test-track': [[11, /24[.,]2/], [12, /28[.,]8/]],
   'conservation/drop-bench': [[1], [1.05]],
   'conservation/flight': [[0.85, /14[.,]4/], [1]],
-  'conservation/longer': [[6, /too fast/i], [6.5, /in range/i], [7, /too slow/i]],
+  'conservation/longer': [[6, /too fast/i], [6.1, /in range/i], [6.8, /in range/i], [6.9, /too slow/i], [6.5, /in range/i]],
+  'power/gate-pair': [[7, /short/i], [8, /at gate/i], [9, /past gate/i], [8, /at gate/i]],
   'power/heavier': [[180, /on time/i], [190, /over time/i]],
   'density-upthrust/deeper': [[2], [4, /0[.,]981/], [7, /0[.,]981/]],
   'hooke/graph': [[3], [4]],
@@ -56,6 +57,9 @@ async function visit(id, step, viewport, samples) {
   assert.ok(index >= 0);
   const screen = learnerScreen(id, items[index].screen);
   const estimate = screen.kind === 'estimate';
+  const slideGate = id === 'conservation' && step === 'longer';
+  const rideGate = id === 'power' && step === 'gate-pair';
+  if (!samples && (slideGate || rideGate)) samples = depth[id + '/' + step];
   const page = await browser.newPage({ viewport, hasTouch: true, isMobile: true,
     colorScheme: viewport.width === 320 ? 'dark' : 'light', reducedMotion: 'reduce' });
   page.setDefaultTimeout(5000);
@@ -127,6 +131,10 @@ async function visit(id, step, viewport, samples) {
             svg.closest('[data-testid="phone-page-block"]')?.textContent ?? svg.textContent);
           assert.match(instrument.replace(/\s+/gu, ' '), reading, 'evidence at ' + value);
         }
+        if (slideGate || rideGate) {
+          const fits = slideGate ? value >= 6.1 && value <= 6.8 : value === 8;
+          assert.equal(await go.isDisabled(), !fits, 'gate disagrees with observation at ' + value);
+        }
         observations.push(landed);
       }
     }
@@ -158,6 +166,9 @@ async function visit(id, step, viewport, samples) {
         await back.tap();
         await reveal(slider);
         assert.equal(await slider.getAttribute('aria-valuenow'), end, 'lost the inspected setting');
+        // Wait for the deliberate short repeat-tap guard before asserting
+        // normal actionability. Trial mode does not dispatch a second touch.
+        await go.tap({ trial: true });
         assert.ok(await go.isEnabled(), 'lost the learner’s action');
         await go.tap();
         await reveal(option(true));
