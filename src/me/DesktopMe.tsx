@@ -11,7 +11,7 @@ import { darkSolidTones, font, levelColors, solidTones } from '@/theme/tokens';
 import { Art } from '@/ui/Art';
 import { feedback } from '@/ui/feedback';
 import { useReducedMotionPref } from '@/ui/motion';
-import type { LevelEvidence } from './lessonEvidence';
+import type { latestMarkedResult, LevelEvidence } from './lessonEvidence';
 
 type Props = {
   top: number;
@@ -22,6 +22,9 @@ type Props = {
   titleRef: RefObject<ComponentRef<typeof Pressable> | null>;
   onBack: () => void;
   viewingSummary: boolean;
+  viewingRecent: boolean;
+  recent: ReturnType<typeof latestMarkedResult>;
+  onRecent: () => void;
   onLabelRef: (id: string, node: ComponentRef<typeof Pressable> | null) => void;
   toolbar: ReactNode;
   target: ReactNode;
@@ -30,7 +33,7 @@ type Props = {
 };
 
 export function DesktopMe({
-  top, tourMotion, evidence, picked, onPick, titleRef, onBack, viewingSummary, onLabelRef, toolbar, target, recovery, results,
+  top, tourMotion, evidence, picked, onPick, titleRef, onBack, viewingSummary, viewingRecent, recent, onRecent, onLabelRef, toolbar, target, recovery, results,
 }: Props) {
   const { palette: p, dark, level } = useTheme();
   const { height } = useWindowDimensions();
@@ -64,7 +67,7 @@ export function DesktopMe({
             {subject && color ? <>
               <View style={[styles.sheetHead, { borderBottomColor: p.line }]}>
                 <Pressable ref={titleRef} testID="me-topic-back" accessibilityRole="button"
-                  accessibilityLabel={viewingSummary ? 'Close level' : 'Back to lesson results'} onPress={onBack}
+                  accessibilityLabel={viewingSummary ? 'Close level' : viewingRecent ? 'Back to Me' : 'Back to lesson results'} onPress={onBack}
                   style={({ pressed }) => [styles.back, { opacity: pressed ? .65 : 1 }]}>
                   <Art xml={uiIcon('back')} width={21} color={p.ink} />
                 </Pressable>
@@ -74,7 +77,21 @@ export function DesktopMe({
                 </View>
               </View>
               <View style={styles.resultBody}>{results}</View>
-            </> : <View style={styles.empty}>
+            </> : recent ? <View style={styles.recent}>
+              <Text accessibilityRole="header" aria-level={2} style={[styles.recentHeading, { color: p.ink }]}>Latest marked result</Text>
+              <Pressable testID="me-recent-result" accessibilityRole="button"
+                accessibilityLabel={`Open result for ${recent.title}, ${recent.earned} of ${recent.available} marks`}
+                onPress={onRecent} style={({ pressed }) => [styles.recentButton, { borderColor: p.line, opacity: pressed ? .65 : 1 }]}>
+                <View style={styles.recentCopy}>
+                  <Text style={[styles.detailTitle, { color: p.ink }]}>{recent.title}</Text>
+                  <Text style={[styles.body, { color: p.muted }]}>{recent.earned} of {recent.available} marks</Text>
+                </View>
+                <View style={styles.recentArrow} aria-hidden accessibilityElementsHidden pointerEvents="none">
+                  <Art xml={uiIcon('forward')} width={21} color={p.forceText} />
+                </View>
+              </Pressable>
+              <Text style={[styles.emptyCopy, { color: p.muted }]}>Choose a topic to see all its results.</Text>
+            </View> : <View style={styles.empty}>
               <EmptySheet ink={p.muted} line={p.paperLine} accent={p.force} paper={p.paper} />
               <Text accessibilityRole="header" aria-level={2} style={[styles.detailTitle, { color: p.ink }]}>Lesson results</Text>
               <Text style={[styles.emptyCopy, { color: p.muted }]}>Pick a topic to see your lesson scores.</Text>
@@ -207,6 +224,13 @@ const styles = StyleSheet.create({
   back: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 10, marginLeft: -8 },
   detailTitle: { fontFamily: font.display, fontSize: 27, lineHeight: 33 },
   resultBody: { flex: 1, minHeight: 295, paddingTop: 12, paddingBottom: 10 },
+  recent: { flex: 1, justifyContent: 'center', paddingVertical: 22, gap: 12 },
+  recentHeading: { fontFamily: font.displaySemi, fontSize: 21, lineHeight: 27 },
+  recentButton: { width: '100%', minHeight: 44, flexDirection: 'row', alignItems: 'center',
+    justifyContent: 'space-between', paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth, gap: 8 },
+  recentCopy: { flex: 1, minWidth: 0, gap: 4 },
+  recentArrow: { flexShrink: 0, alignItems: 'center', justifyContent: 'center', width: 28 },
   empty: { flex: 1, minHeight: 300, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 18 },
   emptyArt: { marginBottom: 5 },
   emptyCopy: { fontFamily: font.body, fontSize: 18, lineHeight: 25, textAlign: 'center', maxWidth: 270 },

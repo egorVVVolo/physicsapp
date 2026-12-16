@@ -10,7 +10,7 @@ import { TourSpotlight } from '@/home/TourSpotlight';
 import { uiIcon } from '@/art/uiIcons';
 import { CONTENT_MAX } from '@/lesson/Frame';
 import { MomentumChip, MomentumSheet } from '@/map/Momentum';
-import { courseEvidence } from '@/me/lessonEvidence';
+import { courseEvidence, latestMarkedResult } from '@/me/lessonEvidence';
 import { LessonResults, activeMeElement, backInResults, overviewResults, type ResultsView } from '@/me/LessonResults';
 import { LevelColumns } from '@/me/LevelColumns';
 import { DesktopMe } from '@/me/DesktopMe';
@@ -53,6 +53,7 @@ export default function Me() {
   }, []);
   const readyState = useCourseState(onRead, { onProgressError: onReadFailure, attempt: readAttempt, strictRuns: true });
   const evidence = useMemo(() => readError || retrying ? null : courseEvidence(readyState), [readError, readyState, retrying]);
+  const recent = !guided && profileReady && evidence ? latestMarkedResult(evidence.levels, readyState.lastRuns) : null;
   const reduced = useReducedMotionPref();
   // Me's recommendations are only a preview, not a reason to repair a
   // pending Practice credit when the learner merely visits during the tour.
@@ -70,6 +71,7 @@ export default function Me() {
   const open = useSharedValue(0);
   const swap = useSharedValue(1);
   const closeFocus = useRef<string | null>(null);
+  const recentPath = useRef<'opening' | 'open' | null>(null);
   const intendedOpen = useRef(false);
   const didAnimate = useRef(false);
   const backRef = useRef<ComponentRef<typeof Pressable>>(null);
@@ -97,7 +99,7 @@ export default function Me() {
         // changes height. Scroll the actual fallback, not the inner clip.
         requestAnimationFrame(() => requestAnimationFrame(() => {
           if (intendedOpen.current) return;
-          const trigger = activeMeElement('me-topic-label-' + id);
+          const trigger = activeMeElement(id === 'me-recent-result' ? id : 'me-topic-label-' + id);
           const overflow = trigger?.closest<HTMLElement>('[data-testid="me-overflow-scroll"]');
           if (trigger && overflow) {
             const key = trigger.getBoundingClientRect(), viewport = overflow.getBoundingClientRect();
@@ -132,9 +134,11 @@ export default function Me() {
   const choose = useCallback((id: string | null) => {
     intendedOpen.current = id !== null;
     if (id === null) {
-      closeFocus.current = picked;
+      closeFocus.current = recentPath.current ? 'me-recent-result' : picked;
+      recentPath.current = null;
       setInteractable(false);
     } else {
+      if (recentPath.current !== 'opening') recentPath.current = null;
       setRendered(id);
       // Switching in the compact row must not replay the tray's flight.
       if (picked && picked !== id) {
@@ -206,8 +210,18 @@ export default function Me() {
     if (!guided) writeWebView(picked, next, next.kind !== view.kind);
     setView(next);
   };
+  const showRecent = () => {
+    if (!recent || picked || desktopBackPending.current) return;
+    const next: ResultsView = { kind: 'detail', lessonId: recent.lessonId, returnTo: 'summary' };
+    writeWebView(recent.levelId, next, true);
+    recentPath.current = 'opening';
+    choose(recent.levelId);
+    setView(next);
+    feedback.pick();
+  };
   const back = () => {
     if (!picked || desktopBackPending.current) return;
+    if (recentPath.current && view.kind === 'detail') { pick(null); return; }
     const previous = backInResults(view);
     if (previous) {
       if (guided || !writeWebView(picked, previous, false, true)) setView(previous);
@@ -297,6 +311,11 @@ export default function Me() {
     const frame = requestAnimationFrame(() => {
       if (!active || !backRef.current) return;
       if (Platform.OS === 'web') {
+        if (recentPath.current === 'opening') {
+          recentPath.current = 'open';
+          activeMeElement('me-attempt-heading')?.focus({ preventScroll: true });
+          return;
+        }
         const card = activeMeElement('me-topic-back');
         if (document.activeElement?.getAttribute('data-testid')?.startsWith('me-topic-label-')) card?.focus({ preventScroll: true });
       } else {
@@ -418,7 +437,8 @@ export default function Me() {
           label: 'Finish tour', onPress: () => tour.next('me'),
         } : undefined} />}
       {desktop ? <DesktopMe top={guided ? 0 : safe.top} tourMotion={guided && picked !== 'motion'} evidence={evidence} picked={picked} onPick={pick} titleRef={backRef}
-        onBack={back} viewingSummary={view.kind === 'summary'} onLabelRef={rememberLabel}
+        onBack={back} viewingSummary={view.kind === 'summary'} viewingRecent={!!recentPath.current && view.kind === 'detail'}
+        recent={recent} onRecent={showRecent} onLabelRef={rememberLabel}
         toolbar={toolbar} target={guided ? null : targetControl} results={results}
         recovery={readError && <ProgressReadError onRetry={retryReading} />} />
         : scrollAllowed ? <ScrollView testID="me-overflow-scroll" bounces={false} contentContainerStyle={styles.fill}>{overview}</ScrollView> : overview}

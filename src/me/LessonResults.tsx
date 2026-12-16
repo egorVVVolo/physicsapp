@@ -70,7 +70,7 @@ function Attempt({ lesson }: { lesson: LessonEvidence }) {
   const body = [styles.body, desktop && styles.desktopBody, { color: p.muted }];
   return (
     <View style={styles.attempt}>
-      <Text accessibilityRole="header" style={[styles.attemptTitle, desktop && styles.desktopAttemptTitle, { color: p.ink }]}>{lesson.title}</Text>
+      <Text accessibilityRole="header" testID="me-attempt-heading" tabIndex={-1} style={[styles.attemptTitle, desktop && styles.desktopAttemptTitle, { color: p.ink }]}>{lesson.title}</Text>
       <Text style={body}>Last completed attempt</Text>
       {score ? <>
         <Text style={[styles.score, desktop && styles.desktopLabel, { color: p.ink }]}>Final questions: {marks(score.earned, score.available)} · {score.percent}%</Text>

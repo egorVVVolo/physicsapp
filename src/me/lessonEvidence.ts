@@ -126,3 +126,18 @@ export function courseEvidence(state: EvidenceSource, courseId: string = MECHANI
   });
   return { levels, total: list.length, done: levels.reduce((sum, level) => sum + level.done, 0) };
 }
+
+/** One real marked attempt from the displayed course. A draft, an unreadable
+ * receipt, or a run unrelated to these rows is not a grade. */
+export function latestMarkedResult(levels: readonly LevelEvidence[], lastRuns: EvidenceSource['lastRuns']) {
+  let latest: { levelId: string; lessonId: string; title: string; earned: number; available: number; at: number } | null = null;
+  for (const level of levels) {
+    for (const lesson of level.lessons) {
+      const at = lastRuns[lesson.id]?.at;
+      if (lesson.status !== 'completed' || !lesson.score || at === undefined || !Number.isFinite(at) || at <= 0
+        || (latest && latest.at >= at)) continue;
+      latest = { levelId: level.id, lessonId: lesson.id, title: lesson.title, earned: lesson.score.earned, available: lesson.score.available, at };
+    }
+  }
+  return latest;
+}

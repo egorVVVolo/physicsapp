@@ -7,7 +7,7 @@ import { questionIds } from '../content/types.ts';
 import { skillCheckScore } from '../session/breakdown.ts';
 import { runOf, startState, type Outcome, type Run } from '../session/logic.ts';
 import { readyRefs } from '../session/progress.ts';
-import { courseEvidence, lastCheckScore } from './lessonEvidence.ts';
+import { courseEvidence, lastCheckScore, latestMarkedResult } from './lessonEvidence.ts';
 
 const average = lessons['average-speed'];
 const averageIds = average.skillCheck.flatMap(questionIds);
@@ -217,4 +217,25 @@ test('distinguish a self-assessed final answer from an automatically graded two-
   assert.equal(speed.hasSelfAssessment, true);
   assert.equal(speed.score?.earned, 2);
   assert.equal(position.hasSelfAssessment, false);
+});
+
+test('latest result uses the newest complete readable mark in the displayed course', () => {
+  const state = progress(['average-speed', 'position-graph', 'velocity-graph']);
+  const graded = { ...scored(0), at: 10 };
+  const partial = { ...run(['stop-at-seven', 'sled-tangent'], { 'sled-tangent': [1, 2] }), at: 20 };
+  const unscored = { ...run([]), at: 30 };
+  state.lastRuns = { 'average-speed': graded, 'position-graph': partial, 'velocity-graph': unscored,
+    'foreign-lesson': { ...graded, at: 100 } };
+  const result = () => latestMarkedResult(courseEvidence(state)?.levels ?? [], state.lastRuns);
+  assert.deepEqual(result(), { levelId: 'motion', lessonId: 'position-graph', title: 'Reading a position graph',
+    earned: 2, available: 3, at: 20 });
+
+  state.finished.delete('position-graph');
+  state.started.add('position-graph');
+  assert.equal(result()?.earned, 0, 'genuine zero is a result, an unfinished retry-only row is not');
+  assert.equal(result()?.lessonId, 'average-speed');
+  state.finished.delete('average-speed');
+  assert.equal(result(), null, 'a newer saved checkpoint must not become a mark');
+  assert.equal(latestMarkedResult(courseEvidence(state, 'foreign-course')?.levels ?? [], state.lastRuns), null);
+  assert.equal(latestMarkedResult(courseEvidence(progress())?.levels ?? [], {}), null);
 });
