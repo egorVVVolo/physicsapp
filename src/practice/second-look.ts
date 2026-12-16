@@ -38,48 +38,59 @@ export function isSecondLookLesson(lessonId: string) {
 const object = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 
+function eligibleParts(state: SecondLookState, records: SecondLookRecords, { lessonId, partId: focus }: Target): Repair[] {
+  const source = current.get(lessonId);
+  if (!source || !state.registeredFinished.has(lessonId) || state.saved[lessonId]?.finished === false) return [];
+  const run = state.lastRuns[lessonId];
+  if (!run || !timestamp(run.at) || !Number.isFinite(run.ms) || run.ms < 0) return [];
+  // A recognized historical set may be complete, but retired question IDs
+  // cannot point into the current transfer bank. Also reject bad new denominators.
+  const score = lastCheckScore(source.lesson, run);
+  if (!score || score.parts.some(({ id, available }) => {
+    const part = source.parts.get(id);
+    return !!part && part.worth !== available && !(part.paired && available === 1);
+  })) return [];
+  const outcomes = object(run.outcomes) ? run.outcomes : {};
+  const candidates = score.parts.filter(({ id }) => source.parts.has(id));
+  // Don't infer assistance from an invalid or conflicting grade.
+  if (candidates.some(({ id, earned, available }) => {
+    const outcome = outcomes[id];
+    return outcome === 'independent' ? earned !== available
+      : outcome === 'revealed' ? earned !== 0
+      : outcome === 'assisted' ? earned === available : outcome !== undefined;
+  })) return [];
+  // Existing lesson finish uses reveal, then assistance, then explicit marks.
+  const rank = (id: string) => outcomes[id] === 'revealed' ? 0 : outcomes[id] === 'assisted' ? 1 : 2;
+  candidates.sort((a, b) => rank(a.id) - rank(b.id));
+  const eligible: Repair[] = [];
+  for (const { id: partId, earned, available } of candidates) {
+    if ((focus !== undefined && partId !== focus) || earned === available) continue;
+    const key = partKey({ lessonId, partId });
+    if (Object.hasOwn(records, key) && records[key] === run.at) continue;
+    // Use the canonical helper's evidence/timing rules, then the original run
+    // timestamp as the closure ID. A new missed replay gets its own chance.
+    if (unresolvedAt(partId, run, state.memory.cards[key]) === undefined) continue;
+    const check = checkForLessonPart(key);
+    if (check?.sources.includes(key)) eligible.push({ lessonId, partId, check, at: run.at });
+  }
+  return eligible;
+}
+
+/** All independently eligible parts of one receipt, in the same priority order
+ * as the single Practice recommendation. One reviewed part doesn't hide a sibling. */
+export function secondLookChoices(state: SecondLookState, records: SecondLookRecords, lessonId: string): readonly Repair[] {
+  return eligibleParts(state, records, { lessonId });
+}
+
 /** Qualify against the exact saved final part of the latest complete run.
  * Existing Memory can resolve a miss, but can never manufacture one. */
 export function secondLook(state: SecondLookState, records: SecondLookRecords, target?: Target): Repair | undefined {
-  const ids = target ? [target.lessonId] : current.keys();
+  if (target) return eligibleParts(state, records, target)[0];
   let selected: Repair | undefined;
-  for (const lessonId of ids) {
-    const source = current.get(lessonId);
-    if (!source || !state.registeredFinished.has(lessonId) || state.saved[lessonId]?.finished === false) continue;
-    const run = state.lastRuns[lessonId];
-    if (!run || !timestamp(run.at) || !Number.isFinite(run.ms) || run.ms < 0 || (selected && run.at <= selected.at)) continue;
-    // A recognized historical set may be complete, but retired question IDs
-    // cannot point into the current transfer bank. Also reject bad new denominators.
-    const score = lastCheckScore(source.lesson, run);
-    if (!score || score.parts.some(({ id, available }) => {
-      const part = source.parts.get(id);
-      return !!part && part.worth !== available && !(part.paired && available === 1);
-    })) continue;
-    const outcomes = object(run.outcomes) ? run.outcomes : {};
-    const candidates = score.parts.filter(({ id }) => source.parts.has(id));
-    // Don't infer assistance from an invalid or conflicting grade.
-    if (candidates.some(({ id, earned, available }) => {
-      const outcome = outcomes[id];
-      return outcome === 'independent' ? earned !== available
-        : outcome === 'revealed' ? earned !== 0
-        : outcome === 'assisted' ? earned === available : outcome !== undefined;
-    })) continue;
-    // Existing lesson finish uses reveal, then assistance, then explicit marks.
-    const rank = (id: string) => outcomes[id] === 'revealed' ? 0 : outcomes[id] === 'assisted' ? 1 : 2;
-    candidates.sort((a, b) => rank(a.id) - rank(b.id));
-    for (const { id: partId, earned, available } of candidates) {
-      if ((target?.partId !== undefined && partId !== target.partId) || earned === available) continue;
-      const key = partKey({ lessonId, partId });
-      if (Object.hasOwn(records, key) && records[key] === run.at) continue;
-      // Use the canonical helper's evidence/timing rules, then the original run
-      // timestamp as the closure ID. A new missed replay gets its own chance.
-      if (unresolvedAt(partId, run, state.memory.cards[key]) === undefined) continue;
-      const check = checkForLessonPart(key);
-      if (check?.sources.includes(key)) {
-        selected = { lessonId, partId, check, at: run.at };
-        break;
-      }
-    }
+  for (const lessonId of current.keys()) {
+    const at = state.lastRuns[lessonId]?.at;
+    if (!timestamp(at) || (selected && at <= selected.at)) continue;
+    selected = eligibleParts(state, records, { lessonId })[0] ?? selected;
   }
   return selected;
 }
@@ -107,6 +118,10 @@ export function createSecondLookStore(io: FreshIO, write: <T>(task: () => Promis
   return {
     // A fast Back after checking must not read the old card before close saves.
     load: () => write(load),
+    list(lessonId: string) {
+      return write(async () => isSecondLookLesson(lessonId)
+        ? secondLookChoices(await source(lessonId), await load(), lessonId) : []);
+    },
     find(lessonId: string, partId?: string) {
       return write(async () => {
         if (!isSecondLookLesson(lessonId) || (partId !== undefined && !writableKeys.has(partKey({ lessonId, partId })))) return;

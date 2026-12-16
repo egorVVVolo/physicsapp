@@ -48,7 +48,7 @@ function LessonRoute({ lesson, from, guard }: { lesson: Lesson | undefined; from
   const [finish, setFinish] = useState<(FinishInfo & { at: number; feel?: Run['feel']; feelFailed?: boolean }) | null>(null); // filled in once the finish is recorded
   const [started, setStarted] = useState(false); // overview only when the link did not already launch the player
   const [stage, setStage] = useState<'celebrate' | 'breakdown' | 'level'>('celebrate');
-  const [repair, setRepair] = useState<Repair>();
+  const [repairs, setRepairs] = useState<readonly Repair[]>([]);
   const [returning, setReturning] = useState(false);
   const [levelFinish, setLevelFinish] = useState<LevelFinish | null>(null); // set once the finish is recorded, if it completes a level for the first time
 
@@ -66,12 +66,12 @@ function LessonRoute({ lesson, from, guard }: { lesson: Lesson | undefined; from
     if (!lessonId || receiptAt === undefined) return;
     const visit = {};
     repairVisit.current = visit;
-    secondLookStore.find(lessonId).then(candidate => {
-      if (repairVisit.current === visit) setRepair(candidate?.at === receiptAt ? candidate : undefined);
-    }).catch(() => { if (repairVisit.current === visit) setRepair(undefined); }); // Optional, never block results.
+    secondLookStore.list(lessonId).then(candidates => {
+      if (repairVisit.current === visit) setRepairs(candidates.filter(candidate => candidate.at === receiptAt));
+    }).catch(() => { if (repairVisit.current === visit) setRepairs([]); }); // Optional, never block results.
     return () => {
       repairVisit.current = null;
-      setRepair(undefined);
+      setRepairs([]);
     };
   }, [lessonId, receiptAt]));
 
@@ -84,7 +84,7 @@ function LessonRoute({ lesson, from, guard }: { lesson: Lesson | undefined; from
     }
     let active = true;
     setFinish(null);
-    setRepair(undefined);
+    setRepairs([]);
     setReturning(false);
     setStage('celebrate');
     setLevelFinish(null);
@@ -196,9 +196,7 @@ function LessonRoute({ lesson, from, guard }: { lesson: Lesson | undefined; from
         setFinish(current => current?.at === at ? { ...current, feelFailed: true } : current);
       }
     };
-    const candidate = repair?.at === receiptAt ? repair : undefined;
-    const review = receiptReview(lesson, state, receiptAt, candidate);
-    const openSecondLook = candidate && review ? async () => {
+    const openSecondLook = async (candidate: Repair) => {
       const visit = repairVisit.current;
       if (!visit || leftForExtra.current) return;
       leftForExtra.current = true;
@@ -211,13 +209,18 @@ function LessonRoute({ lesson, from, guard }: { lesson: Lesson | undefined; from
           router.push(lessonSecondLookHref(candidate));
           return;
         }
-        const next = await secondLookStore.find(candidate.lessonId);
-        if (repairVisit.current === visit) setRepair(next?.at === receiptAt ? next : undefined);
+        const next = await secondLookStore.list(candidate.lessonId);
+        if (repairVisit.current === visit) setRepairs(next.filter(repair => repair.at === receiptAt));
       } catch {
-        if (repairVisit.current === visit) setRepair(undefined);
+        if (repairVisit.current === visit) setRepairs([]);
       }
       if (repairVisit.current === visit) leftForExtra.current = false;
-    } : undefined;
+    };
+    const missedActions = repairs.flatMap(repair => {
+      const review = receiptReview(lesson, state, receiptAt, repair);
+      return review ? [{ ...review, onPress: () => { void openSecondLook(repair); } }] : [];
+    });
+    const firstReview = missedActions[0];
     const backToNext = () => router.dismissTo({ pathname: '/learn', params: { level: 'next', completed: lesson.id } });
     // The short result and the optional review offer the same route. Do
     // not skip a newly completed level or the Motion map after Workout.
@@ -228,7 +231,7 @@ function LessonRoute({ lesson, from, guard }: { lesson: Lesson | undefined; from
     if (stage === 'celebrate') return <LessonComplete lesson={lesson} state={state} finish={finish}
       onContinue={() => setStage('breakdown')} returning={returning} onReplay={replay}
       onNext={onNext ?? backToNext} nextLabel={nextLabel} onDone={backToNext}
-      onSecondLook={openSecondLook} />;
+      onSecondLook={firstReview?.onPress} />;
     if (stage === 'level' && levelFinish) {
       const first = levelFinish.next?.firstLessonId;
       return <LevelComplete finish={levelFinish} onNext={first ? () => router.replace(lessonStartHref(first, 'lesson')) : undefined} onDone={backToNext} />;
@@ -248,7 +251,8 @@ function LessonRoute({ lesson, from, guard }: { lesson: Lesson | undefined; from
         nextLabel={nextLabel}
         onDone={backToNext}
         onReplay={replay}
-        focusReview={review && openSecondLook ? { ...review, onPress: openSecondLook } : undefined}
+        focusReview={firstReview}
+        missedActions={missedActions}
         onTransfer={lesson.edition === 'motion' ? id => router.push(`/practice/transfer-${id}`) : undefined}
         onMicrometerLab={lesson.id === 'young' ? () => router.navigate('/lab/micrometer') : undefined}
         onAccelerationPilot={lesson.id === 'velocity-graph' ? () => router.push('/pilot/acceleration-graph') : undefined}

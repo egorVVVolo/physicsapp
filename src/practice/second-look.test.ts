@@ -7,7 +7,7 @@ import type { Run } from '../session/logic.ts';
 import { readyRefs } from '../session/progress.ts';
 import { dayKey } from '../session/streak.ts';
 import { pairedNumericChecks } from '../session/self-marking.ts';
-import { createSecondLookStore, SECOND_LOOK_KEY, SecondLookChanged, secondLook, type SecondLookState } from './second-look.ts';
+import { createSecondLookStore, SECOND_LOOK_KEY, SecondLookChanged, secondLook, secondLookChoices, type SecondLookState } from './second-look.ts';
 import { emptyMemory, type Card } from './memory.ts';
 
 const first = 'average-speed';
@@ -115,11 +115,24 @@ test('latest valid miss wins, exact part lookup is deterministic, and a later re
   assert.equal(secondLook(replay, records, { lessonId: first })?.at, tomorrow);
 });
 
+test('one result can offer two exact missed parts without changing Practice’s first choice', () => {
+  const run = miss(timer);
+  run.outcomes[photo] = 'assisted';
+  const state = pack({ [first]: run });
+  const expected = secondLookChoices(state, {}, first);
+  assert.deepEqual(expected.map(part => part.partId), [timer, photo]);
+  assert.deepEqual(secondLook(state, {}, { lessonId: first }), expected[0]);
+  assert.deepEqual(secondLookChoices(state, { [key(timer)]: at }, first), [expected[1]]);
+  assert.deepEqual(secondLookChoices(state, { [key(photo)]: at - 1 }, first), expected);
+  assert.deepEqual(secondLookChoices(state, {}, 'retired'), []);
+  assert.deepEqual(run, { ...miss(timer), outcomes: { ...miss(timer).outcomes, [photo]: 'assisted' } });
+});
+
 function storage(state = pack()) {
   const initial = { 'finished/v1': JSON.stringify([...state.registeredFinished]), 'prefs/v1': '{preserved}', 'streak/v1': '{untouched}', 'memory/v1': '{untouched}' };
   const kv = new Map(Object.entries(initial));
   let tail: Promise<unknown> = Promise.resolve();
-  let writes = 0, deny = false, unreadable = false;
+  let writes = 0, reads = 0, sourceReads = 0, deny = false, unreadable = false;
   function serialize<T>(task: () => Promise<T>) {
     const go = tail.then(task);
     tail = go.catch(() => undefined);
@@ -127,6 +140,7 @@ function storage(state = pack()) {
   }
   const store = createSecondLookStore({
     async getItem(key) {
+      reads++;
       if (unreadable) throw Error('Read denied');
       return kv.get(key) ?? null;
     },
@@ -137,9 +151,21 @@ function storage(state = pack()) {
       writes++;
       kv.set(key, value);
     },
-  }, serialize, async () => state);
-  return { store, kv, initial, writes: () => writes, serialize, failWrite: () => { deny = true; }, failRead: () => { unreadable = true; } };
+  }, serialize, async () => { sourceReads++; return state; });
+  return { store, kv, initial, writes: () => writes, reads: () => [reads, sourceReads], serialize, failWrite: () => { deny = true; }, failRead: () => { unreadable = true; } };
 }
+
+test('listing any number of missed parts reads the receipt and closure ledger once, never writes', async () => {
+  const run = miss(timer);
+  run.outcomes[photo] = 'assisted';
+  const { store, kv, initial, reads, writes } = storage(pack({ [first]: run }));
+  assert.deepEqual((await store.list(first)).map(item => item.partId), [timer, photo]);
+  assert.deepEqual(reads(), [1, 1]);
+  assert.equal(writes(), 0);
+  assert.deepEqual(Object.fromEntries(kv), initial);
+  assert.deepEqual(await store.list('retired'), []);
+  assert.deepEqual(reads(), [1, 1]);
+});
 
 test('two simultaneous independent closes merge under the shared lock; repeated close is idempotent', async () => {
   const run = miss(timer);
