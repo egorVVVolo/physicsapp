@@ -1,6 +1,6 @@
 // The WPH11 spread is a single map target. Planned entries remain available
 // only via the older /upcoming-units route, never in the learner's totals.
-import { useState } from 'react';
+import { useState, type ComponentRef, type Ref } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
@@ -19,8 +19,8 @@ const mechanics = courses.find(c => c.id === MECHANICS_ID && c.ready);
 const programme = 'Pearson Edexcel International A Level';
 const unit = 'Unit 1 (WPH11)';
 
-export function CoursePicker({ state, onOpen, onTopics, guided = false }: {
-  state: CourseState; onOpen: () => void; onTopics: () => void; guided?: boolean;
+export function CoursePicker({ state, onOpen, onTopics, topicsRef, guided = false }: {
+  state: CourseState; onOpen: () => void; onTopics: () => void; topicsRef?: Ref<ComponentRef<typeof Pressable>>; guided?: boolean;
 }) {
   const { palette: p, level } = useTheme();
   const insets = useSafeAreaInsets();
@@ -73,13 +73,13 @@ export function CoursePicker({ state, onOpen, onTopics, guided = false }: {
                 )}
               </Pressable>
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Find a topic" onPress={onTopics}
+            {!guided && <Pressable ref={topicsRef} accessibilityRole="button" accessibilityLabel="Find a topic" onPress={onTopics}
               style={({ pressed }) => [styles.link, actionWidth, { opacity: pressed ? 0.58 : 1 }]}>
               <Text style={[styles.linkText, wide && styles.wideType, { color: p.ink }]}>Find a topic</Text>
               <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
                 <Art xml={uiIcon('forward')} color={p.ink} width={17} />
               </View>
-            </Pressable>
+            </Pressable>}
           </View>
         </>}
       </View>

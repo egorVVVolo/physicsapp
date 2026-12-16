@@ -3,14 +3,13 @@
 // the focus line is in focus, and the card at the bottom starts it. The scroll is the system's own during a gesture,
 // and it comes to rest on a lesson in one finish, so a drawing is always whole on
 // screen. It opens at the next lesson; back from a lesson just finished, it glides on to the next one.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type Ref, type RefObject } from 'react';
+import { Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { Easing, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
-import { uiIcon } from '@/art/uiIcons';
 import { course } from '@/content/course';
 import { lessonStartHref } from '@/content/lesson-routes';
 import { CONTENT_MAX } from '@/lesson/Frame';
@@ -26,9 +25,9 @@ import { lessons } from '@/content/lessons';
 import { continueInfo, stampOf, type Saved } from '@/session/progress';
 import type { CourseState } from '@/session/useCourseState';
 import { useTheme } from '@/theme/ThemeContext';
-import { font, levelColors } from '@/theme/tokens';
-import { Art } from '@/ui/Art';
+import { levelColors } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
+import { MapToolbar } from './MapToolbar';
 import { mapEntryTarget } from './entryTarget';
 import { useReducedMotionPref } from '@/ui/motion';
 
@@ -38,8 +37,10 @@ const FADE = 24;
 const iosTrial = __DEV__ && Platform.OS === 'ios' ? process.env.EXPO_PUBLIC_DRUM_DECELERATION : undefined;
 
 /** `onBack` returns to the list of courses. */
-export function CourseMap({ state: s, readOnFocus, onBack, guided = false }: {
+export function CourseMap({ state: s, readOnFocus, onBack, onTopics, topicsRef, selected, focusResult, guided = false }: {
   state: CourseState; readOnFocus: boolean; onBack: () => void; guided?: boolean;
+  onTopics?: () => void; topicsRef?: Ref<ComponentRef<typeof Pressable>>; selected: RefObject<string | undefined>;
+  focusResult: RefObject<boolean>;
 }) {
   const { palette: p } = useTheme();
   const insets = useSafeAreaInsets();
@@ -49,8 +50,18 @@ export function CourseMap({ state: s, readOnFocus, onBack, guided = false }: {
   // Measuring one real single-line control catches browser text enlargement,
   // which can leave the native fontScale unchanged.
   const textScale = Math.max(fontScale, countHeight / (wide ? 24 : 22));
-  const selected = useRef<string | undefined>(undefined);
   const [size, setSize] = useState({ width: 0, height: 0 });
+
+  // Keep the keyboard in the course after activating a search result. Native
+  // scroll-to-focus would shift the drum out of its detent on the web.
+  const drum = useRef<ComponentRef<typeof View>>(null);
+  useEffect(() => {
+    if (guided || !focusResult.current || !size.height || Platform.OS !== 'web') return;
+    if (drum.current instanceof HTMLElement) {
+      drum.current.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus({ preventScroll: true });
+    }
+    focusResult.current = false;
+  }, [guided, focusResult, size.height]);
 
   // A new viewport, cleared route or focus read must not invalidate 28 memoised stops.
   const { list, next, unlockBy } = useMemo(() => mapLessons(course.levels, {
@@ -61,23 +72,10 @@ export function CourseMap({ state: s, readOnFocus, onBack, guided = false }: {
 
   return (
     <View style={{ flex: 1, backgroundColor: p.page, paddingTop: guided ? 0 : insets.top }}>
-      {/* top bar: back to Learn and an honest count of finished lessons */}
-      <View style={styles.column}>
-        <View style={styles.topBar}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Back to all courses" onPress={onBack} hitSlop={8} style={({ pressed }) => [styles.courses, { opacity: pressed ? 0.6 : 1 }]}>
-            <Art xml={uiIcon('back')} width={22} color={p.ink} />
-            <Text style={[styles.coursesText, wide && styles.coursesWide, { color: p.ink }]} maxFontSizeMultiplier={1.5}>Courses</Text>
-          </Pressable>
-          <View style={styles.count} accessible accessibilityLabel={`${doneCount} of ${ready.length} lessons done`}>
-            <Text style={[styles.countText, wide && styles.countWide, { color: p.muted }]} maxFontSizeMultiplier={1.5}
-              onLayout={e => setCountHeight(e.nativeEvent.layout.height)}>
-              {doneCount} of {ready.length} done
-            </Text>
-          </View>
-        </View>
-      </View>
+      <MapToolbar wide={wide} doneCount={doneCount} total={ready.length} onBack={onBack}
+        onTopics={onTopics} topicsRef={topicsRef} onCountHeight={setCountHeight} />
 
-      <View
+      <View ref={drum}
         style={{ flex: 1, overflow: 'hidden' }}
         onLayout={(e) => {
           const { width, height } = e.nativeEvent.layout;
@@ -115,7 +113,8 @@ function Roll({ width, height, fontScale, wide, selected, list, next, unlockBy, 
     return { items: m.items, ys: m.items.map((it) => it.y), contentHeight: m.height };
   }, [metrics, visible, dockH]);
 
-  const { level: askLevel } = useLocalSearchParams<{ level?: string }>();
+  const { level: routeLevel } = useLocalSearchParams<{ level?: string }>();
+  const askLevel = guided ? undefined : routeLevel;
   // Rebuild offsets for the current text size and viewport, never reuse the old pixel offset.
   const [restoreId] = useState(() => selected.current);
   const { home, entry, requested } = mapEntryTarget(list, next, askLevel, restoreId);
@@ -476,14 +475,6 @@ const styles = StyleSheet.create({
   stop: { width: 11, height: 4, borderRadius: 2 },
   fade: { position: 'absolute', left: 0, top: 0 },
   wash: { position: 'absolute', left: 0, right: 0, bottom: 0, height: WASH_H },
-  column: { width: '100%', maxWidth: CONTENT_MAX + 40, alignSelf: 'center', paddingHorizontal: 20 },
-  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, paddingTop: 6, paddingBottom: 8 },
-  courses: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, paddingRight: 8 },
-  coursesText: { fontFamily: font.displaySemi, fontSize: 17, lineHeight: 22 },
-  coursesWide: { fontSize: 20, lineHeight: 25 },
-  count: { alignItems: 'flex-end', justifyContent: 'center', minHeight: 44 },
-  countText: { fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 22, fontVariant: ['tabular-nums'] },
-  countWide: { fontSize: 19, lineHeight: 24 },
   back: { position: 'absolute', left: NEXT_CHIP_INSET, width: NEXT_CHIP_W, height: NEXT_CHIP_H },
   backLip: { width: NEXT_CHIP_W, height: NEXT_CHIP_H, borderRadius: NEXT_CHIP_W / 2, paddingBottom: 4 },
   backFace: { width: NEXT_CHIP_W, height: NEXT_CHIP_H - 4, borderRadius: NEXT_CHIP_W / 2, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },

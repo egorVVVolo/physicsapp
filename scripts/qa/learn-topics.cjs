@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const origin = new URL(process.argv[2] || 'http://127.0.0.1:8094');
+const learn = origin.pathname.replace(/\/$/, '') + '/learn';
 assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname));
 
 async function check(browser, width, height, colorScheme, reducedMotion, completed, levels) {
@@ -28,9 +29,9 @@ async function check(browser, width, height, colorScheme, reducedMotion, complet
     };
     const focused = async i => {
       await page.locator('[data-testid="learn-puck-' + i + '"][aria-pressed=true]').waitFor();
-      await page.waitForURL(url => url.pathname === '/learn' && !url.searchParams.has('level') && !url.searchParams.has('completed'));
+      await page.waitForURL(url => url.pathname === learn && !url.searchParams.has('level') && !url.searchParams.has('completed'));
     };
-    await page.goto(new URL('/learn', origin).href);
+    await page.goto(new URL(learn, origin).href);
     await heading('Mechanics and Materials').waitFor();
     await spread.waitFor();
     await page.getByText(completed ? completed + ' of 28 lessons complete' : '6 topics · 28 lessons', { exact: true }).waitFor();
@@ -78,11 +79,34 @@ async function check(browser, width, height, colorScheme, reducedMotion, complet
     await spread.waitFor();
     await page.reload();
     await focused(Math.min(completed, ids.length - 1));
+    // A direct search is local. Results seat the real drum; closing another
+    // search restores that exact lesson rather than the learner's Next.
+    const input = page.getByRole('textbox', { name: 'Search lessons' });
+    await topics.tap();
+    await input.fill('position-time graph');
+    await button(/^Reading a position graph,/).tap();
+    await focused(2);
+    await topics.tap();
+    await input.fill('unknown');
+    await page.getByText('No lessons found', { exact: true }).waitFor();
+    await button('Clear search').tap();
+    await button(/^Motion,/).waitFor();
+    await page.keyboard.press('Escape');
+    await focused(2);
+    assert.ok(await topics.evaluate(el => document.activeElement === el));
+    await topics.tap();
+    await input.fill('F = ma');
+    await input.press('Enter');
+    await focused(ids.indexOf('f-ma'));
+    if (completed < levels[0].lessons.length) assert.ok(await button('Finish Motion to unlock').isDisabled());
+    await topics.tap();
+    await button('Back to lesson map').tap();
+    await focused(ids.indexOf('f-ma'));
     // A static export serves the same /learn HTML for every query. A client
     // hydration recovery is a test failure, even if the right puck later appears.
     const direct = width === 320 ? 'materials' : width === 390 ? 'motion' : 'next';
     const query = direct === 'next' ? 'level=next&completed=average-speed' : 'level=' + direct;
-    await page.goto(new URL('/learn?' + query, origin).href);
+    await page.goto(new URL(learn + '?' + query, origin).href);
     await focused(direct === 'next' ? Math.min(completed, ids.length - 1)
       : ids.indexOf(levels.find(l => l.id === direct).lessons[0].id));
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('finished/v1'))), done);

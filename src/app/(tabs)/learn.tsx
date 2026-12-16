@@ -1,10 +1,11 @@
 // Learn remembers the last map the learner opened, not a new Home course.
 // Looking through the topic index is local; only opening this map saves course/v1.
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler, Platform, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { BackHandler, Platform, Pressable, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useTour } from '@/home/TourContext';
 import { TourSpotlight } from '@/home/TourSpotlight';
+import { levelIdOf } from '@/content/course';
 import { MECHANICS_ID } from '@/content/courses';
 import { CourseMap } from '@/map/CourseMap';
 import { CoursePicker } from '@/map/CoursePicker';
@@ -16,7 +17,7 @@ import { useTheme } from '@/theme/ThemeContext';
 import { feedback } from '@/ui/feedback';
 import { ScreenEnter } from '@/ui/motion';
 
-type Panel = 'loading' | 'catalog' | 'topics' | 'map';
+type Panel = 'loading' | 'catalog' | 'topics' | 'mapTopics' | 'map';
 
 export default function Learn() {
   const { palette: p } = useTheme();
@@ -24,21 +25,29 @@ export default function Learn() {
   const guided = tour.step === 'learn';
   const { level } = useLocalSearchParams<{ level?: string }>();
   // The static /learn HTML has no query. Match its first paint even on a deep link.
-  const [panel, setPanel] = useState<Panel>('loading');
+  const [ordinary, setPanel] = useState<Panel>('loading');
   const [topic, setTopic] = useState<string>();
   const [moved, setMoved] = useState(false);
-  const tourEntry = useRef<{ panel: Panel; moved: boolean; topic?: string } | null>(null);
+  // The index can replace the drum entirely: carry the lesson ID, not an
+  // offset that would be wrong after a resize. Tour browsing is a separate visit.
+  const selected = useRef<string>(undefined);
+  const preview = useRef<string>(undefined);
+  const [tourPanel, setTourPanel] = useState<'catalog' | 'map'>();
+  const panel = guided && ordinary !== 'loading'
+    ? tourPanel ?? (ordinary === 'map' ? 'map' : 'catalog') : ordinary;
   useEffect(() => {
-    if (guided && panel !== 'loading') {
-      tourEntry.current ??= { panel, moved, topic };
-    } else if (!guided && tourEntry.current) {
-      const entry = tourEntry.current;
-      tourEntry.current = null;
-      setPanel(entry.panel);
-      setMoved(entry.moved);
-      setTopic(entry.topic);
+    if (!guided) { setTourPanel(undefined); preview.current = undefined; }
+  }, [guided]);
+  const topicsRef = useRef<ComponentRef<typeof Pressable>>(null);
+  const restoreFocus = useRef(false);
+  const focusResult = useRef(false);
+  useEffect(() => {
+    if (guided || !restoreFocus.current || (panel !== 'map' && panel !== 'catalog')) return;
+    restoreFocus.current = false;
+    if (Platform.OS === 'web' && topicsRef.current instanceof HTMLElement) {
+      topicsRef.current.focus({ preventScroll: true });
     }
-  }, [guided, panel, moved, topic]);
+  }, [panel, guided]);
   // One snapshot for the shelf, topic list and drum. A mounted drum keeps its
   // place on blur, but cannot consume a new link using the previous visit's data.
   const [read, setRead] = useState<'loading' | 'ready' | 'stale' | 'error'>('loading');
@@ -61,15 +70,21 @@ export default function Learn() {
   }, [level]);
 
   const back = useCallback(() => {
-    if (level && !guided) router.setParams({ level: undefined, completed: undefined });
+    if (guided) { setTourPanel('catalog'); return; }
+    if (level) router.setParams({ level: undefined, completed: undefined });
+    restoreFocus.current = panel === 'topics' || panel === 'mapTopics';
     setMoved(true);
-    setPanel('catalog');
-  }, [guided, level]);
+    setPanel(panel === 'mapTopics' ? 'map' : 'catalog');
+  }, [guided, level, panel]);
 
   useFocusEffect(useCallback(() => {
-    if (panel !== 'topics' && panel !== 'map') return;
+    if (panel === 'loading' || panel === 'catalog') return;
     if (Platform.OS === 'web') {
-      const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) back(); };
+      const key = (e: KeyboardEvent) => {
+        if (e.key !== 'Escape' || e.defaultPrevented || e.repeat || e.isComposing) return;
+        e.preventDefault();
+        back();
+      };
       window.addEventListener('keydown', key);
       return () => window.removeEventListener('keydown', key);
     }
@@ -77,17 +92,29 @@ export default function Learn() {
     return () => sub.remove();
   }, [back, panel]));
 
-  const openMap = (levelId?: string) => {
-    if (guided) feedback.pick();
-    else void saveCourseId(MECHANICS_ID);
+  const browse = () => {
     setMoved(true);
-    if (levelId) {
-      setTopic(levelId);
-      if (guided) setPanel('map'); // Tour navigation is temporary; don't replace a normal route target.
-      else router.setParams({ level: levelId, completed: undefined });
-    } else {
-      setPanel('map');
-    }
+    if (panel === 'map' && selected.current) setTopic(levelIdOf(selected.current));
+    setPanel(panel === 'map' ? 'mapTopics' : 'topics');
+  };
+
+  const openMap = (lessonId?: string) => {
+    if (guided) { feedback.pick(); setTourPanel('map'); return; }
+    // A named result moves the selector, never bypasses the dock's launch
+    // guard. Opening the cover without a target still goes to Next.
+    focusResult.current = !!lessonId && Platform.OS === 'web' && window.matchMedia('(pointer: fine)').matches;
+    selected.current = lessonId;
+    if (lessonId) setTopic(levelIdOf(lessonId));
+    void saveCourseId(MECHANICS_ID);
+    setMoved(true);
+    setPanel('map');
+  };
+
+  const openTopic = (levelId: string) => {
+    void saveCourseId(MECHANICS_ID);
+    focusResult.current = Platform.OS === 'web' && window.matchMedia('(pointer: fine)').matches;
+    setTopic(levelId);
+    router.setParams({ level: levelId, completed: undefined });
   };
 
   if (read === 'error') return <View style={{ flex: 1 }}>
@@ -99,15 +126,17 @@ export default function Learn() {
   return (
     <View style={{ flex: 1, backgroundColor: p.page }}>
       {guided && <TourSpotlight step="learn" insetTop onSkip={tour.skip}
-        cue={panel === 'map' ? 'Browse lessons here.' : panel === 'topics' ? 'Choose a topic.' : 'Open the map.'}
+        cue={panel === 'map' ? 'Browse lessons here.' : 'Open the map.'}
         next={panel === 'map' ? { label: 'Next: Practice', onPress: () => tour.next('learn') } : undefined} />}
-      <ScreenEnter key={panel} still={!moved} from={panel === 'catalog' ? -16 : 16}>
+      <ScreenEnter key={guided ? `tour-${panel}` : panel} still={guided ? !tourPanel : !moved} from={panel === 'catalog' ? -16 : 16}>
       {panel === 'catalog' ? (
-        <CoursePicker guided={guided} state={state} onOpen={() => openMap()} onTopics={() => { setMoved(true); setPanel('topics'); }} />
-      ) : panel === 'topics' ? (
-        <TopicIndex state={state} selected={topic} onBrowse={setTopic} onSelect={openMap} onBack={back} />
+        <CoursePicker guided={guided} state={state} onOpen={() => openMap()} onTopics={browse} topicsRef={topicsRef} />
+      ) : panel === 'topics' || panel === 'mapTopics' ? (
+        <TopicIndex state={state} selected={topic} onBrowse={setTopic} onSelect={openTopic} onBack={back}
+          fromMap={panel === 'mapTopics'} onLesson={openMap} />
       ) : (
-        <CourseMap guided={guided} state={state} readOnFocus={read === 'ready'} onBack={back} />
+        <CourseMap guided={guided} state={state} readOnFocus={read === 'ready'} onBack={back}
+          selected={guided ? preview : selected} focusResult={focusResult} onTopics={guided ? undefined : browse} topicsRef={topicsRef} />
       )}
       </ScreenEnter>
     </View>
