@@ -29,7 +29,7 @@ export function SecondLookAssignment({ repair, lesson, roomy, wide, onOpen, butt
           <Text style={[styles.source, { color: p.muted }]}>Second look · {lesson}</Text>
         </View>
         {!wide && diagram?.(144)}
-        <MainButton testID="second-look-entry" label="Try a new version" tone="level" color={tone} onPress={onOpen} buttonRef={buttonRef} />
+        <MainButton testID="second-look-entry" label="Try a similar question" tone="level" color={tone} onPress={onOpen} buttonRef={buttonRef} />
       </View>
       {!!wide && diagram && <View style={styles.figure}>{diagram(164)}</View>}
     </View>
