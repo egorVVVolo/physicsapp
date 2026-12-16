@@ -19,7 +19,8 @@ export function courseTopics(finished: Set<string>, started: Set<string>) {
     return [{ id, title, status, done: count, total: refs.length, unlockBy: locked ? unlockBy : '' }];
   });
   const summary = done ? completion(done, total) : `${rows.length} topics · ${lessonCount(total)}`;
-  return { rows, summary };
+  const compactSummary = done ? `${done} of ${total} lessons done` : summary;
+  return { rows, summary, compactSummary };
 }
 
 const lessonCount = (total: number) => `${total} ${total === 1 ? 'lesson' : 'lessons'}`;

@@ -30,9 +30,10 @@ export function CoursePicker({ state, onOpen, onTopics }: {
   // Learn heading lets the drawing yield width without resizing the measured text.
   const [largeText, setLargeText] = useState(false);
   const tight = wide && (largeText || height < 560);
+  const condensedCopy = !wide && short && (largeText || fontScale >= 1.24);
   const actionWidth = wide && (largeText ? styles.largeAction : styles.wideAction);
   const { loaded, finished, started } = state;
-  const { summary } = courseTopics(finished, started);
+  const { summary, compactSummary } = courseTopics(finished, started);
   const [actionHeight, setActionHeight] = useState(54 + LIP);
 
   return (
@@ -53,7 +54,7 @@ export function CoursePicker({ state, onOpen, onTopics }: {
                   <Text style={[styles.programme, wide && styles.wideType, { color: p.muted }]}>{programme}</Text>
                   <Text style={[styles.programme, wide && styles.wideType, { color: p.muted }]}>{unit}</Text>
                 </View>
-                <Text style={[styles.summary, wide && styles.wideType, { color: level(levelColors.motion).text }]}>{summary}</Text>
+                <Text style={[styles.summary, wide && styles.wideType, { color: level(levelColors.motion).text }]}>{condensedCopy ? compactSummary : summary}</Text>
               </View>
               {/* One hit area, one tab stop, one button. Keep the heading, programme and
                   actual count outside the button's label so they can be read separately. */}

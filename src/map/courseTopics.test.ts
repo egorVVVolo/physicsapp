@@ -18,6 +18,7 @@ test('one live course with six topics, only finished lessons affect the cover', 
   assert.ok(fresh.rows.slice(1).every(row => row.status === 'Locked' && row.unlockBy === 'Motion'));
   const partial = topics([...ids.slice(0, 4), ids[1], 'obsolete'], [ids[4]]);
   assert.equal(partial.summary, '4 of 28 lessons complete');
+  assert.equal(partial.compactSummary, '4 of 28 lessons done');
   assert.equal(partial.rows[0].status, '4 of 10 lessons complete');
   const complete = topics([...ids, 'obsolete']);
   assert.equal(complete.summary, '28 of 28 lessons complete');
