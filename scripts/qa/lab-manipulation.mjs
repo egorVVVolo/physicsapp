@@ -28,6 +28,7 @@ const depth = {
   'f-ma/coast': [[0.20, /1[.,]96/], [0.40, /3[.,]27/]],
   'normal-reaction/slider': [[0], [2, /72[.,]2/]],
   'terminal-velocity/opening-run': [[15], [16]],
+  'momentum/bounce': [[0.1], [0, /Δp\s*=\s*[−-]1\.20/u], [1], [1.5, /Δp\s*=\s*[−-]2\.40/u]],
   'work/ramp': [[1.6, /push too high/i], [3.2, /fits both/i], [3.6, /needs more floor/i]],
   'ke-gpe/test-track': [[11, /24[.,]2/], [12, /28[.,]8/]],
   'conservation/drop-bench': [[1], [1.05]],
@@ -59,7 +60,8 @@ async function visit(id, step, viewport, samples) {
   const estimate = screen.kind === 'estimate';
   const slideGate = id === 'conservation' && step === 'longer';
   const rideGate = id === 'power' && step === 'gate-pair';
-  if (!samples && (slideGate || rideGate)) samples = depth[id + '/' + step];
+  const reboundGate = id === 'momentum' && step === 'bounce';
+  if (!samples && (slideGate || rideGate || reboundGate)) samples = depth[id + '/' + step];
   const page = await browser.newPage({ viewport, hasTouch: true, isMobile: true,
     colorScheme: viewport.width === 320 ? 'dark' : 'light', reducedMotion: 'reduce' });
   page.setDefaultTimeout(5000);
@@ -131,11 +133,12 @@ async function visit(id, step, viewport, samples) {
             svg.closest('[data-testid="phone-page-block"]')?.textContent ?? svg.textContent);
           assert.match(instrument.replace(/\s+/gu, ' '), reading, 'evidence at ' + value);
         }
-        if (slideGate || rideGate) {
-          const fits = slideGate ? value >= 6.1 && value <= 6.8 : value === 8;
+        observations.push(landed);
+        if (slideGate || rideGate || reboundGate) {
+          const fits = reboundGate ? observations.includes(0) && observations.includes(1.5)
+            : slideGate ? value >= 6.1 && value <= 6.8 : value === 8;
           assert.equal(await go.isDisabled(), !fits, 'gate disagrees with observation at ' + value);
         }
-        observations.push(landed);
       }
     }
     await fit();

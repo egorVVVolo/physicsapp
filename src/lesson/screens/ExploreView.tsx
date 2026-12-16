@@ -23,6 +23,8 @@ import { ToolButton } from '../motion/Controls';
 import { Instruction, Prompt } from '../text';
 import { ForceTest } from '../forces/ForceTest';
 import { forceTrial } from '../forces/force-trial';
+import { ReboundStatus } from '../momentum/ReboundStatus';
+import { bothReboundsObserved, noReboundObservations, observeRebound, reboundEndpointTarget } from '../momentum/rebound-observations';
 
 export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: string; screen: ExploreScreen; figN: number; onNext: () => void }) {
   const { palette: p } = useTheme();
@@ -33,7 +35,11 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
   const sl = screen.slider;
   const [value, setValue] = useState(sl.start ?? (screen.fig.kind === 'lift' ? screen.fig.a : sl.min));
   const goal = energyGoal(lessonId, screen, value);
-  const split = phone || !!goal;
+  const endpoints = useMemo(() => reboundEndpointTarget(lessonId, screen), [lessonId, screen]);
+  const [observed, setObserved] = useState(noReboundObservations);
+  const reboundReady = bothReboundsObserved(observed);
+  const explicit = !!goal || !!endpoints;
+  const split = phone || explicit;
   const showModel = !split || !answering;
   const [sample, setSample] = useState(0);
   const [settledSample, setSettledSample] = useState<number>();
@@ -47,7 +53,7 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
   const gateTiming = goal?.kind === 'gate' && settledSample !== sample;
   // A second pointer tap at the same spot must not leave the follow-up that
   // just opened. Keyboard/assistive clicks are not part of this tap lock.
-  const lockBack = useVerdictLock(!!goal && answering);
+  const lockBack = useVerdictLock(explicit && answering);
   const [moved, setMoved] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
   const [wrong, setWrong] = useState<string[]>([]);
@@ -58,7 +64,7 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
   const solved = sel !== null && q.options.find((o) => o.id === sel)?.correct === true;
   const hint = sel && !solved ? q.options.find((o) => o.id === sel)?.hint : null;
   const formatValue = (v: number, pad = false) =>
-    `${sl.symbol} = ${pad && goal?.kind === 'gate' && v < 10 ? '\u2007' : ''}${sl.signed ? signed(v, sl.dp) : fixed(v, sl.dp)}${sl.unit === '°' ? '' : ' '}${sl.unit}`;
+    `${endpoints ? '|v|' : sl.symbol} = ${pad && goal?.kind === 'gate' && v < 10 ? '\u2007' : ''}${sl.signed ? signed(v, sl.dp) : fixed(v, sl.dp)}${sl.unit === '°' ? '' : ' '}${sl.unit}`;
 
   // A prediction unlocks a side-by-side experiment. Preserve the actual last
   // slider setting and prior choices when stepping back to the original rig.
@@ -67,10 +73,10 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
   const pair = useMemo(() => comparison(screen), [screen]);
   const rig = solved && pair;
   const backToModel = (event: GestureResponderEvent) => {
-    if (goal) {
+    if (explicit) {
       recordPrimaryPress(event.nativeEvent, Platform.OS === 'web');
       live.current.onModel = true;
-      if (goal.kind === 'gate') onGateSettled(live.current.sample, false);
+      if (goal?.kind === 'gate') onGateSettled(live.current.sample, false);
     }
     setAnswering(false);
   };
@@ -99,10 +105,10 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
   // not two disabled distractors pushing the reason onto a second page.
   const choices = force && shortPhone && solved ? options.filter(o => o.id === sel) : options;
   const toQuestion = () => {
-    if (goal) {
+    if (explicit) {
       const current = live.current;
-      if (!current.onModel) return;
-      if (!rig) {
+      if (!current.onModel || (endpoints && !reboundReady)) return;
+      if (goal && !rig) {
         const observation = energyGoal(lessonId, screen, current.value);
         if (!observation || !canCommitEnergyGoal(observation, current.settled)) return;
         setCommitted({ value: current.value, goal: observation });
@@ -112,11 +118,11 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
     }
     setAnswering(true);
   };
-  const Button = goal ? VerdictButton : MainButton;
+  const Button = explicit ? VerdictButton : MainButton;
   const next = <Button key={showModel ? 'model' : 'question'}
     label={rig ? 'Return to comparison' : split && showModel ? 'Go to question' : 'Continue'}
     onPress={rig || (split && showModel) ? toQuestion : onNext}
-    disabled={split && showModel ? (goal ? !rig && !canCommitEnergyGoal(goal, !gateTiming) : !moved) : !solved} />;
+    disabled={split && showModel ? (endpoints ? !reboundReady : goal ? !rig && !canCommitEnergyGoal(goal, !gateTiming) : !moved) : !solved} />;
   const prompt = goal?.kind === 'slide' ? keepUnits('At 70 N friction, can the 7.0 m slide keep Ella’s exit speed at or below 3 m/s?')
     : goal?.kind === 'gate' ? keepUnits('Same 8 m/s, now ride 16 m. What changes?')
     : force?.prompt ?? (showModel ? q.prompt : trialPrompt(screen, value));
@@ -125,10 +131,11 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
     <Frame scrollToTop={answering ? 1 : 0} footer={retry || next}>
       {showModel && <Prompt>{goal?.kind === 'gate'
         ? keepUnits(`Reach ${goal.distance} m in 1 s.`)
-        : force?.instruction ?? screen.instruction}</Prompt>}
+        : endpoints ? 'Compare the Δp arrows.' : force?.instruction ?? screen.instruction}</Prompt>}
       {showModel && <View style={styles.model}>
         <Sheet fig={screen.fig} n={figN} live={value}
-          caption={goal?.kind === 'gate' ? keepUnits(`Gate at ${goal.distance} m`) : undefined}
+          caption={goal?.kind === 'gate' ? keepUnits(`Gate at ${goal.distance} m`) : endpoints ? 'Right is positive' : undefined}
+          reboundComparison={!!endpoints}
           gateObservation={goal?.kind === 'gate' ? { sample, onSettled: onGateSettled } : undefined} />
         <View style={shortPhone && styles.shortSlider}>
           <View style={shortPhone && styles.track}>
@@ -140,13 +147,17 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
         tick={sl.tick}
         label={sl.label}
         format={formatValue}
+        commitCurrent={!!endpoints}
+        commitLabel={endpoints ? 'Observe current setting' : undefined}
         formatEnd={(v) => (sl.signed ? signed(v, 0) : sl.unit === '°' ? `${fixed(v, 0)}°` : fixed(v, sl.dp === 0 ? 0 : 1))}
         onChange={(v) => {
-          if (goal) {
+          if (explicit) {
             const current = live.current;
-            if (!current.onModel || !Number.isFinite(v) || v === current.value) return;
+            if (!current.onModel || !Number.isFinite(v)) return;
+            if (endpoints) setObserved(seen => observeRebound(seen, endpoints, v));
+            if (v === current.value) return;
             current.value = v;
-            if (goal.kind === 'gate') {
+            if (goal?.kind === 'gate') {
               current.settled = false;
               setSample(++current.sample);
               setSettledSample(undefined);
@@ -163,8 +174,9 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
         </Text>}
         </View>
         {goal && <EnergyGoalStatus goal={goal} timing={gateTiming} />}
+        {endpoints && <ReboundStatus seen={observed} />}
       </View>}
-      {(goal ? answering && !!committed : moved && (!split || answering)) && (
+      {(endpoints ? answering && reboundReady : goal ? answering && !!committed : moved && (!split || answering)) && (
         <>
           <Prompt>{prompt}</Prompt>
           {committed && <EnergyGoalReading evidence={committed.goal.evidence} />}

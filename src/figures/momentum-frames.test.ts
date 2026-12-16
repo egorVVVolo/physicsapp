@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import type { CollideFig, WallFig } from '../content/types.ts';
-import { collisionClip, collisionFrame, velocityText, wallClip, wallFrame } from './momentum-frames.ts';
+import { collisionClip, collisionFrame, velocityText, wallClip, wallFrame, wallLedgerReading } from './momentum-frames.ts';
 
 const slider: CollideFig = {
   kind: 'collide', header: '', join: 'stick', massRange: [0.2, 2.4], ledger: 'shown', play: true,
@@ -133,4 +133,28 @@ test('the first paused After frame stays After when the rebound slider moves fro
       close(b.v, -1.5);
     }
   }
+});
+
+test('only the two comparison references print the change, while all 16 arrows remain signed and to scale', () => {
+  const fig: WallFig = { ...wall, trolleys: ['A'] };
+  for (let i = 0; i <= 15; i++) {
+    const back = i / 10;
+    const [frame] = wallFrame(wallClip(fig, back), 0, true);
+    const p0 = fig.m * fig.u, final = fig.m * frame.v;
+    const ledger = wallLedgerReading(fig, back, true)!;
+    close(final, -0.8 * back);
+    close(ledger.change, final - p0);
+    assert.ok(ledger.change < 0);
+    if (i === 0 || i === 15) {
+      const gain = i === 0 ? '−1.20' : '−2.40';
+      assert.equal(ledger.label, `Δp = ${gain}`);
+      assert.equal(ledger.spoken, `Change ${gain} kg m s⁻¹`);
+    } else {
+      assert.equal(ledger.label, 'Δp points left');
+      assert.equal(ledger.spoken, 'Change points left');
+    }
+  }
+  assert.equal(wallLedgerReading(fig, .1 * 15, true)?.label, 'Δp = −2.40', 'roundoff at the slider endpoint');
+  assert.equal(wallLedgerReading(fig, 1)?.label, 'Δp = −2.00', 'the separate checked reading stays numeric');
+  assert.equal(wallLedgerReading({ ...fig, ledger: 'afterCheck' }, 1, true), undefined, 'the authored hidden state stays hidden');
 });

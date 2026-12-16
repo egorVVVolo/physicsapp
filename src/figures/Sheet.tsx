@@ -88,6 +88,8 @@ type Props = {
   live?: number;
   /** Report the settled frame of a specific measured run without changing playback. */
   gateObservation?: GateObservation;
+  /** Show exact change only for the two reference settings in the rebound comparison. */
+  reboundComparison?: boolean;
   tap?: TapProps;
   /** Replaces the values in the header (for a figure outside a lesson screen). */
   caption?: string;
@@ -146,7 +148,7 @@ export function Sheet({ fig, ...props }: Props) {
   );
 }
 
-function Drawing({ fig, n, live, gateObservation, tap: tapIn, caption, opening, compact = false, still: stillProp = false }: Omit<Props, 'fig'> & { fig: DrawingFig }) {
+function Drawing({ fig, n, live, gateObservation, reboundComparison, tap: tapIn, caption, opening, compact = false, still: stillProp = false }: Omit<Props, 'fig'> & { fig: DrawingFig }) {
   const still = compact || stillProp;
   const tap = still ? undefined : tapIn;
   const { palette: p, soft } = useTheme();
@@ -173,7 +175,8 @@ function Drawing({ fig, n, live, gateObservation, tap: tapIn, caption, opening, 
   const inView = useContext(SheetVisible) && !compact && appActive;
   // the first figure of each kind in a lesson draws itself; the pen starts once the sheet knows its size
   const first = useFirstShow(fig.kind);
-  const clock = useDrawIn(!opening && !still && first && width > 0 && DRAWS_ITSELF.includes(fig.kind));
+  // The learner can read this instrument as soon as its slider is available.
+  const clock = useDrawIn(!reboundComparison && !opening && !still && first && width > 0 && DRAWS_ITSELF.includes(fig.kind));
   const vb = { tow: TOW_VB, materialSpecimen: SPECIMEN_VB, lift: LIFT_VB, pairs: PAIRS_VB, vt: VT_VB, scales: SCALES_VB, liftPair: LIFT_PAIR_VB, throw: THROW_VB, throwVt: THROW_VT_VB, fallGraph: FALL_VB, road: ROAD_VB, brakeVt: BRAKE_VT_VB, equations: EQUATIONS_VB, graph: GRAPH_VB, chase: CHASE_VB, track: TRACK_VB, vectors: VECTORS_VB, sledge: SLEDGE_VB, hill: HILL_VB, resolve: RESOLVE_VB, bench: BENCH_VB, kick: KICK_VB, crate: CRATE_VB, ladder: LADDER_VB, particle: PARTICLE_VB, pulley: PULLEY_VB, fall: AIR_FALL_VB, fallVt: FALL_VT_VB, plot: fig.kind === 'plot' && fig.measured ? MEASURED_PLOT_VB : PLOT_VB, wall: wallViewBox(fig.kind === 'wall' ? fig : undefined), bodies: BODIES_VB, collide: COLLIDE_VB, spanner: SPANNER_VB, pole: POLE_VB, bar: BAR_VB, beam: beamViewBox(fig), broom: BROOM_VB, platform: PLATFORM_VB, ramp: RAMP_VB, kinetic: KINETIC_VB, height: HEIGHT_VB, cliff: CLIFF_VB, slide: SLIDE_VB, ride: RIDE_VB, winch: WINCH_VB, tank: TANK_VB, dunk: DUNK_VB, tube: TUBE_VB, flow: FLOW_VB, spring: SPRING_VB, wire: WIRE_VB, material: MATERIAL_VB, launcher: LAUNCHER_VB }[fig.kind];
   const aNow = fig.kind === 'lift' ? (live ?? fig.a) : 0;
   // a lift with nothing drawn beside it stands in the middle; kept from the screen before, it glides aside to make room
@@ -333,7 +336,7 @@ function Drawing({ fig, n, live, gateObservation, tap: tapIn, caption, opening, 
               {fig.kind === 'fallVt' && <FallVtFigure fig={fig} clock={clock} />}
               {fig.kind === 'materialSpecimen' && <MaterialSpecimenFigure fig={fig} />}
               {fig.kind === 'plot' && <PlotFigure fig={fig} clock={clock} />}
-              {fig.kind === 'wall' && <WallFigure fig={fig} live={live} {...clip} clock={clock} />}
+              {fig.kind === 'wall' && <WallFigure fig={fig} live={live} reboundComparison={reboundComparison} {...clip} clock={clock} />}
               {fig.kind === 'bodies' && <BodiesFigure fig={fig} clock={clock} />}
               {fig.kind === 'collide' && <CollideFigure fig={fig} live={live} {...clip} clock={clock} />}
               {fig.kind === 'spanner' && <SpannerFigure fig={fig} live={live} {...clip} clock={clock} />}

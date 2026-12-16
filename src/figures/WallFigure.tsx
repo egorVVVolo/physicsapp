@@ -1,7 +1,7 @@
 // Towards the wall is positive. Hollow arrows show velocity, solid arrows
 // momentum. On the shared scale Δp goes from the open dot to the filled dot.
 import { Circle, G as Group, Line } from 'react-native-svg';
-import { momentum, momentumChange } from '@/physics/momentum';
+import { momentum } from '@/physics/momentum';
 import { fixed, signed } from '@/physics/format';
 import type { WallFig } from '@/content/types';
 import { useTheme } from '@/theme/ThemeContext';
@@ -10,7 +10,7 @@ import { STILL, type DrawClock } from './anim';
 import { ForceArrow } from './draw';
 import { HollowArrow, stage, TROLLEY } from './kit';
 import { Cart, EndStop, Label, Rail, berry } from './momentum/LabKit';
-import { velocityText, WALL_X, wallClip, wallFrame } from './momentum-frames';
+import { velocityText, WALL_X, wallClip, wallFrame, wallLedgerReading } from './momentum-frames';
 import { MomentumDrawing, useMomentumTime } from './MomentumDrawing';
 
 // Give one lane the same scale as the first of two. Reserving the unused
@@ -29,9 +29,9 @@ export function wallParams(fig: WallFig, live?: number): string {
 
 export const wallPlays = (fig: WallFig): boolean => fig.play === true;
 
-type Props = { fig: WallFig; live?: number; playing: boolean; still?: boolean; clock?: DrawClock; setEnded: (ended: boolean) => void };
+type Props = { fig: WallFig; live?: number; reboundComparison?: boolean; playing: boolean; still?: boolean; clock?: DrawClock; setEnded: (ended: boolean) => void };
 
-export function WallFigure({ fig, live, playing, still = false, clock = STILL, setEnded }: Props) {
+export function WallFigure({ fig, live, reboundComparison = false, playing, still = false, clock = STILL, setEnded }: Props) {
   const { palette: p } = useTheme();
   const clip = wallClip(fig, live);
   const time = useMomentumTime(playing && !clock.on && !still && clip.animate, clip.length, `${fig.trolleys.join('')}:${fig.play}`, setEnded);
@@ -49,13 +49,13 @@ export function WallFigure({ fig, live, playing, still = false, clock = STILL, s
     const length = hidden ? Math.sign(v) * 26 : fig.p === 'shown' ? value * 50 : v * 32;
     // The momentum line compares the two endpoints, not the instantaneous p
     // above the cart. It remains usable when a learner pauses and edits the slider.
-    const change = fig.ledger === 'shown' ? momentumChange(fig.m, fig.u, -clip.lanes[i].hit.back) : undefined;
+    const ledger = wallLedgerReading(fig, clip.lanes[i].hit.back, reboundComparison);
     const phase = before ? 'Before' : after ? 'After' : 'Contact';
     // At impact the speed changes too quickly to read (six frames). Keep the
     // arrow live, and show the exact instantaneous reading if paused there.
     const reading = playing && !before && !after ? phase : text;
     const desc = `${id}, ${fixed(fig.m, 2)} kg. ${phase}: ${text}`;
-    return { id, back, squash: squash * travelScale / zoom, text: reading, length, change, desc: change === undefined ? desc : `${desc}. Change ${signed(change, 2)} kg m s⁻¹` };
+    return { id, back, squash: squash * travelScale / zoom, text: reading, length, ledger, desc: ledger ? `${desc}. ${ledger.spoken}` : desc };
   });
 
   return (
@@ -68,7 +68,7 @@ export function WallFigure({ fig, live, playing, still = false, clock = STILL, s
           </Group>)}
         </Group>,
       )}
-      {lanes.map(({ id, back, squash, text, length, change }, i) => {
+      {lanes.map(({ id, back, squash, text, length, ledger }, i) => {
         const y = floors[i];
         const majorY = y - 70;
         const arrowX = 268;
@@ -92,7 +92,8 @@ export function WallFigure({ fig, live, playing, still = false, clock = STILL, s
               </Group>,
             )}
             {fig.ledger && stage(clock, PEN.labels,
-              <LedgerRow id={id} y={compact ? 182 + 42 * i : 183} initial={initial} change={change} tickLabels={i === lanes.length - 1} />,
+              <LedgerRow id={id} y={compact ? 182 + 42 * i : 183} initial={initial} change={ledger?.change} label={ledger?.label}
+                reboundComparison={reboundComparison} tickLabels={i === lanes.length - 1} />,
             )}
           </Group>
         );
@@ -110,16 +111,18 @@ export function WallFigure({ fig, live, playing, still = false, clock = STILL, s
   );
 }
 
-type RowProps = { id: string; y: number; initial: number; change?: number; tickLabels: boolean };
+type RowProps = { id: string; y: number; initial: number; change?: number; label?: string; reboundComparison: boolean; tickLabels: boolean };
 
-function LedgerRow({ id, y, initial, change, tickLabels }: RowProps) {
+function LedgerRow({ id, y, initial, change, label = 'Δp = ?', reboundComparison, tickLabels }: RowProps) {
   const { palette: p, level } = useTheme();
   const changeColor = level(berry).text;
   const X = (v: number) => 179 + 110 * v;
   const x = X(initial);
   const end = change === undefined ? x : X(initial + change);
+  const arrow = <ForceArrow x1={x} y1={y - 10} x2={end} y2={y - 10} color={changeColor} width={4.5} />;
+  const reading = <Label x={change === undefined ? X(0) : (x + end) / 2} y={y - 20} text={label} color={p.ink} size={19} />;
   return (
-    <Group>
+    <Group testID={reboundComparison ? 'rebound-ledger' : undefined}>
       <Label x={17} y={y + 3} text={id} color={p.ink} size={14} />
       <Line x1={X(-1.2)} y1={y} x2={X(1.2)} y2={y} stroke={p.label} strokeWidth={stroke.thin} />
       {[-1.2, -0.8, -0.4, 0, 0.4, 0.8, 1.2].map((v) => (
@@ -130,12 +133,12 @@ function LedgerRow({ id, y, initial, change, tickLabels }: RowProps) {
       ))}
       {change !== undefined && (
         <Group>
-          <Circle cx={x} cy={y} r={4} fill={p.paper} stroke={p.ink} strokeWidth={stroke.body} />
-          <ForceArrow x1={x} y1={y - 10} x2={end} y2={y - 10} color={changeColor} width={4.5} />
-          <Circle cx={end} cy={y} r={4.5} fill={changeColor} />
+          <Circle cx={x} cy={y} r={4} fill={p.paper} stroke={p.ink} strokeWidth={stroke.body} testID={reboundComparison ? 'rebound-ledger-before' : undefined} />
+          {reboundComparison ? <Group testID="rebound-ledger-change">{arrow}</Group> : arrow}
+          <Circle cx={end} cy={y} r={4.5} fill={changeColor} testID={reboundComparison ? 'rebound-ledger-after' : undefined} />
         </Group>
       )}
-      <Label x={change === undefined ? X(0) : (x + end) / 2} y={y - 20} text={change === undefined ? 'Δp = ?' : `Δp = ${signed(change, 2)}`} color={p.ink} size={19} />
+      {reboundComparison ? <Group testID="rebound-ledger-reading">{reading}</Group> : reading}
     </Group>
   );
 }

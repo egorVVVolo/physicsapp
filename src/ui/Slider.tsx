@@ -19,8 +19,10 @@ type Props = {
   format: (v: number) => string; // the bubble text
   formatEnd?: (v: number) => string; // the numbers at both ends of the ruler
   onChange: (v: number) => void;
-  /** An estimate may deliberately equal its initial value. Explorations still require movement. */
+  /** The learner can deliberately use a value that is already selected. */
   commitCurrent?: boolean;
+  /** A non-estimate confirmation; Home/End can confirm their existing endpoint, too. */
+  commitLabel?: string;
   /** Show the ruler without a value bubble when time is already displayed alongside it. */
   compact?: boolean;
   /** Locked: the thumb no longer moves (an estimate after Check). */
@@ -34,7 +36,7 @@ const THUMB = 30;
 const BUBBLE_W = 190;
 const TRUTH_ROW = 40; // room under the ruler for the true value
 
-export function Slider({ value, min, max, step, tick = step, label, format, formatEnd = format, onChange, commitCurrent = false, compact = false, disabled = false, truth }: Props) {
+export function Slider({ value, min, max, step, tick = step, label, format, formatEnd = format, onChange, commitCurrent = false, commitLabel, compact = false, disabled = false, truth }: Props) {
   const { palette: p } = useTheme();
   const [width, setWidth] = useState(0);
   const span = Math.max(1, width - THUMB);
@@ -75,7 +77,7 @@ export function Slider({ value, min, max, step, tick = step, label, format, form
       };
       if (Object.hasOwn(byKey, key)) {
         event.preventDefault();
-        adjust(byKey[key]);
+        adjust(byKey[key], !!commitLabel && !repeat && (key === 'Home' || key === 'End'));
       }
     },
   } : undefined;
@@ -104,7 +106,7 @@ export function Slider({ value, min, max, step, tick = step, label, format, form
       accessibilityLabel={label}
       accessibilityValue={{ min, max, now: value, text: format(value) }}
       accessibilityActions={disabled ? [] : [{ name: 'increment' }, { name: 'decrement' },
-        ...(commitCurrent ? [{ name: 'activate', label: 'Use current estimate' }] : [])]}
+        ...(commitCurrent ? [{ name: 'activate', label: commitLabel ?? 'Use current estimate' }] : [])]}
       accessibilityState={{ disabled }}
       onAccessibilityAction={({ nativeEvent: { actionName } }) => {
         if (actionName === 'increment') adjust(value + step);

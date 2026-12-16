@@ -2,7 +2,7 @@
 // remains at the requested time; a still picks the most informative *allowed* frame.
 import type { CollideBody, CollideFig, WallFig } from '../content/types.ts';
 import { signed } from '../physics/format.ts';
-import { collisionRun, collisionTimes, stickVelocity, wallContact, wallRun } from '../physics/momentum.ts';
+import { collisionRun, collisionTimes, momentumChange, stickVelocity, wallContact, wallRun } from '../physics/momentum.ts';
 
 export function velocityText(v: number, before = false): string {
   if (Math.abs(v) < 1e-8) return 'at rest';
@@ -46,6 +46,20 @@ export function collisionFrame(clip: ReturnType<typeof collisionClip>, time: num
 }
 
 export const WALL_X = 318;
+
+/** The exploratory comparison measures all changes but prints the numeral only
+ * at its two reference settings. Other diagrams retain their authored reading. */
+export function wallLedgerReading(fig: WallFig, back: number, reboundComparison = false) {
+  if (fig.ledger !== 'shown') return undefined;
+  const change = momentumChange(fig.m, fig.u, -back);
+  const reference = Math.abs(back) < 1e-8 || Math.abs(back - fig.u) < 1e-8;
+  if (reboundComparison && !reference) {
+    const direction = change < 0 ? 'left' : 'right';
+    return { change, label: change === 0 ? 'No change in p' : `Δp points ${direction}`,
+      spoken: change === 0 ? 'No change in momentum' : `Change points ${direction}` };
+  }
+  return { change, label: `Δp = ${signed(change, 2)}`, spoken: `Change ${signed(change, 2)} kg m s⁻¹` };
+}
 
 export function wallClip(fig: WallFig, live?: number) {
   const lanes = fig.trolleys.map((id) => {
