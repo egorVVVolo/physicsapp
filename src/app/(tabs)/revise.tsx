@@ -6,16 +6,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Ellipse, G, Path } from 'react-native-svg';
 import { uiIcon } from '@/art/uiIcons';
 import { course as unitOne, levelIdOf } from '@/content/course';
+import { lessons } from '@/content/lessons';
 import { TopicDisc } from '@/map/TopicDisc';
 import { unitOneCheck } from '@/content/diagnostic/unit-one';
 import { freshSkills } from '@/content/practice/motion/fresh-items';
 import { LessonArtwork } from '@/ui/LessonArtwork';
 import { ScreenEnter } from '@/ui/motion';
-import { mixedReview, readinessCheck } from '@/session/storage';
+import { mixedReview, readinessCheck, secondLookStore } from '@/session/storage';
 import { MixedIllustration } from '@/practice/MixedIllustration';
 import { firstMix, freshPriorities, mixView, type MixState } from '@/practice/mixed-review';
 import { MixedFreshShortcut } from '@/practice/MixedFreshShortcut';
 import { practiceLanding } from '@/practice/practice-landing';
+import { SecondLookAssignment } from '@/practice/SecondLookAssignment';
+import { secondLook, type Repair } from '@/practice/second-look';
 import { checkIndex, type Checkpoint } from '@/practice/readiness';
 import { readyRefs } from '@/session/progress';
 import { CONTENT_MAX } from '@/lesson/Frame';
@@ -58,6 +61,11 @@ export default function Practice() {
   const [leaf, setLeaf] = useState<'home' | 'topics' | 'more'>('home');
   const [freshHub, setFreshHub] = useState(false);
   const [mixCueHeight, setMixCueHeight] = useState(0);
+  const [courseRead, setCourseRead] = useState(false);
+  const [repairRecords, setRepairRecords] = useState<Awaited<ReturnType<typeof secondLookStore.load>> | null>();
+  const repairButton = useRef<ComponentRef<typeof Pressable>>(null);
+  const basePrimary = useRef<ComponentRef<typeof Pressable>>(null);
+  const returnToRepair = useRef(false);
   const [chosen, setChosen] = useState<FreshSkillId>();
   const [sectionId, setSectionId] = useState<string>();
   const [topicAnchor, setTopicAnchor] = useState<FreshSkillId>();
@@ -69,7 +77,7 @@ export default function Practice() {
   const moreFromContinuity = useRef(false);
   const mixCue = useRef<ComponentRef<typeof Text>>(null);
   const { snapshot, refresh } = useFreshOverview();
-  const course = useCourseState();
+  const course = useCourseState(setCourseRead);
   const [check, setCheck] = useState<Checkpoint>();
   const [savedMix, setMix] = useState<MixState | null>();
   useFocusEffect(useCallback(() => {
@@ -77,9 +85,11 @@ export default function Practice() {
     setMix(undefined);
     mixedReview.load().then(s => { if (live) setMix(s); }, () => { if (live) setMix(null); });
     readinessCheck.load().then(s => { if (live) setCheck(s); }, () => { if (live) setCheck(undefined); });
+    secondLookStore.load().then(s => { if (live) setRepairRecords(s); }, () => { if (live) setRepairRecords(null); });
     return () => {
       live = false;
       setMix(undefined);
+      setRepairRecords(undefined);
     };
   }, []));
   const finished = snapshot.kind === 'ready' ? snapshot.registeredFinished
@@ -91,15 +101,21 @@ export default function Practice() {
     router.navigate('/mixed-review');
   };
   const openCheck = () => router.push('/readiness-check');
+  const openRepair = (repair: Repair) => {
+    returnToRepair.current = Platform.OS === 'web' && !!document.activeElement?.matches(':focus-visible');
+    router.push({ pathname: '/quick-check', params: {
+      from: 'second-look', item: repair.check.id, lessonId: repair.lessonId, partId: repair.partId,
+    } });
+  };
   const checkDetail = check?.stage === 'complete' ? 'View results'
     : check && (check.answers.length || check.choice) ? `Resume at ${checkIndex(check) + 1} of ${unitOneCheck.length}`
     : `${unitOneCheck.length} questions`;
   const tint = level(courseBlue);
   const closeLeaf = useCallback((fromEscape = false) => {
-    if (leaf === 'topics') focusFromKeyboard(chooser, freshHero);
+    if (leaf === 'topics') focusFromKeyboard(chooser, freshHub ? freshHero : basePrimary);
     if (leaf === 'more' && moreFromContinuity.current) focusFromKeyboard(moreButton, undefined, fromEscape === true);
     setLeaf('home');
-  }, [leaf]);
+  }, [freshHub, leaf]);
   const back = useCallback((fromEscape = false) => {
     if (leaf === 'home' && freshHub) {
       focusFromKeyboard(freshAfterMix);
@@ -164,6 +180,23 @@ export default function Practice() {
   // Do not suggest starting something new while a qualified review is still being read.
   const loading = snapshot.kind === 'loading' || (snapshot.kind === 'ready' && showMix && !active && savedMix === undefined);
   const leadMix = snapshot.kind === 'ready' && !loading && primary === 'mixed';
+  const repair = snapshot.kind === 'ready' && courseRead && repairRecords ? secondLook(course, repairRecords) : undefined;
+  const leadRepair = !loading && !!repair && !freshHub && !active && !resumeMix;
+  const otherRepair = !loading && !!repair && !freshHub && !leadRepair;
+  const repairLayout = leadRepair || otherRepair;
+  const wideRepair = leadRepair && Platform.OS === 'web' && width >= 880 && height >= 560;
+  const observeRepairReturn = !loading && courseRead && repairRecords !== undefined;
+  useFocusEffect(useCallback(() => {
+    if (!observeRepairReturn || !returnToRepair.current || Platform.OS !== 'web') return;
+    const frame = requestAnimationFrame(() => {
+      const current = repairButton.current ?? mixButton.current ?? basePrimary.current;
+      if (current instanceof HTMLElement) {
+        current.focus({ preventScroll: true });
+        returnToRepair.current = false;
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [observeRepairReturn]));
   const exposeFresh = leadMix && available.length > 0;
   // Browser text enlargement may not be reflected by native fontScale. The
   // short case cue is one line at ordinary size; reuse its measured type
@@ -301,13 +334,19 @@ export default function Practice() {
   if (!loading && leaf === 'more') {
     return (
       <Folio title="More practice options" back={closeLeaf} insideTab>
+        {repairLayout && showMix && !leadMix && <LeafLink label="Mixed review" detail={mixDetail} onPress={openMix} />}
         <LeafLink label="Unit 1 check" detail={checkDetail} onPress={openCheck} />
+        {repairLayout && <LeafLink label="Tutor" onPress={tutor} />}
         <LeafLink label="Notebook" onPress={notebook} />
         <LeafLink label="Review past work" onPress={history} />
       </Folio>
     );
   }
 
+  const openMore = () => {
+    moreFromContinuity.current = largeContinuity || repairLayout;
+    setLeaf('more');
+  };
   const canChoose = !loading && !leadMix && !active && available.length > 1 && action !== 'Choose another topic';
   return (
     <ScrollView
@@ -316,7 +355,7 @@ export default function Practice() {
       contentContainerStyle={[styles.shell, { paddingTop: safe.top + (short ? 10 : 24), paddingHorizontal: width < 360 ? 16 : 20,
         paddingBottom: short ? 10 : largeContinuity ? 24 : Math.min(128, Math.max(34, (height - 650) * 0.56)) }]}
     >
-      <View style={[styles.column, { gap: compact ? 10 : short ? 14 : 22 }]}>
+      <View style={[styles.column, wideRepair && styles.repairWide, { gap: compact ? 10 : short ? 14 : 22 }]}>
         <View style={styles.header}>
           <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]}>Practice</Text>
           {!loading && !hubLarge && <Pressable accessibilityRole="button" accessibilityLabel="Notebook" onPress={notebook}
@@ -327,26 +366,37 @@ export default function Practice() {
         </View>
 
         {loading ? <View style={[styles.assignment, styles.loading]}><ActivityIndicator color={tint.main} accessibilityLabel="Loading practice" /></View>
-          : <View style={[styles.assignment, compact && styles.compact, !short && styles.roomy]}>
-            {preview && !hubLarge && (
-              <View style={[styles.apparatus, { justifyContent: 'center' }]}>
-                <MixedIllustration lessonId={preview} height={compact ? 84 : 112} />
+          : leadRepair && repair
+            ? <SecondLookAssignment repair={repair} lesson={lessons[repair.lessonId]?.title ?? 'Your lesson'} roomy={room >= 636 || wideRepair}
+                wide={wideRepair} onOpen={() => openRepair(repair)} buttonRef={repairButton} />
+            : <View style={[styles.assignment, compact && styles.compact, !short && styles.roomy]}>
+              {preview && !hubLarge && (
+                <View style={[styles.apparatus, { justifyContent: 'center' }]}>
+                  <MixedIllustration lessonId={preview} height={compact ? 84 : 112} />
+                </View>
+              )}
+              {subject && !hubLarge && (
+                <ScreenEnter key={subject.id} axis="y" from={8} style={styles.apparatus}>
+                  <LessonArtwork lessonId={subject.lessonId} testID={'practice-art-' + subject.id} />
+                </ScreenEnter>
+              )}
+              <View style={styles.prompt}>
+                <Text accessibilityRole="header" style={[styles.skill, { color: p.ink }]}>{title}</Text>
+                <Text ref={mixCue} onLayout={leadMix && resumeMix ? event => setMixCueHeight(event.nativeEvent.layout.height) : undefined}
+                  style={[styles.description, { color: p.muted }]}>{description}</Text>
               </View>
-            )}
-            {subject && !hubLarge && (
-              <ScreenEnter key={subject.id} axis="y" from={8} style={styles.apparatus}>
-                <LessonArtwork lessonId={subject.lessonId} testID={'practice-art-' + subject.id} />
-              </ScreenEnter>
-            )}
-            <View style={styles.prompt}>
-              <Text accessibilityRole="header" style={[styles.skill, { color: p.ink }]}>{title}</Text>
-              <Text ref={mixCue} onLayout={leadMix && resumeMix ? event => setMixCueHeight(event.nativeEvent.layout.height) : undefined}
-                style={[styles.description, { color: p.muted }]}>{description}</Text>
-            </View>
-            <MainButton testID={leadMix ? "mixed-review-entry" : undefined} label={action} onPress={press} tone="level" color={tint} buttonRef={leadMix ? mixButton : freshHub ? freshHero : canChoose ? undefined : chooser} />
-          </View>}
+              <MainButton testID={leadMix ? "mixed-review-entry" : undefined} label={action} onPress={press} tone="level" color={tint} buttonRef={leadMix ? mixButton : freshHub ? freshHero : basePrimary} />
+            </View>}
 
-        {!loading && <View>
+        {!loading && (repairLayout ? <View>
+          {!!otherRepair && !!repair && <Action label="Second look" detail={repair.check.action} onPress={() => openRepair(repair)}
+            testID="second-look-entry" buttonRef={repairButton} />}
+          {(leadMix ? exposeFresh : leadRepair && available.length > 0) && <MixedFreshShortcut compact={false} onPress={openFreshHub} buttonRef={freshAfterMix} />}
+          {leadRepair && !available.length && showMix && <Action label="Mixed review" detail={mixDetail} icon="learn" onPress={openMix} />}
+          {((leadMix && !exposeFresh) || (leadRepair && !available.length && !showMix)) &&
+            <Action label="Go to Learn" icon="learn" onPress={learn} />}
+          <Action label="More practice options" buttonRef={moreButton} onPress={openMore} />
+        </View> : <View>
           {canChoose && <Action label="Choose a topic" onPress={openTopics} buttonRef={chooser} />}
           {showMix && compact && !hubLarge ? (
             <View style={[styles.pair, { borderColor: p.line }]}>
@@ -365,12 +415,9 @@ export default function Practice() {
           </>}
           <Action label="Tutor" detail={largeContinuity || (short && (canChoose || leadMix)) ? undefined : 'Check your reasoning with prompts'} lens onPress={tutor} />
           {hubLarge
-            ? <Action label="More" buttonRef={moreButton} onPress={() => {
-              moreFromContinuity.current = largeContinuity;
-              setLeaf('more');
-            }} />
+            ? <Action label="More" buttonRef={moreButton} onPress={openMore} />
             : <Action label="Review past work" onPress={history} icon="replay" />}
-        </View>}
+        </View>)}
       </View>
     </ScrollView>
   );
@@ -421,6 +468,7 @@ function Action({ label, detail, icon, lens, section, onPress, buttonRef, testID
 const styles = StyleSheet.create({
   shell: { flexGrow: 1 },
   column: { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', flexGrow: 1 },
+  repairWide: { maxWidth: 892 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 44 },
   title: { flexShrink: 1, fontFamily: font.display, fontSize: 32, lineHeight: 38 },
   notebook: { minHeight: 44, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 2 },
