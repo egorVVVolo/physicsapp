@@ -10,6 +10,7 @@ const {chromium,devices}=req(process.env.PLAYWRIGHT_MODULE||'playwright');
 const origin=new URL(process.argv[2]||'http://127.0.0.1:8240');
 assert.ok(['localhost','127.0.0.1','[::1]'].includes(origin.hostname),'Use disposable progress in a local export.');
 const baseline=process.argv.includes('--baseline');
+const base=origin.pathname.endsWith('/')?origin:new URL(origin.pathname+'/',origin);
 const l=lessons.young,predict=l.story.find(s=>s.kind==='predict'),outcomes=Object.fromEntries(itemsOf(l).flatMap(i=>i.kind==='screen'?questionIds(i.screen).map(q=>[q,'independent']):[]));
 const end=l.skillCheck.at(-1),marks=Object.fromEntries(end.parts.map(p=>[end.id+'.'+p.id,[p.marks,p.marks]]));
 const finished={index:itemsOf(l).length-1,outcomes,marks,finished:false,wrong:{},activeMs:60000,lastAt:null};
@@ -25,7 +26,7 @@ try{
         localStorage.setItem('progress/v2/'+lessonId,JSON.stringify({v:2,lessonId,revision,updatedAt:1,state:{...finished,picks:pick?{[predictId]:pick}:{}}}));
       },{lessonId:l.id,revision:l.progressRevision,finished,pick,predictId:predict.id});
       const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
-      await p.goto(new URL('/lesson/young',origin).toString(),{waitUntil:'domcontentloaded'});
+      await p.goto(new URL('lesson/young',base).toString(),{waitUntil:'domcontentloaded'});
       await p.getByRole('button',{name:'Continue · Skill check'}).click();
       await p.getByTestId('lesson-step-young-steel-wire').waitFor();
       const pageNext = p.getByTestId('phone-page-next').getByRole('button');
