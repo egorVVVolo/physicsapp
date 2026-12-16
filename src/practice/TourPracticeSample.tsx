@@ -9,6 +9,7 @@ import { useActiveTiming } from '@/lesson/motion/active-timing';
 import { Body, Prompt } from '@/lesson/text';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, motionTrace } from '@/theme/tokens';
+import { ExplanationReturn } from '@/ui/AnswerExplanation';
 import { feedback } from '@/ui/feedback';
 import { useReducedMotionPref } from '@/ui/motion';
 import { MainButton, OptionCard, OptionList, VerdictFooter } from '@/ui/parts';
@@ -104,6 +105,7 @@ export function TourPracticeSample({ onNext, onSkip }: { onNext: () => void; onS
         </Pressable>
       </View>
     </View>
+    <ExplanationReturn.Provider value="Back to sample">
     <Frame center stillContent
       footer={
         <View style={s.action}>
@@ -120,6 +122,7 @@ export function TourPracticeSample({ onNext, onSkip }: { onNext: () => void; onS
       answerFooter={checked && <VerdictFooter
         stage={page === 'miss' ? 'retry' : 'settled'}
         previewWhy={false}
+        explanationDialog
         verdict={page === 'hit'
           ? { tone: 'ok', title: 'Correct', text: 'Cart A covers the same distance in less time.', why: 'Cart A: 24 m ÷ 6 s = 4 m/s. Cart B: 24 m ÷ 8 s = 3 m/s. The stop counts in the total time.' }
           : { tone: 'bad', title: 'Not quite', text: 'Both travel 24 m. Compare the total times, including the stop.' }}
@@ -137,6 +140,7 @@ export function TourPracticeSample({ onNext, onSkip }: { onNext: () => void; onS
         </OptionList>
       </View>}
     </Frame>
+    </ExplanationReturn.Provider>
   </View>;
 }
 
