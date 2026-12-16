@@ -1,5 +1,5 @@
 // The canonical /revise route remains stable. New attempts, past work and Tutor are distinct.
-import { useCallback, useLayoutEffect, useRef, useState, type ComponentRef, type RefObject } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentRef, type RefObject } from 'react';
 import { ActivityIndicator, BackHandler, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -35,6 +35,9 @@ import { Folio, LeafLink, PageTurn, useLeafSize } from '@/ui/Folio';
 import { MainButton } from '@/ui/parts';
 import { TAB_BAR_HEIGHT } from '@/ui/TabBar';
 
+const noUpdates = () => () => {};
+const hydratedClient = () => true;
+const hydratedServer = () => false;
 const sectionOf = new Map(freshSkills.map(skill => [skill.id, levelIdOf(skill.lessonId)] as const));
 
 type ButtonRef = RefObject<ComponentRef<typeof Pressable> | null>;
@@ -55,7 +58,10 @@ export default function Practice() {
   const safe = useSafeAreaInsets();
   const { width, height, fontScale } = useWindowDimensions();
   const { short, rows } = useLeafSize();
-  const wide = Platform.OS === 'web' && width >= 880 && height >= 530;
+  // Match the static compact markup through hydration. Its root node lives
+  // through loading, so a client-only wide class needs an explicit commit.
+  const hydrated = useSyncExternalStore(noUpdates, hydratedClient, hydratedServer);
+  const wide = hydrated && Platform.OS === 'web' && width >= 880 && height >= 530;
   const [bigType, setBigType] = useState(false);
   const room = (height - safe.top - safe.bottom - TAB_BAR_HEIGHT) / Math.max(1, fontScale);
   const compact = room < 580;

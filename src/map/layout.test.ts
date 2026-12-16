@@ -109,7 +109,7 @@ test('larger text gets room before art on compact phones', () => {
 
 test('desktop headings scale before the drawing, and browser-enlarged compact names keep full room', () => {
   const desk = mapMetrics(1024, 420, 1, true);
-  assert.deepEqual([desk.titleSize, desk.titleLine, desk.titleWidth], [32, 37, 470]);
+  assert.deepEqual([desk.titleSize, desk.titleLine, desk.titleWidth], [32, 40, 470]);
   for (const [width, height, wide] of [[320, 262, false], [1024, 402, true]] as const) {
     const standard = mapMetrics(width, height, 1, wide);
     const enlarged = mapMetrics(width, height, 1.5, wide);

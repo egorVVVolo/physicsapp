@@ -35,12 +35,15 @@ export function mapMetrics(width: number, visible: number, fontScale = 1, wide =
   const scale = Math.max(1, Math.min(1.5, fontScale));
   const compact = width <= 375;
   const titleSize = wide ? 32 : compact ? 24 : 26;
-  const titleLine = wide ? 37 : compact ? 28 : 31;
+  // Keep the enlarged glyphs inside their line boxes on normal viewports.
+  // Very short split-screen views already give the entire picture to text.
+  const roomyLarge = scale > 1.15 && visible >= 250;
+  const titleLine = wide ? (roomyLarge ? 42 : 40) : compact ? (roomyLarge ? 31 : 28) : (roomyLarge ? 34 : 31);
   const titleWidth = wide ? 470 : 350;
   const measure = Math.min(titleWidth, width - 36) / scale;
   // The longest title can need a third line even at a modest increase on 320 pt.
   const titleLines = width < 320 && measure < 215 ? 4 : scale > 1.15 || (measure < 272 && scale > 1) ? 3 : 2;
-  const titleH = Math.max(TITLE_H, Math.ceil(titleLines * titleLine * scale) + 2);
+  const titleH = Math.max(TITLE_H, Math.ceil(titleLines * titleLine * scale) + (roomyLarge || wide ? 6 : 2));
   const below = BELOW + titleH - TITLE_H;
   const around = ART_GAP + PUCK_FACE + below;
   const room = Math.max(0, visible - around - 4);
