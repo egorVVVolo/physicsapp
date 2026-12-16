@@ -324,7 +324,8 @@ export default function Me() {
       if (Platform.OS === 'web') {
         if (recentPath.current === 'opening') {
           recentPath.current = 'open';
-          activeMeElement('me-attempt-heading')?.focus({ preventScroll: true });
+          const heading = activeMeElement('me-attempt-heading');
+          if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
           return;
         }
         const card = activeMeElement('me-topic-back');
