@@ -9,7 +9,8 @@ import { lessons } from '@/content/lessons';
 import { lessonForRoute, lessonStartHref, opensPlayer } from '@/content/lesson-routes';
 import { startState, tick, type LessonState, type Run } from '@/session/logic';
 import type { LevelFinish } from '@/session/levels';
-import { liftTransfer, loadProgress, saveProgress, setRunFeel } from '@/session/storage';
+import { liftTransfer, loadProgress, saveProgress, secondLookStore, setRunFeel } from '@/session/storage';
+import type { Repair } from '@/practice/second-look';
 import { prepareLessonFinish } from '@/session/finish';
 import { useCheckedSave } from '@/ui/useCheckedSave';
 import { LessonPlayer } from '@/lesson/LessonPlayer';
@@ -40,6 +41,7 @@ function LessonRoute({ lesson, from }: { lesson: Lesson | undefined; from?: stri
   const [finish, setFinish] = useState<(FinishInfo & { at: number; feel?: Run['feel']; feelFailed?: boolean }) | null>(null); // filled in once the finish is recorded
   const [started, setStarted] = useState(false); // overview only when the link did not already launch the player
   const [stage, setStage] = useState<'celebrate' | 'breakdown' | 'level'>('celebrate');
+  const [repair, setRepair] = useState<Repair>();
   const [returning, setReturning] = useState(false);
   const [levelFinish, setLevelFinish] = useState<LevelFinish | null>(null); // set once the finish is recorded, if it completes a level for the first time
 
@@ -50,10 +52,22 @@ function LessonRoute({ lesson, from }: { lesson: Lesson | undefined; from?: stri
     setState(current => current && { ...current, lastAt: Date.now() });
   }, []));
 
+  const receiptAt = finish?.at;
+  const lessonId = lesson?.id;
+  useFocusEffect(useCallback(() => {
+    if (!lessonId || receiptAt === undefined) return;
+    let live = true;
+    secondLookStore.find(lessonId).then(candidate => {
+      if (live) setRepair(candidate?.at === receiptAt ? candidate : undefined);
+    }).catch(() => { if (live) setRepair(undefined); }); // Optional, never block the receipt or Next.
+    return () => { live = false; };
+  }, [lessonId, receiptAt]));
+
   useEffect(() => {
     if (!lesson) return;
     let active = true;
     setFinish(null);
+    setRepair(undefined);
     setReturning(false);
     setStage('celebrate');
     setLevelFinish(null);
@@ -148,6 +162,19 @@ function LessonRoute({ lesson, from }: { lesson: Lesson | undefined; from?: stri
         setFinish(current => current?.at === at ? { ...current, feelFailed: true } : current);
       }
     };
+    const candidate = repair?.at === receiptAt ? repair : undefined;
+    function openExample(item: string) {
+      // Only public lesson/part ids leave the local receipt. The quick check
+      // verifies the source again before making any change to its own record.
+      if (leftForExtra.current) return;
+      leftForExtra.current = true;
+      router.push({
+        pathname: '/quick-check',
+        params: candidate && candidate.check.id === item ? {
+          item, from: 'second-look', source: 'lesson', lessonId: candidate.lessonId, partId: candidate.partId,
+        } : { item },
+      });
+    }
     const backToNext = () => router.dismissTo({ pathname: '/learn', params: { level: 'next', completed: lesson.id } });
     // The short result and the optional review offer the same route. Do
     // not skip a newly completed level or the Motion map after Workout.
@@ -157,7 +184,8 @@ function LessonRoute({ lesson, from }: { lesson: Lesson | undefined; from?: stri
     const nextLabel = workout ? 'Back to Motion' : levelFinish ? 'See level' : next ? 'Next lesson' : 'Back to the map';
     if (stage === 'celebrate') return <LessonComplete lesson={lesson} state={state} finish={finish}
       onContinue={() => setStage('breakdown')} returning={returning} onReplay={replay}
-      onNext={onNext ?? backToNext} nextLabel={nextLabel} onDone={backToNext} />;
+      onNext={onNext ?? backToNext} nextLabel={nextLabel} onDone={backToNext}
+      onSecondLook={candidate ? () => openExample(candidate.check.id) : undefined} />;
     if (stage === 'level' && levelFinish) {
       const first = levelFinish.next?.firstLessonId;
       return <LevelComplete finish={levelFinish} onNext={first ? () => router.replace(lessonStartHref(first, 'lesson')) : undefined} onDone={backToNext} />;
@@ -177,13 +205,7 @@ function LessonRoute({ lesson, from }: { lesson: Lesson | undefined; from?: stri
         nextLabel={nextLabel}
         onDone={backToNext}
         onReplay={replay}
-        onQuickCheck={item => {
-          // A public example id is enough. Never put a missed answer, a
-          // score or an attempt in the URL or in the Practice tab.
-          if (leftForExtra.current) return;
-          leftForExtra.current = true;
-          router.push({ pathname: '/quick-check', params: { item } });
-        }}
+        onQuickCheck={openExample}
         onTransfer={lesson.edition === 'motion' ? id => router.push(`/practice/transfer-${id}`) : undefined}
         onMicrometerLab={lesson.id === 'young' ? () => router.navigate('/lab/micrometer') : undefined}
         onAccelerationPilot={lesson.id === 'velocity-graph' ? () => router.push('/pilot/acceleration-graph') : undefined}

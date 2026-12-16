@@ -27,12 +27,13 @@ type Props = {
   onNext: () => void;
   nextLabel: string;
   onReplay: () => void;
+  onSecondLook?: () => void;
   onDone: () => void;
   returning: boolean;
 };
 
 /** A learner can leave from this receipt without paging through their analysis. */
-export function LessonComplete({ lesson, state, finish, onContinue, onNext, nextLabel, onReplay, onDone, returning }: Props) {
+export function LessonComplete({ lesson, state, finish, onContinue, onNext, nextLabel, onReplay, onSecondLook, onDone, returning }: Props) {
   const { palette: p, level } = useTheme();
   const { width, height } = useWindowDimensions();
   const safe = useSafeAreaInsets();
@@ -156,7 +157,8 @@ export function LessonComplete({ lesson, state, finish, onContinue, onNext, next
         <View style={styles.footerColumn}>
           <View style={styles.secondary}>
             <Secondary label="View results" onPress={onContinue} locked={lock} />
-            <Secondary label="Play again" onPress={onReplay} locked={lock} />
+            <Secondary label={onSecondLook ? 'Try a similar question' : 'Play again'}
+              onPress={onSecondLook ?? onReplay} locked={lock} highlight={!!onSecondLook} />
           </View>
           <NextButton testID="lesson-complete-next" label={nextLabel} onPress={onNext} tone="level" color={color}
             disabled={lock} keepToneWhenDisabled />
@@ -182,12 +184,15 @@ function RecallCard({ lead, evidence, tint, tight, facet = false, onLayout, test
   </View>;
 }
 
-function Secondary({ label, onPress, locked }: { label: string; onPress: () => void; locked: boolean }) {
+function Secondary({ label, onPress, locked, highlight }: {
+  label: string; onPress: () => void; locked: boolean; highlight?: boolean;
+}) {
   const { palette: p } = useTheme();
   return <Pressable {...immediatePress} accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
-    disabled={locked} accessibilityState={{ disabled: locked }}
-    style={({ pressed }) => [styles.secondaryButton, { backgroundColor: pressed ? p.selectBg : p.paper }]}>
-    <Text style={[styles.secondaryLabel, { color: p.ink }]}>{label}</Text>
+    testID={highlight ? 'lesson-complete-second-look' : undefined}
+    accessibilityHint={highlight ? 'One question. Ungraded.' : undefined} disabled={locked} accessibilityState={{ disabled: locked }}
+    style={({ pressed }) => [styles.secondaryButton, { backgroundColor: pressed || highlight ? p.selectBg : p.paper }]}>
+    <Text style={[styles.secondaryLabel, { color: highlight ? p.forceText : p.ink }]}>{label}</Text>
   </Pressable>;
 }
 
