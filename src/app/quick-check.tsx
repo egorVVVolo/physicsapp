@@ -165,7 +165,7 @@ function Question({ check, largeText, repair, onExit, exitLabel }: {
       footer={<CheckButton disabled={checked || picked === undefined} onPress={submit} />}
       answerFooter={checked && <VerdictFooter stage={retry ? 'retry' : 'settled'}
         verdict={{ ...verdict, text: pageFeedback ? undefined : copy.summary, why: worked ? undefined : copy.detail }}
-        previewWhy={false} announcement={copy.summary} explanation={worked}
+        previewWhy={false} announcement={copy.summary} explanation={worked} explanationDialog={!!repair}
         button={retry ? { label: 'Try again', onPress: again } : { label: exitLabel, onPress: onExit }} />}>
       {pageFeedback && check.prompt.length > 92
         ? units(check.prompt).replace(/([.?])\s+(?=[A-Z0-9])/g, '$1\n').split('\n').map((part, i) => <Prompt key={i}>{part}</Prompt>)
