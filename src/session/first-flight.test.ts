@@ -194,7 +194,8 @@ test('app guide stays optional on a broken or full device', async () => {
 
 test('the interactive tour has its own invitation, with no change to legacy flight', async () => {
   const { createAppGuide, APP_GUIDE_KEY, APP_TOUR_KEY } = await import('./first-flight.ts');
-  for (const previous of [{ [APP_GUIDE_KEY]: 'done' }, { [key]: 'tie' }, { [key]: 'done' }]) {
+  const histories: Record<string, string>[] = [{ [APP_GUIDE_KEY]: 'done' }, { [key]: 'tie' }, { [key]: 'done' }];
+  for (const previous of histories) {
     const { io, data, writes, tab } = device(previous);
     const tour = createAppGuide({ ...io, getItem: async name => data.get(name) ?? null }, APP_TOUR_KEY);
     const before = await tab().open();
