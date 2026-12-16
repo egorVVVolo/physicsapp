@@ -16,6 +16,7 @@ import { FALL_WITH_SKETCH } from '@/content/viscous-drag';
 import { POLE_WITH_SKETCH } from '@/content/drawing-the-forces';
 import { TRESTLE_WITH_SKETCH } from '@/content/keeping-balance';
 import { puzzleMoment } from '@/session/puzzle';
+import { readMeetingDraft, updateMeetingDraft, writeMeetingDraft } from '@/physics/position-meeting-draft';
 import { carriedFig, chapterOf, examScores, figNumbers, figOf, itemsOf, next, progressOf, recordMarks, recordOutcome, recordPick, recordSortCheck, recordWrong, type LessonState, type Outcome } from '@/session/logic';
 import { LessonFigs, PlayerActive, SharedSheet, useAppActive, type FigMemory, type SharedFig } from '@/figures/anim';
 import { useTheme } from '@/theme/ThemeContext';
@@ -264,8 +265,13 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
         body = <BrakeGateChallenge screen={s} onNext={go} />;
       } else if (lesson.id === 'another-seat') {
         body = <CourierFilmChallenge screen={s} onNext={go} />;
-      } else if (lesson.id === 'position-graph') {
-        body = <PositionMeeting screen={s} onNext={go} />;
+      } else if (lesson.id === 'position-graph' && s.id === 'challenge') {
+        body = <PositionMeeting screen={s} onNext={go} draft={readMeetingDraft(state.picks[s.id])}
+          onAction={action => change(st => {
+            const previous = readMeetingDraft(st.picks[s.id]);
+            const updated = updateMeetingDraft(previous, action);
+            return updated === previous ? st : recordPick(st, s.id, writeMeetingDraft(updated));
+          })} />;
       } else if (lesson.id === 'velocity-graph') {
         body = <VelocityCurveChallenge screen={s} onNext={go} />;
       } else if (lesson.id === 'free-body' && s.id === 'panel-diagram') {
