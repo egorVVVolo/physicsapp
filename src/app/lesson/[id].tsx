@@ -19,6 +19,7 @@ import { LessonPlayer } from '@/lesson/LessonPlayer';
 import { Breakdown } from '@/lesson/Breakdown';
 import { LevelComplete } from '@/lesson/LevelComplete';
 import { LessonComplete, type FinishInfo } from '@/lesson/LessonComplete';
+import { lessonSecondLookHref, receiptReview, sameReceiptRepair } from '@/lesson/transfer/receipt-review';
 import { LessonCover } from '@/lesson/LessonCover';
 import { useTheme } from '@/theme/ThemeContext';
 import { FinishStatus, ProgressReadError } from '@/ui/ProgressReadError';
@@ -58,15 +59,20 @@ function LessonRoute({ lesson, from, guard }: { lesson: Lesson | undefined; from
     setState(current => current && { ...current, lastAt: Date.now() });
   }, []));
 
+  const repairVisit = useRef<object | null>(null);
   const receiptAt = finish?.at;
   const lessonId = lesson?.id;
   useFocusEffect(useCallback(() => {
     if (!lessonId || receiptAt === undefined) return;
-    let live = true;
+    const visit = {};
+    repairVisit.current = visit;
     secondLookStore.find(lessonId).then(candidate => {
-      if (live) setRepair(candidate?.at === receiptAt ? candidate : undefined);
-    }).catch(() => { if (live) setRepair(undefined); }); // Optional, never block the receipt or Next.
-    return () => { live = false; };
+      if (repairVisit.current === visit) setRepair(candidate?.at === receiptAt ? candidate : undefined);
+    }).catch(() => { if (repairVisit.current === visit) setRepair(undefined); }); // Optional, never block results.
+    return () => {
+      repairVisit.current = null;
+      setRepair(undefined);
+    };
   }, [lessonId, receiptAt]));
 
   useEffect(() => {
@@ -191,18 +197,27 @@ function LessonRoute({ lesson, from, guard }: { lesson: Lesson | undefined; from
       }
     };
     const candidate = repair?.at === receiptAt ? repair : undefined;
-    function openExample(item: string) {
-      // Only public lesson/part ids leave the local receipt. The quick check
-      // verifies the source again before making any change to its own record.
-      if (leftForExtra.current) return;
+    const review = receiptReview(lesson, state, receiptAt, candidate);
+    const openSecondLook = candidate && review ? async () => {
+      const visit = repairVisit.current;
+      if (!visit || leftForExtra.current) return;
       leftForExtra.current = true;
-      router.push({
-        pathname: '/quick-check',
-        params: candidate && candidate.check.id === item ? {
-          item, from: 'second-look', source: 'lesson', lessonId: candidate.lessonId, partId: candidate.partId,
-        } : { item },
-      });
-    }
+      try {
+        const current = await secondLookStore.find(candidate.lessonId, candidate.partId);
+        if (repairVisit.current !== visit) return;
+        // A second tab may have advanced the lesson after this result was
+        // rendered. Keep the original result, never open the newer receipt.
+        if (sameReceiptRepair(candidate, current)) {
+          router.push(lessonSecondLookHref(candidate));
+          return;
+        }
+        const next = await secondLookStore.find(candidate.lessonId);
+        if (repairVisit.current === visit) setRepair(next?.at === receiptAt ? next : undefined);
+      } catch {
+        if (repairVisit.current === visit) setRepair(undefined);
+      }
+      if (repairVisit.current === visit) leftForExtra.current = false;
+    } : undefined;
     const backToNext = () => router.dismissTo({ pathname: '/learn', params: { level: 'next', completed: lesson.id } });
     // The short result and the optional review offer the same route. Do
     // not skip a newly completed level or the Motion map after Workout.
@@ -213,7 +228,7 @@ function LessonRoute({ lesson, from, guard }: { lesson: Lesson | undefined; from
     if (stage === 'celebrate') return <LessonComplete lesson={lesson} state={state} finish={finish}
       onContinue={() => setStage('breakdown')} returning={returning} onReplay={replay}
       onNext={onNext ?? backToNext} nextLabel={nextLabel} onDone={backToNext}
-      onSecondLook={candidate ? () => openExample(candidate.check.id) : undefined} />;
+      onSecondLook={openSecondLook} />;
     if (stage === 'level' && levelFinish) {
       const first = levelFinish.next?.firstLessonId;
       return <LevelComplete finish={levelFinish} onNext={first ? () => router.replace(lessonStartHref(first, 'lesson')) : undefined} onDone={backToNext} />;
@@ -233,7 +248,7 @@ function LessonRoute({ lesson, from, guard }: { lesson: Lesson | undefined; from
         nextLabel={nextLabel}
         onDone={backToNext}
         onReplay={replay}
-        onQuickCheck={openExample}
+        focusReview={review && openSecondLook ? { ...review, onPress: openSecondLook } : undefined}
         onTransfer={lesson.edition === 'motion' ? id => router.push(`/practice/transfer-${id}`) : undefined}
         onMicrometerLab={lesson.id === 'young' ? () => router.navigate('/lab/micrometer') : undefined}
         onAccelerationPilot={lesson.id === 'velocity-graph' ? () => router.push('/pilot/acceleration-graph') : undefined}

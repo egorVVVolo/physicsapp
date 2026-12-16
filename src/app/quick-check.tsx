@@ -10,6 +10,7 @@ import { Body, Prompt } from '@/lesson/text';
 import { quickCheckDiagram } from '@/me/QuickCheckDiagram';
 import type { QuickCheck } from '@/me/quickChecks';
 import { exampleById } from '@/lesson/transfer';
+import { isLessonReceiptBinding } from '@/lesson/transfer/receipt-review';
 import type { Repair } from '@/practice/second-look';
 import { secondLookStore } from '@/session/storage';
 import { usePracticeEscape } from '@/practice/usePracticeEscape';
@@ -31,15 +32,17 @@ const units = (s: string) => keepUnits(s).replace(/(\d) (?=(?:mN|MPa|GPa)\b)/g, 
 const shortValues = new Set(['gradient', 'work', 'sled', 'rail-slope', 'double-launch']);
 const pairedChoices = new Set(['camera', 'curved', 'release', 'parallel']);
 
-type Query = { item?: string; from?: string; source?: string; lessonId?: string; partId?: string };
-type SecondLookTarget = { lessonId?: string; partId?: string; source: 'lesson' | 'practice' };
+type Query = { item?: string; from?: string; source?: string; lessonId?: string; partId?: string; receipt?: string };
+type SecondLookTarget = { lessonId?: string; partId?: string; source: 'lesson' | 'practice'; receipt?: string; malformed: boolean };
 
 export default function QuickCheckScreen() {
-  const { item, from, source, lessonId, partId } = useLocalSearchParams<Query>();
+  const { item, from, source, lessonId, partId, receipt } = useLocalSearchParams<Query>();
   const target: SecondLookTarget | undefined = from === 'second-look'
-    ? { source: source === 'lesson' ? 'lesson' : 'practice', lessonId, partId } : undefined;
+    ? { source: source === 'lesson' ? 'lesson' : 'practice', lessonId, partId, receipt,
+      malformed: (source !== undefined && source !== 'lesson' && source !== 'practice') || (receipt !== undefined && source !== 'lesson') }
+    : undefined;
   const check = exampleById(item);
-  return <QuickCheckView key={JSON.stringify([item, from, source, lessonId, partId])} check={check} target={target} />;
+  return <QuickCheckView key={JSON.stringify([item, from, source, lessonId, partId, receipt])} check={check} target={target} />;
 }
 
 function QuickCheckView({ check, target }: { check: QuickCheck | undefined; target?: SecondLookTarget }) {
@@ -49,19 +52,23 @@ function QuickCheckView({ check, target }: { check: QuickCheck | undefined; targ
   const [repair, setRepair] = useState<Repair | null>();
   const lessonId = target?.lessonId;
   const partId = target?.partId;
+  const source = target?.source;
+  const receipt = target?.receipt;
+  const malformed = target?.malformed;
   const bound = ready && !!target; // Query strings are client-only on the static export.
   useEffect(() => {
     if (!bound) return;
-    if (!check || typeof lessonId !== 'string' || typeof partId !== 'string') {
+    if (malformed || !check || typeof lessonId !== 'string' || typeof partId !== 'string') {
       setRepair(null);
       return;
     }
     let live = true;
     secondLookStore.find(lessonId, partId).then(candidate => {
-      if (live) setRepair(candidate?.check.id === check.id ? candidate : null);
+      if (live) setRepair(candidate?.check.id === check.id
+        && (source !== 'lesson' || isLessonReceiptBinding(receipt, candidate)) ? candidate : null);
     }).catch(() => { if (live) setRepair(null); });
     return () => { live = false; };
-  }, [bound, check, lessonId, partId]);
+  }, [bound, check, lessonId, partId, source, receipt, malformed]);
   const backToLesson = bound && target?.source === 'lesson' && router.canGoBack();
   const leaveLabel = !target || backToLesson ? 'Back to results' : 'Back to Practice';
   const leave = useCallback(() => {
