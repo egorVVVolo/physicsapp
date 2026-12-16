@@ -173,10 +173,12 @@ async function run(browser, width, height, colorScheme, reducedMotion) {
 
     await seed({ 'finished/v1': all, [FRESH_KEY]: { v: 1, active: null, history: [], seenFamilyIds: freshBank.map(item => item.familyId) } });
     await line('Course complete').waitFor();
-    await fit('complete, no set', btn('Open course map'));
-    await btn('Open course map').tap();
-    await page.waitForURL(/\/learn/);
-    await page.getByLabel(/of \d+ lessons done/).waitFor();
+    await fit('complete, Fresh exhausted but Mixed available', btn('Open practice'));
+    await btn('Open practice').tap();
+    await page.waitForURL(/\/revise/);
+    await btn('Mixed review').waitFor();
+    await page.getByTestId('mixed-review-entry').tap();
+    await page.getByTestId('mixed-question').waitFor();
 
     // Freeze the clock just before midnight while the route mounts. The real
     // timer should then notice the new date without a reload or tab switch.
@@ -190,7 +192,7 @@ async function run(browser, width, height, colorScheme, reducedMotion) {
     await btn('Got it').tap();
     await btn('Study streak: 0 days').waitFor();
     assert.deepEqual(errors, []);
-    console.log('PASS', width, height, colorScheme, 'Home → real saved lesson → resume, overdue drafts, complete with/without practice, local midnight');
+    console.log('PASS', width, height, colorScheme, 'Home → real saved lesson → resume, overdue drafts, complete with Fresh or Mixed, local midnight');
   } catch (err) {
     console.error(page.url(), (await page.locator('body').innerText()).slice(0, 700));
     throw err;

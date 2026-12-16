@@ -31,7 +31,7 @@ async function run(browser, width, height) {
     const id = name => page.getByTestId(name).and(here);
     const role = (role, name) => page.getByRole(role, { name, exact: typeof name === 'string' }).and(here);
     const btn = name => role('button', name);
-    const entry = btn(/^Mixed review/);
+    const entry = id('mixed-review-entry');
     const read = k => page.evaluate(k => localStorage.getItem(k), k);
     const saved = () => read(key);
     const others = () => page.evaluate(k => Object.fromEntries(Object.entries(localStorage).filter(([id]) => id !== k)), key);

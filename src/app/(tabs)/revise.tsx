@@ -1,5 +1,5 @@
 // The canonical /revise route remains stable. New attempts, past work and Tutor are distinct.
-import { useCallback, useRef, useState, type ComponentRef, type RefObject } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type ComponentRef, type RefObject } from 'react';
 import { ActivityIndicator, BackHandler, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,7 +13,9 @@ import { LessonArtwork } from '@/ui/LessonArtwork';
 import { ScreenEnter } from '@/ui/motion';
 import { mixedReview, readinessCheck } from '@/session/storage';
 import { MixedIllustration } from '@/practice/MixedIllustration';
-import { eligibleLessons, firstMix, freshPriorities, mixView, type MixState } from '@/practice/mixed-review';
+import { firstMix, freshPriorities, mixView, type MixState } from '@/practice/mixed-review';
+import { MixedFreshShortcut } from '@/practice/MixedFreshShortcut';
+import { practiceLanding } from '@/practice/practice-landing';
 import { checkIndex, type Checkpoint } from '@/practice/readiness';
 import { readyRefs } from '@/session/progress';
 import { CONTENT_MAX } from '@/lesson/Frame';
@@ -36,10 +38,11 @@ type ButtonRef = RefObject<ComponentRef<typeof Pressable> | null>;
 
 // PageTurn disables the last arrow. Keep keyboard users on the new page,
 // without moving focus or the viewport for a tap.
-function focusFromKeyboard(ref: ButtonRef) {
-  if (Platform.OS !== 'web' || !document.activeElement?.matches(':focus-visible')) return;
+function focusFromKeyboard(ref: ButtonRef, fallback?: ButtonRef, fromEscape = false) {
+  if (Platform.OS !== 'web' || (!fromEscape && !document.activeElement?.matches(':focus-visible'))) return;
   requestAnimationFrame(() => {
-    if (ref.current instanceof HTMLElement) ref.current.focus({ preventScroll: true });
+    const target = ref.current ?? fallback?.current;
+    if (target instanceof HTMLElement) target.focus({ preventScroll: true });
   });
 }
 
@@ -53,58 +56,60 @@ export default function Practice() {
   const compact = room < 580;
   const large = fontScale > 1.15 && room < 530;
   const [leaf, setLeaf] = useState<'home' | 'topics' | 'more'>('home');
+  const [freshHub, setFreshHub] = useState(false);
+  const [mixCueHeight, setMixCueHeight] = useState(0);
   const [chosen, setChosen] = useState<FreshSkillId>();
   const [sectionId, setSectionId] = useState<string>();
   const [topicAnchor, setTopicAnchor] = useState<FreshSkillId>();
   const topicButton = useRef<ComponentRef<typeof Pressable>>(null);
   const chooser = useRef<ComponentRef<typeof Pressable>>(null);
+  const freshHero = useRef<ComponentRef<typeof Pressable>>(null);
+  const freshAfterMix = useRef<ComponentRef<typeof Pressable>>(null);
+  const moreButton = useRef<ComponentRef<typeof Pressable>>(null);
+  const moreFromContinuity = useRef(false);
+  const mixCue = useRef<ComponentRef<typeof Text>>(null);
   const { snapshot, refresh } = useFreshOverview();
   const course = useCourseState();
   const [check, setCheck] = useState<Checkpoint>();
-  const [savedMix, setMix] = useState<MixState | null>(null);
+  const [savedMix, setMix] = useState<MixState | null>();
   useFocusEffect(useCallback(() => {
     let live = true;
+    setMix(undefined);
     mixedReview.load().then(s => { if (live) setMix(s); }, () => { if (live) setMix(null); });
     readinessCheck.load().then(s => { if (live) setCheck(s); }, () => { if (live) setCheck(undefined); });
-    return () => { live = false; };
+    return () => {
+      live = false;
+      setMix(undefined);
+    };
   }, []));
   const finished = snapshot.kind === 'ready' ? snapshot.registeredFinished
     : snapshot.kind === 'error' ? course.registeredFinished : new Set<string>();
-  const mixCount = eligibleLessons(finished).length;
-  const showMix = mixCount >= 2;
-  const mix = savedMix?.lessonIds.every(id => finished.has(id)) ? savedMix : null;
   const mixButton = useRef<ComponentRef<typeof Pressable>>(null);
   const returnToMix = useRef(false);
   const openMix = () => {
     returnToMix.current = Platform.OS === 'web' && !!document.activeElement?.matches(':focus-visible');
     router.navigate('/mixed-review');
   };
-  useFocusEffect(useCallback(() => {
-    if (!showMix || !returnToMix.current || Platform.OS !== 'web') return;
-    const frame = requestAnimationFrame(() => {
-      if (mixButton.current instanceof HTMLElement) {
-        mixButton.current.focus({ preventScroll: true });
-        returnToMix.current = false;
-      }
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [showMix, snapshot.kind]));
-  const mixDetail = mix?.stage === 'complete' ? 'View results'
-    : mix ? `Resume ${mixView(mix).index + 1} of ${mix.lessonIds.length}` : `${Math.min(3, mixCount)} cases`;
   const openCheck = () => router.push('/readiness-check');
   const checkDetail = check?.stage === 'complete' ? 'View results'
     : check && (check.answers.length || check.choice) ? `Resume at ${checkIndex(check) + 1} of ${unitOneCheck.length}`
     : `${unitOneCheck.length} questions`;
   const tint = level(courseBlue);
-  const closeLeaf = useCallback(() => {
-    if (leaf === 'topics') focusFromKeyboard(chooser);
+  const closeLeaf = useCallback((fromEscape = false) => {
+    if (leaf === 'topics') focusFromKeyboard(chooser, freshHero);
+    if (leaf === 'more' && moreFromContinuity.current) focusFromKeyboard(moreButton, undefined, fromEscape === true);
     setLeaf('home');
   }, [leaf]);
-  const back = useCallback(() => {
-    if (leaf !== 'topics' || !sectionId) return closeLeaf();
+  const back = useCallback((fromEscape = false) => {
+    if (leaf === 'home' && freshHub) {
+      focusFromKeyboard(freshAfterMix);
+      setFreshHub(false);
+      return;
+    }
+    if (leaf !== 'topics' || !sectionId) return closeLeaf(fromEscape);
     focusFromKeyboard(topicButton);
     setSectionId(undefined);
-  }, [closeLeaf, leaf, sectionId]);
+  }, [closeLeaf, freshHub, leaf, sectionId]);
   const showTopics = (anchor?: FreshSkillId, section?: string) => {
     setSectionId(section);
     focusFromKeyboard(topicButton);
@@ -112,18 +117,23 @@ export default function Practice() {
     setLeaf('topics');
   };
   const openTopics = () => showTopics(chosen);
+  const openFreshHub = () => {
+    focusFromKeyboard(freshHero);
+    setFreshHub(true);
+  };
   // A set can start from Me while this tab is away. Return to the live offer
   // or Continue button rather than a picker for a now unavailable set.
   useFocusEffect(useCallback(() => () => {
     setLeaf(current => current === 'topics' ? 'home' : current);
+    setFreshHub(false);
   }, []));
   useFocusEffect(useCallback(() => {
-    if (leaf === 'home') return;
+    if (leaf === 'home' && !freshHub) return;
     if (Platform.OS === 'web') {
       const key = (event: KeyboardEvent) => {
         if (event.key !== 'Escape' || event.defaultPrevented || event.repeat || event.isComposing) return;
         event.preventDefault();
-        back();
+        back(true);
       };
       window.addEventListener('keydown', key);
       return () => window.removeEventListener('keydown', key);
@@ -131,7 +141,7 @@ export default function Practice() {
     if (Platform.OS !== 'android') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { back(); return true; });
     return () => sub.remove();
-  }, [back, leaf]));
+  }, [back, freshHub, leaf]));
   const notebook = () => router.push('/notebook');
   const history = () => router.push('/revision-library');
   const tutor = () => router.push('/tutor');
@@ -147,8 +157,39 @@ export default function Practice() {
   const active = snapshot.kind === 'ready' ? snapshot.fresh.active : null;
   const offer = chosen ? available.find(it => it.skillId === chosen) : available[0];
   const activeTitle = active && freshSkillTitle(active.skillId);
-  const subject = freshSkills.find(s => s.id === (active?.skillId ?? offer?.skillId));
-  const leadMix = showMix && snapshot.kind === 'ready' && !active && !available.length;
+  const { primary, mixCount, mix, resumeMix } = practiceLanding({
+    finished, stored: savedMix ?? null, activeFresh: !!active, hasFresh: available.length > 0, freshHub,
+  });
+  const showMix = mixCount >= 2;
+  // Do not suggest starting something new while a qualified review is still being read.
+  const loading = snapshot.kind === 'loading' || (snapshot.kind === 'ready' && showMix && !active && savedMix === undefined);
+  const leadMix = snapshot.kind === 'ready' && !loading && primary === 'mixed';
+  const exposeFresh = leadMix && available.length > 0;
+  // Browser text enlargement may not be reflected by native fontScale. The
+  // short case cue is one line at ordinary size; reuse its measured type
+  // through the alternative Fresh view rather than measuring its wrapped copy.
+  const largeContinuity = width <= 520 && resumeMix && (leadMix || freshHub)
+    && (fontScale > 1.15 || mixCueHeight > 27);
+  const hubLarge = large || largeContinuity;
+  useLayoutEffect(() => {
+    if (Platform.OS !== 'web' || width > 520 || !leadMix || !resumeMix) return;
+    const cue = mixCue.current;
+    // A one-frame alternate layout would make the first visible button move.
+    if (cue instanceof HTMLElement) setMixCueHeight(cue.getBoundingClientRect().height);
+  }, [fontScale, leadMix, resumeMix, width]);
+  const subject = leadMix ? undefined : freshSkills.find(s => s.id === (active?.skillId ?? offer?.skillId));
+  const mixDetail = mix?.stage === 'complete' ? 'View results'
+    : mix && resumeMix ? `Resume ${mixView(mix).index + 1} of ${mix.lessonIds.length}` : `${Math.min(3, mixCount)} cases`;
+  useFocusEffect(useCallback(() => {
+    if (loading || !showMix || !returnToMix.current || Platform.OS !== 'web') return;
+    const frame = requestAnimationFrame(() => {
+      if (mixButton.current instanceof HTMLElement) {
+        mixButton.current.focus({ preventScroll: true });
+        returnToMix.current = false;
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [loading, showMix]));
   let preview: string | undefined;
   let title = '', description = '', action = '';
   let press: (() => void) | undefined;
@@ -164,10 +205,24 @@ export default function Practice() {
       : `${active.attempts.filter(it => it.checked).length} of ${active.itemIds.length} checked`;
     action = 'Continue practice';
     press = () => router.push({ pathname: '/practice/[mode]', params: { mode: 'fresh', sessionId: active.sessionId, from: 'practice' } });
+  } else if (snapshot.kind === 'ready' && leadMix) {
+    const next = mix ?? firstMix(finished, freshPriorities(snapshot.fresh.history), 'preview')!;
+    const completed = next.stage === 'complete';
+    const current = mixView(next);
+    preview = current.item.lessonId;
+    title = completed ? 'Your last mix' : resumeMix ? current.item.title : 'Which rule fits?';
+    const position = `Case ${current.index + 1} of ${current.total}`;
+    description = completed ? 'View the worked solutions or try another mix.'
+      : resumeMix ? next.stage === 'hint' || next.stage === 'retry' ? `Retry · ${position}` : position
+      : `Choose a method, then solve ${next.lessonIds.length} cases from your lessons.`;
+    action = completed ? 'Mixed review · Results' : resumeMix ? 'Resume Mixed review' : 'Mixed review';
+    press = openMix;
   } else if (offer) {
     title = offer.title;
-    description = offer.starter ? 'Try one question before your first lesson.' : offer.reason;
-    action = offer.starter ? 'Try 1 question' : `Start ${offer.count} new ${offer.count === 1 ? 'question' : 'questions'}`;
+    const compactFresh = freshHub && largeContinuity;
+    const count = `${offer.count} new ${offer.count === 1 ? 'question' : 'questions'}`;
+    description = offer.starter ? 'Try one question before your first lesson.' : compactFresh ? count : offer.reason;
+    action = offer.starter ? 'Try 1 question' : compactFresh ? 'Start set' : `Start ${count}`;
     press = () => router.push({ pathname: '/practice/[mode]', params: {
       mode: 'fresh', courseId: FRESH_COURSE_ID, skillId: offer.skillId, count: String(offer.count), from: 'practice',
     } });
@@ -175,18 +230,6 @@ export default function Practice() {
     title = 'No new questions for this skill.';
     description = 'Choose a different topic to keep practising.';
     action = 'Choose another topic'; press = openTopics;
-  } else if (snapshot.kind === 'ready' && leadMix) {
-    // When the finite Fresh bank runs out, make the next useful activity the main action.
-    const next = mix ?? firstMix(finished, freshPriorities(snapshot.fresh.history), 'preview')!;
-    const completed = next.stage === 'complete';
-    const current = mixView(next);
-    preview = current.item.lessonId;
-    title = completed ? 'Your last mix' : mix ? current.item.title : 'Which rule fits?';
-    description = completed ? 'View the worked solutions or try another mix.'
-      : mix ? `Case ${current.index + 1} of ${current.total}. Pick up where you left off.`
-      : `Choose a method, then solve ${next.lessonIds.length} cases from your lessons.`;
-    action = completed ? 'Mixed review · Results' : mix ? 'Mixed review · Resume' : 'Mixed review';
-    press = openMix;
   } else if (snapshot.kind === 'ready') {
     const hasLessons = readyRefs.some(({ r }) => snapshot.registeredFinished.has(r.id));
     const completedEligibleSkill = hasLessons && freshOffers({
@@ -198,7 +241,7 @@ export default function Practice() {
     action = 'Go to Learn'; press = learn;
   }
 
-  if (leaf === 'topics') {
+  if (!loading && leaf === 'topics') {
     // Keep the topic, not a page number, through rotation, sorting and a return from Back.
     const perPage = room < 330 ? 1 : room < 430 || large ? 2 : rows;
     // Small lists stay one tap away. For a full unit, only list sections
@@ -255,7 +298,7 @@ export default function Practice() {
       </Folio>
     );
   }
-  if (leaf === 'more') {
+  if (!loading && leaf === 'more') {
     return (
       <Folio title="More practice options" back={closeLeaf} insideTab>
         <LeafLink label="Unit 1 check" detail={checkDetail} onPress={openCheck} />
@@ -265,63 +308,69 @@ export default function Practice() {
     );
   }
 
-  const canChoose = !active && available.length > 1 && action !== 'Choose another topic';
+  const canChoose = !loading && !leadMix && !active && available.length > 1 && action !== 'Choose another topic';
   return (
     <ScrollView
       testID="revise-screen" bounces={false} alwaysBounceVertical={false}
       style={{ backgroundColor: p.page }}
       contentContainerStyle={[styles.shell, { paddingTop: safe.top + (short ? 10 : 24), paddingHorizontal: width < 360 ? 16 : 20,
-        paddingBottom: short ? 10 : Math.min(128, Math.max(34, (height - 650) * 0.56)) }]}
+        paddingBottom: short ? 10 : largeContinuity ? 24 : Math.min(128, Math.max(34, (height - 650) * 0.56)) }]}
     >
       <View style={[styles.column, { gap: compact ? 10 : short ? 14 : 22 }]}>
         <View style={styles.header}>
           <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]}>Practice</Text>
-          {!large && <Pressable accessibilityRole="button" accessibilityLabel="Notebook" onPress={notebook}
+          {!loading && !hubLarge && <Pressable accessibilityRole="button" accessibilityLabel="Notebook" onPress={notebook}
             style={({ pressed }) => [styles.notebook, pressed && styles.tapped]}>
             <Art xml={uiIcon('notebook')} width={20} color={p.ink} />
             <Text style={[styles.headerLink, { color: p.ink }]}>Notebook</Text>
           </Pressable>}
         </View>
 
-        {snapshot.kind === 'loading' ? <View style={[styles.assignment, styles.loading]}><ActivityIndicator color={tint.main} accessibilityLabel="Loading practice" /></View>
+        {loading ? <View style={[styles.assignment, styles.loading]}><ActivityIndicator color={tint.main} accessibilityLabel="Loading practice" /></View>
           : <View style={[styles.assignment, compact && styles.compact, !short && styles.roomy]}>
-            {preview && !large && (
+            {preview && !hubLarge && (
               <View style={[styles.apparatus, { justifyContent: 'center' }]}>
                 <MixedIllustration lessonId={preview} height={compact ? 84 : 112} />
               </View>
             )}
-            {subject && !large && (
+            {subject && !hubLarge && (
               <ScreenEnter key={subject.id} axis="y" from={8} style={styles.apparatus}>
                 <LessonArtwork lessonId={subject.lessonId} testID={'practice-art-' + subject.id} />
               </ScreenEnter>
             )}
             <View style={styles.prompt}>
               <Text accessibilityRole="header" style={[styles.skill, { color: p.ink }]}>{title}</Text>
-              <Text style={[styles.description, { color: p.muted }]}>{description}</Text>
+              <Text ref={mixCue} onLayout={leadMix && resumeMix ? event => setMixCueHeight(event.nativeEvent.layout.height) : undefined}
+                style={[styles.description, { color: p.muted }]}>{description}</Text>
             </View>
-            <MainButton testID={leadMix ? "mixed-review-entry" : undefined} label={action} onPress={press} tone="level" color={tint} buttonRef={leadMix ? mixButton : canChoose ? undefined : chooser} />
+            <MainButton testID={leadMix ? "mixed-review-entry" : undefined} label={action} onPress={press} tone="level" color={tint} buttonRef={leadMix ? mixButton : freshHub ? freshHero : canChoose ? undefined : chooser} />
           </View>}
 
-        <View>
+        {!loading && <View>
           {canChoose && <Action label="Choose a topic" onPress={openTopics} buttonRef={chooser} />}
-          {showMix && compact && !large ? (
+          {showMix && compact && !hubLarge ? (
             <View style={[styles.pair, { borderColor: p.line }]}>
-              {leadMix ? <Shortcut label="Go to Learn" detail={`${readyRefs.length} lessons`} onPress={learn} />
+              {exposeFresh ? <MixedFreshShortcut compact onPress={openFreshHub} buttonRef={freshAfterMix} />
+                : leadMix ? <Shortcut label="Go to Learn" detail={`${readyRefs.length} lessons`} onPress={learn} />
                 : <Shortcut label="Mixed review" detail={mixDetail} onPress={openMix} testID="mixed-review-entry" buttonRef={mixButton} />}
               <View style={{ width: StyleSheet.hairlineWidth, height: 32, backgroundColor: p.line }} />
               <Shortcut label="Unit 1 check" detail={checkDetail} onPress={openCheck} />
             </View>
           ) : <>
-            {leadMix && <Action label="Go to Learn" icon="learn" onPress={learn} />}
-            {showMix && !leadMix && <Action label="Mixed review" detail={large ? undefined : mixDetail} icon="learn"
+            {exposeFresh ? <MixedFreshShortcut compact={false} onPress={openFreshHub} buttonRef={freshAfterMix} />
+              : leadMix && <Action label="Go to Learn" icon="learn" onPress={learn} />}
+            {showMix && !leadMix && <Action label="Mixed review" detail={hubLarge ? undefined : mixDetail} icon="learn"
               testID="mixed-review-entry" buttonRef={mixButton} onPress={openMix} />}
-            {!large && <Action label="Unit 1 check" detail={checkDetail} icon="practice" onPress={openCheck} />}
+            {!hubLarge && <Action label="Unit 1 check" detail={checkDetail} icon="practice" onPress={openCheck} />}
           </>}
-          <Action label="Tutor" detail={short && (canChoose || leadMix) ? undefined : 'Check your reasoning with prompts'} lens onPress={tutor} />
-          {large
-            ? <Action label="More" onPress={() => setLeaf('more')} />
+          <Action label="Tutor" detail={largeContinuity || (short && (canChoose || leadMix)) ? undefined : 'Check your reasoning with prompts'} lens onPress={tutor} />
+          {hubLarge
+            ? <Action label="More" buttonRef={moreButton} onPress={() => {
+              moreFromContinuity.current = largeContinuity;
+              setLeaf('more');
+            }} />
             : <Action label="Review past work" onPress={history} icon="replay" />}
-        </View>
+        </View>}
       </View>
     </ScrollView>
   );

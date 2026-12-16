@@ -14,6 +14,7 @@ import { MomentumSheet } from '@/map/Momentum';
 import { useSkipLaunch } from '@/map/Launch';
 import { FRESH_COURSE_ID, freshOffer } from '@/practice/fresh-bank';
 import { useFreshOverview } from '@/practice/useFreshOverview';
+import { hasMixedReview } from '@/practice/practice-landing';
 import { readyRefs } from '@/session/progress';
 import { useCourseState } from '@/session/useCourseState';
 import { useTheme } from '@/theme/ThemeContext';
@@ -78,7 +79,8 @@ export default function Home() {
   }
   const practiceAvailable = complete && snapshot.kind === 'ready'
     && (!!snapshot.fresh.active || !!freshOffer({ courseId: FRESH_COURSE_ID,
-      registeredFinished: snapshot.registeredFinished, seenFamilyIds: snapshot.fresh.seenFamilyIds }));
+      registeredFinished: snapshot.registeredFinished, seenFamilyIds: snapshot.fresh.seenFamilyIds })
+      || hasMixedReview(snapshot.registeredFinished));
   return (
     <View style={{ flex: 1, backgroundColor: p.page }}>
       <ScrollView
