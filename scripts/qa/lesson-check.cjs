@@ -1,4 +1,4 @@
-// Check the public result → ungraded example → same result route on a local export.
+// Check the finished receipt → exact missed part → ungraded follow-up → same receipt on a local export.
 // node scripts/qa/lesson-check.cjs http://127.0.0.1:8422 [--all] [--small|--large]
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -7,13 +7,14 @@ const { questionIds } = require('../../src/content/types.ts');
 const { itemsOf, startState } = require('../../src/session/logic.ts');
 const { readyRefs } = require('../../src/session/progress.ts');
 const { pairedNumericChecks } = require('../../src/session/self-marking.ts');
-const { quickChecks } = require('../../src/me/quickChecks.ts');
-const { motionChecks } = require('../../src/lesson/transfer/motion.ts');
-const { postMotionChecks } = require('../../src/lesson/transfer/post-motion.ts');
+const { checkForLessonPart } = require('../../src/lesson/transfer/index.ts');
+const { SECOND_LOOK_KEY } = require('../../src/practice/second-look.ts');
 const { verdictCopy } = require('../../src/ui/verdict-copy.ts');
 
 const origin = new URL(process.argv[2] || 'http://127.0.0.1:8422');
 assert.ok(['localhost','127.0.0.1','[::1]'].includes(origin.hostname));
+const base = origin.pathname.replace(/\/$/, '');
+const route = path => new URL(base + path, origin);
 const deep = new Set([
   'average-speed/photo-speed-si', 'distance-direction/yard-velocity', 'position-graph/turn-or-cross',
   'velocity-graph/greenhouse-cart.displacement', 'velocity-graph/greenhouse-cart.distance',
@@ -22,7 +23,6 @@ const deep = new Set([
 ]);
 const all = readyRefs.flatMap(({r}) => lessons[r.id].skillCheck.flatMap(questionIds).map(id => r.id + '/' + id));
 const targets = process.argv.includes('--all') ? all : [...deep];
-const catalogue = [...motionChecks, ...postMotionChecks, ...quickChecks];
 const normalize = s => s.replace(/\s+/g,' ').trim();
 
 // One exact recorded miss. Everything else is independent, including sibling parts.
@@ -42,7 +42,7 @@ function packet(lesson, missed, partial) {
 
 async function test(browser, width, height, key) {
   const [id, missed] = key.split('/');
-  const check = catalogue.find(q => q.sources.includes(key));
+  const check = checkForLessonPart(key);
   assert.ok(check, key);
   const seed = packet(lessons[id], missed, width === 390);
   const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true,
@@ -57,7 +57,7 @@ async function test(browser, width, height, key) {
   const settle = () => page.evaluate(() => document.fonts.ready.then(() => new Promise(resolve =>
     requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))))));
   const read = () => page.evaluate(() => ({ storage:{...localStorage}, tab:{...sessionStorage} }));
-  const action = page.getByTestId('lesson-check-action').and(active);
+  const action = page.getByTestId('lesson-miss-action').and(active);
   const next = page.getByTestId('phone-page-next').getByRole('button').and(active);
   // A provisional unpaged layout used to expose even the offscreen rating
   // for one frame, then push the visible action down by the 44 px rail.
@@ -65,7 +65,7 @@ async function test(browser, width, height, key) {
     const samples = window.actionYs = [];
     function measure() {
       if (window.actionYs !== samples) return;
-      const node = document.querySelector('[data-testid="lesson-check-action"]');
+      const node = document.querySelector('[data-testid="lesson-miss-action"]');
       if (node && !node.closest('[inert], [hidden], [aria-hidden=true]') &&
           node.checkVisibility({ opacityProperty:true, visibilityProperty:true }) && node.getBoundingClientRect().height) {
         const part = document.querySelector('[data-testid="phone-page-indicator"]')?.innerText;
@@ -100,7 +100,7 @@ async function test(browser, width, height, key) {
       localStorage.setItem('prefs/v1', JSON.stringify({ mode:'system', sound:false, haptics:false }));
       localStorage.setItem('progress/v2/' + saved.lessonId, JSON.stringify(saved));
     }, seed);
-    const url = new URL('/lesson/' + id + '?from=home', origin).href;
+    const url = route('/lesson/' + id + '?from=home').href;
     await page.goto(url, { waitUntil: 'domcontentloaded' });
     await page.locator('[data-testid^="lesson-step-"]').first().waitFor();
     await settle();
@@ -114,6 +114,8 @@ async function test(browser, width, height, key) {
       await settle();
     }
     await done.waitFor();
+    await page.waitForFunction(() => Array.from(document.querySelectorAll('[aria-label="View results"]'))
+      .some(el => !el.closest('[inert]') && el.getAttribute('aria-disabled') !== 'true'));
     await watchLayout();
     await button('View results').tap();
     await role('heading', 'Your breakdown').waitFor();
@@ -122,7 +124,6 @@ async function test(browser, width, height, key) {
     await settle();
     assert.equal(await action.count(),1);
     assert.equal(await action.getAttribute('aria-label'),check.action);
-    assert.match(await action.innerText(),/Ungraded/);
     const b = await action.boundingBox();
     assert.ok(b && b.width >= 44 && b.height >= 44 && b.x >= 0 && b.y >= 0 &&
       b.x + b.width <= width + 1 && b.y + b.height <= height + 1, 'eligible on first page');
@@ -131,11 +132,16 @@ async function test(browser, width, height, key) {
     const [run] = JSON.parse(before.storage['runs/v1/' + id]);
     assert.deepEqual(run.marks,seed.state.marks);
     assert.deepEqual(run.outcomes,seed.state.outcomes);
-    await action.tap();
-    await page.waitForURL(u => u.pathname === '/quick-check' && u.searchParams.get('item') === check.id);
-    assert.deepEqual([...new URL(page.url()).searchParams], [['item',check.id]]);
-    await role('heading', 'Quick check').waitFor();
-    await page.getByText('Ungraded',{exact:true}).and(active).waitFor();
+    const open = async () => {
+      await action.tap();
+      await page.waitForURL(u => u.pathname === base + '/quick-check' && u.searchParams.get('item') === check.id);
+      const { receipt, ...query } = Object.fromEntries(new URL(page.url()).searchParams);
+      assert.ok(receipt && !receipt.includes(String(run.at)), 'URL has a bounded opaque in-memory binding, not the receipt time');
+      assert.deepEqual(query, { item: check.id, from: 'second-look', source: 'lesson', lessonId: id, partId: missed });
+      await role('heading', 'Second look').waitFor();
+      await page.getByText('Ungraded',{exact:true}).and(active).waitFor();
+    };
+    await open();
     const choices = page.getByRole('radio').and(active);
     await visit(choices.first());
     assert.equal(await choices.count(),3);
@@ -171,7 +177,22 @@ async function test(browser, width, height, key) {
     await stableAt(b.y);
     assert.equal(page.url(),url);
     assert.equal(await action.getAttribute('aria-label'),check.action);
-    assert.deepEqual(await read(),before, 'the practice question is not a new attempt or a new grade');
+    assert.deepEqual(await read(),before, 'leaving the question or solving after a hint is not a saved successful review');
+    if (deep.has(key)) {
+      await open();
+      await visit(choices.nth(check.correct));
+      await choices.nth(check.correct).tap();
+      await button('Check').tap();
+      await role('heading','Second look complete').waitFor();
+      await button('Back to results').tap();
+      await role('heading','Your breakdown').waitFor();
+      await action.waitFor({state:'hidden'});
+      assert.equal(page.url(),url);
+      const after = await read();
+      assert.deepEqual(JSON.parse(after.storage[SECOND_LOOK_KEY]), { v: 1, closed: { [key]: run.at } });
+      delete after.storage[SECOND_LOOK_KEY];
+      assert.deepEqual(after,before,'an independently successful review writes only its exact closure');
+    }
     assert.deepEqual(errors,[]);
     console.log('PASS',width,key,check.id,deep.has(key) ? 'retry' : 'return');
   } catch (error) {

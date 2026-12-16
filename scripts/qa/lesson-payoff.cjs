@@ -10,6 +10,8 @@ const { readyRefs } = require('../../src/session/progress.ts');
 const { pairedNumericChecks, isSelfMarked } = require('../../src/session/self-marking.ts');
 const origin = new URL(process.argv[2] || 'http://127.0.0.1:8422');
 assert.ok(['localhost','127.0.0.1','[::1]'].includes(origin.hostname), 'Use a disposable local browser.');
+const base = origin.pathname.replace(/\/$/, '');
+const route = path => new URL(base + path, origin);
 const normalize = text => text.replace(/\s+/g,' ').trim();
 
 // Include real multipart mark weights, independently of the stamp denominator.
@@ -30,6 +32,7 @@ function checkpoint(lesson, mixed) {
   const state = { ...startState, index: itemsOf(lesson).length - 1, activeMs: 182000, outcomes, marks };
   return {
     score: 'Final questions · ' + earned + '/' + available + ' marks',
+    breakdownScore: earned + '/' + available + ' marks in the final check',
     rubric: finals.some(([id]) => isSelfMarked(lesson, id)),
     draft: { v: 2, lessonId: lesson.id, revision: lesson.progressRevision, state, updatedAt: 12345 },
   };
@@ -38,7 +41,7 @@ function checkpoint(lesson, mixed) {
 async function test(browser, index, width, height) {
   const id = readyRefs[index].r.id;
   const lesson = lessons[id];
-  const { draft, score, rubric } = checkpoint(lesson, width === 320);
+  const { draft, score, breakdownScore, rubric } = checkpoint(lesson, width === 320);
   const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true,
     reducedMotion: width === 320 ? 'reduce' : 'no-preference', colorScheme: width === 320 ? 'dark' : 'light' });
   const page = await context.newPage();
@@ -59,7 +62,7 @@ async function test(browser, index, width, height) {
       localStorage.setItem('prefs/v1', JSON.stringify({ mode:'system', sound:false, haptics:false }));
       localStorage.setItem('progress/v2/' + seed.lessonId, JSON.stringify(seed));
     }, draft);
-    await page.goto(new URL('/lesson/' + id + '?from=home', origin).href, { waitUntil: 'domcontentloaded' });
+    await page.goto(route('/lesson/' + id + '?from=home').href, { waitUntil: 'domcontentloaded' });
     await page.locator('[data-testid^="lesson-step-"]').first().waitFor();
     await settle();
     for (let n = 0; n < 8 && !await result.isVisible(); n++) {
@@ -92,7 +95,10 @@ async function test(browser, index, width, height) {
     }
     assert.deepEqual(await page.getByTestId('lesson-complete-reading').evaluate(el =>
       [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight]), [0, 0]);
-    for (const control of [button('View results'), button('Play again'), next]) {
+    await page.waitForFunction(() => Array.from(document.querySelectorAll('[data-testid="lesson-complete-next"]'))
+      .some(el => !el.closest('[inert]') && el.getAttribute('aria-disabled') !== 'true'));
+    const repeat = button('Play again').or(page.getByTestId('lesson-complete-second-look'));
+    for (const control of [button('View results'), repeat, next]) {
       const b = await control.boundingBox();
       assert.ok(b && b.width >= 44 && b.height >= 44 && b.x >= 0 && b.y >= 0
         && b.x + b.width <= width + 1 && b.y + b.height <= height + 1);
@@ -105,7 +111,7 @@ async function test(browser, index, width, height) {
     if (width === 390) {
       await button('View results').tap();
       await page.getByRole('heading', { name:'Your breakdown', exact:true }).waitFor();
-      await page.getByText(score, { exact:true }).waitFor();
+      await page.getByText(breakdownScore, { exact:true }).waitFor();
       await button('Close breakdown').tap();
       await result.waitFor();
       await settle();
@@ -115,7 +121,7 @@ async function test(browser, index, width, height) {
     if (id === 'average-speed' && width === 390) {
       // The old receipt must not erase a newer draft started in another tab.
       const other = await context.newPage();
-      await other.goto(new URL('/lesson/average-speed', origin).href);
+      await other.goto(route('/lesson/average-speed').href);
       await other.getByRole('button',{name:'Cart B',exact:true}).tap();
       await other.getByRole('button',{name:'Show result',exact:true}).tap();
       await other.getByText('Cart A arrives first', { exact:true }).waitFor();
@@ -142,9 +148,12 @@ async function test(browser, index, width, height) {
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined });
+  const selection = process.env.QA_LESSONS?.split(',');
+  const indices = readyRefs.map(({ r }, i) => selection && !selection.includes(r.id) ? -1 : i).filter(i => i >= 0);
+  assert.ok(indices.length && (!selection || indices.length === selection.length), 'QA_LESSONS uses actual lesson IDs');
   try {
     for (const [width, height] of [[390,844],[320,568]]) {
-      for (let i=0; i<readyRefs.length; i++) await test(browser, i, width, height);
+      for (const i of indices) await test(browser, i, width, height);
     }
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
