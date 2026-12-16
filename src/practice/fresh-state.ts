@@ -237,5 +237,11 @@ export function createFreshStore(io: FreshIO, services: Services) {
   });
   // Reset must take the same outer lock before acquiring the streak writer,
   // but must not depend on parsing (or repairing) corrupt data it will delete.
-  return { load: () => run(), registeredFinished, start, act, resetProgressWith: serialized };
+  return {
+    load: () => run(),
+    // Merely visiting Home is not a study action. Validate the same packet
+    // under the same lock but don't reconcile any pending credit or rewrite it.
+    peek: () => serialized(async () => readState(await io.getItem(FRESH_KEY))),
+    registeredFinished, start, act, resetProgressWith: serialized,
+  };
 }
