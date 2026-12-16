@@ -11,12 +11,14 @@ import { MomentumChip, MomentumSheet } from '@/map/Momentum';
 import { courseEvidence } from '@/me/lessonEvidence';
 import { LessonResults, activeMeElement, backInResults, overviewResults, type ResultsView } from '@/me/LessonResults';
 import { LevelColumns } from '@/me/LevelColumns';
+import { DesktopMe } from '@/me/DesktopMe';
 import { practiceSignal } from '@/me/practiceSignal';
 import { resultAction, type ResultAction } from '@/me/resultAction';
 import { freshSkillForLesson, freshSkillForQuestion } from '@/practice/fresh-bank';
 import { useFreshOverview } from '@/practice/useFreshOverview';
 import { examTarget } from '@/session/exam';
 import { useCourseState } from '@/session/useCourseState';
+import { webRouteMatches } from '@/session/web-route';
 import { useStudyClock } from '@/ui/useStudyClock';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
@@ -71,6 +73,7 @@ export default function Me() {
   const webTrail = useRef({ hashes: [] as string[], at: -1 });
   const webEntry = useRef<string | null>(null);
   const visible = picked !== null;
+  const desktop = hydrated && Platform.OS === 'web' && width >= 880;
   const scrollAllowed = hydrated && (fontScale > 1.24 || (height > 0 && height < 530) || overviewOverflow);
   const compact = width < 360 || height < 660;
 
@@ -106,7 +109,7 @@ export default function Me() {
   useEffect(() => {
     if (!didAnimate.current && !visible) return;
     didAnimate.current = true;
-    if (reduced) {
+    if (reduced || desktop) {
       open.set(visible ? 1 : 0);
       onMotionEnd(visible);
       return;
@@ -115,7 +118,7 @@ export default function Me() {
       duration: visible ? OPEN_MS : CLOSE_MS,
       easing: visible ? Easing.out(Easing.cubic) : Easing.inOut(Easing.cubic),
     }, finished => { if (finished) runOnJS(onMotionEnd)(visible); }));
-  }, [visible, open, onMotionEnd, reduced]);
+  }, [visible, open, onMotionEnd, reduced, desktop]);
 
   const choose = useCallback((id: string | null) => {
     intendedOpen.current = id !== null;
@@ -199,7 +202,7 @@ export default function Me() {
   useFocusEffect(useCallback(() => {
     if (Platform.OS !== 'web' || !evidence) return;
     const sync = (event?: Event) => {
-      if (window.location.pathname !== '/me') return;
+      if (!webRouteMatches(window.location.pathname, '/me')) return;
       const hash = window.location.hash;
       // Expo can strip the fragment when a stacked lesson or practice set
       // closes. Only an actual history event should dismiss the open results.
@@ -212,7 +215,7 @@ export default function Me() {
     };
     // Focus can return while the URL still belongs to the stacked route.
     // Let Expo consume its pending history.go before handling local Back.
-    let returning = window.location.pathname !== '/me';
+    let returning = !webRouteMatches(window.location.pathname, '/me');
     const pop = (event: PopStateEvent) => {
       const id = event.state?.id;
       if (returning) {
@@ -222,18 +225,18 @@ export default function Me() {
         const hash = window.location.hash;
         if (id === webEntry.current && hash.startsWith('#me=')) requestAnimationFrame(() => {
           const entry = window.history.state;
-          if (entry?.id === id && intendedOpen.current && window.location.pathname === '/me' && !window.location.hash) {
+          if (entry?.id === id && intendedOpen.current && webRouteMatches(window.location.pathname, '/me') && !window.location.hash) {
             window.history.replaceState({ ...entry, meView: true }, '', hash);
           }
         });
         return;
       }
-      if (window.location.pathname !== '/me' || typeof id !== 'string' || id !== webEntry.current) return;
+      if (!webRouteMatches(window.location.pathname, '/me') || typeof id !== 'string' || id !== webEntry.current) return;
       if (!event.state?.meView && !webTrail.current.hashes.length) return;
       event.stopImmediatePropagation();
       sync(event);
     };
-    if (typeof window.history.state?.id === 'string' && window.location.pathname === '/me') {
+    if (typeof window.history.state?.id === 'string' && webRouteMatches(window.location.pathname, '/me')) {
       webEntry.current = window.history.state.id;
     }
     sync();
@@ -274,7 +277,7 @@ export default function Me() {
   }, [visible]);
 
   useEffect(() => {
-    if (Platform.OS !== 'web' || !evidence || visible || typeof ResizeObserver === 'undefined') return;
+    if (Platform.OS !== 'web' || desktop || !evidence || visible || typeof ResizeObserver === 'undefined') return;
     const frame = activeMeElement('me-root');
     const body = frame?.querySelector<HTMLElement>('[data-testid="me-overview-body"]');
     const labels = body?.querySelector<HTMLElement>('[data-testid="me-topic-labels"]');
@@ -293,7 +296,7 @@ export default function Me() {
     observer.observe(labels);
     check();
     return () => observer.disconnect();
-  }, [evidence, scrollAllowed, visible]);
+  }, [desktop, evidence, scrollAllowed, visible]);
 
   const courseFold = useAnimatedStyle(() => {
     const k = open.get();
@@ -318,7 +321,30 @@ export default function Me() {
     router.push(action.href);
   };
   const target = examTarget(readyState.profile.exam, now);
-  const overview = (
+  const retryReading = () => {
+    setReadError(false); setRetrying(true); setReadAttempt(n => n + 1);
+  };
+  const toolbar = <View style={styles.actions}>
+    {evidence && <MomentumChip streak={readyState.streak} now={now} onPress={() => setStreak(true)} />}
+    <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/settings')} style={styles.gear}>
+      <Art xml={uiIcon('settings')} width={23} color={p.ink} />
+    </Pressable>
+  </View>;
+  const targetControl = target && (profileReady ?
+    <Pressable accessibilityRole="button" accessibilityHint="Change your Unit 1 exam session"
+      disabled={!desktop && visible} tabIndex={!desktop && visible ? -1 : 0}
+      onPress={() => router.push({ pathname: '/onboarding/exam', params: { from: 'me' } })}
+      style={({ pressed }) => [styles.target, { opacity: pressed ? .6 : 1 }]}>
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.targetTitle, { color: p.forceText }]}>Exam session: {target.name}</Text>
+        <Text style={[styles.count, { color: p.muted }]}>{target.detail}</Text>
+      </View>
+      <Art xml={uiIcon('forward')} width={17} color={p.forceText} />
+    </Pressable> : <View style={styles.target} />);
+  const results = current && <LessonResults level={current} view={view} onChange={moveView}
+    recommendation={action && <Suggestion action={action} onPress={go} />}
+    compactRecommendation={action && <Suggestion action={action} onPress={go} compact />} />;
+  const overview = !desktop && (
     <View testID="me-overview-body" style={[styles.column, { paddingTop: safe.top + 10 }]}>
       <View style={styles.header}>
         {visible && <Pressable ref={backRef} testID="me-topic-back" accessibilityRole="button"
@@ -329,16 +355,9 @@ export default function Me() {
           {displayed?.title ?? 'Me'}
         </Text>
         {visible ? (!compact && displayed && <Text style={[styles.count, { color: p.muted }]}>{displayed.done} of {displayed.total} done</Text>)
-          : <View style={styles.actions}>
-            {evidence && <MomentumChip streak={readyState.streak} now={now} onPress={() => setStreak(true)} />}
-            <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/settings')} style={styles.gear}>
-              <Art xml={uiIcon('settings')} width={23} color={p.ink} />
-            </Pressable>
-          </View>}
+          : toolbar}
       </View>
-      {readError && <ProgressReadError onRetry={() => {
-        setReadError(false); setRetrying(true); setReadAttempt(n => n + 1);
-      }} />}
+      {readError && <ProgressReadError onRetry={retryReading} />}
       {!!evidence && <>
         <Animated.View style={[styles.fold, courseFold]} aria-hidden={visible}
           accessibilityElementsHidden={visible} importantForAccessibility={visible ? 'no-hide-descendants' : 'auto'}>
@@ -348,32 +367,25 @@ export default function Me() {
               Edexcel IAL · Unit 1{!compact && evidence.done > 0 ? ` · ${evidence.done} of ${evidence.total} done` : ''}
             </Text>
             {/* Keep the space, but do not offer the previous month after an edit. */}
-            {target && !profileReady ? <View style={styles.target} /> : target ? <Pressable accessibilityRole="button" accessibilityHint="Change your Unit 1 exam session"
-              disabled={visible} tabIndex={visible ? -1 : 0}
-              onPress={() => router.push({ pathname: '/onboarding/exam', params: { from: 'me' } })}
-              style={({ pressed }) => [styles.target, { opacity: pressed ? .6 : 1 }]}>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.targetTitle, { color: p.forceText }]}>Exam session: {target.name}</Text>
-                <Text style={[styles.count, { color: p.muted }]}>{target.detail}</Text>
-              </View>
-              <Art xml={uiIcon('forward')} width={17} color={p.forceText} />
-            </Pressable> : <Text style={[styles.overviewCue, { color: p.muted }]}>Choose a topic to see your lesson results.</Text>}
+            {targetControl || <Text style={[styles.overviewCue, { color: p.muted }]}>Choose a topic to see your lesson results.</Text>}
           </View>
         </Animated.View>
         <LevelColumns counts={evidence.levels} chosen={picked} open={open} onChoose={pick} onLabelRef={rememberLabel} />
         {!!current && <Animated.View style={[styles.section, resultEntry]} pointerEvents={visible && interactable ? 'auto' : 'none'}
           aria-hidden={!visible || !interactable} accessibilityElementsHidden={!visible || !interactable}
           importantForAccessibility={visible && interactable ? 'auto' : 'no-hide-descendants'}>
-          <LessonResults level={current} view={view} onChange={moveView}
-            recommendation={action && <Suggestion action={action} onPress={go} />}
-            compactRecommendation={action && <Suggestion action={action} onPress={go} compact />} />
+          {results}
         </Animated.View>}
       </>}
     </View>
   );
   return (
     <View testID="me-root" style={[styles.root, { backgroundColor: p.page }]}>
-      {scrollAllowed ? <ScrollView testID="me-overflow-scroll" bounces={false} contentContainerStyle={styles.fill}>{overview}</ScrollView> : overview}
+      {desktop ? <DesktopMe top={safe.top} evidence={evidence} picked={picked} onPick={pick} titleRef={backRef}
+        onBack={back} viewingSummary={view.kind === 'summary'} onLabelRef={rememberLabel}
+        toolbar={toolbar} target={targetControl} results={results}
+        recovery={readError && <ProgressReadError onRetry={retryReading} />} />
+        : scrollAllowed ? <ScrollView testID="me-overflow-scroll" bounces={false} contentContainerStyle={styles.fill}>{overview}</ScrollView> : overview}
       {streak && <MomentumSheet streak={readyState.streak} now={now} onClose={closeStreak} />}
     </View>
   );

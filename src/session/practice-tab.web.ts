@@ -1,12 +1,13 @@
 import type { PracticeTab } from './practice-tab';
+import { webRouteMatches } from './web-route';
 const KEY = 'practice-tab/v1';
 let active: { owner: object; raw: string | null } | undefined;
 
 function sameReload(mode: string) {
   const entry = window.performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-  const clean = (path: string) => path.replace(/\.html$/,'').replace(/\/$/,'');
   const target = '/practice/' + mode;
-  return entry?.type === 'reload' && clean(new URL(entry.name).pathname) === target && clean(window.location.pathname) === target;
+  return entry?.type === 'reload' && webRouteMatches(new URL(entry.name).pathname, target)
+    && webRouteMatches(window.location.pathname, target);
 }
 
 /** One owner per mounted practice route. A normal entry starts fresh, even if its opener copied sessionStorage.

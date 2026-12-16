@@ -11,7 +11,7 @@ import type { CourseState } from '@/session/useCourseState';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, levelColors, LIP, radius, touch } from '@/theme/tokens';
 import { Art } from '@/ui/Art';
-import { SceneBox } from './CourseScene';
+import { MotionCover } from './MotionCover';
 import { courseTopics } from './courseTopics';
 
 const mechanics = courses.find(c => c.id === MECHANICS_ID && c.ready);
@@ -36,7 +36,7 @@ export function CoursePicker({ state, onOpen, onTopics }: {
         <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]}>Learn</Text>
         {loaded && mechanics && <>
           <View style={[styles.spread, { paddingBottom: actionHeight }]}>
-            <SceneBox />
+            <MotionCover />
             <View pointerEvents="none" style={[styles.words, short && styles.shortWords]}>
               <Text accessibilityRole="header" aria-level={2} style={[styles.courseTitle, short && styles.shortTitle, { color: p.ink }]}>
                 {mechanics.title}
