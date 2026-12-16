@@ -25,7 +25,8 @@ const saved = {
 };
 
 async function review(browser, viewport, fixture, enlarge) {
-  const hasGrade = fixture === 'grade';
+  const unreadable = fixture === 'closure-unreadable';
+  const hasGrade = fixture === 'grade' || unreadable;
   const desktop = viewport.width >= 880;
   const c = await browser.newContext({ viewport, colorScheme: enlarge ? 'dark' : 'light', reducedMotion: 'reduce', isMobile: !desktop, hasTouch: !desktop });
   try {
@@ -36,6 +37,7 @@ async function review(browser, viewport, fixture, enlarge) {
     const data = {...stable, ...(hasGrade ? saved : fixture === 'no-score' ? {
       'finished/v1':'["velocity-graph"]', 'runs/v1/velocity-graph':saved['runs/v1/velocity-graph'],
     } : {})};
+    if (unreadable) data['progress/second-look/v1'] = '{bad receipt';
     await p.addInitScript(data => {
       if (sessionStorage.meFixture) return;
       sessionStorage.meFixture = '1';
@@ -85,6 +87,7 @@ async function review(browser, viewport, fixture, enlarge) {
       assert.equal(await head.textContent(), 'Reading a position graph');
       await p.getByText('Final questions: 2/3 marks · 67%', {exact:true}).waitFor();
       assert.equal(new URL(p.url()).hash, '#me=motion&v=detail&q=position-graph');
+      if (unreadable) assert.equal(await p.getByTestId('me-next').count(), 0, 'unreadable Second look suppresses only the optional recommendation');
       await shot('attempt');
       await p.keyboard.press('Escape');
       await whenFocused(recent);
@@ -126,7 +129,7 @@ async function review(browser, viewport, fixture, enlarge) {
   const b = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM });
   try {
     for(const [w,h,fixture,scale] of [[1366,768,'empty',false],[980,620,'no-score',true],
-      [1366,768,'grade',false],[980,620,'grade',true],[390,844,'grade',false],[320,568,'grade',true]])
+      [1366,768,'closure-unreadable',false],[1366,768,'grade',false],[980,620,'grade',true],[390,844,'grade',false],[320,568,'grade',true]])
       await review(b,{width:w,height:h},fixture,scale);
   } finally { await b.close(); }
 })().catch(err=>{ console.error(err); process.exitCode = 1; });
