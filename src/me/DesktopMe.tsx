@@ -91,9 +91,13 @@ function DesktopKeys({ counts, chosen, onPick, onLabelRef }: {
   const tones = dark ? darkSolidTones : solidTones;
   const reduced = useReducedMotionPref();
   const [width, setWidth] = useState(0);
+  const [largeLabel, setLargeLabel] = useState(false);
   const { height, fontScale } = useWindowDimensions();
+  // Browser text zoom does not have to change fontScale or window width.
+  const large = fontScale > 1.25 || largeLabel;
   const art = useMemo(() => levelColumns(counts.map(c => ({ id: c.id, total: c.total, done: c.done, ...tones.levels[c.id] })), tones.slab), [counts, tones]);
-  const imageHeight = Math.round(Math.min(height < 670 ? 134 : 164, Math.max(100, width * .36)));
+  const imageLimit = height < 670 ? large ? 88 : 134 : 164;
+  const imageHeight = Math.round(Math.min(imageLimit, Math.max(100, width * .36)));
   const choose = (id: string) => { feedback.pick(); onPick(chosen === id ? null : id); };
   return (
     <View testID="me-desktop-topics" onLayout={({ nativeEvent: { layout } }) => setWidth(layout.width)} style={styles.topics}>
@@ -120,13 +124,14 @@ function DesktopKeys({ counts, chosen, onPick, onLabelRef }: {
             testID={'me-topic-label-' + c.id} accessibilityRole="button"
             accessibilityLabel={`${c.title}, ${c.done} of ${c.total} lessons done. View results`}
             accessibilityState={{ expanded: selected }} onPress={() => choose(c.id)}
-            style={({ pressed }) => [styles.key, fontScale > 1.25 && styles.largeKey,
+            style={({ pressed }) => [styles.key, large && styles.largeKey,
               { borderColor: selected ? color.text : dark ? 'transparent' : p.line,
                 backgroundColor: selected ? p.selectBg : dark ? p.paper : p.page, opacity: pressed ? .72 : 1 }]}>
             <View aria-hidden style={[styles.keyDot, { backgroundColor: color.main }]} />
-            <View style={styles.keyCopy}>
-              <Text style={[styles.keyTitle, { color: p.ink }]}>{c.title.replace(' and ', ' & ')}</Text>
-              <Text style={[styles.keyTotal, { color: selected ? color.text : p.muted }]}>{c.done}/{c.total}</Text>
+            <View style={[styles.keyCopy, large && styles.largeKeyCopy]}>
+              <Text onLayout={c.id === 'motion' ? e => setLargeLabel(e.nativeEvent.layout.height > 30) : undefined}
+                style={[styles.keyTitle, large && styles.largeKeyTitle, { color: p.ink }]}>{c.title.replace(' and ', ' & ')}</Text>
+              <Text style={[styles.keyTotal, large && styles.largeKeyTotal, { color: selected ? color.text : p.muted }]}>{c.done}/{c.total}</Text>
             </View>
           </Pressable>;
         })}
@@ -188,6 +193,9 @@ const styles = StyleSheet.create({
   largeKey: { flexBasis: '46%', maxWidth: '50%' },
   keyDot: { flexShrink: 0, width: 8, height: 8, marginTop: 8, borderRadius: 4 },
   keyCopy: { flex: 1, minWidth: 0 },
+  largeKeyCopy: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
+  largeKeyTitle: { minWidth: 0, flexShrink: 1 },
+  largeKeyTotal: { flexShrink: 0 },
   keyTitle: { fontFamily: font.bodySemi, fontSize: 19, lineHeight: 24 },
   keyTotal: { fontFamily: font.body, fontSize: 17, lineHeight: 22, fontVariant: ['tabular-nums'] },
   target: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 10 },
