@@ -1,4 +1,4 @@
-import { useState, type Ref } from 'react';
+import { useState, type ComponentRef, type Ref } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { svg } from '@/art/svg';
 import { uiIcon } from '@/art/uiIcons';
@@ -15,7 +15,7 @@ type Props = {
   total: number;
   onBack: () => void;
   onTopics?: () => void;
-  topicsRef?: Ref<View>;
+  topicsRef?: Ref<ComponentRef<typeof Pressable>>;
   onCountHeight: (height: number) => void;
 };
 
