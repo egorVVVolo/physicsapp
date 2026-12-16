@@ -36,6 +36,7 @@ type Props = {
   onDone: () => void;
   onReplay: () => void;
   focusReview?: FocusReview;
+  missedActions?: readonly FocusReview[];
   onTransfer?: (id: string) => void;
   onAccelerationPilot?: () => void;
   onMicrometerLab?: () => void;
@@ -50,7 +51,7 @@ const FEELS: { id: NonNullable<Run['feel']>; label: string }[] = [
 ];
 
 export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, onNext, nextLabel,
-  onDone, onReplay, focusReview, onTransfer, onAccelerationPilot, onMicrometerLab }: Props) {
+  onDone, onReplay, focusReview, missedActions, onTransfer, onAccelerationPilot, onMicrometerLab }: Props) {
   const { palette: p } = useTheme();
   const c = colorOfLesson(lesson.id);
   const insets = useSafeAreaInsets();
@@ -90,9 +91,11 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
   // Reuse the brief pointer-only guard when the existing result regains focus.
   const focused = useIsFocused();
   const returning = useVerdictLock(focused);
-  const type = useDesktopAnswer() ? readingType.wide : readingType.compact;
+  const desktop = useDesktopAnswer();
+  const type = desktop ? readingType.wide : readingType.compact;
   const transfer = onTransfer ? transferForRun(lesson.id, state.outcomes) : undefined;
-  const { width, fontScale } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
+  const tightSummary = view === 'summary' && !desktop && (width < 360 || height - insets.top - insets.bottom < 645);
   // A local experiment is not a recorded prediction. Only lessons with a
   // prediction step can have a meaningful third result, even on a replay.
   const includesPrediction = lesson.story.some(screen => screen.kind === 'predict');
@@ -110,8 +113,12 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
   const scoreBlock = (
     <View style={styles.scoreBlock}>
       <Text style={[styles.lessonName, type.context, { color: p.muted }]}>{lesson.title}</Text>
-      <Text testID="lesson-breakdown-score" style={[styles.score, type.subsection, { color: p.ink }]}>{displayedScore}</Text>
-      {selfMarked && <Text style={[styles.note, type.context, { color: p.muted }]}>Written explanations are self-assessed.</Text>}
+      <Text testID="lesson-breakdown-score" accessibilityLabel={displayedScore} style={[styles.score, type.subsection, { color: p.ink }]}>
+        {tightSummary ? `${score.earned}/${score.available} final marks` : displayedScore}
+      </Text>
+      {selfMarked && <Text accessibilityLabel="Written explanations are self-assessed." style={[styles.note, type.context, { color: p.muted }]}>
+        {tightSummary ? 'Includes self-assessment' : 'Written explanations are self-assessed.'}
+      </Text>}
     </View>
   );
 
@@ -129,12 +136,11 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
       {view === 'summary' ? (
         <View style={styles.summary} testID="lesson-breakdown-overview">
           <ScrollView bounces={false} alwaysBounceVertical={false} contentContainerStyle={styles.summaryReading}>
-            <View style={styles.summaryColumn}>
+            <View style={[styles.summaryColumn, tightSummary && styles.summaryColumnTight]}>
               {scoreBlock}
               {review && <View style={[styles.focusCard, { backgroundColor: p.paper }]}>
-                <Text accessibilityRole="header" style={[styles.h, type.subsection, { color: p.ink }]}>{review.title}</Text>
-                <Text style={[styles.body, type.answer, { color: p.ink }]}>{review.cue}</Text>
                 <LessonCheckAction testID="lesson-miss-action" check={review} onPress={review.onPress} note="Ungraded" embedded />
+                {!!review.cue && <Text style={[styles.body, type.answer, styles.focusCue, { color: p.ink, borderTopColor: p.line }]}>{review.cue}</Text>}
               </View>}
               <View style={styles.summaryActions}>
                 <Pressable testID="lesson-revisit-steps" accessibilityRole="button" onPress={() => open('review')}
@@ -155,7 +161,8 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
       ) : view === 'review' ? (
         <Frame key="review" settleOnOpen footer={footer}>
           {reviewOrder.map((t, i) => <MissedStep key={t.id} item={{ ...t, prompt: fullPrompts?.get(t.id) ?? t.prompt }}
-            heading={reviewOrder.length === 1 ? 'The missed step' : `Step ${i + 1} of ${reviewOrder.length}`} />)}
+            action={missedActions?.find(item => item.id === t.id)}
+            heading={reviewOrder.length === 1 ? 'Review this step' : `Step ${i + 1} of ${reviewOrder.length}`} />)}
         </Frame>
       ) : <Frame key="full" settleOnOpen footer={footer}>
         {scoreBlock}
@@ -307,7 +314,7 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
   );
 }
 
-function MissedStep({ item, heading }: { item: ReturnType<typeof trippedUp>[number]; heading: string }) {
+function MissedStep({ item, heading, action }: { item: ReturnType<typeof trippedUp>[number]; heading: string; action?: FocusReview }) {
   const { palette: p } = useTheme();
   const type = useDesktopAnswer() ? readingType.wide : readingType.compact;
   return <View style={styles.reviewStep}>
@@ -317,6 +324,7 @@ function MissedStep({ item, heading }: { item: ReturnType<typeof trippedUp>[numb
       {!!item.picked && <Text style={[styles.body, type.answer, { color: p.muted }]}>First answer: {item.picked}</Text>}
       <Text style={[styles.body, type.answer, { color: p.ink }]}>{item.note}</Text>
     </View>
+    {action && <LessonCheckAction testID={'lesson-step-action-' + item.id} check={action} onPress={action.onPress} note="Ungraded" />}
   </View>;
 }
 
@@ -361,7 +369,9 @@ const styles = StyleSheet.create({
   summary: { flex: 1, minHeight: 0 },
   summaryReading: { paddingHorizontal: CONTENT_GUTTER, paddingVertical: 12, alignItems: 'center' },
   summaryColumn: { width: '100%', maxWidth: CONTENT_MAX, gap: 14 },
-  focusCard: { borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10, gap: 4 },
+  summaryColumnTight: { gap: 8 },
+  focusCard: { borderRadius: 16, paddingHorizontal: 12, paddingVertical: 4, gap: 0 },
+  focusCue: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 6, paddingBottom: 8 },
   summaryActions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18 },
   summaryLink: { minHeight: 44, justifyContent: 'center' },
   summaryFooter: { alignItems: 'center', paddingHorizontal: CONTENT_GUTTER, paddingTop: 6, paddingBottom: 12 },

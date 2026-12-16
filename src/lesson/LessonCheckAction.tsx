@@ -20,7 +20,7 @@ export function LessonCheckAction({ check, onPress, testID = 'lesson-check-actio
       recordPrimaryPress(event.nativeEvent, Platform.OS === 'web');
       onPress();
     }}
-    style={({ pressed }) => [styles.action, embedded && styles.embedded, { borderColor: p.line, backgroundColor: pressed ? p.selectBg : p.paper }]}>
+    style={({ pressed }) => [styles.action, embedded && styles.embedded, { backgroundColor: pressed ? p.selectBg : p.paper }]}>
     <View style={styles.words}>
       <Text style={[styles.label, type.action, { color: embedded ? p.forceText : p.ink }]}>{check.action}</Text>
       <Text style={[styles.note, type.context, { color: p.muted }]}>{note}</Text>
@@ -34,7 +34,7 @@ export function LessonCheckAction({ check, onPress, testID = 'lesson-check-actio
 const styles = StyleSheet.create({
   action: { minHeight: touch, flexDirection: 'row', alignItems: 'center', gap: 8,
     borderRadius: radius.m, paddingHorizontal: 12, paddingVertical: 6 },
-  embedded: { borderRadius: 0, borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 0, marginTop: 4 },
+  embedded: { borderRadius: 12, paddingHorizontal: 2 },
   words: { flex: 1, minWidth: 0 },
   label: { fontFamily: font.bodySemi },
   note: { fontFamily: font.body },
