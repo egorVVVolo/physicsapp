@@ -111,7 +111,8 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
       returnPart.current = undefined;
       if (!(surface.current instanceof HTMLElement) || !part) return;
       const active = document.activeElement;
-      if (active instanceof HTMLElement && active !== document.body && active.getBoundingClientRect().height > 0) return;
+      if (active instanceof HTMLElement && surface.current.contains(active) && !active.closest('[inert],[aria-hidden=true]')
+        && active.getBoundingClientRect().height > 0) return;
       const id = view === 'review' ? 'lesson-review-step-' + part : 'lesson-revisit-steps';
       const target = surface.current.querySelector<HTMLElement>('[data-testid="' + id + '"]');
       if (target && !target.closest('[inert],[aria-hidden=true]') && target.getBoundingClientRect().height > 0) {
