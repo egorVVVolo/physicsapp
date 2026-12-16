@@ -16,7 +16,9 @@ const positions = [-6, 0, 6];
 
 /** One inspected instant. Graph slice, rail, labels and spoken numbers all
  * come from this same time; there is no animation publishing a future result. */
-export function CrossingSliceGraph({ time, mark, compact = false }: { time: number; mark: GraphPoint; compact?: boolean }) {
+export function CrossingSliceGraph({ time, mark, compact = false, graphOnly = false }: {
+  time: number; mark: GraphPoint; compact?: boolean; graphOnly?: boolean;
+}) {
   const { palette: p, dark } = useTheme();
   const { width, height, fontScale } = useWindowDimensions();
   const [readingHeight, setReadingHeight] = useState(0);
@@ -59,7 +61,7 @@ export function CrossingSliceGraph({ time, mark, compact = false }: { time: numb
       </Svg>
     </View>
 
-    <View style={[s.plate, { backgroundColor: p.paper, borderColor: p.line }]}
+    {!graphOnly && <View style={[s.plate, { backgroundColor: p.paper, borderColor: p.line }]}
       testID="meeting-evidence-rail" accessible accessibilityRole="image"
       accessibilityLabel={'Two lanes on the same position ruler. ' + spoken + ' The dashed ruler mark is at ' + signed(mark.position) + ' m.'}>
       <Svg width="100%" height={dense ? 55 : tight ? 64 : 82} viewBox="0 0 328 82" aria-hidden>
@@ -77,7 +79,7 @@ export function CrossingSliceGraph({ time, mark, compact = false }: { time: numb
         <SvgText x={43} y={79} textAnchor="middle" fill={p.muted} fontFamily={font.body} fontSize={13}>−6 m</SvgText>
         <SvgText x={299} y={79} textAnchor="middle" fill={p.muted} fontFamily={font.body} fontSize={13}>+6 m</SvgText>
       </Svg>
-    </View>
+    </View>}
     <View style={s.words}>
       <View testID="meeting-clock-reading" style={s.readings} accessibilityLiveRegion="polite">
         <Text testID="meeting-time-readout" onLayout={e => setReadingHeight(e.nativeEvent.layout.height)}
