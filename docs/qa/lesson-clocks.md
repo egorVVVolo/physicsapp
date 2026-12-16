@@ -6,6 +6,8 @@ In the first race both carts cover 36 m. A's finish reading appears at 8 s, when
 
 In the 18 m time trial, **Check time** plays a measured run. While it plays, the figure says it is running rather than giving the destination. The final drawn position and its reading should agree: 3 s → 9 m, 7 s → 24 m, 9 s or more → 36 m. Editing the time cancels a trial and resets the cart, so a previous result cannot interrupt a new one. The student's 6 s solution, hints, worked route and saved marks are unchanged.
 
+After the time trial, **Add the faster legs** opens the two bars. The **Compare metres / Compare seconds** switch sits under those bars instead of on a later page. The time view keeps total bar lengths in the ratio 8:9. The distance view puts both carts on the same 36 m scale: A divides it into 12 m and 24 m, B into two 18 m legs. Changing view does not change the trial, marks or lesson step.
+
 After the race, follow **Use the race data → Test a delayed run**. Predict how a four-second wait affects Cart A's average speed. Choose **Run with the wait**. Watch the clock and the delayed cart, then compare the same journey with and without a stop.
 
 | Elapsed time | Original cart | Cart with wait |
@@ -31,7 +33,7 @@ These experiments use the existing lesson steps and earn no marks. Reloading a c
 Run against a local web export with disposable profiles and the Playwright setup in [First pilot](first-pilot.md):
 
 ```sh
-for file in average-race-arrivals.cjs motion-trial-revisions.mjs first-lesson-from-home.cjs pilot-preflight.cjs flight-reasoning.mjs projectile-extra-drop.mjs; do
+for file in average-race-arrivals.cjs average-race-comparison.cjs motion-trial-revisions.mjs first-lesson-from-home.cjs pilot-preflight.cjs flight-reasoning.mjs projectile-extra-drop.mjs; do
   node "scripts/qa/$file" http://127.0.0.1:8586/ || exit 1
 done
 ```
