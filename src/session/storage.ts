@@ -12,6 +12,8 @@ import { parseMemory, type Memory } from '@/practice/memory';
 import { createTutorVisitStore } from '@/tutor/visit';
 import { createReadinessStore } from '@/practice/readiness';
 import { createMixedStore } from '@/practice/mixed-storage';
+import { createSecondLookStore } from '@/practice/second-look';
+import { lessons } from '@/content/lessons';
 import { createFreshPractice } from '@/practice/fresh-storage';
 import { createAdaptiveVelocityPilotStore } from '@/practice/adaptive-velocity-resume';
 
@@ -339,6 +341,17 @@ export async function resetProgress(): Promise<void> {
   })));
   await firstFlight.reset(previous, keys);
 }
+
+export const secondLookStore = createSecondLookStore(AsyncStorage, withStudyWrite, async lessonId => {
+  const [registeredFinished, memory, runs, progress] = await Promise.all([
+    loadFinishedLessons(true), loadMemory(true), loadRuns(lessonId, true),
+    loadProgress(lessons[lessonId], true),
+  ]);
+  return {
+    registeredFinished, memory, lastRuns: { [lessonId]: runs.at(-1) },
+    saved: progress ? { [lessonId]: { index: progress.state.index, finished: progress.state.finished, updatedAt: progress.updatedAt } } : {},
+  };
+});
 
 export const mixedReview = createMixedStore(AsyncStorage, withStudyWrite, () => loadFinishedLessons(true));
 export const readinessCheck = createReadinessStore(AsyncStorage, withStudyWrite);
