@@ -191,3 +191,18 @@ test('app guide stays optional on a broken or full device', async () => {
   guide.dismiss();
   assert.equal(await guide.open(), false);
 });
+
+test('the interactive tour has its own invitation, with no change to legacy flight', async () => {
+  const { createAppGuide, APP_GUIDE_KEY, APP_TOUR_KEY } = await import('./first-flight.ts');
+  for (const previous of [{ [APP_GUIDE_KEY]: 'done' }, { [key]: 'tie' }, { [key]: 'done' }]) {
+    const { io, data, writes, tab } = device(previous);
+    const tour = createAppGuide({ ...io, getItem: async name => data.get(name) ?? null }, APP_TOUR_KEY);
+    const before = await tab().open();
+    assert.equal(await tour.open(), true);
+    assert.deepEqual(writes, []);
+    tour.dismiss();
+    assert.equal(await tour.open(), false);
+    assert.equal(await tab().open(), before);
+    assert.deepEqual(writes, [[APP_TOUR_KEY, 'done']]);
+  }
+});

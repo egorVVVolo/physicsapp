@@ -15,6 +15,7 @@ import { IBMPlexMono_500Medium } from '@expo-google-fonts/ibm-plex-mono/500Mediu
 import { IBMPlexMono_600SemiBold } from '@expo-google-fonts/ibm-plex-mono/600SemiBold';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { TourProvider } from '@/home/TourContext';
 import { LaunchProvider } from '@/map/Launch';
 import { ThemeProvider, useTheme } from '@/theme/ThemeContext';
 import { PreferencesProvider } from '@/session/Preferences';
@@ -66,19 +67,21 @@ function Screens() {
   return (
     <LaunchProvider home={pathname === '/'}>
       <StatusBar style={dark ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShown: false, animation: reduced ? 'none' : 'default', contentStyle: { backgroundColor: p.page } }}>
-        <Stack.Screen name="(tabs)" />
-        {/* a lesson rises over the map like a card and drops back down; no swipe-to-leave, only × (it asks first) */}
-        <Stack.Screen name="lesson/[id]" options={{ animation: lessonTransition, gestureEnabled: false }} />
-        <Stack.Screen name="tutor" options={{ animation: lessonTransition, gestureEnabled: false }} />
-        <Stack.Screen name="tutor-attempt" options={{ animation: lessonTransition, gestureEnabled: false }} />
-        <Stack.Screen name="pilot/acceleration-graph" options={{ animation: lessonTransition, gestureEnabled: false }} />
-        <Stack.Screen name="mixed-review" options={{ animation: lessonTransition }} />
-        <Stack.Screen name="practice/[mode]" options={{ animation: lessonTransition, gestureEnabled: false }} />
-        <Stack.Screen name="welcome" options={{ animation: reduced ? 'none' : 'fade', gestureEnabled: false }} />
-        <Stack.Screen name="pilot/velocity-adaptive" options={{ animation: lessonTransition, gestureEnabled: false }} />
-        <Stack.Screen name="pilot/braking-lift" options={{ animation: lessonTransition, gestureEnabled: false }} />
-      </Stack>
+      <TourProvider>
+        <Stack screenOptions={{ headerShown: false, animation: reduced ? 'none' : 'default', contentStyle: { backgroundColor: p.page } }}>
+          <Stack.Screen name="(tabs)" />
+          {/* a lesson rises over the map like a card and drops back down; no swipe-to-leave, only × (it asks first) */}
+          <Stack.Screen name="lesson/[id]" options={{ animation: lessonTransition, gestureEnabled: false }} />
+          <Stack.Screen name="tutor" options={{ animation: lessonTransition, gestureEnabled: false }} />
+          <Stack.Screen name="tutor-attempt" options={{ animation: lessonTransition, gestureEnabled: false }} />
+          <Stack.Screen name="pilot/acceleration-graph" options={{ animation: lessonTransition, gestureEnabled: false }} />
+          <Stack.Screen name="mixed-review" options={{ animation: lessonTransition }} />
+          <Stack.Screen name="practice/[mode]" options={{ animation: lessonTransition, gestureEnabled: false }} />
+          <Stack.Screen name="welcome" options={{ animation: reduced ? 'none' : 'fade', gestureEnabled: false }} />
+          <Stack.Screen name="pilot/velocity-adaptive" options={{ animation: lessonTransition, gestureEnabled: false }} />
+          <Stack.Screen name="pilot/braking-lift" options={{ animation: lessonTransition, gestureEnabled: false }} />
+        </Stack>
+      </TourProvider>
     </LaunchProvider>
   );
 }

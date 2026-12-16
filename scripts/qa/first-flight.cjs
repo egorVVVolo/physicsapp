@@ -3,8 +3,8 @@ const assert = require('node:assert/strict');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const origin = new URL(process.argv[2] || 'http://127.0.0.1:8240/');
 assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname) && ['/', '/physicsapp/'].includes(origin.pathname));
-const key = 'first-flight/v1', guide = 'app-guide/v1';
-const welcome = 'How to use Physicsapp';
+const key = 'first-flight/v1', guide = 'app-tour/v2';
+const welcome = 'See how Physicsapp works';
 const records = page => page.evaluate(() => Object.fromEntries(Object.entries(localStorage)));
 const role = (p, type, name) => p.getByRole(type, { name, exact: true })
   .and(p.locator(':not([inert], [inert] *)')).filter({ visible: true });
@@ -37,15 +37,20 @@ async function check(browser, width, height, colorScheme, reducedMotion, choice)
     assert.ok(Math.abs(drop.y - launch.y) < 1 && drop.y + drop.height > rig.y + rig.height * .8, 'simultaneous landing');
     return launch.x - drop.x;
   };
+  const demo = async () => {
+    await tap('App guide');
+    await tap('Ball-drop demo');
+  };
   try {
     await page.goto(origin.href);
     await heading(page, welcome).waitFor();
-    for (const name of ['Learn', 'Practice', 'Me']) assert.equal(await button(page, 'Open ' + name).count(), 1);
-    await tap('Try a question');
+    assert.deepEqual(await records(page), {}, 'the invitation must not write anything');
+    await tap('Skip to Home');
+    await demo();
     await heading(page, question).waitFor();
     assert.equal(await button(page, 'Skip the opening animation').count(), 0);
     assert.equal(await heading(page, result).count(), 0);
-    assert.deepEqual(await records(page), {}, 'the invitation must not write anything');
+    assert.deepEqual(await records(page), { [guide]: 'done' }, 'viewing the demo must not write study data');
     for (const name of Object.values(choices)) assert.equal(await button(page, name).count(), 1);
     const start = await page.getByTestId('first-flight-ball-launch').boundingBox();
     const held = await page.getByTestId('first-flight-ball-drop').boundingBox();
@@ -55,14 +60,14 @@ async function check(browser, width, height, colorScheme, reducedMotion, choice)
     await tap('Check');
     if (choice !== 'tie') {
       await tap('Try again');
-      assert.deepEqual(await records(page), {}, 'the first hint must not count as a prediction');
+      assert.deepEqual(await records(page), { [guide]: 'done' }, 'the first hint must not count as a prediction');
       await tap(choices[choice]);
       await tap('Check');
     }
     await page.waitForFunction(([k, value]) => localStorage.getItem(k) === value, [key, choice]);
     if (choice === 'launch') {
       await page.reload(); // interruption before the animation finishes
-      await tap('Resume experiment');
+      await demo();
     }
     await heading(page, result).waitFor();
     const normal = await landing();
@@ -80,15 +85,16 @@ async function check(browser, width, height, colorScheme, reducedMotion, choice)
     assert.ok(normal > offset && Math.abs(faster - offset - 2 * (normal - offset)) < 1, 'double range, same vertical fall');
     const end = await page.getByTestId('first-flight-scene').boundingBox();
     assert.ok(end && Math.abs(end.y - initial.y) < 1 && Math.abs(end.height - initial.height) < 1, 'stationary rig');
-    assert.deepEqual(await records(page), { [key]: choice }, 'no progress, profile or streak for watching');
+    assert.deepEqual(await records(page), { [key]: choice, [guide]: 'done' }, 'no progress, profile or streak for watching');
     await role(page, 'tab', 'Practice').tap();
     await button(page, 'Try 1 question').waitFor();
     await role(page, 'tab', 'Home').tap();
+    await demo();
     await heading(page, result).waitFor();
     await page.reload();
-    await tap('Resume experiment');
+    await demo();
     await heading(page, result).waitFor();
-    // Resume is itself a primary tap: let its normal anti-double-tap lock finish.
+    // The sample may still be settling. Test repeated activation only when usable.
     await button(page, 'Start first lesson').click({ trial: true });
     await button(page, 'Start first lesson').evaluate(el => { el.click(); el.click(); });
     await page.waitForURL(u => u.pathname === origin.pathname + 'lesson/average-speed');

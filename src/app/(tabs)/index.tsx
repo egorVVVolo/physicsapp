@@ -4,7 +4,9 @@ import { BackHandler, Platform, Pressable, ScrollView, StyleSheet, useWindowDime
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { lessonStartHref } from '@/content/lesson-routes';
-import { AppGuide, GuideLink, useAppGuide } from '@/home/AppGuide';
+import { GuideLink } from '@/home/GuideLink';
+import { useTour } from '@/home/TourContext';
+import { TourWelcome } from '@/home/TourWelcome';
 import type { FlightPrediction } from '@/session/first-flight';
 import { FirstFlight } from '@/home/FirstFlight';
 import { useFirstFlight } from '@/home/useFirstFlight';
@@ -49,7 +51,9 @@ export default function Home() {
     setUnavailable(false);
     setAttempt(n => n + 1);
   }, []);
-  const guide = useAppGuide();
+  const tour = useTour();
+  const [invitation, setInvitation] = useState(false);
+  const [demo, setDemo] = useState(false);
   const [replay, setReplay] = useState<FlightPrediction | null>(null);
   const flight = useFirstFlight(attempt, refreshHome);
   const now = useStudyClock();
@@ -92,12 +96,29 @@ export default function Home() {
     && !state.finished.size && !Object.keys(state.saved).length
     && !state.profile.onboarded && !state.profile.exam && !state.streak.days.length
     && !Object.values(state.lastRuns).some(Boolean);
-  useSkipLaunch(guide.page === 'menu' || guide.page === 'sample' || showList);
+  const showWelcome = !demo && (invitation || (!!tour.offer && first && flight.state === null && resume.length === 0));
+  const closeInvite = useCallback(() => { setInvitation(false); tour.skip(); }, [tour.skip]);
+  useSkipLaunch(showWelcome || demo || showList || !!tour.step);
+  useFocusEffect(useCallback(() => () => { setInvitation(false); setDemo(false); }, []));
+  useFocusEffect(useCallback(() => {
+    if (!showWelcome || tour.step) return;
+    if (Platform.OS === 'web') {
+      const key = (event: KeyboardEvent) => {
+        if (event.key !== 'Escape' || event.defaultPrevented || event.repeat || event.isComposing) return;
+        event.preventDefault();
+        closeInvite();
+      };
+      window.addEventListener('keydown', key);
+      return () => window.removeEventListener('keydown', key);
+    }
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { closeInvite(); return true; });
+    return () => sub.remove();
+  }, [closeInvite, showWelcome, tour.step]));
 
   // A cached snapshot may belong to the screen before the last lesson. Neither
   // "Start" nor "Course complete" should be actionable until this focus read.
   if (!ready && unavailable) return <ProgressReadError onRetry={refreshHome} />;
-  if (!ready || !state.loaded || !guide.page || (first && flight.state === undefined)) return <View style={{ flex: 1, backgroundColor: p.page }} />;
+  if (!ready || !state.loaded || (first && (flight.state === undefined || tour.offer === undefined))) return <View style={{ flex: 1, backgroundColor: p.page }} />;
   function start(lessonId: string) {
     // Home can still receive a second tap before Router hides this copy.
     if (launching.current) return;
@@ -105,20 +126,19 @@ export default function Home() {
     router.push(lessonStartHref(lessonId, 'home'));
   }
   const freshFlight = first && flight.state !== undefined && flight.state !== 'done';
-  if (guide.page === 'menu') {
-    return <AppGuide resume={freshFlight && !!flight.state} onSkip={guide.close}
-      onSample={() => { setReplay(null); guide.sample(); }} />;
-  }
-  if (guide.page === 'sample') {
+  if (tour.step) return <View style={{ flex: 1, backgroundColor: p.page }} />;
+  if (showWelcome) return <TourWelcome onSkip={closeInvite} onStart={tour.begin}
+    onExperiment={invitation ? () => { closeInvite(); setReplay(null); setDemo(true); } : undefined} />;
+  if (demo) {
     const leave = () => {
-      guide.close();
+      setDemo(false);
       if (freshFlight) flight.leave();
     };
     // A replay on a returning device is strictly local to this screen.
     // In particular, it can never replace a real draft with lesson one.
     return <FirstFlight prediction={freshFlight ? flight.state as FlightPrediction | null : replay}
       onPredict={freshFlight ? flight.predict : setReplay} onSkip={leave}
-      onStart={freshFlight ? () => { guide.close(); flight.leave(() => start(readyRefs[0].r.id)); } : undefined} />;
+      onStart={freshFlight ? () => { setDemo(false); flight.leave(() => start(readyRefs[0].r.id)); } : undefined} />;
   }
   function openWork(work: Work) {
     if (launching.current) return;
@@ -130,7 +150,7 @@ export default function Home() {
     onOpen={openWork} restoreFocus={keyboardList.current} />;
 
   const tightWork = resume.length > 0 && width < 370 && height < 690 && Math.max(fontScale, guideHeight / 23) > 1.25;
-  const guideLink = <GuideLink wide={wide} onPress={guide.show}
+  const guideLink = <GuideLink wide={wide} announced={tour.offer} onPress={() => setInvitation(true)}
     onTextHeight={setGuideHeight} compact={tightWork} />;
   const tools = <ResumeShelf works={resume} guide={guideLink} wide={wide} anchor={workAnchor} compact={tightWork}
     onOpen={openWork} onChoose={() => {
