@@ -2,12 +2,13 @@ import { MECHANICS_ID } from '../content/courses.ts';
 import { lessonStartHref } from '../content/lesson-routes.ts';
 import { freshOffer, freshSkillForLesson, freshSkillForQuestion } from '../practice/fresh-bank.ts';
 import type { FreshSession, FreshState } from '../practice/fresh-state.ts';
-import { unresolvedAt } from '../practice/fresh-evidence.ts';
+import type { SecondLookRecords } from '../practice/second-look.ts';
 import { checkForPart, type QuickCheck } from './quickChecks.ts';
 import { practiceSignals } from '../practice/practiceSignals.ts';
 import type { CourseState } from '../session/useCourseState.ts';
 import type { LevelEvidence, LessonEvidence } from './lessonEvidence.ts';
 import { trails } from './skillTrail.ts';
+import { recommendationAt } from './recommendation-receipt.ts';
 import { practiceSignal } from './practiceSignal.ts';
 import type { ResultsView } from './resultPages.ts';
 
@@ -42,7 +43,7 @@ function card(row: LessonEvidence, label = 'Open card: ' + row.title): ResultAct
  * such evidence, use the actual checkpoint or an earned notebook card. */
 export function resultAction(
   levels: readonly LevelEvidence[], level: LevelEvidence, view: ResultsView,
-  state: Pick<CourseState, 'memory' | 'lastRuns'>, practice: ResultPractice | null,
+  state: Pick<CourseState, 'memory' | 'lastRuns'>, practice: ResultPractice | null, closed?: SecondLookRecords,
 ): ResultAction | null {
   if (view.kind === 'all') return null;
   const completed = level.lessons.filter(row => row.status === 'completed');
@@ -51,7 +52,7 @@ export function resultAction(
   const signal = practiceSignal(level, state, {
     skillForQuestion: freshSkillForQuestion, skillForLesson: freshSkillForLesson,
     signals: practice ? practiceSignals(practice.fresh.history) : undefined,
-    lessonId: detail?.id,
+    lessonId: detail?.id, closed,
   });
   const source = signal && completed.find(row => row.id === signal.lessonId);
   if (signal && source) {
@@ -94,7 +95,7 @@ export function resultAction(
         const key = row.id + '/' + part.id;
         const check = checkForPart(key);
         if (!check) continue;
-        const at = unresolvedAt(part.id, state.lastRuns[row.id], state.memory.cards[key]);
+        const at = recommendationAt(row.id, part.id, state.lastRuns[row.id], state.memory.cards[key], closed);
         if (at !== undefined && (!pick || at > pick.at)) pick = { check, at };
       }
     }

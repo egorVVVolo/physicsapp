@@ -1,15 +1,18 @@
 import { subjectTopics } from '../content/practice/fresh-topics.ts';
 import { lessons } from '../content/lessons.ts';
 import { questionIds } from '../content/types.ts';
-import { timestamp, unresolvedAt } from '../practice/fresh-evidence.ts';
+import { timestamp } from '../practice/fresh-evidence.ts';
+import type { SecondLookRecords } from '../practice/second-look.ts';
 import type { CourseState } from '../session/useCourseState.ts';
 import type { LevelEvidence, LessonEvidence } from './lessonEvidence.ts';
+import { recommendationAt } from './recommendation-receipt.ts';
 import { trails } from './skillTrail.ts';
 
 type Options<S extends string> = {
   skillForQuestion: (key: string) => S | undefined;
   skillForLesson: (lessonId: string) => S | undefined;
   lessonId?: string;
+  closed?: SecondLookRecords;
   signals?: {
     /** One timestamp per distinct item, not per tap or session. */
     independentAt: Partial<Record<S, readonly number[]>>;
@@ -85,7 +88,7 @@ type Candidate<S extends string> = {
  * This is not a grade, a mastery estimate or a count of incorrect attempts. */
 export function practiceSignal<S extends string>(
   level: LevelEvidence, state: Pick<CourseState, 'memory' | 'lastRuns'>,
-  { skillForQuestion, skillForLesson, lessonId, signals }: Options<S>,
+  { skillForQuestion, skillForLesson, lessonId, signals, closed }: Options<S>,
 ): PracticeSignal<S> | null {
   const candidates = new Map<string, Candidate<S>>();
   const anchors = trails[level.id] ?? [];
@@ -98,9 +101,10 @@ export function practiceSignal<S extends string>(
       const key = row.id + '/' + id;
       if (seen.has(key)) continue;
       seen.add(key);
-      const at = unresolvedAt(id, state.lastRuns[row.id], state.memory.cards[key]);
-      if (at === undefined) continue;
       const bankId = skillForQuestion(key);
+      const at = recommendationAt(row.id, id, state.lastRuns[row.id], state.memory.cards[key], closed,
+        bankId ? signals?.lastMissAt[bankId] : undefined);
+      if (at === undefined) continue;
       const anchor = anchors.find(a => a.keys.includes(key));
       const skillId = bankId ?? anchor?.keys[0];
       if (!skillId) continue;

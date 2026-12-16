@@ -13,6 +13,7 @@ import { stress, youngModulus } from '../physics/young.ts';
 import { verdictCopy } from '../ui/verdict-copy.ts';
 import { freshSkillForQuestion } from '../practice/fresh-bank.ts';
 import { emptyMemory, recordAnswers } from '../practice/memory.ts';
+import { secondLook, type SecondLookRecords } from '../practice/second-look.ts';
 import type { Run } from '../session/logic.ts';
 import { readyRefs } from '../session/progress.ts';
 import { pairedNumericChecks } from '../session/self-marking.ts';
@@ -49,10 +50,10 @@ function fixture(id: string, miss: string) {
   const practice = {
     registeredFinished: state.registeredFinished, fresh: { active: null, history: [], seenFamilyIds: [] },
   };
-  const action = (summary = false) => {
+  const action = (summary = false, closed: SecondLookRecords = {}) => {
     const { levels } = courseEvidence(state)!;
     const topic = levels.find(level => level.lessons.some(row => row.id === id))!;
-    return resultAction(levels, topic, summary ? overviewResults : { kind: 'detail', lessonId: id }, state, practice);
+    return resultAction(levels, topic, summary ? overviewResults : { kind: 'detail', lessonId: id }, state, practice, closed);
   };
   return { state, action };
 }
@@ -81,6 +82,48 @@ test('every current final part targets a Fresh skill, a named trail or one exact
       assert.deepEqual(state, before);
     }
   }
+});
+
+test('a completed Second look removes exactly its recommendation, not the original marks', () => {
+  for (const item of quickChecks) for (const key of item.sources) {
+    const [id, part] = key.split('/');
+    const { state, action } = fixture(id, part);
+    const target = { pathname: '/quick-check', params: { item: item.id } };
+    const before = structuredClone(state);
+    assert.deepEqual(action()?.href, target, key);
+    assert.deepEqual(action(false, { [key]: time - 1 })?.href, target, key + ' older receipt');
+    assert.deepEqual(action(false, { [key]: time + 1 })?.href, target, key + ' unrelated receipt');
+    assert.deepEqual(action(false, { [id + '/wrong-part']: time })?.href, target, key + ' unrelated part');
+    assert.notDeepEqual(action(false, { [key]: time })?.href, target, key + ' closed in Practice');
+    assert.notDeepEqual(action(true, { [key]: time })?.href, target, key + ' closed in summary');
+    assert.deepEqual(state, before);
+    state.lastRuns[id] = attempt(id, part, time + 100);
+    assert.deepEqual(action(false, { [key]: time })?.href, target, key + ' new replay');
+  }
+});
+
+test('each of the 132 valid reviewed final parts returns to the same unchanged result', () => {
+  let reviewed = 0;
+  for (const id of ids) for (const part of lessons[id].skillCheck.flatMap(questionIds)) {
+    const { state, action } = fixture(id, part);
+    const repair = secondLook({ ...state, saved: {} }, {}, { lessonId: id, partId: part });
+    assert.ok(repair, id + '/' + part);
+    const closed = { [id + '/' + part]: repair.at };
+    const before = structuredClone(state.lastRuns[id]);
+    const fallback = action(false, closed);
+    assert.deepEqual(fallback?.href, { pathname: '/notebook', params: { card: id } }, id + '/' + part);
+    assert.equal(fallback.cue, undefined);
+    assert.deepEqual(state.lastRuns[id], before);
+    reviewed++;
+  }
+  assert.equal(reviewed, 132);
+});
+
+test('one reviewed source never suppresses a different missed part with the same transfer', () => {
+  const { state, action } = fixture('measuring-g', 'systematic');
+  state.lastRuns['motion-workout'] = attempt('motion-workout', 'cp1-trigger', time - 500);
+  assert.deepEqual(action(true, {'measuring-g/systematic': time})?.href, { pathname: '/quick-check', params: { item: 'timer' } });
+  assert.deepEqual(action(false, {'measuring-g/systematic': time})?.href, { pathname: '/notebook', params: { card: 'measuring-g' } });
 });
 
 test('missing marks, newer independent practice and a replay draft cannot become a false diagnosis', () => {

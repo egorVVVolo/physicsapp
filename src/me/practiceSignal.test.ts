@@ -115,6 +115,24 @@ test('same-day practice and old memory cannot override a newer lesson, and later
   assert.equal(practiceSignal(level(), state, bank)?.sourceKey, key);
 });
 
+test('exact receipt closure clears its cue; newer independent work or a newer miss keeps its own meaning', () => {
+  const { state, level, card } = fixture([graph]);
+  const part = 'greenhouse-cart.displacement', key = graph + '/' + part;
+  state.lastRuns[graph] = run({ [part]: 'assisted' }, 2, { [part]: [1, 2] });
+  const closed = { [key]: noon(2) };
+  assert.equal(practiceSignal(level(), state, { ...bank, closed }), null);
+  const later = { independentAt: {}, lastMissAt: { [area]: noon(3) } };
+  assert.equal(practiceSignal(level(), state, { ...bank, closed, signals: later })?.sourceKey, key,
+    'new independent item evidence is not a repeat of the old receipt');
+  card(key, 'assisted', 3);
+  assert.equal(practiceSignal(level(), state, { ...bank, closed })?.sourceKey, key,
+    'a newer saved miss is not suppressed by an old receipt');
+  card(key, 'independent', 4);
+  assert.equal(practiceSignal(level(), state, { ...bank, closed }), null);
+  state.lastRuns[graph] = run({ [part]: 'assisted' }, 5, { [part]: [1, 2] });
+  assert.equal(practiceSignal(level(), state, { ...bank, closed })?.sourceKey, key);
+});
+
 test('fresh success evidence is per distinct item, not timestamp; a subsequent miss or new lesson signal restores priority', () => {
   const { state, level } = fixture();
   state.lastRuns[speed] = run({ turn: 'assisted' }, 3);
