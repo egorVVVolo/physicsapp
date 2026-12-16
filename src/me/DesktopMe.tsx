@@ -31,12 +31,14 @@ export function DesktopMe({
   top, evidence, picked, onPick, titleRef, onBack, viewingSummary, onLabelRef, toolbar, target, recovery, results,
 }: Props) {
   const { palette: p, dark, level } = useTheme();
+  const { height } = useWindowDimensions();
+  const short = height < 670;
   const subject = evidence?.levels.find(item => item.id === picked);
   const color = subject ? level(levelColors[subject.id]) : null;
   return (
     <ScrollView testID="me-overflow-scroll" bounces={false} contentContainerStyle={styles.fill}>
-      <View testID="me-desktop" style={[styles.shell, { paddingTop: top + 23 }]}>
-        <View style={styles.toolbar}>
+      <View testID="me-desktop" style={[styles.shell, { paddingTop: top + (short ? 17 : 23) }]}>
+        <View style={[styles.toolbar, short && styles.shortToolbar]}>
           <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]}>Me</Text>
           {toolbar}
         </View>
@@ -119,8 +121,8 @@ function DesktopKeys({ counts, chosen, onPick, onLabelRef }: {
             accessibilityLabel={`${c.title}, ${c.done} of ${c.total} lessons done. View results`}
             accessibilityState={{ expanded: selected }} onPress={() => choose(c.id)}
             style={({ pressed }) => [styles.key, fontScale > 1.25 && styles.largeKey,
-              { borderColor: selected ? color.text : p.line, backgroundColor: selected ? p.selectBg : p.page,
-                opacity: pressed ? .72 : 1 }]}>
+              { borderColor: selected ? color.text : dark ? 'transparent' : p.line,
+                backgroundColor: selected ? p.selectBg : dark ? p.paper : p.page, opacity: pressed ? .72 : 1 }]}>
             <View aria-hidden style={[styles.keyDot, { backgroundColor: color.main }]} />
             <View style={styles.keyCopy}>
               <Text style={[styles.keyTitle, { color: p.ink }]}>{c.title.replace(' and ', ' & ')}</Text>
@@ -164,6 +166,7 @@ const styles = StyleSheet.create({
   fill: { flexGrow: 1 },
   shell: { flexGrow: 1, alignSelf: 'center', width: '100%', maxWidth: 1096, paddingHorizontal: 26, paddingBottom: 26 },
   toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 23, minHeight: 44 },
+  shortToolbar: { marginBottom: 10 },
   title: { fontFamily: font.display, fontSize: 40, lineHeight: 47 },
   recovery: { flex: 1, minHeight: 280 },
   bench: { flexGrow: 1, flexDirection: 'row', alignItems: 'stretch', gap: 30, minHeight: 405 },

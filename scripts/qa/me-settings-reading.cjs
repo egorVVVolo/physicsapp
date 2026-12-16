@@ -40,13 +40,11 @@ async function read(browser, width, height, colorScheme, scale) {
       return e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
     }), 'not reachable');
   };
-  const zoom = testId => page.getByTestId(testId).evaluate(root => {
-    for (const el of root.querySelectorAll('[dir=auto]')) {
-      const {fontSize, lineHeight} = getComputedStyle(el);
-      el.style.setProperty('font-size', (parseFloat(fontSize)*1.5)+'px', 'important');
-      if (lineHeight.endsWith('px')) el.style.setProperty('line-height',(parseFloat(lineHeight)*1.5)+'px','important');
-    }
-  });
+  // Approximate 150% browser text-only scaling, keeping the override through a Me overflow remount.
+  const zoom = testId => page.addStyleTag({content: `
+    [data-testid="${testId}"] [dir="auto"] { font-size: 24px !important; line-height: 32px !important; }
+    [data-testid="${testId}"] [role="heading"][dir="auto"] { font-size: 36px !important; line-height: 44px !important; }
+  `});
   const hasHorizontalSpill = () => page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
   try {
     await page.goto(new URL('/me',origin).href);
@@ -59,6 +57,11 @@ async function read(browser, width, height, colorScheme, scale) {
       assert.equal(await size(motion.getByText('1/10',{exact:true})),17);
     }
     await fit(materials,true);
+    if (width>=880) {
+      const session = role('button',/^Exam session/);
+      const [area, tab] = await Promise.all([session.boundingBox(), role('tab','Me').boundingBox()]);
+      assert.ok(area.y + area.height <= tab.y + 1,'Exam session fits below the enlarged keys');
+    }
     await shot('me');
     await materials.press('Enter');
     await role('heading','Materials').waitFor();
