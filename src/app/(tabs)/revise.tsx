@@ -245,8 +245,11 @@ function PracticeLanding() {
     : undefined;
   const mixDetail = mix?.stage === 'complete' ? 'View results'
     : mix && resumeMix ? `Resume ${mixView(mix).index + 1} of ${mix.lessonIds.length}` : `${Math.min(3, mixCount)} cases`;
+  // Restoring focus before the repair read settles would target the fallback
+  // shortcut, which disappears when the actual Second look rows arrive.
+  const observeMixReturn = !loading && showMix && savedMix !== undefined && (!active || observeRepairReturn);
   useFocusEffect(useCallback(() => {
-    if (loading || !showMix || !returnToMix.current || Platform.OS !== 'web') return;
+    if (!observeMixReturn || !returnToMix.current || Platform.OS !== 'web') return;
     const frame = requestAnimationFrame(() => {
       if (mixButton.current instanceof HTMLElement) {
         mixButton.current.focus({ preventScroll: true });
@@ -254,7 +257,7 @@ function PracticeLanding() {
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [loading, showMix]));
+  }, [observeMixReturn]));
   let preview: string | undefined;
   let title = '', description = '', action = '';
   let press: (() => void) | undefined;
