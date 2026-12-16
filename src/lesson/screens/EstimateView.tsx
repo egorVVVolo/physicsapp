@@ -13,6 +13,7 @@ import { feedback } from '@/ui/feedback';
 import { useRightSound } from '../puzzle';
 import { VerdictFooter, type Verdict } from '@/ui/parts';
 import { Slider } from '@/ui/Slider';
+import { wideLesson } from '../reading';
 import { Frame } from '../Frame';
 import { CheckButton } from './CheckButton';
 import { Body, Instruction, Prompt } from '../text';
@@ -129,7 +130,7 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
     >
       {!showEvidence && <Prompt key="estimate-question">{placeRider && height <= 680
         ? 'Move Bruno to balance the light plank.' : screen.prompt}</Prompt>}
-      {!checked && !placeRider && <Instruction key="estimate-instruction">Tap or drag to set your estimate, then Check.</Instruction>}
+      {!checked && !placeRider && <Instruction key="estimate-instruction">{wideLesson(width) ? 'Move the marker to your estimate.' : 'Tap or drag to set your estimate, then Check.'}</Instruction>}
       {tallReview && originalKnown && <Body>{`You: ${said} · ${sc.symbol} = ${truth}`}</Body>}
       {originalKnown ? (strainRuler ? (
         // Put the exponent in one normal-flow readout. A fixed-size bubble plus

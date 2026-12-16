@@ -15,6 +15,7 @@ import { outcomeOf, STORY_TRIES, type Outcome, type Phase } from '@/session/logi
 import { revealed } from '@/session/reveal';
 import { alternateMomentumBoxes, matchingMomentumBuild } from '@/session/momentum-build-orders';
 import { shuffled, shuffledChips } from '@/session/shuffle';
+import { useLessonType } from '../reading';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, LIP, motion, radius, touch } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
@@ -106,6 +107,7 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
   const onPaper = Boolean(question);
   const compact = onPaper || Boolean(diagram);
 
+  const desk = useLessonType();
   const { width, height } = useWindowDimensions();
   const phone = Math.min(width, height) <= 600;
   const resultPhase = useResultPhase(locked, reduced || onPaper);
@@ -275,7 +277,7 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
     ) : (
       <View style={styles.fillFooter}>
         {cue && (
-          <Text accessibilityLiveRegion="polite" style={[styles.equationConfirmed, { color: equation === 'confirmed' ? p.okText : p.ink }]}>{cue}</Text>
+          <Text accessibilityLiveRegion="polite" style={[styles.equationConfirmed, desk?.answer, { color: equation === 'confirmed' ? p.okText : p.ink }]}>{cue}</Text>
         )}
         <CheckButton onPress={checkBoxes} disabled={!allFilled(filled) || status !== 'answering'} />
       </View>
@@ -309,7 +311,7 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
       {question ?? <Prompt>{screen.prompt}</Prompt>}
       {stage === 'choose' && screen.choose && !review ? (
         <View style={styles.block}>
-          <Text style={[styles.sub, { color: p.ink }]}>{screen.choose.prompt}</Text>
+          <Text style={[styles.sub, desk?.body, { color: p.ink }]}>{screen.choose.prompt}</Text>
           <OptionList>
             {options.map((o) => (
               <OptionCard
@@ -328,7 +330,7 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
         </View>
       ) : null}
       {stage === 'fill' && status === 'answering' && explain ? (
-        <Instruction>{compact ? 'Tap values to fill the boxes.' : 'Tap a value to put it in the next empty box. Tap a box to empty it.'}</Instruction>
+        <Instruction>{desk ? 'Choose a value to fill the next box. Select a filled box to clear it.' : compact ? 'Tap values to fill the boxes.' : 'Tap a value to put it in the next empty box. Tap a box to empty it.'}</Instruction>
       ) : null}
       {stage === 'fill' ? (
         <EquationBoard build={screen} filled={filled} boxState={boxState} disabled={status !== 'answering'} onTapBox={tapBox} resultPhase={review ? null : resultPhase} compact={compact || !!review} />
@@ -416,6 +418,7 @@ export function quantityGuide(filled: Filled, active: string | null, onClear: (n
 
 /** The values to place, in a wrapping row. */
 export function ChipRow({ rowRef, guide, unitCue, chips, boxes, alternate, order, used, dim, disabled, onTap, compact = false }: { rowRef?: Ref<ComponentRef<typeof View>>; guide?: ReturnType<typeof quantityGuide>; unitCue?: string; chips: BuildScreen['chips']; boxes: BuildScreen['boxes']; alternate?: BuildScreen['boxes']; /** The key the chips are shuffled by (the step's id). */ order: string; used: Set<string>; dim: boolean; disabled: boolean; onTap: (chipId: string) => void; compact?: boolean }) {
+  const desk = useLessonType();
   const shown = useMemo(() => shuffledChips(chips, boxes, order, alternate), [chips, boxes, order, alternate]);
   const { palette: p } = useTheme();
   // A full board accepts edits via a filled box or the matching placed chip.
@@ -425,8 +428,8 @@ export function ChipRow({ rowRef, guide, unitCue, chips, boxes, alternate, order
   const cue = unitCue && !disabled ? { id: cueId, text: unitCue } : undefined;
   return (
     <View ref={rowRef} style={[styles.chips, compact && styles.compactGap]} accessibilityLabel="Values">
-      {guide && <Text testID="build-next-quantity" accessibilityLiveRegion="polite" style={[styles.unitCue, { color: p.ink }]}>{guide.text}</Text>}
-      {cue && <Text nativeID={cue.id} style={[styles.unitCue, { color: p.ink }]}>{cue.text}</Text>}
+      {guide && <Text testID="build-next-quantity" accessibilityLiveRegion="polite" style={[styles.unitCue, desk?.cue, { color: p.ink }]}>{guide.text}</Text>}
+      {cue && <Text nativeID={cue.id} style={[styles.unitCue, desk?.cue, { color: p.ink }]}>{cue.text}</Text>}
       {shown.map((c) => {
         const placed = used.has(c.id);
         return <ChipCard key={c.id} cue={cue} label={c.label} used={placed} dim={dim || (full && !placed)}
@@ -516,6 +519,7 @@ function Box({ name, label, state, disabled, onPress, compact = false }: { name:
 /** A value to place. Once placed it leaves a dashed gap, so the row does not jump. */
 function ChipCard({ label, cue, used, dim, disabled, onPress, compact }: { label: string; cue?: {id: string; text: string}; used: boolean; dim: boolean; disabled: boolean; onPress: () => void; compact: boolean }) {
   const { palette: p } = useTheme();
+  const desk = useLessonType();
   return (
     <Pressable
       accessibilityRole="button"
@@ -531,7 +535,7 @@ function ChipCard({ label, cue, used, dim, disabled, onPress, compact }: { label
         used ? { borderColor: p.line, borderStyle: 'dashed', backgroundColor: p.page } : { borderColor: p.line, backgroundColor: pressed ? p.selectBg : p.page, borderBottomWidth: disabled ? 2 : 2 + LIP },
       ]}
     >
-      <Text style={[styles.chipText, { color: used && !disabled ? p.muted : used || dim ? p.faint : p.ink, opacity: used && disabled ? 0.5 : 1 }]} maxFontSizeMultiplier={1.3}>
+      <Text style={[styles.chipText, desk?.answer, { color: used && !disabled ? p.muted : used || dim ? p.faint : p.ink, opacity: used && disabled ? 0.5 : 1 }]} maxFontSizeMultiplier={1.3}>
         {label}
       </Text>
     </Pressable>

@@ -26,6 +26,7 @@ import { ScreenEnter, useReducedMotionPref } from '@/ui/motion';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { ChapterBanner } from './ChapterBanner';
 import { PuzzleContext, type PuzzleMoment } from './puzzle';
+import { READING_MAX, useLessonType } from './reading';
 import { CONTENT_MAX } from './Frame';
 import { LEAVE_SHEET_OUT, LeaveSheet } from './LeaveSheet';
 import { MotionReadingPages } from './motion/MotionReadingPages';
@@ -98,6 +99,7 @@ type Props = { lesson: Lesson; state: LessonState; onChange: (s: LessonState) =>
 export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot }: Props) {
   const { palette: p } = useTheme();
   const c = colorOfLesson(lesson.id);
+  const desk = useLessonType();
   const insets = useSafeAreaInsets();
   const items = itemsOf(lesson);
   const item = items[state.index];
@@ -406,7 +408,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
   return (
     <View style={[styles.root, { paddingTop: insets.top + 6, paddingBottom: insets.bottom, backgroundColor: p.page }]}>
       {/* The full-screen check intro owns its own close button; don't leave another one in tab order. */}
-      {item?.kind !== 'checkIntro' && <View style={styles.bar}>
+      {item?.kind !== 'checkIntro' && <View style={[styles.bar, desk && { maxWidth: READING_MAX + 40 }]}>
         <Pressable accessibilityRole="button" accessibilityLabel="Close the lesson" onPress={askToLeave} hitSlop={8} style={styles.close}>
           <CloseIcon color={p.muted} size={20} />
         </Pressable>
@@ -426,7 +428,7 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
         )}
         <View style={styles.dots} accessible accessibilityLabel={`Skill check: ${prog.checkDone} of ${prog.checkTotal} answered`}>
           {prog.checkTotal > 7 ? (
-            <Text aria-hidden style={[styles.count, { color: p.ink }]}>{prog.checkDone + ' / ' + prog.checkTotal}</Text>
+            <Text aria-hidden style={[styles.count, desk?.cue, { color: p.ink }]}>{prog.checkDone + ' / ' + prog.checkTotal}</Text>
           ) : Array.from({ length: prog.checkTotal }, (_, i) => <CheckDot key={i} done={i < prog.checkDone} color={c.main} />)}
         </View>
         {lesson.edition !== 'motion' && newChapter !== null && lesson.chapters && <ChapterBanner key={newChapter} n={newChapter} title={lesson.chapters[newChapter].title} color={c} />}

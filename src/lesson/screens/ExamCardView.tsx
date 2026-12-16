@@ -16,6 +16,7 @@ import { firstWrongRow } from '@/session/order';
 import { alternateMomentumBoxes } from '@/session/momentum-build-orders';
 import { examFigure } from '@/session/reveal';
 import { shuffled } from '@/session/shuffle';
+import { useLessonType } from '../reading';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, motion } from '@/theme/tokens';
 import { asAnswerSentence } from '@/ui/answer-explanation';
@@ -52,6 +53,7 @@ export const buildMarks = (marks: number, wrongBoxes: number) => Math.max(0, mar
 
 export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScores = [], onPart, onWrong, onNext }: Props) {
   const { palette: p } = useTheme();
+  const desk = useLessonType();
   const phone = useReadingPages();
   const { width, height } = useWindowDimensions();
   const reduced = useReducedMotionPref();
@@ -255,7 +257,10 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
     );
   }
 
-  const instruction = part.kind === 'choice' ? 'Tap an answer, then Check. One try.' : part.kind === 'build' ? 'One try.' : phone && !checked ? orderInstruction(rows) : 'Tap the statements in order. One try.';
+  const instruction = desk
+    ? part.kind === 'order' ? 'Choose the statements in order. You have one attempt.'
+      : part.kind === 'build' ? 'Fill the boxes. You have one attempt.' : 'Choose one answer. You have one attempt.'
+    : part.kind === 'choice' ? 'Tap an answer, then Check. One try.' : part.kind === 'build' ? 'One try.' : phone && !checked ? orderInstruction(rows) : 'Tap the statements in order. One try.';
   const total = screen.parts.reduce((n, x) => n + x.marks, 0);
 
   return (
@@ -270,10 +275,10 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
       endInView={phone && resultPhase ? 2 : undefined}
     >
       <View style={styles.head}>
-        <Text accessibilityRole="header" style={[styles.paperTitle, { color: p.ink }]}>Exam practice</Text>
-        <Text style={[styles.paperTotal, { color: p.muted }]}>{`${total} ${total === 1 ? 'mark' : 'marks'}`}</Text>
+        <Text accessibilityRole="header" style={[styles.paperTitle, desk?.prompt, { color: p.ink }]}>Exam practice</Text>
+        <Text style={[styles.paperTotal, desk?.cue, { color: p.muted }]}>{`${total} ${total === 1 ? 'mark' : 'marks'}`}</Text>
       </View>
-      <Text style={[styles.context, { color: p.ink }]} maxFontSizeMultiplier={1.3}>
+      <Text style={[styles.context, desk?.answer, { color: p.ink }]} maxFontSizeMultiplier={1.3}>
         {screen.context}
       </Text>
       {screen.parts.slice(0, at).map((x, i) => (
@@ -281,7 +286,7 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
       ))}
       {!complete && <>
         <PartHead letter={LETTERS[at]} part={part} />
-        {!checked && (paperFigure ? part.kind === 'build' && <Instruction>Tap values to fill the boxes.</Instruction> : <Instruction>{instruction}</Instruction>)}
+        {!checked && (paperFigure ? part.kind === 'build' && <Instruction>{desk ? 'Choose values to fill the boxes.' : 'Tap values to fill the boxes.'}</Instruction> : <Instruction>{instruction}</Instruction>)}
         {body}
       </>}
     </Frame>
@@ -295,14 +300,15 @@ function emptyOf(part: ExamPart): Filled {
 /** "(b) Calculate the work done by the pull.   [2]" */
 function PartHead({ letter, part }: { letter: string; part: ExamPart }) {
   const { palette: p } = useTheme();
+  const desk = useLessonType();
   return (
     <View style={styles.partHead} accessible accessibilityLabel={`Part ${letter}. ${part.command} ${part.text} ${part.marks} ${part.marks === 1 ? 'mark' : 'marks'}.`}>
-      <Text style={[styles.partText, { color: p.ink }]} maxFontSizeMultiplier={1.3}>
+      <Text style={[styles.partText, desk?.body, { color: p.ink }]} maxFontSizeMultiplier={1.3}>
         <Text style={styles.bold}>{`(${letter}) `}</Text>
         <Text style={styles.bold}>{part.command}</Text>
         {` ${part.text}`}
       </Text>
-      <Text style={[styles.marks, { color: p.muted }]}>{`[${part.marks}]`}</Text>
+      <Text style={[styles.marks, desk?.cue, { color: p.muted }]}>{`[${part.marks}]`}</Text>
     </View>
   );
 }
@@ -310,17 +316,18 @@ function PartHead({ letter, part }: { letter: string; part: ExamPart }) {
 /** Earlier wording still matters in a linked calculation; let the line wrap. */
 function FoldedPart({ letter, part, got }: { letter: string; part: ExamPart; got: number }) {
   const { palette: p } = useTheme();
+  const desk = useLessonType();
   const full = got === part.marks;
   const score = `Part ${letter}: ${got} of ${part.marks} ${part.marks === 1 ? 'mark' : 'marks'}.`;
   return (
     <View style={[styles.folded, { borderColor: p.line }]} accessible
       accessibilityLabel={`${score} ${part.command} ${part.text}`}>
-      <Text style={[styles.foldedText, { color: p.muted }]}>
+      <Text style={[styles.foldedText, desk?.cue, { color: p.muted }]}>
         <Text style={styles.bold}>{`(${letter}) ${part.command}`}</Text>
         {` ${part.text}`}
       </Text>
       {(full || got === 0) && <Mark kind={full ? 'ok' : 'bad'} color={full ? p.ok : p.bad} size={14} />}
-      <Text style={[styles.score, { color: full ? p.okText : got ? p.ink : p.badText }]}>{`${got}/${part.marks}`}</Text>
+      <Text style={[styles.score, desk?.cue, { color: full ? p.okText : got ? p.ink : p.badText }]}>{`${got}/${part.marks}`}</Text>
     </View>
   );
 }

@@ -4,20 +4,23 @@ import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 import { splitFormula } from './formula';
 import { fraction, variable } from './math';
+import { useLessonType } from './reading';
 import { MathDisplay } from './MathDisplay';
 
 export { splitFormula };
 
 export function Title({ children }: { children: string }) {
   const { palette: p } = useTheme();
-  return <Text accessibilityRole="header" style={[t.title, { color: p.ink }]}>{children}</Text>;
+  const desk = useLessonType();
+  return <Text accessibilityRole="header" style={[t.title, desk?.title, { color: p.ink }]}>{children}</Text>;
 }
 
 /** Reading text. Words wrapped in **double stars** are the key words of the screen and are set in bold. */
 export function Body({ children, style, ...rest }: TextProps & { children: string }) {
   const { palette: p } = useTheme();
+  const desk = useLessonType();
   return (
-    <Text {...rest} style={[t.body, { color: p.ink }, style]}>
+    <Text {...rest} style={[t.body, desk?.body, { color: p.ink }, style]}>
       {children.split('**').map((part, i) => (i % 2 === 1 ? <Text key={i} style={t.key}>{part}</Text> : part))}
     </Text>
   );
@@ -26,30 +29,33 @@ export function Body({ children, style, ...rest }: TextProps & { children: strin
 /** The question itself: the first thing to read on a question screen. */
 export function Prompt({ children }: { children: string }) {
   const { palette: p } = useTheme();
-  return <Text accessibilityRole="header" style={[t.prompt, { color: p.ink }]}>{children}</Text>;
+  const desk = useLessonType();
+  return <Text accessibilityRole="header" style={[t.prompt, desk?.prompt, { color: p.ink }]}>{children}</Text>;
 }
 
 /** How to answer ("Tap …", "Drag …"): one quiet line. */
 export function Instruction({ children }: { children: string }) {
   const { palette: p } = useTheme();
-  return <Text style={[t.instruction, { color: p.muted }]}>{children}</Text>;
+  const desk = useLessonType();
+  return <Text style={[t.instruction, desk?.cue, { color: p.muted }]}>{children}</Text>;
 }
 
 /** The key term is the heading. Keep it with its meaning and the formula it introduces.
  * A formula at the start of the text gets a line of its own. */
 export function TermCard({ term, text }: { term: string; text: string }) {
   const { palette: p } = useTheme();
+  const desk = useLessonType();
   const { formula, rest } = splitFormula(text);
   // Only this authored card has opted in; other definition prefixes still use their original typography.
   const fieldStrength = term === 'Gravitational field strength' && formula === 'g = F / m';
   return (
     <View style={t.card}>
-      <Text accessibilityRole="header" accessibilityLabel={`Definition: ${term}`} style={[t.term, { color: p.ink }]}>{term}</Text>
+      <Text accessibilityRole="header" accessibilityLabel={`Definition: ${term}`} style={[t.term, desk?.term, { color: p.ink }]}>{term}</Text>
       {fieldStrength ? <MathDisplay compact
         expression={[[variable('g'), '=', fraction([variable('F')], [variable('m')])]]}
         spoken="Gravitational field strength equals gravitational force divided by mass."/>
-        : formula && <Text style={[t.formula, { color: p.ink }]}>{formula}</Text>}
-      {rest !== '' && <Text style={[t.cardText, { color: p.ink }]}>{rest}</Text>}
+        : formula && <Text style={[t.formula, desk?.term, { color: p.ink }]}>{formula}</Text>}
+      {rest !== '' && <Text style={[t.cardText, desk?.body, { color: p.ink }]}>{rest}</Text>}
     </View>
   );
 }

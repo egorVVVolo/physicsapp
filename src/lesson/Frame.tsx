@@ -10,6 +10,7 @@ import { font } from '@/theme/tokens';
 import { MainButton } from '@/ui/parts';
 import { Glide, Rise, ScreenEnter, useReducedMotionPref } from '@/ui/motion';
 import { fitPhonePages, pageOfBlock } from './page-fit';
+import { READING_MAX, wideLesson } from './reading';
 import { Instruction, Prompt, Title } from './text';
 
 export const CONTENT_MAX = 560;
@@ -82,6 +83,7 @@ function PartArrow({ forward = false }: { forward?: boolean }) {
 
 export function Frame({ children, footer, answerFooter, center, fig, figAfter, figAfterHeading, figFirst, stillContent, settleOnOpen, calculation, follow, endInView, hiddenTailFooter, scrollToTop, startAtEnd }: Props) {
   const { width, height: screenHeight } = useWindowDimensions();
+  const wide = wideLesson(width);
   const phone = Math.min(width, screenHeight) <= 600;
   const reduced = useReducedMotionPref();
   const { palette: p } = useTheme();
@@ -313,7 +315,7 @@ export function Frame({ children, footer, answerFooter, center, fig, figAfter, f
             const visible = !fig || contentOffset.y < PAD_TOP + (sizes[FIG] ?? 0) * 0.7;
             if (visible !== figureVisible) setFigureVisible(visible);
           }}>
-          <View ref={column} style={styles.column}>
+          <View ref={column} style={[styles.column, wide && styles.wide]}>
             {items.map((item, i) => {
               const active = i >= current.from && i < current.to;
               const positive = (sizes[item.key] ?? 1) > 0;
@@ -333,7 +335,7 @@ export function Frame({ children, footer, answerFooter, center, fig, figAfter, f
                 <View collapsable={false} onLayout={e => {
                   const { width, height } = e.nativeEvent.layout;
                   if (!settleOnOpen || width > 0) record(item.key, height);
-                }} style={styles.measure}>
+                }} style={[styles.measure, wide && item.key === FIG && styles.column]}>
                   {item.key === FIG ? <SheetVisible.Provider value={firstLayoutReady && active && figureVisible}>
                     <CheckedSheetRoom.Provider value={sheetRoom}>
                       <LessonFigureColumn.Provider value={Math.max(0, Math.min(CONTENT_MAX, width - CONTENT_GUTTER * 2))}>
@@ -352,7 +354,7 @@ export function Frame({ children, footer, answerFooter, center, fig, figAfter, f
         </ScrollView>
       </View>
       <View {...invisible(!footerReady)} style={[styles.footer, !footerReady && [styles.measuring, webHidden], hasVerdict && { backgroundColor: p.page, borderTopColor: calculation === 'revealing' ? p.page : p.line, borderTopWidth: 1 }]}>
-        <View style={styles.footerColumn}>
+        <View style={[styles.footerColumn, wide && styles.wide]}>
           <View {...invisible(nextPart)} style={nextPart && [styles.covered, webHidden]}>
             {hasVerdict ? answerFooter : legacyTail && hiddenTailFooter ? hiddenTailFooter(jumpTail) : footer}
           </View>
@@ -377,6 +379,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: CONTENT_GUTTER, paddingTop: PAD_TOP, paddingBottom: PAD_END, flexGrow: 1 },
   tight: { paddingTop: MIN_PAD, paddingBottom: MIN_PAD },
   center: { justifyContent: 'center' },
+  wide: { maxWidth: READING_MAX },
   column: { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center' },
   measure: { flexShrink: 0, width: '100%' },
   offPage: { height: 0, overflow: 'hidden', opacity: 0, flexShrink: 0 },

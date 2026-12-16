@@ -10,6 +10,7 @@ import { outcomeOf, STORY_TRIES, type Outcome, type Phase } from '@/session/logi
 import { revealed } from '@/session/reveal';
 import { shuffled } from '@/session/shuffle';
 import { readSortCheck, restoreSort, solvedPlaced, wrongItems, type Placed, type SortCheck } from '@/session/sort';
+import { useLessonType } from '../reading';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, LIP, radius, touch } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
@@ -36,6 +37,7 @@ const SHOW_WRONG = 700;
 export function SortView({ screen, sortKey, figN, phase, diagram, restored, historicalMisses, savedCheck, onChecked, onOutcome, onWrong, onNext }: Props) {
   const playRight = useRightSound(screen.id);
   const { palette: p } = useTheme();
+  const desk = useLessonType();
   const { width, height } = useWindowDimensions();
   const short = width <= 520 && height < 700;
   const materialSort = sortKey === 'material-graphs/elastic-sort';
@@ -221,7 +223,8 @@ export function SortView({ screen, sortKey, figN, phase, diagram, restored, hist
           })}
         </View>}
       </View> : <>
-      {status === 'answering' && <Instruction>Tap an item, then a box title. Tap a placed item to take it back.</Instruction>}
+      {status === 'answering' && <Instruction>{desk ? 'Choose an item, then its category. Select it again to undo.'
+        : 'Tap an item, then a box title. Tap a placed item to take it back.'}</Instruction>}
       <View style={styles.bins}>
         {screen.bins.map((bin) => (
           <Bin
@@ -261,7 +264,7 @@ export function SortView({ screen, sortKey, figN, phase, diagram, restored, hist
                     { borderColor: on ? p.select : p.line, backgroundColor: on || pressed ? p.selectBg : p.page, borderBottomWidth: 2 + LIP },
                   ]}
                 >
-                  <Text style={[styles.chipText, { color: p.ink }]} maxFontSizeMultiplier={1.3}>
+                  <Text style={[styles.chipText, desk?.answer, { color: p.ink }]} maxFontSizeMultiplier={1.3}>
                     {it.label}
                   </Text>
                 </Pressable>
@@ -279,6 +282,7 @@ export function SortView({ screen, sortKey, figN, phase, diagram, restored, hist
 /** The title places a selection. The tiles below it are separate buttons to send items back. */
 function Bin({ label, target, tick, disabled, onPress, children }: { label: string; target: boolean; tick: boolean; disabled: boolean; onPress: () => void; children: ReactNode }) {
   const { palette: p } = useTheme();
+  const desk = useLessonType();
   const border = tick ? p.ok : p.lineStrong;
   return (
     <View style={[styles.bin, { borderColor: border, backgroundColor: tick ? p.okBg : p.page, borderStyle: tick ? 'solid' : 'dashed' }]}>
@@ -293,7 +297,7 @@ function Bin({ label, target, tick, disabled, onPress, children }: { label: stri
           target && { borderColor: p.select, backgroundColor: p.selectBg, opacity: pressed ? 0.75 : 1 },
         ]}
       >
-        <Text style={[styles.binLabel, { color: tick ? p.okText : target ? p.ink : p.muted }]} maxFontSizeMultiplier={1.3}>
+        <Text style={[styles.binLabel, desk?.cue, { color: tick ? p.okText : target ? p.ink : p.muted }]} maxFontSizeMultiplier={1.3}>
           {label}
         </Text>
         {tick && <Mark kind="ok" color={p.ok} size={14} />}
@@ -308,6 +312,7 @@ function Bin({ label, target, tick, disabled, onPress, children }: { label: stri
 /** An item inside a bin: tap to send it back. Red when wrong; green once right. */
 function PlacedItem({ label, state, disabled, onPress }: { label: string; state: ItemState; disabled: boolean; onPress: () => void }) {
   const { palette: p } = useTheme();
+  const desk = useLessonType();
   const bad = state === 'wrong';
   const ok = state === 'right' || state === 'shown';
   const said = bad ? ', incorrect' : ok ? ', correct' : '';
@@ -321,7 +326,7 @@ function PlacedItem({ label, state, disabled, onPress }: { label: string; state:
         onPress={onPress}
         style={[styles.placed, { borderColor: bad ? p.bad : ok ? p.ok : p.line, backgroundColor: bad ? p.badBg : ok ? p.okBg : p.page }]}
       >
-        <Text style={[styles.placedText, { color: bad ? p.badText : ok ? p.okText : p.ink }]} maxFontSizeMultiplier={1.3}>
+        <Text style={[styles.placedText, desk?.cue, { color: bad ? p.badText : ok ? p.okText : p.ink }]} maxFontSizeMultiplier={1.3}>
           {label}
         </Text>
       </Pressable>

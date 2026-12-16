@@ -9,6 +9,7 @@ import { outcomeOf, STORY_TRIES, type Outcome, type Phase } from '@/session/logi
 import { firstWrongRow, resumeOrder, type OrderStatus } from '@/session/order';
 import { revealed } from '@/session/reveal';
 import { shuffled } from '@/session/shuffle';
+import { useLessonType } from '../reading';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, LIP, motion, radius, touch } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
@@ -30,6 +31,7 @@ type Props = {
 
 export function OrderView({ screen, figN, phase, onOutcome, onWrong, onNext, onChecked, restoredRows, restoredMisses, restoredOutcome }: Props) {
   const phone = useReadingPages();
+  const desk = useLessonType();
   const { width, height } = useWindowDimensions();
   const playRight = useRightSound(screen.id);
   const reduced = useReducedMotionPref();
@@ -178,9 +180,10 @@ export function OrderView({ screen, figN, phase, onOutcome, onWrong, onNext, onC
       answerFooter={verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
     >
       <Prompt>{screen.prompt}</Prompt>
-      <Instruction>{reviewNote ?? (phone && status === 'answering'
+      {(!desk || status === 'answering') && <Instruction>{reviewNote ?? (phone
         ? orderInstruction(rows)
-        : 'Tap the statements in order. Tap a row to send it back.')}</Instruction>
+        : desk ? 'Choose the statements in order. Select a filled row to clear it.'
+        : 'Tap the statements in order. Tap a row to send it back.')}</Instruction>}
       {shownRows.map((id, i) => phone && status === 'answering' && !id ? null : (
         <Row key={'slot-' + i} n={i + 1} text={id ? text(id) : null} itemKey={id ?? ''} state={rowState(i)}
           greenDelay={reduced ? 0 : i * motion.stagger} disabled={status !== 'answering'} onPress={() => tapRow(i)} />
@@ -205,6 +208,7 @@ export type RowState = 'empty' | 'filled' | 'wrong' | 'right' | 'shown';
 /** A numbered row: dashed while empty; red when wrong; green, one row after another, when right. */
 export function Row({ n, text, itemKey, state, greenDelay, disabled, onPress }: { n: number; text: string | null; itemKey: string; state: RowState; greenDelay: number; disabled: boolean; onPress: () => void }) {
   const { palette: p } = useTheme();
+  const desk = useLessonType();
   // green comes a little later for each row down the list
   const [green, setGreen] = useState(state === 'right' || state === 'shown');
   useEffect(() => {
@@ -232,7 +236,7 @@ export function Row({ n, text, itemKey, state, greenDelay, disabled, onPress }: 
           style={[styles.row, { borderColor: border, backgroundColor: bg, borderStyle: state === 'empty' ? 'dashed' : 'solid' }]}
         >
           {text !== null && (
-            <Text key={itemKey} style={[styles.rowText, { color }]} maxFontSizeMultiplier={1.3}>
+            <Text key={itemKey} style={[styles.rowText, desk?.answer, { color }]} maxFontSizeMultiplier={1.3}>
               {text}
             </Text>
           )}
@@ -250,6 +254,7 @@ export function Row({ n, text, itemKey, state, greenDelay, disabled, onPress }: 
 /** A statement waiting to be put in a row. */
 export function StatementCard({ text, disabled, onPress }: { text: string; disabled: boolean; onPress: () => void }) {
   const { palette: p } = useTheme();
+  const desk = useLessonType();
   return (
     <Pressable
       accessibilityRole="button"
@@ -259,7 +264,7 @@ export function StatementCard({ text, disabled, onPress }: { text: string; disab
       onPress={onPress}
       style={({ pressed }) => [styles.card, { borderColor: p.line, backgroundColor: pressed ? p.selectBg : p.page, borderBottomWidth: 2 + LIP }]}
     >
-      <Text style={[styles.cardText, { color: p.ink }]} maxFontSizeMultiplier={1.3}>
+      <Text style={[styles.cardText, desk?.answer, { color: p.ink }]} maxFontSizeMultiplier={1.3}>
         {text}
       </Text>
     </Pressable>

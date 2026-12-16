@@ -12,6 +12,7 @@ import { resumeQuestion } from '@/session/question-resume';
 import { revealed } from '@/session/reveal';
 import { shuffled } from '@/session/shuffle';
 import { outcomeOf, STORY_TRIES, type Outcome, type Phase } from '@/session/logic';
+import { useLessonType } from '../reading';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius } from '@/theme/tokens';
 import { OptionCard, OptionList, VerdictFooter, type CardState, type Verdict } from '@/ui/parts';
@@ -57,6 +58,7 @@ const materialsReviews = new Set([
 
 export function QuestionView({ screen, questionKey, figN, phase, earlierPick, diagram, restoredMisses, restoredOutcome, onOutcome, onWrong, onNext }: Props) {
   const { palette: p } = useTheme();
+  const desk = useLessonType();
   const { width, height, fontScale } = useWindowDimensions();
   const [initial] = useState(() => resumeQuestion(screen.options, restoredMisses, restoredOutcome, phase));
   const recover = useRef(initial.status === 'revealed' && restoredOutcome === undefined);
@@ -254,7 +256,7 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
       {!momentumRecap && (diagram ?? (screen.kind === 'choice' && screen.evidence ? <MotionEvidenceFigure id={screen.evidence} /> : null))}
       {!momentumRecap && earlierPick && (
         <View style={[styles.earlier, { backgroundColor: p.paper }]}>
-          <Text style={[styles.earlierText, { color: p.muted }]}>You said earlier: {midSentence(earlierPick.label)}</Text>
+          <Text style={[styles.earlierText, desk?.cue, { color: p.muted }]}>{desk ? 'Your prediction: ' : 'You said earlier: '}{midSentence(earlierPick.label)}</Text>
         </View>
       )}
       {!momentumRecap && screen.kind === 'tapFig' && (status === 'answering'
@@ -280,7 +282,7 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
           ))}
         </OptionList>
       ) : (
-        <Text style={[styles.pickedLine, { color: picked ? p.ink : p.faint }]}>{picked ? `Your answer: ${picked.label}` : 'Nothing picked yet'}</Text>
+        (!desk || picked) && <Text style={[styles.pickedLine, desk?.answer, { color: picked ? p.ink : p.faint }]}>{picked ? `Your answer: ${picked.label}` : 'Nothing picked yet'}</Text>
       )}
     </Frame>
   );
@@ -333,7 +335,7 @@ function revealsAfterCheck(fig: Fig | undefined): boolean {
 /** The people in the lessons' stories: an option that starts with one keeps its capital ("Omar: his pull…"). */
 const NAMES = new Set(['Mia', 'Leo', 'Ana', 'Ben', 'Zoe', 'Kai', 'Rose', 'Nadia', 'Omar', 'Ella', 'Noor', 'Dana', 'Tariq', 'Zara', 'Theo', 'Iris', 'Hugo', 'Bo', 'Momo', 'Ines', 'Ravi', 'Priya', 'Tom', 'Maya', 'Joel', 'Dev', 'Sana', 'Bruno', 'Pia', 'Jonas']);
 
-/** An option label continued after "You said earlier:": lower-case first letter, except for "I" and names ("Mia's"). */
+/** An option label continued after "Your prediction:": lower-case first letter, except for "I" and names ("Mia's"). */
 function midSentence(label: string): string {
   const firstWord = label.split(' ')[0];
   if (/^I('|$)/.test(firstWord) || /^[A-Z][a-z]*'s\b/.test(firstWord) || NAMES.has(firstWord.replace(/[:,]$/, ''))) return label;

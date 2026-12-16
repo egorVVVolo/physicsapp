@@ -9,6 +9,7 @@ import { Sheet } from '@/figures/Sheet';
 import { outcomeOf, STORY_TRIES, type Outcome, type Phase } from '@/session/logic';
 import { revealed } from '@/session/reveal';
 import { resumeSpotError } from '@/session/spot-error';
+import { useLessonType } from '../reading';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius, touch } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
@@ -33,6 +34,7 @@ export function SpotErrorView({
   const playRight = useRightSound(screen.id);
   const { width, height } = useWindowDimensions();
   const { palette: p } = useTheme();
+  const desk = useLessonType();
   const tries = phase === 'check' ? 1 : STORY_TRIES;
   const wrongLine = screen.lines.find((l) => l.wrong)!;
   const [resume] = useState(() => resumeSpotError(screen.lines, restoredMisses, restoredOutcome, phase));
@@ -142,7 +144,7 @@ export function SpotErrorView({
         >
           <Text style={[styles.no, inline && styles.stepNumber, { color: p.faint }]}>{i + 1}</Text>
           <Text
-            style={[styles.text, inline && styles.stepText, { color: struck ? p.badText : tried ? p.faint : p.ink }, struck && { textDecorationLine: 'line-through', textDecorationColor: p.bad }]}
+            style={[styles.text, inline && styles.stepText, desk?.answer, { color: struck ? p.badText : tried ? p.faint : p.ink }, struck && { textDecorationLine: 'line-through', textDecorationColor: p.bad }]}
             maxFontSizeMultiplier={1.3}
           >
             {line.text}
@@ -154,7 +156,7 @@ export function SpotErrorView({
               <Mark kind="ok" color={p.ok} size={16} />
               <View style={{ flex: 1 }}>
                 <Text style={[styles.fixLabel, { color: p.okText }]}>FIXED</Text>
-                <Text style={[styles.text, { color: p.okText }]}>{line.fix}</Text>
+                <Text style={[styles.text, desk?.answer, { color: p.okText }]}>{line.fix}</Text>
               </View>
             </View>
           </Rise>
@@ -170,11 +172,11 @@ export function SpotErrorView({
       answerFooter={verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
     >
       {inline ? <View style={styles.heading}>
-        <Title>{status === 'answering' ? 'Tap the wrong line' : locked ? 'First mistake' : 'Your choice'}</Title>
-        <Body style={[styles.context, { color: p.muted }]}>{screen.prompt}</Body>
+        <Title>{status === 'answering' ? desk ? 'Find the first mistake' : 'Tap the wrong line' : locked ? 'First mistake' : 'Your choice'}</Title>
+        <Body style={[styles.context, desk?.answer, { color: p.muted }]}>{screen.prompt}</Body>
       </View> : <Prompt>{screen.prompt}</Prompt>}
       {diagram}
-      {!inline && status === 'answering' && <Instruction>Tap the wrong line, then Check.</Instruction>}
+      {!inline && status === 'answering' && <Instruction>{desk ? 'Choose the first incorrect line.' : 'Tap the wrong line, then Check.'}</Instruction>}
       {notebook
         ? rows.map((row, i) => i % 2 === 0 && (
           <View key={row.key} accessibilityRole="radiogroup" style={paper}
