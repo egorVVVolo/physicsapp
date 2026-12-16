@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { questionIds, type Lesson } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
 import { LessonFigureColumn } from '@/figures/lesson-column';
-import { minutesOf, onYourOwn, predictionMarks, predictionOf, reviewLine, ribbonLabel, ribbonOf, lessonVerdict, trippedUp } from '@/session/breakdown';
+import { entriesOf, minutesOf, onYourOwn, predictionMarks, predictionOf, reviewLine, ribbonLabel, ribbonOf, lessonVerdict, trippedUp } from '@/session/breakdown';
 import { figNumbers, type LessonState, type Outcome, type Run } from '@/session/logic';
 import { runReviewAnswers } from '@/practice/bank';
 import { transferForRun } from '@/practice/motion-transfer';
@@ -69,6 +69,10 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
   const review = hasSummary && finalMisses.some(({ id }) => id === focusReview?.id) ? focusReview : undefined;
   const [detail, setDetail] = useState<'review' | 'full'>();
   const view = hasSummary ? detail ?? 'summary' : 'full';
+  const reviewOrder = view === 'review' && review
+    ? [...finalMisses.filter(item => item.id === review.id), ...finalMisses.filter(item => item.id !== review.id)]
+    : finalMisses;
+  const fullPrompts = view === 'review' ? new Map(entriesOf(lesson).map(item => [item.id, item.prompt])) : undefined;
   const backRef = useRef<ComponentRef<typeof Pressable>>(null);
   const moving = useRef(false);
   useEffect(() => {
@@ -150,7 +154,8 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
         </View>
       ) : view === 'review' ? (
         <Frame key="review" settleOnOpen footer={footer}>
-          {finalMisses.map((t, i) => <MissedStep key={t.id} item={t} heading={`Step ${i + 1} of ${finalMisses.length}`} />)}
+          {reviewOrder.map((t, i) => <MissedStep key={t.id} item={{ ...t, prompt: fullPrompts?.get(t.id) ?? t.prompt }}
+            heading={reviewOrder.length === 1 ? 'The missed step' : `Step ${i + 1} of ${reviewOrder.length}`} />)}
         </Frame>
       ) : <Frame key="full" settleOnOpen footer={footer}>
         {scoreBlock}
