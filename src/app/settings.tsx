@@ -18,6 +18,7 @@ import { nextSessions, sessionName } from '@/session/exam';
 import { useTheme, type ThemeMode } from '@/theme/ThemeContext';
 import { font, touch } from '@/theme/tokens';
 import { Art } from '@/ui/Art';
+import { useDesktopAnswer } from '@/ui/desktop-answer';
 import { feedback } from '@/ui/feedback';
 import { useReducedMotionPref } from '@/ui/motion';
 import { MainButton } from '@/ui/parts';
@@ -36,10 +37,13 @@ const MODES: { mode: ThemeMode; label: string }[] = [
 export default function Settings() {
   const { palette: p, dark, mode, setMode } = useTheme();
   const now = useStudyClock();
+  const desktop = useDesktopAnswer();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotionPref();
   const { prefs, toggle, readError, unsaved, retry: retryPrefs } = usePreferences();
   const [asking, setAsking] = useState(false);
+  const context = [styles.hint, desktop && styles.wideHint, { color: p.muted }];
+  const label = [styles.label, desktop && styles.wideLabel, { color: p.ink }];
   const resetTrigger = useRef<ComponentRef<typeof Pressable>>(null);
   const [hydrated, setHydrated] = useState(false);
   const reducedLabel = hydrated ? reduced ? 'On' : 'Off' : null;
@@ -84,18 +88,18 @@ export default function Settings() {
           <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={back} hitSlop={4} style={styles.backButton}>
             <Art xml={uiIcon('back')} width={24} color={p.ink} />
           </Pressable>
-          <Text accessibilityRole="header" style={[styles.heading, { color: p.ink }]}>
+          <Text accessibilityRole="header" style={[styles.heading, desktop && styles.wideHeading, { color: p.ink }]}>
             Settings
           </Text>
         </View>
       </View>
 
-      <ScrollView {...hidden} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 32 }}>
+      <ScrollView {...hidden} testID="settings-scroll" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 32 }}>
         <View style={styles.list}>
           {issue && <View style={[styles.issue, { backgroundColor: p.badBg }]}>
-            <Text accessibilityLiveRegion="polite" style={[styles.label, { color: p.badText }]}>{issue}</Text>
+            <Text accessibilityLiveRegion="polite" style={[styles.label, desktop && styles.wideLabel, { color: p.badText }]}>{issue}</Text>
             <Pressable accessibilityRole="button" onPress={retry} style={styles.retry}>
-              <Text style={[styles.segmentText, { color: p.badText }]}>Try again</Text>
+              <Text style={[styles.segmentText, desktop && styles.wideControl, { color: p.badText }]}>Try again</Text>
             </Pressable>
           </View>}
           {prefs && (
@@ -104,7 +108,7 @@ export default function Settings() {
                 <Switch value={prefs.sound} />
               </Row>
               <Divider />
-              <Row icon="haptics" label="Haptics" hint="Short vibrations on a phone" onPress={() => toggle('haptics')} switchOn={prefs.haptics}>
+              <Row icon="haptics" label="Vibration" hint="On supported phones" onPress={() => toggle('haptics')} switchOn={prefs.haptics}>
                 <Switch value={prefs.haptics} />
               </Row>
             </View>
@@ -114,7 +118,7 @@ export default function Settings() {
             {prefs && <>
               <View style={styles.row}>
                 <Art xml={uiIcon(dark ? 'moon' : 'sun')} width={22} color={p.ink} />
-                <Text style={[styles.label, { color: p.ink }]}>Appearance</Text>
+                <Text style={label}>Appearance</Text>
               </View>
               <RadioGroup style={[styles.segments, { backgroundColor: p.pillBg }]} accessibilityLabel="Appearance">
                 {MODES.map((m) => {
@@ -129,20 +133,20 @@ export default function Settings() {
                       }}
                       style={({ pressed }) => [styles.segment, { backgroundColor: chosen ? p.primary : pressed ? p.selectBg : 'transparent' }]}
                     >
-                      <Text style={[styles.segmentText, { color: chosen ? p.onPrimary : p.ink }]}>{m.label}</Text>
+                      <Text style={[styles.segmentText, desktop && styles.wideControl, { color: chosen ? p.onPrimary : p.ink }]}>{m.label}</Text>
                     </LessonRadio>
                   );
                 })}
               </RadioGroup>
               <Divider />
             </>}
-            <View style={styles.row} accessible accessibilityLabel={`Reduced motion: ${reducedLabel?.toLowerCase() ?? 'checking'}. Follows your phone's setting.`}>
+            <View style={styles.row} accessible accessibilityLabel={`Reduced motion: ${reducedLabel?.toLowerCase() ?? 'checking'}. Uses your device setting.`}>
               <Art xml={uiIcon('eye')} width={22} color={p.ink} />
               <View style={{ flex: 1 }}>
-                <Text style={[styles.label, { color: p.ink }]}>Reduced motion</Text>
-                <Text style={[styles.hint, { color: p.muted }]}>Follows your phone's setting</Text>
+                <Text style={label}>Reduced motion</Text>
+                <Text style={context}>Uses your device setting</Text>
               </View>
-              <Text style={[styles.value, { color: p.muted }]}>{reducedLabel ?? '…'}</Text>
+              <Text style={[styles.value, desktop && styles.wideControl, { color: p.muted }]}>{reducedLabel ?? '…'}</Text>
             </View>
           </View>
 
@@ -150,8 +154,8 @@ export default function Settings() {
             <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/onboarding/exam', params: { from: 'settings' } })} style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}>
               <Art xml={uiIcon('info')} width={22} color={p.ink} />
               <View style={{ flex: 1 }}>
-                <Text style={[styles.label, { color: p.ink }]}>Exam session</Text>
-                <Text style={[styles.hint, { color: p.muted }]}>{examLabel}</Text>
+                <Text style={label}>Exam session</Text>
+                <Text style={context}>{examLabel}</Text>
               </View>
               <Art xml={uiIcon('forward')} width={20} color={p.muted} />
             </Pressable>
@@ -162,21 +166,21 @@ export default function Settings() {
               onPress={openReset} style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}>
               <Art xml={uiIcon('replay')} width={22} color={p.ink} />
               <View style={{ flex: 1 }}>
-                <Text style={[styles.label, { color: p.ink }]}>Reset progress</Text>
-                <Text accessibilityLiveRegion="polite" style={[styles.hint, { color: p.muted }]}>
+                <Text style={[label, { color: p.badText }]}>Reset progress</Text>
+                <Text accessibilityLiveRegion="polite" style={context}>
                   {resetStatus === 'done' ? 'Progress reset.' : resetStatus === 'busy' ? 'Resetting progress…'
                     : resetStatus === 'error' ? 'Couldn’t reset all progress. Try again.'
-                    : 'Lessons, practice history, notebook cards and streak'}
+                    : 'Clears your learning history on this device'}
                 </Text>
               </View>
             </Pressable>
           </View>
 
-          <View style={{ alignItems: 'center', paddingTop: 4 }}>
-            <Text style={[styles.hint, { color: p.muted }]}>
+          <View style={styles.appInfo}>
+            <Text style={[context, styles.infoText]}>
               {APP_NAME} {Constants.expoConfig?.version ?? ''}
             </Text>
-            <Text style={[styles.hint, { color: p.muted }]}>Not affiliated with Pearson Edexcel.</Text>
+            <Text style={[context, styles.infoText]}>Not affiliated with Pearson Edexcel.</Text>
           </View>
         </View>
       </ScrollView>
@@ -205,13 +209,14 @@ export default function Settings() {
 /** One settings row; with `switchOn` the whole row is the switch. */
 function Row({ icon, label, hint, onPress, switchOn, children }: { icon: UiIconName; label: string; hint?: string; onPress: () => void; switchOn: boolean; children: ReactNode }) {
   const { palette: p } = useTheme();
+  const desktop = useDesktopAnswer();
   return (
-    <Pressable accessibilityRole="switch" accessibilityLabel={label}
+    <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityHint={hint}
       onKeyDown={Platform.OS === 'web' ? event => activateFromSpace(event, false, onPress) : undefined} accessibilityState={{ checked: switchOn }} aria-checked={switchOn} onPress={onPress} style={styles.row}>
       <Art xml={uiIcon(icon)} width={22} color={p.ink} />
       <View style={{ flex: 1 }}>
-        <Text style={[styles.label, { color: p.ink }]}>{label}</Text>
-        {hint && <Text style={[styles.hint, { color: p.muted }]}>{hint}</Text>}
+        <Text style={[styles.label, desktop && styles.wideLabel, { color: p.ink }]}>{label}</Text>
+        {hint && <Text style={[styles.hint, desktop && styles.wideHint, { color: p.muted }]}>{hint}</Text>}
       </View>
       {children}
     </Pressable>
@@ -225,13 +230,14 @@ function Divider() {
 
 const OUT = 200;
 const resetTitle = 'Reset progress?';
-const resetDescription = 'This clears lesson progress, practice history, notebook cards and your streak. It can’t be undone.';
+const resetDescription = 'This clears lesson progress, practice results, notebook cards and your streak. Your settings stay. This can’t be undone.';
 const keepLabel = 'Keep progress';
 
 function ResetSheet({ onKeep, onReset }: { onKeep: () => void; onReset: () => void }) {
   const { palette: p } = useTheme();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotionPref();
+  const desktop = useDesktopAnswer();
   const titleId = useId();
   const descriptionId = useId();
   const web = Platform.OS === 'web';
@@ -268,13 +274,13 @@ function ResetSheet({ onKeep, onReset }: { onKeep: () => void; onReset: () => vo
     <Animated.View accessibilityViewIsModal={!web} style={[styles.sheet, { backgroundColor: p.page, paddingBottom: insets.bottom + 16 }, sheet]}>
       <View style={styles.sheetInner}>
         <ScrollView style={styles.sheetCopy} bounces={false}>
-          <Text nativeID={titleId} style={[styles.sheetTitle, { color: p.ink }]} accessibilityRole="header">{resetTitle}</Text>
-          <Text nativeID={descriptionId} style={[styles.sheetText, { color: p.muted }]}>{resetDescription}</Text>
+          <Text nativeID={titleId} style={[styles.sheetTitle, desktop && styles.wideSheetTitle, { color: p.ink }]} accessibilityRole="header">{resetTitle}</Text>
+          <Text nativeID={descriptionId} style={[styles.sheetText, desktop && styles.wideHint, { color: p.muted }]}>{resetDescription}</Text>
         </ScrollView>
         <View style={styles.sheetButtons}>
           <MainButton label={keepLabel} buttonRef={keepButton} onPress={stay} />
           <Pressable accessibilityRole="button" onPress={() => close(onReset)} style={({ pressed }) => [styles.quiet, { opacity: pressed ? 0.6 : 1 }]}>
-            <Text style={[styles.quietText, { color: p.ink }]}>Reset</Text>
+            <Text style={[styles.quietText, desktop && styles.wideControl, { color: p.badText }]}>Reset</Text>
           </Pressable>
         </View>
       </View>
@@ -293,23 +299,24 @@ function ResetSheet({ onKeep, onReset }: { onKeep: () => void; onReset: () => vo
   </Modal>;
 }
 
+const READ_WIDTH = 620;
 const styles = StyleSheet.create({
-  column: { width: '100%', maxWidth: CONTENT_MAX + 40, alignSelf: 'center', paddingHorizontal: 20 },
+  column: { width: '100%', maxWidth: READ_WIDTH + 40, alignSelf: 'center', paddingHorizontal: 20 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingTop: 8, paddingBottom: 12 },
   backButton: { width: 44, height: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' },
-  heading: { flex: 1, fontFamily: font.display, fontSize: 26, lineHeight: 32 },
-  list: { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', gap: 16, paddingTop: 4 },
+  heading: { flex: 1, fontFamily: font.display, fontSize: 30, lineHeight: 37 },
+  list: { width: '100%', maxWidth: READ_WIDTH, alignSelf: 'center', gap: 16, paddingTop: 4 },
   group: { borderRadius: 18, paddingHorizontal: 14 },
   issue: { borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 },
   retry: { minHeight: touch, justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: touch + 16, paddingVertical: 10 },
-  label: { flex: 1, fontFamily: font.bodySemi, fontSize: 17, lineHeight: 22 },
-  hint: { fontFamily: font.body, fontSize: 14, lineHeight: 19, marginTop: 1 },
-  value: { fontFamily: font.bodyMedium, fontSize: 16 },
+  label: { flexShrink: 1, minWidth: 0, fontFamily: font.bodySemi, fontSize: 18, lineHeight: 24 },
+  hint: { fontFamily: font.body, fontSize: 16, lineHeight: 22, marginTop: 1 },
+  value: { flexShrink: 0, fontFamily: font.bodyMedium, fontSize: 17, lineHeight: 23 },
   divider: { height: 1 },
   segments: { flexDirection: 'row', gap: 2, marginBottom: 14, padding: 3, borderRadius: 14 },
-  segment: { flex: 1, minHeight: touch, borderRadius: 11, paddingHorizontal: 1, alignItems: 'center', justifyContent: 'center' },
-  segmentText: { fontFamily: font.bodySemi, fontSize: 15, textAlign: 'center' },
+  segment: { flex: 1, minHeight: touch, minWidth: 0, borderRadius: 11, paddingHorizontal: 2, alignItems: 'center', justifyContent: 'center' },
+  segmentText: { fontFamily: font.bodySemi, fontSize: 17, lineHeight: 23, textAlign: 'center' },
   modal: { flex: 1 },
   sheet: { maxHeight: '100%', position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 24, paddingHorizontal: 20 },
   sheetInner: { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', flexShrink: 1 },
@@ -318,5 +325,12 @@ const styles = StyleSheet.create({
   sheetText: { fontSize: 16, lineHeight: 23, fontFamily: font.bodyMedium, marginTop: 8 },
   sheetButtons: { marginTop: 22, gap: 6 },
   quiet: { minHeight: touch + 4, alignItems: 'center', justifyContent: 'center' },
-  quietText: { fontSize: 17, fontFamily: font.displaySemi },
+  quietText: { fontSize: 17, lineHeight: 23, fontFamily: font.displaySemi },
+  appInfo: { alignItems: 'center', paddingTop: 4, paddingHorizontal: 8 },
+  infoText: { textAlign: 'center' },
+  wideHeading: { fontSize: 40, lineHeight: 48 },
+  wideLabel: { fontSize: 20, lineHeight: 26 },
+  wideHint: { fontSize: 18, lineHeight: 24 },
+  wideControl: { fontSize: 19, lineHeight: 25 },
+  wideSheetTitle: { fontSize: 30, lineHeight: 37 },
 });

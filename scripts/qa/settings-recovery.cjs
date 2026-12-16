@@ -24,7 +24,7 @@ async function run(browser, width, scenario) {
   const control = (role, name) => page.getByRole(role, { name, exact: true }).filter({ visible: true });
   const button = name => control('button', name);
   const radio = name => control('radio', name);
-  const sound = control('switch', 'Sound'), haptics = control('switch', 'Haptics');
+  const sound = control('switch', 'Sound'), haptics = control('switch', 'Vibration');
   const get = key => page.evaluate(k => JSON.parse(localStorage.getItem(k)), key);
   const text = label => page.getByText(label, { exact: true }).filter({ visible: true });
   const expectSelection = async (mode, enabled) => {

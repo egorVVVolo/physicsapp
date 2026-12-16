@@ -5,6 +5,7 @@ import { uiIcon } from '@/art/uiIcons';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 import { Art } from '@/ui/Art';
+import { useDesktopAnswer } from '@/ui/desktop-answer';
 import type { LessonEvidence, LevelEvidence } from './lessonEvidence';
 import { anchorInResults, resultPages, type ResultsView } from './resultPages';
 export { backInResults, overviewResults, type ResultsView } from './resultPages';
@@ -31,14 +32,15 @@ export function activeMeElement(testID: string) {
 function LessonRow({ lesson, open }: { lesson: LessonEvidence; open?: () => void }) {
   const { palette: p } = useTheme();
   const { title, status, score } = lesson;
+  const desktop = useDesktopAnswer();
   const { height } = useWindowDimensions();
   const sub = score ? marks(score.earned, score.available) : statuses[status];
   const result = score && score.percent + '%';
   const content = (
     <View style={[styles.row, height >= 720 && styles.airyRow]}>
       <View style={styles.name}>
-        <Text style={[styles.title, { color: p.ink }]}>{title}</Text>
-        <Text style={[styles.sub, { color: p.muted }]}>{sub}</Text>
+        <Text style={[styles.title, desktop && styles.desktopLabel, { color: p.ink }]}>{title}</Text>
+        <Text style={[styles.sub, desktop && styles.desktopBody, { color: p.muted }]}>{sub}</Text>
       </View>
       {status === 'completed' && <View style={styles.end}>
         {!!score && <>
@@ -63,16 +65,18 @@ function LessonRow({ lesson, open }: { lesson: LessonEvidence; open?: () => void
 function Attempt({ lesson }: { lesson: LessonEvidence }) {
   const { palette: p } = useTheme();
   const { score } = lesson;
+  const desktop = useDesktopAnswer();
   const unit = score?.parts.some(part => part.id.includes('.') || part.available > 1) ? 'part' : 'question';
-  const body = [styles.body, { color: p.muted }];
+  const body = [styles.body, desktop && styles.desktopBody, { color: p.muted }];
   return (
     <View style={styles.attempt}>
-      <Text accessibilityRole="header" style={[styles.attemptTitle, { color: p.ink }]}>{lesson.title}</Text>
+      <Text accessibilityRole="header" style={[styles.attemptTitle, desktop && styles.desktopAttemptTitle, { color: p.ink }]}>{lesson.title}</Text>
       <Text style={body}>Last completed attempt</Text>
       {score ? <>
-        <Text style={[styles.score, { color: p.ink }]}>Final questions: {marks(score.earned, score.available)} · {score.percent}%</Text>
-        <Text style={body}>{score.full ? 'Full marks on the final questions.' :
-          score.belowFull + ' ' + unit + (score.belowFull === 1 ? '' : 's') + ' below full marks.'}</Text>
+        <Text style={[styles.score, desktop && styles.desktopLabel, { color: p.ink }]}>Final questions: {marks(score.earned, score.available)} · {score.percent}%</Text>
+        {!score.full && <Text style={body}>
+          {score.belowFull + ' ' + unit + (score.belowFull === 1 ? '' : 's') + ' below full marks.'}
+        </Text>}
         {lesson.hasSelfAssessment && <Text style={body}>Written explanations use self-assessment.</Text>}
         {score.partial > 0 && <Text style={body}>{score.partial} {score.partial === 1 ? 'part' : 'parts'} earned partial credit.</Text>}
       </> : <Text style={body}>No score was saved for this attempt.</Text>}
@@ -87,6 +91,7 @@ export function LessonResults(props: Props) {
 
 function TopicResults({ level, view, onChange, recommendation, compactRecommendation }: Props) {
   const { palette: p } = useTheme();
+  const desktop = useDesktopAnswer();
   const [sizes, setSizes] = useState<Record<string, number>>({});
   const measure = (key: string) => (event: LayoutChangeEvent) => {
     const h = Math.ceil(event.nativeEvent.layout.height);
@@ -152,8 +157,8 @@ function TopicResults({ level, view, onChange, recommendation, compactRecommenda
       onContentSizeChange={(_, h) => setSizes(prev => prev.content === h ? prev : { ...prev, content: h })}
       scrollEnabled={sizes.content > sizes.viewport + 1}>
       {detail ? <View onLayout={measure('attempt')}><Attempt lesson={detail} /></View> : <>
-        <Text accessibilityRole="header" style={[styles.heading, { color: p.ink }]} onLayout={measure('title')}>Lesson results</Text>
-        {!all && !!notice && <Text onLayout={measure('notice')} style={[styles.body, styles.notice, { color: p.muted }]}>{notice}</Text>}
+        <Text accessibilityRole="header" style={[styles.heading, desktop && styles.desktopHeading, { color: p.ink }]} onLayout={measure('title')}>Lesson results</Text>
+        {!all && !!notice && <Text onLayout={measure('notice')} style={[styles.body, desktop && styles.desktopBody, styles.notice, { color: p.muted }]}>{notice}</Text>}
         {lessons.map((lesson, i) => {
           // Measure at the real width even off the page. Only visible completed
           // rows become buttons; future lessons never get a fake tap target.
@@ -172,7 +177,7 @@ function TopicResults({ level, view, onChange, recommendation, compactRecommenda
         {!all && count < lessons.length && <Pressable testID="me-result-more" accessibilityRole="button"
           onLayout={measure('more')} style={({ pressed }) => [styles.more, pressedStyle({ pressed })]}
           onPress={() => onChange({ kind: 'all', firstHiddenId: lessons[count].id, anchorId: lessons[count].id })}>
-          <Text style={[styles.title, styles.flexText, { color: p.muted }]}>Show all {lessons.length} lessons</Text>
+          <Text style={[styles.title, desktop && styles.desktopLabel, styles.flexText, { color: p.muted }]}>Show all {lessons.length} lessons</Text>
           <Art xml={uiIcon('forward')} width={17} color={p.muted} />
         </Pressable>}
         {all && starts.length > 1 && <View onLayout={measure('pager')} style={styles.pager}>
@@ -213,4 +218,8 @@ const styles = StyleSheet.create({
   attemptTitle: { fontFamily: font.displaySemi, fontSize: 23, lineHeight: 28 },
   score: { fontFamily: font.bodySemi, fontSize: 18, lineHeight: 24, marginTop: 8 },
   body: { fontFamily: font.body, fontSize: 16, lineHeight: 22 },
+  desktopHeading: { fontSize: 24, lineHeight: 30 },
+  desktopAttemptTitle: { fontSize: 27, lineHeight: 33 },
+  desktopLabel: { fontSize: 20, lineHeight: 26 },
+  desktopBody: { fontSize: 18, lineHeight: 24 },
 });

@@ -23,6 +23,7 @@ import { useStudyClock } from '@/ui/useStudyClock';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 import { Art } from '@/ui/Art';
+import { useDesktopAnswer } from '@/ui/desktop-answer';
 import { feedback } from '@/ui/feedback';
 import { ProgressReadError } from '@/ui/ProgressReadError';
 import { useReducedMotionPref } from '@/ui/motion';
@@ -348,8 +349,8 @@ export default function Me() {
       onPress={() => router.push({ pathname: '/onboarding/exam', params: { from: 'me' } })}
       style={({ pressed }) => [styles.target, { opacity: pressed ? .6 : 1 }]}>
       <View style={{ flex: 1 }}>
-        <Text style={[styles.targetTitle, { color: p.forceText }]}>Exam session: {target.name}</Text>
-        <Text style={[styles.count, { color: p.muted }]}>{target.detail}</Text>
+        <Text style={[styles.targetTitle, desktop && styles.desktopLabel, { color: p.forceText }]}>Exam session: {target.name}</Text>
+        <Text style={[styles.count, desktop && styles.desktopCue, { color: p.muted }]}>{target.detail}</Text>
       </View>
       <Art xml={uiIcon('forward')} width={17} color={p.forceText} />
     </Pressable> : <View style={styles.target} />);
@@ -432,12 +433,13 @@ function Suggestion({ action, onPress, compact = false }: {
 }) {
   const { palette: p } = useTheme();
   const { title, cue, label, compactLabel } = action;
+  const desktop = useDesktopAnswer();
   return <View style={[styles.suggestion, { borderTopColor: p.line }]}>
-    {!compact && !!title && <Text style={[styles.suggestionTitle, { color: p.ink }]}>{title}</Text>}
-    {!compact && !!cue && <Text style={[styles.cue, { color: p.muted }]}>{cue}</Text>}
+    {!compact && !!title && <Text style={[styles.suggestionTitle, desktop && styles.desktopLabel, { color: p.ink }]}>{title}</Text>}
+    {!compact && !!cue && <Text style={[styles.cue, desktop && styles.desktopCue, { color: p.muted }]}>{cue}</Text>}
     <Pressable testID="me-next" accessibilityRole="button" onPress={onPress} accessibilityHint={compact ? cue : undefined}
       style={({ pressed }) => [styles.suggestionButton, { opacity: pressed ? .65 : 1 }]}>
-      <Text style={[styles.suggestionTitle, { color: p.forceText }]}>{compact && compactLabel ? compactLabel : label}</Text>
+      <Text style={[styles.suggestionTitle, desktop && styles.desktopLabel, { color: p.forceText }]}>{compact && compactLabel ? compactLabel : label}</Text>
       <View style={styles.forward}><Art xml={uiIcon('forward')} width={17} color={p.forceText} /></View>
     </Pressable>
   </View>;
@@ -465,4 +467,6 @@ const styles = StyleSheet.create({
   cue: { fontFamily: font.body, fontSize: 15, lineHeight: 20 },
   suggestionButton: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 7 },
   forward: { flexShrink: 0 },
+  desktopLabel: { fontSize: 20, lineHeight: 26 },
+  desktopCue: { fontSize: 18, lineHeight: 24 },
 });

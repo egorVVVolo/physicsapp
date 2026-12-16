@@ -1,6 +1,6 @@
 // The desktop study bench pairs the course's six original keys with a live results sheet.
 import { useEffect, useMemo, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Path, SvgXml } from 'react-native-svg';
 import { levelColumns, type ColumnPlace } from '@/art/progress3d';
@@ -73,7 +73,7 @@ export function DesktopMe({
             </> : <View style={styles.empty}>
               <EmptySheet ink={p.muted} line={p.paperLine} accent={p.force} paper={p.paper} />
               <Text accessibilityRole="header" aria-level={2} style={[styles.detailTitle, { color: p.ink }]}>Lesson results</Text>
-              <Text style={[styles.emptyCopy, { color: p.muted }]}>Choose a topic to see your progress and marks.</Text>
+              <Text style={[styles.emptyCopy, { color: p.muted }]}>Pick a topic to see your lesson scores.</Text>
             </View>}
           </View>
         </View>}
@@ -89,17 +89,26 @@ function DesktopKeys({ counts, chosen, onPick, onLabelRef }: {
   const tones = dark ? darkSolidTones : solidTones;
   const reduced = useReducedMotionPref();
   const [width, setWidth] = useState(0);
+  const { height, fontScale } = useWindowDimensions();
   const art = useMemo(() => levelColumns(counts.map(c => ({ id: c.id, total: c.total, done: c.done, ...tones.levels[c.id] })), tones.slab), [counts, tones]);
-  const imageHeight = Math.round(Math.min(172, Math.max(100, width * .36)));
+  const imageHeight = Math.round(Math.min(height < 670 ? 134 : 164, Math.max(100, width * .36)));
+  const choose = (id: string) => { feedback.pick(); onPick(chosen === id ? null : id); };
   return (
     <View testID="me-desktop-topics" onLayout={({ nativeEvent: { layout } }) => setWidth(layout.width)} style={styles.topics}>
-      {width > 0 && <View aria-hidden accessibilityElementsHidden pointerEvents="none"
+      {width > 0 && <View aria-hidden accessibilityElementsHidden
         style={[styles.sculpture, { height: imageHeight }]}>
-        <DesktopArt xml={art.slab} width={width} height={imageHeight} />
-        {art.columns.map((item, index) => (
-          <DesktopKey key={counts[index].id} selected={chosen === counts[index].id} item={item}
-            width={width} height={imageHeight} reduced={reduced} />
-        ))}
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          <DesktopArt xml={art.slab} width={width} height={imageHeight} />
+          {art.columns.map((item, index) => (
+            <DesktopKey key={counts[index].id} selected={chosen === counts[index].id} item={item}
+              width={width} height={imageHeight} reduced={reduced} />
+          ))}
+        </View>
+        {/* Keep the sculpture clickable without duplicating keyboard stops. */}
+        <View style={[StyleSheet.absoluteFill, styles.plotTargets]}>
+          {counts.map(c => <Pressable key={c.id} tabIndex={-1} accessible={false}
+            onPress={() => choose(c.id)} style={styles.plotTarget} />)}
+        </View>
       </View>}
       <View style={styles.keys}>
         {counts.map(c => {
@@ -108,11 +117,15 @@ function DesktopKeys({ counts, chosen, onPick, onLabelRef }: {
           return <Pressable key={c.id} ref={node => { onLabelRef(c.id, node); }}
             testID={'me-topic-label-' + c.id} accessibilityRole="button"
             accessibilityLabel={`${c.title}, ${c.done} of ${c.total} lessons done. View results`}
-            accessibilityState={{ expanded: selected }} onPress={() => { feedback.pick(); onPick(selected ? null : c.id); }}
-            style={({ pressed }) => [styles.key, { paddingTop: imageHeight + 10, opacity: pressed ? .72 : 1 }]}>
-            <View style={[styles.underline, { backgroundColor: selected ? color.main : 'transparent' }]} />
-            <Text style={[styles.keyTitle, { color: p.ink }]}>{c.title === 'Momentum and moments' ? 'Momentum\n& moments' : c.title}</Text>
-            <Text style={[styles.keyTotal, { color: selected ? color.text : p.muted }]}>{c.done}/{c.total}</Text>
+            accessibilityState={{ expanded: selected }} onPress={() => choose(c.id)}
+            style={({ pressed }) => [styles.key, fontScale > 1.25 && styles.largeKey,
+              { borderColor: selected ? color.text : p.line, backgroundColor: selected ? p.selectBg : p.page,
+                opacity: pressed ? .72 : 1 }]}>
+            <View aria-hidden style={[styles.keyDot, { backgroundColor: color.main }]} />
+            <View style={styles.keyCopy}>
+              <Text style={[styles.keyTitle, { color: p.ink }]}>{c.title.replace(' and ', ' & ')}</Text>
+              <Text style={[styles.keyTotal, { color: selected ? color.text : p.muted }]}>{c.done}/{c.total}</Text>
+            </View>
           </Pressable>;
         })}
       </View>
@@ -151,31 +164,36 @@ const styles = StyleSheet.create({
   fill: { flexGrow: 1 },
   shell: { flexGrow: 1, alignSelf: 'center', width: '100%', maxWidth: 1096, paddingHorizontal: 26, paddingBottom: 26 },
   toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 23, minHeight: 44 },
-  title: { fontFamily: font.display, fontSize: 34, lineHeight: 41 },
+  title: { fontFamily: font.display, fontSize: 40, lineHeight: 47 },
   recovery: { flex: 1, minHeight: 280 },
   bench: { flexGrow: 1, flexDirection: 'row', alignItems: 'stretch', gap: 30, minHeight: 405 },
   course: { flexGrow: 1, flexBasis: 440, flexShrink: 1, minWidth: 0, paddingVertical: 5, gap: 15 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
   name: { flex: 1, minWidth: 0, gap: 3 },
-  courseTitle: { fontFamily: font.display, fontSize: 25, lineHeight: 31, letterSpacing: -.55 },
-  body: { fontFamily: font.body, fontSize: 16, lineHeight: 21 },
+  courseTitle: { fontFamily: font.display, fontSize: 29, lineHeight: 35, letterSpacing: -.55 },
+  body: { fontFamily: font.body, fontSize: 18, lineHeight: 24 },
   counter: { alignItems: 'flex-end' },
   number: { fontFamily: font.displaySemi, fontSize: 30, lineHeight: 34, letterSpacing: -.8, fontVariant: ['tabular-nums'] },
-  caption: { fontFamily: font.bodyMedium, fontSize: 14, lineHeight: 19 },
-  topics: { paddingTop: 10 },
-  sculpture: { position: 'absolute', top: 10, left: 0, right: 0 },
-  keys: { flexDirection: 'row', alignItems: 'stretch' },
-  key: { flex: 1, minWidth: 0, minHeight: 44, alignItems: 'center', justifyContent: 'flex-start', borderRadius: 8, paddingHorizontal: 1, paddingBottom: 7 },
-  underline: { width: 18, height: 3, borderRadius: 2, marginBottom: 5 },
-  keyTitle: { alignSelf: 'stretch', fontFamily: font.bodySemi, fontSize: 14, lineHeight: 17, textAlign: 'center', flexGrow: 1 },
-  keyTotal: { fontFamily: font.bodyMedium, fontSize: 14, lineHeight: 18, marginTop: 5, fontVariant: ['tabular-nums'] },
+  caption: { fontFamily: font.bodyMedium, fontSize: 17, lineHeight: 22 },
+  topics: { gap: 12 },
+  sculpture: { position: 'relative' },
+  plotTargets: { flexDirection: 'row' },
+  plotTarget: { flex: 1, minWidth: 44, minHeight: 44 },
+  keys: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: 7 },
+  key: { flexBasis: '31%', flexGrow: 1, maxWidth: '34%', minWidth: 0, minHeight: 52,
+    flexDirection: 'row', alignItems: 'flex-start', gap: 8, borderRadius: 10, borderWidth: 1, paddingVertical: 6, paddingHorizontal: 10 },
+  largeKey: { flexBasis: '46%', maxWidth: '50%' },
+  keyDot: { flexShrink: 0, width: 8, height: 8, marginTop: 8, borderRadius: 4 },
+  keyCopy: { flex: 1, minWidth: 0 },
+  keyTitle: { fontFamily: font.bodySemi, fontSize: 19, lineHeight: 24 },
+  keyTotal: { fontFamily: font.body, fontSize: 17, lineHeight: 22, fontVariant: ['tabular-nums'] },
   target: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 10 },
   sheet: { flexGrow: 1, flexBasis: 358, flexShrink: 1, minWidth: 0, minHeight: 405, borderRadius: 16, paddingHorizontal: 20, paddingTop: 12 },
   sheetHead: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingBottom: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   back: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 10, marginLeft: -8 },
-  detailTitle: { fontFamily: font.display, fontSize: 24, lineHeight: 30 },
+  detailTitle: { fontFamily: font.display, fontSize: 27, lineHeight: 33 },
   resultBody: { flex: 1, minHeight: 295, paddingTop: 12, paddingBottom: 10 },
   empty: { flex: 1, minHeight: 300, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 18 },
   emptyArt: { marginBottom: 5 },
-  emptyCopy: { fontFamily: font.body, fontSize: 16, lineHeight: 23, textAlign: 'center', maxWidth: 270 },
+  emptyCopy: { fontFamily: font.body, fontSize: 18, lineHeight: 25, textAlign: 'center', maxWidth: 270 },
 });

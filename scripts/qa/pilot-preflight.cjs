@@ -230,7 +230,7 @@ async function visit(device, outcome) {
     assert.deepEqual(await saved(practiceKey), receipt, 'Review is read-only');
     await tap('Me', 'tab');
     await tap('Settings');
-    const motion = on => page.getByLabel('Reduced motion: ' + (on ? 'on' : 'off') + '. Follows your phone\'s setting.', { exact: true });
+    const motion = on => page.getByLabel('Reduced motion: ' + (on ? 'on' : 'off') + '. Uses your device setting.', { exact: true });
     await motion(reduced).waitFor();
     await page.emulateMedia({ reducedMotion: reduced ? 'no-preference' : 'reduce' });
     await motion(!reduced).waitFor();

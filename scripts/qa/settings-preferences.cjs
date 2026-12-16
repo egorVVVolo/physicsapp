@@ -50,7 +50,7 @@ async function run(browser, width, height, colorScheme) {
     assert.deepEqual(await saved('prefs/v1'), { mode: 'light', sound: false, haptics: false });
     await page.reload();
     await el('switch', 'Sound').waitFor();
-    for (const label of ['Sound','Haptics']) {
+    for (const label of ['Sound','Vibration']) {
       const row = el('switch', label);
       assert.equal(await row.getAttribute('aria-checked'), 'false');
       await row.focus(); await page.keyboard.press('Space');
