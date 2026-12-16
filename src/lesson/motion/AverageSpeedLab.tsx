@@ -187,10 +187,20 @@ function DiamondClock({ screen, onRead }: { screen: LabScreen; onRead: (result: 
   // to the field first, then select the old trial for instant replacement.
   useEffect(() => {
     if (!editRequest || !web) return;
-    const frame = requestAnimationFrame(() => {
-      field.current?.focus();
-      if (field.current instanceof HTMLInputElement) field.current.select();
-    });
+    const source = document.activeElement;
+    const deadline = performance.now() + 400;
+    let frame = requestAnimationFrame(selectTrial);
+    function selectTrial() {
+      const node = field.current;
+      if (!(node instanceof HTMLInputElement) || node.closest('[inert]')) return;
+      if (document.activeElement !== source && document.activeElement !== document.body) return;
+      if (node.closest('[aria-hidden=true]')) {
+        if (performance.now() < deadline) frame = requestAnimationFrame(selectTrial);
+        return;
+      }
+      node.focus({ preventScroll: true });
+      node.select();
+    }
     return () => cancelAnimationFrame(frame);
   }, [editRequest]);
   const [shot, setShot] = useState<ClockReport>();
