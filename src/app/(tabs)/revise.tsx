@@ -5,6 +5,8 @@ import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Ellipse, G, Path } from 'react-native-svg';
 import { uiIcon } from '@/art/uiIcons';
+import { useTour } from '@/home/TourContext';
+import { TourPracticeSample } from '@/practice/TourPracticeSample';
 import { course as unitOne, levelIdOf } from '@/content/course';
 import { lessons } from '@/content/lessons';
 import { TopicDisc } from '@/map/TopicDisc';
@@ -53,6 +55,16 @@ function focusFromKeyboard(ref: ButtonRef, fallback?: ButtonRef, fromEscape = fa
 }
 
 export default function Practice() {
+  const { step, next, skip } = useTour();
+  const { palette: p } = useTheme();
+  if (step) return step === 'practice' ? <TourPracticeSample onNext={() => next('practice')} onSkip={skip} />
+    : <View style={{ flex: 1, backgroundColor: p.page }} />;
+  // Tour visits do not mount these hooks: useFreshOverview may reconcile a
+  // pending credit even without a tap, so hiding the room isn't sufficient.
+  return <PracticeLanding />;
+}
+
+function PracticeLanding() {
   const now = useStudyClock();
   const { palette: p, level } = useTheme();
   const safe = useSafeAreaInsets();
