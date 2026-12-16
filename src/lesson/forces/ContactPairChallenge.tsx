@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { Platform, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import type { ChallengeScreen } from '@/content/types';
 import {
   assessTransfer, cartInputs, solveCarts, solveTransfer, transferInputs,
@@ -11,6 +11,9 @@ import { font, radius, touch } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
 import { LessonRadio } from '@/ui/LessonRadio';
 import { MainButton, Mark } from '@/ui/parts';
+import { FeedbackAnnouncement } from '@/ui/AnswerFeedbackPanel';
+import { answerInk, desktopAnswer, useDesktopAnswer } from '@/ui/desktop-answer';
+import { verdictActivation } from '@/ui/verdict-activation';
 import { Frame } from '../Frame';
 import { fraction, variable } from '../math';
 import { MathDisplay } from '../MathDisplay';
@@ -27,8 +30,8 @@ type Navigation = { send: Dispatch; finish: () => void };
 type Option<T> = readonly [id: T, label: string, spoken?: string];
 
 /** A second tap must not also hit a newly enabled Check or Finish in the same spot. */
-function Action({ label, press, disabled, guardTap }: {
-  label: string; press: () => void; disabled?: boolean; guardTap?: boolean;
+function Action({ label, press, disabled, guardTap, resultTone }: {
+  label: string; press: () => void; disabled?: boolean; guardTap?: boolean; resultTone?: 'bad' | 'ok';
 }) {
   const [locked, setLocked] = useState(!!guardTap);
   useEffect(() => {
@@ -36,7 +39,7 @@ function Action({ label, press, disabled, guardTap }: {
     const timer = setTimeout(() => setLocked(false), 240);
     return () => clearTimeout(timer);
   }, [locked]);
-  return <MainButton label={label} onPress={press} disabled={disabled || locked} keepToneWhenDisabled={locked} />;
+  return <MainButton label={label} onPress={press} disabled={disabled || locked} keepToneWhenDisabled={locked} resultTone={resultTone} />;
 }
 
 function Choices<T extends string>({ name, options, value, choose }: {
@@ -67,11 +70,44 @@ function Link({ label, press }: { label: string; press: () => void }) {
   </Pressable>;
 }
 
-function Response({ correct, children }: { correct: boolean; children: string }) {
+/** Unlike paged body copy, this result stays next to the button on every part.
+ * The Why route still opens the original interactive model and saved draft. */
+function ContactVerdict({ correct, cue, label, press, why }: {
+  correct: boolean; cue: string; label: string; press: () => void; why: () => void;
+}) {
   const { palette: p } = useTheme();
-  return <View style={s.response} accessibilityLiveRegion="polite">
-    <View style={s.mark} aria-hidden><Mark kind={correct ? 'ok' : 'bad'} size={20} color={correct ? p.okText : p.badText} /></View>
-    <Body style={[s.responseText, { color: p.ink }]}>{(correct ? '**Correct.** ' : '**Not quite.** ') + children}</Body>
+  const desktop = useDesktopAnswer();
+  const { width } = useWindowDimensions();
+  const narrow = width < 360;
+  const tone = correct ? 'ok' : 'bad';
+  const ink = answerInk(p, tone);
+  const title = correct ? 'Correct' : 'Not quite';
+  const panel = useRef<ComponentRef<typeof View>>(null);
+  const [moveFocus] = useState(() => verdictActivation().moveFocus);
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !moveFocus) return;
+    const frame = requestAnimationFrame(() => {
+      if (document.activeElement !== document.body || !(panel.current instanceof HTMLElement)) return;
+      panel.current.querySelector<HTMLElement>('[aria-label="Why?"]')?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [moveFocus]);
+  return <View ref={panel} testID="contact-feedback"
+    style={[s.response, { backgroundColor: ink.paper, borderColor: ink.paper }]}>
+    <FeedbackAnnouncement message={title + '. ' + cue} />
+    <View style={s.responseHead}>
+      <View style={s.responseTitle}>
+        <View style={[s.mark, narrow && s.smallMark, { backgroundColor: p.paper }]} aria-hidden accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"><Mark kind={tone} size={20} color={ink.ink} /></View>
+        <Text accessibilityRole="header" style={[s.verdictTitle, desktop && desktopAnswer.title, { color: ink.ink }]}>{title}</Text>
+      </View>
+      <Pressable onPress={why} accessibilityRole="button" accessibilityLabel="Why?"
+        style={({ pressed }) => [s.why, narrow && s.smallWhy, { backgroundColor: p.paper, opacity: pressed ? .7 : 1 }]}>
+        <Text style={[s.whyText, desktop && desktopAnswer.cue, { color: ink.ink }]}>Why?</Text>
+      </Pressable>
+    </View>
+    <Body style={[s.responseText, desktop && desktopAnswer.cue, { color: p.ink }]}>{cue}</Body>
+    <Action label={label} press={press} guardTap resultTone={tone} />
   </View>;
 }
 
@@ -163,22 +199,25 @@ function CartWorking({ input, boundary }: { input: CartInput; boundary: CartBoun
     spoken={`Net on ${rear}: ${handN} newtons minus ${n(contactN)} newtons gives ${n(netN)} newtons.`} />;
 }
 
-function CartPrediction({ d, send, input, screen }: {
-  d: CartDraft; send: Dispatch; input: CartInput; screen: ChallengeScreen;
-}) {
-  const first = d.stage === 'predict';
-  const options: Option<CartChoice>[] = first
+function cartOptions(first: boolean, input: CartInput): Option<CartChoice>[] {
+  return first
     ? [['hand', 'The hand'], ['rear', 'Cart ' + input.rear], ['track', 'The track']]
     : [
       ['previous', fixed(solveCarts(cartInputs(), 'B').contactN, 2) + ' N'],
       ['front', fixed(solveCarts(input, input.front).contactN, 2) + ' N'],
       ['hand', fixed(input.handN, 2) + ' N'],
     ];
+}
+
+function CartPrediction({ d, send, input, screen }: {
+  d: CartDraft; send: Dispatch; input: CartInput; screen: ChallengeScreen;
+}) {
+  const first = d.stage === 'predict';
   return <View style={s.group}>
-    {d.view === 'question' && <Prompt>{first ? screen.prompt : 'Now A is in front'}</Prompt>}
+    <Prompt>{first ? screen.prompt : 'Now A is in front'}</Prompt>
     <Body>{first ? 'The carts touch. Ignore air. What pushes B to the right?' : 'Same hand force. How hard does B push A?'}</Body>
     <Choices name={first ? 'What pushes B?' : 'Push on A'} value={d.choice}
-      options={options} choose={choice => send({ choice })} />
+      options={cartOptions(first, input)} choose={choice => send({ choice })} />
   </View>;
 }
 
@@ -197,22 +236,27 @@ function cartFeedback(d: CartDraft, input: CartInput, screen: ChallengeScreen) {
 }
 
 function CartPage({ d, send, finish, screen }: Navigation & { d: CartDraft; screen: ChallengeScreen }) {
+  const [editing, setEditing] = useState(false);
   const first = d.stage === 'predict';
   const input = cartInputs(first ? 'A' : 'B');
   const right = contactResult(d) === 'correct';
   const reveal = d.view === 'why';
   const inspect = right || reveal;
-  const action = reveal ? 'back' : right ? first ? 'swap' : 'parcel' : 'check';
-  const label = reveal ? 'Back to answer' : right ? first ? 'Swap carts' : 'Try the parcel' : 'Check';
-  return <Frame key={d.view} footer={<Action label={label} press={() => send(action)}
-    guardTap={right && !reveal} disabled={!inspect && (!d.choice || d.view === 'checked')} />}>
+  const review = d.view === 'checked';
+  const action = reveal ? 'back' : right ? first ? 'swap' : 'parcel' : review ? 'edit' : 'check';
+  const label = reveal ? 'Back to answer' : right ? first ? 'Swap carts' : 'Try the parcel' : review ? 'Edit answer' : 'Check';
+  const press = () => { setEditing(action === 'edit'); send(action); };
+  const question = d.view === 'question' && <CartPrediction input={input} d={d} send={send} screen={screen} />;
+  const choice = cartOptions(first, input).find(option => option[0] === d.choice);
+  return <Frame key={d.view} stillContent startAtEnd={editing} footer={review ? null
+    : <Action label={label} press={press} disabled={!inspect && !d.choice} guardTap={editing} />}
+    answerFooter={review ? <ContactVerdict correct={right} cue={cartFeedback(d, input, screen)} label={label}
+      press={press} why={() => send('why')} /> : null}>
     {inspect ? <ContactCartsFigure input={input} boundary={d.boundary} solution={solveCarts(input, d.boundary)}
       onBoundary={boundary => send({ boundary })} /> : <ContactCartsFigure input={input} />}
-    {!inspect && <CartPrediction input={input} d={d} send={send} screen={screen} />}
-    {d.view === 'checked' && <View style={s.group}>
-      <Response correct={right}>{cartFeedback(d, input, screen)}</Response>
-      {right && <CartWorking input={input} boundary={d.boundary} />}
-    </View>}
+    {!editing && question}
+    {review && !right && choice && <Body style={s.note}>{'You chose: ' + choice[1]}</Body>}
+    {review && right && <CartWorking input={input} boundary={d.boundary} />}
     {reveal && <>
       <CartWorking input={input} boundary={d.boundary} />
       <Body>{first
@@ -221,10 +265,10 @@ function CartPage({ d, send, finish, screen }: Navigation & { d: CartDraft; scre
       <Body>{screen.solution}</Body>
     </>}
     <View style={s.links}>
-      {d.view === 'checked' && <Link label="Why?" press={() => send('why')} />}
       {action !== 'parcel' && <Link label="Try the parcel" press={() => send('parcel')} />}
       <Link label="Skip challenge" press={finish} />
     </View>
+    {editing && question}
   </Frame>;
 }
 
@@ -239,6 +283,7 @@ function transferFeedback(d: TransferDraft, verdict: TransferVerdict) {
 
 function TransportPage({ d, send, finish }: Navigation & { d: TransferDraft }) {
   const [invalid, setInvalid] = useState(false);
+  const [editing, setEditing] = useState(false);
   const input = transferInputs[d.stage];
   const reveal = d.view === 'why';
   const verdict = d.view === 'checked' ? assessTransfer(input, arrows(d)) : undefined;
@@ -250,35 +295,37 @@ function TransportPage({ d, send, finish }: Navigation & { d: TransferDraft }) {
   function press() {
     if (d.view === 'force') {
       if (readNewtons(d.size) === undefined) setInvalid(true);
-      else send('pair');
-    } else if (d.view === 'pair') send('check');
+      else { setEditing(false); send('pair'); }
+    } else if (d.view === 'pair') { setEditing(false); send('check'); }
     else if (reveal) send('back');
     else if (right) finish();
-    else send('edit');
+    else { setEditing(true); send('edit'); }
   }
 
   const readyPair = d.view === 'pair' && !!d.partnerOn && !!d.partnerDirection;
-  return <Frame key={d.view} footer={<Action label={label} press={press} disabled={disabled} guardTap={!!verdict || readyPair} />}>
-    {right || reveal ? <ParcelContactFigure input={input} mode="solution" solution={solveTransfer(input)} />
-      : verdict ? <ParcelContactFigure input={input} mode="attempt" answer={arrows(d)} />
-      : <ParcelContactFigure input={input} mode="question" />}
-    {d.view === 'force' && <>
+  const entry = d.view === 'force' ? <>
       <Body>{d.stage === 'parcel'
         ? 'Only the base touches the level tray. No slipping. Ignore air drag.'
         : 'Only the base touches the level carriage floor. No slipping. Ignore air drag.'}</Body>
       <ForceEntry d={d} invalid={invalid} send={action => { setInvalid(false); send(action); }} />
-    </>}
-    {d.view === 'pair' && <PartnerEntry d={d} send={send} />}
+    </> : d.view === 'pair' ? <PartnerEntry d={d} send={send} /> : null;
+
+  return <Frame key={d.view} stillContent startAtEnd={editing} footer={verdict ? null : <Action label={label} press={press} disabled={disabled} guardTap={readyPair || editing} />}
+    answerFooter={verdict ? <ContactVerdict correct={right} cue={transferFeedback(d, verdict)} label={label}
+      press={press} why={() => send('why')} /> : null}>
+    {right || reveal ? <ParcelContactFigure input={input} mode="solution" solution={solveTransfer(input)} />
+      : verdict ? <ParcelContactFigure input={input} mode="attempt" answer={arrows(d)} />
+      : <ParcelContactFigure input={input} mode="question" />}
+    {!editing && entry}
     {verdict && !right && <Body style={s.note}>{`You entered ${readNewtons(d.size)} N.`}</Body>}
-    {verdict && <Response correct={right}>{transferFeedback(d, verdict)}</Response>}
     {right && <Body style={s.note}>Your lesson mark is unchanged.</Body>}
     {reveal && transferWorking(input)}
     <View style={s.links}>
       {d.view === 'pair' && <Link label="Edit force" press={() => send('force')} />}
-      {verdict && <Link label="Why?" press={() => send('why')} />}
       {(right || reveal) && d.stage === 'parcel' && <Link label="Try the suitcase" press={() => send('suitcase')} />}
       {!right && <Link label="Skip challenge" press={finish} />}
     </View>
+    {editing && entry}
   </Frame>;
 }
 
@@ -332,7 +379,14 @@ const s = StyleSheet.create({
   link: { justifyContent: 'center', minHeight: touch, minWidth: touch, maxWidth: '100%' },
   linkText: { fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 22, textDecorationLine: 'underline' },
   note: { fontSize: 16, lineHeight: 22 },
-  response: { flexDirection: 'row', gap: 7 },
-  mark: { marginTop: 1 },
-  responseText: { flex: 1, fontSize: 17, lineHeight: 23 },
+  response: { borderWidth: 1, borderRadius: radius.m, gap: 5, paddingHorizontal: 10, paddingVertical: 6 },
+  responseHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+  responseTitle: { flexDirection: 'row', alignItems: 'center', gap: 7, flexShrink: 1, minWidth: 0 },
+  mark: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
+  smallMark: { width: 24, height: 24 },
+  verdictTitle: { fontFamily: font.displaySemi, fontSize: 21, lineHeight: 25, flexShrink: 1 },
+  responseText: { fontSize: 16, lineHeight: 22 },
+  why: { minHeight: touch, minWidth: touch, justifyContent: 'center', alignItems: 'center', borderRadius: radius.pill, paddingHorizontal: 10 },
+  smallWhy: { paddingHorizontal: 6 },
+  whyText: { fontFamily: font.bodySemi, fontSize: 17, lineHeight: 23 },
 });

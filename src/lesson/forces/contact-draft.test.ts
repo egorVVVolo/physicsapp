@@ -28,10 +28,15 @@ test('both cart orders require their own checked prediction before inspecting an
   const miss = step(first, { choice: 'hand' }, 'check');
   assert.equal(contactResult(miss), 'hand');
   assert.equal(step(miss, 'swap', { boundary: 'A+B' }), miss);
+  const edited = step(reload(miss), 'edit');
+  assert.deepEqual(edited, { ...miss, view: 'question' });
+  assert.equal(contactResult(edited), undefined);
+  assert.equal(contactResult(step(edited, 'check')), 'hand');
   const guess = step(reload(miss), { choice: 'rear' });
   assert.equal(contactResult(guess), undefined);
   const right = step(guess, 'check');
   assert.equal(contactResult(right), 'correct');
+  assert.equal(step(right, 'edit'), right);
   const both = step(right, { boundary: 'A+B' });
   assert.deepEqual(reload(both), { ...right, boundary: 'A+B' });
   const swapped = step(both, 'swap');

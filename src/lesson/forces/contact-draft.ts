@@ -59,6 +59,7 @@ export function applyContact(d: ContactDraft, action: ContactAction): ContactDra
     if (action === 'parcel') return transport('parcel'); // the worked example is optional
     if (action === 'swap' && d.stage === 'predict' && worked) return carts('swap');
     if (action === 'check' && d.view === 'question' && d.choice) return { ...d, view: 'checked' };
+    if (action === 'edit' && d.view === 'checked' && !worked) return { ...d, view: 'question' };
     if (typeof action === 'object') {
       if ('boundary' in action && worked) return { ...d, boundary: action.boundary };
       if ('choice' in action && !worked && choices[d.stage].some(id => id === action.choice))
