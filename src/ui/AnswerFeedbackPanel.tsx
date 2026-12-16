@@ -11,6 +11,8 @@ import { shouldStampVerdict, verdictActivation } from './verdict-activation';
 import { type Verdict, type VerdictStage, verdictCopy } from './verdict-copy';
 
 type Props = {
+  /** Reserve the final height while the checked calculation is revealed. */
+  measuring?: boolean;
   verdict: Verdict; stage: VerdictStage; previewWhy?: boolean; explanation?: ReactNode; mark: ReactNode; children: ReactNode;
   /** A short phone review may put its teaching sentence in the body instead. */
   announcement?: string;
@@ -39,7 +41,7 @@ export function FeedbackAnnouncement({ message }: { message: string }) {
   return Platform.OS === 'web' ? <Text aria-live="polite" aria-atomic={true} style={s.srOnly}>{live}</Text> : null;
 }
 
-function Panel({ verdict, stage, previewWhy, explanation, mark, children, announcement }: Props) {
+function Panel({ verdict, stage, previewWhy, explanation, mark, children, announcement, measuring }: Props) {
   const { palette: p } = useTheme();
   const { height, width } = useWindowDimensions();
   const phone = width <= 520;
@@ -50,9 +52,10 @@ function Panel({ verdict, stage, previewWhy, explanation, mark, children, announ
   // Only a fresh submission gets a local ink cue. Reading Why? or restoring
   // a saved review must not restart it or animate the answer choices.
   const [stamp] = useState(() => shouldStampVerdict());
+  const [moveFocus] = useState(() => verdictActivation().moveFocus);
   const panel = useRef<ComponentRef<typeof View>>(null);
   useEffect(() => {
-    if (Platform.OS !== 'web' || !verdictActivation().moveFocus) return;
+    if (measuring || Platform.OS !== 'web' || !moveFocus) return;
     // When Check unmounts, Tab should not have to start over at Close the lesson.
     // Leave an active editor or an intentional focus change alone.
     const frame = requestAnimationFrame(() => {
@@ -61,14 +64,17 @@ function Panel({ verdict, stage, previewWhy, explanation, mark, children, announ
       panel.current.querySelector<HTMLElement>('[role="button"]:not([aria-disabled="true"])')?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [measuring, moveFocus]);
   const pages = [
     ...(detail ? [<Text key="reason" style={[s.reading, { color: p.ink }]}>{emphasis(detail)}</Text>] : []),
     ...(extra ? [extra] : []),
   ];
   return (
-    <View ref={panel} testID="answer-feedback-panel" style={[s.sheet, short && s.shortSheet, { backgroundColor: p.paper, borderColor: p.lineStrong }]}>
-      <FeedbackAnnouncement message={[verdict.title, announcement ?? summary].filter(Boolean).join(' ')} />
+    <View ref={panel} testID={measuring ? undefined : 'answer-feedback-panel'}
+      {...(measuring ? { pointerEvents: 'none' as const, 'aria-hidden': true, accessibilityElementsHidden: true,
+        importantForAccessibility: 'no-hide-descendants' as const } : {})}
+      style={[s.sheet, short && s.shortSheet, { backgroundColor: p.paper, borderColor: p.lineStrong }, measuring && s.measuring]}>
+      {!measuring && <FeedbackAnnouncement message={[verdict.title, announcement ?? summary].filter(Boolean).join(' ')} />}
       <View style={[s.head, short && s.shortHead]}>
         <View style={[s.result, short && s.shortResult]}>
           {mark && <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
@@ -78,7 +84,7 @@ function Panel({ verdict, stage, previewWhy, explanation, mark, children, announ
           <Text accessibilityRole="header" style={[s.title, short && s.shortTitle, { color: p.ink }]}>{verdict.title}</Text>
         </View>
         {!!(detail || extra) && (
-          <Pressable {...immediatePress} accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
+          <Pressable {...immediatePress} disabled={measuring} accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
             accessibilityLabel={open ? 'Hide explanation' : 'Why?'}
             onPress={event => {
               // Safari can leave focus outside a pointer-activated button. The
@@ -114,6 +120,7 @@ function emphasis(text: string) {
 }
 
 const s = StyleSheet.create({
+  measuring: { opacity: 0, ...(Platform.OS === 'web' ? { visibility: 'hidden' } : {}) },
   sheet: { alignSelf: 'stretch', borderWidth: 1, borderTopLeftRadius: 24, borderTopRightRadius: 24,
     paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, gap: 7 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: touch },

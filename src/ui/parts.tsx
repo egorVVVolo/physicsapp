@@ -173,16 +173,16 @@ export function OptionList({ children, grid, columns }: { children: ReactNode; g
 export type { Verdict } from './verdict-copy';
 
 /** Separate verdict, teaching reason and full-width action as in the first course's VerdictSheet. */
-export function VerdictFooter({ verdict, button, previewWhy = true, stage, explanation, announcement }: {
+export function VerdictFooter({ verdict, button, previewWhy = true, stage, explanation, announcement, measuring }: {
   verdict: Verdict; button: { label: string; onPress: () => void; disabled?: boolean };
-  previewWhy?: boolean; stage?: VerdictStage; explanation?: ReactNode; announcement?: string;
+  previewWhy?: boolean; stage?: VerdictStage; explanation?: ReactNode; announcement?: string; measuring?: boolean;
 }) {
   const { palette: p } = useTheme();
   const ok = verdict.tone === 'ok';
   return (
-    <AnswerFeedbackPanel verdict={verdict} stage={stage ?? verdictStage(button.label)} previewWhy={previewWhy} explanation={explanation} announcement={announcement}
+    <AnswerFeedbackPanel measuring={measuring} verdict={verdict} stage={stage ?? verdictStage(button.label)} previewWhy={previewWhy} explanation={explanation} announcement={announcement}
       mark={verdict.tone === 'neutral' ? null : <Mark kind={ok ? 'ok' : 'bad'} size={20} color={ok ? p.okText : p.badText} />}>
-      <VerdictButton {...button} />
+      <VerdictButton {...button} disabled={measuring || button.disabled} />
     </AnswerFeedbackPanel>
   );
 }

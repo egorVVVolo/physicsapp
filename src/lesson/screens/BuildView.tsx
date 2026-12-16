@@ -9,7 +9,7 @@ import type { BuildScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
 import { materialsUnitCue } from '@/content/materials-display';
 import { materialsPlacement, metreFormat } from '../materials/materials-fill';
-import { fixed, sig } from '@/physics/format';
+import { sig } from '@/physics/format';
 import { allFilled, checkBuild, emptyBox, fillBox, firstHint, parseEquation, restoreBuild, solvedFilled, writeBuildDraft, type BuildDraft, type Filled } from '@/session/build';
 import { outcomeOf, STORY_TRIES, type Outcome, type Phase } from '@/session/logic';
 import { revealed } from '@/session/reveal';
@@ -20,9 +20,9 @@ import { font, LIP, motion, radius, touch } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
 import { verdictCopy } from '@/ui/verdict-copy';
 import { useRightSound } from '../puzzle';
-import { useReducedMotionPref } from '@/ui/motion';
+import { ScreenEnter, useReducedMotionPref } from '@/ui/motion';
 import { MainButton, Mark, OptionCard, OptionList, VerdictFooter, type CardState, type Verdict } from '@/ui/parts';
-import { Frame } from '../Frame';
+import { Frame, type ResultPhase } from '../Frame';
 import { CheckButton } from './CheckButton';
 import { Body, Instruction, Prompt } from '../text';
 
@@ -106,8 +106,10 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
   const onPaper = Boolean(question);
   const compact = onPaper || Boolean(diagram);
 
-  const animatedCount = useCountUp(locked && !onPaper, reduced);
-  const count = onPaper && locked ? 1 : animatedCount;
+  const { width, height } = useWindowDimensions();
+  const phone = Math.min(width, height) <= 600;
+  const resultPhase = useResultPhase(locked, reduced || onPaper);
+  const placeResult = phone || resultPhase === 'ready';
 
   const persist = (next: BuildDraft, wrong: string[] = [], outcome?: Outcome) => {
     setDraft(next);
@@ -198,12 +200,12 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
         persist({ ...draft, filled: f, status: 'answering' });
       },
     };
-  } else if (count >= 1 && status === 'right') verdict = equation === 'shown'
+  } else if (placeResult && status === 'right') verdict = equation === 'shown'
     ? { tone: 'neutral', title: 'Values correct', text: 'The equation was shown.', why: screen.why }
     : { tone: 'ok', title: scored ? `Correct · ${fullCredit ? '1/1' : '0/1'}` : 'Correct!', why: screen.why };
-  else if (count >= 1 && status === 'revealed' && target !== screen && !wrongBoxes.length)
+  else if (placeResult && status === 'revealed' && target !== screen && !wrongBoxes.length)
     verdict = { tone: 'neutral', title: 'This order is valid', text: 'Your earlier score is unchanged.', why: screen.why };
-  else if (count >= 1 && status === 'revealed') verdict = { tone: 'bad', title: scored ? 'Not correct · 0/1' : 'Not quite', text: placement === 'metres'
+  else if (placeResult && status === 'revealed') verdict = { tone: 'bad', title: scored ? 'Not correct · 0/1' : 'Not quite', text: placement === 'metres'
     ? metreFormat : onPaper ? undefined : `The answer is ${result}.`, why: screen.why };
 
   const eqState = (id: string): CardState => {
@@ -222,7 +224,6 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
   const used = new Set(Object.values(filled).filter((c): c is string => c !== null));
 
   const standaloneFill = !question && stage === 'fill' && !verdict && !locked;
-  const { width, height } = useWindowDimensions();
   // With feedback open the full lift is taller than the first page of a short phone.
   // Keep the directions beside the original prompt (mass and acceleration). Try again
   // restores the full sheet, with its unknown reaction, for the next attempt.
@@ -265,6 +266,9 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
     ? quantityGuide(filled, active, tapBox) : undefined;
   const cue = rightEq && status === 'answering' && stage === 'fill'
     ? equation === 'confirmed' ? confirmedCue : shownCue : undefined;
+  // As on exam cards, the checked board already contains the solved values.
+  // Do not put a page of disabled chips after the answer on phones.
+  const followResult = locked && phone;
   const footer =
     stage === 'choose' ? (
       <CheckButton onPress={checkEquation} disabled={!pick || equation !== 'choosing'} />
@@ -283,12 +287,13 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
         ? <Instruction>On the rider: N up, W down.</Instruction>
         : screen.fig && <Sheet fig={locked ? revealed(screen.fig) : screen.fig} n={figN} />)}
       footer={footer}
-      answerFooter={verdict ? <VerdictFooter verdict={review ? { ...verdict, text: undefined } : verdict}
+      calculation={phone ? resultPhase : null}
+      answerFooter={verdict ? <VerdictFooter measuring={resultPhase === 'revealing'} verdict={review ? { ...verdict, text: undefined } : verdict}
         announcement={review ? (locked ? result + '. ' + review : review) : undefined}
         previewWhy={!review} button={button} /> : null}
       figFirst={seeReturn || (!!review && locked && buildKey === 'density-upthrust/hook-again')}
-      follow={review ? 1 : undefined}
-      startAtEnd={!!review && !seeReturn && buildKey !== 'density-upthrust/hook-again'}
+      follow={review ? 1 : followResult ? 2 : undefined}
+      startAtEnd={(!!review || followResult) && !seeReturn && buildKey !== 'density-upthrust/hook-again'}
       // A learner needs time to read the diagram. Follow only once they place a value;
       // screens without a diagram keep their ordinary first-arrival behavior.
       endInView={standaloneFill ? (used.size > 0 ? 2 : 1) : undefined}
@@ -326,47 +331,45 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
         <Instruction>{compact ? 'Tap values to fill the boxes.' : 'Tap a value to put it in the next empty box. Tap a box to empty it.'}</Instruction>
       ) : null}
       {stage === 'fill' ? (
-        <EquationBoard build={screen} filled={filled} boxState={boxState} disabled={status !== 'answering'} onTapBox={tapBox} count={locked && !review ? count : null} compact={compact || !!review} />
+        <EquationBoard build={screen} filled={filled} boxState={boxState} disabled={status !== 'answering'} onTapBox={tapBox} resultPhase={review ? null : resultPhase} compact={compact || !!review} />
       ) : null}
       {review ? <View key="review" style={styles.block}>
         {stage === 'choose' && pick && <Body>{`You chose **${screen.choose?.options.find(o => o.id === pick)?.label}**.`}</Body>}
         {locked && <Text style={[styles.result, { color: p.ink }]}>{result}</Text>}
         <Body>{review}</Body>
-      </View> : stage === 'fill' && !closedLiftValues && (!onPaper || !locked)
+      </View> : stage === 'fill' && !followResult && !closedLiftValues && (!onPaper || !locked)
         ? <ChipRow guide={guide} rowRef={values} unitCue={unitCue} chips={screen.chips} boxes={screen.boxes} alternate={alternate} order={screen.id} used={used} dim={locked} disabled={status !== 'answering'} onTap={tapChip} compact={compact || !!guide} /> : null}
     </Frame>
   );
 }
 
-/** Counts from 0 to 1 over `motion.celebrate` once `on` (eased out); at once with reduced motion. */
-export function useCountUp(on: boolean, reduced: boolean): number {
-  const [count, setCount] = useState(0);
+/** Give the learner the same beat to read the substitution before the verdict.
+ * The calculation itself must be correct on every frame, including the first. */
+export function useResultPhase(checked: boolean, instant: boolean): ResultPhase {
+  const [ready, setReady] = useState(false);
   useEffect(() => {
-    if (!on) return setCount(0);
-    if (reduced) return setCount(1);
-    const start = Date.now();
-    const id = setInterval(() => {
-      const k = Math.min(1, (Date.now() - start) / motion.celebrate);
-      setCount(1 - (1 - k) ** 3);
-      if (k >= 1) clearInterval(id);
-    }, 30);
-    return () => clearInterval(id);
-  }, [on, reduced]);
-  return count;
+    if (!checked || instant) {
+      setReady(checked);
+      return;
+    }
+    const timer = setTimeout(() => setReady(true), motion.celebrate);
+    return () => clearTimeout(timer);
+  }, [checked, instant]);
+  if (!checked) return null;
+  return instant || ready ? 'ready' : 'revealing';
 }
 
 type BuildParts = Pick<BuildScreen, 'equation' | 'chips' | 'result'>;
 
 /**
- * The equation on drawing paper with its boxes, and once `count` is given, the result counting up under it.
+ * The equation on drawing paper with its boxes and, once checked, the exact result.
  * The fill stage of a build step, and the body of a build part of an exam-style card.
  */
-export function EquationBoard({ build, boxLabels, filled, boxState, disabled, onTapBox, count, compact = false }: { build: BuildParts; boxLabels?: Readonly<Record<string, string>>; filled: Filled; boxState: (box: string) => BoxState; disabled: boolean; onTapBox: (box: string) => void; count: number | null; compact?: boolean }) {
+export function EquationBoard({ build, boxLabels, filled, boxState, disabled, onTapBox, resultPhase, compact = false }: { build: BuildParts; boxLabels?: Readonly<Record<string, string>>; filled: Filled; boxState: (box: string) => BoxState; disabled: boolean; onTapBox: (box: string) => void; resultPhase: ResultPhase; compact?: boolean }) {
   const { palette: p } = useTheme();
   const pieces = useMemo(() => parseEquation(build.equation), [build.equation]);
   const label = (chipId: string | null) => build.chips.find((c) => c.id === chipId)?.label ?? null;
   const r = build.result;
-  const dp = (sig(r.value, r.sf ?? 3).split('.')[1] ?? '').length;
   const result = `${r.symbol} = ${resultText(r)}`;
   return (
     <View style={[styles.sheet, compact && styles.compactSheet, { backgroundColor: p.paper, borderColor: p.paperLine }]}>
@@ -383,10 +386,12 @@ export function EquationBoard({ build, boxLabels, filled, boxState, disabled, on
           );
         })}
       </View>
-      {count !== null && (
-        <Text style={[styles.result, { color: p.ink }]} accessibilityLabel={result} accessibilityLiveRegion="polite">
-          {`${r.symbol} = ${count >= 1 ? sig(r.value, r.sf ?? 3) : fixed(r.value * count, dp)} ${r.unit}`}
-        </Text>
+      {resultPhase !== null && (
+        <ScreenEnter from={0} still={resultPhase === 'ready'} style={styles.resultLine}>
+          <Text style={[styles.result, { color: p.ink }]} accessibilityLabel={result} accessibilityLiveRegion="polite">
+            {result}
+          </Text>
+        </ScreenEnter>
       )}
     </View>
   );
@@ -545,6 +550,7 @@ const styles = StyleSheet.create({
   box: { minWidth: touch, minHeight: touch, borderWidth: 2, borderRadius: radius.s, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
   boxText: { fontFamily: font.display, fontSize: 20 },
   boxMark: { position: 'absolute', top: -7, right: -7 },
+  resultLine: { alignSelf: 'stretch' },
   result: { fontFamily: font.display, fontSize: 28, lineHeight: 34, textAlign: 'center' },
   unitCue: { width: '100%', fontFamily: font.bodySemi, fontSize: 16, lineHeight: 22, textAlign: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },

@@ -25,7 +25,7 @@ import { MainButton, Mark, OptionCard, OptionList, VerdictFooter, type CardState
 import { Frame } from '../Frame';
 import { CheckButton } from './CheckButton';
 import { Instruction } from '../text';
-import { ChipRow, EquationBoard, quantityGuide, useCountUp, type BoxState } from './BuildView';
+import { ChipRow, EquationBoard, quantityGuide, useResultPhase, type BoxState } from './BuildView';
 import { Row, StatementCard, orderInstruction, type RowState } from './OrderView';
 import { useReadingPages } from './ReadingNav';
 
@@ -69,7 +69,7 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
   const [active, setActive] = useState<string | null>(null);
   const [rows, setRows] = useState<(string | null)[]>(() => (part.kind === 'order' ? part.steps.map(() => null) : []));
   const [checked, setChecked] = useState<Checked | null>(null);
-  const count = useCountUp(part.kind === 'build' && checked !== null, reduced);
+  const resultPhase = useResultPhase(part.kind === 'build' && checked !== null, reduced);
 
   const options = useMemo(() => (part.kind === 'choice' ? shuffled(part.options, `${screen.id}.${part.id}`) : []), [part, screen.id]);
   const pool = useMemo(() => (part.kind === 'order' ? shuffled(part.steps, `${screen.id}.${part.id}`) : []), [part, screen.id]);
@@ -115,10 +115,9 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
     setChecked(null);
   };
 
-  // the build part's result counts up before its sheet comes up
-  const settled = checked !== null && (part.kind !== 'build' || count >= 1);
+  const placeResult = phone || part.kind !== 'build' || resultPhase === 'ready';
   let verdict: Verdict | null = null;
-  if (settled && checked) {
+  if (placeResult && checked) {
     const marks = `${checked.got}/${part.marks} ${part.marks === 1 ? 'mark' : 'marks'}.`;
     const correctChoice = part.kind === 'choice' && !checked.ok ? part.options.find((o) => o.correct) : undefined;
     const answer = correctChoice ? ` ${asAnswerSentence(`Answer: ${correctChoice.label}`)}` : '';
@@ -191,7 +190,7 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
           boxState={boxState}
           disabled={checked !== null}
           onTapBox={tapBox}
-          count={checked ? count : null}
+          resultPhase={resultPhase}
           compact={Boolean(paperFigure) || freewheelReview}
         />
         {(!checked || !phone) && <ChipRow
@@ -263,8 +262,12 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
     <Frame
       fig={paperFigure ?? (screen.fig && <Sheet fig={examFigure(screen.fig, cardKey, part.id, complete || (!!checked && last))} n={figN} />)}
       footer={complete ? <MainButton label="Continue" onPress={onNext} /> : <CheckButton onPress={check} disabled={!ready || checked !== null} />}
-      answerFooter={verdict ? <VerdictFooter verdict={verdict} previewWhy={false} button={last ? { label: 'Continue', onPress: onNext } : { label: 'Next part', onPress: nextPart }} /> : null}
+      calculation={phone ? resultPhase : null}
+      answerFooter={verdict ? <VerdictFooter measuring={resultPhase === 'revealing'} verdict={verdict} previewWhy={false} button={last ? { label: 'Continue', onPress: onNext } : { label: 'Next part', onPress: nextPart }} /> : null}
       follow={at} scrollToTop={phone ? at : undefined}
+      // Removing the value bank can move a checked calculation to another page.
+      // Keep its exact result in view when the verdict arrives.
+      endInView={phone && resultPhase ? 2 : undefined}
     >
       <View style={styles.head}>
         <Text accessibilityRole="header" style={[styles.paperTitle, { color: p.ink }]}>Exam practice</Text>

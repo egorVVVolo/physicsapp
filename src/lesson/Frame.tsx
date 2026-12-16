@@ -1,6 +1,6 @@
 // One phone viewport, one reading surface. Pagination is local presentation:
 // moving between parts never touches the lesson index, an attempt or a mark.
-import { Children, Fragment, isValidElement, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Children, Fragment, isValidElement, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { CheckedSheetRoom, LessonFigs, SharedSheet, SheetVisible } from '@/figures/anim';
@@ -21,6 +21,8 @@ const MIN_PAD = 4;
 const RAIL = 44;
 const FIG = 'lesson-figure';
 
+export type ResultPhase = 'revealing' | 'ready' | null;
+
 type Props = {
   children: ReactNode;
   footer: ReactNode;
@@ -36,6 +38,8 @@ type Props = {
   stillContent?: boolean;
   /** Fit text-only pages before exposing controls that the page rail may move. */
   settleOnOpen?: boolean;
+  /** A locked calculation replaces the chip bank. Refit once before painting it. */
+  calculation?: ResultPhase;
   /** Newly revealed blocks should be brought into view (without advancing the lesson). */
   follow?: number;
   endInView?: number;
@@ -76,7 +80,7 @@ function PartArrow({ forward = false }: { forward?: boolean }) {
   </Svg>;
 }
 
-export function Frame({ children, footer, answerFooter, center, fig, figAfter, figAfterHeading, figFirst, stillContent, settleOnOpen, follow, endInView, hiddenTailFooter, scrollToTop, startAtEnd }: Props) {
+export function Frame({ children, footer, answerFooter, center, fig, figAfter, figAfterHeading, figFirst, stillContent, settleOnOpen, calculation, follow, endInView, hiddenTailFooter, scrollToTop, startAtEnd }: Props) {
   const { width, height: screenHeight } = useWindowDimensions();
   const phone = Math.min(width, screenHeight) <= 600;
   const reduced = useReducedMotionPref();
@@ -91,6 +95,7 @@ export function Frame({ children, footer, answerFooter, center, fig, figAfter, f
   const [desktopScrollY, setDesktopScrollY] = useState(0);
   const [keyboardInset, setKeyboardInset] = useState(0);
   const focusValues = useRef(false);
+  const body = useRef<ComponentRef<typeof View>>(null);
   const column = useRef<ComponentRef<typeof View>>(null);
   const focusAfterTurn = useRef(false);
   const hasVerdict = answerFooter != null && answerFooter !== false;
@@ -118,9 +123,32 @@ export function Frame({ children, footer, answerFooter, center, fig, figAfter, f
   // The compact pager can insert its rail only after the actual font and
   // instrument heights have arrived. Publish the initial composition together
   // rather than showing the temporary unpaged layout and moving it a frame later.
-  // This gate never re-arms on answers, page turns, or text-size changes.
+  // Page turns and changes to text size never re-arm this gate.
   const fitBeforeFirstPaint = phone && !!(fig || figAfter || settleOnOpen) && !shared;
   const [firstLayoutReady, setFirstLayoutReady] = useState(!fitBeforeFirstPaint);
+  const refit = phone && !!calculation;
+  useLayoutEffect(() => {
+    if (!refit) return;
+    // On web the new heights are already available before paint. Use the inner
+    // measuring views: a hidden page's outer box is deliberately zero-height.
+    const surface = body.current;
+    const list = column.current;
+    if (Platform.OS === 'web' && surface instanceof HTMLElement && list instanceof HTMLElement) {
+      const height = surface.getBoundingClientRect().height;
+      const rows = Array.from(list.children, child => child.firstElementChild?.getBoundingClientRect().height ?? 0);
+      if (height > 0 && rows.length === items.length && rows.every(h => h > 0)) {
+        setSpace(height);
+        setSizes(Object.fromEntries(items.map(({ key }, i) => [key, Math.ceil(rows[i] * 2) / 2])));
+        setPosition(figFirst && fig ? first : last);
+        return;
+      }
+    }
+    // Native needs onLayout. Use the same guarded measurement as initial entry.
+    setFirstLayoutReady(false);
+  }, [refit]);
+  // The actual footer already owns its space. Keep it available for focus
+  // while measuring the new body, including with reduced motion.
+  const footerReady = firstLayoutReady || refit;
   useEffect(() => {
     if (firstLayoutReady) return;
     const fallback = setTimeout(() => setFirstLayoutReady(true), 180);
@@ -255,7 +283,7 @@ export function Frame({ children, footer, answerFooter, center, fig, figAfter, f
     <KeyboardAvoidingView style={[styles.root, keyboardInset ? { paddingBottom: keyboardInset } : undefined]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined} enabled={Platform.OS === 'ios'}
       testID={phone ? 'phone-lesson-frame' : undefined}>
-      <View {...invisible(!firstLayoutReady)} style={[styles.body, !firstLayoutReady && [styles.measuring, webHidden]]} onLayout={e => {
+      <View ref={body} {...invisible(!firstLayoutReady)} style={[styles.body, !firstLayoutReady && [styles.measuring, webHidden]]} onLayout={e => {
         // A covered web route reports a zero-width box. Keep the last real
         // measurements so Back cannot expose an unpaged frame first.
         const { width, height } = e.nativeEvent.layout;
@@ -323,11 +351,14 @@ export function Frame({ children, footer, answerFooter, center, fig, figAfter, f
           </View>
         </ScrollView>
       </View>
-      <View {...invisible(!firstLayoutReady)} style={[styles.footer, !firstLayoutReady && [styles.measuring, webHidden], hasVerdict && { backgroundColor: p.page, borderTopColor: p.line, borderTopWidth: 1 }]}>
+      <View {...invisible(!footerReady)} style={[styles.footer, !footerReady && [styles.measuring, webHidden], hasVerdict && { backgroundColor: p.page, borderTopColor: calculation === 'revealing' ? p.page : p.line, borderTopWidth: 1 }]}>
         <View style={styles.footerColumn}>
           <View {...invisible(nextPart)} style={nextPart && [styles.covered, webHidden]}>
             {hasVerdict ? answerFooter : legacyTail && hiddenTailFooter ? hiddenTailFooter(jumpTail) : footer}
           </View>
+          {/* Keep the original disabled Check in place until the measured
+              verdict appears. It cannot be activated or reached by Tab. */}
+          {calculation === 'revealing' && <View {...invisible(true)} style={styles.next}>{footer}</View>}
           {nextPart && <View testID="phone-page-next" style={styles.next}>
             {readTail && hiddenTailFooter && index === pages.length-2 ? hiddenTailFooter(jumpTail) :
               <MainButton label="Next part" onPress={() => turn(index + 1)} />}
