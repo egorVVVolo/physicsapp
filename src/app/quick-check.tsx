@@ -49,7 +49,7 @@ function QuickCheckView({ check, target }: { check: QuickCheck | undefined; targ
   const [repair, setRepair] = useState<Repair | null>();
   const lessonId = target?.lessonId;
   const partId = target?.partId;
-  const bound = !!target;
+  const bound = ready && !!target; // Query strings are client-only on the static export.
   useEffect(() => {
     if (!bound) return;
     if (!check || typeof lessonId !== 'string' || typeof partId !== 'string') {
@@ -62,7 +62,7 @@ function QuickCheckView({ check, target }: { check: QuickCheck | undefined; targ
     }).catch(() => { if (live) setRepair(null); });
     return () => { live = false; };
   }, [bound, check, lessonId, partId]);
-  const backToLesson = target?.source === 'lesson' && router.canGoBack();
+  const backToLesson = bound && target?.source === 'lesson' && router.canGoBack();
   const leaveLabel = !target || backToLesson ? 'Back to results' : 'Back to Practice';
   const leave = useCallback(() => {
     if (!bound) { exit(); return; }
