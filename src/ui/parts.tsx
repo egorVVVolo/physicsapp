@@ -173,14 +173,14 @@ export function OptionList({ children, grid, columns }: { children: ReactNode; g
 export type { Verdict } from './verdict-copy';
 
 /** Separate verdict, teaching reason and full-width action as in the first course's VerdictSheet. */
-export function VerdictFooter({ verdict, button, previewWhy = true, stage, explanation, announcement, measuring }: {
+export function VerdictFooter({ verdict, button, previewWhy = true, stage, explanation, explanationDialog, announcement, measuring }: {
   verdict: Verdict; button: { label: string; onPress: () => void; disabled?: boolean };
-  previewWhy?: boolean; stage?: VerdictStage; explanation?: ReactNode; announcement?: string; measuring?: boolean;
+  previewWhy?: boolean; stage?: VerdictStage; explanation?: ReactNode; explanationDialog?: boolean; announcement?: string; measuring?: boolean;
 }) {
   const { palette: p } = useTheme();
   const ok = verdict.tone === 'ok';
   return (
-    <AnswerFeedbackPanel measuring={measuring} verdict={verdict} stage={stage ?? verdictStage(button.label)} previewWhy={previewWhy} explanation={explanation} announcement={announcement}
+    <AnswerFeedbackPanel measuring={measuring} verdict={verdict} stage={stage ?? verdictStage(button.label)} previewWhy={previewWhy} explanation={explanation} explanationDialog={explanationDialog} announcement={announcement}
       mark={verdict.tone === 'neutral' ? null : <Mark kind={ok ? 'ok' : 'bad'} size={20} color={ok ? p.okText : p.badText} />}>
       <VerdictButton {...button} disabled={measuring || button.disabled} />
     </AnswerFeedbackPanel>

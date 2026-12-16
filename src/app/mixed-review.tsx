@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, BackHandler, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { ActivityIndicator, BackHandler, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { MixCase, MixOutcome } from '@/content/mixed/types';
 import { CONTENT_MAX } from '@/lesson/Frame';
+import { pageOfBlock } from '@/lesson/page-fit';
+import { MixedPartRail } from '@/practice/MixedPartRail';
+import { fitMixedQuestion, repeatedMixedNavigation, type MixedNavigationPoint } from '@/practice/mixed-question-fit';
 import { MixedIllustration } from '@/practice/MixedIllustration';
 import { useMixedReview } from '@/practice/useMixedReview';
 import { usePracticeEscape } from '@/practice/usePracticeEscape';
@@ -13,7 +16,7 @@ import { ExplanationReturn } from '@/ui/AnswerExplanation';
 import { feedback } from '@/ui/feedback';
 import { LessonRadio } from '@/ui/LessonRadio';
 import { immediatePress } from '@/ui/motion';
-import { CloseIcon, MainButton, Mark, VerdictButton, VerdictFooter } from '@/ui/parts';
+import { CloseIcon, MainButton, Mark, VerdictButton, VerdictFooter, type Verdict } from '@/ui/parts';
 import { RadioGroup } from '@/ui/RadioGroup';
 import { verdictActivation } from '@/ui/verdict-activation';
 
@@ -139,73 +142,238 @@ function Question({ review: q }: { review: Playing }) {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const choices = useRef<ComponentRef<typeof View>>(null);
   const prev = useRef(q);
+  const surfaces = useRef(new Map<string, ComponentRef<typeof View>>());
+  const [sizes, setSizes] = useState<Record<string, number>>({});
+  const [part, setPart] = useState<'case' | 'question'>(pending && !q.retried && picked === undefined ? 'case' : 'question');
+  const [anchor, setAnchor] = useState({ case: 0, question: pending && q.picked !== null ? q.picked + 1 : 0 });
+  const keyboardTurn = useRef(false);
+  const lastNavigation = useRef<MixedNavigationPoint | undefined>(undefined);
+  const caseGap = short ? 6 : illustrated ? 8 : 12;
+  const promptGap = snug ? 10 : illustrated ? 14 : 18;
+  const choiceGap = snug ? 6 : 10;
+  const top = snug ? 8 : illustrated ? 14 : 24;
+  const questionTop = snug ? 10 : illustrated ? 16 : 28;
+  const verdict: Verdict = retry ? { tone: 'bad', title: 'Not quite', text: picked?.cue }
+    : { tone: correct ? 'ok' : 'neutral',
+      title: correct ? (q.retried ? 'Correct on retry' : 'Correct') : 'Answer shown',
+      text: step.options[step.correct].label, why: step.why };
+  const cue = pending ? undefined : verdict.text?.trim();
+  const cueProbe = cue ? 'cue-probe-' + q.verdict : undefined;
+  const cueHeight = cueProbe ? sizes[cueProbe] ?? 0 : 0;
+  // The shared footer's cue has a scroll ceiling. If the original sentence
+  // would exceed it, present the exact text first in the paged feedback body.
+  const cueInBody = cueHeight > 0 && (cueHeight > Math.max(66, Math.min(256, height * 0.28)) + 1 || room <= 420);
+  const footerKey = pending ? 'check' : cueInBody ? 'feedback-action' : 'feedback';
+  const caseKeys = ['title', 'scene', ...(illustrated ? ['art'] : []), ...(q.item.readings?.length ? ['readings'] : [])];
+  const questionKeys = [...(cueInBody ? ['verdict-cue'] : []), 'prompt',
+    ...(pending ? step.options.map((_, i) => 'option-' + i) : !correct && picked ? ['picked'] : [])];
+  const promptIndex = cueInBody ? 1 : 0;
+  const ready = ['viewport', footerKey, ...caseKeys, ...questionKeys, ...(cueProbe ? [cueProbe] : [])].every(k => sizes[k] > 0);
+  const fit = fitMixedQuestion({ room: sizes.viewport ?? 0, top, footer: sizes[footerKey] ?? 0,
+    caseRows: caseKeys.map(k => sizes[k] ?? 0), caseGap,
+    questionRows: questionKeys.map(k => sizes[k] ?? 0), questionTop, questionBottom: 8,
+    promptGap, choiceGap, phone: width <= 520 || room <= 420 });
+  const split = ready && fit.split;
+  const pages = part === 'case' ? fit.casePages : fit.questionPages;
+  const index = pageOfBlock(pages, prev.current.verdict !== q.verdict && part === 'question' ? 0 : anchor[part]);
+  const page = pages[index];
+  const inPart = (name: typeof part, i: number) => !split || (part === name && i >= page.from && i < page.to);
+  const caseShown = !split || part === 'case';
+  const questionShown = !split || part === 'question';
+  const canScroll = ready && (split ? page.height > (part === 'case' ? fit.caseRoom : fit.questionRoom) + 1 : fit.full > sizes.viewport + 1);
+
+  function record(key: string, value: number) {
+    if (value <= 0) return;
+    const h = Math.ceil(value * 2) / 2;
+    setSizes(old => old[key] === h ? old : { ...old, [key]: h });
+  }
+  function refFor(key: string, node: ComponentRef<typeof View> | null) {
+    if (node) surfaces.current.set(key, node);
+    else surfaces.current.delete(key);
+  }
+
+  useLayoutEffect(() => {
+    if (Platform.OS !== 'web') return;
+    // The visible target must not move one frame after a larger layout opens.
+    // The same attached measuring rows are used even when a pane is concealed.
+    const next: Record<string, number> = {};
+    for (const [key, node] of surfaces.current) {
+      if (!(node instanceof HTMLElement)) continue;
+      const h = node.getBoundingClientRect().height;
+      if (h > 0) next[key] = Math.ceil(h * 2) / 2;
+    }
+    setSizes(old => Object.entries(next).every(([key, h]) => old[key] === h) ? old : { ...old, ...next });
+  });
 
   useEffect(() => {
     // Only signal a committed choice or check in this question, never a restored answer.
     const before = prev.current;
     prev.current = q;
+    if (before.verdict !== q.verdict) {
+      setPart('question');
+      setAnchor(old => old.question === 0 ? old : { ...old, question: 0 });
+    }
     if (before.verdict === 'pending' && !pending) {
       if (correct) feedback.right(); else feedback.wrong();
     } else if (pending && q.picked !== null && before.picked !== q.picked) feedback.pick();
   }, [q, correct, pending]);
+
+  useLayoutEffect(() => {
+    if (!pending || q.picked === null) return;
+    // A real selection on a fitting page remains the learner's visible
+    // anchor if rotation or larger type subsequently requires parts.
+    const option = q.picked + 1;
+    setPart('question');
+    setAnchor(old => old.question === option ? old : { ...old, question: option });
+  }, [pending, q.picked]);
 
   useEffect(() => {
     if (!pending) return;
     if (Platform.OS !== 'web' || !verdictActivation().moveFocus) return;
     const frame = requestAnimationFrame(() => {
       if (!(choices.current instanceof HTMLElement) || document.activeElement !== document.body) return;
-      choices.current.querySelector<HTMLElement>('[role="radio"]:not([aria-disabled="true"])')?.focus();
+      choices.current.querySelector<HTMLElement>('[role="radio"]:not([aria-disabled="true"])')?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
   }, [pending]);
 
+  useEffect(() => {
+    if (!split) return;
+    scroll.current?.scrollTo({ y: 0, animated: false });
+    if (!keyboardTurn.current || Platform.OS !== 'web') return;
+    keyboardTurn.current = false;
+    const pane = part === 'case' ? caseKeys : questionKeys;
+    const compatible = page.from === 0 ? pane[0] : pane[page.from];
+    const row = surfaces.current.get(compatible);
+    if (!(row instanceof HTMLElement)) return;
+    const control = row.querySelector<HTMLElement>('[role="radio"]:not([aria-disabled="true"])');
+    if (!control) row.tabIndex = -1;
+    (control ?? row).focus({ preventScroll: true });
+  }, [split, part, index]);
+
+  function noteKeyboard() {
+    keyboardTurn.current = Platform.OS === 'web' && !!document.activeElement?.matches(':focus-visible');
+  }
+  function acceptNavigation(kind: MixedNavigationPoint['kind'], event?: GestureResponderEvent) {
+    const input = event?.nativeEvent;
+    const pointer = input && (Platform.OS === 'web'
+      ? 'detail' in input && Number(input.detail) > 0
+      : Number.isFinite(input.identifier));
+    const point = pointer && input && Number.isFinite(input.pageX) && Number.isFinite(input.pageY)
+      ? { kind, x: input.pageX, y: input.pageY, at: performance.now() } : undefined;
+    if (repeatedMixedNavigation(lastNavigation.current, point)) return false;
+    lastNavigation.current = point;
+    return true;
+  }
+  function setCurrent(next: typeof part, event?: GestureResponderEvent) {
+    if (next === part || !acceptNavigation('part', event)) return;
+    noteKeyboard();
+    setPart(next);
+  }
+  function turnPage(next: number, event?: GestureResponderEvent) {
+    const target = pages[next];
+    if (!target || next === index || !acceptNavigation('page', event)) return;
+    noteKeyboard();
+    setAnchor(old => ({ ...old, [part]: target.from }));
+  }
+
+  const slot = (key: string, active: boolean, content: ReactNode, gap = 0) => (
+    <View key={key} {...hideQuestion(!active)} style={!active ? s.mixedHidden : gap ? { marginTop: gap } : undefined}>
+      <View collapsable={false} ref={node => refFor(key, node)} onLayout={e => record(key, e.nativeEvent.layout.height)} style={s.mixedMeasure}>
+        {content}
+      </View>
+    </View>
+  );
+  const caseNodes = [
+    <Text accessibilityRole="header" style={[s.title, short && s.smallTitle, { color: p.ink }]}>{q.item.title}</Text>,
+    <Text testID="mixed-scene" style={[s.body, short && s.compact, { color: p.ink }]}>{q.item.scene}</Text>,
+    ...(illustrated ? [<MixedIllustration lessonId={q.item.lessonId} />] : []),
+    ...(q.item.readings?.length ? [<View style={[s.readings, { borderColor: p.line, paddingVertical: short ? 6 : illustrated ? 8 : 12 }]}>
+      {q.item.readings.map((value, i) => <Text key={i} style={[s.reading, { color: p.ink }]}>{value}</Text>)}
+    </View>] : []),
+  ];
+  const firstInPane = split ? page.from : 0;
+  const between = (i: number) => i <= firstInPane ? 0 : split ? fit.questionGap : i === 1 ? promptGap : choiceGap;
+
   return (
-    <ScrollView ref={scroll} testID="mixed-question" bounces={false} keyboardShouldPersistTaps="handled"
-      onContentSizeChange={() => { if (!pending) scroll.current?.scrollToEnd({ animated: false }); }}
-      contentContainerStyle={[s.column, s.grow]}>
-      <View testID={`mixed-${q.item.lessonId}-${q.phase}`} style={[s.inset, s.grow, { paddingTop: snug ? 8 : illustrated ? 14 : 24 }]}>
-        <Situation item={q.item} short={short} illustrated={illustrated} />
-        <View style={[s.section, { paddingTop: snug ? 10 : illustrated ? 16 : 28, gap: snug ? 10 : illustrated ? 14 : 18 }]}>
-          <Text style={[s.prompt, short && s.smallPrompt, { color: p.ink }]}>{step.question}</Text>
-          {pending ? <View ref={choices}>
-            <RadioGroup accessibilityLabel={step.question} style={{ gap: snug ? 6 : 10 }}>
-              {step.options.map((option, i) => {
-                const selected = q.picked === i;
-                const excluded = q.excluded === i;
-                const disabled = q.busy || excluded;
-                return <LessonRadio key={i} {...immediatePress} testID={`mixed-choice-${i}`}
-                  accessibilityLabel={option.label + (excluded ? ', incorrect' : '')}
-                  accessibilityState={{ checked: selected, disabled }} disabled={disabled}
-                  onPress={() => q.pick(i)}
-                  style={({ pressed }) => [s.choice, { minHeight: short ? touch : snug ? 48 : 58,
-                    borderColor: selected ? p.select : p.line, backgroundColor: selected || pressed ? p.selectBg : p.page }]}>
-                  {excluded ? <Mark kind="bad" color={p.badText} size={18} />
-                    : <View style={[s.radio, { borderColor: selected ? p.select : p.faint }]}>
-                      {selected && <View style={[s.dot, { backgroundColor: p.select }]} />}
-                    </View>}
-                  <Text style={[s.option, short && s.compact, { color: excluded ? p.muted : p.ink }]}>{option.label}</Text>
-                </LessonRadio>;
-              })}
-            </RadioGroup>
-          </View> : !correct && picked ? <Text style={[s.body, short && s.compact, { color: p.muted }]}>You chose: {picked.label}</Text> : null}
+    <View ref={node => refFor('viewport', node)} testID="mixed-question" style={s.mixedViewport}
+      onLayout={e => record('viewport', e.nativeEvent.layout.height)}>
+      {cueProbe && <View {...hideQuestion(true)}
+        style={[s.column, s.mixedHidden, s.mixedProbe, { paddingHorizontal: width <= 520 && height <= 680 ? 13 : 17 }]}>
+        <View collapsable={false} ref={node => refFor(cueProbe, node)} onLayout={e => record(cueProbe, e.nativeEvent.layout.height)} style={s.mixedMeasure}>
+          <Text style={s.mixedCue}>{cueEmphasis(cue!)}</Text>
+        </View>
+      </View>}
+      <View {...hideQuestion(!ready)} style={[s.mixedViewport, !ready && s.mixedMeasuring]}>
+        {split && <MixedPartRail part={part} onPart={setCurrent} reviewed={!pending} page={{ index, count: pages.length, onChange: turnPage }} />}
+        <ScrollView ref={scroll} style={s.mixedScroll} bounces={false} scrollEnabled={canScroll}
+          testID={split ? 'mixed-part-body' : undefined} keyboardShouldPersistTaps="handled"
+          onContentSizeChange={() => { if (!pending && !split && width > 520) scroll.current?.scrollToEnd({ animated: false }); }}
+          contentContainerStyle={[s.column, s.grow]}>
+          <View testID={`mixed-${q.item.lessonId}-${q.phase}`} style={[s.inset, s.grow, { paddingTop: top }]}>
+            <View {...hideQuestion(!caseShown)} style={!caseShown && s.mixedHidden}>
+              {caseNodes.map((node, i) => slot(caseKeys[i], inPart('case', i), node, i > firstInPane ? caseGap : 0))}
+            </View>
+            <View {...hideQuestion(!questionShown)} style={!questionShown ? s.mixedHidden : [s.section, { paddingTop: split ? 0 : questionTop }]}>
+              {cueInBody && slot('verdict-cue', inPart('question', 0),
+                <Text testID="mixed-review-cue" style={[s.mixedCue, { color: p.ink }]}>{cueEmphasis(cue!)}</Text>)}
+              {slot('prompt', inPart('question', promptIndex),
+                <Text style={[s.prompt, short && s.smallPrompt, { color: p.ink }]}>{step.question}</Text>, between(promptIndex))}
+              {pending ? <View ref={choices}>
+                <RadioGroup accessibilityLabel={step.question}>
+                  {step.options.map((option, i) => {
+                    const active = inPart('question', i + 1);
+                    const selected = q.picked === i;
+                    const excluded = q.excluded === i;
+                    const disabled = !ready || q.busy || excluded || !active;
+                    return slot(questionKeys[i + 1], active,
+                      <LessonRadio {...immediatePress} testID={`mixed-choice-${i}`}
+                        accessibilityLabel={option.label + (excluded ? ', incorrect' : '')}
+                        accessibilityState={{ checked: selected, disabled }} disabled={disabled}
+                        onPress={() => { if (!disabled) q.pick(i); }}
+                        style={({ pressed }) => [s.choice, { minHeight: short ? touch : snug ? 48 : 58,
+                          borderColor: selected ? p.select : p.line, backgroundColor: selected || pressed ? p.selectBg : p.page }]}>
+                        {excluded ? <Mark kind="bad" color={p.badText} size={18} />
+                          : <View style={[s.radio, { borderColor: selected ? p.select : p.faint }]}>
+                            {selected && <View style={[s.dot, { backgroundColor: p.select }]} />}
+                          </View>}
+                        <Text style={[s.option, short && s.compact, { color: excluded ? p.muted : p.ink }]}>{option.label}</Text>
+                      </LessonRadio>, between(i + 1));
+                  })}
+                </RadioGroup>
+              </View> : !correct && picked ? slot('picked', inPart('question', promptIndex + 1),
+                <Text style={[s.body, short && s.compact, { color: p.muted }]}>You chose: {picked.label}</Text>, between(promptIndex + 1)) : null}
+            </View>
+          </View>
+        </ScrollView>
+        <View style={s.column}>
+          {slot(footerKey, questionShown, pending
+            ? <View style={[s.inset, s.footer]}>
+                <MainButton label="Check" disabled={!ready || !questionShown || q.busy || q.picked === null}
+                  onPress={() => { if (ready && questionShown && !q.busy && q.picked !== null) q.check(); }} />
+              </View>
+            : <View testID="mixed-feedback">
+                <ExplanationReturn.Provider value="Back to question">
+                  <VerdictFooter previewWhy={false} explanationDialog={width > 520 && room <= 420} announcement={cueInBody ? cue : undefined}
+                    verdict={cueInBody ? { ...verdict, text: undefined } : verdict}
+                    button={{ label: retry ? 'Retry' : last ? 'See results' : 'Continue', disabled: !ready || !questionShown || q.busy,
+                      onPress: () => { if (ready && questionShown && !q.busy) q.advance(); } }} />
+                </ExplanationReturn.Provider>
+              </View>)}
         </View>
       </View>
-      {pending
-        ? <View style={[s.inset, s.footer]}>
-            <MainButton label="Check" onPress={q.check} disabled={q.busy || q.picked === null} />
-          </View>
-        : <View testID="mixed-feedback">
-            <ExplanationReturn.Provider value="Back to question">
-              <VerdictFooter previewWhy={false}
-                verdict={retry ? { tone: 'bad', title: 'Not quite', text: picked?.cue }
-                  : { tone: correct ? 'ok' : 'neutral',
-                    title: correct ? (q.retried ? 'Correct on retry' : 'Correct') : 'Answer shown',
-                    text: step.options[step.correct].label, why: step.why }}
-                button={{ label: retry ? 'Retry' : last ? 'See results' : 'Continue', onPress: q.advance, disabled: q.busy }} />
-            </ExplanationReturn.Provider>
-          </View>}
-    </ScrollView>
+    </View>
   );
+}
+
+function cueEmphasis(text: string) {
+  return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
+    i % 2 ? <Text key={i} style={{ fontFamily: font.bodyBold }}>{part.slice(2, -2)}</Text> : part);
+}
+
+function hideQuestion(hidden: boolean) {
+  return hidden ? { pointerEvents: 'none' as const, 'aria-hidden': true, accessibilityElementsHidden: true,
+    importantForAccessibility: 'no-hide-descendants' as const } : {};
 }
 
 function Results({ review, show }: { review: Complete; show: (i: number) => void }) {
@@ -303,6 +471,14 @@ function Solution({ row, back }: { row: Row; back: () => void }) {
 
 const s = StyleSheet.create({
   flex: { flex: 1 },
+  mixedViewport: { flex: 1, minHeight: 0 },
+  mixedScroll: { flex: 1, minHeight: 0 },
+  mixedMeasure: { flexShrink: 0, width: '100%' },
+  mixedHidden: { height: 0, minHeight: 0, overflow: 'hidden', opacity: 0,
+    ...(Platform.OS === 'web' ? { visibility: 'hidden' as const } : {}) },
+  mixedMeasuring: { opacity: 0, ...(Platform.OS === 'web' ? { visibility: 'hidden' as const } : {}) },
+  mixedProbe: { position: 'absolute', top: 0 },
+  mixedCue: { fontSize: 16, lineHeight: 23, fontFamily: font.bodyMedium },
   grow: { flexGrow: 1 },
   column: { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center' },
   inset: { paddingHorizontal: 16 },

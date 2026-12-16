@@ -43,7 +43,8 @@ async function run(browser, width, height) {
       await settle();
       const flags = await page.evaluate(expanded => {
         const issues = new Set();
-        const active = s => [...document.querySelectorAll(s)].filter(el => el.clientHeight > 1 && !el.closest('[inert]'));
+        const active = s => [...document.querySelectorAll(s)].filter(el => el.clientHeight > 1
+          && el.checkVisibility({opacityProperty:true,visibilityProperty:true}) && !el.closest('[inert],[aria-hidden=true]'));
         if (document.documentElement.scrollWidth > innerWidth + 1 || document.documentElement.scrollHeight > innerHeight + 1)
           issues.add('viewport scroll');
         const bottom = active('[role=tablist]')[0]?.getBoundingClientRect().top ?? innerHeight;
@@ -239,11 +240,25 @@ async function run(browser, width, height) {
             assert.equal(await role('heading', lessons.find(t => t.id === lesson).title).count(), 0, 'No topic cue');
           }
           if (methodFirst) {
-            // Exercise enlarged text separately. At larger sizes controls may move vertically.
+            // Enlarged text uses explicit parts when needed; never let a locator auto-scroll to a hidden choice.
             const style = await page.addStyleTag({ content:
               '[data-testid="mixed-question"] [dir=auto] { font-size: 25px !important; line-height: 32px !important; }' });
-            await inspect(prefix + '-large', true);
-            await choice(2).tap({trial:true});
+            const hit = locator => locator.evaluate(el => {
+              const {x,y,width,height} = el.getBoundingClientRect();
+              return width >= 44 && height >= 44 && x >= 0 && y >= 0 && x+width <= innerWidth+1 && y+height <= innerHeight+1
+                && el.contains(document.elementFromPoint(x+width/2,y+height/2));
+            });
+            let reachable = false;
+            for (let part=0; part<5; part++) {
+              await settle();
+              await inspect(prefix + '-large-' + part);
+              if (await choice(2).isVisible() && await hit(choice(2))) { reachable = true; break; }
+              const question = id('mixed-part-question').and(page.locator(':not([aria-checked=true])'));
+              const next = await question.isVisible() ? question : btn('Next part');
+              assert.ok(await next.isVisible() && await hit(next), 'An explicit in-viewport part leads to the third choice');
+              await next.tap();
+            }
+            assert.ok(reachable, 'Third choice is physically reachable with enlarged text');
             await style.evaluate(el => el.remove());
             await settle();
           }

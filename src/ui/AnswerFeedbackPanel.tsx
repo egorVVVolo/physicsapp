@@ -14,6 +14,8 @@ type Props = {
   /** Reserve the final height while the checked calculation is revealed. */
   measuring?: boolean;
   verdict: Verdict; stage: VerdictStage; previewWhy?: boolean; explanation?: ReactNode; mark: ReactNode; children: ReactNode;
+  /** A particular short surface may need the existing dialog even in landscape. */
+  explanationDialog?: boolean;
   /** A short phone review may put its teaching sentence in the body instead. */
   announcement?: string;
 };
@@ -41,11 +43,12 @@ export function FeedbackAnnouncement({ message }: { message: string }) {
   return Platform.OS === 'web' ? <Text aria-live="polite" aria-atomic={true} style={s.srOnly}>{live}</Text> : null;
 }
 
-function Panel({ verdict, stage, previewWhy, explanation, mark, children, announcement, measuring }: Props) {
+function Panel({ verdict, stage, previewWhy, explanation, explanationDialog, mark, children, announcement, measuring }: Props) {
   const { palette: p } = useTheme();
   const { height, width } = useWindowDimensions();
   const phone = width <= 520;
   const short = phone && height <= 680;
+  const dialog = phone || explanationDialog;
   const { summary, detail } = verdictCopy(verdict, stage, previewWhy);
   const extra = stage !== 'retry' && explanation;
   const [open, setOpen] = useState(false);
@@ -89,7 +92,7 @@ function Panel({ verdict, stage, previewWhy, explanation, mark, children, announ
             onPress={event => {
               // Safari can leave focus outside a pointer-activated button. The
               // dialog restores the focused invoker on Close, Back or Escape.
-              if (!open && phone && Platform.OS === 'web' && event.currentTarget instanceof HTMLElement) {
+              if (!open && dialog && Platform.OS === 'web' && event.currentTarget instanceof HTMLElement) {
                 event.currentTarget.focus({ preventScroll: true });
               }
               if (!open) feedback.reveal();
@@ -100,16 +103,16 @@ function Panel({ verdict, stage, previewWhy, explanation, mark, children, announ
           </Pressable>
         )}
       </View>
-      {!!(summary || (!phone && open && (detail || extra))) && (
+      {!!(summary || (!dialog && open && (detail || extra))) && (
         <ScrollView key={String(open)} style={{ maxHeight: Math.max(66, Math.min(256, height * 0.28)) }}
           nestedScrollEnabled keyboardShouldPersistTaps="handled">
           {!!summary && <Text style={[s.body, { color: p.ink }]}>{emphasis(summary)}</Text>}
-          {!phone && open && !!detail && <Text style={[s.body, s.detail, { color: p.muted }]}>{emphasis(detail)}</Text>}
-          {!phone && open && extra}
+          {!dialog && open && !!detail && <Text style={[s.body, s.detail, { color: p.muted }]}>{emphasis(detail)}</Text>}
+          {!dialog && open && extra}
         </ScrollView>
       )}
       <View style={[s.action, short && s.shortAction]}>{children}</View>
-      {phone && open && pages.length > 0 && <AnswerExplanation pages={pages} onClose={() => setOpen(false)} />}
+      {dialog && open && pages.length > 0 && <AnswerExplanation pages={pages} onClose={() => setOpen(false)} />}
     </View>
   );
 }
