@@ -20,6 +20,7 @@ import { freshSkillForLesson, freshSkillForQuestion } from '@/practice/fresh-ban
 import { useFreshOverview } from '@/practice/useFreshOverview';
 import { examTarget } from '@/session/exam';
 import { useCourseState } from '@/session/useCourseState';
+import { secondLookStore } from '@/session/storage';
 import { webRouteMatches } from '@/session/web-route';
 import { useStudyClock } from '@/ui/useStudyClock';
 import { useTheme } from '@/theme/ThemeContext';
@@ -58,6 +59,16 @@ export default function Me() {
   // Me's recommendations are only a preview, not a reason to repair a
   // pending Practice credit when the learner merely visits during the tour.
   const fresh = useFreshOverview(true, true).snapshot;
+  const [closedChecks, setClosedChecks] = useState<Awaited<ReturnType<typeof secondLookStore.load>> | null>();
+  useFocusEffect(useCallback(() => {
+    let live = true;
+    setClosedChecks(undefined);
+    // Refresh on return from a transfer. Until the receipt is known, do not
+    // relaunch a task the learner might just have finished.
+    secondLookStore.load().then(records => { if (live) setClosedChecks(records); },
+      () => { if (live) setClosedChecks(null); });
+    return () => { live = false; setClosedChecks(undefined); };
+  }, [readAttempt]));
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
   const [overviewOverflow, setOverviewOverflow] = useState(false);
@@ -361,8 +372,8 @@ export default function Me() {
   const displayed = evidence?.levels.find(l => l.id === picked);
   // A tab may still show the last visit's marks during a read. Never launch
   // a stale practice set, lesson or replay from that cached snapshot.
-  const action = !guided && current && evidence && profileReady && fresh.kind !== 'loading'
-    ? resultAction(evidence.levels, current, view, readyState, fresh.kind === 'ready' ? fresh : null)
+  const action = !guided && current && evidence && profileReady && closedChecks && fresh.kind !== 'loading'
+    ? resultAction(evidence.levels, current, view, readyState, fresh.kind === 'ready' ? fresh : null, closedChecks)
     : null;
   const go = () => {
     if (!action || launching.current || !visible || !interactable || desktopBackPending.current) return;
