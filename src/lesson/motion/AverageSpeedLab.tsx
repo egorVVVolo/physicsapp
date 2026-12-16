@@ -313,7 +313,6 @@ function WorkedRace({ screen, onNext }: { screen: LabScreen; onNext: () => void 
   const distances = screen.id === 'whole-distance';
   const formula = screen.id === 'average-rule';
   const confirmed = desktop && reading && !detail;
-  const comparing = !!reading && detail;
   const calculation = 'B takes ' + runB.change + ' m ÷ (' + runB.slow + ' m/s) = ' + runB.first + ' s.';
   const firstAction = formula ? 'Use the race data' : distances ? 'Show the speed changes' : 'Add the faster legs';
   const lead = formula ? (detail ? '' : screen.body)
@@ -322,23 +321,20 @@ function WorkedRace({ screen, onNext }: { screen: LabScreen; onNext: () => void 
     : detail ? 'Cart B spends 2 s longer at 3 m/s but saves only 1 s at 6 m/s.'
     : (reading === 'solved' ? 'Correct. ' : '') + calculation;
   return (
-    <Frame center={!!confirmed} settleOnOpen scrollToTop={comparing ? 1 : undefined} answerFooter={confirmed && <VerdictFooter
+    <Frame center={!!confirmed} answerFooter={confirmed && <VerdictFooter
       verdict={{ tone: reading === 'solved' ? 'ok' : 'neutral', title: reading === 'solved' ? 'Correct' : 'Calculation shown',
         text: calculation, why: 'Use the speed before the diamond. B only speeds up after covering the first 18 m.' }}
       button={{ label: 'Compare both journeys', onPress: () => setDetail(true) }} />}
       footer={<MainButton label={detail && formula ? 'Test a delayed run' : detail ? screen.action : firstAction} onPress={detail ? formula ? () => setTesting(true) : onNext : () => setDetail(true)} />}>
-      {!comparing && <Title>{screen.title}</Title>}
+      <Title>{detail && reading ? (metres ? 'Compare distance' : 'Compare time') : screen.title}</Title>
       {formula && !detail ? <AverageFormula /> :
-        <View key="race-comparison" style={detail && reading ? styles.comparisonTools : undefined}>
-          {comparing && <Text accessibilityRole="header" style={[styles.resultTitle, { color: p.ink }]}>{metres ? 'Distance split' : 'Time split'}</Text>}
-          <RaceBars distances={distances || metres} detail={detail} showAverages={formula} />
-          {detail && reading && <ToolButton label={metres ? 'Compare seconds' : 'Compare metres'}
-            onPress={() => { feedback.pick(); setMetres(value => !value); }} />}
-        </View>}
+        <RaceBars distances={distances || metres} detail={detail} showAverages={formula} />}
       {formula && detail && <Body style={[styles.setup, desktop && desktopAnswer.cue, { color: p.ink }]}>
         Only A spends equal time at both speeds, so only A can use (3 + 6) ÷ 2.
       </Body>}
       {!confirmed && lead ? <Body style={[styles.setup, desktop && desktopAnswer.cue, { color: p.muted }]} accessibilityLiveRegion="polite">{lead}</Body> : null}
+      {detail && reading && <ToolButton label={metres ? 'Compare seconds' : 'Compare metres'}
+        onPress={() => { feedback.pick(); setMetres(value => !value); }} />}
     </Frame>
   );
 }
@@ -350,7 +346,7 @@ function RaceBars({ distances, detail, showAverages = false }: { distances: bool
     : { slow: '#DBE9FF', fast: '#D5F0E7', label: '#233752' };
   const unit = distances ? 'm' : 's';
   return (
-    <View testID="average-race-bars" style={[styles.comparison, { backgroundColor: p.paper }]}>
+    <View style={[styles.comparison, { backgroundColor: p.paper }]}>
       {[{ name: 'Cart A', run: runA }, { name: 'Cart B', run: runB }].map(({ name, run }) => {
         const total = distances ? run.length : run.total;
         const split = distances ? run.change : run.first;
@@ -421,7 +417,6 @@ const styles = StyleSheet.create({
   resultCopy: { flex: 1, gap: 3 },
   resultTitle: { fontFamily: font.displaySemi, fontSize: 21, lineHeight: 26 },
   comparison: { borderRadius: 22, padding: 18, gap: 20 },
-  comparisonTools: { gap: 8 },
   times: { gap: 7 },
   timeHeader: { flexDirection: 'row', justifyContent: 'space-between', gap: 6 },
   timeTitle: { fontFamily: font.bodyBold, fontSize: 18 },
