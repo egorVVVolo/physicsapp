@@ -364,7 +364,7 @@ export default function Practice() {
       <View style={[styles.column, wideRepair && styles.repairWide, { gap: compact ? 10 : short ? 14 : 22 }]}>
         <View style={styles.header}>
           <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]}>Practice</Text>
-          {!loading && !hubLarge && <Pressable accessibilityRole="button" accessibilityLabel="Notebook" onPress={notebook}
+          {!loading && !hubLarge && (!repairLayout || width > 520) && <Pressable accessibilityRole="button" accessibilityLabel="Notebook" onPress={notebook}
             style={({ pressed }) => [styles.notebook, pressed && styles.tapped]}>
             <Art xml={uiIcon('notebook')} width={20} color={p.ink} />
             <Text style={[styles.headerLink, { color: p.ink }]}>Notebook</Text>
