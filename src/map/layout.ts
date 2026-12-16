@@ -45,6 +45,12 @@ export function mapMetrics(width: number, visible: number, fontScale = 1, wide =
   const titleLines = width < 320 && measure < 215 ? 4 : scale > 1.15 || (measure < 272 && scale > 1) ? 3 : 2;
   const titleH = Math.max(TITLE_H, Math.ceil(titleLines * titleLine * scale) + (roomyLarge || wide ? 6 : 2));
   const below = BELOW + titleH - TITLE_H;
+  // Deeper glyph boxes spend the illustration budget first, even on a tall
+  // screen where the artwork would otherwise sit at its fixed maximum.
+  // This keeps the wheel pitch bounded without compressing the text or
+  // changing a single-notch gesture on a familiar map.
+  const baselineTitleH = Math.max(TITLE_H, Math.ceil(titleLines * (compact ? 28 : 31) * Math.min(scale, 1.45)) + 2);
+  const textSpace = Math.max(0, titleH - baselineTitleH);
   const around = ART_GAP + PUCK_FACE + below;
   const room = Math.max(0, visible - around - 4);
   const whole = visible - around - HEAD;
@@ -52,7 +58,7 @@ export function mapMetrics(width: number, visible: number, fontScale = 1, wide =
   // Preserve the full heading, puck and fixed action at accessibility sizes.
   const tallPhone = width > 375 && width <= 450;
   const grow = tallPhone ? Math.min(28, Math.max(0, (visible - 510) * 0.4)) : 0;
-  const artH = room < 52 ? 0 : Math.round(Math.max(artMin, Math.min(ART_MAX + grow, Math.max(whole - PEEK, Math.min(ART_BEFORE_PEEK, whole)))));
+  const artH = room < 52 ? 0 : Math.round(Math.max(artMin, Math.min(ART_MAX + grow - textSpace, Math.max(whole - PEEK, Math.min(ART_BEFORE_PEEK - textSpace, whole)))));
   const artW = Math.round(Math.min(width - 32, artH * 1.3, grow > 0 ? 354 : 320));
   return { artH, artW, titleH, below, titleSize, titleLine, titleWidth, row: artH + around + ROW_GAP, line: Math.round(Math.max(artH + ART_GAP + PUCK_FACE, visible - below - 4)) };
 }

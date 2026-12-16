@@ -393,7 +393,7 @@ test('Start cannot open the previously focussed lesson while a pick, gesture or 
 
 test('a standard wheel notch catches the larger drum softly at native and enlarged title pitches', () => {
   for (const [width, visible] of [[320, 312], [375, 419], [390, 596], [430, 674]]) {
-    for (const scale of [1, 1.45]) {
+    for (const scale of [1, 1.45, 1.50]) {
       const m = mapMetrics(width, visible, scale);
       const { items } = mapLayout([2, 1], m, visible, 92);
       const offsets = stops(items.map(item => item.y), m.line);
@@ -411,6 +411,13 @@ test('a standard wheel notch catches the larger drum softly at native and enlarg
           assert.ok(arrival >= 220 && arrival <= (scale === 1 ? 350 : 400),
             `${width} pt at ${scale}×: settled in ${arrival.toFixed(1)} ms`);
           assert.equal(f.pending.size, 0);
+
+          const still = fixture(true, frameMs, offsets);
+          still.snap.place(offsets[from]);
+          still.snap.wheel(direction * 75);
+          still.advance(100);
+          assert.deepEqual(still.writes.slice(1), [[0, offsets[from] + direction * 75], [54, offsets[to]]]);
+          assert.equal(still.pending.size, 0);
         }
       }
     }
