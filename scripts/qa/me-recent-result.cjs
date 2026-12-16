@@ -111,6 +111,7 @@ async function review(browser, viewport, fixture, enlarge) {
       await topic.tap();
       const position = p.getByTestId('me-result-position-graph').filter({visible:true});
       await role('heading', 'Lesson results').waitFor();
+      await afterUi();
       if (!await position.isVisible()) {
         await role('button', /^Show all /).tap();
         for (let i=0; i<6 && !await position.isVisible() && await role('button','Next page').isEnabled(); i++) {
@@ -120,7 +121,8 @@ async function review(browser, viewport, fixture, enlarge) {
       await position.tap();
       await p.getByText('Final questions: 2/3 marks · 67%', {exact:true}).waitFor();
       await role('button','Back to lesson results').tap();
-      await p.getByTestId('me-result-position-graph').filter({visible:true}).waitFor();
+      await role('heading', 'Lesson results').waitFor();
+      assert.match(new URL(p.url()).hash, /^#me=motion&v=(?:summary|all)(?:&|$)/);
     }
     await afterUi();
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
