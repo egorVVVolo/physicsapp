@@ -12,7 +12,7 @@ const terms: Record<string, string> = {
   'adding-vectors': 'components',
   'one-clock': 'projectile motion range',
   'free-body': 'free body diagrams',
-  'f-ma': 'Newton second law F ma resultant force mass',
+  'f-ma': 'Newton second 2nd law F ma resultant force mass',
   'normal-reaction': 'normal reaction weight lift',
   'terminal-velocity': 'terminal velocity drag air resistance',
   moments: 'moments pivot torque',
@@ -37,7 +37,9 @@ export function searchLessons(query: string, finished: Set<string>, started: Set
   const tokens = words(query);
   if (!tokens.length) return [];
   const { list, unlockBy } = mapLessons(course.levels, { finished, started, gold: () => false });
-  const matches = (terms: string[]) => tokens.every(t => terms.some(w => t.length === 1 && tokens.length > 1 ? w === t : w.startsWith(t)));
+  // Keep axis pairs such as v–t distinct from the initials in “terminal velocity”.
+  const pair = tokens.length === 2 && tokens.every(t => t.length === 1);
+  const matches = (terms: string[]) => tokens.every(t => terms.some(w => pair ? w === t : w.startsWith(t)));
   return list.flatMap(lesson => {
     if (!lesson.ready) return [];
     const { levelId, id, title, state } = lesson;
@@ -47,7 +49,8 @@ export function searchLessons(query: string, finished: Set<string>, started: Set
     if (levelId === 'motion') subject.push('kinematics');
     const indexed = [...name, ...subject, ...words(terms[id] ?? '')];
     if (!matches(indexed)) return [];
-    const rank = tokens.every(t => name.includes(t)) ? 0 : matches(name) ? 1 : matches(subject) ? 2 : 3;
+    const wholeTopic = query.trim().toLowerCase() === topic.toLowerCase();
+    const rank = wholeTopic ? -1 : tokens.every(t => name.includes(t)) ? 0 : matches(name) ? 1 : matches(subject) ? 2 : 3;
     const status = state === 'locked' ? 'Locked' : lesson.started ? 'In progress' : state === 'done' ? 'Complete' : '';
     return [{ id, levelId, title, rank, status: status ? topic + ' · ' + status : topic, unlockBy: state === 'locked' ? unlockBy : '' }];
   }).sort((a, b) => a.rank - b.rank);

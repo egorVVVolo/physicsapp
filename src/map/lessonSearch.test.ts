@@ -23,6 +23,9 @@ test('common classroom names, abbreviated words and punctuation lead to the righ
     'momentum': 'momentum', 'drag fluid': 'viscosity',
   })) assert.equal(find(q)[0], id, q);
   assert.deepEqual(find('velocity graph'), ['velocity-graph']);
+  assert.deepEqual(find('v–t'), ['velocity-graph']);
+  assert.deepEqual(find('average s'), ['average-speed']);
+  assert.deepEqual(find('motion'), course.levels[0].lessons.map(l => l.id));
   for (const q of ['', '   ', '?!', 'missing', 'graphs momentum']) assert.deepEqual(find(q), []);
 });
 

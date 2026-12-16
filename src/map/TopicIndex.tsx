@@ -28,7 +28,8 @@ type Props = {
 export function TopicIndex({ state, selected, fromMap, onLesson, onBrowse, onSelect, onBack }: Props) {
   const { palette: p, level } = useTheme();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  const compact = !!onLesson && height - insets.top < 435;
   const wide = Platform.OS === 'web' && width >= 880;
   const { finished, started, loaded } = state;
   const field = useRef<ComponentRef<typeof TextInput>>(null);
@@ -48,43 +49,49 @@ export function TopicIndex({ state, selected, fromMap, onLesson, onBrowse, onSel
   const [sizes, setSizes] = useState<Record<string, number>>({});
   // Size real rows (including wrapped text), then only charge for page
   // controls when necessary. Retain an ID, not a stale page after a resize.
-  const pages = fitPhonePages(rows.map(row => ({ height: sizes[row.id] ?? 0 })), space, 0, 56);
+  const pages = fitPhonePages(rows.map(row => ({ height: sizes[row.id] ?? 0 })), compact ? Infinity : space, 0, 56);
   const index = pageOfBlock(pages, rows.findIndex(row => row.id === (searching ? result : selected)));
   const { from, to } = pages[index];
   const measured = space > 0 && rows.every(row => sizes[row.id] > 0);
   return (
     <View style={[styles.page, { paddingTop: insets.top + 8, backgroundColor: p.page }]}>
       <View style={styles.column}>
-        <View style={styles.header}>
-          <Pressable accessibilityRole="button" accessibilityLabel={fromMap ? 'Back to lesson map' : 'Back to Learn'} onPress={onBack}
-            style={({ pressed }) => [styles.back, { opacity: pressed ? 0.6 : 1 }]}>
-            <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <Art xml={uiIcon('back')} width={24} color={p.ink} />
-            </View>
-          </Pressable>
-          <Text accessibilityRole="header" style={[styles.title, wide && styles.titleWide, { color: p.ink }]}>Topics</Text>
-        </View>
-        {!!onLesson && (
-          <View style={[styles.search, { backgroundColor: p.paper, borderColor: focused ? p.select : p.paper }]}>
-            <TextInput ref={field} accessibilityLabel="Search lessons" placeholder="Search lessons" placeholderTextColor={p.muted}
-              value={query} onChangeText={edit} autoCorrect={false} autoCapitalize="none" autoComplete="off"
-              onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} returnKeyType="search"
-              onKeyPress={e => {
-                // RN Web text fields stop propagation before Learn's window handler.
-                if (Platform.OS === 'web' && e.nativeEvent.key === 'Escape') { e.preventDefault(); onBack(); }
-              }}
-              onSubmitEditing={() => {
-                if (searching && rows.length === 1) onLesson(rows[0].id);
-                else first.current?.focus();
-              }}
-              style={[styles.input, wide && styles.inputWide, { color: p.ink }]} />
-            {!!query && <Pressable accessibilityRole="button" accessibilityLabel="Clear search"
-              onPress={() => { edit(''); field.current?.focus(); }}
-              style={({ pressed }) => [styles.clear, { opacity: pressed ? 0.6 : 1 }]}>
-              <Art xml={uiIcon('close')} width={20} color={p.ink} />
-            </Pressable>}
+        <View style={compact && styles.compact}>
+          <View style={styles.header}>
+            <Pressable accessibilityRole="button" accessibilityLabel={fromMap ? 'Back to lesson map' : 'Back to Learn'} onPress={onBack}
+              style={({ pressed }) => [styles.back, { opacity: pressed ? 0.6 : 1 }]}>
+              <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                <Art xml={uiIcon('back')} width={24} color={p.ink} />
+              </View>
+            </Pressable>
+            {!compact && <Text accessibilityRole="header" style={[styles.title, wide && styles.titleWide, { color: p.ink }]}>Topics</Text>}
           </View>
-        )}
+          {!!onLesson && (
+            <View style={[styles.search, compact && styles.room, { backgroundColor: p.paper, borderColor: focused ? p.select : p.paper }]}>
+              <TextInput ref={field} accessibilityLabel="Search lessons" placeholder={compact ? 'Search' : 'Search lessons'} placeholderTextColor={p.muted}
+                value={query} onChangeText={edit} autoCorrect={false} autoCapitalize="none" autoComplete="off"
+                onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} returnKeyType="search"
+                blurOnSubmit={rows.length > 0}
+                onKeyPress={e => {
+                  // RN Web text fields stop propagation before Learn's window handler.
+                  if (Platform.OS !== 'web' || e.nativeEvent.key !== 'Escape') return;
+                  if (e.nativeEvent instanceof KeyboardEvent && (e.nativeEvent.isComposing || e.nativeEvent.repeat)) return;
+                  e.preventDefault();
+                  onBack();
+                }}
+                onSubmitEditing={() => {
+                  if (searching && rows.length === 1) onLesson(rows[0].id);
+                  else if (rows.length) first.current?.focus();
+                }}
+                style={[styles.input, wide && styles.inputWide, { color: p.ink }]} />
+              {!!query && <Pressable accessibilityRole="button" accessibilityLabel="Clear search"
+                onPress={() => { edit(''); field.current?.focus(); }}
+                style={({ pressed }) => [styles.clear, { opacity: pressed ? 0.6 : 1 }]}>
+                <Art xml={uiIcon('close')} width={20} color={p.ink} />
+              </Pressable>}
+            </View>
+          )}
+        </View>
         <Text accessibilityLiveRegion="polite" style={styles.announce}>
           {searching && (rows.length === 1 ? '1 lesson found' : rows.length + ' lessons found')}
         </Text>
@@ -142,11 +149,12 @@ export function TopicIndex({ state, selected, fromMap, onLesson, onBrowse, onSel
 const styles = StyleSheet.create({
   page: { flex: 1, paddingHorizontal: 20, paddingBottom: 8 },
   column: { flex: 1, width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center' },
+  compact: { flexDirection: 'row', alignItems: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 8 },
   back: { width: touch, height: touch, marginLeft: -10, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, fontFamily: font.display, fontSize: 32, lineHeight: 38 },
   search: { flexDirection: 'row', alignItems: 'center', borderRadius: 14, borderWidth: 2, marginBottom: 10 },
-  input: { flex: 1, minWidth: 0, minHeight: touch, paddingHorizontal: 12, paddingVertical: 6, fontFamily: font.bodyMedium, fontSize: 18 },
+  input: { outlineWidth: 0, flex: 1, minWidth: 0, minHeight: touch, paddingHorizontal: 12, paddingVertical: 6, fontFamily: font.bodyMedium, fontSize: 18 },
   inputWide: { fontSize: 20 },
   clear: { width: touch, height: touch, justifyContent: 'center', alignItems: 'center' },
   announce: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 },
@@ -156,7 +164,7 @@ const styles = StyleSheet.create({
   row: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderTopWidth: StyleSheet.hairlineWidth },
   details: { flex: 1, gap: 2 },
   topic: { fontFamily: font.displaySemi, fontSize: 20, lineHeight: 25 },
-  titleWide: { fontSize: 40, lineHeight: 46 },
+  titleWide: { fontSize: 40, lineHeight: 52 },
   topicWide: { fontSize: 24, lineHeight: 30 },
   status: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   meta: { flexShrink: 1, fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 21 },
