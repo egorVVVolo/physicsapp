@@ -72,6 +72,7 @@ export default function Me() {
   const firstViewRef = useRef('');
   const webTrail = useRef({ hashes: [] as string[], at: -1 });
   const webEntry = useRef<string | null>(null);
+  const desktopBackPending = useRef(false);
   const visible = picked !== null;
   const desktop = hydrated && Platform.OS === 'web' && width >= 880;
   const scrollAllowed = hydrated && (fontScale > 1.24 || (height > 0 && height < 530) || overviewOverflow);
@@ -137,17 +138,22 @@ export default function Me() {
     setView(overviewResults);
   }, [picked, reduced, swap]);
 
-  const writeWebView = (levelId: string | null, next: ResultsView, add: boolean, backwards = false) => {
-    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+  const writeWebView = (levelId: string | null, next: ResultsView, add: boolean, backwards = false): boolean => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return false;
     const hash = meHash(levelId, next);
     const prev = window.location.hash;
-    if (prev === hash) return;
+    if (prev === hash) return false;
     const trail = webTrail.current;
-    if (backwards && trail.at >= 1 && trail.hashes[trail.at] === prev && trail.hashes[trail.at - 1] === hash) {
-      window.history.back();
-      return;
-    }
     const current = window.history.state;
+    if (backwards && trail.at >= 1 && trail.hashes[trail.at] === prev && trail.hashes[trail.at - 1] === hash
+      && (!desktop || typeof current?.id === 'string')) {
+      // The desktop keys remain live beside the sheet. Do not return focus
+      // to them before the browser actually closes this entry; a fast next
+      // selection would otherwise land on the wrong side of history.back().
+      if (desktop) desktopBackPending.current = true;
+      window.history.back();
+      return desktop;
+    }
     const url = window.location.pathname + window.location.search + hash;
     if (typeof current?.id === 'string') webEntry.current = current.id;
     if (add) {
@@ -159,6 +165,7 @@ export default function Me() {
       if (trail.hashes[trail.at] === prev) trail.hashes[trail.at] = hash;
       window.history.replaceState({ ...current, meView: true }, '', url);
     }
+    return false;
   };
   // A legacy link chooses the first view only. Once the learner closes it,
   // reloading the overview must not reopen that level or the streak sheet.
@@ -170,18 +177,22 @@ export default function Me() {
     if (legacyMode === 'week') clearLegacy();
   };
   const pick = (id: string | null) => {
-    writeWebView(id, overviewResults, !!id && !picked, !id);
+    if (desktopBackPending.current) return;
+    const waiting = writeWebView(id, overviewResults, !!id && !picked, !id && (!desktop || !legacyMode && !legacyLevel));
     if (!id) clearLegacy();
-    choose(id);
+    if (!waiting) choose(id);
   };
   const moveView = (next: ResultsView) => {
+    if (desktopBackPending.current) return;
     writeWebView(picked, next, next.kind !== view.kind);
     setView(next);
   };
   const back = () => {
-    if (!picked) return;
+    if (!picked || desktopBackPending.current) return;
     const previous = backInResults(view);
-    if (previous) { writeWebView(picked, previous, false, true); setView(previous); }
+    if (previous) {
+      if (!writeWebView(picked, previous, false, true)) setView(previous);
+    }
     else pick(null);
   };
 
@@ -234,6 +245,7 @@ export default function Me() {
       if (!webRouteMatches(window.location.pathname, '/me') || typeof id !== 'string' || id !== webEntry.current) return;
       if (!event.state?.meView && !webTrail.current.hashes.length) return;
       event.stopImmediatePropagation();
+      desktopBackPending.current = false;
       sync(event);
     };
     if (typeof window.history.state?.id === 'string' && webRouteMatches(window.location.pathname, '/me')) {
@@ -315,7 +327,7 @@ export default function Me() {
     ? resultAction(evidence.levels, current, view, readyState, fresh.kind === 'ready' ? fresh : null)
     : null;
   const go = () => {
-    if (!action || launching.current || !visible || !interactable) return;
+    if (!action || launching.current || !visible || !interactable || desktopBackPending.current) return;
     launching.current = true;
     feedback.pick();
     router.push(action.href);
