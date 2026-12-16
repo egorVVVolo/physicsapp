@@ -352,6 +352,7 @@ function WorkedRace({ screen, onNext }: { screen: LabScreen; onNext: () => void 
   const distances = screen.id === 'whole-distance';
   const formula = screen.id === 'average-rule';
   const confirmed = desktop && reading && !detail;
+  const comparing = !!reading && detail;
   const calculation = 'B takes ' + runB.change + ' m ÷ (' + runB.slow + ' m/s) = ' + runB.first + ' s.';
   const firstAction = formula ? 'Use the race data' : distances ? 'Show the speed changes' : 'Add the faster legs';
   const lead = formula ? (detail ? '' : screen.body)
@@ -360,32 +361,44 @@ function WorkedRace({ screen, onNext }: { screen: LabScreen; onNext: () => void 
     : detail ? 'Cart B spends 2 s longer at 3 m/s but saves only 1 s at 6 m/s.'
     : (reading === 'solved' ? 'Correct. ' : '') + calculation;
   return (
-    <Frame center={!!confirmed} answerFooter={confirmed && <VerdictFooter
+    <Frame center={!!confirmed} settleOnOpen={!!reading} scrollToTop={comparing ? 1 : undefined} answerFooter={confirmed && <VerdictFooter
       verdict={{ tone: reading === 'solved' ? 'ok' : 'neutral', title: reading === 'solved' ? 'Correct' : 'Calculation shown',
         text: calculation, why: 'Use the speed before the diamond. B only speeds up after covering the first 18 m.' }}
       button={{ label: 'Compare both journeys', onPress: () => setDetail(true) }} />}
       footer={<MainButton label={detail && formula ? 'Test a delayed run' : detail ? screen.action : firstAction} onPress={detail ? formula ? () => setTesting(true) : onNext : () => setDetail(true)} />}>
-      <Title>{detail && reading ? (metres ? 'Compare distance' : 'Compare time') : screen.title}</Title>
-      {formula && !detail ? <AverageFormula /> :
-        <RaceBars distances={distances || metres} detail={detail} showAverages={formula} />}
+      {!comparing && <Title>{screen.title}</Title>}
+      {formula && !detail ? <AverageFormula /> : comparing ? (
+        <View key="race-comparison" style={styles.comparisonTools}>
+          <Text accessibilityRole="header" style={[styles.comparisonTitle, desktop && styles.comparisonTitleWide, { color: p.ink }]}>
+            {metres ? 'Distance split' : 'Time split'}
+          </Text>
+          <RaceBars distances={metres} detail compare />
+          <ToolButton label={metres ? 'Compare seconds' : 'Compare metres'}
+            onPress={() => { feedback.pick(); setMetres(value => !value); }} />
+        </View>
+      ) : <RaceBars distances={distances} detail={detail} showAverages={formula} />}
       {formula && detail && <Body style={[styles.setup, desktop && desktopAnswer.cue, { color: p.ink }]}>
         Only A spends equal time at both speeds, so only A can use (3 + 6) ÷ 2.
       </Body>}
       {!confirmed && lead ? <Body style={[styles.setup, desktop && desktopAnswer.cue, { color: p.muted }]} accessibilityLiveRegion="polite">{lead}</Body> : null}
-      {detail && reading && <ToolButton label={metres ? 'Compare seconds' : 'Compare metres'}
-        onPress={() => { feedback.pick(); setMetres(value => !value); }} />}
+
     </Frame>
   );
 }
 
-function RaceBars({ distances, detail, showAverages = false }: { distances: boolean; detail: boolean; showAverages?: boolean }) {
+function RaceBars({ distances, detail, compare = false, showAverages = false }: {
+  distances: boolean; detail: boolean; compare?: boolean; showAverages?: boolean;
+}) {
   const { dark, palette: p } = useTheme();
+  const desktop = useDesktopAnswer();
+  const dense = compare && !desktop;
   const colors = dark
     ? { slow: '#334C74', fast: '#315F5C', label: '#F1F6FF' }
     : { slow: '#DBE9FF', fast: '#D5F0E7', label: '#233752' };
   const unit = distances ? 'm' : 's';
   return (
-    <View style={[styles.comparison, { backgroundColor: p.paper }]}>
+    <View testID={compare ? 'average-race-bars' : undefined}
+      style={[styles.comparison, dense && styles.comparisonDense, { backgroundColor: p.paper }]}>
       {[{ name: 'Cart A', run: runA }, { name: 'Cart B', run: runB }].map(({ name, run }) => {
         const total = distances ? run.length : run.total;
         const split = distances ? run.change : run.first;
@@ -403,12 +416,12 @@ function RaceBars({ distances, detail, showAverages = false }: { distances: bool
                 </View>
               ) : (
                 <>
-                  <View style={[styles.timeLeg, { flex: split, backgroundColor: colors.slow }]}>
+                  <View style={[styles.timeLeg, dense && styles.timeLegDense, { flex: split, backgroundColor: colors.slow }]}>
                     <Text style={[styles.timeValue, { color: colors.label }]}>{split} {unit}</Text>
                     <Text style={[styles.timeSpeed, { color: colors.label }]}>{run.slow} m/s</Text>
                   </View>
                   {detail ? (
-                    <Rise style={[styles.timeLeg, { flex: total - split, backgroundColor: colors.fast }]}>
+                    <Rise style={[styles.timeLeg, dense && styles.timeLegDense, { flex: total - split, backgroundColor: colors.fast }]}>
                       <Text style={[styles.timeValue, { color: colors.label }]}>{total - split} {unit}</Text>
                       <Text style={[styles.timeSpeed, { color: colors.label }]}>{run.fast} m/s</Text>
                     </Rise>
@@ -459,12 +472,17 @@ const styles = StyleSheet.create({
   resultCopy: { flex: 1, gap: 3 },
   resultTitle: { fontFamily: font.displaySemi, fontSize: 21, lineHeight: 26 },
   comparison: { borderRadius: 22, padding: 18, gap: 20 },
+  comparisonDense: { paddingHorizontal: 12, paddingVertical: 8, gap: 10 },
+  comparisonTools: { gap: 8 },
+  comparisonTitle: { fontFamily: font.displaySemi, fontSize: 22, lineHeight: 27 },
+  comparisonTitleWide: { fontSize: 28, lineHeight: 34 },
   times: { gap: 7 },
   timeHeader: { flexDirection: 'row', justifyContent: 'space-between', gap: 6 },
   timeTitle: { fontFamily: font.bodyBold, fontSize: 18 },
   timeTotal: { fontFamily: font.bodyBold, fontSize: 18, fontVariant: ['tabular-nums'] },
   timeBar: { borderRadius: 8, overflow: 'hidden', flexDirection: 'row' },
   timeLeg: { minHeight: 58, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },
+  timeLegDense: { paddingVertical: 2 },
   diamond: { position: 'absolute', top: '50%', marginLeft: -6, marginTop: -6, width: 12, height: 12,
     borderWidth: 1.5, transform: [{rotate:'45deg'}] },
   timeValue: { fontFamily: font.bodyBold, fontSize: 19 },
