@@ -63,7 +63,7 @@ export function CrossingPass({ prediction, checked, onPick, onCheck, onNext, mar
     <Text accessibilityRole="header" style={[styles.forecast, { color: p.ink }]}>{'At ' + afterMeeting + ' s, who is farther right?'}</Text>
     <CrossingSliceGraph time={meeting.time} mark={mark} compact graphOnly />
     <View style={styles.forecastOptions}>{choices.map(id => <Pressable key={id} accessibilityRole="button"
-      accessibilityLabel={labels[id]} accessibilityState={{ selected: prediction === id }}
+      accessibilityLabel={labels[id]} accessibilityState={{ selected: prediction === id }} aria-pressed={prediction === id}
       onPress={() => onPick?.(id)}
       style={({ pressed }) => [styles.choice, { borderColor: prediction === id ? p.forceText : p.lineStrong,
         backgroundColor: prediction === id || pressed ? p.selectBg : p.page }]}>
@@ -77,7 +77,7 @@ export function CrossingPass({ prediction, checked, onPick, onCheck, onNext, mar
     </View>
     <CrossingSliceGraph time={meeting.time} mark={mark} compact />
     <View style={styles.choices}>{choices.map(id => <ToolButton key={id}
-      label={labels[id]} selected={prediction === id} onPress={() => onPick?.(id)} />)}</View>
+      label={labels[id]} toggle selected={prediction === id} onPress={() => onPick?.(id)} />)}</View>
     <View style={styles.actions}><ToolButton label="Skip challenge" onPress={onNext} /></View>
   </Frame>;
 
