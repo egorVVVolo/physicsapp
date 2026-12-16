@@ -11,6 +11,8 @@ import { lessonVerdict } from '@/session/breakdown';
 import type { LessonState } from '@/session/logic';
 import { colorOfLesson } from '@/theme/levelColor';
 import { useTheme } from '@/theme/ThemeContext';
+import { readingType } from '@/theme/reading';
+import { useDesktopAnswer } from '@/ui/desktop-answer';
 import { font, radius, reward, soonGrey, touch, type LevelColor } from '@/theme/tokens';
 import { Art } from '@/ui/Art';
 import { feedback } from '@/ui/feedback';
@@ -36,6 +38,7 @@ type Props = {
 export function LessonComplete({ lesson, state, finish, onContinue, onNext, nextLabel, onReplay, onSecondLook, onDone, returning }: Props) {
   const { palette: p, level } = useTheme();
   const { width, height } = useWindowDimensions();
+  const desk = useDesktopAnswer();
   const safe = useSafeAreaInsets();
   const reduced = useReducedMotionPref();
   const color = colorOfLesson(lesson.id);
@@ -87,12 +90,12 @@ export function LessonComplete({ lesson, state, finish, onContinue, onNext, next
       <ScrollView ref={reading} testID="lesson-complete-reading" bounces={false} alwaysBounceVertical={false} onLayout={measure('body')}
         contentContainerStyle={[styles.reading, { paddingTop: top, paddingBottom: bottom,
           paddingLeft: safe.left + inset, paddingRight: safe.right + inset }]}>
-        <View style={[styles.column, { gap: split ? 4 : sectionGap }]}>
+        <View style={[styles.column, desk && styles.wideColumn, { gap: split ? 4 : sectionGap }]}>
           <View style={{ gap: split ? 0 : headingGap }}>
             <View onLayout={measure('lesson')} style={styles.lessonRow}>
               <Text accessibilityRole={split ? 'header' : undefined} accessibilityLabel={split ? 'Lesson complete' : undefined}
                 accessibilityHint={split ? lesson.title : undefined}
-                style={[styles.lessonName, { color: tint.text }]}>{lesson.title}</Text>
+                style={[styles.lessonName, desk && readingType.wide.context, { color: tint.text }]}>{lesson.title}</Text>
               {nextLabel !== 'Back to the map' && <Pressable {...immediatePress} accessibilityRole="button"
                 accessibilityLabel="Back to the map" onPress={onDone} style={({ pressed }) => [styles.map,
                   { backgroundColor: pressed ? p.selectBg : p.paper }]}>
@@ -102,7 +105,7 @@ export function LessonComplete({ lesson, state, finish, onContinue, onNext, next
             <View style={split && styles.offPage} aria-hidden={split} accessibilityElementsHidden={split}
               importantForAccessibility={split ? 'no-hide-descendants' : 'auto'}>
               <Text onLayout={measure('heading')} accessibilityRole="header"
-                style={[styles.heading, tight && styles.tightHeading, { color: p.ink }]}>
+                style={[styles.heading, desk ? readingType.wide.heading : tight && styles.tightHeading, { color: p.ink }]}>
                 Lesson complete
               </Text>
             </View>
@@ -131,22 +134,22 @@ export function LessonComplete({ lesson, state, finish, onContinue, onNext, next
               accessibilityElementsHidden={split} importantForAccessibility={split ? 'no-hide-descendants' : 'auto'}
               pointerEvents={split ? 'none' : 'auto'} style={split && styles.offPage}>
               <View onLayout={measure('score')} style={[styles.scoreBlock, { gap: tight ? 3 : 6 }]}>
-                <Text testID={split ? undefined : 'lesson-complete-marks'} style={[styles.marks, { color: p.ink }]}>{marks}</Text>
+                <Text testID={split ? undefined : 'lesson-complete-marks'} style={[styles.marks, desk && readingType.wide.answer, { color: p.ink }]}>{marks}</Text>
                 <View style={styles.scoreRow}>
                   <View style={styles.scoreWords}>
-                    <Text style={[styles.note, { color: p.muted }]}>{verdict.stamp}</Text>
-                    {verdict.selfMarked && <Text style={[styles.note, { color: p.muted }]}>Includes self-assessment.</Text>}
+                    <Text style={[styles.note, desk && readingType.wide.context, { color: p.muted }]}>{verdict.stamp}</Text>
+                    {verdict.selfMarked && <Text style={[styles.note, desk && readingType.wide.context, { color: p.muted }]}>Includes self-assessment.</Text>}
                   </View>
                   <CompletionSeal color={tint} kind={verdict.kind} reduced={reduced} returning={returning || split} />
                 </View>
-                {!!receipt && <Text testID={split ? undefined : 'lesson-complete-receipt'} style={[styles.note, { color: p.muted }]}>{receipt}</Text>}
+                {!!receipt && <Text testID={split ? undefined : 'lesson-complete-receipt'} style={[styles.note, desk && readingType.wide.context, { color: p.muted }]}>{receipt}</Text>}
               </View>
             </View>
             {split && showProgress && <View style={styles.splitScore}>
-              <Text testID="lesson-complete-marks" accessibilityRole="header" style={[styles.marks, { color: p.ink }]}>{marks}</Text>
-              <Text style={[styles.note, { color: p.muted }]}>{verdict.stamp}</Text>
-              {verdict.selfMarked && <Text style={[styles.note, { color: p.muted }]}>Includes self-assessment.</Text>}
-              {!!receipt && <Text testID="lesson-complete-receipt" style={[styles.note, { color: p.muted }]}>{receipt}</Text>}
+              <Text testID="lesson-complete-marks" accessibilityRole="header" style={[styles.marks, desk && readingType.wide.answer, { color: p.ink }]}>{marks}</Text>
+              <Text style={[styles.note, desk && readingType.wide.context, { color: p.muted }]}>{verdict.stamp}</Text>
+              {verdict.selfMarked && <Text style={[styles.note, desk && readingType.wide.context, { color: p.muted }]}>Includes self-assessment.</Text>}
+              {!!receipt && <Text testID="lesson-complete-receipt" style={[styles.note, desk && readingType.wide.context, { color: p.muted }]}>{receipt}</Text>}
             </View>}
           </View>
         </View>
@@ -154,7 +157,7 @@ export function LessonComplete({ lesson, state, finish, onContinue, onNext, next
 
       <View style={[styles.footer, { paddingLeft: safe.left + inset, paddingRight: safe.right + inset,
         paddingBottom: tight ? 10 : 16 }]}>
-        <View style={styles.footerColumn}>
+        <View style={[styles.footerColumn, desk && styles.wideColumn]}>
           <View style={styles.secondary}>
             <Secondary label="View results" onPress={onContinue} locked={lock} />
             <Secondary label={onSecondLook ? 'Try a similar question' : 'Play again'}
@@ -173,14 +176,11 @@ function RecallCard({ lead, evidence, tint, tight, facet = false, onLayout, test
   facet?: boolean; onLayout?: (e: LayoutChangeEvent) => void; testID?: string;
 }) {
   const { palette: p } = useTheme();
+  const desk = useDesktopAnswer();
   return <View testID={testID} onLayout={onLayout} style={[styles.idea, { backgroundColor: tint.soft,
     paddingVertical: facet ? 6 : tight ? 10 : 18, paddingHorizontal: facet ? 8 : tight ? 15 : 19 }]}>
-    {!facet && !tight && <View style={styles.eyebrow}>
-      <View style={[styles.rule, { backgroundColor: tint.face }]} />
-      <Text style={[styles.ideaLabel, { color: tint.text }]}>Takeaway</Text>
-    </View>}
-    <Text accessibilityRole="header" style={[styles.ideaTitle, { color: p.ink }]}>{lead}</Text>
-    <Text style={[styles.evidence, { color: p.ink }]}>{evidence}</Text>
+    <Text accessibilityRole="header" style={[styles.ideaTitle, desk && readingType.wide.subsection, { color: p.ink }]}>{lead}</Text>
+    <Text style={[styles.evidence, desk && readingType.wide.answer, { color: p.ink }]}>{evidence}</Text>
   </View>;
 }
 
@@ -188,11 +188,12 @@ function Secondary({ label, onPress, locked, highlight }: {
   label: string; onPress: () => void; locked: boolean; highlight?: boolean;
 }) {
   const { palette: p } = useTheme();
+  const desk = useDesktopAnswer();
   return <Pressable {...immediatePress} accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
     testID={highlight ? 'lesson-complete-second-look' : undefined}
     accessibilityHint={highlight ? 'One question. Ungraded.' : undefined} disabled={locked} accessibilityState={{ disabled: locked }}
     style={({ pressed }) => [styles.secondaryButton, { backgroundColor: pressed || highlight ? p.selectBg : p.paper }]}>
-    <Text style={[styles.secondaryLabel, { color: highlight ? p.forceText : p.ink }]}>{label}</Text>
+    <Text style={[styles.secondaryLabel, desk && readingType.wide.action, { color: highlight ? p.forceText : p.ink }]}>{label}</Text>
   </Pressable>;
 }
 
@@ -232,6 +233,7 @@ const styles = StyleSheet.create({
   page: { flex: 1 },
   reading: { flexGrow: 1, alignItems: 'center' },
   column: { flexGrow: 1, width: '100%', maxWidth: 480 },
+  wideColumn: { maxWidth: 560 },
   lessonRow: { minHeight: touch, flexDirection: 'row', alignItems: 'center', gap: 8 },
   lessonName: { flex: 1, fontFamily: font.bodySemi, fontSize: 17, lineHeight: 22 },
   map: { width: touch, minHeight: touch, justifyContent: 'center', alignItems: 'center', borderRadius: radius.m },
@@ -240,9 +242,6 @@ const styles = StyleSheet.create({
   middle: { flexGrow: 1, justifyContent: 'center' },
   offPage: { position: 'absolute', top: 0, left: 0, right: 0, height: 0, opacity: 0, overflow: 'hidden' },
   idea: { gap: 6, borderRadius: 19 },
-  eyebrow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  rule: { width: 15, height: 3, borderRadius: 2 },
-  ideaLabel: { fontFamily: font.bodySemi, fontSize: 15, lineHeight: 20 },
   ideaTitle: { fontFamily: font.displaySemi, fontSize: 26, lineHeight: 31, letterSpacing: -0.25 },
   evidence: { fontFamily: font.body, fontSize: 18, lineHeight: 25 },
   scoreBlock: { paddingHorizontal: 2 },
