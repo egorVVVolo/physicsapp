@@ -6,6 +6,7 @@ import { hasLessonIcon, lessonIcon, lessonTile } from './lessonIcons.ts';
 import { levelObject, object, objectNames, puck } from './objects.ts';
 import { uiIcon, uiIconBodies, type UiIconName } from './uiIcons.ts';
 import { STACK_MAX, levelColumns, streakStack } from './progress3d.ts';
+import { courseCradle } from './courseCradle.ts';
 import { puckArt } from './puck.ts';
 import { drawnLessons, lessonArt, lessonFlight } from './lessons/index.ts';
 import { FLIGHT, flightPoint, motionDrawings, projectilesNoBall } from './lessons/motion.ts';
@@ -81,6 +82,21 @@ test('the 3D of the Me tab: well-formed, flat, a column per level in pieces that
   assert.equal(tiles(6), 6);
   assert.equal(tiles(40), STACK_MAX);
   assert.equal(tiles(0), 0);
+});
+
+test('Learn has one touching row of five bobs and one lifted bob in course order', () => {
+  for (const dark of [false, true]) {
+    const xml = courseCradle(dark);
+    wellFormed(xml, 'course cover');
+    const bobs = Array.from(xml.matchAll(/<circle cx="([^"]+)" cy="([^"]+)" r="([^"]+)" fill="([^"]+)"/g),
+      ([, x, y, r, color]) => ({ x: +x, y: +y, r: +r, color }));
+    assert.deepEqual(bobs.map(b => b.color), course.levels.map(l => levelPalette[l.id].face));
+    assert.ok(bobs[0].y < bobs[1].y && bobs[0].x + bobs[0].r < bobs[1].x - bobs[1].r);
+    for (let i = 2; i < bobs.length; i++) {
+      assert.equal(bobs[i].y, bobs[i - 1].y);
+      assert.equal(bobs[i].x - bobs[i - 1].x, bobs[i].r + bobs[i - 1].r);
+    }
+  }
 });
 
 test('the map puck: well-formed and flat for every level, state and theme; its arcs are the chapters done', () => {
