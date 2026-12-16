@@ -162,3 +162,32 @@ test('a stalled optional lock cannot hold Home or Reset progress hostage', { tim
   const app = () => createFirstFlight(io, blocked);
   assert.deepEqual(await Promise.all([app().open(), app().dismiss(), app().reset([key], [])]), ['done', false, undefined]);
 });
+
+test('the app guide has a separate lifecycle from study progress and the first flight demo', async () => {
+  const { createAppGuide, APP_GUIDE_KEY } = await import('./first-flight.ts');
+  const profiles: Record<string, string>[] = [{}, { [key]: 'done' }, { [key]: 'drop' }, { 'progress/v2/average-speed': 'untouched' }];
+  for (const previous of profiles) {
+    const { io, data, writes, tab } = device(previous);
+    const guide = createAppGuide({ ...io, getItem: async k => data.get(k) ?? null });
+    const before = await tab().open();
+    assert.equal(await guide.open(), true);
+    assert.deepEqual(writes, []);
+    guide.dismiss();
+    guide.dismiss();
+    assert.equal(await guide.open(), false);
+    assert.equal(await createAppGuide({ ...io, getItem: async k => data.get(k) ?? null }).open(), false);
+    assert.equal(await tab().open(), before);
+    assert.deepEqual(writes, [[APP_GUIDE_KEY, 'done']]);
+    assert.deepEqual(Object.fromEntries(data), { ...previous, [APP_GUIDE_KEY]: 'done' });
+  }
+});
+
+test('app guide stays optional on a broken or full device', async () => {
+  const { createAppGuide } = await import('./first-flight.ts');
+  const fail = async () => { throw Error('unavailable'); };
+  assert.equal(await createAppGuide({ getItem: fail, setItem: fail }).open(), false);
+  const guide = createAppGuide({ getItem: async () => null, setItem: fail });
+  assert.equal(await guide.open(), true);
+  guide.dismiss();
+  assert.equal(await guide.open(), false);
+});

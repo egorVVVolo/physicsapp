@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 import type { Lesson } from '@/content/types';
 import type { LessonState, Run, SavedProgress } from './logic';
 import { readProgressPacket } from './read-progress';
-import { createFirstFlight, FIRST_FLIGHT_KEY } from './first-flight';
+import { createAppGuide, createFirstFlight, FIRST_FLIGHT_KEY } from './first-flight';
 import { isSessionKey } from './exam';
 import { addDay, dayKey, emptyStreak, parseStreak, type Streak } from './streak';
 import type { Entry, Queue } from '@/practice/review';
@@ -119,6 +119,7 @@ function writerFor(key: string) {
 // completed levels share one lock. Fresh also uses the narrower streak lock.
 export const withStudyWrite = writerFor('study-finish/v1');
 const withStreakLock = writerFor(STREAK_KEY);
+export const appGuide = createAppGuide(AsyncStorage);
 export const firstFlight = createFirstFlight(AsyncStorage, writerFor(FIRST_FLIGHT_KEY));
 
 export function recordFinishedDay(now = new Date(), strict = false): Promise<{ before: Streak; after: Streak }> {

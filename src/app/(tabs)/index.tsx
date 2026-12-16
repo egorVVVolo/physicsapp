@@ -1,9 +1,11 @@
-// One optional experiment on a new device, then one real lesson. Review lives in Practice.
+// The app guide is independent of study data and the optional experiment.
 import { useCallback, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { lessonStartHref } from '@/content/lesson-routes';
+import { AppGuide, GuideLink, useAppGuide } from '@/home/AppGuide';
+import type { FlightPrediction } from '@/session/first-flight';
 import { FirstFlight } from '@/home/FirstFlight';
 import { useFirstFlight } from '@/home/useFirstFlight';
 import { NextLesson } from '@/home/NextLesson';
@@ -29,7 +31,7 @@ export default function Home() {
   const { width } = useWindowDimensions();
   // Keep the action in reach even without the former review row. Wide phones
   // had a shorter row; leave a little less room below the button there.
-  const paddingBottom = short ? 36 : width >= 414 ? 112 : 128;
+  const paddingBottom = short ? 10 : width >= 414 ? 58 : 74;
   const [ready, setReady] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -48,6 +50,8 @@ export default function Home() {
     setUnavailable(false);
     setAttempt(n => n + 1);
   }, []);
+  const guide = useAppGuide();
+  const [replay, setReplay] = useState<FlightPrediction | null>(null);
   const flight = useFirstFlight(attempt, refreshHome);
   const now = useStudyClock();
   const [momentum, setMomentum] = useState(false);
@@ -59,12 +63,12 @@ export default function Home() {
     && !state.finished.size && !Object.keys(state.saved).length
     && !state.profile.onboarded && !state.profile.exam && !state.streak.days.length
     && !Object.values(state.lastRuns).some(Boolean);
-  useSkipLaunch(ready && first && flight.state !== undefined && flight.state !== 'done');
+  useSkipLaunch(guide.page === 'menu' || guide.page === 'sample');
 
   // A cached snapshot may belong to the screen before the last lesson. Neither
   // "Start" nor "Course complete" should be actionable until this focus read.
   if (!ready && unavailable) return <ProgressReadError onRetry={refreshHome} />;
-  if (!ready || !state.loaded || (first && flight.state === undefined)) return <View style={{ flex: 1, backgroundColor: p.page }} />;
+  if (!ready || !state.loaded || !guide.page || (first && flight.state === undefined)) return <View style={{ flex: 1, backgroundColor: p.page }} />;
   if (complete && snapshot.kind === 'loading') return <View style={{ flex: 1, backgroundColor: p.page }} />;
   if (complete && snapshot.kind === 'error') return <ProgressReadError onRetry={refresh} />;
   function start(lessonId: string) {
@@ -73,9 +77,21 @@ export default function Home() {
     launching.current = true;
     router.push(lessonStartHref(lessonId, 'home'));
   }
-  if (first && flight.state !== undefined && flight.state !== 'done') {
-    return <FirstFlight prediction={flight.state} onPredict={flight.predict}
-      onSkip={() => flight.leave()} onStart={() => flight.leave(() => start(readyRefs[0].r.id))} />;
+  const freshFlight = first && flight.state !== undefined && flight.state !== 'done';
+  if (guide.page === 'menu') {
+    return <AppGuide resume={freshFlight && !!flight.state} onSkip={guide.close}
+      onSample={() => { setReplay(null); guide.sample(); }} />;
+  }
+  if (guide.page === 'sample') {
+    const leave = () => {
+      guide.close();
+      if (freshFlight) flight.leave();
+    };
+    // A replay on a returning device is strictly local to this screen.
+    // In particular, it can never replace a real draft with lesson one.
+    return <FirstFlight prediction={freshFlight ? flight.state as FlightPrediction | null : replay}
+      onPredict={freshFlight ? flight.predict : setReplay} onSkip={leave}
+      onStart={freshFlight ? () => { guide.close(); flight.leave(() => start(readyRefs[0].r.id)); } : undefined} />;
   }
   const practiceAvailable = complete && snapshot.kind === 'ready'
     && (!!snapshot.fresh.active || !!freshOffer({ courseId: FRESH_COURSE_ID,
@@ -103,6 +119,7 @@ export default function Home() {
               onStart={() => router.navigate(practiceAvailable ? '/revise' : '/learn?level=motion')}
             />
           )}
+          <GuideLink onPress={guide.show} />
         </View>
       </ScrollView>
       {momentum && <MomentumSheet streak={state.streak} now={now} onClose={() => setMomentum(false)} />}

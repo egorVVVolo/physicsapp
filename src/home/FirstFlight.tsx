@@ -7,15 +7,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSharedValue } from 'react-native-reanimated';
 import { mark } from '@/art/brand';
 import { uiIcon } from '@/art/uiIcons';
-import { APP_NAME } from '@/config';
 import { useAppActive, useFrame } from '@/figures/anim';
 import type { FlightPrediction } from '@/session/first-flight';
 import { useTheme } from '@/theme/ThemeContext';
-import { courseBlue, font, radius, reward, touch } from '@/theme/tokens';
+import { font, radius, reward, touch } from '@/theme/tokens';
+import { ExplanationReturn } from '@/ui/AnswerExplanation';
 import { Art } from '@/ui/Art';
 import { feedback } from '@/ui/feedback';
 import { immediatePress, useReducedMotionPref } from '@/ui/motion';
-import { MainButton } from '@/ui/parts';
+import { MainButton, VerdictFooter } from '@/ui/parts';
 import { TAB_BAR_HEIGHT } from '@/ui/TabBar';
 import { FlightBench, Marble } from './FlightBench';
 
@@ -23,19 +23,13 @@ type Props = {
   prediction: FlightPrediction | null;
   onPredict: (choice: FlightPrediction) => void;
   onSkip: () => void;
-  onStart: () => void;
+  onStart?: () => void;
 };
 const choices = [
   { id: 'drop', label: 'Dropped ball' },
   { id: 'launch', label: 'Launched ball' },
   { id: 'tie', label: 'Together' },
 ] as const;
-const explain = {
-  drop: 'Shorter path, same fall. Both start at rest vertically and accelerate equally.',
-  launch: 'The push adds no downward speed. Gravity accelerates both equally.',
-  tie: 'Right. Both start at rest vertically. Gravity accelerates them equally.',
-};
-
 export function FirstFlight({ prediction, onPredict, onSkip, onStart }: Props) {
   const { palette: p } = useTheme();
   const { width, height, fontScale } = useWindowDimensions();
@@ -43,6 +37,9 @@ export function FirstFlight({ prediction, onPredict, onSkip, onStart }: Props) {
   const reduced = useReducedMotionPref();
   const focused = useIsFocused();
   const active = useAppActive();
+  const [choice, setChoice] = useState<FlightPrediction | null>(null);
+  const [hint, setHint] = useState(false);
+  const [retry, setRetry] = useState(false);
   const [fast, setFast] = useState(false);
   const [playing, setPlaying] = useState<'first' | 'repeat' | null>(null);
   const [frame, setFrame] = useState(1);
@@ -79,24 +76,37 @@ export function FirstFlight({ prediction, onPredict, onSkip, onStart }: Props) {
   const large = scale > 1.15;
   const extraLarge = scale > 1.5;
   const still = reduced && frame < 1;
+  function check() {
+    if (!choice || prediction || hint) return;
+    if (choice !== 'tie' && !retry) {
+      feedback.wrong();
+      setHint(true);
+      return;
+    }
+    if (choice === 'tie') feedback.right();
+    else feedback.wrong();
+    play('first');
+    onPredict(choice);
+  }
   const explanation = !result
-    ? extraLarge ? 'Same height, same start time. One goes sideways. No air drag.'
-      : 'Both start together at the same height. One launches horizontally. Ignore air resistance.'
-    : still ? frame === 0 ? 'At release, neither ball is moving down.' : 'Half the time has passed. Both have fallen a quarter of the way.'
-    : fast ? 'Double the sideways speed. Double the range. Same fall time.'
-    : explain[result];
+    ? 'One drops. One launches sideways. Same height, same start time. Ignore air drag.'
+    : still ? frame === 0 ? 'Neither ball starts with downward speed.' : 'Half the time. A quarter of the fall.'
+    : fast ? 'Twice the sideways speed. Same fall time.'
+    : 'Match the dots to compare the heights.';
   const room = height - safe.top - safe.bottom - TAB_BAR_HEIGHT;
   const short = room < 680 || width - safe.left - safe.right < 375;
   const tight = short && large;
   const edge = short ? 16 : 20;
-  const column = Math.min(480, Math.max(1, width - 2 * edge - safe.left - safe.right));
+  const column = Math.min(560, Math.max(1, width - 2 * edge - safe.left - safe.right));
   // Reserve the first frame from the window. If enlarged text takes up more
   // space, only the apparatus yields, never the copy or touch targets.
-  const bench = Math.max(94, Math.min(column * 0.87, room - (short ? 354 : 450), stageHeight ?? room));
+  const bench = Math.max(94, Math.min(column * 0.87, room - (short ? 410 : 520), stageHeight ?? room));
   const gap = tight ? 4 : short ? 6 : 10;
   const optionHeight = tight ? 53 : short ? 48 : 56;
-  const actionHeight = optionHeight * 3 + 2 * gap;
-  const copyHeight = (large ? 4 : 3) * Math.max(linkHeight, (short ? 21 : 24) * fontScale);
+  // Reserve the taller of the choices and the two-line verdict so the
+  // apparatus stays fixed when the evidence appears.
+  const actionHeight = Math.max(230, optionHeight * 3 + 3 * gap + 58);
+  const copyHeight = (large ? 4 : 3) * Math.max(linkHeight, (short ? 21 : 25) * fontScale);
   const skip = result ? 'Home' : 'Skip to Home';
   const replay = still ? 'Next frame' : 'Replay';
   const speed = fast ? 'Launch slower' : 'Launch faster';
@@ -108,7 +118,7 @@ export function FirstFlight({ prediction, onPredict, onSkip, onStart }: Props) {
       <View style={{ width: column, flexGrow: 1 }}>
         <View style={styles.top}>
           <Art xml={mark({ ring: p.ink, planet: p.force, star: reward.face })} width={30} />
-          {(!large || column >= scale * 246) && <Text style={[styles.brand, { color: p.ink }]} maxFontSizeMultiplier={1.2}>{APP_NAME}</Text>}
+          {(!large || column >= scale * 246) && <Text style={[styles.brand, { color: p.ink }]} maxFontSizeMultiplier={1.2}>Try it out</Text>}
           <Pressable {...immediatePress} accessibilityRole="button" accessibilityLabel={skip} onPress={onSkip}
             style={({ pressed }) => [styles.skip, { opacity: pressed ? 0.65 : 1 }]}>
             <Text style={[styles.link, { color: p.muted }]} maxFontSizeMultiplier={1.2}
@@ -133,17 +143,20 @@ export function FirstFlight({ prediction, onPredict, onSkip, onStart }: Props) {
           </Text>
         </View>
 
-        {!result ? <View style={{ gap }}>
+        {hint ? <View style={{ minHeight: actionHeight, justifyContent: 'flex-end' }}>
+          <VerdictFooter verdict={{ tone: 'bad', title: 'Not quite',
+            text: 'Look at the downward motion. Which ball has a head start?' }}
+            button={{ label: 'Try again', onPress: () => { setChoice(null); setRetry(true); setHint(false); } }} />
+        </View> : !result ? <View style={{ gap, minHeight: actionHeight, justifyContent: 'space-between' }}>
           {choices.map(({ id, label }) => {
-            const selected = id === prediction;
+            const selected = id === (prediction ?? choice);
             return (
               <Pressable key={id} {...immediatePress} testID={`first-flight-${id}`} accessibilityRole="button"
                 accessibilityLabel={label} accessibilityState={{ disabled: !!prediction, selected }} disabled={!!prediction}
                 onPress={() => {
                   if (prediction) return;
                   feedback.pick();
-                  play('first');
-                  onPredict(id);
+                  setChoice(id);
                 }}
                 style={({ pressed }) => [styles.option, { minHeight: optionHeight, borderColor: selected ? p.select : p.line,
                   backgroundColor: selected || pressed ? p.selectBg : p.page }]}>
@@ -153,14 +166,12 @@ export function FirstFlight({ prediction, onPredict, onSkip, onStart }: Props) {
                     : <Marble kind={id} size={22} />}
                 </View>
                 <Text maxFontSizeMultiplier={1.35} style={[styles.optionText, { color: selected ? p.forceText : p.ink }]}>{label}</Text>
-                {!extraLarge && <Art xml={uiIcon('play')} width={18} color={selected ? p.forceText : p.faint} />}
+                {selected && <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: p.select }} />}
               </Pressable>
             );
           })}
+          <MainButton testID="first-flight-check" label={playing ? 'Watch the balls' : 'Check'} disabled={!choice || !!prediction} onPress={check} />
         </View> : <View style={[styles.actions, { minHeight: actionHeight, gap }]}>
-          {!extraLarge && <Text style={[styles.hint, { color: p.muted }]}>
-            {still ? (frame === 0 ? 'Release' : 'Halfway in time') : playing ? 'Watch the line.' : 'Paired dots = same time.'}
-          </Text>}
           <View style={[styles.tools, { gap }]}>
             <Pressable {...immediatePress} testID="first-flight-replay" accessibilityRole="button" accessibilityLabel={replay}
               accessibilityState={{ disabled: !!playing }} disabled={!!playing} onPress={() => {
@@ -180,7 +191,13 @@ export function FirstFlight({ prediction, onPredict, onSkip, onStart }: Props) {
               <Text maxFontSizeMultiplier={1.3} style={[styles.link, { color: p.ink }]}>{speed}</Text>
             </Pressable>
           </View>
-          <MainButton label="Start first lesson" onPress={onStart} tone="level" color={courseBlue} />
+          <ExplanationReturn.Provider value="Back to experiment">
+            <VerdictFooter previewWhy={false} explanationDialog verdict={{
+              tone: result === 'tie' ? 'ok' : 'bad', title: result === 'tie' ? 'Correct' : 'Not quite',
+              text: 'Sideways speed changes where they land, not when.',
+              why: 'Both start with zero vertical speed. Gravity gives them the same downward acceleration, so they fall the same distance in the same time.',
+            }} button={{ label: onStart ? 'Start first lesson' : 'Back to Home', onPress: onStart ?? onSkip }} />
+          </ExplanationReturn.Provider>
         </View>}
       </View>
     </ScrollView>
@@ -197,14 +214,13 @@ const styles = StyleSheet.create({
   words: { alignItems: 'center' },
   title: { fontFamily: font.display, fontSize: 34, lineHeight: 40, textAlign: 'center' },
   shortTitle: { fontSize: 28, lineHeight: 33 },
-  copy: { fontFamily: font.body, fontSize: 18, lineHeight: 24, textAlign: 'center' },
+  copy: { fontFamily: font.body, fontSize: 19, lineHeight: 25, textAlign: 'center' },
   shortCopy: { fontSize: 16, lineHeight: 21 },
   option: { flexDirection: 'row', gap: 12, alignItems: 'center', paddingHorizontal: 14, paddingVertical: 6,
     borderRadius: radius.m, borderWidth: 1.5 },
   legend: { width: 36, flexDirection: 'row', gap: 2, alignItems: 'center', justifyContent: 'center' },
   optionText: { flex: 1, fontFamily: font.bodySemi, fontSize: 18, lineHeight: 23 },
   actions: { justifyContent: 'space-between' },
-  hint: { fontFamily: font.bodyMedium, fontSize: 15, lineHeight: 20, textAlign: 'center' },
   tools: { flexDirection: 'row' },
   tool: { minHeight: touch, paddingHorizontal: 3, justifyContent: 'center', alignItems: 'center', flexDirection: 'row',
     flexGrow: 1, flexShrink: 1, gap: 4, paddingVertical: 5, borderRadius: radius.m },

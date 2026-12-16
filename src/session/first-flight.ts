@@ -1,5 +1,6 @@
 // An optional experiment, never a lesson attempt. Nothing here creates a profile,
 // enrols a learner, marks a lesson, changes a streak or populates Practice.
+export const APP_GUIDE_KEY = 'app-guide/v1';
 export const FIRST_FLIGHT_KEY = 'first-flight/v1';
 export type FlightPrediction = 'drop' | 'launch' | 'tie';
 export type FlightState = FlightPrediction | null | 'done';
@@ -20,6 +21,25 @@ function optional<T>(task: Promise<T>, fallback: T): Promise<T> {
   return Promise.race([task, deadline]).finally(() => clearTimeout(timer));
 }
 
+// The tour has its own lifecycle. A previous pilot, settings change or real
+// study record must never silence the new guide. An unreadable store must
+// never trap someone here or become authority to change their study record.
+export function createAppGuide(io: Pick<Device, 'getItem' | 'setItem'>) {
+  let closed = false;
+  return {
+    async open() {
+      if (closed) return false;
+      const unseen = await optional(io.getItem(APP_GUIDE_KEY).then(v => v === null, () => false), false);
+      return unseen && !closed;
+    },
+    dismiss() {
+      if (closed) return;
+      closed = true;
+      void io.setItem(APP_GUIDE_KEY, 'done').catch(() => undefined);
+    },
+  };
+}
+
 function isPrediction(value: string | null): value is FlightPrediction {
   return value === 'drop' || value === 'launch' || value === 'tie';
 }
@@ -31,7 +51,8 @@ export function createFirstFlight(io: Device, write: Writer) {
   // A retired lesson, an unparseable draft or a single old setting is still a
   // returning device. Don't attempt to parse or repair anyone else's records.
   async function inspect(): Promise<FlightState> {
-    const [keys, value] = await Promise.all([io.getAllKeys(), io.getItem(FIRST_FLIGHT_KEY)]);
+    const [all, value] = await Promise.all([io.getAllKeys(), io.getItem(FIRST_FLIGHT_KEY)]);
+    const keys = all.filter(k => k !== APP_GUIDE_KEY);
     if (!keys.length && value === null) return null;
     if (keys.length === 1 && keys[0] === FIRST_FLIGHT_KEY && isPrediction(value)) return value;
     return 'done';
@@ -79,7 +100,7 @@ export function createFirstFlight(io: Device, write: Writer) {
   // A reset must clear a prediction, not turn an upgraded device into a
   // new install. If settings remain they already identify a returning user.
   async function reset(previous: readonly string[], removed: readonly string[]) {
-    const lastRecord = removed.length > 0 && removed.length === previous.length;
+    const lastRecord = removed.length > 0 && removed.length === previous.filter(k => k !== APP_GUIDE_KEY).length;
     if (!lastRecord && !previous.includes(FIRST_FLIGHT_KEY) && !unsaved) return;
     dismissed = true;
     unsaved = null;
