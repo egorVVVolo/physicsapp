@@ -69,9 +69,12 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
   const hasSummary = scoreAvailable && finalMisses.length > 0;
   const review = hasSummary && finalMisses.some(({ id }) => id === focusReview?.id) ? focusReview : undefined;
   const [detail, setDetail] = useState<'review' | 'full'>();
+  const [reviewFirst, setReviewFirst] = useState<string>();
   const view = hasSummary ? detail ?? 'summary' : 'full';
-  const reviewOrder = view === 'review' && review
-    ? [...finalMisses.filter(item => item.id === review.id), ...finalMisses.filter(item => item.id !== review.id)]
+  // A solved follow-up can change the next offer when this route regains
+  // focus. Keep the currently open step order fixed until explicitly closed.
+  const reviewOrder = view === 'review' && reviewFirst
+    ? [...finalMisses.filter(item => item.id === reviewFirst), ...finalMisses.filter(item => item.id !== reviewFirst)]
     : finalMisses;
   const fullPrompts = view === 'review' ? new Map(entriesOf(lesson).map(item => [item.id, item.prompt])) : undefined;
   const backRef = useRef<ComponentRef<typeof Pressable>>(null);
@@ -84,7 +87,11 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
     });
     return () => cancelAnimationFrame(frame);
   }, [view]);
-  const open = (next: typeof detail) => { moving.current = true; setDetail(next); };
+  const open = (next: typeof detail) => {
+    moving.current = true;
+    if (next === 'review') setReviewFirst(review?.id);
+    setDetail(next);
+  };
   const assistedLabel = score.partial === 0 ? 'after a hint' : score.partial === ribbon.counts.assisted ? 'partial credit' : 'hint or partial credit';
   const reviewCount = runReviewAnswers(lesson, state).filter(it => it.outcome !== 'independent').length;
   // Back to results and Next part can sit under the very same fingertip.
