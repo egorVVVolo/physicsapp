@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
 import { Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { useAnimatedProps, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useActiveTiming } from './active-timing';
@@ -194,8 +194,9 @@ function Cart({ elapsed, run, y, colors, testID }: {
 }
 
 type ClockReport = Exclude<ReturnType<typeof diamondTime>, { kind: 'hit' }> | { kind: 'editing'; cue: string };
+type ClockTrial = Extract<ClockReport, { kind: 'miss' }>;
 
-function DiamondClock({ screen, onRead }: { screen: LabScreen; onRead: (result: 'solved' | 'shown') => void }) {
+function DiamondClock({ onRead }: { onRead: (result: 'solved' | 'shown') => void }) {
   const { palette: p } = useTheme();
   const reduced = useReducedMotionPref();
   const elapsed = useSharedValue(0);
@@ -225,16 +226,37 @@ function DiamondClock({ screen, onRead }: { screen: LabScreen; onRead: (result: 
     return () => cancelAnimationFrame(frame);
   }, [editRequest]);
   const [shot, setShot] = useState<ClockReport>();
+  const pending = useRef<ClockTrial | null>(null);
+  const [moving, setMoving] = useState(false);
   const [lastTime, setLastTime] = useState<number>();
   const trial = readMeasurement(entry);
   const sameTime = lastTime !== undefined && trial?.value === lastTime && (!trial.unit || trial.unit === 's');
   const invalid = shot?.kind === 'invalid';
-  const disabled = !entry.trim() || sameTime || invalid;
+  const disabled = moving || !entry.trim() || sameTime || invalid;
   const marker = trackStart + trackLength * runB.change / runB.length;
   const position = shot?.kind === 'miss' ? shot.position : 0;
+  const metres = clockNumber(position, 5) + ' m';
+  const diamond = 'The diamond at ' + runB.change + ' m is halfway to the finish.';
+
+  function finish(trial: ClockTrial) {
+    if (pending.current !== trial) return;
+    pending.current = null;
+    feedback.wrong();
+    setMoving(false);
+    setShot(trial);
+  }
+
+  function showStill(trial: ClockTrial) {
+    timing.jump(Math.min(trial.time, runB.total));
+    finish(trial);
+  }
+
+  useLayoutEffect(() => {
+    if (reduced && pending.current) showStill(pending.current);
+  }, [reduced]);
 
   function check() {
-    if (disabled) return;
+    if (disabled || pending.current) return;
     Keyboard.dismiss();
     const reading = diamondTime(entry);
     if (reading.kind === 'hit') {
@@ -242,14 +264,19 @@ function DiamondClock({ screen, onRead }: { screen: LabScreen; onRead: (result: 
       onRead('solved');
       return;
     }
-    if (reading.kind === 'miss') {
-      feedback.wrong();
-      setLastTime(reading.time);
-      const time = Math.min(reading.time, runB.total);
-      if (reduced) timing.jump(time);
-      else timing.play(elapsed.get(),time,time * 100);
+    if (reading.kind === 'invalid') {
+      setShot(reading);
+      return;
     }
-    setShot(reading);
+    const time = Math.min(reading.time, runB.total);
+    pending.current = reading;
+    setLastTime(reading.time);
+    setShot(undefined);
+    if (reduced || time === 0) showStill(reading);
+    else {
+      setMoving(true);
+      timing.play(0, time, time * 100, () => finish(reading));
+    }
   }
 
   const correction = desktop && shot && shot.kind !== 'editing' && (
@@ -261,29 +288,41 @@ function DiamondClock({ screen, onRead }: { screen: LabScreen; onRead: (result: 
   return (
     <Frame center stillContent footer={<MainButton label="Check time" disabled={disabled} onPress={check} />}
       follow={editRequest} answerFooter={correction}>
-      <View style={styles.heading}>
-        <Title>{screen.title}</Title>
-        <Body style={[styles.setup, desktop && desktopAnswer.cue]}>{screen.body}</Body>
+      <View style={styles.clockHeading}>
+        <Title>Time trial</Title>
+        <Body style={[styles.setup, desktop && desktopAnswer.cue]}>
+          {`${runB.change} m at ${runB.slow} m/s`}
+        </Body>
       </View>
       <View style={[styles.clockTrack, { backgroundColor: p.paper }]} accessible accessibilityRole="image"
-        accessibilityLabel={'Cart B is at ' + clockNumber(position, 5) + ' m. The diamond at ' + runB.change + ' m is halfway to the finish.'}>
-        <Svg width="100%" height="100%" viewBox="0 0 360 96" aria-hidden>
-          <Line x1={trackStart} x2={trackEnd} y1={40} y2={40} stroke={p.muted} strokeWidth={2} strokeDasharray="3 6" />
-          <Path d={'M' + marker + ' 8l7 7-7 7-7-7z'} fill={p.forceText} />
-          <Line x1={marker} x2={marker} y1={22} y2={56} stroke={p.forceText} strokeWidth={2} strokeDasharray="3 4" />
-          <Line x1={trackEnd} x2={trackEnd} y1={24} y2={56} stroke={p.muted} strokeWidth={2} />
-          {[0, runB.change, runB.length].map(m =>
-            <SvgText key={m} x={trackStart + trackLength * m / runB.length} y={80}
-              textAnchor="middle" fill={p.ink} fontFamily={font.bodySemi} fontSize={23}>{m + ' m'}</SvgText>)}
-          <Cart elapsed={elapsed} run={runB} y={40} colors={cartB} />
-        </Svg>
+        accessibilityLabel={(moving ? 'Cart B is running the trial.' : 'Cart B is at ' + metres + '.') + ' ' + diamond}>
+        <Text testID="diamond-position" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+          style={[styles.clockPosition, { color: p.ink }]}>
+          {moving ? 'Running trial…' : 'Cart B · ' + metres}
+        </Text>
+        <View style={styles.clockRail}>
+          <Svg width="100%" height="100%" viewBox="0 0 360 96" aria-hidden>
+            <Line x1={trackStart} x2={trackEnd} y1={40} y2={40} stroke={p.muted} strokeWidth={2} strokeDasharray="3 6" />
+            <Path d={'M' + marker + ' 8l7 7-7 7-7-7z'} fill={p.forceText} />
+            <Line x1={marker} x2={marker} y1={22} y2={56} stroke={p.forceText} strokeWidth={2} strokeDasharray="3 4" />
+            <Line x1={trackEnd} x2={trackEnd} y1={24} y2={56} stroke={p.muted} strokeWidth={2} />
+            {[0, runB.change, runB.length].map(m =>
+              <SvgText key={m} x={trackStart + trackLength * m / runB.length} y={80}
+                textAnchor="middle" fill={p.ink} fontFamily={font.bodySemi} fontSize={23}>{m + ' m'}</SvgText>)}
+            <Cart elapsed={elapsed} run={runB} y={40} colors={cartB} />
+          </Svg>
+        </View>
       </View>
       <View style={styles.clockAnswer}>
         <View style={[styles.clockInput, { backgroundColor: p.paper, borderColor: invalid ? p.bad : p.lineStrong }]}>
           <TextInput ref={field} value={entry} onChangeText={value => {
             setEntry(value);
-            if (shot && shot.kind !== 'editing') {
-              elapsed.set(0);
+            // Editing cancels the real clip, not just its picture. An old
+            // completion queued on the animation thread cannot reveal a stale shot.
+            if (pending.current || (shot && shot.kind !== 'editing')) {
+              pending.current = null;
+              timing.jump(0);
+              setMoving(false);
               setShot(lastTime === undefined ? undefined
                 : { kind: 'editing', cue: 'Up to the diamond, B covers ' + runB.slow + ' m each second.' });
             }
@@ -293,8 +332,8 @@ function DiamondClock({ screen, onRead }: { screen: LabScreen; onRead: (result: 
             style={[styles.clockField, desktop && desktopAnswer.button, { color: p.ink }]} />
           {!/[a-df-z]/i.test(entry) && <Text aria-hidden style={[styles.timeTitle, { color: p.ink }]}>s</Text>}
         </View>
-        {shot && !correction && <Body style={[styles.setup, desktop && desktopAnswer.cue, invalid && { color: p.badText }]} accessibilityLiveRegion="polite">{shot.cue}</Body>}
-        {lastTime !== undefined && <ToolButton label="Show calculation"
+        {shot && !correction && <Body style={[styles.setup, desktop && desktopAnswer.cue, invalid && { color: p.badText }]} accessibilityLiveRegion="polite">{shot.kind === 'miss' ? shot.observation : shot.cue}</Body>}
+        {lastTime !== undefined && !moving && <ToolButton label="Show calculation"
           onPress={() => { Keyboard.dismiss(); feedback.reveal(); onRead('shown'); }} />}
       </View>
     </Frame>
@@ -309,7 +348,7 @@ function WorkedRace({ screen, onNext }: { screen: LabScreen; onNext: () => void 
   const [metres, setMetres] = useState(false);
   const [testing, setTesting] = useState(false);
   if (testing) return <TrialRevision kind="speed" onNext={onNext} nextLabel={screen.action} />;
-  if (screen.id === 'compare-times' && !reading) return <DiamondClock screen={screen} onRead={setReading} />;
+  if (screen.id === 'compare-times' && !reading) return <DiamondClock onRead={setReading} />;
   const distances = screen.id === 'whole-distance';
   const formula = screen.id === 'average-rule';
   const confirmed = desktop && reading && !detail;
@@ -406,7 +445,10 @@ function AverageFormula() {
 const styles = StyleSheet.create({
   heading: { gap: 7 },
   setup: { fontSize: 17, lineHeight: 24 },
-  clockTrack: { width: '100%', aspectRatio: 360 / 96, borderRadius: 18 },
+  clockHeading: { gap: 3 },
+  clockTrack: { width: '100%', borderRadius: 18, paddingTop: 6 },
+  clockRail: { width: '100%', aspectRatio: 360 / 96 },
+  clockPosition: { textAlign: 'center', fontFamily: font.displaySemi, fontSize: 18, lineHeight: 23, fontVariant: ['tabular-nums'] },
   clockAnswer: { gap: 8 },
   clockInput: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, borderRadius: 14, borderWidth: 1 },
   clockField: { flex: 1, minWidth: 0, minHeight: 50, fontFamily: font.bodySemi, fontSize: 19, paddingRight: 8 },

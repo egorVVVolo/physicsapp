@@ -15,8 +15,10 @@ export function diamondTime(entry: string) {
     return { kind: 'hit' } as const;
   }
   const position = pacePosition(cart, time);
-  const cue = time >= cart.total ? 'B is at the finish. Try an earlier time.'
+  const observation = time >= cart.total ? 'At the finish.'
+    : position < cart.change ? 'Short of the diamond.' : 'Past the diamond.';
+  const advice = time >= cart.total ? 'B is at the finish. Try an earlier time.'
     : position < cart.change ? 'B is short of the diamond. Try more time.'
     : 'B is past the diamond and moving faster.';
-  return { kind: 'miss', time, position, cue: 'At ' + clockNumber(position, 5) + ' m, ' + cue } as const;
+  return { kind: 'miss', time, position, cue: 'At ' + clockNumber(position, 5) + ' m, ' + advice, observation } as const;
 }

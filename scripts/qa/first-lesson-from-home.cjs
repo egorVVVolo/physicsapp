@@ -64,6 +64,42 @@ const steps=['Work out how long each moving leg takes.','Add the leg times and a
       return Math.abs(x-(from+(to-from)*metres/36))<.01;
     },[await graphic.elementHandle(),position]);
   }
+  // Read the cart transform, accessible description and printed value on
+  // the same browser frame. The final observation may not lead the drawing.
+  async function checkTrial(position) {
+    await p.evaluate(() => {
+      const frames = [];
+      window.checkDiamond = () => { const result = frames.slice(); frames.length = 0; cancelAnimationFrame(request); return result; };
+      let request = requestAnimationFrame(function tick() {
+        const graphic = document.querySelector('[aria-label^="Cart B is"]');
+        const lane = graphic?.querySelector('line');
+        const x = graphic?.querySelector('g[transform]')?.transform.baseVal.getItem(0).matrix.e;
+        if (lane && x !== undefined) {
+          const from = Number(lane.getAttribute('x1')), to = Number(lane.getAttribute('x2'));
+          frames.push({
+            drawn: (x - from) * 36 / (to - from),
+            named: graphic.getAttribute('aria-label'),
+            printed: graphic.querySelector('[data-testid="diamond-position"]')?.textContent,
+          });
+        }
+        request = requestAnimationFrame(tick);
+      });
+    });
+    await checkClock.tap();
+    await atMetres(position);
+    await p.getByTestId('diamond-position').getByText('Cart B · ' + position + ' m', { exact: true }).waitFor();
+    await settle();
+    const frames = await p.evaluate(() => window.checkDiamond());
+    assert.ok(frames.length > 0);
+    for (const { drawn, named, printed } of frames) {
+      if (named.startsWith('Cart B is running')) assert.equal(printed, 'Running trial…');
+      else {
+        const sample = Number(named.match(/^Cart B is at ([0-9.]+) m/)[1]);
+        assert.equal(printed, 'Cart B · ' + sample + ' m');
+        assert.ok(Math.abs(sample - drawn) < .001, `Position readout ${sample} m must agree with the drawn cart ${drawn} m`);
+      }
+    }
+  }
   async function checkFit(name){
     await settle();
     const fit=await p.getByTestId('phone-page-body').evaluate(n=>n.scrollHeight-n.clientHeight<=2
@@ -87,19 +123,19 @@ const steps=['Work out how long each moving leg takes.','Add the leg times and a
   await clock.fill('3');
   assert.equal(await p.getByText(/Use seconds/).count(),0);
   assert.equal(await btn('Show calculation').count(),0,'editing the invalid entry is not an attempt');
-  await checkClock.tap();
+  await checkTrial(9);
   await p.getByRole('img',{name:/Cart B is at 9 m.*diamond at 18 m/}).waitFor();
-  await p.getByText(/short of the diamond/).waitFor();
+  await p.getByText(/short of the diamond/i).waitFor();
   await atMetres(9);await checkFit('short');
   assert.ok(await checkClock.isDisabled(),'change the trial before checking again');
   await clock.fill('3.0 s'); assert.ok(await checkClock.isDisabled());
   await clock.fill('7 s');
   assert.equal(await btn('Show calculation').isVisible(),true,'worked route stays available while editing');
-  await atMetres(0);await checkClock.tap();
+  await atMetres(0);await checkTrial(24);
   await p.getByRole('img',{name:/Cart B is at 24 m.*diamond at 18 m/}).waitFor();
-  await p.getByText(/past the diamond/).waitFor();
+  await p.getByText(/past the diamond/i).waitFor();
   await atMetres(24);await checkFit('past');
-  await clock.fill('54');await checkClock.tap();
+  await clock.fill('54');await checkTrial(36);
   await p.getByText(/finish/).first().waitFor();
   await atMetres(36);await checkFit('finished');
   if(width===320) {
