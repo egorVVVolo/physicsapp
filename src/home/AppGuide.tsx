@@ -16,9 +16,9 @@ import { MainButton } from '@/ui/parts';
 import { TAB_BAR_HEIGHT } from '@/ui/TabBar';
 
 const destinations = [
-  { title: 'Learn', icon: 'learn', path: '/learn', note: 'Pick a topic and start a lesson.' },
-  { title: 'Practice', icon: 'practice', path: '/revise', note: 'Try new questions or revisit mistakes.' },
-  { title: 'Me', icon: 'user', path: '/me', note: 'Choose a topic to see your marks.' },
+  { title: 'Learn', icon: 'learn', path: '/learn', note: 'Pick a lesson by topic.', short: 'Pick a lesson.' },
+  { title: 'Practice', icon: 'practice', path: '/revise', note: 'Try questions or revisit mistakes.', short: 'Try more questions.' },
+  { title: 'Me', icon: 'user', path: '/me', note: 'See your marks by topic.', short: 'See your marks.' },
 ] as const;
 
 export function useAppGuide() {
@@ -60,12 +60,12 @@ export function useAppGuide() {
   return { page, close, show: () => setPage('menu'), sample: () => setPage('sample') };
 }
 
-export function GuideLink({ onPress }: { onPress: () => void }) {
+export function GuideLink({ wide, onPress }: { wide?: boolean; onPress: () => void }) {
   const { palette: p } = useTheme();
   return <Pressable testID="app-guide-replay" accessibilityRole="button" accessibilityLabel="App guide" onPress={onPress}
-    style={({ pressed }) => [s.link, { alignSelf: 'center', opacity: pressed ? .65 : 1 }]}>
+    style={({ pressed }) => [s.link, { alignSelf: wide ? 'flex-start' : 'center', opacity: pressed ? .65 : 1 }]}>
     <Art xml={uiIcon('why')} width={22} color={p.forceText} />
-    <Text style={[s.action, { color: p.forceText }]}>App guide</Text>
+    <Text style={[s.action, wide && s.wideAction, { color: p.forceText }]}>App guide</Text>
   </Pressable>;
 }
 
@@ -73,50 +73,70 @@ export function AppGuide({ onSkip, onSample, resume }: { onSkip: () => void; onS
   const { palette: p } = useTheme();
   const { height, width, fontScale } = useWindowDimensions();
   const safe = useSafeAreaInsets();
-  const space = (height - TAB_BAR_HEIGHT - safe.top - safe.bottom) / Math.max(1, fontScale);
-  const compact = space < 630 || width < 375;
-  const wide = width >= 800 && !compact;
-  const unit = compact ? 4 : wide ? 18 : 12;
-  return <ScrollView testID="app-guide" style={{ backgroundColor: p.page }} bounces={false} alwaysBounceVertical={false}
-    contentContainerStyle={[s.outer, { paddingTop: safe.top + unit, paddingLeft: safe.left + 18, paddingRight: safe.right + 18,
-      paddingBottom: unit * 2 }]}>
-    <View style={[s.column, { gap: unit, maxHeight: fontScale > 1.15 ? undefined : 710 }]}>
-      <View style={s.top}>
-        <Art xml={mark({ ring: p.ink, planet: p.force, star: reward.face })} width={compact ? 30 : 36} />
-        <Pressable accessibilityRole="button" testID="app-guide-skip" onPress={onSkip}
-          style={({ pressed }) => [s.link, { opacity: pressed ? .6 : 1 }]}>
-          <Text style={[s.action, { color: p.muted }]}>Skip to Home</Text>
-        </Pressable>
+  const room = height - TAB_BAR_HEIGHT - safe.top - safe.bottom;
+  const [linkHeight, setLinkHeight] = useState(0);
+  const wide = width >= 800 && room >= 490 && fontScale <= 1.15;
+  const linkLine = wide ? 25 : 23;
+  const scale = Math.max(fontScale, linkHeight / linkLine);
+  const compact = !wide && (room / Math.max(1, scale) < 585 || width < 375);
+  const condensed = compact && scale >= 1.25;
+  const icons = !condensed;
+  const title = 'How to use ' + APP_NAME;
+  const horizontal = wide ? 24 : 16;
+  const padding = { paddingLeft: safe.left + horizontal, paddingRight: safe.right + horizontal };
+  const top = room >= 580 ? 16 : 4;
+  return <View testID="app-guide" style={[s.page, { paddingTop: safe.top + top, backgroundColor: p.page }]}>
+    <View style={[s.column, s.top, padding]}>
+      {icons && <Art xml={mark({ ring: p.ink, planet: p.force, star: reward.face })} width={30} />}
+      <Pressable accessibilityRole="button" testID="app-guide-skip" onPress={onSkip}
+        style={({ pressed }) => [s.link, s.skip, { opacity: pressed ? .6 : 1 }]}>
+        <Text onLayout={e => setLinkHeight(e.nativeEvent.layout.height)}
+          style={[s.action, wide && s.wideAction, { color: p.forceText }]}>Skip to Home</Text>
+      </Pressable>
+    </View>
+    <ScrollView testID="app-guide-reading" style={s.reading} bounces={false} alwaysBounceVertical={false}
+      contentContainerStyle={[s.outer, { paddingVertical: compact ? 4 : 12 }]}>
+      <View style={[s.column, padding, { gap: compact ? 6 : 16 }]}>
+        <View style={{ gap: compact ? 3 : 6 }}>
+          <Text accessibilityRole="header" accessibilityLabel={title} style={[s.title, wide && s.wideTitle, { color: p.ink }]}>{condensed ? 'App guide' : title}</Text>
+          <Text style={[s.copy, wide && s.wideCopy, { color: p.muted }]}>{condensed ? 'Next lesson on Home.' : 'Home shows your next lesson.'}</Text>
+        </View>
+        <View>
+          {destinations.map(({ title, path, note, icon, short }, i) => <Pressable key={title} accessibilityRole="button"
+            accessibilityLabel={'Open ' + title} accessibilityHint={note} onPress={() => { onSkip(); router.navigate(path); }}
+            style={({ pressed }) => [s.destination, { paddingVertical: compact ? 5 : wide ? 13 : 10,
+              borderColor: p.line, borderTopWidth: i ? 1 : 0, backgroundColor: pressed ? p.selectBg : p.page }]}>
+            {icons && <Art xml={uiIcon(icon)} width={wide ? 30 : 24} color={p.forceText} />}
+            <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+              <Text style={[s.destinationTitle, wide && s.wideDestinationTitle, { color: p.ink }]}>{title}</Text>
+              <Text style={[s.copy, wide && s.wideCopy, { color: p.muted }]}>{condensed ? short : note}</Text>
+            </View>
+            {icons && <Art xml={uiIcon('forward')} width={18} color={p.muted} />}
+          </Pressable>)}
+        </View>
       </View>
-      <View style={{ gap: unit }}>
-        <Text accessibilityRole="header" style={[s.title, { color: p.ink, fontSize: wide ? 40 : compact ? 26 : 32 }]}>How to use {APP_NAME}</Text>
-        <Text style={[s.copy, { color: p.muted, fontSize: wide ? 21 : compact ? 16 : 18 }]}>Home brings you back to your next lesson.</Text>
-      </View>
-      <View>
-        {destinations.map(({ title, path, note, icon }, i) => <Pressable key={title} accessibilityRole="button"
-          accessibilityLabel={'Open ' + title} accessibilityHint={note} onPress={() => { onSkip(); router.navigate(path); }}
-          style={({ pressed }) => [s.destination, { paddingVertical: unit + 4, borderColor: p.line,
-            borderTopWidth: i ? 1 : 0, backgroundColor: pressed ? p.selectBg : p.page }]}>
-          <Art xml={uiIcon(icon)} width={compact ? 26 : 32} color={p.forceText} />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ color: p.ink, fontFamily: font.displaySemi, fontSize: wide ? 24 : compact ? 19 : 21 }}>{title}</Text>
-            <Text style={[s.copy, { color: p.muted, fontSize: wide ? 19 : compact ? 16 : 17 }]}>{note}</Text>
-          </View>
-          <Art xml={uiIcon('forward')} width={20} color={p.muted} />
-        </Pressable>)}
-      </View>
+    </ScrollView>
+    <View style={[s.column, padding, { paddingTop: 6, paddingBottom: room >= 580 ? 24 : 10 }]}>
       <MainButton testID="app-guide-sample" label={resume ? 'Resume experiment' : 'Try a question'} onPress={onSample} />
     </View>
-  </ScrollView>;
+  </View>;
 }
 
 const s = StyleSheet.create({
+  page: { flex: 1 },
+  reading: { flex: 1 },
   outer: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
-  column: { width: '100%', maxWidth: 560, justifyContent: 'space-between', flexGrow: 1 },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: { fontFamily: font.display },
-  copy: { fontFamily: font.body },
-  destination: { flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: touch },
+  column: { width: '100%', maxWidth: 572, alignSelf: 'center' },
+  top: { flexDirection: 'row', alignItems: 'center' },
+  skip: { marginLeft: 'auto' },
+  title: { fontFamily: font.display, fontSize: 30, lineHeight: 36 },
+  wideTitle: { fontSize: 42, lineHeight: 50 },
+  copy: { fontFamily: font.body, fontSize: 18, lineHeight: 23 },
+  wideCopy: { fontSize: 20, lineHeight: 26 },
+  destination: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: touch },
+  destinationTitle: { fontFamily: font.bodySemi, fontSize: 19, lineHeight: 24 },
+  wideDestinationTitle: { fontSize: 22, lineHeight: 28 },
   link: { minHeight: touch, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 2 },
-  action: { fontFamily: font.bodySemi, fontSize: 17 },
+  action: { fontFamily: font.bodySemi, fontSize: 18, lineHeight: 23 },
+  wideAction: { fontSize: 19, lineHeight: 25 },
 });

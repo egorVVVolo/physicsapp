@@ -28,10 +28,10 @@ export default function Home() {
   const { palette: p } = useTheme();
   const insets = useSafeAreaInsets();
   const { short } = useLeafSize();
-  const { width } = useWindowDimensions();
-  // Keep the action in reach even without the former review row. Wide phones
-  // had a shorter row; leave a little less room below the button there.
-  const paddingBottom = short ? 10 : width >= 414 ? 58 : 74;
+  const { width, height, fontScale } = useWindowDimensions();
+  const wide = width >= 980 && height >= 560 && fontScale <= 1.15;
+  // Leave the short stack to the next action and its replayable guide.
+  const paddingBottom = short ? 10 : wide ? 26 : 40;
   const [ready, setReady] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -97,6 +97,7 @@ export default function Home() {
     && (!!snapshot.fresh.active || !!freshOffer({ courseId: FRESH_COURSE_ID,
       registeredFinished: snapshot.registeredFinished, seenFamilyIds: snapshot.fresh.seenFamilyIds })
       || hasMixedReview(snapshot.registeredFinished));
+  const guideLink = <GuideLink wide={wide} onPress={guide.show} />;
   return (
     <View style={{ flex: 1, backgroundColor: p.page }}>
       <ScrollView
@@ -104,22 +105,26 @@ export default function Home() {
         alwaysBounceVertical={false}
         contentContainerStyle={[styles.content, { paddingTop: insets.top + (short ? 12 : 20), paddingBottom }]}
       >
-        <View style={styles.column}>
+        <View style={[styles.column, wide && styles.wide]}>
           <Greeting now={now} streak={state.streak} onMomentum={() => setMomentum(true)} />
           {plan.kind === 'lesson' ? (
             <NextLesson
+              wide={wide}
+              desktopGuide={guideLink}
               lessonId={plan.lessonId}
               saved={state.saved[plan.lessonId]}
               onStart={() => start(plan.lessonId)}
             />
           ) : (
             <NextLesson
+              wide={wide}
+              desktopGuide={guideLink}
               lessonId={undefined}
               practiceAvailable={practiceAvailable}
               onStart={() => router.navigate(practiceAvailable ? '/revise' : '/learn?level=motion')}
             />
           )}
-          <GuideLink onPress={guide.show} />
+          {!wide && guideLink}
         </View>
       </ScrollView>
       {momentum && <MomentumSheet streak={state.streak} now={now} onClose={() => setMomentum(false)} />}
@@ -130,4 +135,5 @@ export default function Home() {
 const styles = StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: 20 },
   column: { flexGrow: 1, width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', gap: 10 },
+  wide: { maxWidth: 880, gap: 14 },
 });
