@@ -59,7 +59,7 @@ export function CrossingPass({ prediction, checked, onPick, onCheck, onNext, mar
 
   const right = prediction === leader;
   const reason = right ? 'A moves right. B moves left.'
-    : prediction === 'level' ? 'Same place. Different velocities.'
+    : prediction === 'level' ? 'They only meet at 4 s.'
     : 'After the crossing, B moves left of A.';
   return <ExplanationReturn.Provider value="Back to the graph">
     <Frame key="evidence" footer={null} answerFooter={<VerdictFooter stage="settled" previewWhy={false} explanationDialog
