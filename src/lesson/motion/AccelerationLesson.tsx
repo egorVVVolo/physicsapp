@@ -11,8 +11,8 @@ import { font, motionTrace, radius } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
 import { useReducedMotionPref } from '@/ui/motion';
 import { MainButton } from '@/ui/parts';
-import { CONTENT_MAX, Frame } from '../Frame';
-import { Body, Title } from '../text';
+import { Frame } from '../Frame';
+import { Body, Prompt } from '../text';
 import { ToolButton } from './Controls';
 
 type Stage = 'predict' | 'observe' | 'reference' | 'subtract' | 'rule';
@@ -35,7 +35,8 @@ const web = Platform.OS === 'web';
 export function AccelerationLesson({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
   const { palette: p } = useTheme();
   const reduced = useReducedMotionPref();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  const compact = width <= 520 && height <= 680;
   const clock = useSharedValue(0);
   const request = useRef(0);
   const [stage, setStage] = useState<Stage>('predict');
@@ -88,54 +89,47 @@ export function AccelerationLesson({ screen, onNext }: { screen: LabScreen; onNe
     setMissed(false);
   }
 
-  const button = stage === 'predict' ? 'Check prediction' : running ? 'Show the finish' : stage === 'observe' ? screen.action
-    : stage === 'reference' ? 'Remove the extra area' : stage === 'subtract' ? 'Write the rule' : 'Continue';
+  const button = stage === 'predict' ? 'Check prediction' : running ? 'Show the finish' : stage === 'observe' ? (compact ? 'Build the area' : screen.action)
+    : stage === 'reference' ? 'Trim the triangle' : stage === 'subtract' ? 'Write the rule' : 'Continue';
   const showVoyage = stage === 'predict' || stage === 'observe';
-  const reading = running ? 'Watch the tug and its falling velocity.' : stage === 'observe'
-    ? `The tug travels ${finish.displacement} m and is still moving at ${finish.velocity} m/s.`
-    : stage === 'reference' ? 'If it kept its initial velocity, the whole rectangle would count. That is a reference, not the actual motion.'
-    : stage === 'subtract' ? 'The striped triangle is above the trace, not below zero. Its area is ½ × 3 s × 6 m/s = 9 m, which doesn’t count towards the trip.'
-    : 'Start with ut. The triangle has base t and signed height at. Here a is negative, so its area is subtracted.';
+  const removedArea = Math.abs(finish.signedTriangle);
+  const reading = running ? 'Follow the tug and the falling line.' : stage === 'observe'
+    ? `${finish.displacement} m in ${duration} s, still moving at ${finish.velocity} m/s.`
+    : stage === 'reference' ? `If speed stayed at ${initialVelocity} m/s.`
+    : stage === 'subtract' ? `The stripe above the line is extra: ½ × ${duration} s × ${initialVelocity - finish.velocity} m/s = ${removedArea} m.`
+    : `The slope is ${String(acceleration).replace('-', '−')} m/s². The triangular correction is negative.`;
   const math = stage === 'reference' ? `${initialVelocity} m/s × ${duration} s = ${finish.initialRectangle} m`
-    : stage === 'subtract' ? `${finish.initialRectangle} m − ${Math.abs(finish.signedTriangle)} m = ${finish.displacement} m`
+    : stage === 'subtract' ? `${finish.initialRectangle} m − ${removedArea} m = ${finish.displacement} m`
     : stage === 'rule' ? 'Δx = ut + ½at²' : undefined;
+  const title = stage === 'predict' ? (compact ? 'Past the buoy?' : `Past the ${buoy} m buoy?`) : stage === 'observe' ? 'Follow the tug'
+    : stage === 'reference' ? 'Full rectangle'
+    : stage === 'subtract' ? 'Trim the triangle' : 'A rule for the area';
 
-  // Keep the lane still when the answer swaps into a moving trace. Reserve
-  // precisely the graph's aspect-scaled height plus two lines of narration.
-  const sceneHeight = Math.min(CONTENT_MAX, width - 32) * traceHeight / traceWidth + 12 + 48;
-  return <Frame center={showVoyage} scrollToTop={stage === 'predict' ? 0 : 1}
-    footer={<MainButton label={button} resultStatus={stage === 'observe' && !running ? 'correct' : stage === 'predict' && missed ? 'incorrect' : undefined} disabled={stage === 'predict' && !choice} onPress={next} />}>
-    <Title>{stage === 'predict' ? screen.title : stage === 'observe' ? 'Follow the tug'
-      : stage === 'reference' ? 'Start with a rectangle'
-        : stage === 'subtract' ? 'Trim the triangle' : 'A rule for the area'}</Title>
-    {showVoyage && <TugLane clock={clock} stage={stage} running={running} />}
-    {stage === 'predict' ? (
-      <View style={[styles.stack, { minHeight: sceneHeight, justifyContent: 'space-evenly' }]}>
-        <Body style={styles.reading}>{keepUnitsIn(screen.body)}</Body>
-        <Body style={styles.prompt}>{keepUnitsIn('Will it pass the 20 m buoy in 3 s?')}</Body>
+  // These are deliberate measurement stages, not text pages. Keep the
+  // apparatus and the action it supports in one reading group at 150%.
+  return <Frame settleOnOpen
+    footer={<MainButton label={button} resultStatus={stage === 'observe' && !running ? 'correct' : stage === 'predict' && missed ? 'incorrect' : undefined}
+      disabled={stage === 'predict' && !choice} onPress={next} />}>
+    <View key={stage} style={[styles.stack, compact && styles.compactStack]}>
+      <Prompt compact={compact}>{keepUnitsIn(title)}</Prompt>
+      {showVoyage && <TugLane clock={clock} stage={stage} running={running} />}
+      {stage === 'predict' ? <>
+        <Body style={styles.reading} accessibilityLabel={compact ? screen.body : undefined}>
+          {keepUnitsIn(compact ? `${initialVelocity} → ${finish.velocity} m/s in ${duration} s` : screen.body)}
+        </Body>
         <View style={styles.options}>
           <ToolButton label="Yes, it passes" selected={choice === 'yes'} onPress={() => pick('yes')} />
           <ToolButton label="No, it falls short" selected={choice === 'no'} onPress={() => pick('no')} />
         </View>
         {missed && <Body style={[styles.reading, { color: p.badText }]} accessibilityLiveRegion="polite">
-          In each second the tug slows below its starting speed: 8, 6, then 4 m/s. Even 8 + 6 + 4 is only 18 m.
+          It slows each second. Even 8 + 6 + 4 is only 18 m.
         </Body>}
-      </View>
-    ) : stage === 'observe' ? (
-      <View style={styles.stack}>
+      </> : <>
         <AreaPlot clock={clock} stage={stage} />
-        <Body style={[styles.reading, { minHeight: 48 }]} accessibilityLiveRegion="polite">{keepUnitsIn(reading)}</Body>
-      </View>
-    ) : <>
-      <AreaPlot clock={clock} stage={stage} />
-      <View style={styles.stack}>
-        <Body style={styles.reading} accessibilityLiveRegion="polite">{keepUnitsIn(reading)}</Body>
-        {math && <Text style={[styles.math, { color: p.ink }]}>{keepUnitsIn(math)}</Text>}
-        {stage === 'rule' && <Body style={styles.reading}>{keepUnitsIn(
-          `Here a = ${String(acceleration).replace('-', '−')} m/s², so Δx = ${finish.initialRectangle} m − ${Math.abs(finish.signedTriangle)} m = ${finish.displacement} m.`,
-        )}</Body>}
-      </View>
-    </>}
+        <Body style={[styles.reading, stage === 'observe' && { minHeight: 48 }]} accessibilityLiveRegion="polite">{keepUnitsIn(reading)}</Body>
+        {math && <Text style={[styles.math, compact && styles.compactMath, { color: p.ink }]}>{keepUnitsIn(math)}</Text>}
+      </>}
+    </View>
   </Frame>;
 }
 
@@ -289,10 +283,11 @@ export function AreaPlot({ clock, stage }: { clock?: SharedValue<number>; stage:
 
 const styles = StyleSheet.create({
   stack: { gap: 12 },
+  compactStack: { gap: 8 },
   reading: { fontSize: 17, lineHeight: 24 },
-  prompt: { fontFamily: font.bodySemi, fontSize: 19, lineHeight: 25 },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   lane: { width: '100%', overflow: 'hidden', borderRadius: radius.m },
   plot: { width: '100%', aspectRatio: traceWidth / traceHeight, overflow: 'hidden', borderRadius: radius.m },
   math: { fontFamily: font.displaySemi, fontSize: 29, lineHeight: 35 },
+  compactMath: { fontSize: 23, lineHeight: 28 },
 });
