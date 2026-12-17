@@ -153,7 +153,7 @@ export const turningForces: Lesson = {
           { id: 'right', label: 'Zero: x = 0', correct: true },
           { id: 'same', label: `Still ${Nm(X.explore.across)}`, hint: 'Same force, smaller gap. Does the turn stay the same?' },
         ],
-        right: `The gap shrank from ${Math.round(SPANNER * 100)} cm to zero. The force is still ${F} N, but ${F} × 0 = 0 N m. Next, find the gap from a different pivot.`,
+        right: `Same ${F} N, zero arm. So ${F} × 0 = 0 N m.`,
       },
     },
     {
