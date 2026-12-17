@@ -10,9 +10,9 @@ const inbound = positionInterval(turn, returnToBase).velocity;
 
 export const positionGraph = {
   ...lesson('position-graph', 'Average velocity = Δx / Δt', 'The slope of a secant joining two points gives average velocity. The slope of a tangent at one point gives instantaneous velocity.', [
-    lab('plot-positions', 'position', 'Track the carrier', 'Record where the carrier is as it moves.', 'Read the slope'),
-    lab('read-slope', 'position', 'Read the slope', 'How far does the carrier move from 2 s to 4 s?', 'Look for a stop'),
-    lab('turn', 'position', 'Find the stop', 'Tap the stretch where the carrier is at rest.', 'Try a tangent'),
+    lab('plot-positions', 'position', 'Track the carrier', 'Read the clock and the pointer under the carrier. Each pair makes one dot.', 'Read the slope'),
+    lab('read-slope', 'position', 'Read the slope', 'From 2 s to 4 s, how far did it go?', 'Look for a stop'),
+    lab('turn', 'position', 'Find the stop', 'Tap the part where it stays still.', 'Try a tangent'),
     lab('match-tangent', 'slope', 'Read an instant', 'Turn the line to match the curve’s slope at 2 s. This is the tangent.', 'Continue'),
     {
       id: 'same-height-log', kind: 'spotError',

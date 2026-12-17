@@ -54,12 +54,14 @@ export function PositionPlot({ trace, visibleCount = trace.length, targets, exam
   const end = intervalIndex === undefined ? undefined : trace[intervalIndex + 1];
   const prompt = misread === 'height' ? ' Compare the starting and ending heights on the vertical axis.'
     : misread === 'time' ? ' The marked horizontal span is time in seconds.' : '';
+  const interval = start && end ? ` Selected interval: ${start.time} to ${end.time} seconds.` : '';
   const guide = targets?.selected ?? example;
+  const timeInFocus = (tick: number) => tick === guide?.time || tick === start?.time || tick === end?.time;
   const candidates = targets?.points.filter(point => !visible.some(recorded => samePoint(recorded, point)));
 
   return (
     <View style={[styles.plot, { backgroundColor: detail }]}>
-      <View style={StyleSheet.absoluteFill} accessible accessibilityRole="image" accessibilityLabel={description + prompt}>
+      <View style={StyleSheet.absoluteFill} accessible accessibilityRole="image" accessibilityLabel={description + interval + prompt}>
         <Svg width="100%" height="100%" viewBox={`0 0 ${width} ${height}`} aria-hidden>
           {start && end && <Rect x={x(start.time)} y={top} width={x(end.time) - x(start.time)} height={baseline - top} fill={selected} />}
           {yTicks.map(tick => <G key={tick}>
@@ -69,8 +71,8 @@ export function PositionPlot({ trace, visibleCount = trace.length, targets, exam
           </G>)}
           {trace.map(({ time: tick }) => <G key={tick}>
             <Line x1={x(tick)} x2={x(tick)} y1={top} y2={baseline + 5} stroke={grid} />
-            <SvgText x={x(tick)} y={baseline + 24} fill={tick === guide?.time ? color : p.muted} textAnchor="middle"
-              fontFamily={tick === guide?.time ? font.bodyBold : font.body} fontSize={tick === guide?.time ? 24 : 20}>{tick}</SvgText>
+            <SvgText x={x(tick)} y={baseline + 24} fill={timeInFocus(tick) ? color : p.muted} textAnchor="middle"
+              fontFamily={timeInFocus(tick) ? font.bodyBold : font.body} fontSize={timeInFocus(tick) ? 24 : 20}>{tick}</SvgText>
           </G>)}
           <Path d={`M${left} ${top}V${baseline}H${right + 10}`} fill="none" stroke={line} strokeWidth={1.4} />
           <SvgText x={left} y={23} fill={p.ink} fontFamily={font.bodyBold} fontSize={23}>Position (m)</SvgText>
@@ -79,8 +81,8 @@ export function PositionPlot({ trace, visibleCount = trace.length, targets, exam
             fill="none" stroke={color} strokeWidth={2.6} strokeDasharray="4 5" />}
           {(visibleCount === trace.length || (linkSamples && visible.length > 1)) && <Polyline points={visible.map(point => `${x(point.time)},${y(point.position)}`).join(' ')}
             fill="none" stroke={color} strokeWidth={4} strokeLinejoin="round" strokeLinecap="round" />}
-          {start && end && onInterval && <Line x1={x(start.time)} y1={y(start.position)} x2={x(end.time)} y2={y(end.position)}
-            stroke={color} strokeWidth={5} strokeLinecap="round" />}
+          {start && end && <Line x1={x(start.time)} y1={y(start.position)} x2={x(end.time)} y2={y(end.position)}
+            stroke={color} strokeWidth={6} strokeLinecap="round" />}
           {start && end && misread === 'height' && <>
             {[start, end].map(point => <Line key={point.time} x1={left} x2={x(point.time)}
               y1={y(point.position)} y2={y(point.position)} stroke={p.ink} strokeWidth={2} strokeDasharray="5 5" />)}
@@ -94,6 +96,9 @@ export function PositionPlot({ trace, visibleCount = trace.length, targets, exam
               textAnchor="middle" fill={p.ink} fontFamily={font.bodySemi} fontSize={20}>{(end.time - start.time) + ' s'}</SvgText>
           </>}
           {visible.map(point => <Circle key={point.time} cx={x(point.time)} cy={y(point.position)} r={5.5} fill={color} stroke={detail} strokeWidth={1.6} />)}
+          {start && end && !clock && [start, end].map(point =>
+            <Circle key={'rim' + point.time} cx={x(point.time)} cy={y(point.position)}
+              r={9} fill="none" stroke={color} strokeWidth={2} />)}
           {triangle && start && end && <SlopeTriangle start={start} end={end} from={x(start.time)} to={x(end.time)} color={color} />}
           {clock && <PlotCursor trace={trace} clock={clock} color={color} background={detail} from={liveFrom} />}
         </Svg>

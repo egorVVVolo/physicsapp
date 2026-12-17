@@ -46,7 +46,7 @@ try {
       await page.waitForTimeout(120);
     }
     async function open(index) {
-      const url = new URL('/lesson/' + id, origin);
+      const url = new URL('lesson/' + id, origin);
       url.searchParams.set('qa-index', index);
       await page.goto(url.href, { timeout: 45000 });
       await button('Close the lesson').waitFor();
@@ -81,55 +81,60 @@ try {
     await open(0);
     await audit('intro', button('Record the start'));
     await press('Record the start');
-    await audit('worked-reading', plot, text('The dot records 2 m at 0 s.'));
-    await press('Watch the next snapshot');
+    await audit('worked-reading', plot, text('At 0 s, the dot sits at 2 m.'));
+    await press('Watch the carrier');
     await button('Plot 6 m at 2 s').waitFor();
-    await audit('read-both-axes', plot, text('Tap the point that matches the clock and ruler.'), button('Plot 6 m at 2 s'), button('Check point'));
+    await audit('read-both-axes', plot, text('Tap where time and position meet.'), button('Plot 6 m at 2 s'), button('Check point'));
     await press('Plot 2 m at 2 s');
     await press('Check point');
-    await audit('try-again-point', plot, text('The time is right. Read the ruler for the position.'), button('Plot 6 m at 2 s'));
+    await audit('try-again-point', plot, text('Right time. Check the pointer.'), button('Plot 6 m at 2 s'));
     await press('Plot 6 m at 2 s');
     await press('Check point');
-    await audit('predict', plot, text('Same pace and direction. Plot its position at 4 s.'), button('Plot 10 m at 4 s'));
+    await audit('predict', plot, text('Same velocity. Plot 4 s.'), button('Plot 10 m at 4 s'));
     await press('Plot 10 m at 4 s');
     await press('Check point');
     await button('Read the slope').waitFor({state:'visible'});
     await button('Read the slope').and(page.locator(':not([aria-disabled=true])')).waitFor();
-    await audit('plot-complete', plot, text('The three points lie on a straight line.'));
+    await audit('plot-complete', plot, text('Straight line: steady velocity.'));
     await press('Read the slope');
     await text('Read the slope').waitFor();
     await press('10 m');
     await press('Check');
-    await audit('slope-height', plot, page.getByText(/10 m is the final position/));
+    await audit('slope-height', plot, page.getByText(/10 m is the end/));
     assert.match(await plot.getAttribute('aria-label'), /compare the starting and ending heights/i);
     await press('Try again');
     assert.doesNotMatch(await plot.getAttribute('aria-label'), /compare the starting and ending heights/i);
     await press('2 m');
     await press('Check');
-    await audit('slope-time', plot, page.getByText(/The interval lasts 2 s/));
+    await audit('slope-time', plot, page.getByText(/2 s is time/));
     assert.match(await plot.getAttribute('aria-label'), /horizontal span.*seconds/i);
     await press('Try again');
     await press('4 m');
     await press('Check');
-    await audit('slope-change', plot, page.getByText(/The slope gives average velocity/));
+    await audit('slope-change', plot, page.getByText(/Slope gives average velocity/));
 
     await open(2);
-    await audit('find-stop', plot, text('Tap the stretch where the carrier is at rest.'), button('2 to 4 seconds'), button('Check'));
+    await audit('find-stop', plot, text('Tap the part where it stays still.'), button('2 to 4 seconds'), button('Check'));
     await press('0 to 2 seconds');
     await press('Check');
+    if (!reduced) {
+      await text('Follow the ring and pointer.').waitFor();
+      assert.equal(await button('Try again').count(), 0, 'verdict before playback ended');
+      assert.ok(await button('Replaying…').isDisabled());
+    }
     await button('Try again').and(page.locator(':not([aria-disabled=true])')).waitFor();
-    await audit('try-again-stop', plot, text('Position changes from 2 m to 6 m. Look for a flat stretch.'));
+    await audit('try-again-stop', plot, text('2 m to 6 m. Find a flat line.'));
     await press('Try again');
     await press('2 to 4 seconds');
     await press('Check');
     await button('After the stop').and(page.locator(':not([aria-disabled=true])')).waitFor();
-    await audit('stop-explained', plot, text('Position stays at 6 m as time passes. The carrier is at rest.'));
+    await audit('stop-explained', plot, text('Flat at 6 m. No motion.'));
     await press('After the stop');
-    await audit('read-direction', plot, text('After the stop, does position rise or fall?'), button('Position falls'));
-    await press('Position falls');
+    await audit('read-direction', plot, text('After the stop, does position rise or fall?'), button('Falls'));
+    await press('Falls');
     await press('Check');
     await button('Try a tangent').and(page.locator(':not([aria-disabled=true])')).waitFor();
-    await audit('direction-explained', plot, text('Position falls from 6 m to 2 m. The negative slope means negative velocity.'));
+    await audit('direction-explained', plot, text('Falling line: negative velocity.'));
     // The carrier on the rail and the graph cursor share this clock. When
     // the replay completes the cursor must reach the same 6 s, 2 m dot.
     const coordinates = await plot.evaluate(node => {

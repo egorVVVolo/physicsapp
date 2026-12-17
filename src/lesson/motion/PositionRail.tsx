@@ -22,9 +22,10 @@ export function PositionRail({ position, restingAt, snapshotTime }: {
   });
   const [initialX] = useState(() => railStart + (restingAt ?? 0) * railScale);
   const ink = dark ? '#DDEBF4' : '#18354A';
+  const focus = dark ? '#FFD19A' : '#78320B';
   const structure = dark ? '#6A8DA5' : '#7CA2B7';
   const ground = dark ? '#263A4D' : '#BBD3DF';
-  const railLabel = restingAt === null ? 'The carrier is moving along the horizontal rail.'
+  const railLabel = restingAt === null ? 'Watch the position marker on the rail.'
     : 'The carrier’s position marker is at ' + restingAt + ' metres on the rail.';
   const snapshot = typeof snapshotTime === 'number' ? 'Snapshot at ' + snapshotTime + ' seconds. ' : '';
 
@@ -47,8 +48,8 @@ export function PositionRail({ position, restingAt, snapshotTime }: {
           stroke={structure} strokeWidth={0.75} opacity={0.5} />
         <Path d="M109 24H250M109 27H250M269 25h55M269 30h55" stroke={dark ? '#8DB0CA' : '#FFFFFF'} strokeWidth={1.2} opacity={0.65} />
         {snapshotTime !== undefined && <G>
-          <Rect x={247} y={7} width={95} height={34} rx={8} fill={dark ? '#182C41' : '#EDF6FC'} opacity={0.95} />
-          <SvgText x={295} y={32} textAnchor="middle" fill={ink} fontFamily={font.bodyBold} fontSize={24}>
+          <Rect x={247} y={2} width={95} height={25} rx={8} fill={dark ? '#182C41' : '#EDF6FC'} opacity={0.95} />
+          <SvgText x={295} y={23} textAnchor="middle" fill={ink} fontFamily={font.bodyBold} fontSize={24}>
             {snapshotTime === null ? '…' : `${snapshotTime} s`}
           </SvgText>
         </G>}
@@ -58,8 +59,9 @@ export function PositionRail({ position, restingAt, snapshotTime }: {
         {ruler.map(value => {
           const x = railStart + value * railScale;
           return <G key={value}>
+            {value === restingAt && <Rect x={x - 13} y={101} width={26} height={24} rx={6} fill={dark ? '#4A3529' : '#FFF0D7'} />}
             <Line x1={x} y1={94} x2={x} y2={103} stroke={ink} strokeWidth={1.2} />
-            <SvgText x={x} y={119} fill={ink} textAnchor="middle" fontFamily={font.bodySemi} fontSize={20}>{value === 12 ? '12 m' : value}</SvgText>
+            <SvgText x={x} y={120} fill={value === restingAt ? focus : ink} textAnchor="middle" fontFamily={value === restingAt ? font.bodyBold : font.bodySemi} fontSize={20}>{value === 12 ? '12 m' : value}</SvgText>
           </G>;
         })}
         <AnimatedGroup animatedProps={props} transform={'translate(' + initialX + ' 0)'}>

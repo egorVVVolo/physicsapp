@@ -1,18 +1,18 @@
 import { TrialRevision } from './TrialRevision';
-import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useDerivedValue, useSharedValue } from 'react-native-reanimated';
 import { useActiveTiming } from './active-timing';
 import type { LabScreen } from '@/content/types';
 import { checkPlotPoint, positionAt, positionInterval, risingTrace, stoppingTrace, type PositionSample } from '@/physics/position-time';
 import { useTheme } from '@/theme/ThemeContext';
-import { font, radius } from '@/theme/tokens';
+import { font } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
-import { Rise, useReducedMotionPref } from '@/ui/motion';
+import { useReducedMotionPref } from '@/ui/motion';
 import { MainButton } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Body, Title } from '../text';
-import { ToolButton } from './Controls';
+import { useLessonType } from '../reading';
 import { PositionPlot } from './PositionPlot';
 import { PositionRail } from './PositionRail';
 
@@ -59,43 +59,41 @@ function PlotPositions({ screen, onNext }: Props) {
     const match = checkPlotPoint(forecast ? finishReading : middleReading, point);
     if (!match.time || !match.position) {
       feedback.wrong();
-      if (forecast) setHint(!match.time ? `Choose the ${finishReading.time} s column.` : 'Another 2 s, same distance. Compare your two dots.');
-      else if (match.position) setHint('The height is right. Use the snapshot clock to choose the column.');
-      else if (match.time) setHint('The time is right. Read the ruler for the position.');
-      else setHint('Read the time on the clock and the position on the ruler.');
+      if (forecast) setHint(!match.time ? `Choose the ${finishReading.time} s column.` : 'Repeat the first rise.');
+      else if (match.position) setHint('Right height. Check the clock.');
+      else if (match.time) setHint('Right time. Check the pointer.');
+      else setHint('Check clock and pointer.');
       return;
     }
 
-    feedback.right();
     setPoint(null);
     setHint('');
     if (forecast) {
       setStage('complete');
-      play(middleReading.time, finishReading.time);
-    } else setStage('forecast');
+      play(middleReading.time, finishReading.time, () => feedback.right());
+    } else {
+      feedback.right();
+      setStage('forecast');
+    }
   }
 
-  const message = hint || (playing ? 'Watch the carrier reach the next snapshot.'
+  const message = hint || (playing ? tracing ? 'Watch the line grow.' : 'Follow the pointer.'
     : stage === 'intro' ? screen.body
-    : stage === 'example' ? `The dot records ${startReading.position} m at ${startReading.time} s.`
-    : stage === 'snapshot' ? 'Tap the point that matches the clock and ruler.'
-    : stage === 'forecast' ? `Same pace and direction. Plot its position at ${finishReading.time} s.`
-    : 'The three points lie on a straight line.');
-  const button = playing ? 'Moving…' : stage === 'intro' ? 'Record the start' : stage === 'example' ? 'Watch the next snapshot'
+    : stage === 'example' ? `At ${startReading.time} s, the dot sits at ${startReading.position} m.`
+    : stage === 'snapshot' ? 'Tap where time and position meet.'
+    : stage === 'forecast' ? `Same velocity. Plot ${finishReading.time} s.`
+    : 'Straight line: steady velocity.');
+  const button = playing ? 'Moving…' : stage === 'intro' ? 'Record the start' : stage === 'example' ? 'Watch the carrier'
     : stage === 'complete' ? screen.action : 'Check point';
 
-  return <Frame footer={<MainButton label={button} disabled={playing || (selecting && (!point || Boolean(hint)))} onPress={advance} />}>
-    {stage === 'intro' && <Title key="title">{screen.title}</Title>}
-    <PositionRail key="rail" position={position} restingAt={playing ? null : reading.position} snapshotTime={playing ? null : reading.time} />
-    <View key="task" style={styles.task}>
-      <Body style={[styles.taskCopy, styles.plotInstruction]} accessibilityRole={stage === 'intro' ? undefined : 'header'}
-        accessibilityLiveRegion="polite">{message}</Body>
-      {stage !== 'intro' && <Rise>
-        <PositionPlot trace={risingTrace} visibleCount={plotted} linkSamples example={stage === 'example' ? startReading : undefined}
-          clock={tracing ? time : undefined} liveFrom={tracing ? middleReading : undefined}
-          targets={selecting && !playing ? { points: plotPoints, selected: point, missed: Boolean(hint), onPick: choose } : undefined} />
-      </Rise>}
-    </View>
+  return <Frame center settleOnOpen footer={<MainButton label={button} disabled={playing || (selecting && (!point || Boolean(hint)))} onPress={advance} />}>
+    <Instrument
+      title={stage === 'intro' ? screen.title : undefined}
+      rail={<PositionRail position={position} restingAt={playing ? null : reading.position} snapshotTime={playing ? null : reading.time} />}
+      message={message} outcome={hint ? 'retry' : stage === 'complete' && !playing ? 'right' : undefined}
+      plot={stage !== 'intro' && <PositionPlot trace={risingTrace} visibleCount={plotted} linkSamples example={stage === 'example' ? startReading : undefined}
+        clock={tracing ? time : undefined} liveFrom={tracing ? middleReading : undefined}
+        targets={selecting && !playing ? { points: plotPoints, selected: point, missed: Boolean(hint), onPick: choose } : undefined} />} />
   </Frame>;
 }
 
@@ -124,36 +122,36 @@ function ReadSlope({ screen, onNext }: Props) {
     else feedback.wrong();
   }
 
-  return <Frame follow={checked ? 1 : undefined}
+  const message = !checked ? screen.body : right ? 'Slope gives average velocity.'
+    : pick === slopeEnd.position
+      ? `${slopeEnd.position} m is the end. Subtract the start.`
+      : `${slope.elapsed} s is time. Read the rise from ${slopeStart.position} m to ${slopeEnd.position} m.`;
+
+  return <Frame center settleOnOpen
     footer={<MainButton label={right ? 'Try a slower run' : checked ? 'Try again' : 'Check'} disabled={pick === null} onPress={advance} />}>
-    {!checked && <Heading title={screen.title} body={screen.body} />}
-    <PositionPlot trace={risingTrace} intervalIndex={slopeInterval} triangle={right}
-      misread={checked && !right ? (pick === slopeEnd.position ? 'height' : 'time') : undefined} />
-    {right ? <SlopeResult /> : <View style={styles.values}>
-      {[slope.elapsed, slope.displacement, slopeEnd.position].map(value =>
-        <ToolButton key={value} label={value + ' m'} selected={pick === value} disabled={checked}
-          onPress={() => { feedback.pick(); setPick(value); }} />)}
-    </View>}
-    {checked && !right && <Message>
-      {pick === slopeEnd.position
-        ? `${slopeEnd.position} m is the final position. Where did the carrier start this interval?`
-        : `The interval lasts ${slope.elapsed} s. Read the vertical change from ${slopeStart.position} m to ${slopeEnd.position} m.`}
-    </Message>}
+    <Instrument title={!checked ? screen.title : undefined} message={message}
+      outcome={!checked ? undefined : right ? 'right' : 'retry'}
+      plot={<PositionPlot trace={risingTrace} intervalIndex={slopeInterval} triangle={right}
+        misread={checked && !right ? (pick === slopeEnd.position ? 'height' : 'time') : undefined} />}>
+      {right ? <SlopeResult /> : <View style={styles.values}>
+        {[slope.elapsed, slope.displacement, slopeEnd.position].map(value =>
+          <ReadingChoice key={value} label={value + ' m'} selected={pick === value} disabled={checked}
+            onPress={() => { feedback.pick(); setPick(value); }} />)}
+      </View>}
+    </Instrument>
   </Frame>;
 }
 
 function SlopeResult() {
   const { palette: p } = useTheme();
-  return <View style={styles.slopeResult} accessibilityLiveRegion="polite">
-    <View accessible accessibilityLabel={`Velocity equals ${slope.displacement} metres divided by ${slope.elapsed} seconds, or positive ${slope.velocity} metres per second.`}
-      style={styles.formula}>
-      <View style={styles.fraction}>
-        <Text style={[styles.math, styles.rise, { color: p.ink, borderColor: p.ink }]}>{'+' + slope.displacement + ' m'}</Text>
-        <Text style={[styles.math, { color: p.ink }]}>{slope.elapsed + ' s'}</Text>
-      </View>
-      <Text style={[styles.math, { color: p.ink }]}>{'= +' + slope.velocity + ' m/s'}</Text>
+  return <View accessibilityLiveRegion="polite" accessible
+    accessibilityLabel={`Velocity equals ${slope.displacement} metres divided by ${slope.elapsed} seconds, or positive ${slope.velocity} metres per second.`}
+    style={styles.formula}>
+    <View style={styles.fraction}>
+      <Text style={[styles.math, styles.rise, { color: p.ink, borderColor: p.ink }]}>{'+' + slope.displacement + ' m'}</Text>
+      <Text style={[styles.math, { color: p.ink }]}>{slope.elapsed + ' s'}</Text>
     </View>
-    <Message>The slope gives average velocity. Here it stays constant.</Message>
+    <Text style={[styles.math, { color: p.ink }]}>{'= +' + slope.velocity + ' m/s'}</Text>
   </View>;
 }
 
@@ -167,7 +165,7 @@ function ReadStop({ screen, onNext }: Props) {
   const [direction, setDirection] = useState<Direction>();
   const [checked, setChecked] = useState(false);
   const [restingAt, setRestingAt] = useState(stoppingTrace[0].position);
-  const { time, position, playing, play } = useRailPlayback(stoppingTrace);
+  const { time, position, playing, play, reset } = useRailPlayback(stoppingTrace);
   const active = selectingDirection ? reverseIndex : interval;
   const right = selectingDirection ? direction === 'lower' : active === stopIndex;
   const ready = selectingDirection ? direction !== undefined : interval !== undefined;
@@ -177,14 +175,19 @@ function ReadStop({ screen, onNext }: Props) {
     if (!checked) {
       const start = stoppingTrace[active];
       const end = stoppingTrace[active + 1];
-      play(start.time, end.time);
-      setRestingAt(end.position);
-      setChecked(true);
-      if (right) feedback.right();
-      else feedback.wrong();
+      play(start.time, end.time, () => {
+        setRestingAt(end.position);
+        setChecked(true);
+        if (right) feedback.right();
+        else feedback.wrong();
+      });
     } else if (right && selectingDirection) onNext();
     else {
       if (right) setSelectingDirection(true);
+      else if (!selectingDirection) {
+        reset();
+        setRestingAt(stoppingTrace[0].position);
+      }
       setChecked(false);
       setIntervalIndex(undefined);
       setDirection(undefined);
@@ -192,17 +195,18 @@ function ReadStop({ screen, onNext }: Props) {
   }
 
   const prompt = selectingDirection ? 'After the stop, does position rise or fall?' : screen.body;
-  const button = !checked ? 'Check' : !right ? 'Try again' : selectingDirection ? screen.action : 'After the stop';
-  let explanation = '';
+  const button = playing ? 'Replaying…' : !checked ? 'Check' : !right ? 'Try again' : selectingDirection ? screen.action : 'After the stop';
+  let message = prompt;
+  if (playing) message = 'Follow the ring and pointer.';
   if (checked && active !== undefined) {
     const start = stoppingTrace[active];
     const end = stoppingTrace[active + 1];
-    if (selectingDirection) explanation = right
-      ? `Position falls from ${start.position} m to ${end.position} m. The negative slope means negative velocity.`
-      : `The marker moves from ${start.position} m to ${end.position} m. Is its position rising or falling?`;
-    else explanation = right
-      ? `Position stays at ${start.position} m as time passes. The carrier is at rest.`
-      : `Position changes from ${start.position} m to ${end.position} m. Look for a flat stretch.`;
+    if (selectingDirection) message = right
+      ? 'Falling line: negative velocity.'
+      : `${start.position} m to ${end.position} m. Which way?`;
+    else message = right
+      ? `Flat at ${start.position} m. No motion.`
+      : `${start.position} m to ${end.position} m. Find a flat line.`;
   }
 
   function select(index: number) {
@@ -210,20 +214,17 @@ function ReadStop({ screen, onNext }: Props) {
     setIntervalIndex(index);
   }
 
-  return <Frame footer={<MainButton label={button} disabled={!ready || playing} onPress={advance} />}>
-    {/* Keep the plot and its current task together. Only the direction choice can
-        read from the trace alone; bring the rail back to demonstrate the answer. */}
-    {(!selectingDirection || checked) && <PositionRail key="rail" position={position} restingAt={playing ? null : restingAt} />}
-    <View key="task" style={styles.task}>
-      <Body style={explanation ? styles.copy : styles.taskCopy} accessibilityRole={explanation ? undefined : 'header'}
-        accessibilityLiveRegion="polite">{explanation || prompt}</Body>
-      <PositionPlot trace={stoppingTrace} intervalIndex={active}
-        onInterval={selectingDirection || checked ? undefined : select} clock={checked ? time : undefined} />
-      {selectingDirection && !checked && <View style={styles.values}>
-        <ToolButton label="Position rises" selected={direction === 'higher'} onPress={() => { feedback.pick(); setDirection('higher'); }} />
-        <ToolButton label="Position falls" selected={direction === 'lower'} onPress={() => { feedback.pick(); setDirection('lower'); }} />
+  return <Frame center settleOnOpen footer={<MainButton label={button} disabled={!ready || playing} onPress={advance} />}>
+    <Instrument message={message} outcome={!checked ? undefined : right ? 'right' : 'retry'}
+      rail={(!selectingDirection || playing || checked) && <PositionRail position={position} restingAt={playing ? null : restingAt}
+        snapshotTime={playing ? null : checked && active !== undefined ? stoppingTrace[active + 1].time : undefined} />}
+      plot={<PositionPlot trace={stoppingTrace} intervalIndex={active}
+        onInterval={selectingDirection || checked || playing ? undefined : select} clock={checked || playing ? time : undefined} />}>
+      {selectingDirection && !checked && !playing && <View style={styles.values}>
+        <ReadingChoice label="Rises" selected={direction === 'higher'} onPress={() => { feedback.pick(); setDirection('higher'); }} />
+        <ReadingChoice label="Falls" selected={direction === 'lower'} onPress={() => { feedback.pick(); setDirection('lower'); }} />
       </View>}
-    </View>
+    </Instrument>
   </Frame>;
 }
 
@@ -233,43 +234,73 @@ function useRailPlayback(trace: readonly PositionSample[]) {
   const position = useDerivedValue(() => positionAt(trace, time.get()));
   const [playing, setPlaying] = useState(false);
   const timing = useActiveTiming(time);
-  function play(from: number, to: number) {
+  function play(from: number, to: number, finish?: () => void) {
     if (reduced) {
       setPlaying(false);
       timing.jump(to);
+      finish?.();
       return;
     }
     setPlaying(true);
-    timing.play(from,to,920,() => setPlaying(false));
+    timing.play(from, to, 920, () => {
+      setPlaying(false);
+      finish?.();
+    });
   }
 
-  return { time, position, playing, play };
+  return { time, position, playing, play, reset: () => timing.jump(trace[0].time) };
 }
 
-function Heading({ title, body }: { title: string; body: string }) {
+function ReadingChoice({ label, selected, disabled, onPress }: {
+  label: string; selected: boolean; disabled?: boolean; onPress: () => void;
+}) {
   const { palette: p } = useTheme();
-  return <View style={styles.heading}>
-    <Title>{title}</Title>
-    <Body style={[styles.copy, { color: p.muted }]} accessibilityLiveRegion="polite">{body}</Body>
+  return <Pressable accessibilityRole="button" accessibilityState={{ selected, disabled }} disabled={disabled} onPress={onPress}
+    style={({ pressed }) => [styles.choice, { borderColor: selected ? p.ink : p.lineStrong,
+      backgroundColor: selected ? p.ink : p.page, opacity: pressed ? 0.75 : 1 }]}>
+    <Text style={[styles.choiceLabel, { color: selected ? p.page : p.ink }]}>{label}</Text>
+  </Pressable>;
+}
+
+// Keep the measurement, question and action in one Frame block. On a
+// laptop the plot sits alongside the readings, not below the viewport.
+function Instrument({ title, rail, message, outcome, plot, children }: {
+  title?: string; rail?: ReactNode; message: string; outcome?: 'right' | 'retry'; plot?: ReactNode; children?: ReactNode;
+}) {
+  const { palette: p } = useTheme();
+  const { height } = useWindowDimensions();
+  const desk = useLessonType();
+  const beside = Boolean(desk && plot);
+  const color = outcome === 'retry' ? p.badText : outcome === 'right' ? p.okText : p.ink;
+  // Reserve two lines at enlarged type above the 360 × (128 + 270)
+  // instrument. Keep at least a 288-wide plot for the 44-point dot targets.
+  const maxWidth = !plot || beside ? undefined : Math.max(288, Math.floor((height - 240) * 360 / 398));
+  return <View style={[styles.task, beside && styles.beside, { maxWidth }]}>
+    <View style={[styles.reading, beside && styles.aside]}>
+      {title && <Title>{title}</Title>}
+      {rail}
+      <Body style={[styles.cue, desk?.body, rail && plot ? styles.pairedCue : undefined, { color }]} accessibilityRole={outcome ? undefined : 'header'}
+        accessibilityLiveRegion="polite">{message}</Body>
+      {beside && children}
+    </View>
+    {plot && <View style={beside ? styles.plotSide : undefined}>{plot}</View>}
+    {!beside && children}
   </View>;
 }
 
-function Message({ children }: { children: string }) {
-  const { palette: p } = useTheme();
-  return <Body style={[styles.note, { color: p.ink, backgroundColor: p.paper }]} accessibilityLiveRegion="polite">{children}</Body>;
-}
-
 const styles = StyleSheet.create({
-  heading: { gap: 5 },
-  task: { gap: 8 },
-  copy: { fontSize: 17, lineHeight: 24 },
-  taskCopy: { fontFamily: font.bodySemi, fontSize: 17, lineHeight: 24 },
-  plotInstruction: { minHeight: 48 },
+  pairedCue: { minHeight: 48 },
+  choice: { minHeight: 48, minWidth: 74, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1 },
+  choiceLabel: { fontFamily: font.bodySemi, fontSize: 19, lineHeight: 25 },
+  task: { width: '100%', alignSelf: 'center', gap: 8 },
+  beside: { flexDirection: 'row', alignItems: 'center', gap: 20 },
+  reading: { gap: 8 },
+  aside: { width: '44%', gap: 16 },
+  plotSide: { flex: 1 },
+  cue: { fontFamily: font.bodySemi, fontSize: 18, lineHeight: 24 },
   values: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },
-  slopeResult: { gap: 13 },
   formula: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 12 },
   fraction: { alignItems: 'stretch' },
   math: { fontFamily: font.displaySemi, fontSize: 27, lineHeight: 35, textAlign: 'center' },
   rise: { borderBottomWidth: 1.8, paddingHorizontal: 10 },
-  note: { borderRadius: radius.m, paddingVertical: 11, paddingHorizontal: 14, fontSize: 17, lineHeight: 23 },
 });
