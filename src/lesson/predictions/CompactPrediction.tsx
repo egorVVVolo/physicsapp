@@ -51,6 +51,9 @@ export function CompactPrediction({ lessonId, screen, figN, family, choices, ans
   const locked = useVerdictLock(returning);
   const opener = useRef<ComponentRef<typeof Pressable>>(null);
   const Evidence = evidence[family];
+  // At large sizes the cards can occupy a page of their own. Keep the
+  // direction question attached to the choices, after the signed readings.
+  const collision = lessonId === 'collisions' && family === 'mechanics' && screen.id === 'hook' && screen.fig.kind === 'collide';
 
   const focusOpener = () => {
     const node = opener.current;
@@ -93,8 +96,11 @@ export function CompactPrediction({ lessonId, screen, figN, family, choices, ans
             </Svg>
           </Pressable>
         </View>}>
-        <Prompt key="question">{predictionPrompt(lessonId, screen)}</Prompt>
-        {choices}
+        <Prompt key="question">{collision ? 'The putty joins A and C.' : predictionPrompt(lessonId, screen)}</Prompt>
+        {collision ? <View key="direction" style={styles.direction}>
+          <Prompt>Which way after impact?</Prompt>
+          {choices}
+        </View> : choices}
       </Frame>
     </View>
     {open && <PredictionSetup fig={screen.fig} figN={figN} onClose={close}/>}
@@ -105,5 +111,6 @@ const styles = StyleSheet.create({
   root: { flex: 1, minHeight: 0 },
   footer: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   primary: { flex: 1, minWidth: 0 },
+  direction: { gap: 10 },
   opener: { width: 50, height: 50, alignItems: 'center', justifyContent: 'center', borderRadius: radius.m, borderWidth: 1 },
 });

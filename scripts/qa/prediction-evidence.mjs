@@ -87,8 +87,10 @@ async function visit(id, width, height) {
       await page.evaluate(() => document.fonts.ready.then(() => new Promise(done =>
         requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => done(true)))))));
       assert.equal(await button('Next part').isVisible(), false, 'detour to a diagram-only page');
-      const prompt = compact ? predictionPrompt(id, screen) : screen.prompt;
-      await visible(hook.getByRole('heading', { name: prompt, exact: true }), 'question', 1);
+      const headings = compact && id === 'collisions'
+        ? ['The putty joins A and C.', 'Which way after impact?']
+        : [compact ? predictionPrompt(id, screen) : screen.prompt];
+      for (const name of headings) await visible(hook.getByRole('heading', { name, exact: true }), 'question', 1);
       if (compact) {
         await visible(evidence, 'evidence', 1);
         await visible(full, 'full apparatus');
