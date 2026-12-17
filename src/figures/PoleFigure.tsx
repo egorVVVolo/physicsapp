@@ -89,6 +89,7 @@ export function PoleFigure({ fig, tap, clock = STILL }: { fig: PoleFig; tap?: Ta
             <Label x={0} y={7} text="Café" color="#163E39" size={18} />
           </Group>
           <Bearing x={FIX[0]} y={FIX[1]} />
+          {fig.candidates && <Label x={FIX[0] + 8} y={FIX[1] + 32} text="Wall pivot" color={p.ink} size={17} anchor="start" />}
           <AngleArc at={FIX} r={30} from={0} sweep={-fig.angle} color={p.label} />
           <Label x={FIX[0] + Math.cos((-fig.angle / 2) * RAD) * 62} y={FIX[1] + Math.sin((-fig.angle / 2) * RAD) * 62 + 5} text={`${fixed(fig.angle, 0)}°`} color={p.ink} size={19} />
           <Path d={`M${FIX[0]},${FIX[1]} H${FIX[0] + 48}`} stroke={p.label} strokeWidth={stroke.thin} strokeDasharray="2 3" />

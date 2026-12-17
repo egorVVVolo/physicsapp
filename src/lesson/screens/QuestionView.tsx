@@ -207,12 +207,15 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
       {reason && <Body>{reason}</Body>}
     </Frame>;
   }
-  const guidedArrow = screen.kind === 'tapFig' && (questionKey === 'free-body/wall' || questionKey === 'normal-reaction/slowing');
+  const momentTarget = questionKey === 'moments/pole-x' ? 'Tap the lever arm about the wall pivot.'
+    : questionKey === 'balance/beam-cg' ? 'Uniform beam: tap where its weight acts.' : null;
+  const guidedArrow = screen.kind === 'tapFig' &&
+    (questionKey === 'free-body/wall' || questionKey === 'normal-reaction/slowing' || !!momentTarget);
   const fig = screen.fig && (
     <Sheet
       fig={locked ? revealed(screen.fig) : screen.fig}
       n={figN}
-      caption={guidedArrow && status === 'answering' ? '' : undefined}
+      caption={guidedArrow && (status === 'answering' || momentTarget) ? '' : undefined}
       tap={
         screen.kind === 'tapFig'
           ? {
@@ -243,11 +246,11 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
   }
 
   if (guidedArrow && status === 'answering' && fig) {
-    // These are answers, not a diagram preview. Keep the question and its
-    // selectable arrows together, including on the first compact page.
+    // Keep the question and its selectable marks together, rather than
+    // making the learner tap before they know what the marks mean.
     return <Frame key="guided-arrow" settleOnOpen footer={<CheckButton onPress={check} disabled={!sel} />}>
       <View style={styles.arrowTask}>
-        <Prompt>{screen.prompt}</Prompt>
+        <Prompt compact={!!momentTarget && shortPhone}>{momentTarget ?? screen.prompt}</Prompt>
         {fig}
       </View>
     </Frame>;

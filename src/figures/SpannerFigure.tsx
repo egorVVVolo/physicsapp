@@ -79,6 +79,7 @@ export function SpannerFigure({ fig, live, playing = false, clock = STILL, still
                 <Path d={`M${nx - head * .48} ${ny - head * .25}l${head * .48} -${head * .3}l${head * .48} ${head * .3}`} stroke="white" fill="none" strokeWidth={1.7} />
                 <Circle cx={nx} cy={ny} r={head * .24} fill="#5A697C" />
                 <Circle cx={nx} cy={ny} r={head * .16} fill="#E5EBF5" />
+                {live !== undefined && <Label x={nx} y={ny + 57} text="Pivot" color={p.ink} size={19} />}
                 {x && !right && pull.angle > 0 && <Path d={`M${nx} ${ny}L${hand[0]} ${ny}L${foot[0]} ${foot[1]}Z`}
                   fill={tone.edge} opacity={progress * .16} />}
                 {live === undefined && <Label x={left} y={22} text={`${name} · ${pull.angle}°`} color={p.ink} size={20} anchor="start" />}
@@ -89,6 +90,7 @@ export function SpannerFigure({ fig, live, playing = false, clock = STILL, still
                 {x && <Line x1={start[0]} y1={start[1]} x2={end[0]} y2={end[1]} stroke={p.forceText} strokeWidth={stroke.body} strokeDasharray="5 4" />}
                 <ForceArrow x1={hand[0]} y1={hand[1]} x2={tip[0]} y2={tip[1]} color={p.force} width={4.5} />
                 <Circle cx={hand[0]} cy={hand[1]} r={3.5} fill={p.force} />
+                {live === 0 && <Circle cx={nx} cy={ny} r={11} fill="none" stroke={p.forceText} strokeWidth={2.2} />}
                 <ForceLetter x={tip[0] - dir[1] * 15} y={tip[1] + dir[0] * 16 + 4} text="F" color={p.forceText} size={16} />
               </Group>,
             )}
@@ -114,7 +116,7 @@ export function SpannerFigure({ fig, live, playing = false, clock = STILL, still
                     )}
                   </Group>
                 )}
-                {x && x !== 'x' && <Label x={pair ? left : 328} y={pair ? 51 : 22} text={x} anchor={pair ? 'start' : 'end'} color={p.ink} size={21} />}
+                {x && x !== 'x' && <Label x={pair ? left : 328} y={pair ? 51 : 22} text={x} anchor={pair ? 'start' : 'end'} color={p.ink} size={live === undefined ? 21 : 24} />}
                 {pair && !x && !moment && <Label x={left} y={51} text={`F = ${fixed(fig.F, 0)} N`} color={p.forceText} size={15} anchor="start" />}
                 {moment && <Label x={left} y={pair && x ? 80 : 51} text={moment} color={p.ink} size={21} anchor="start" />}
                 {fig.moment === 'shown' && pull.angle > 0 && (

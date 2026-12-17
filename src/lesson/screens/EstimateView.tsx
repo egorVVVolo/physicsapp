@@ -93,6 +93,7 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
   // Two full-height answer drawings need a separate comparison beside
   // the measured ruler, not one more line squeezed into the sticky verdict.
   const placeRider = estimateKey === 'balance/seesaw';
+  const compactPlacement = placeRider && width <= 520 && height <= 680 && !checked;
   const tallReview = shortReview && (screen.after.kind === 'lift' || placeRider);
   if (shortReview && verdict && !joined) {
     // Label the common scale once, just as on the graph. Repeating it on
@@ -119,7 +120,7 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
       label={sc.label}
       format={(v) => `${sc.symbol} = ${withUnit(fixed(v, sc.dp), sc.unit)}`}
       formatEnd={(v) => withUnit(fixed(v, 0), sc.unit)}
-      compact={strainRuler}
+      compact={strainRuler || compactPlacement}
       commitCurrent
       disabled={checked}
       truth={checked && !strainRuler ? { value: screen.answer, band: screen.tolerance, label: `${sc.symbol} = ${truth}` } : undefined}
@@ -131,10 +132,19 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
       }}
     />
   );
+  const figure = <Sheet key={joined ? 'joined' : undefined} fig={joined ?? (checked ? screen.after : screen.fig)} n={figN}
+    live={placeRider && !checked ? guess : undefined} />;
+  if (compactPlacement) return <Frame settleOnOpen footer={<CheckButton onPress={check} disabled={!moved} />}>
+    <View>
+      <Prompt compact>Drag Bruno to balance the plank.</Prompt>
+      {figure}
+      {ruler}
+    </View>
+  </Frame>;
+
   return (
     <Frame
-      fig={<Sheet key={joined ? 'joined' : undefined} fig={joined ?? (checked ? screen.after : screen.fig)} n={figN}
-        live={placeRider && !checked ? guess : undefined} />}
+      fig={figure}
       figFirst={showEvidence}
       footer={<CheckButton onPress={check} disabled={!moved || checked} />}
       answerFooter={verdict ? <VerdictFooter verdict={verdict} previewWhy={!shortReview}

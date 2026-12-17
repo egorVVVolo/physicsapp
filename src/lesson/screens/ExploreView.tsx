@@ -42,7 +42,9 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
   // The Work follow-up gives wrong predictions a real experiment in the
   // footer, where it stays reachable even on a short desktop browser.
   const guidedWork = lessonId === 'work' && screen.id === 'turn-pull';
-  const explicit = !!goal || !!endpoints || guidedWork;
+  const guidedAngle = lessonId === 'moments' && screen.id === 'angle';
+  const explicit = !!goal || !!endpoints || guidedWork || guidedAngle;
+  const onAxis = guidedAngle && value === sl.min;
   const split = phone || explicit;
   const showModel = !split || !answering;
   const [sample, setSample] = useState(0);
@@ -110,7 +112,9 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
   // Keep the clue and a way back together. The paired Energy questions
   // have no use for a disabled Continue; other experiments keep their flow.
   const retry = split && !solved && (experiment || (answering && pair &&
-    (status ? <VerdictButton label="Back to the model" resultStatus={status} onPress={leaveQuestion} /> : back)));
+    (status ? <VerdictButton label="Back to the model" resultStatus={status} onPress={leaveQuestion} /> : back))
+    || (guidedAngle && status === 'incorrect' &&
+      <VerdictButton label="Back to the model" resultStatus={status} onPress={leaveQuestion} />));
   const returnToModel = split ? back :
     <Instruction>{solved ? 'You can keep moving the slider.' : 'Tap an answer. You can keep moving the slider.'}</Instruction>;
   // The short-phone receipt has the chosen answer and its explanation,
@@ -119,7 +123,7 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
   const toQuestion = () => {
     if (explicit) {
       const current = live.current;
-      if (!current.onModel || (endpoints && !reboundReady)) return;
+      if (!current.onModel || (endpoints && !reboundReady) || (guidedAngle && current.value !== sl.min)) return;
       if (goal && !rig) {
         const observation = energyGoal(lessonId, screen, current.value);
         if (!observation || !canCommitEnergyGoal(observation, current.settled)) return;
@@ -134,7 +138,7 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
   const next = <Button key={showModel ? 'model' : 'question'} resultStatus={status}
     label={rig ? 'Return to comparison' : split && showModel ? 'Go to question' : 'Continue'}
     onPress={rig || (split && showModel) ? toQuestion : onNext}
-    disabled={split && showModel ? (endpoints ? !reboundReady : goal ? !rig && !canCommitEnergyGoal(goal, !gateTiming) : !moved) : !solved} />;
+    disabled={split && showModel ? (guidedAngle ? !onAxis : endpoints ? !reboundReady : goal ? !rig && !canCommitEnergyGoal(goal, !gateTiming) : !moved) : !solved} />;
   const prompt = goal?.kind === 'slide' ? keepUnits('At 70 N friction, can the 7.0 m slide keep Ella’s exit speed at or below 3 m/s?')
     : goal?.kind === 'gate' ? keepUnits('Same 8 m/s, now ride 16 m. What changes?')
     : force?.prompt ?? (showModel ? q.prompt : trialPrompt(screen, value));
@@ -142,12 +146,12 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
   // Keep the directions with the two live instruments they describe. On a
   // short viewport the pager otherwise shows a whole part with only the cue,
   // then removes it just as the first usable controls appear.
-  const focusedOpening = guidedWork || (lessonId === 'power' && screen.id === 'gate-pair');
-  const openingCue = goal?.kind === 'gate' ? keepUnits(`Reach ${goal.distance} m in 1 s.`)
+  const focusedOpening = guidedAngle || guidedWork || (lessonId === 'power' && screen.id === 'gate-pair');
+  const openingCue = guidedAngle && onAxis ? 'The line goes through the nut.' : goal?.kind === 'gate' ? keepUnits(`Reach ${goal.distance} m in 1 s.`)
     : endpoints ? 'Compare the Δp arrows.' : force?.instruction ?? screen.instruction;
   // The inline rebound ledger reserves its reading column on the first frame.
   const modelSheet = <Sheet fig={screen.fig} n={figN} live={value}
-    caption={goal?.kind === 'gate' ? keepUnits(`Gate at ${goal.distance} m`) : endpoints ? 'Right is positive' : undefined}
+    caption={guidedAngle ? '' : goal?.kind === 'gate' ? keepUnits(`Gate at ${goal.distance} m`) : endpoints ? 'Right is positive' : undefined}
     reboundComparison={!!endpoints}
     gateObservation={goal?.kind === 'gate' ? { sample, onSettled: onGateSettled } : undefined} />;
 
@@ -161,9 +165,9 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
             {modelSheet}
           </LessonFigureColumn.Provider>
         ) : modelSheet}
-        <View style={shortPhone && styles.shortSlider}>
-          <View style={shortPhone && styles.track}>
-            <Slider compact={shortPhone}
+        <View style={(shortPhone || guidedAngle) && styles.shortSlider}>
+          <View style={(shortPhone || guidedAngle) && styles.track}>
+            <Slider compact={shortPhone || guidedAngle}
         value={value}
         min={sl.min}
         max={sl.max}
@@ -193,7 +197,7 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
         }}
       />
           </View>
-          {shortPhone && <Text style={[styles.inlineText, goal?.kind === 'gate' && styles.tabular, { color: p.ink }]} accessibilityLiveRegion="polite">
+          {(shortPhone || guidedAngle) && <Text style={[styles.inlineText, goal?.kind === 'gate' && styles.tabular, { color: p.ink }]} accessibilityLiveRegion="polite">
           {formatValue(value, true)}
         </Text>}
         </View>

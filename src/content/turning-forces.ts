@@ -143,17 +143,17 @@ export const turningForces: Lesson = {
     {
       id: 'angle',
       kind: 'explore',
-      instruction: 'Turn the 40 N pull. Watch x as Priya’s hand stays put.',
+      instruction: 'Turn the pull to 0°. Watch the gap x.',
       fig: nut({ pulls: [{ who: 'PRIYA', r: PRIYA.r, angle: 90 }], perp: 'shown' }),
       slider: { min: 0, max: 90, step: 5, tick: 15, label: "Priya's angle to the handle", unit: '°', symbol: 'θ', dp: 0, start: 90 },
       question: {
-        prompt: 'Turn the pull until it points along the handle. What is its moment about the nut?',
+        prompt: 'The 40 N pull now passes through the nut. What is its moment?',
         options: [
           { id: 'most', label: 'The biggest: all 40 N pushes on the spanner', hint: 'It only pushes into the nut. Watch x as you turn it.' },
           { id: 'right', label: 'Zero: its line of action passes through the nut', correct: true },
           { id: 'same', label: `Still ${Nm(X.explore.across)}: same force, same point`, hint: 'Same force, same point, but x shrinks. Watch the perpendicular.' },
         ],
-        right: `Right: at 0° the line of action runs through the nut, so x = 0. At 90°, x is the whole ${Math.round(SPANNER * 100)} cm.`,
+        right: `The gap shrank from ${Math.round(SPANNER * 100)} cm to zero. The force is still ${F} N, but ${F} × 0 = 0 N m. Next, find the gap from a different pivot.`,
       },
     },
     {

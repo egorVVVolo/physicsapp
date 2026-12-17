@@ -63,6 +63,8 @@ export function BeamFigure({ fig, live, tap, still = false, clock = STILL }: Pro
   const GROUND = apex + supportHeight(fig);
   const targets = beamTargets(fig);
   const alone = pivot && !loads.length && fig.weight !== undefined;
+  const foundCentre = fig.candidates && tap?.marks?.middle === 'right';
+  const centreX = X0 + fig.L / 2 * k;
   const stacked = pivot && loads.length > 2;
   // Keep the short 1 m painter spans and the full plank length on separate
   // baselines. Text above the short line leaves both ticks visible.
@@ -99,7 +101,7 @@ export function BeamFigure({ fig, live, tap, still = false, clock = STILL }: Pro
     ? ` Anticlockwise ${fixed(totals.anticlockwise, 0)} N m. Clockwise ${fixed(totals.clockwise, 0)} N m.` : '';
 
   return (
-    <MomentumDrawing description={description + summary}>
+    <MomentumDrawing description={description + summary + (foundCentre ? ' Beam weight acts down through the middle.' : '')}>
       {stage(clock,
         PEN.ground,
         <Group>
@@ -165,6 +167,10 @@ export function BeamFigure({ fig, live, tap, still = false, clock = STILL }: Pro
               </Group>
             );
           })()}
+          {foundCentre && <Group>
+            <Label x={centreX} y={38} text="Beam weight" color={p.forceText} size={20} />
+            <ForceArrow x1={centreX} y1={47} x2={centreX} y2={midY - 16} color={p.force} width={3} />
+          </Group>}
           {fig.candidates &&
             targets.map((t) => {
               const x = t.x + t.w / 2;
