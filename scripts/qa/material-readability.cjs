@@ -45,7 +45,7 @@ const checks = [
             const adjust = page.getByRole('slider', { name: entry.label });
             await settle(page);
             assert.ok(await adjust.isVisible(), width+' '+id+'/'+key+' slider missing on entry');
-            assert.ok(await page.getByRole('heading').filter({hasText:lessons[id].story.find(s=>s.id===key).instruction}).isVisible(),
+            assert.ok(await page.getByRole('heading').filter({hasText:id === 'strain-energy' && key === 'graph' ? /Compare the last cm/ : lessons[id].story.find(s=>s.id===key).instruction}).isVisible(),
               width+' '+id+'/'+key+' missing experiment goal');
             assert.ok(await page.locator('svg text[data-testid="material-reading"]').first().isVisible(),
               width+' '+id+'/'+key+' readout missing on entry');
@@ -95,7 +95,7 @@ const checks = [
             const screen=lessons[id].story.find(s=>s.id===key);
             const value=Number(await page.getByRole('slider',{name:entry.label}).getAttribute('aria-valuenow'));
             await press(page,'Go to question');
-            await find(page,page.getByRole('heading',{name:trialPrompt(screen,value),exact:true}));
+            await find(page,page.getByRole('heading',{name:id === 'strain-energy' && key === 'graph' ? 'New spring. Which step takes more work?' : trialPrompt(screen,value),exact:true}));
             assert.deepEqual(errors,[]);
           }
         } finally { await context.close(); }

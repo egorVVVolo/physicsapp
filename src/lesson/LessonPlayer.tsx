@@ -88,6 +88,7 @@ import { PoleCheckSketch, TrestleCheckSketch } from './mechanics/CompactForceChe
 import { BuildView } from './screens/BuildView';
 import { EstimateView } from './screens/EstimateView';
 import { ExamCardView } from './screens/ExamCardView';
+import { SpringWorkStrips } from './materials/SpringWorkStrips';
 import { ExploreView } from './screens/ExploreView';
 import { GraphPickView } from './screens/GraphPickView';
 import { OrderView } from './screens/OrderView';
@@ -333,7 +334,8 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
     if (s.kind === 'predict') body = <PredictView lessonId={lesson.id} screen={s} figN={n} picked={state.picks[s.id]} onPick={(id) => change((st) => recordPick(st, s.id, id))} onNext={go} />;
     if (s.kind === 'explore') {
       const trial = fluidComparison(lesson.id, s);
-      body = trial ? <FluidComparison key={s.id} trial={trial} screen={s} onNext={go} />
+      body = lesson.id === 'strain-energy' && s.id === 'graph' ? <SpringWorkStrips key={s.id} screen={s} onNext={go} />
+        : trial ? <FluidComparison key={s.id} trial={trial} screen={s} onNext={go} />
         : <ExploreView lessonId={lesson.id} screen={s} figN={n} onNext={go} />;
     }
     if (s.kind === 'worked') body = <WorkedView screen={s} figN={n} onNext={go} />;

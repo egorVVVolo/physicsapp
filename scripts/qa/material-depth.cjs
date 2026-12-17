@@ -76,6 +76,22 @@ const trials = [
             await find(page, slider);
           }
           await press(page,go);
+          if (id === 'strain-energy' && key === 'graph') {
+            // Transfer to the new 2 N/cm spring; selections aren't checked until Check strip.
+            await find(page, page.getByRole('img', { name: /from 6 to 8 newtons.*8 to 10 newtons/ }));
+            const check = page.getByRole('button', { name:'Check strip', exact:true });
+            assert.ok(await check.isDisabled());
+            await press(page,'Equal'); await press(page,check);
+            assert.equal(await page.getByTestId('button-verdict').innerText(),'Not quite');
+            await press(page,'Back to the model'); await find(page,slider);
+            assert.equal(await slider.getAttribute('aria-valuenow'),'5');
+            await press(page,go); await press(page,'4–5 cm'); await press(page,check);
+            assert.equal(await page.getByTestId('button-verdict').innerText(),'Correct');
+            await press(page,'Why?'); await find(page,page.getByText(trial.reason));
+            assert.equal(await page.evaluate(()=>JSON.parse(localStorage['progress/v2/strain-energy']).state.outcomes.graph), undefined);
+            await press(page,'Continue'); assert.deepEqual(errors,[]);
+            console.log('PASS',id,key,width,large?'large':'regular'); continue;
+          }
           if (trial.prompt) await find(page, page.getByText(trial.prompt));
           const option = name => page.getByRole('radio',{name,exact:true});
           const next = page.getByRole('button',{name:'Continue',exact:true});
