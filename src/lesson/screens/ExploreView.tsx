@@ -138,17 +138,23 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
 
   // The inline rebound ledger must occupy its reading column on the first frame,
   // before the slider becomes actionable on a direct resume.
+  // Keep the directions with the two live instruments they describe. On a
+  // short viewport the pager otherwise shows a whole part with only the cue,
+  // then removes it just as the first usable controls appear.
+  const focusedOpening = (lessonId === 'work' && screen.id === 'turn-pull') ||
+    (lessonId === 'power' && screen.id === 'gate-pair');
+  const openingCue = goal?.kind === 'gate' ? keepUnits(`Reach ${goal.distance} m in 1 s.`)
+    : endpoints ? 'Compare the Δp arrows.' : force?.instruction ?? screen.instruction;
   const modelSheet = <Sheet fig={screen.fig} n={figN} live={value}
     caption={goal?.kind === 'gate' ? keepUnits(`Gate at ${goal.distance} m`) : endpoints ? 'Right is positive' : undefined}
     reboundComparison={!!endpoints}
     gateObservation={goal?.kind === 'gate' ? { sample, onSettled: onGateSettled } : undefined} />;
 
   return (
-    <Frame nextPartStatus={status} scrollToTop={answering ? 1 : 0} footer={retry || next}>
-      {showModel && <Prompt>{goal?.kind === 'gate'
-        ? keepUnits(`Reach ${goal.distance} m in 1 s.`)
-        : endpoints ? 'Compare the Δp arrows.' : force?.instruction ?? screen.instruction}</Prompt>}
+    <Frame settleOnOpen={focusedOpening} nextPartStatus={status} scrollToTop={answering ? 1 : 0} footer={retry || next}>
+      {showModel && !focusedOpening && <Prompt>{openingCue}</Prompt>}
       {showModel && <View style={styles.model}>
+        {focusedOpening && <Prompt>{openingCue}</Prompt>}
         {endpoints ? (
           <LessonFigureColumn.Provider value={Math.max(0, Math.min(CONTENT_MAX, width - CONTENT_GUTTER * 2))}>
             {modelSheet}
