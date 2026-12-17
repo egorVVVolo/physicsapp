@@ -209,13 +209,20 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
   }
   const momentTarget = questionKey === 'moments/pole-x' ? 'Tap the lever arm about the wall pivot.'
     : questionKey === 'balance/beam-cg' ? 'Uniform beam: tap where its weight acts.' : null;
+  // A named point only means something beside its loading curve. Keep the
+  // unloading evidence (which the curve alone cannot give) on the same sheet.
+  const materialTarget = questionKey === 'material-graphs/elastic-limit'
+    ? { question: 'Where is the elastic limit?', cue: 'Unloading tests: full recovery ends between P and Y.' }
+    : questionKey === 'material-graphs/uts'
+      ? { question: 'Where is the tensile force largest?', cue: 'Compare stress at the same original area.' }
+      : null;
   const guidedArrow = screen.kind === 'tapFig' &&
-    (questionKey === 'free-body/wall' || questionKey === 'normal-reaction/slowing' || !!momentTarget);
+    (questionKey === 'free-body/wall' || questionKey === 'normal-reaction/slowing' || !!momentTarget || !!materialTarget);
   const fig = screen.fig && (
     <Sheet
       fig={locked ? revealed(screen.fig) : screen.fig}
       n={figN}
-      caption={guidedArrow && (status === 'answering' || momentTarget) ? '' : undefined}
+      caption={materialTarget ? (status === 'answering' ? materialTarget.cue : '') : guidedArrow && (status === 'answering' || momentTarget) ? '' : undefined}
       tap={
         screen.kind === 'tapFig'
           ? {
@@ -233,7 +240,7 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
     />
   );
 
-  if (shortPhone && mechanics && verdict && screen.kind === 'tapFig' && fig) {
+  if (shortPhone && (mechanics || materialTarget) && verdict && screen.kind === 'tapFig' && fig) {
     // Keep the checked arrow visible. Retrying restores the question and
     // earlier rejection; do not identify the right arrow before that.
     if (screen.fig.kind === 'lift') {
@@ -250,7 +257,7 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
     // making the learner tap before they know what the marks mean.
     return <Frame key="guided-arrow" settleOnOpen footer={<CheckButton onPress={check} disabled={!sel} />}>
       <View style={styles.arrowTask}>
-        <Prompt compact={!!momentTarget && shortPhone}>{momentTarget ?? screen.prompt}</Prompt>
+        <Prompt compact={(!!momentTarget || !!materialTarget) && shortPhone}>{materialTarget?.question ?? momentTarget ?? screen.prompt}</Prompt>
         {fig}
       </View>
     </Frame>;

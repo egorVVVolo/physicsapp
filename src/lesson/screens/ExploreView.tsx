@@ -149,12 +149,13 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
   // Keep the directions with the two live instruments they describe. On a
   // short viewport the pager otherwise shows a whole part with only the cue,
   // then removes it just as the first usable controls appear.
-  const focusedOpening = guidedAngle || !!endpoints || guidedWork || (lessonId === 'power' && screen.id === 'gate-pair');
-  const openingCue = guidedAngle && onAxis ? 'The line goes through the nut.' : goal?.kind === 'gate' ? keepUnits(`Reach ${goal.distance} m in 1 s.`)
+  const wireMatch = lessonId === 'young' && screen.id === 'graph';
+  const focusedOpening = wireMatch || guidedAngle || !!endpoints || guidedWork || (lessonId === 'power' && screen.id === 'gate-pair');
+  const openingCue = wireMatch ? 'Match the two strains.' : guidedAngle && onAxis ? 'The line goes through the nut.' : goal?.kind === 'gate' ? keepUnits(`Reach ${goal.distance} m in 1 s.`)
     : endpoints ? 'Compare Δp' : force?.instruction ?? screen.instruction;
   // The inline rebound ledger reserves its reading column on the first frame.
   const modelSheet = <Sheet fig={screen.fig} n={figN} live={value}
-    caption={guidedAngle ? '' : goal?.kind === 'gate' ? keepUnits(`Gate at ${goal.distance} m`) : endpoints ? 'Right is positive' : undefined}
+    caption={wireMatch ? 'Adjust A. B stays at 120 N.' : guidedAngle ? '' : goal?.kind === 'gate' ? keepUnits(`Gate at ${goal.distance} m`) : endpoints ? 'Right is positive' : undefined}
     reboundComparison={!!endpoints}
     gateObservation={goal?.kind === 'gate' ? { sample, onSettled: onGateSettled } : undefined} />;
 
