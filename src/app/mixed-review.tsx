@@ -189,7 +189,7 @@ function Question({ review: q }: { review: Playing }) {
   const top = snug ? 8 : illustrated ? 14 : 24;
   const questionTop = snug ? 10 : illustrated ? 16 : 28;
   const verdict: Verdict = retry ? { tone: 'bad', title: 'Not quite', text: picked?.cue }
-    : { tone: correct ? 'ok' : 'neutral',
+    : { tone: correct ? 'ok' : 'neutral', status: correct ? 'correct' : 'shown',
       title: correct ? (q.retried ? 'Correct on retry' : 'Correct') : 'Answer shown',
       text: step.options[step.correct].label, why: step.why };
   const cue = pending ? undefined : verdict.text?.trim();

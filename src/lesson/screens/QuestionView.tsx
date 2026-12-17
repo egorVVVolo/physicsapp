@@ -100,7 +100,7 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
   let verdict: Verdict | null = null;
   if (status === 'right') verdict = { tone: 'ok', title: 'Correct!', why: screen.why };
   if (status === 'retry') verdict = { tone: 'bad', title: 'Not quite', text: screen.options.find((o) => o.id === sel)?.hint ?? 'Look again and try once more.' };
-  if (status === 'revealed') verdict = { tone: 'bad', title: 'Not quite', text: asAnswerSentence(`The answer is: ${right.label}`), why: screen.why };
+  if (status === 'revealed') verdict = { tone: 'bad', status: 'shown', title: 'Not quite', text: asAnswerSentence(`The answer is: ${right.label}`), why: screen.why };
 
   const shortPhone = width <= 520 && height <= 680;
   const shortFlow = shortPhone && screen.kind === 'tapFig' && questionKey === 'viscosity/flowTap';

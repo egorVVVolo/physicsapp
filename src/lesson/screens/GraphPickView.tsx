@@ -150,7 +150,7 @@ export function GraphPickView({ screen, graphKey, figN, phase, restoredMisses, r
       },
     };
   }
-  if (status === 'revealed') verdict = { tone: 'bad', title: 'Not quite', text: `It is graph ${right.id}.`, why: screen.why };
+  if (status === 'revealed') verdict = { tone: 'bad', status: 'shown', title: 'Not quite', text: `It is graph ${right.id}.`, why: screen.why };
 
   if (materialsPlot && shortReview && verdict) {
     if (locked) {

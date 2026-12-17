@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { verdictCopy, verdictStage } from './verdict-copy.ts';
+import { resultCopy, verdictCopy, verdictStage, verdictStatus } from './verdict-copy.ts';
 
 test('settled: lead is visible, equation punctuation and decimals stay intact', () => {
   assert.deepEqual(verdictCopy({tone:'ok', title:'Correct!', why:'The displacement is 2.5 m. The area below zero subtracts from the total.'}, 'settled'),
@@ -31,5 +31,17 @@ test('sort, spot-error and estimate receipts show the reason immediately, not ju
   for (const text of ['Here is where each one goes.', 'The mistake is in line 2.', 'You said 2 N, it is 3 N.', 'Close: you said 3.2 N, it is 3 N.']) {
     assert.deepEqual(verdictCopy({tone:'bad', title:'Not quite', text, why:'The resultant acts upward. Check the two force arrows.'}, 'settled'),
       {summary:text + ' The resultant acts upward.', detail:'Check the two force arrows.'});
+  }
+});
+
+test('the checked action names the actual outcome, not only its color', () => {
+  assert.equal(verdictStatus({ tone: 'ok', title: 'Correct on retry' }), 'correct');
+  assert.equal(verdictStatus({ tone: 'bad', title: 'Look again' }), 'incorrect');
+  assert.equal(verdictStatus({ tone: 'neutral', title: 'Try the example' }), undefined);
+  for (const [status, copy] of (Object.keys(resultCopy) as (keyof typeof resultCopy)[]).map(status => [status, resultCopy[status]] as const)) {
+    assert.equal(verdictStatus({ tone: 'neutral', title: 'Reviewed', status }), status);
+    assert.ok(copy.label.length > 0);
+    if (status !== 'correct') assert.notEqual(copy.tone, 'ok');
+    if (!['correct', 'incorrect'].includes(status)) assert.equal(copy.tone, 'neutral');
   }
 });

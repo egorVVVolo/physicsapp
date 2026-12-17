@@ -186,7 +186,7 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
       },
     };
   } else if (equation === 'reveal') {
-    verdict = { tone: 'bad', title: 'Not quite', text: `The equation is ${rightEq?.label}. Now put the values in.` };
+    verdict = { tone: 'bad', status: 'shown', title: 'Not quite', text: `The equation is ${rightEq?.label}. Now put the values in.` };
     button = { label: 'Continue', onPress: () => {
       persist({ ...draft, equation: 'shown' });
       if (Platform.OS === 'ios' && shownCue) AccessibilityInfo.announceForAccessibility(shownCue);
@@ -203,11 +203,11 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
       },
     };
   } else if (placeResult && status === 'right') verdict = equation === 'shown'
-    ? { tone: 'neutral', title: 'Values correct', text: 'The equation was shown.', why: screen.why }
+    ? { tone: 'neutral', status: 'partial', title: 'Values correct', text: 'The equation was shown.', why: screen.why }
     : { tone: 'ok', title: scored ? `Correct · ${fullCredit ? '1/1' : '0/1'}` : 'Correct!', why: screen.why };
   else if (placeResult && status === 'revealed' && target !== screen && !wrongBoxes.length)
     verdict = { tone: 'neutral', title: 'This order is valid', text: 'Your earlier score is unchanged.', why: screen.why };
-  else if (placeResult && status === 'revealed') verdict = { tone: 'bad', title: scored ? 'Not correct · 0/1' : 'Not quite', text: placement === 'metres'
+  else if (placeResult && status === 'revealed') verdict = { tone: 'bad', status: 'shown', title: scored ? 'Not correct · 0/1' : 'Not quite', text: placement === 'metres'
     ? metreFormat : onPaper ? undefined : `The answer is ${result}.`, why: screen.why };
 
   const eqState = (id: string): CardState => {

@@ -131,6 +131,7 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
       : '';
     verdict = {
       tone: checked.ok ? 'ok' : checked.got ? 'neutral' : 'bad',
+      status: checked.ok ? 'correct' : checked.got ? 'partial' : 'incorrect',
       title: checked.ok ? 'Correct!' : checked.got ? 'Partly correct' : 'Not quite',
       text: marks + answer + (correction ? ' ' + correction : ''),
       why: part.why,

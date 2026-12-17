@@ -1,5 +1,26 @@
 // Display only information the grader supplied. In particular a retry is not a reveal.
-export type Verdict = { tone: 'ok' | 'bad' | 'neutral'; title: string; text?: string; why?: string; lead?: string };
+export type ResultStatus = 'correct' | 'incorrect' | 'partial' | 'mixed' | 'close' | 'shown' | 'self-assessed' | 'invalid';
+export type Verdict = {
+  tone: 'ok' | 'bad' | 'neutral'; title: string; text?: string; why?: string; lead?: string;
+  // Neutral outcomes are not implicitly grades. The author of the check knows
+  // whether this is partial credit, a worked example, or only input feedback.
+  status?: ResultStatus;
+};
+
+export const resultCopy = {
+  correct: { tone: 'ok', label: 'Correct' },
+  incorrect: { tone: 'bad', label: 'Not quite' },
+  partial: { tone: 'neutral', label: 'Partly correct' },
+  mixed: { tone: 'neutral', label: 'Mixed result' },
+  close: { tone: 'neutral', label: 'Nearly' },
+  shown: { tone: 'neutral', label: 'Answer shown' },
+  'self-assessed': { tone: 'neutral', label: 'Self-assessed' },
+  invalid: { tone: 'neutral', label: 'Check the format' },
+} as const satisfies Record<ResultStatus, { tone: Verdict['tone']; label: string }>;
+
+export function verdictStatus(verdict: Verdict): ResultStatus | undefined {
+  return verdict.status ?? (verdict.tone === 'ok' ? 'correct' : verdict.tone === 'bad' ? 'incorrect' : undefined);
+}
 export type VerdictStage = 'retry' | 'settled';
 
 export function verdictStage(label?: string): VerdictStage {

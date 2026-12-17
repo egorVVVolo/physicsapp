@@ -149,7 +149,7 @@ export function SortView({ screen, sortKey, figN, phase, diagram, restored, hist
       },
     };
   } else if (status === 'right') verdict = { tone: 'ok', title: 'Correct!', why: screen.why };
-  else if (settled && status === 'revealed') verdict = { tone: 'bad', title: 'Not quite', text: 'Here is where each one goes.', why: screen.why };
+  else if (settled && status === 'revealed') verdict = { tone: 'bad', status: 'shown', title: 'Not quite', text: 'Here is where each one goes.', why: screen.why };
 
   // once revealed and settled, every item sits in its right bin
   const shown = status === 'revealed' && settled ? solvedPlaced(screen) : placed;

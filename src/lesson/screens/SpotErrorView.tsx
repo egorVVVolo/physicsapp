@@ -89,7 +89,7 @@ export function SpotErrorView({
   const graphNotes = inline && (screen.id === 'same-height-log' || screen.id === 'area-reasoning');
   const correction = graphNotes && wrongLine.fix ? `Line ${lineNo}: ${wrongLine.fix}` : undefined;
   if (status === 'right') verdict = { tone: 'ok', title: 'Correct!', text: correction, why: screen.why };
-  if (status === 'revealed') verdict = { tone: 'bad', title: 'Not quite', text: correction ?? `The mistake is in line ${lineNo}.`, why: screen.why };
+  if (status === 'revealed') verdict = { tone: 'bad', status: 'shown', title: 'Not quite', text: correction ?? `The mistake is in line ${lineNo}.`, why: screen.why };
 
   // These long notebooks otherwise push the correction below the fold on a short phone.
   // Show the actual slip next to the fix (not the incorrect calculations that follow it).

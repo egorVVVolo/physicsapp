@@ -115,7 +115,7 @@ export function OrderView({ screen, figN, phase, onOutcome, onWrong, onNext, onC
       },
     };
   } else if (status === 'right') verdict = { tone: 'ok', title: 'Correct!', why: screen.why };
-  else if (settled && status === 'revealed') verdict = { tone: 'bad', title: 'Not quite', text: 'Here is the right order.', why: screen.why };
+  else if (settled && status === 'revealed') verdict = { tone: 'bad', status: 'shown', title: 'Not quite', text: 'Here is the right order.', why: screen.why };
 
   // The corrected rows are already shown. Keep the force diagram in view
   // and leave all of the reasoning in Why, even in a salted Practice item.

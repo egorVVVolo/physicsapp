@@ -1,5 +1,5 @@
 // Shared pieces: icons, the main button (dark pill with a bottom lip), answer cards, the verdict sheet.
-import { Children, useLayoutEffect, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { Children, useId, useLayoutEffect, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LessonRadio } from '@/ui/LessonRadio';
 import { RadioGroup } from '@/ui/RadioGroup';
@@ -10,7 +10,7 @@ import { immediatePress, useReducedMotionPref } from './motion';
 import { answerInk, desktopAnswer, useDesktopAnswer } from './desktop-answer';
 import { AnswerFeedbackPanel } from './AnswerFeedbackPanel';
 import { recordPrimaryPress, verdictActivation } from './verdict-activation';
-import { verdictStage, type Verdict, type VerdictStage } from './verdict-copy';
+import { resultCopy, verdictStage, verdictStatus, type ResultStatus, type Verdict, type VerdictStage } from './verdict-copy';
 
 const lightInk = lightPalette.ink; // ink on the white button, the same in both themes
 
@@ -56,6 +56,7 @@ export type Tone = 'primary' | 'ok' | 'level' | 'white';
 type MainButtonProps = {
   testID?: string;
   resultTone?: Verdict['tone'];
+  resultStatus?: ResultStatus;
   buttonRef?: Ref<ComponentRef<typeof Pressable>>; label: string; onPress?: () => void;
   disabled?: boolean; keepToneWhenDisabled?: boolean; tone?: Tone;
   color?: { main: string; lip: string }; shape?: 'pill' | 'soft';
@@ -82,11 +83,13 @@ export function VerdictButton(props: MainButtonProps) {
 
 /** The one main button per screen: a pill with a darker lip underneath that it presses into. */
 /** `shape`: the pill of every screen, or 'soft' — a rounded rectangle, for a button inside a card. */
-export function MainButton({ buttonRef, testID, resultTone, label, onPress, disabled, keepToneWhenDisabled = false, tone = 'primary', color, shape = 'pill' }: MainButtonProps) {
+export function MainButton({ buttonRef, testID, resultTone, resultStatus, label, onPress, disabled, keepToneWhenDisabled = false, tone = 'primary', color, shape = 'pill' }: MainButtonProps) {
   const { palette: p } = useTheme();
   const reduced = useReducedMotionPref();
   const desktop = useDesktopAnswer();
-  const result = desktop && resultTone ? answerInk(p, resultTone) : null;
+  const statusID = 'action-status-' + useId();
+  const status = resultStatus ? resultCopy[resultStatus] : undefined;
+  const result = status ? answerInk(p, status.tone) : desktop && resultTone ? answerInk(p, resultTone) : null;
   const blocked = disabled || !onPress;
   // Brief transition locks should not flash intermediate disabled colours.
   const muted = blocked && !keepToneWhenDisabled;
@@ -96,17 +99,30 @@ export function MainButton({ buttonRef, testID, resultTone, label, onPress, disa
   const ink = muted ? p.onDisabled : tone === 'white' ? lightInk : tone === 'level' && color ? '#FFFFFF' : p.onPrimary;
   return (
     <Pressable {...immediatePress} ref={buttonRef} testID={testID} accessibilityRole="button" accessibilityState={{ disabled: blocked }} disabled={blocked}
+      accessibilityLabel={status ? label : undefined}
+      accessibilityHint={status && Platform.OS !== 'web' ? status.label : undefined}
+      {...(status && Platform.OS === 'web' ? { 'aria-describedby': statusID } : {})}
       onPress={event => {
         if (blocked) return;
         recordPrimaryPress(event.nativeEvent, Platform.OS === 'web');
         onPress();
-      }} style={({ pressed }) => [styles.buttonWrap, shape === 'soft' && styles.soft,
+      }} style={({ pressed }) => [styles.buttonWrap, status && styles.checkedWrap, shape === 'soft' && styles.soft,
         { backgroundColor: pressed && reduced ? main : lip }]}>
       {({ pressed }) => (
-        <View style={[styles.button, shape === 'soft' && styles.soft, { backgroundColor: main }, pressed && !reduced && styles.pressed]}>
-          <Text style={[styles.buttonText, desktop && desktopAnswer.button, { color: ink }]} maxFontSizeMultiplier={1.3}>
-            {label}
-          </Text>
+        <View style={[styles.button, status && styles.checkedButton, shape === 'soft' && styles.soft,
+          { backgroundColor: main }, pressed && !reduced && styles.pressed]}>
+          {status && <View style={styles.buttonVerdict} testID="button-verdict">
+            <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              {status.tone === 'neutral' ? <Svg width={16} height={16} viewBox="0 0 16 16">
+                <Path d="M3 8h10" stroke={ink} strokeWidth={2.4} strokeLinecap="round" />
+              </Svg> : <Mark kind={status.tone} color={ink} />}
+            </View>
+            <Text nativeID={statusID}
+              style={[styles.buttonText, desktop && desktopAnswer.button, styles.buttonVerdictText, { color: ink }]}
+              maxFontSizeMultiplier={1.3}>{status.label}</Text>
+          </View>}
+          <Text style={[styles.buttonText, desktop && desktopAnswer.button,
+            status && styles.checkedAction, { color: ink }]} maxFontSizeMultiplier={1.3}>{label}</Text>
         </View>
       )}
     </Pressable>
@@ -188,7 +204,7 @@ export function VerdictFooter({ verdict, button, previewWhy = true, stage, expla
   return (
     <AnswerFeedbackPanel measuring={measuring} verdict={verdict} stage={stage ?? verdictStage(button.label)} previewWhy={previewWhy} explanation={explanation} explanationDialog={explanationDialog} announcement={announcement}
       mark={verdict.tone === 'neutral' ? null : <Mark kind={ok ? 'ok' : 'bad'} size={desktop ? 26 : 20} color={ok ? p.okText : p.badText} />}>
-      <VerdictButton {...button} resultTone={verdict.tone} disabled={measuring || button.disabled} />
+      <VerdictButton {...button} resultStatus={verdictStatus(verdict)} disabled={measuring || button.disabled} />
     </AnswerFeedbackPanel>
   );
 }
@@ -198,6 +214,14 @@ const styles = StyleSheet.create({
   button: { minHeight: 54, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   pressed: { transform: [{ translateY: LIP }] },
   soft: { borderRadius: 16 },
+  // Keep the action on the same row when it has room; at large type each
+  // part may wrap independently without shrinking the text or tap surface.
+  checkedWrap: { borderRadius: radius.m },
+  checkedButton: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between',
+    alignItems: 'center', columnGap: 16, rowGap: 0, paddingVertical: 6, paddingHorizontal: 16, borderRadius: radius.m },
+  buttonVerdict: { flexDirection: 'row', alignItems: 'center', gap: 7, flexShrink: 1 },
+  buttonVerdictText: { flexShrink: 1 },
+  checkedAction: { flexShrink: 1, marginLeft: 'auto' },
   buttonText: { fontSize: 18, fontFamily: font.displaySemi, letterSpacing: 0.2 },
   pill: { minHeight: touch, paddingHorizontal: 18, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   pillText: { fontSize: 16, fontFamily: font.displaySemi },
