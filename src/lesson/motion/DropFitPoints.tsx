@@ -48,8 +48,10 @@ export function DropFitPoints() {
           fill={p.paper} stroke={fit ? blue.edge : p.lineStrong} strokeWidth={fit ? 2.3 : 1.5} />)}
         <SvgText x={fit ? X(A.timeSquared) + 9 : X(firstDrop.timeSquared) + 11} y={fit ? Y(A.height) + 17 : Y(firstDrop.height) + 10}
           fill={p.ink} fontFamily={font.bodyBold} fontSize={22}>{fit ? 'A ' + numberPair(A) : 'Drop 1 ' + numberPair(firstDrop)}</SvgText>
-        {/* Centre the highest raw-drop label beside its cross, clear of the axis heading. */}
-        <SvgText x={fit ? X(B.timeSquared) - 7 : X(lastDrop.timeSquared) - 13} y={fit ? Y(B.height) - 12 : Y(lastDrop.height) + 5}
+        {/* Move only the raw label and point back to its cross. Leave the data geometry alone. */}
+        {!fit && <Line x1={X(lastDrop.timeSquared) - 28} x2={X(lastDrop.timeSquared) - 7}
+          y1={Y(lastDrop.height)} y2={Y(lastDrop.height)} stroke={teal.edge} strokeWidth={1.3} strokeDasharray="2 3" />}
+        <SvgText x={fit ? X(B.timeSquared) - 7 : X(lastDrop.timeSquared) - 35} y={fit ? Y(B.height) - 12 : Y(lastDrop.height) + 11}
           textAnchor="end" fill={p.ink} fontFamily={font.bodyBold} fontSize={22}>{fit ? 'B ' + numberPair(B) : 'Drop 5 ' + numberPair(lastDrop)}</SvgText>
       </Svg>
     </View>
