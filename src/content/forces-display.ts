@@ -23,7 +23,7 @@ const notes: Record<string, Copy> = keepUnitsIn({
     why: 'Right is the direction of motion. The only horizontal interaction left is sliding friction to the left. That changes the velocity until the crate stops.',
   },
   'free-body/wall': {
-    kind: 'tapFig', prompt: 'The ladder touches a perfectly smooth wall. Where does the wall’s force point?',
+    kind: 'tapFig', prompt: 'At the top of the ladder, tap the push from the smooth wall.',
     hints: { perp: 'Trace the surface that pushes. Which surface cannot exert friction here?', up: 'An upward force along that wall would require friction.' },
     why: 'A smooth contact can push only perpendicular to its own surface. The wall is vertical, so it pushes the top of the ladder horizontally to the left.',
   },
@@ -126,7 +126,7 @@ const notes: Record<string, Copy> = keepUnitsIn({
     why: 'Both forces act on Bo. At rest, vertical acceleration is zero, so N − W = 0. These forces balance even though they come from different interactions.',
   },
   'normal-reaction/slowing': {
-    kind: 'tapFig', prompt: 'Bo travels up but loses speed. Choose the upward push N relative to his weight W.',
+    kind: 'tapFig', prompt: 'Bo rises but slows. Tap N, comparing its length with W.',
     why: 'The velocity points up but shrinks. The acceleration points down, so gravity must exceed the push. The N arrow is shorter than W.',
     hints: { longer: 'A larger push would speed Bo up on this ride. Is that what the lift is doing?' },
   },

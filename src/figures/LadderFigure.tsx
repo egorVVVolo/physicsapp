@@ -83,7 +83,8 @@ export function LadderFigure({ fig, tap, clock = STILL }: { fig: LadderFig; tap?
         <G>
           <TapBoxes targets={ladderTargets(fig)} tap={tap} />
           {LADDER_IDS.map(id => <Vector key={id} x1={WALL} y1={y} x2={tips[id][0]} y2={tips[id][1]} color={p.force} dashed />)}
-          <Circle cx={WALL} cy={y} r={4} fill={p.force} />
+          <Circle cx={WALL} cy={y} r={8} fill={p.paper} stroke={p.force} strokeWidth={2} />
+          <Circle cx={WALL} cy={y} r={3.5} fill={p.force} />
         </G>
       )}
       <DrawnFade clock={clock} from={0.05} to={0.48}>

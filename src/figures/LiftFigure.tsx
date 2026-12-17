@@ -117,7 +117,7 @@ export function LiftFigure({ fig, a, tap, clock = STILL, shift, playing, still, 
         </Group>
       )}
       {fig.motion && (
-        <Note primary x={170} y={263} ink={violet.text}>{`v = ${signed(v, 2)} m/s`}</Note>
+        <Note primary x={170} y={263} ink={violet.text}>{fig.candidates ? `Speed: ${fixed(Math.abs(u), 1)} → ${fixed(Math.abs(v), 1)} m/s` : `v = ${signed(v, 2)} m/s`}</Note>
       )}
       {fig.showAcc && (
         <Group>

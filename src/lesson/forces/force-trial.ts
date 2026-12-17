@@ -35,15 +35,15 @@ export function forceTrial({ id, fig }: ExploreScreen, value: number): ForceTria
       const f = crateForces(fig, angle);
       return {
         label: `${angle}°`, shot: { kind: 'rig', fig, live: angle },
-        reason: keepUnits(`${fixed(f.up, 0)} N up, ${fixed(f.forward, 0)} N forward. The floor takes ${fixed(f.N, 0)} N.`),
+        reason: keepUnits(`The horizontal leg reads ${fixed(f.forward, 0)} N. The floor carries ${fixed(f.N, 0)} N.`),
       };
     };
     return {
-      instruction: keepUnits('Can a steeper 120 N pull get the floor below 300 N?'),
-      prompt: keepUnits(`Floor: ${fixed(load, 0)} N at ${value}°. Tilt 45° to 60°. How does forward pull change?`),
-      action: 'Try 45°', title: 'Is 45° enough?',
+      instruction: keepUnits('Watch the floor gauge. Tilt the 120 N rope to get below 300 N.'),
+      prompt: keepUnits(`The floor carried ${fixed(load, 0)} N at ${value}°. From 45° to 60°, what happens to the forward pull?`),
+      action: 'Compare angles', title: 'Watch the horizontal leg.',
       cases: [at(45), at(60)],
-      right: keepUnits('More of the pull points up. The forward part falls from 85 N to 60 N.'),
+      right: keepUnits('The horizontal leg shrinks from 85 N to 60 N. The steeper rope holds up more of the weight.'),
     };
   }
   if (id === 'pull' && fig.kind === 'crate' && fig.slider === 'force' && fig.friction !== undefined) {
@@ -90,10 +90,11 @@ export function forceTrial({ id, fig }: ExploreScreen, value: number): ForceTria
       reason: keepUnits(`Both accelerate ${a > 0 ? 'up' : 'down'}, so both scales read ${kg(a)} kg.`),
     });
     return {
-      instruction: keepUnits('One lift rises, one falls. Set +2 m/s². Which slows down?'),
-      prompt: keepUnits(`At ${signed(value, 0)} m/s²: ${kg(value)} kg. Now 2 m/s² down. Who reads below 60 kg?`),
-      initial: 1, action: keepUnits('Try −2 m/s²'), title: 'Reverse the acceleration.',
+      instruction: keepUnits('Set +2 m/s². Compare the scales in the two lifts.'),
+      prompt: keepUnits(`Both read ${kg(value)} kg at ${signed(value, 0)} m/s². At 2 m/s² down, which scales read below ${kg(0)} kg?`),
+      initial: 1, action: keepUnits('Try −2 m/s²'), title: 'Reverse acceleration. Watch the scales.',
       cases: [at(2), at(-2)],
+      right: keepUnits(`Both read ${kg(-2)} kg. Weight stays the same, so the scale must push less for a downward acceleration.`),
     };
   }
   if (fig.kind !== 'fall' || !('skydiver' in fig.body)) return;

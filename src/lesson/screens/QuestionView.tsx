@@ -207,10 +207,12 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
       {reason && <Body>{reason}</Body>}
     </Frame>;
   }
+  const guidedArrow = screen.kind === 'tapFig' && (questionKey === 'free-body/wall' || questionKey === 'normal-reaction/slowing');
   const fig = screen.fig && (
     <Sheet
       fig={locked ? revealed(screen.fig) : screen.fig}
       n={figN}
+      caption={guidedArrow && status === 'answering' ? '' : undefined}
       tap={
         screen.kind === 'tapFig'
           ? {
@@ -237,6 +239,17 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
     }
     return <Frame key="arrow-review" center footer={null} answerFooter={<VerdictFooter verdict={verdict} button={sheetButton} />}>
       {fig}
+    </Frame>;
+  }
+
+  if (guidedArrow && status === 'answering' && fig) {
+    // These are answers, not a diagram preview. Keep the question and its
+    // selectable arrows together, including on the first compact page.
+    return <Frame key="guided-arrow" settleOnOpen footer={<CheckButton onPress={check} disabled={!sel} />}>
+      <View style={styles.arrowTask}>
+        <Prompt>{screen.prompt}</Prompt>
+        {fig}
+      </View>
     </Frame>;
   }
 
@@ -349,6 +362,7 @@ function midSentence(label: string): string {
 
 
 const styles = StyleSheet.create({
+  arrowTask: { gap: 4 },
   earlier: { borderRadius: radius.s, paddingHorizontal: 14, paddingVertical: 10, alignSelf: 'flex-start', marginTop: -6 },
   earlierText: { fontFamily: font.bodyMedium, fontSize: 15 },
   pickedLine: { fontFamily: font.bodyMedium, fontSize: 16, textAlign: 'center' },

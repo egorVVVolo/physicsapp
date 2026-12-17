@@ -118,12 +118,14 @@ function RopeTrial({ forces, angle, limit }: { forces: ReturnType<typeof crateFo
   const pass = load <= limit;
   const ink = pass ? p.okText : p.badText;
   const forward = fixed(forces.forward, 0), floor = fixed(load, 0);
+  const projection = 134 + 110 * forces.forward / forces.T;
   const status = pass ? 'Within limit' : 'Over limit';
   return <MomentumDrawing description={`Rope at ${angle} degrees. Forward pull ${forward} newtons. Floor load ${floor} newtons. ${status}.`}>
     <Rail x={11} y={166} w={318} />
     <Cargo x={79} y={126} scale={1.25} />
     <Handle x={134} y={126} angle={angle} length={110} pole={false} split />
-    <Path d={`M140 126 H${134 + 110 * forces.forward / forces.T}`} stroke={p.force} strokeWidth={4} strokeLinecap="round" />
+    <Path d={`M134 126 H${projection}`} stroke={p.force} strokeWidth={4} strokeLinecap="round" />
+    <Circle cx={projection} cy={126} r={4.5} fill={p.force} />
     <Note primary x={144} y={155} anchor="start" ink={p.forceText}>{`Forward ${forward} N`}</Note>
     <Path d={`M${x} 190H${x + width}`} stroke={p.paperLine} strokeWidth={7} strokeLinecap="round" />
     <Path d={`M${x} 190H${readingX}`} stroke={ink} strokeWidth={5} strokeLinecap="round" />
