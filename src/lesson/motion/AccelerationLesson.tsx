@@ -25,6 +25,7 @@ const traceTop = 34;
 const traceBottom = 148;
 const traceWidth = 340;
 const traceHeight = 188;
+const laneHeight = 96;
 const laneStart = 43;
 const laneScale = 12.5;
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -37,6 +38,10 @@ export function AccelerationLesson({ screen, onNext }: { screen: LabScreen; onNe
   const reduced = useReducedMotionPref();
   const { width, height } = useWindowDimensions();
   const compact = width <= 520 && height <= 680;
+  // Scale both instruments as one stack on short/wide desktop reading
+  // columns, so the final reading still clears the fixed answer action.
+  const instrumentWidth = width <= 520 ? undefined : Math.min(520,
+    Math.max(320, (height - 265) * traceWidth / (laneHeight + traceHeight)));
   const clock = useSharedValue(0);
   const request = useRef(0);
   const [stage, setStage] = useState<Stage>('predict');
@@ -110,7 +115,8 @@ export function AccelerationLesson({ screen, onNext }: { screen: LabScreen; onNe
   return <Frame settleOnOpen
     footer={<MainButton label={button} resultStatus={stage === 'observe' && !running ? 'correct' : stage === 'predict' && missed ? 'incorrect' : undefined}
       disabled={stage === 'predict' && !choice} onPress={next} />}>
-    <View key={stage} style={[styles.stack, compact && styles.compactStack]}>
+    <View key={stage} style={[styles.stack, compact && styles.compactStack,
+      instrumentWidth && { alignSelf: 'center', width: '100%', maxWidth: instrumentWidth }]}>
       <Prompt compact={compact}>{keepUnitsIn(title)}</Prompt>
       {showVoyage && <TugLane clock={clock} stage={stage} running={running} />}
       {stage === 'predict' ? <>
@@ -156,7 +162,7 @@ function TugLane({ clock, stage, running }: { clock: SharedValue<number>; stage:
   const alt = running ? 'The tug is travelling towards the 20 metre buoy.'
     : stage === 'predict' ? 'The tug starts at zero metres, to the left of the 20 metre buoy.'
       : `The tug is at ${finish.displacement} metres after ${duration} seconds. The 20 metre buoy is still ahead.`;
-  return <View style={[styles.lane, { backgroundColor: sky, aspectRatio: 340 / (tall ? 158 : 96) }]}
+  return <View style={[styles.lane, { backgroundColor: sky, aspectRatio: 340 / (tall ? 158 : laneHeight) }]}
     accessible accessibilityRole="image" accessibilityLabel={alt}>
     <Svg width="100%" height="100%" viewBox={tall ? '0 -62 340 158' : '0 0 340 96'} aria-hidden>
       {tall && <G>
