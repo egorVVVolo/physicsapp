@@ -116,7 +116,7 @@ export function AccelerationLesson({ screen, onNext }: { screen: LabScreen; onNe
     footer={<MainButton label={button} resultStatus={stage === 'observe' && !running ? 'correct' : stage === 'predict' && missed ? 'incorrect' : undefined}
       disabled={stage === 'predict' && !choice} onPress={next} />}>
     <View key={stage} style={[styles.stack, compact && styles.compactStack,
-      instrumentWidth && { alignSelf: 'center', width: '100%', maxWidth: instrumentWidth }]}>
+      instrumentWidth !== undefined ? { alignSelf: 'center', width: '100%', maxWidth: instrumentWidth } : undefined]}>
       <Prompt compact={compact}>{keepUnitsIn(title)}</Prompt>
       {showVoyage && <TugLane clock={clock} stage={stage} running={running} />}
       {stage === 'predict' ? <>
