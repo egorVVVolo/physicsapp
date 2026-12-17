@@ -5,16 +5,17 @@ import { useActiveTiming } from './active-timing';
 import { keepUnitsIn } from '@/content/units';
 import type { LabScreen, VelocityExperiment } from '@/content/types';
 import { tripVelocity } from '@/physics/kinematics';
-import { brakeRun, glideTrial, puckFinish, puckRun, shuttleTrace, signedPuckRun } from '@/physics/velocity-puck';
+import { signed } from '@/physics/format';
+import { brakeGraph, brakeRun, glideTrial, puckFinish, puckRun, shuttleTrace, signedPuckRun } from '@/physics/velocity-puck';
 import { mayOfferCompactVelocityAreas } from '@/practice/adaptive-velocity-scene';
 import { loadAdaptiveVelocityPilotRaw } from '@/session/storage';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
-import { Rise, useReducedMotionPref } from '@/ui/motion';
-import { MainButton } from '@/ui/parts';
+import { useReducedMotionPref } from '@/ui/motion';
+import { MainButton, VerdictButton } from '@/ui/parts';
 import { Frame } from '../Frame';
-import { Body, Title } from '../text';
+import { Body, Prompt, Title } from '../text';
 import { ToolButton } from './Controls';
 import { TrialRevision } from './TrialRevision';
 import { glideCheck, readGlideChoice } from './glide-feedback';
@@ -91,54 +92,75 @@ function Glide({ screen, onNext, onFastCheck }: Props) {
   </Frame>;
 }
 
-const probeTime = 3;
-const probeSpeed = tripVelocity(probeTime, brakeRun.trip);
 const directions = ['Left', 'Stopped', 'Right'] as const;
 type Direction = typeof directions[number];
 
 function ReadTheGraph({ screen, onNext }: Props) {
-  const shot = usePuckPlayback(probeTime);
+  const { height: probe, slope, area } = brakeGraph;
+  const shot = usePuckPlayback(probe.time);
   const { height } = useWindowDimensions();
   const [step, setStep] = useState<'height' | 'slope' | 'area'>('height');
   const [picked, setPicked] = useState<Direction>();
-  const solved = picked === 'Right';
-  const cue = solved ? `At +${probeSpeed} m/s the puck is moving right even while it slows.`
-    : picked === 'Left' ? 'The line slopes down. Is the dot below zero?'
-    : picked === 'Stopped' ? 'A stop needs v = 0. Is the dot on the time axis?'
-    : 'Right is positive. Which way is the puck moving?';
-  const label = step === 'height' ? 'Read the slope' : step === 'slope' ? 'See the area build'
-    : shot.playing ? 'Show the finish' : screen.action;
+  const [checked, setChecked] = useState(false);
+  const right: Direction = probe.velocity > 0 ? 'Right' : probe.velocity < 0 ? 'Left' : 'Stopped';
+  const solved = checked && picked === right;
+  const checking = step === 'height';
+  const answerStatus = checking && checked ? solved ? 'correct' : 'incorrect' : undefined;
+
   function advance() {
-    if (step === 'height') { if (solved) setStep('slope'); }
-    else if (step === 'slope') {
+    if (checking) {
+      if (!picked) return;
+      if (!checked) {
+        if (picked === right) feedback.right(); else feedback.wrong();
+        setChecked(true);
+      } else if (solved) {
+        setStep('slope');
+      } else {
+        setPicked(undefined);
+        setChecked(false);
+      }
+    } else if (step === 'slope') {
       setStep('area');
-      shot.play(0, 4);
-    } else if (shot.playing) shot.jump(4);
+      shot.play(area.from, area.to);
+    } else if (shot.playing) shot.jump(area.to);
     else onNext();
   }
 
-  return <Frame footer={<MainButton label={label} resultStatus={step === 'height' && picked ? solved ? 'correct' : 'incorrect' : undefined}
-    disabled={step === 'height' && !solved} onPress={advance} />}>
-    <View style={styles.stack}>
-      <Title>{step === 'height' ? `At ${probeTime} s` : step === 'slope' ? 'Slope gives acceleration' : 'Area gives displacement'}</Title>
+  const prompt = checking ? solved ? 'Still moving right.' : checked ? 'Read the dot against zero.'
+    : `At ${probe.time} s, which way?`
+    : step === 'slope' ? 'Slope gives acceleration.' : 'Area gives displacement.';
+  const cue = checking
+    ? solved ? `${signed(probe.velocity, 0)} m/s is above zero.`
+      : checked ? picked === 'Left' ? 'Downhill is not left. Is the dot below zero?'
+        : 'A stop needs v = 0. Is the dot on the axis?'
+      : 'Right is positive.'
+    : step === 'slope' ? `${slope.from}–${slope.to} s: velocity falls by ${Math.abs(slope.rise)} m/s in ${slope.run} s.
+Acceleration is ${signed(slope.acceleration, 0)} m/s².`
+    : shot.playing ? 'Watch the space fill between the trace and zero.'
+      : `${area.from}–${area.to} s: the triangle gives ${area.displacement} m to the right.`;
+  const label = checking ? checked ? solved ? 'Why?' : 'Try again' : 'Check direction'
+    : step === 'slope' ? 'See the area build' : shot.playing ? 'Show the finish' : screen.action;
+  return <Frame stillContent settleOnOpen scrollToTop={checking ? 0 : step === 'slope' ? 1 : 2}
+    footer={answerStatus
+      ? <VerdictButton label={label} resultStatus={answerStatus} onPress={advance} />
+      : <MainButton label={label} disabled={checking && !picked} onPress={advance} />}>
+    <View key="graph-reading" style={styles.trace}>
+      <Prompt compact>{prompt}</Prompt>
       {shot.playing && height >= 720 && <PuckStage trip={brakeRun.trip} clock={shot.clock} time={shot.at} running />}
-      <VelocityPlot trace={brakeRun} clock={shot.clock}
-        heightGuide={step === 'height' ? { time: probeTime, highlight: !!picked } : undefined}
-        slope={step === 'slope'} area={step === 'area'} />
-      <Rise key={step}>
-        <TeachingText announce>{step === 'height' ? cue
-          : step === 'slope' ? 'Velocity drops by 4 m/s in 2 s: −2 m/s². The puck is still moving right.'
-          : shot.playing ? 'Watch the area grow as the puck moves.' : 'The triangle gives 8 m to the right. Below zero would count the other way.'}</TeachingText>
-      </Rise>
+      <VelocityPlot trace={brakeRun} clock={shot.clock} compact
+        heightGuide={checking ? { time: probe.time, highlight: checked } : undefined}
+        slope={step === 'slope' ? slope : undefined} area={step === 'area'}
+        areaGuide={step === 'area' ? area : undefined} />
+      <TeachingText announce>{cue}</TeachingText>
+      {checking && !checked && <View style={styles.options}>
+        {directions.map(option => <ToolButton key={option} label={option} selected={picked === option} toggle
+          onPress={() => {
+            if (picked === option) return;
+            feedback.pick();
+            setPicked(option);
+          }} />)}
+      </View>}
     </View>
-    {step === 'height' && <View style={styles.options}>
-      {directions.map(option => <ToolButton key={option} label={option} selected={picked === option}
-        disabled={solved && option !== picked} onPress={() => {
-          if (solved || picked === option) return;
-          if (option === 'Right') feedback.right(); else feedback.wrong();
-          setPicked(option);
-        }} />)}
-    </View>}
   </Frame>;
 }
 

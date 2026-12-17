@@ -1,4 +1,4 @@
-import { tripDisplacement, tripDistance, type Trip } from './kinematics.ts';
+import { tripDisplacement, tripDistance, tripVelocity, type Trip } from './kinematics.ts';
 
 export type PuckTrace = { trip: Trip; times: readonly number[]; velocityTicks: readonly number[]; areaBreak?: number };
 
@@ -17,6 +17,18 @@ export const puckRun: PuckTrace = {
 };
 
 export const brakeRun: PuckTrace = { trip: puckRun.trip, times: [0, 2, 4], velocityTicks: [0, 2, 4] };
+// Three ways to read the same trace; the numbers and the drawing share the trip.
+export const brakeGraph = (() => {
+  const time = 3;
+  const [start, from, to] = brakeRun.times;
+  const rise = tripVelocity(to, brakeRun.trip) - tripVelocity(from, brakeRun.trip);
+  return {
+    height: { time, velocity: tripVelocity(time, brakeRun.trip) },
+    slope: { from, to, rise, run: to - from, acceleration: rise / (to - from) },
+    area: { from: start, to, displacement: tripDisplacement(start, to, brakeRun.trip) },
+  };
+})();
+
 export const puckTurn = 4;
 export const puckFinish = 8;
 

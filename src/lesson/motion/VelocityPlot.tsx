@@ -24,14 +24,15 @@ type Props = {
   clock?: SharedValue<number>;
   paper?: boolean;
   area?: boolean;
-  slope?: boolean;
+  slope?: { from: number; to: number };
+  areaGuide?: { from: number; to: number };
   heightGuide?: { time: number; highlight: boolean };
   interval?: { from: number; to: number; mode: 'retry' | 'verified' };
   sketch?: PlotInput;
   compact?: boolean;
 };
 
-export function VelocityPlot({ trace, clock, area, slope, heightGuide, interval, sketch, compact, paper }: Props) {
+export function VelocityPlot({ trace, clock, area, slope, heightGuide, interval, areaGuide, sketch, compact, paper }: Props) {
   const { palette: p, dark } = useTheme();
   const id = 'velocity-' + useId().replace(/[^a-zA-Z0-9]/g, '');
   const maxTime = trace.times[trace.times.length - 1];
@@ -53,7 +54,9 @@ export function VelocityPlot({ trace, clock, area, slope, heightGuide, interval,
     points.map(pt => pt.speed + ' metres per second at ' + pt.time + (pt.time === 1 ? ' second' : ' seconds')).join(', ') + '.' +
     (signedArea ? ' Positive area is shaded above zero. Negative area is striped below zero.' : '') +
     (interval ? ` The marked interval runs from ${interval.from} to ${interval.to} seconds.` : '') +
-    (heightGuide ? ` Height at ${heightGuide.time} seconds: ${guideSpeed} metres per second.` : '');
+    (heightGuide ? ` Height at ${heightGuide.time} seconds: ${guideSpeed} metres per second.` : '') +
+    (slope ? ` The slope guide spans ${slope.from} to ${slope.to} seconds.` : '') +
+    (areaGuide ? ` Shading grows between the trace and zero, from ${areaGuide.from} to ${areaGuide.to} seconds.` : '');
   const blue = paper ? p.ink : dark ? '#A8C6FF' : '#2B51A1';
   const positive = dark ? '#31466D' : '#DAE5FD';
   const negative = dark ? '#573C67' : '#EBDCF6';
@@ -93,7 +96,7 @@ export function VelocityPlot({ trace, clock, area, slope, heightGuide, interval,
         <Line x1={x(t)} x2={x(t)} y1={top} y2={bottom} stroke={p.paperLine} strokeWidth={0.8} />
         <SvgText x={x(t)} y={bottom + 20} textAnchor="middle" fill={p.ink} fontFamily={font.bodySemi} fontSize={21}>{t}</SvgText>
       </G>)}
-      {minV <= 0 && maxV >= 0 && <Line x1={left} x2={right} y1={y(0)} y2={y(0)} stroke={axis} strokeWidth={1.6} />}
+      {minV <= 0 && maxV >= 0 && <Line x1={left} x2={right} y1={y(0)} y2={y(0)} stroke={axis} strokeWidth={heightGuide ? 2.3 : 1.6} />}
       <Line x1={left} x2={left} y1={top} y2={bottom} stroke={axis} strokeWidth={1.4} />
       <SvgText x={left} y={27} fill={p.ink} fontFamily={font.bodyBold} fontSize={23}>Velocity (m/s)</SvgText>
       <SvgText x={right} y={244} textAnchor="end" fill={p.ink} fontFamily={font.bodyBold} fontSize={23}>Time (s)</SvgText>
@@ -108,8 +111,10 @@ export function VelocityPlot({ trace, clock, area, slope, heightGuide, interval,
         <SvgText x={x(heightGuide.time)} y={bottom + 20} textAnchor="middle" fill={blue}
           fontFamily={font.bodyBold} fontSize={21}>{heightGuide.time}</SvgText>
       </>}
-      {slope && <Path d={'M' + x(2) + ' ' + y(4) + 'H' + x(4) + 'V' + y(0)}
-        fill="none" stroke={blue} strokeWidth={1.8} strokeDasharray="5 6" />}
+      {slope && <Path d={`M${x(slope.from)} ${y(tripVelocity(slope.from, trip))}H${x(slope.to)}V${y(tripVelocity(slope.to, trip))}`}
+        fill="none" stroke={blue} strokeWidth={2.2} strokeDasharray="5 5" />}
+      {areaGuide && <Path d={`M${x(areaGuide.from)} ${y(0) - 6}v6H${x(areaGuide.to)}v-6`}
+        fill="none" stroke={axis} strokeWidth={2} />}
       {interval && <Path
         d={`M${x(interval.from)} ${y(0) - 25}v12H${x(interval.to)}v-12`}
         fill="none" stroke={windowLine} strokeWidth={2.2} strokeDasharray={interval.mode === 'retry' ? '5 4' : undefined} />}
