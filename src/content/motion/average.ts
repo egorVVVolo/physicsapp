@@ -16,10 +16,10 @@ const timeAllowance = travelTime(challengeLength, averageSpeedChallenge.target);
 
 export const average = {
   ...lesson('average-speed', 'Average speed = total distance ÷ elapsed time', 'Use the total distance and all the time from start to finish.', [
-    lab('cart-prediction', 'cycle', 'Who finishes first?',
-      'Both start at **3 m/s** and speed up to **6 m/s** at the diamond.', ''),
-    lab('whole-distance', 'cycleSwitch', 'Same distance',
-      'A speeds up at 12 m. B waits until halfway. Which cart spends longer at 3 m/s?', 'Compare the times'),
+    lab('cart-prediction', 'cycle', 'Who wins?',
+      'At its diamond, each cart speeds up from **3 m/s** to **6 m/s**.', ''),
+    lab('whole-distance', 'cycleSwitch', 'At 6 m/s',
+      'A’s trail is **6 m longer**. Time B’s **first 18 m**.', 'Compare the times'),
     lab('compare-times', 'cycleSwitch', 'Time to the diamond',
       `How long does B take to cover its first ${equalDistanceRun.change} m at ${equalDistanceRun.slow} m/s?`, 'Compare average speeds'),
     lab('average-rule', 'cycleSwitch', 'Average speed',

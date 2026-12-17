@@ -21,9 +21,10 @@ async function race(browser, viewport, reducedMotion) {
       const row = letter => {
         const cart = track.querySelector('[data-testid=average-race-cart-' + letter + ']');
         const stamp = track.querySelector('[data-testid=average-race-arrival-' + letter + ']');
+        const trail = track.querySelector('[data-testid=average-race-trail-' + letter + ']');
         const finish = cart.parentElement.querySelector('line');
         return [cart.transform.baseVal.getItem(0).matrix.e, Number(stamp.getAttribute('opacity')),
-          Number(finish.getAttribute('x1')), stamp.textContent];
+          Number(finish.getAttribute('x1')), stamp.textContent, trail.x.baseVal.value, trail.width.baseVal.value];
       };
       window.averageRaceFrames = [];
       const record = () => {
@@ -41,8 +42,10 @@ async function race(browser, viewport, reducedMotion) {
       const frames = await p.evaluate(i => window.averageRaceFrames.slice(i), after);
       let split = 0;
       for (const [a, b, label] of frames) {
-        for (const [i, [x, shown, finish, time]] of [a, b].entries()) {
+        for (const [i, [x, shown, finish, time, marker, length]] of [a, b].entries()) {
           assert.equal(time, i ? '9 s' : '8 s');
+          assert.ok(Math.abs(marker - (51 + (finish - 51) * (i ? 1/2 : 1/3))) < .001, 'trail starts at the speed change');
+          assert.ok(Math.abs(length - Math.max(0, x - marker)) < .001, 'trail matches only the fast distance already covered');
           assert.ok(Math.abs(x - finish) < .001 || !shown, 'stamp must not precede the finish');
           if (label === winner) assert.ok(Math.abs(x - finish) < .001 && shown, 'spoken result matches both parked carts and times');
         }
@@ -51,6 +54,9 @@ async function race(browser, viewport, reducedMotion) {
       if (mode === 'live') assert.ok(split >= 3, 'A must get its own stamp while B is still moving');
       return frames.length;
     };
+    await button('Cart B').waitFor();
+    assert.equal(await button('Next part').count(), 0, 'prediction and race must share a page');
+    assert.equal(await p.getByText('Cart A arrives first').count(), 0);
     await button('Cart B').click();
     let reviewed = await verify(0, reducedMotion === 'reduce' ? 'instant' : 'live');
     if (reducedMotion !== 'reduce') {
@@ -67,7 +73,7 @@ async function race(browser, viewport, reducedMotion) {
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM });
   try {
-    for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 1366, height: 768 }])
+    for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 1024, height: 600 }, { width: 1366, height: 768 }])
       for (const mode of ['no-preference', 'reduce']) await race(browser, viewport, mode);
   } finally { await browser.close(); }
 })().catch(err => { console.error(err); process.exitCode = 1; });

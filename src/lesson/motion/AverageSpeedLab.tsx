@@ -8,7 +8,7 @@ import { equalDistanceRun, equalTimeRun, pacePosition } from '@/physics/average-
 import { rounded } from '@/physics/motion-lab';
 import { readMeasurement } from '@/session/measurement';
 import { useTheme } from '@/theme/ThemeContext';
-import { font, touch } from '@/theme/tokens';
+import { font } from '@/theme/tokens';
 import { Rise, useReducedMotionPref } from '@/ui/motion';
 import { feedback } from '@/ui/feedback';
 import { MainButton, VerdictFooter } from '@/ui/parts';
@@ -20,6 +20,7 @@ import { TrialRevision } from './TrialRevision';
 import { diamondTime } from './diamondTime';
 import { clockNumber } from './finishClockVerdict';
 
+const AnimatedTrail = Animated.createAnimatedComponent(Rect);
 const AnimatedGroup = Animated.createAnimatedComponent(G);
 const web = Platform.OS === 'web';
 const runA = equalTimeRun;
@@ -29,6 +30,7 @@ const trackEnd = 308;
 const trackLength = trackEnd - trackStart;
 const cartA = { shell: '#537FE9', edge: '#244C99', light: '#C4DBFF' };
 const cartB = { shell: '#9675D9', edge: '#58428A', light: '#EEDEFF' };
+const trailColor = (dark: boolean) => dark ? '#83D8C0' : '#287862';
 type Run = typeof runA;
 
 export function AverageSpeedLab({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
@@ -72,37 +74,43 @@ function CartRace({ screen, onNext }: { screen: LabScreen; onNext: () => void })
     play();
   }
 
-  const footer = picked
-    ? <MainButton label={result ? 'Continue' : 'Show result'} onPress={result ? onNext : reveal} />
-    : null;
+  const cue = [styles.setup, desktop && desktopAnswer.cue];
+  const footer = picked ? (
+    <View style={styles.raceActions}>
+      {result && !reduced && <ToolButton label="Replay" onPress={play} />}
+      <View style={{ flex: 1 }}>
+        <MainButton label={result ? 'Continue' : 'Show result'} onPress={result ? onNext : reveal} />
+      </View>
+    </View>
+  ) : null;
 
   return (
-    <Frame footer={footer}>
-      <Title>{screen.title}</Title>
-      <RaceTrack elapsed={elapsed} measured={result} onPick={picked ? undefined : pick} />
-      {result ? (
-        <Rise delay={100}>
-          <View style={styles.result}>
-            <View style={styles.resultCopy} accessibilityLiveRegion="polite">
-              <Text style={[styles.resultTitle, { color: p.ink }]}>Cart A arrives first</Text>
-              <Body style={[styles.setup, desktop && desktopAnswer.cue, { color: p.muted }]}>{picked === 'A'
-                ? 'Your prediction matched. A spends less time at 3 m/s.'
-                : 'You picked B. A wins because it spends less time at 3 m/s.'}</Body>
-            </View>
-            {!reduced && <ToolButton label="Replay" onPress={play} />}
-          </View>
+    <Frame center settleOnOpen footer={footer} figAfterHeading
+      figAfter={room => <RaceTrack room={room} elapsed={elapsed} measured={result} onPick={picked ? undefined : pick} />}>
+      <View style={styles.heading} accessibilityLiveRegion="polite">
+        {result ? (
+          <Text accessibilityRole="header" style={[styles.resultTitle, desktop && desktopAnswer.title, { color: p.ink }]}>
+            Cart A arrives first
+          </Text>
+        ) : <Title>{screen.title}</Title>}
+        <Rise key={result ? 'reason' : 'rule'} delay={result ? 120 : 0}>
+          <Body style={[cue, { color: p.muted }]}>{result
+            ? `You picked ${picked}. A reached its diamond first, so it spent less time at **3 m/s**.`
+            : screen.body}</Body>
         </Rise>
-      ) : !picked ? (
-        <View style={styles.heading}>
-          <Body style={[styles.setup, desktop && desktopAnswer.cue, { color: p.muted }]}>{screen.body}</Body>
-          <Body style={[styles.setup, desktop && desktopAnswer.cue]}>{desktop ? 'Choose a cart to start the race.' : 'Tap a cart to choose it and start the race.'}</Body>
-        </View>
-      ) : null}
+      </View>
+      {!result && <Rise delay={180}>
+        <Body style={[cue, styles.raceCue]} accessibilityLiveRegion="polite">
+          {running ? 'Watch the trails.' : desktop ? 'Pick the winner to start the race.' : 'Tap a cart to race.'}
+        </Body>
+      </Rise>}
     </Frame>
   );
 }
 
-function RaceTrack({ elapsed, measured, onPick }: { elapsed: SharedValue<number>; measured: boolean; onPick?: (cart: 'A' | 'B') => void }) {
+function RaceTrack({ elapsed, measured, onPick, room }: {
+  elapsed: SharedValue<number>; measured: boolean; onPick?: (cart: 'A' | 'B') => void; room: number;
+}) {
   const { dark } = useTheme();
   const id = 'cart-race-' + useId().replace(/[^a-zA-Z0-9]/g, '');
   const caption = dark ? '#E1E9FD' : '#283F62';
@@ -114,7 +122,7 @@ function RaceTrack({ elapsed, measured, onPick }: { elapsed: SharedValue<number>
     : 'Two equal length tracks. Cart A speeds up one third of the way along. Cart B speeds up halfway along.';
 
   return (
-    <View style={styles.scene}>
+    <View style={[styles.scene, { maxWidth: Math.max(288, Math.floor(room * 360 / 224)) }]}>
       <View testID="average-race-track" style={StyleSheet.absoluteFill} accessible accessibilityRole="image" accessibilityLabel={trackDescription}>
         <Svg width="100%" height="100%" viewBox="0 0 360 224" aria-hidden>
           <Defs>
@@ -137,7 +145,9 @@ function RaceTrack({ elapsed, measured, onPick }: { elapsed: SharedValue<number>
                 <Rect x={29} y={y - 20} width={302} height={40} rx={13} fill={lane} />
                 <Path d={'M' + trackStart + ' ' + y + 'H' + trackEnd} stroke={track} strokeWidth={2} strokeDasharray="2 7" strokeLinecap="round" />
                 <Path d={'M' + marker + ' ' + (y + 14) + 'V' + (y - 13)} stroke={colors.shell} strokeWidth={2} strokeDasharray="3 4" />
-                <Path d={'M' + (marker - 5) + ' ' + (y - 25) + 'l5 -5 5 5 -5 5z'} fill={colors.shell} />
+                <FastTrail name={name.toLowerCase()} elapsed={elapsed} run={run} y={y} marker={marker} />
+                <Path d={'M' + (marker - 9) + ' ' + (y - 24) + 'l9 -9 9 9 -9 9z'}
+                  fill={dark ? colors.light : colors.edge} />
                 <Line x1={trackEnd} y1={y - 19} x2={trackEnd} y2={y + 19} stroke={caption} strokeWidth={2} strokeDasharray="3 3" />
                 <SvgText x={trackStart} y={y + 42} textAnchor="middle" fill={caption} fontFamily={font.bodyBold} fontSize={23}>{name}</SvgText>
                 <ArrivalStamp elapsed={elapsed} name={name.toLowerCase()} run={run} y={y} ink={caption} />
@@ -151,12 +161,25 @@ function RaceTrack({ elapsed, measured, onPick }: { elapsed: SharedValue<number>
         <Pressable key={name} accessibilityRole="button" accessibilityLabel={`Cart ${name}`}
           onPress={() => onPick(name)}
           style={({ pressed }) => [styles.cartTarget, {
-            left: `${trackStart / 360 * 100}%`, top: `${(index === 0 ? 80 : 161) / 224 * 100}%`,
-            borderColor: caption, backgroundColor: pressed ? track : 'transparent',
+            left: `${(trackStart - 33) / 360 * 100}%`, top: `${((index === 0 ? 80 : 161) - 23) / 224 * 100}%`,
+            borderColor: caption, backgroundColor: pressed ? 'rgba(125,155,220,0.2)' : 'transparent',
           }]} />
       ))}
     </View>
   );
+}
+
+// Draw only the distance already covered at 6 m/s, from the exact switch
+// position. The next screen uses the same green segment on the distance bars.
+function FastTrail({ name, elapsed, run, marker, y }: {
+  name: string; elapsed: SharedValue<number>; run: Run; marker: number; y: number;
+}) {
+  const { dark } = useTheme();
+  const trail = useAnimatedProps(() => ({
+    width: trackLength * Math.max(0, pacePosition(run, elapsed.get()) - run.change) / run.length,
+  }));
+  return <AnimatedTrail testID={'average-race-trail-' + name} x={marker} y={y - 4} height={8} width={0} rx={4}
+    fill={trailColor(dark)} animatedProps={trail} />;
 }
 
 function ArrivalStamp({ elapsed, run, y, ink, name }: {
@@ -352,14 +375,26 @@ function WorkedRace({ screen, onNext }: { screen: LabScreen; onNext: () => void 
   const [testing, setTesting] = useState(false);
   if (testing) return <TrialRevision kind="speed" onNext={onNext} nextLabel={screen.action} />;
   if (screen.id === 'compare-times' && !reading) return <DiamondClock onRead={setReading} />;
-  const distances = screen.id === 'whole-distance';
+  if (screen.id === 'whole-distance') return (
+    <Frame center settleOnOpen footer={<MainButton label={detail ? screen.action : 'Show the speed changes'}
+      onPress={detail ? onNext : () => setDetail(true)} />}>
+      <View style={styles.heading}>
+        <Title>{screen.title}</Title>
+        <RaceBars distances detail={detail} />
+        <Rise key={detail ? 'read' : 'look'} delay={detail ? 160 : 0}>
+          <Body style={[styles.setup, desktop && desktopAnswer.cue]} accessibilityLiveRegion="polite">
+            {detail ? screen.body : 'Which cart left the longer trail?'}
+          </Body>
+        </Rise>
+      </View>
+    </Frame>
+  );
   const formula = screen.id === 'average-rule';
   const confirmed = desktop && reading && !detail;
   const comparing = !!reading && detail;
   const calculation = 'B takes ' + runB.change + ' m ÷ (' + runB.slow + ' m/s) = ' + runB.first + ' s.';
-  const firstAction = formula ? 'Use the race data' : distances ? 'Show the speed changes' : 'Add the faster legs';
+  const firstAction = formula ? 'Use the race data' : 'Add the faster legs';
   const lead = formula ? (detail ? '' : screen.body)
-    : distances ? (detail ? screen.body : 'Both carts cover 36 m. Why did A win?')
     : metres ? 'B covers equal distances. Does that mean equal times?'
     : detail ? 'Cart B spends 2 s longer at 3 m/s but saves only 1 s at 6 m/s.'
     : (reading === 'solved' ? 'Correct. ' : '') + calculation;
@@ -379,7 +414,7 @@ function WorkedRace({ screen, onNext }: { screen: LabScreen; onNext: () => void 
           <ToolButton label={metres ? 'Compare seconds' : 'Compare metres'}
             onPress={() => { feedback.pick(); setMetres(value => !value); }} />
         </View>
-      ) : <RaceBars distances={distances} detail={detail} showAverages={formula} />}
+      ) : <RaceBars distances={false} detail={detail} showAverages={formula} />}
       {formula && detail && <Body style={[styles.setup, desktop && desktopAnswer.cue, { color: p.ink }]}>
         Only A spends equal time at both speeds, so only A can use (3 + 6) ÷ 2.
       </Body>}
@@ -394,7 +429,7 @@ function RaceBars({ distances, detail, compare = false, showAverages = false }: 
 }) {
   const { dark, palette: p } = useTheme();
   const desktop = useDesktopAnswer();
-  const dense = compare && !desktop;
+  const dense = (compare || distances) && !desktop;
   const colors = dark
     ? { slow: '#334C74', fast: '#315F5C', label: '#F1F6FF' }
     : { slow: '#DBE9FF', fast: '#D5F0E7', label: '#233752' };
@@ -410,12 +445,14 @@ function RaceBars({ distances, detail, compare = false, showAverages = false }: 
           <View key={name} style={[styles.times, { width: proportional }]}>
             <View style={styles.timeHeader}>
               <Text style={[styles.timeTitle, { color: p.ink }]}>{name}</Text>
-              {detail && <Text style={[styles.timeTotal, { color: p.ink }]}>{total} {unit}</Text>}
+              {(detail || distances) && <Text style={[styles.timeTotal, { color: p.ink }]}>{total} {unit}</Text>}
             </View>
             <View style={[styles.timeBar, { backgroundColor: p.page }]}>
               {distances && !detail ? (
-                <View style={[styles.timeLeg, { flex: 1, backgroundColor: colors.slow }]}>
-                  <Text style={[styles.timeValue, { color: colors.label }]}>{total} m</Text>
+                <View style={styles.trailPreview} accessible accessibilityRole="image"
+                  accessibilityLabel={`${name}’s trail runs from the diamond at ${split} m to the finish at ${total} m.`}>
+                  <View style={{ flex: split }} />
+                  <View style={[styles.distanceTrail, { flex: total - split, backgroundColor: trailColor(dark) }]} />
                 </View>
               ) : (
                 <>
@@ -429,11 +466,11 @@ function RaceBars({ distances, detail, compare = false, showAverages = false }: 
                       <Text style={[styles.timeSpeed, { color: colors.label }]}>{run.fast} m/s</Text>
                     </Rise>
                   ) : <View style={{ flex: total - split }} />}
-                  {detail && !showAverages && <View aria-hidden style={[styles.diamond, {
-                    left: `${100 * split / total}%`, backgroundColor: colors.label, borderColor: p.paper,
-                  }]} />}
                 </>
               )}
+              {(detail || distances) && !showAverages && <View aria-hidden style={[styles.diamond, {
+                left: `${100 * split / total}%`, backgroundColor: colors.label, borderColor: p.paper,
+              }]} />}
             </View>
             {showAverages && <Text style={[styles.timeAverage, { color: p.ink }]}>
               {run.length} m ÷ {run.total} s = {rounded(run.mean)} m/s
@@ -471,11 +508,13 @@ const styles = StyleSheet.create({
   clockAnswer: { gap: 8 },
   clockInput: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, borderRadius: 14, borderWidth: 1 },
   clockField: { flex: 1, minWidth: 0, minHeight: 50, fontFamily: font.bodySemi, fontSize: 19, paddingRight: 8 },
-  scene: { width: '100%', aspectRatio: 360 / 224, overflow: 'hidden', borderRadius: 22 },
-  cartTarget: { position: 'absolute', width: touch + 8, height: touch + 8, marginLeft: -(touch + 8) / 2,
-    marginTop: -(touch + 8) / 2, borderWidth: 1, borderStyle: 'dashed', borderRadius: 16 },
-  result: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  resultCopy: { flex: 1, gap: 3 },
+  scene: { alignSelf: 'center', width: '100%', aspectRatio: 360 / 224, overflow: 'hidden', borderRadius: 22 },
+  cartTarget: { position: 'absolute', width: `${66 / 360 * 100}%`, height: `${72 / 224 * 100}%`,
+    borderWidth: 1.5, borderStyle: 'dashed', borderRadius: 16 },
+  raceCue: { textAlign: 'center' },
+  trailPreview: { flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 58 },
+  distanceTrail: { height: 8, borderRadius: 4 },
+  raceActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 58, gap: 10 },
   resultTitle: { fontFamily: font.displaySemi, fontSize: 21, lineHeight: 26 },
   comparison: { borderRadius: 22, padding: 18, gap: 20 },
   comparisonDense: { paddingHorizontal: 12, paddingVertical: 8, gap: 10 },
