@@ -116,13 +116,16 @@ export function ForceDirectionChallenge({ screen, saved, onDraft, onNext }: { sc
   const cue = stage === 'force' && pullHint && option !== fm.net;
   // A snapshot starts at the diagram. A correction or newly opened working
   // should take the learner straight to the evidence, even on a short phone.
+  const status = model ? 'shown' : right ? 'correct' : issue?.kind === 'incomplete' ? 'invalid'
+    : issue || cue ? 'incorrect' : stage === 'predict' && !prediction ? 'correct'
+    : stage === 'observe' && trial === 0 && prediction ? prediction === 'east' ? 'correct' : 'incorrect' : undefined;
   const scene = result ? 'answer' : transfer ? 'entry' : stage + trial;
   const follow = mathOpen ? 1 : cue ? 2 : issue ? 3 : undefined;
   return <Frame key={scene} follow={follow} startAtEnd={!!issue || cue}
     scrollToTop={mathOpen ? undefined : 0} footer={<View style={styles.actions}>
       {!result && <DetailLink label="Skip" name="Skip optional challenge" onPress={onNext}/>}
       <View style={styles.primary}>
-        <MainButton label={action}
+        <MainButton label={action} resultStatus={status}
           disabled={stage==='force'?option===undefined:stage==='predict'?!prediction:transfer&&!result&&missing} onPress={pressAction} />
       </View>
     </View>}>

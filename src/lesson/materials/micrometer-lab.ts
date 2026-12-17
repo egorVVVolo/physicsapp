@@ -72,14 +72,14 @@ export function labVerdict(s: GaugeState): Verdict | null {
   if (s.stage === 'diameter') {
     const direction = zero > 0 ? 'above' : 'below';
     return {
-      tone, title,
+      tone, title, status: s.mode === 'shown' ? 'shown' : 'correct',
       text: gaugeCorrection(s.id),
       why: `With no gap the gauge reads ${mm(Math.abs(zero))} ${direction} zero. Every reading carries that same offset. Subtract the empty reading to get ${mm(corrected)}. Averaging repeats cannot remove a fixed error.`,
     };
   }
   const higher = fixed.gpa > raw.gpa;
   return {
-    tone, title,
+    tone, title, status: s.mode === 'shown' ? 'shown' : 'correct',
     text: higher ? 'Smaller area, higher estimate.'
       : 'Larger area, lower estimate.',
     why: `The wire is unchanged. At the same pull, a ${higher ? 'smaller' : 'larger'} area gives ${higher ? 'higher' : 'lower'} calculated stress. Strain stays fixed, so the estimate of E ${higher ? 'rises' : 'falls'}.\n\nk = ${gradient.toFixed(1)} N/mm, L = ${length.toFixed(2)} m\nA = πd²/4: ${raw.area.toFixed(3)} to ${fixed.area.toFixed(3)} mm²\nE = kL/A: ${Math.round(raw.gpa)} to ${Math.round(fixed.gpa)} GPa`,

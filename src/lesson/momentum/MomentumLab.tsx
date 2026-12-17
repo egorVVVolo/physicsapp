@@ -43,7 +43,8 @@ function ComparisonReading({ next, onNext }: { next: Trial; onNext: () => void }
   };
   return <Frame scrollToTop={predicting ? 0 : stage === 'test' ? 1 : 2}
     fig={<TrialFigure t={c.rig} value={c.value} observed={c.observed} guided={c.guided} comparison />}
-    footer={<MainButton label={label} onPress={advance} disabled={picked === undefined} />}>
+    footer={<MainButton label={label} onPress={advance}
+      resultStatus={stage === 'test' && picked !== undefined ? picked === c.answer ? 'correct' : 'incorrect' : undefined} disabled={picked === undefined} />}>
     {predicting ? <>
       <Prompt>{keepUnits(c.prompt)}</Prompt>
       <OptionList grid>
@@ -92,7 +93,7 @@ function Experiment({ trial, onNext, repeat }: { trial: Trial; onNext: () => voi
     ? { tone: 'bad', title: 'Check the setup', text: keepUnits(cue) }
     : matches
       ? { tone: 'ok', title: 'That works!', text: keepUnits(insight), why: keepUnits(why) }
-      : { tone: 'neutral', title: 'The setting that works',
+      : { tone: 'neutral', status: 'shown', title: 'The setting that works',
         text: keepUnits(`You: ${formatSetting(trial, value)}. Target: ${formatSetting(trial, answer)}.`), why: keepUnits(why) };
 
   return <Frame

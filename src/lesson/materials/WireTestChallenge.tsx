@@ -1,3 +1,4 @@
+import type { ResultStatus } from '@/ui/verdict-copy';
 import { useEffect, useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { ChallengeScreen } from '@/content/types';
@@ -29,12 +30,13 @@ function Link({ label, press }: { label: string; press: () => void }) {
   </Pressable>;
 }
 
-function Actions({ label, press, finish, disabled }: {
+function Actions({ label, press, finish, disabled, resultStatus }: {
+  resultStatus?: ResultStatus;
   label: string; press: () => void; finish?: () => void; disabled?: boolean;
 }) {
   return <View style={s.actions}>
     {finish && <Link label="Finish lesson" press={finish} />}
-    <View style={s.primary}><MainButton label={label} onPress={press} disabled={disabled} /></View>
+    <View style={s.primary}><MainButton resultStatus={resultStatus} label={label} onPress={press} disabled={disabled} /></View>
   </View>;
 }
 
@@ -153,7 +155,7 @@ function Task(props: Controls) {
   const retry = d.mode === 'miss';
   const correction = retry || d.mode === 'invalid';
   const field = d.stage === 'span' || d.stage === 'decision' ? null : d.stage;
-  return <Frame follow={correction ? 1 : undefined} footer={<Actions label="Check" press={() => send('check')}
+  return <Frame follow={correction ? 1 : undefined} footer={<Actions label="Check" resultStatus={retry ? 'incorrect' : correction ? 'invalid' : undefined} press={() => send('check')}
     finish={finish} disabled={!d.raw.trim() || d.mode !== 'entry'} />}>
     {d.stage === 'span' && <View style={s.row}>
       <Text style={[s.heading, { color:p.ink }]}>{`Optional · wire ${d.id}`}</Text>
@@ -197,7 +199,7 @@ function Review(props: Controls) {
   const shown = result === 'shown';
   const lead = shown ? '**Answer shown.** ' : result === 'retry' ? '**Correct on retry.** ' : '**Correct.** ';
   const last = d.stage === 'wout';
-  return <Frame footer={<Actions label={advance[d.stage]} press={last ? finish : () => send('next')} finish={last ? undefined : finish} />}>
+  return <Frame footer={<Actions resultStatus={shown ? 'shown' : 'correct'} label={advance[d.stage]} press={last ? finish : () => send('next')} finish={last ? undefined : finish} />}>
     <Trace {...props} />
     <Response kind={shown ? 'shown' : 'ok'} text={lead + wireReview(d)} />
     <View style={s.row}>

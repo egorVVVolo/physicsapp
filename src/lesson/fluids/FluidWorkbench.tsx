@@ -120,8 +120,9 @@ export function FluidWorkbench({ name, screen, onNext }: Props) {
     setApply(true);
   }
 
-  const submit = <MainButton label={action} disabled={!raw.trim() || checked === raw} onPress={check} />;
-  const footer = solved ? <MainButton label="Continue" onPress={onNext} /> : !applied ? submit :
+  const submit = <MainButton label={action} resultStatus={invalid ? 'invalid' : canReveal ? 'incorrect' : undefined}
+    disabled={!raw.trim() || checked === raw} onPress={check} />;
+  const footer = solved ? <MainButton label="Continue" resultStatus={reveal ? 'shown' : 'correct'} onPress={onNext} /> : !applied ? submit :
     <View style={s.actions}>
       <View style={{ flex: 1 }}>{submit}</View>
       <Pressable accessibilityRole="button" accessibilityLabel="Skip this trial" onPress={() => { Keyboard.dismiss(); onNext(); }}

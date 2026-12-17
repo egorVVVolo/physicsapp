@@ -30,8 +30,8 @@ type Navigation = { send: Dispatch; finish: () => void };
 type Option<T> = readonly [id: T, label: string, spoken?: string];
 
 /** A second tap must not also hit a newly enabled Check or Finish in the same spot. */
-function Action({ label, press, disabled, guardTap, resultTone }: {
-  label: string; press: () => void; disabled?: boolean; guardTap?: boolean; resultTone?: 'bad' | 'ok';
+function Action({ label, press, disabled, guardTap, resultStatus }: {
+  label: string; press: () => void; disabled?: boolean; guardTap?: boolean; resultStatus?: 'correct' | 'incorrect' | 'invalid';
 }) {
   const [locked, setLocked] = useState(!!guardTap);
   useEffect(() => {
@@ -39,7 +39,7 @@ function Action({ label, press, disabled, guardTap, resultTone }: {
     const timer = setTimeout(() => setLocked(false), 240);
     return () => clearTimeout(timer);
   }, [locked]);
-  return <MainButton label={label} onPress={press} disabled={disabled || locked} keepToneWhenDisabled={locked} resultTone={resultTone} />;
+  return <MainButton label={label} onPress={press} disabled={disabled || locked} keepToneWhenDisabled={locked} resultStatus={resultStatus} />;
 }
 
 function Choices<T extends string>({ name, options, value, choose }: {
@@ -107,7 +107,7 @@ function ContactVerdict({ correct, cue, label, press, why }: {
       </Pressable>
     </View>
     <Body style={[s.responseText, desktop && desktopAnswer.cue, { color: p.ink }]}>{cue}</Body>
-    <Action label={label} press={press} guardTap resultTone={tone} />
+    <Action label={label} press={press} guardTap resultStatus={correct ? 'correct' : 'incorrect'} />
   </View>;
 }
 
@@ -310,7 +310,7 @@ function TransportPage({ d, send, finish }: Navigation & { d: TransferDraft }) {
       <ForceEntry d={d} invalid={invalid} send={action => { setInvalid(false); send(action); }} />
     </> : d.view === 'pair' ? <PartnerEntry d={d} send={send} /> : null;
 
-  return <Frame key={d.view} stillContent startAtEnd={editing} footer={verdict ? null : <Action label={label} press={press} disabled={disabled} guardTap={readyPair || editing} />}
+  return <Frame key={d.view} stillContent startAtEnd={editing} footer={verdict ? null : <Action label={label} press={press} disabled={disabled} resultStatus={invalid ? 'invalid' : undefined} guardTap={readyPair || editing} />}
     answerFooter={verdict ? <ContactVerdict correct={right} cue={transferFeedback(d, verdict)} label={label}
       press={press} why={() => send('why')} /> : null}>
     {right || reveal ? <ParcelContactFigure input={input} mode="solution" solution={solveTransfer(input)} />

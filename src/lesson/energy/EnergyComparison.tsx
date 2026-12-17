@@ -134,7 +134,7 @@ export function EnergyComparison({ rig, setting, index, setIndex, why, onNext, o
   }, []);
 
   return <>
-    <Frame stillContent footer={<MainButton label="Continue" onPress={onNext} />}>
+    <Frame stillContent footer={<MainButton label="Continue" resultStatus="correct" onPress={onNext} />}>
       <View style={s.head}>
         <Mark kind="ok" size={20} color={p.okText} />
         <Text accessibilityRole="header" accessibilityLabel={'Correct. ' + rig.title}

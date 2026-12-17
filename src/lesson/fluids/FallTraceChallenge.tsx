@@ -1,3 +1,4 @@
+import type { ResultStatus } from '@/ui/verdict-copy';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { ChallengeScreen } from '@/content/types';
@@ -218,7 +219,8 @@ function attempt(d: TraceDraft) {
 
 // Keep the familiar primary action and a full-size way out. Guard a new footer
 // against the trailing tap from the screen immediately before it.
-function Actions({ label, press, disabled, skip }: {
+function Actions({ label, press, disabled, skip, resultStatus }: {
+  resultStatus?: ResultStatus;
   label: string; press: () => void; disabled?: boolean; skip?: () => void;
 }) {
   const [locked, setLocked] = useState(true);
@@ -228,7 +230,7 @@ function Actions({ label, press, disabled, skip }: {
   }, []);
   return <View style={s.row}>
     <View style={s.primary}>
-      <MainButton label={label} onPress={press} disabled={disabled || locked} keepToneWhenDisabled={locked && !disabled} />
+      <MainButton resultStatus={resultStatus} label={label} onPress={press} disabled={disabled || locked} keepToneWhenDisabled={locked && !disabled} />
     </View>
     {skip && <Link label="Skip" press={skip} disabled={locked} />}
   </View>;
@@ -254,7 +256,7 @@ function TracePage({ d, screen, send, finish, invalid }: {
     <Link label="Setup" press={() => send('notes')} />
     <Link label="Hint" press={() => send('hint')} />
   </View>;
-  const check = <Actions label="Check" press={() => send('check')} skip={finish} disabled={!raw.trim()} />;
+  const check = <Actions label="Check" resultStatus={invalid ? 'invalid' : undefined} press={() => send('check')} skip={finish} disabled={!raw.trim()} />;
   switch (d.page) {
     case 'intro': return <Frame center footer={<Actions label="Compare runs" press={() => send('start')} skip={finish} />}>
       <Prompt>{screen.prompt}</Prompt>
@@ -305,7 +307,7 @@ function TracePage({ d, screen, send, finish, invalid }: {
         </View>
       </Frame>;
     }
-    case 'miss': return <Frame center footer={<Actions label="Try again" press={() => send('edit')} skip={finish} />}>
+    case 'miss': return <Frame center footer={<Actions label="Try again" resultStatus="incorrect" press={() => send('edit')} skip={finish} />}>
       <Body accessibilityLiveRegion="polite" style={[s.verdict, { color: p.badText }]}>Not quite</Body>
       <Prompt>{`${id === 'eta' ? 'You tried' : 'You chose'}: ${attempt(d)}`}</Prompt>
       {observation}
@@ -321,7 +323,7 @@ function TracePage({ d, screen, send, finish, invalid }: {
       const control = id === 'large' && outcome !== 'independent';
       const finishNow = id === 'control' || (id === 'large' && !control);
       const label = finishNow ? 'Finish' : control ? 'Try a new bead' : id === 'log' ? 'Find viscosity' : 'Test a larger bead';
-      return <Frame center footer={<Actions label={label} press={finishNow ? finish : () => send('next')} />}>
+      return <Frame center footer={<Actions label={label} resultStatus={shown ? 'shown' : 'correct'} press={finishNow ? finish : () => send('next')} />}>
         <Body accessibilityLiveRegion="polite" style={[s.verdict, { color: shown ? p.muted : p.okText }]}>{status}</Body>
         {figure}
         {id === 'eta' && !shown && <Prompt>{`Your estimate: ${attempt(d)}`}</Prompt>}

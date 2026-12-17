@@ -132,6 +132,7 @@ export function PanelChallenge({ screen, saved, onDraft, onNext }: { screen: Cha
     : site ? kind ? `Direction at ${site}?` : siteNames[site] : 'Forces on the panel';
   return (
     <Frame scrollToTop={step} footer={<MainButton label={action}
+      resultStatus={setup || site ? undefined : draft.model ? 'shown' : solved ? 'correct' : checking ? 'incorrect' : undefined}
       disabled={!setup && !decided && (!hasArrows || !!site)} onPress={submit} />}>
       <View style={s.editor}>
         <Prompt>{header}</Prompt>

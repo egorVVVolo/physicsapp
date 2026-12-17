@@ -1,3 +1,4 @@
+import type { ResultStatus } from '@/ui/verdict-copy';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import type { ChallengeScreen } from '@/content/types';
@@ -40,13 +41,14 @@ function Link({ label, press }: { label: string; press: () => void }) {
 }
 
 // A quick second tap on the previous step should not submit, reveal or skip the new one.
-function Action({ label, press, disabled }: { label: string; press: () => void; disabled?: boolean }) {
+function Action({ label, press, disabled, resultStatus }: {
+  resultStatus?: ResultStatus; label: string; press: () => void; disabled?: boolean }) {
   const [locked, setLocked] = useState(true);
   useEffect(() => {
     const timer = setTimeout(() => setLocked(false), 240);
     return () => clearTimeout(timer);
   }, []);
-  return <MainButton label={label} onPress={press} disabled={disabled || locked} keepToneWhenDisabled={locked} />;
+  return <MainButton resultStatus={resultStatus} label={label} onPress={press} disabled={disabled || locked} keepToneWhenDisabled={locked} />;
 }
 
 function Entry({ d, send, invalid }: { d: GateDraft; send: Send; invalid: boolean }) {
@@ -237,7 +239,7 @@ function GatePage({ d, screen, send, finish, invalid }: {
     </Frame>;
     // The value field is the last authored block, even after phone reflow.
     // The first pass introduces the evidence; a retry returns to the editor.
-    case 'predict': return <Frame startAtEnd={d.attempts > 0} endInView={d.attempts > 0 ? 2 : undefined} footer={<Action label="Check" press={() => send('check')} disabled={!d.raw.trim()} />}>
+    case 'predict': return <Frame startAtEnd={d.attempts > 0} endInView={d.attempts > 0 ? 2 : undefined} footer={<Action label="Check" resultStatus={invalid ? 'invalid' : undefined} press={() => send('check')} disabled={!d.raw.trim()} />}>
       {trail && <Prompt>A second run</Prompt>}
       <Body style={s.note}>A starts to the left of B. They meet and separate on a smooth, level track. Take right as positive.</Body>
       <Body style={s.note}>Each arrow gives the direction seen on camera. Each time is one flag crossing at steady speed. The masses include the flags.</Body>
@@ -260,7 +262,7 @@ function GatePage({ d, screen, send, finish, invalid }: {
       const title = revealed ? 'Recording revealed' : result === 'retried' ? 'Correct on retry' : 'Correct';
       return <Frame fig={reviewFigure} figFirst stillContent footer={null}
         answerFooter={<VerdictFooter stage="settled" previewWhy={false}
-          verdict={{ tone: revealed ? 'neutral' : 'ok', title, text: match.kind === 'match' ? match.cue : 'Does the recording agree?' }}
+          verdict={{ status: revealed ? 'shown' : 'correct', tone: revealed ? 'neutral' : 'ok', title, text: match.kind === 'match' ? match.cue : 'Does the recording agree?' }}
           button={{ label: 'Compare totals', onPress: () => send('compare') }} />}>
         {reviewReadings}
         <Body style={s.note}>{'You tried ' + withUnit(d.raw) + '.'}</Body>
@@ -296,9 +298,12 @@ function GatePage({ d, screen, send, finish, invalid }: {
     </Frame>;
     case 'answer': {
       const extra = !trail && d.revealed;
+      // This is a separate choice, not a second grade for the earlier velocity.
+      const reason = gateReason(d);
+      const status = !reason ? undefined : reason === 'correct' ? 'correct' : 'incorrect';
       return <Frame footer={extra
-        ? <Action label="A second run" press={() => send('transfer')} />
-        : <Action label="Finish" press={finish} />}>
+        ? <Action resultStatus={status} label="A second run" press={() => send('transfer')} />
+        : <Action resultStatus={status} label="Finish" press={finish} />}>
         {explanation(d, screen)}
         {!trail && (extra ? <Link label="Finish" press={finish} /> : <Link label="A second run" press={() => send('transfer')} />)}
       </Frame>;

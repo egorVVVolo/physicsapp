@@ -73,13 +73,16 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
   const [trial, setTrial] = useState<number>();
   const pair = useMemo(() => comparison(screen), [screen]);
   const rig = solved && pair;
-  const backToModel = (event: GestureResponderEvent) => {
+  const leaveQuestion = () => {
     if (explicit) {
-      recordPrimaryPress(event.nativeEvent, Platform.OS === 'web');
       live.current.onModel = true;
       if (goal?.kind === 'gate') onGateSettled(live.current.sample, false);
     }
     setAnswering(false);
+  };
+  const backToModel = (event: GestureResponderEvent) => {
+    if (explicit) recordPrimaryPress(event.nativeEvent, Platform.OS === 'web');
+    leaveQuestion();
   };
   if (rig && (!revisiting || answering)) return <EnergyComparison rig={rig} setting={committed?.value ?? value} why={q.right}
     index={trial ?? rig.start} setIndex={setTrial}
@@ -88,18 +91,23 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
   if (testing && pair && !solved) return <EnergyTest rig={pair} onBack={() => setTesting(false)} />;
   if (testing && force) return <ForceTest trial={force} figN={figN} onBack={() => setTesting(false)} />;
   const back = <ToolButton label="Back to the model" onPress={backToModel} disabled={lockBack} />;
+  // The model can be revisited with a saved selection. It is not a new check.
+  const status = sel === null || (split && !answering) ? undefined : solved ? 'correct' : 'incorrect';
   const action = force?.action ?? (!solved && pair?.action);
   const experiment = action && sel !== null && (!split || answering) ? (
     <View style={styles.inline}>
       {split && <View style={styles.returnControl}>{back}</View>}
       <View style={styles.track}>
-        <ToolButton label={action} onPress={() => setTesting(true)} />
+        {split && status === 'incorrect'
+          ? <VerdictButton label={action} resultStatus={status} onPress={() => setTesting(true)} />
+          : <ToolButton label={action} onPress={() => setTesting(true)} />}
       </View>
     </View>
   ) : null;
   // Keep the clue and a way back together. The paired Energy questions
   // have no use for a disabled Continue; other experiments keep their flow.
-  const retry = split && !solved && (experiment || (answering && pair && back));
+  const retry = split && !solved && (experiment || (answering && pair &&
+    (status ? <VerdictButton label="Back to the model" resultStatus={status} onPress={leaveQuestion} /> : back)));
   const returnToModel = split ? back :
     <Instruction>{solved ? 'You can keep moving the slider.' : 'Tap an answer. You can keep moving the slider.'}</Instruction>;
   // The short-phone receipt has the chosen answer and its explanation,
@@ -120,7 +128,7 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
     setAnswering(true);
   };
   const Button = explicit ? VerdictButton : MainButton;
-  const next = <Button key={showModel ? 'model' : 'question'}
+  const next = <Button key={showModel ? 'model' : 'question'} resultStatus={status}
     label={rig ? 'Return to comparison' : split && showModel ? 'Go to question' : 'Continue'}
     onPress={rig || (split && showModel) ? toQuestion : onNext}
     disabled={split && showModel ? (endpoints ? !reboundReady : goal ? !rig && !canCommitEnergyGoal(goal, !gateTiming) : !moved) : !solved} />;

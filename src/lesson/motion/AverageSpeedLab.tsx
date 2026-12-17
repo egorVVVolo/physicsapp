@@ -79,7 +79,8 @@ function CartRace({ screen, onNext }: { screen: LabScreen; onNext: () => void })
     <View style={styles.raceActions}>
       {result && !reduced && <ToolButton label="Replay" onPress={play} />}
       <View style={{ flex: 1 }}>
-        <MainButton label={result ? 'Continue' : 'Show result'} onPress={result ? onNext : reveal} />
+        <MainButton resultStatus={result ? picked === 'A' ? 'correct' : 'incorrect' : undefined}
+          label={result ? 'Continue' : 'Show result'} onPress={result ? onNext : reveal} />
       </View>
     </View>
   ) : null;
@@ -302,12 +303,13 @@ function DiamondClock({ onRead }: { onRead: (result: 'solved' | 'shown') => void
 
   const correction = desktop && shot && shot.kind !== 'editing' && (
     <VerdictFooter stage="retry" verdict={{
-      tone: invalid ? 'neutral' : 'bad', title: invalid ? 'Check the time format' : 'Not quite',
+      status: invalid ? 'invalid' : 'incorrect', tone: invalid ? 'neutral' : 'bad', title: invalid ? 'Check the time format' : 'Not quite',
       text: shot.cue,
     }} button={{ label: 'Edit time', onPress: () => setEditRequest(n => n + 1) }} />
   );
   return (
-    <Frame center stillContent footer={<MainButton label="Check time" disabled={disabled} onPress={check} />}
+    <Frame center stillContent footer={<MainButton label="Check time"
+      resultStatus={invalid ? 'invalid' : shot?.kind === 'miss' ? 'incorrect' : undefined} disabled={disabled} onPress={check} />}
       follow={editRequest} answerFooter={correction}>
       <View style={[styles.clockHeading, compactDesk && styles.clockRow]}>
         {(!shot || shot.kind === 'editing' || desktop) && <Prompt>When does B reach the diamond?</Prompt>}
@@ -386,10 +388,10 @@ function WorkedRace({ screen, onNext }: { screen: LabScreen; onNext: () => void 
     const calculation = 'B takes ' + runB.change + ' m ÷ (' + runB.slow + ' m/s) = ' + runB.first + ' s.';
     const solved = reading === 'solved';
     return <Frame center stillContent settleOnOpen answerFooter={desktop && <VerdictFooter
-      verdict={{ tone: solved ? 'ok' : 'neutral', title: solved ? 'Correct' : 'Calculation shown',
+      verdict={{ status: solved ? 'correct' : 'shown', tone: solved ? 'ok' : 'neutral', title: solved ? 'Correct' : 'Calculation shown',
         text: calculation, why: 'Use the speed before the diamond. B only speeds up after covering the first 18 m.' }}
       button={{ label: 'Compare both journeys', onPress: () => setDetail(true) }} />}
-      footer={<MainButton label="Add the faster legs" onPress={() => setDetail(true)} />}>
+      footer={<MainButton resultStatus={solved ? 'correct' : 'shown'} label="Add the faster legs" onPress={() => setDetail(true)} />}>
       <View style={styles.comparisonTools}>
         <Prompt>{screen.title}</Prompt>
         <RaceBars distances={false} detail={false} />

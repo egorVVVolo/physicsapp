@@ -1,3 +1,4 @@
+import type { ResultStatus } from '@/ui/verdict-copy';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { ChallengeScreen } from '@/content/types';
@@ -35,7 +36,8 @@ function Link({ label, press }: { label: string; press: () => void }) {
 
 // Check and Finish can occupy the same spot after the answer. Do not let a
 // buffered second tap dismiss the comparison before the pupil sees it.
-function Actions({ label, press, skip, disabled = false, guard = false }: {
+function Actions({ label, press, skip, disabled = false, guard = false, resultStatus }: {
+  resultStatus?: ResultStatus;
   label: string; press: () => void; skip?: () => void; disabled?: boolean; guard?: boolean;
 }) {
   const [locked, setLocked] = useState(guard);
@@ -47,7 +49,7 @@ function Actions({ label, press, skip, disabled = false, guard = false }: {
   return <View style={s.actions}>
     {skip && <Link label="Finish lesson" press={skip} />}
     <View style={s.primary}>
-      <MainButton label={label} onPress={press} disabled={disabled || locked} keepToneWhenDisabled={locked} />
+      <MainButton resultStatus={resultStatus} label={label} onPress={press} disabled={disabled || locked} keepToneWhenDisabled={locked} />
     </View>
   </View>;
 }
@@ -126,7 +128,7 @@ function Entry({ d, send, finish, screen }: Page & { screen: ChallengeScreen }) 
   const invalid = view === 'format' ? assessEnergy(d) : null;
   const retry = view === 'miss';
   return <Frame follow={retry || invalid ? 1 : undefined}
-    footer={<Actions label="Check" press={() => send('check')} skip={finish} disabled={!ready || view !== 'entry'} />}>
+    footer={<Actions label="Check" resultStatus={retry ? 'incorrect' : invalid ? 'invalid' : undefined} press={() => send('check')} skip={finish} disabled={!ready || view !== 'entry'} />}>
     {scene === 'lift' && <Prompt>Optional: the cargo lift</Prompt>}
     {pair ? <DriveRaceFigure scene={scene} {...pairs[scene]} moment="givens" /> :
       <CrateLedgerFigure scene={scene} {...loads[scene]} />}
@@ -178,7 +180,7 @@ function Review({ d, send, finish }: Page) {
   const shown = result === 'revealed';
   const extra = result !== 'independent' && (scene === 'lift' || scene === 'drives');
   const lead = shown ? '**Answer shown.** ' : result === 'assisted' ? '**Correct on retry.** ' : '**Correct.** ';
-  return <Frame footer={<Actions guard label={pair ? 'Finish lesson' : 'Compare drives'}
+  return <Frame footer={<Actions guard resultStatus={shown ? 'shown' : 'correct'} label={pair ? 'Finish lesson' : 'Compare drives'}
     press={pair ? finish : () => send('compare')} skip={pair ? undefined : finish} />}>
     {pair ? <DriveRaceFigure scene={scene} {...pairs[scene]} moment={moment} /> :
       <CrateLedgerFigure scene={scene} {...loads[scene]} usefulJ={solveLoad(loads[scene]).usefulJ} />}
