@@ -288,6 +288,10 @@ export function Frame({ children, footer, answerFooter, center, fig, figAfter, f
   const nextPartStatus = partStatus ?? (isValidElement<{ resultStatus?: ResultStatus }>(footer)
     ? footer.props.resultStatus : undefined);
   const nextPart = paged && !finalPage && !hasVerdict;
+  // Keep the taller of the real action and its pagination replacement in
+  // layout. Otherwise a taller final action can push its own evidence to a
+  // new page, disappear, shrink the footer, fit again and keep oscillating.
+  const stacked = nextPart && !!nextPartStatus;
   let previousPositive = false;
 
   return (
@@ -363,14 +367,14 @@ export function Frame({ children, footer, answerFooter, center, fig, figAfter, f
         </ScrollView>
       </View>
       <View {...invisible(!footerReady)} style={[styles.footer, !footerReady && [styles.measuring, webHidden], hasVerdict && { backgroundColor: p.page, borderTopColor: calculation === 'revealing' ? p.page : p.line, borderTopWidth: 1 }]}>
-        <View style={[styles.footerColumn, wide && styles.wide]}>
-          <View {...invisible(nextPart)} style={nextPart && [nextPartStatus ? styles.outOfFlow : styles.covered, webHidden]}>
+        <View style={[styles.footerColumn, wide && styles.wide, stacked && styles.overlap]}>
+          <View {...invisible(nextPart)} style={nextPart && [styles.covered, stacked && styles.slot, webHidden]}>
             {hasVerdict ? answerFooter : legacyTail && hiddenTailFooter ? hiddenTailFooter(jumpTail) : footer}
           </View>
           {/* Keep the original disabled Check in place until the measured
               verdict appears. It cannot be activated or reached by Tab. */}
           {calculation === 'revealing' && <View {...invisible(true)} style={styles.next}>{footer}</View>}
-          {nextPart && <View testID="phone-page-next" style={!nextPartStatus && styles.next}>
+          {nextPart && <View testID="phone-page-next" style={stacked ? [styles.slot, styles.overlapNext] : styles.next}>
             {readTail && hiddenTailFooter && index === pages.length-2 ? hiddenTailFooter(jumpTail) :
               <MainButton label="Next part" resultStatus={nextPartStatus} onPress={() => turn(index + 1)} />}
           </View>}
@@ -393,7 +397,9 @@ const styles = StyleSheet.create({
   measure: { flexShrink: 0, width: '100%' },
   offPage: { height: 0, overflow: 'hidden', opacity: 0, flexShrink: 0 },
   covered: { opacity: 0, minHeight: 58 },
-  outOfFlow: { position: 'absolute', width: '100%', opacity: 0 },
+  overlap: { flexDirection: 'row', alignItems: 'flex-end' },
+  slot: { width: '100%', flexShrink: 0 },
+  overlapNext: { marginStart: '-100%' },
   footer: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 12 },
   footerColumn: { minHeight: 58, width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center' },
   next: { position: 'absolute', bottom: 0, left: 0, right: 0 },
