@@ -23,7 +23,7 @@ export const average = {
     lab('compare-times', 'cycleSwitch', 'Time to the diamond',
       `How long does B take to cover its first ${equalDistanceRun.change} m at ${equalDistanceRun.slow} m/s?`, 'Compare average speeds'),
     lab('average-rule', 'cycleSwitch', 'Average speed',
-      'Cover the same distance at one steady speed in the same time. That’s your **average speed**. The clock keeps running during stops.', 'Try the steps'),
+      'A cart moving steadily at this speed would finish at the same time. The clock keeps running during stops.', 'Try the steps'),
     {
       id: 'build-the-method', kind: 'order',
       prompt: 'Put the steps in order',
@@ -65,7 +65,7 @@ export const average = {
         { value: rounded(rate(distance, photoTrial.positionsMetres.length * photoTrial.intervalSeconds)), cue: 'Count the gaps between the three frames. The clock starts at P.' },
       ],
     },
-    { ...explain('inspection-window', 'The inspection cart’s tracker pauses during the stop. Why is its average speed higher than the whole-trip average?',
+    { ...explain('inspection-window', 'The tracker runs only when the inspection cart is moving. Why is its average speed higher than the whole-trip average?',
       'My explanation says that both calculations use the same distance. The tracker divides by less time because it leaves out the stop.',
       `The tracker skips the stop from ${stop.from} s to ${stop.to} s. It divides the same distance by ${movingTime} s instead of ${elapsedOnInspection} s, giving a higher average.`), evidence: 'inspection-clock' },
   ], graph('s', 'Cart A at its average speed', equalTimeRun.mean, 0, equalTimeRun.total, equalTimeRun.length, 6)),
