@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import type { LabScreen } from '@/content/types';
 import { G, position, velocity } from '@/physics/kinematics';
+import { keepUnits } from '@/content/units';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
@@ -27,6 +28,8 @@ function signed(value: number) {
 
 export function FreeFallApex({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
   const { palette: p } = useTheme();
+  const { width, height } = useWindowDimensions();
+  const compact = width <= 370 && height <= 620;
   const [picked, setPicked] = useState<Direction>();
   const [missed, setMissed] = useState(false);
   const [revealed, setRevealed] = useState(false);
@@ -67,38 +70,63 @@ export function FreeFallApex({ screen, onNext }: { screen: LabScreen; onNext: ()
       ? 'Both point down. The ball speeds up as it falls.'
       : 'Velocity reaches zero for an instant. Gravity still acts.';
 
-  return <Frame footer={<MainButton label={revealed ? (complete ? 'Continue' : 'View before and after') : 'Check prediction'}
-    resultStatus={revealed ? 'correct' : missed ? 'incorrect' : undefined}
-    onPress={revealed ? onNext : check} disabled={revealed ? !complete : !picked} />}>
-    {revealed ? <Title>Watch the signs</Title> : <View style={styles.stack}>
-      <Title>{screen.title}</Title>
-      <Body style={[styles.copy, { color: missed ? p.badText : p.muted }]} accessibilityLiveRegion="polite">
-        {missed ? 'Which force is still acting on the ball at the top? Try the acceleration direction again.' : screen.body}
-      </Body>
-    </View>}
-    <View style={styles.stack}>
-      <ApexFigure time={time} revealed={revealed} />
-      {revealed ? <View style={styles.buttons} accessibilityLabel="Choose a time">
-        {times.map(t => <ToolButton key={t} label={instant(t)} selected={time === t} onPress={() => show(t)} />)}
-      </View> : <View style={styles.buttons} accessibilityLabel="Direction of acceleration">
-        {(['Up', 'Zero', 'Down'] as const).map(direction => <ToolButton key={direction} label={direction}
-          selected={picked === direction} onPress={() => choose(direction)} />)}
-      </View>}
+  const shortObservation = time < 0 ? 'Slowing as it rises.' : time > 0 ? 'Falling faster.' : 'Gravity still acts.';
+  const choice = (label: string, selected: boolean, onPress: () => void) => compact
+    ? <FreeFallChoice key={label} label={label} selected={selected} onPress={onPress} />
+    : <ToolButton key={label} label={label} selected={selected} onPress={onPress} />;
+  const setup = revealed ? (compact ? null : <Title>Watch the signs</Title>) : <View style={styles.stack}>
+    <Title>{screen.title}</Title>
+    <Body style={[styles.copy, { color: missed ? p.badText : p.ink }]} accessibilityLiveRegion="polite">
+      {missed ? (compact ? 'Which force is still acting?' : 'Which force is still acting on the ball at the top? Try the acceleration direction again.')
+        : compact ? 'Which way does it accelerate? Ignore drag.' : screen.body}
+    </Body>
+  </View>;
+  const evidence = <View style={styles.stack}>
+    <ApexFigure time={time} revealed={revealed} />
+    <View style={styles.buttons} accessibilityLabel={revealed ? 'Choose a time' : 'Direction of acceleration'}>
+      {revealed ? times.map(t => choice(instant(t), time === t, () => show(t)))
+        : (['Up', 'Zero', 'Down'] as const).map(direction => choice(direction, picked === direction, () => choose(direction)))}
     </View>
-    {revealed && <View style={[styles.measurements, { borderColor: p.lineStrong }]} accessibilityLiveRegion="polite">
+  </View>;
+  const result = revealed && <View style={[compact ? styles.compactMeasurements : styles.measurements, { borderColor: p.lineStrong }]}
+    accessibilityLiveRegion="polite" testID="free-fall-signed-readings">
+    {compact ? <>
+      <Readout value={signed(speed) + ' m/s'} label="Velocity" symbol="v" />
+      <Readout value={signed(-G) + ' m/s²'} label="Acceleration" symbol="a" />
+    </> : <>
       <Readout value={signed(speed) + ' m/s'} label="Velocity" />
       <Readout value={signed(-G) + ' m/s²'} label="Acceleration" />
-      <Body style={[styles.copy, styles.observation]}>{observation}</Body>
-    </View>}
+    </>}
+    <Body style={[styles.copy, styles.observation]}>{compact ? shortObservation : observation}</Body>
+  </View>;
+  return <Frame settleOnOpen={compact} footer={<MainButton label={revealed ? (complete ? 'Continue' : 'View before and after') : 'Check prediction'}
+    resultStatus={revealed ? 'correct' : missed ? 'incorrect' : undefined}
+    onPress={revealed ? onNext : check} disabled={revealed ? !complete : !picked} />}>
+    {compact ? <View style={styles.compactStack}>{setup}{evidence}{result}</View> : <>{setup}{evidence}{result}</>}
   </Frame>;
 }
 
-function Readout({ value, label }: { value: string; label: string }) {
+function Readout({ value, label, symbol }: { value: string; label: string; symbol?: 'v' | 'a' }) {
   const { palette: p } = useTheme();
+  if (symbol) return <Text accessibilityLabel={`${label}: ${value}`} style={[styles.signedReading, { color: p.ink }]}>
+    {keepUnits(symbol + ' = ' + value)}
+  </Text>;
   return <View style={styles.readout}>
     <Text style={[styles.value, { color: p.ink }]}>{value}</Text>
     <Text style={[styles.label, { color: p.muted }]}>{label}</Text>
   </View>;
+}
+
+export function FreeFallChoice({ label, short = label, selected, disabled, onPress }: {
+  label: string; short?: string; selected?: boolean; disabled?: boolean; onPress: () => void;
+}) {
+  const { palette: p } = useTheme();
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected, disabled }}
+    aria-pressed={selected} disabled={disabled} onPress={onPress}
+    style={({ pressed }) => [styles.compactChoice, { backgroundColor: selected ? p.ink : pressed ? p.selectBg : p.page,
+      borderColor: selected ? p.ink : p.lineStrong, opacity: disabled ? .5 : 1 }]}>
+    <Text style={[styles.choiceText, { color: selected ? p.page : p.ink }]}>{short}</Text>
+  </Pressable>;
 }
 
 export function ApexFigure({ time, revealed, positive }: { time: Time; revealed: boolean; positive?: 'up' | 'down' }) {
@@ -153,7 +181,13 @@ function Vector({ x, y, delta, color, label, side }: {
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 12 },
+  stack: { gap: 8 },
+  compactStack: { gap: 8 },
+  compactMeasurements: { gap: 0 },
+  signedReading: { fontFamily: font.bodySemi, fontSize: 20, lineHeight: 25, fontVariant: ['tabular-nums'] },
+  compactChoice: { flex: 1, minWidth: 44, minHeight: 44, paddingHorizontal: 3, paddingVertical: 3,
+    alignItems: 'center', justifyContent: 'center', borderRadius: radius.m, borderWidth: 1 },
+  choiceText: { fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 22, textAlign: 'center' },
   copy: { fontSize: 17, lineHeight: 24 },
   figure: { width: '100%', aspectRatio: 360 / 204, overflow: 'hidden', borderRadius: radius.m },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 import type { TextScreen } from '@/content/types';
 import { keepUnits } from '@/content/units';
@@ -14,7 +14,7 @@ import { fraction, variable } from '../math';
 import { MathDisplay } from '../MathDisplay';
 import { Body, Prompt, Title } from '../text';
 import { ToolButton } from './Controls';
-import { ApexFigure } from './FreeFallApex';
+import { ApexFigure, FreeFallChoice } from './FreeFallApex';
 
 const origin = { x: plotX(0), y: plotY(0) };
 const rise = practiceSlope.rise.toFixed(2);
@@ -28,6 +28,8 @@ const methodLabels = [['origin', 'Origin and A'], ['pair', 'A and B']] as const;
 
 /** A first calculation that distinguishes the gradient from a single height/time² ratio. */
 export function FreeFallSlopeBridge({ screen, onNext }: { screen: TextScreen; onNext: () => void }) {
+  const { width, height } = useWindowDimensions();
+  const compact = width <= 370 && height <= 620;
   const [state, setState] = useState<Bridge>(bridgeStart);
   const [positive, setPositive] = useState<'up' | 'down'>('up');
   const [flipped, setFlipped] = useState(false);
@@ -50,61 +52,73 @@ export function FreeFallSlopeBridge({ screen, onNext }: { screen: TextScreen; on
     setState(current => advanceBridge(current));
   }
 
-  return (
-    <Frame scrollToTop={physicalProgress} footer={<MainButton label={buttonLabel[stage]}
-      resultStatus={stage === 'gradient' ? 'correct' : stage === 'choose' && triedOrigin && !selected ? 'incorrect' : undefined}
-      disabled={(stage === 'axis' && !flipped) || (stage === 'choose' && !selected)} onPress={advance} />}>
-      {stage === 'axis' && <>
-        <Title>Flip the axis</Title>
-        <View style={styles.step}>
-          <ApexFigure time={0} revealed positive={positive}/>
-          <View style={styles.methods}>
-            {(['up', 'down'] as const).map(axis => <ToolButton key={axis}
-              label={axis === 'up' ? 'Up positive' : 'Down positive'} selected={positive === axis} toggle
-              onPress={() => { feedback.pick(); setPositive(axis); if (axis === 'down') setFlipped(true); }}/>)}
-          </View>
+  const content = <>
+    {stage === 'axis' && <>
+      <Title>Flip the axis</Title>
+      <View style={styles.step}>
+        <ApexFigure time={0} revealed positive={positive} />
+        <View style={styles.methods}>
+          {(['up', 'down'] as const).map(axis => {
+            const label = axis === 'up' ? 'Up positive' : 'Down positive';
+            const onPress = () => { feedback.pick(); setPositive(axis); if (axis === 'down') setFlipped(true); };
+            return compact ? <FreeFallChoice key={axis} label={label} short={axis === 'up' ? 'Up is +' : 'Down is +'}
+              selected={positive === axis} onPress={onPress} />
+              : <ToolButton key={axis} label={label} selected={positive === axis} toggle onPress={onPress} />;
+          })}
         </View>
-        <Body style={styles.cue} accessibilityLiveRegion="polite">
-          {positive === 'up' ? screen.body[0] : 'Gravity still points down. Only its sign flips: a = +g. The drop rig uses this axis.'}
-        </Body>
-      </>}
-      {stage === 'choose' && <>
-        <Prompt>Which two points give the gradient?</Prompt>
-        <View style={styles.step}>
-          <PracticeGraph overlay={graphOverlay(state)} />
-          <Body style={styles.cue}>{keepUnits(`Down is positive. Gauge at release: ${offset} m.`)}</Body>
-          <View style={styles.methods}>
-            {methodLabels.map(([method, label]) => <ToolButton key={method} label={label}
-              selected={selected === method} disabled={method === 'origin' && triedOrigin} onPress={() => select(method)} />)}
-          </View>
-          {triedOrigin && <Body style={styles.cue} accessibilityLiveRegion="polite">
-            The dotted line starts off the fit. Use two points on the fitted line.
-          </Body>}
+      </View>
+      <Body style={styles.cue} accessibilityLiveRegion="polite">
+        {compact ? (positive === 'up' ? 'Gravity down: a = −g.' : 'Still down: a = +g.')
+          : positive === 'up' ? screen.body[0] : 'Gravity still points down. Only its sign flips: a = +g. The drop rig uses this axis.'}
+      </Body>
+    </>}
+    {stage === 'choose' && <>
+      <Prompt>{compact ? 'Choose two points' : 'Which two points give the gradient?'}</Prompt>
+      <View style={styles.step}>
+        <PracticeGraph overlay={graphOverlay(state)} />
+        <Body style={styles.cue} accessibilityLiveRegion="polite">{keepUnits(compact
+          ? triedOrigin ? 'Dotted line misses the fit.' : `Gauge at release: ${offset} m.`
+          : `Down is positive. Gauge at release: ${offset} m.`)}</Body>
+        <View style={styles.methods}>
+          {methodLabels.map(([method, label]) => {
+            const disabled = method === 'origin' && triedOrigin;
+            return compact ? <FreeFallChoice key={method} label={label} short={method === 'origin' ? 'Origin, A' : label}
+              selected={selected === method} disabled={disabled} onPress={() => select(method)} />
+              : <ToolButton key={method} label={label} selected={selected === method} disabled={disabled} onPress={() => select(method)} />;
+          })}
         </View>
-      </>}
-      {stage === 'gradient' && <>
-        <Prompt>Does the zero matter?</Prompt>
-        <PracticeGraph overlay={graphOverlay(state)} zeroed={zeroed} />
-        <View style={styles.step} accessibilityLiveRegion="polite">
-          <Body style={styles.cue}>{zeroed
-            ? `Both readings fell by ${offset} m. The rise is still ${rise} m.`
-            : 'Divide rise by run. Will the slope change if the gauge starts at zero?'}</Body>
-          <MathDisplay expression={[[fraction(`${rise} m`, `${run} s²`), `= ${slope} m/s²`]]}
-            spoken={`Gradient equals ${rise} metres divided by ${run} seconds squared, equals ${slope} metres per second squared.`}/>
-          <ToolButton label={zeroed ? 'Restore offset' : 'Re-zero gauge'} onPress={() => {
-            feedback.pick();
-            setZeroed(!zeroed);
-          }}/>
-        </View>
-      </>}
-      {stage === 'gravity' && <>
-        <Title>Double the gradient</Title>
-        <Body>From rest, the ball drops h = ½gt². The height offset does not change the gradient: it is still g/2.</Body>
-        <MathDisplay expression={[[variable('g'), `= 2 × ${slope} m/s²`], [`= ${gravity} m/s²`]]}
-          spoken={`g equals two times ${slope} metres per second squared, equals ${gravity} metres per second squared.`}/>
-      </>}
-    </Frame>
-  );
+        {!compact && triedOrigin && <Body style={styles.cue} accessibilityLiveRegion="polite">
+          The dotted line starts off the fit. Use two points on the fitted line.
+        </Body>}
+      </View>
+    </>}
+    {stage === 'gradient' && <>
+      <Prompt>{compact ? 'Same slope?' : 'Does the zero matter?'}</Prompt>
+      <PracticeGraph overlay={graphOverlay(state)} zeroed={zeroed} />
+      <View style={styles.step} accessibilityLiveRegion="polite">
+        {(!compact || zeroed) && <Body style={styles.cue}>{compact ? `Same ${rise} m rise.`
+          : zeroed ? `Both readings fell by ${offset} m. The rise is still ${rise} m.`
+            : 'Divide rise by run. Will the slope change if the gauge starts at zero?'}</Body>}
+        <MathDisplay expression={[[fraction(`${rise} m`, `${run} s²`), `= ${slope} m/s²`]]}
+          spoken={`Gradient equals ${rise} metres divided by ${run} seconds squared, equals ${slope} metres per second squared.`} />
+        <ToolButton label={zeroed ? 'Restore offset' : 'Re-zero gauge'} onPress={() => {
+          feedback.pick();
+          setZeroed(!zeroed);
+        }} />
+      </View>
+    </>}
+    {stage === 'gravity' && <>
+      <Title>Double the gradient</Title>
+      <Body>From rest, the ball drops h = ½gt². The height offset does not change the gradient: it is still g/2.</Body>
+      <MathDisplay expression={[[variable('g'), `= 2 × ${slope} m/s²`], [`= ${gravity} m/s²`]]}
+        spoken={`g equals two times ${slope} metres per second squared, equals ${gravity} metres per second squared.`} />
+    </>}
+  </>;
+  return <Frame settleOnOpen={compact} scrollToTop={physicalProgress} footer={<MainButton label={buttonLabel[stage]}
+    resultStatus={stage === 'gradient' ? 'correct' : stage === 'choose' && triedOrigin && !selected ? 'incorrect' : undefined}
+    disabled={(stage === 'axis' && !flipped) || (stage === 'choose' && !selected)} onPress={advance} />}>
+    {compact ? <View style={styles.step}>{content}</View> : content}
+  </Frame>;
 }
 
 function PracticeGraph({ overlay, zeroed = false }: { overlay: ReturnType<typeof graphOverlay>; zeroed?: boolean }) {
