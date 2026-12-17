@@ -43,7 +43,7 @@ export function PositionMeeting({ screen, draft, onAction, onNext }: Props) {
     ? endpoints[step] === undefined ? undefined : { time: endTime, position: endpoints[step]! }
     : point;
   const aids = hintFor === step;
-  const instruction = draft.endpointChecked && placing ? 'Not quite. Use start + velocity × 6 s.'
+  const instruction = draft.endpointChecked && placing ? (narrow ? 'Start + velocity × 6 s.' : 'Use start + velocity × 6 s.')
     : aids && placing ? 'Add the six-second change to the starting dot.'
     : aids ? 'Follow one vertical line to both traces.'
     : placing ? 'Where is ' + step + ' at 6 s?' : narrow ? 'Mark where they meet.' : 'Mark the time and place they share.';
@@ -72,8 +72,11 @@ export function PositionMeeting({ screen, draft, onAction, onNext }: Props) {
     setHintFor(undefined);
     onAction({ type: 'check' });
   };
-  const legend = <View style={s.legend}>
-    {names.map(id => <View key={id} style={s.legendItem}>
+  // On the small display keep just the working cart’s rate while placing a dot.
+  // Once both lines are drawn, the crossing is read from the lines themselves.
+  const legendNames = narrow ? (placing ? [step] : []) : names;
+  const legend = legendNames.length > 0 && <View style={s.legend}>
+    {legendNames.map(id => <View key={id} style={s.legendItem}>
       <Svg width={16} height={16} viewBox="0 0 16 16" aria-hidden>
         <CarrierDot carrier={id} x={8} y={8} color={colors[id]} />
       </Svg>

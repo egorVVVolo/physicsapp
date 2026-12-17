@@ -82,11 +82,11 @@ export function CrossingPass({ prediction, checked, onPick, onCheck, onNext, mar
   </Frame>;
 
   const right = prediction === leader;
-  const reason = right ? 'A moves right. B moves left.'
-    : prediction === 'level' ? 'They only meet at 4 s.'
-    : 'After the crossing, B moves left of A.';
+  const reason = right ? (compact ? 'A right, B left.' : 'A moves right. B moves left.')
+    : prediction === 'level' ? (compact ? 'They move apart.' : 'They only meet at 4 s.')
+    : (compact ? 'A is ahead.' : 'After the crossing, B moves left of A.');
   return <ExplanationReturn.Provider value="Back to the graph">
-    <Frame key="evidence" footer={null} answerFooter={<VerdictFooter stage="settled" previewWhy={false} explanationDialog
+    <Frame key="evidence" settleOnOpen footer={null} answerFooter={<VerdictFooter condense={compact} stage="settled" previewWhy={false} explanationDialog
       verdict={{ tone: right ? 'ok' : 'bad', title: right ? 'Correct' : 'Not quite', text: reason,
         why: 'Slope is velocity: A ' + signed(carriers.A.u) + ' m/s, B ' + signed(carriers.B.u) + ' m/s. At ' + meeting.time
           + ' s both are at ' + signed(meeting.position) + ' m. At ' + afterMeeting + ' s, A is at ' + signed(finish.A)

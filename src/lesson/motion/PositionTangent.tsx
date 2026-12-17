@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import type { LabScreen, ResponseScreen } from '@/content/types';
 import { examTangent, gradeTangentExam, practiceTangent, practiceTimes, readVelocity, tangentPosition, tangentReading } from '@/physics/position-tangent';
 import { useTheme } from '@/theme/ThemeContext';
@@ -22,6 +22,8 @@ const tangentCues = {
 
 export function PositionTangentPractice({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
   const { palette: p } = useTheme();
+  const { width, height } = useWindowDimensions();
+  const small = width <= 370 && height <= 620;
   const [slope, setSlope] = useState(initialPracticeSlope);
   const [stage, setStage] = useState<'adjust' | 'hint' | 'read'>('adjust');
   function checkLine() {
@@ -39,23 +41,26 @@ export function PositionTangentPractice({ screen, onNext }: { screen: LabScreen;
       secant={reading === 'secant'} />}
     working={<TangentWorking practice />} />;
 
-  return <Frame footer={<MainButton label="Check line" resultStatus={stage === 'hint' ? 'incorrect' : undefined} onPress={checkLine} />}>
-    {stage === 'adjust' ? <View style={styles.stack}>
-      <Title>{screen.title}</Title>
-      <Body style={styles.reading}>{screen.body}</Body>
-    </View> : <View style={styles.stack} accessibilityLiveRegion="polite">
-      <Body style={styles.detail}>{slope > practiceTangent.slope
-        ? 'The curve falls more steeply at the dot. Turn the right end down.'
+  const lower = slope > practiceTangent.slope;
+  const cue = stage === 'adjust' ? <View style={styles.stack}>
+    <Title>{screen.title}</Title>
+    <Body style={styles.reading}>{small ? 'Match slope at 2 s.' : screen.body}</Body>
+  </View> : <View style={styles.stack} accessibilityLiveRegion="polite">
+    <Body style={styles.detail}>{small ? (lower ? 'Turn the line down.' : 'Turn the line up.')
+      : lower ? 'The curve falls more steeply at the dot. Turn the right end down.'
         : 'Your line falls too steeply at the dot. Turn the right end up.'}</Body>
-      <Pressable accessibilityRole="button" onPress={() => setStage('read')}
-        style={({ pressed }) => [styles.hint, { backgroundColor: pressed ? p.selectBg : p.page }]}>
-        <Text style={[styles.label, { color: p.forceText }]}>Show me</Text>
-      </Pressable>
-    </View>}
-    <PositionTangentPlot mode="practice" slope={slope} onSlope={value => {
-      setSlope(value);
-      setStage('adjust');
-    }} worked={false} />
+    <Pressable accessibilityRole="button" onPress={() => setStage('read')}
+      style={({ pressed }) => [styles.hint, small && styles.hintShort, { backgroundColor: pressed ? p.selectBg : p.page }]}>
+      <Text style={[styles.label, { color: p.forceText }]}>Show me</Text>
+    </Pressable>
+  </View>;
+  const plot = <PositionTangentPlot mode="practice" compactControls={small} slope={slope} onSlope={value => {
+    setSlope(value);
+    setStage('adjust');
+  }} worked={false} />;
+  return <Frame settleOnOpen={small}
+    footer={<MainButton label="Check line" resultStatus={stage === 'hint' ? 'incorrect' : undefined} onPress={checkLine} />}>
+    {small ? <View style={styles.stack}>{cue}{plot}</View> : <>{cue}{plot}</>}
   </Frame>;
 }
 
@@ -209,6 +214,7 @@ const styles = StyleSheet.create({
   resultRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 12, rowGap: 4 },
   result: { fontFamily: font.displaySemi, fontSize: 21 },
   hint: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 10, paddingVertical: 8, justifyContent: 'center', borderRadius: 8 },
+  hintShort: { paddingVertical: 3 },
   answer: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 9, paddingRight: 13, minHeight: 49, gap: 8 },
   input: { flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 9, paddingHorizontal: 12, fontFamily: font.bodySemi, fontSize: 19 },
   working: { borderWidth: 1, borderRadius: 10, paddingVertical: 12, paddingHorizontal: 14, gap: 9 },

@@ -36,8 +36,8 @@ function rounded(value: number) {
   return value.toLocaleString('en-GB', { maximumFractionDigits: 2, useGrouping: false });
 }
 
-export function PositionTangentPlot({ mode, slope, onSlope, worked, compare = false, secant = false }: {
-  mode: 'practice' | 'exam'; slope: number; onSlope: (slope: number) => void; worked: boolean; compare?: boolean; secant?: boolean;
+export function PositionTangentPlot({ mode, slope, onSlope, worked, compare = false, secant = false, compactControls = false }: {
+  mode: 'practice' | 'exam'; slope: number; onSlope: (slope: number) => void; worked: boolean; compare?: boolean; secant?: boolean; compactControls?: boolean;
 }) {
   const { palette: p, dark } = useTheme();
   const reduced = useReducedMotionPref();
@@ -223,9 +223,9 @@ export function PositionTangentPlot({ mode, slope, onSlope, worked, compare = fa
       </View>
       {!worked && <View style={styles.controls}>
         {([['Turn down', -TURN_STEP], ['Turn up', TURN_STEP]] as const).map(([label, amount]) => (
-          <Pressable key={label} accessibilityRole="button" onPress={() => changeSlope(slope + amount)}
+          <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={() => changeSlope(slope + amount)}
             style={({ pressed }) => [styles.control, { backgroundColor: pressed ? p.selectBg : p.page, borderColor: p.lineStrong }]}>
-            <Text style={[styles.controlText, { color: p.ink }]}>{label}</Text>
+            <Text style={[styles.controlText, { color: p.ink }]}>{compactControls ? (amount < 0 ? 'Down' : 'Up') : label}</Text>
           </Pressable>
         ))}
       </View>}
