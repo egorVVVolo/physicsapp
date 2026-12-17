@@ -116,6 +116,7 @@ export function GateWaitLab({ onNext, nextLabel }: { onNext: () => void; nextLab
   };
   return <Frame center stillContent settleOnOpen footer={<MainButton label={phase === 'predict' ? trial.action : ready ? nextLabel : 'Show result'}
     disabled={(phase === 'predict' && !picked) || skipLocked || nextLocked}
+    resultStatus={ready && picked ? picked === trial.answer ? 'correct' : 'incorrect' : undefined}
     keepToneWhenDisabled={skipLocked || nextLocked} onPress={advance}/>}>
     {height > 700 && <Title key="title">{trial.title}</Title>}
     <Tracks key="tracks" clock={clock} label={label} preview={phase === 'predict'}

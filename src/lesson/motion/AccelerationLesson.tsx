@@ -104,7 +104,7 @@ export function AccelerationLesson({ screen, onNext }: { screen: LabScreen; onNe
   // precisely the graph's aspect-scaled height plus two lines of narration.
   const sceneHeight = Math.min(CONTENT_MAX, width - 32) * traceHeight / traceWidth + 12 + 48;
   return <Frame center={showVoyage} scrollToTop={stage === 'predict' ? 0 : 1}
-    footer={<MainButton label={button} disabled={stage === 'predict' && !choice} onPress={next} />}>
+    footer={<MainButton label={button} resultStatus={stage === 'observe' && !running ? 'correct' : stage === 'predict' && missed ? 'incorrect' : undefined} disabled={stage === 'predict' && !choice} onPress={next} />}>
     <Title>{stage === 'predict' ? screen.title : stage === 'observe' ? 'Follow the tug'
       : stage === 'reference' ? 'Start with a rectangle'
         : stage === 'subtract' ? 'Trim the triangle' : 'A rule for the area'}</Title>

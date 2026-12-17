@@ -16,7 +16,7 @@ import { useActiveTiming } from './active-timing';
 import { ShelfCameraScene } from './ShelfCameraScene';
 
 type Stage = 'shutter' | 'height' | 'measured' | 'landed';
-type Clip = { kind: 'photo'; at: ShutterTime } | { kind: 'floor' };
+type Clip = { kind: 'photo'; at: ShutterTime; shown?: boolean } | { kind: 'floor' };
 const gate = cameraFrame(shelfCamera.times[1]);
 const seconds = (t: number) => `${t.toFixed(2)} s`;
 const metres = (x: number) => `${x.toFixed(2)} m`;
@@ -31,6 +31,7 @@ export function SharedClockLaunch({ onNext }: { screen: LabScreen; onNext: () =>
   const [stage, setStage] = useState<Stage>('shutter');
   const [shutter, setShutter] = useState<ShutterTime>();
   const [exposed, setExposed] = useState<ShutterTime>();
+  const [shutterShown, setShutterShown] = useState(false);
   const [height, setHeight] = useState<ShutterHeight>();
   const [part, setPart] = useState(0);
   const photo = exposed === undefined ? null : cameraFrame(exposed);
@@ -43,6 +44,7 @@ export function SharedClockLaunch({ onNext }: { screen: LabScreen; onNext: () =>
     if (run.kind === 'floor') setStage('landed');
     else {
       setExposed(run.at);
+      setShutterShown(!!run.shown);
       if (cameraFrame(run.at).alignment === 'on') setStage('height');
     }
     setPart(n => n + 1);
@@ -113,8 +115,13 @@ export function SharedClockLaunch({ onNext }: { screen: LabScreen; onNext: () =>
     note = `The launched ball went ${metres(shelfExperiment.range)} across. Both started with zero vertical speed, so gravity kept their heights equal.`;
   }
 
+  const resultStatus = clip ? undefined
+    : stage === 'shutter' && photo && shutter === exposed ? 'incorrect'
+    : stage === 'height' && height === undefined ? shutterShown ? 'shown' : 'correct'
+    : stage === 'measured' && truth ? truth === 'correct' ? 'correct' : 'incorrect' : undefined;
+
   return <Frame stillContent scrollToTop={part}
-    footer={<VerdictButton key={action} label={action} onPress={onPress} disabled={disabled} />}>
+    footer={<VerdictButton key={action} label={action} resultStatus={resultStatus} onPress={onPress} disabled={disabled} />}>
     <Title key="title">{title}</Title>
     <ShelfCameraScene key="camera" clock={clock} horizon={stage === 'shutter'} running={!!clip}
       exposure={stage === 'shutter' && !clip ? exposed : undefined}
@@ -127,7 +134,7 @@ export function SharedClockLaunch({ onNext }: { screen: LabScreen; onNext: () =>
           {shelfCamera.times.map(t => <Pick key={t} label={seconds(t)} selected={t === shutter} disabled={!!clip}
             onPress={() => { feedback.pick(); setShutter(t); }} />)}
         </View>
-        {!!photo && !clip && <Quiet label="Show shutter time" onPress={() => play({ kind: 'photo', at: gate.time })} />}
+        {!!photo && !clip && <Quiet label="Show shutter time" onPress={() => play({ kind: 'photo', at: gate.time, shown: true })} />}
       </>}
       {stage === 'height' && <View style={styles.options}>
         {shelfCamera.heights.map(h => <Pick key={h} label={metres(h)} selected={h === height}

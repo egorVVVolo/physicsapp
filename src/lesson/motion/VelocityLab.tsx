@@ -69,7 +69,8 @@ function Glide({ screen, onNext, onFastCheck }: Props) {
   const label = shot.playing ? 'Show the snapshot' : stage === 'ready' ? 'Glide for one second'
     : stage === 'observe' ? 'Try two more seconds' : stage === 'guess' ? rejected ? 'Check again' : 'Check distance' : screen.action;
 
-  return <Frame footer={<MainButton label={label} disabled={stage === 'guess' && (!selection || selection === rejected)} onPress={advance} />}>
+  return <Frame footer={<MainButton label={label} resultStatus={stage === 'verify' && !shot.playing ? 'correct' : stage === 'guess' && selection && selection === rejected ? 'incorrect' : undefined}
+    disabled={stage === 'guess' && (!selection || selection === rejected)} onPress={advance} />}>
     <View style={styles.stack}>
       <Title>{stage === 'guess' || stage === 'verify' ? 'Two more seconds' : screen.title}</Title>
       {(stage === 'ready' || stage === 'observe') && <PuckStage trip={glideTrial.trip} clock={shot.clock} time={shot.at} running={shot.playing} />}
@@ -116,7 +117,8 @@ function ReadTheGraph({ screen, onNext }: Props) {
     else onNext();
   }
 
-  return <Frame footer={<MainButton label={label} disabled={step === 'height' && !solved} onPress={advance} />}>
+  return <Frame footer={<MainButton label={label} resultStatus={step === 'height' && picked ? solved ? 'correct' : 'incorrect' : undefined}
+    disabled={step === 'height' && !solved} onPress={advance} />}>
     <View style={styles.stack}>
       <Title>{step === 'height' ? `At ${probeTime} s` : step === 'slope' ? 'Slope gives acceleration' : 'Area gives displacement'}</Title>
       {shot.playing && height >= 720 && <PuckStage trip={brakeRun.trip} clock={shot.clock} time={shot.at} running />}
@@ -176,6 +178,7 @@ function Sketch({ screen, onNext }: Props) {
   }
 
   return <Frame footer={<MainButton label={solved ? screen.action : drawing ? 'Check point' : 'Check reversal'}
+    resultStatus={solved ? 'correct' : (drawing ? wrong : turnWrong) ? 'incorrect' : undefined}
     disabled={drawing ? selected === undefined || wrong : !turn || turnWrong} onPress={check} />}>
     <View style={styles.stack}>
       <Title>{drawing ? screen.title : 'Find the turn'}</Title>
@@ -244,7 +247,7 @@ function CompareAreas({ screen, onNext, compactAreasOnArrival }: Props) {
   const footer = finishPosition ? 'Back to the graph' : shot.playing ? 'Show the finish' : showTotals ? 'Try a stronger return' : !answered ? 'Check prediction'
     : workedPart === 'outward' ? 'Find the return area' : 'Compare the totals';
 
-  return <Frame footer={<MainButton label={footer}
+  return <Frame footer={<MainButton label={footer} resultStatus={shot.playing ? undefined : answered ? 'correct' : missed ? 'incorrect' : undefined}
     disabled={!selection} onPress={advance} />}>
     {finishPosition ? <View style={styles.stack}>
       <Title>Finish position</Title>

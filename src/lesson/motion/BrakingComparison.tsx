@@ -49,6 +49,7 @@ export function BrakingComparison({ screen, onNext }: { screen: LabScreen; onNex
 
   return (
     <Frame footer={<MainButton label={result ? screen.action : limitReached ? 'Show the stops' : 'Check prediction'}
+      resultStatus={result ? limitReached ? 'shown' : 'correct' : showHint ? 'incorrect' : undefined}
       disabled={!result && !limitReached && (picked === undefined || showHint)} onPress={check} />}>
       {result ? (
         <Title>{trial.distance + ' m is ' + trial.distance / slow.distance + ' × ' + slow.distance + ' m'}</Title>

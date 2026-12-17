@@ -7,6 +7,7 @@ import { meetingPositions, meetingTimes, type MeetingAction, type MeetingDraft }
 import { useTheme } from '@/theme/ThemeContext';
 import { font, LIP, radius, touch } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
+import { MainButton } from '@/ui/parts';
 import { immediatePress } from '@/ui/motion';
 import { CrossingMark, CrossingPass, carrierColours, signed } from './PositionCrossing';
 
@@ -105,14 +106,16 @@ export function PositionMeeting({ screen, draft, onAction, onNext }: Props) {
         onPress={onNext} style={({ pressed }) => [s.link, pressed && { opacity: .7 }]}>
         <Text style={[s.linkText, { color: p.muted }]}>Skip</Text>
       </Pressable>
-      <Pressable {...immediatePress} accessibilityRole="button" accessibilityLabel={checkLabel}
+      {draft.endpointChecked ? <View style={s.checked}>
+        <MainButton label={checkLabel} testID="meeting-check" resultStatus="incorrect" onPress={check} disabled={!selected} />
+      </View> : <Pressable {...immediatePress} accessibilityRole="button" accessibilityLabel={checkLabel}
         testID="meeting-check" disabled={!selected} accessibilityState={{ disabled: !selected }}
         onPress={check} style={({ pressed }) => [s.check, { backgroundColor: selected ? p.primaryLip : p.disabledLip,
           opacity: pressed ? .83 : 1 }]}>
         <View style={[s.checkFace, { backgroundColor: selected ? p.primary : p.disabled }]}>
           <Text style={[s.checkText, { color: selected ? p.onPrimary : p.onDisabled }]}>{step === 'A' ? 'Place A' : step === 'B' ? 'Plot lines' : 'Check'}</Text>
         </View>
-      </Pressable>
+      </Pressable>}
     </View>
   </View>;
   return <View style={[s.root, wide && s.wideRoot]}>
@@ -283,6 +286,7 @@ const s = StyleSheet.create({
   actions: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   link: { minWidth: touch, minHeight: touch, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 2, flexShrink: 1 },
   linkText: { fontFamily: font.bodySemi, fontSize: 16, lineHeight: 20, textAlign: 'center' },
+  checked: { flex: 1, minWidth: 96 },
   check: { flex: 1, minWidth: 96, paddingBottom: LIP, borderRadius: radius.pill },
   checkFace: { minHeight: 46, justifyContent: 'center', alignItems: 'center', paddingVertical: 3, paddingHorizontal: 8, borderRadius: radius.pill },
   checkText: { fontFamily: font.displaySemi, fontSize: 18, lineHeight: 23, textAlign: 'center' },

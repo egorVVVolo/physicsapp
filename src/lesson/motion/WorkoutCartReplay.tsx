@@ -66,7 +66,8 @@ export function WorkoutCartReplay({ draft, grade, why, onNext }: PairedReviewPro
   const shot = seconds === undefined ? undefined : recordedCartFrame(seconds);
   const marks = Number(grade[0])+Number(grade[1]);
   return <Frame footer={null} answerFooter={<VerdictFooter stage="settled" previewWhy={false}
-    verdict={{tone:marks===2?'ok':marks===1?'neutral':'bad', title:marks===2?'Correct':marks===1?'Partly correct':'Not quite',
+    verdict={{tone:marks===2?'ok':marks===1?'neutral':'bad',
+      status: marks === 2 ? 'correct' : marks === 1 ? 'partial' : 'incorrect', title:marks===2?'Correct':marks===1?'Partly correct':'Not quite',
       text:marks+' / 2 marks. '+observation(shot,field,grade[field]), why}} button={{label:'Continue',onPress:onNext}}/>}>
     <View style={[styles.group, { paddingTop: topSpace }]}>
       <View style={styles.tabs}>

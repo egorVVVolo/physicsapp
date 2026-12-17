@@ -52,6 +52,7 @@ export function FreeFallSlopeBridge({ screen, onNext }: { screen: TextScreen; on
 
   return (
     <Frame scrollToTop={physicalProgress} footer={<MainButton label={buttonLabel[stage]}
+      resultStatus={stage === 'gradient' ? 'correct' : stage === 'choose' && triedOrigin && !selected ? 'incorrect' : undefined}
       disabled={(stage === 'axis' && !flipped) || (stage === 'choose' && !selected)} onPress={advance} />}>
       {stage === 'axis' && <>
         <Title>Flip the axis</Title>

@@ -162,6 +162,7 @@ function PairedMeasurementCheck({ screen, saved, restored, onDraft, onGrade, onN
   return <Frame footer={<MainButton label="Check both readings" onPress={check} disabled={!ready} />}
     answerFooter={checked ? <VerdictFooter stage="settled" explanation={extra} verdict={{
       tone: full ? 'ok' : marks ? 'neutral' : 'bad',
+      status: full ? 'correct' : marks ? 'partial' : 'incorrect',
       title: full ? 'Correct' : marks ? 'Partly correct' : 'Not quite',
       text: `${marks} / ${total} ${total === 1 ? 'mark' : 'marks'}. ${reason}`, why,
     }} button={{ label: 'Continue', onPress: onNext }} /> : null}>

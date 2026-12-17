@@ -68,6 +68,7 @@ export function FreeFallApex({ screen, onNext }: { screen: LabScreen; onNext: ()
       : 'Velocity reaches zero for an instant. Gravity still acts.';
 
   return <Frame footer={<MainButton label={revealed ? (complete ? 'Continue' : 'View before and after') : 'Check prediction'}
+    resultStatus={revealed ? 'correct' : missed ? 'incorrect' : undefined}
     onPress={revealed ? onNext : check} disabled={revealed ? !complete : !picked} />}>
     {revealed ? <Title>Watch the signs</Title> : <View style={styles.stack}>
       <Title>{screen.title}</Title>

@@ -26,7 +26,7 @@ export function WorkoutBrief({ screen, onNext }: { screen: TextScreen; onNext: (
     else feedback.wrong();
   }
 
-  return <Frame center footer={<MainButton label="Continue" disabled={!solved} onPress={onNext} />}>
+  return <Frame center footer={<MainButton label="Continue" resultStatus={picked ? solved ? 'correct' : 'incorrect' : undefined} disabled={!solved} onPress={onNext} />}>
     <View style={{ gap: 4 }}>
       <Title>{screen.title ?? 'Motion workout'}</Title>
       <Text style={{ color: p.muted, fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 22 }}>{length}</Text>

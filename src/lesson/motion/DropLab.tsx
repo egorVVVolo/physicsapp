@@ -272,8 +272,9 @@ export function DropLab({ title, intro, onNext, saved, onDraft }: {
   ];
   // Keep the action on the same part as the calculation. A disabled Continue
   // on a final page of supplementary notes used to strand first-time users.
-  const footer = !line ? null : result ? <MainButton label="Continue" onPress={onNext} />
-    : <MainButton label={gradientResult ? 'Check estimate' : 'Check gradient'} disabled={!entry.trim() || !unit} onPress={check} />;
+  const footer = !line ? null : result ? <MainButton label="Continue" resultStatus={result === 'checked' ? 'correct' : 'shown'} onPress={onNext} />
+    : <MainButton label={gradientResult ? 'Check estimate' : 'Check gradient'} resultStatus={hint ? 'incorrect' : undefined}
+      disabled={!entry.trim() || !unit} onPress={check} />;
   return <Frame scrollToTop={phase} footer={footer}>
     {!model && <View style={styles.stack}><Title>{title}</Title></View>}
     {content}

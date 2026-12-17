@@ -72,6 +72,7 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
 
   if (replaying) return <FlightReplay depth={depth} onBothLanded={() => show(2)} onExplanation={readExplanation} />;
 
+  const correct = picked === (ledge ? '30' : 'same');
   const footer = hasSeenBoth
     ? explained
       ? calculation ? { label: 'Hide calculation', onPress: () => setCalculation(false) } : { label: 'Continue', onPress: onNext }
@@ -80,7 +81,8 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
       ? { label: 'Step to the next landing', onPress: () => show(2) }
       : { label: 'Step to the first landing', onPress: () => show(1), disabled: picked === undefined };
 
-  return <Frame scrollToTop={calculation ? 4 : explained ? 3 : phase} footer={<VerdictButton key={footer.label} {...footer} />}>
+  return <Frame scrollToTop={calculation ? 4 : explained ? 3 : phase} footer={<VerdictButton key={footer.label} {...footer}
+    resultStatus={hasSeenBoth && !levelPreview && picked ? correct ? 'correct' : 'incorrect' : undefined} />}>
     <View style={styles.block}>
       <Title>{calculation ? 'Calculate the range' : explained ? depth === 0 ? 'Why ranges match' : 'The extra 4 m'
         : compared ? 'Both landed' : screen.title}</Title>

@@ -110,6 +110,7 @@ export function AccelerationEquationSteps({ screen, onNext }: { screen: TextScre
         <Art xml={uiIcon('back')} width={22} color={p.ink} />
       </Pressable>}
       <View style={styles.next}><MainButton onPress={advance}
+        resultStatus={predicting && checked ? right ? 'correct' : 'incorrect' : undefined}
         label={predicting ? (right ? 'Use the change' : 'Check change') : step.next}
         disabled={predicting && (pick === undefined || (checked && !right))} /></View>
     </View>}>

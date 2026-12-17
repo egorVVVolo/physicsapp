@@ -80,7 +80,7 @@ export function VectorResolveLab({ screen, onNext }: { screen: LabScreen; onNext
   const cue = wrong ? (relabel
     ? 'The pull stays fixed. Would either dashed guide move?'
     : 'Cosine gives the adjacent side. Which axis touches the 30° arc?') : ask;
-  return <Frame scrollToTop={revealed ? 2 : predicted ? 1 : 0} footer={<MainButton {...footer} />}>
+  return <Frame scrollToTop={revealed ? 2 : predicted ? 1 : 0} footer={<MainButton {...footer} resultStatus={predicted ? 'correct' : wrong ? 'incorrect' : undefined} />}>
     <Title>{title}</Title>
     <View style={styles.block}>
       <ForceDiagram reference={reference} angle={angle} reveal={revealed} components={components} />

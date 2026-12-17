@@ -153,7 +153,9 @@ export function RelativeMotionLab({ screen, onNext }: { screen: LabScreen; onNex
     <Reading label="Platform lamp" value={sample.lamp.velocity} displacement={interval.lamp.change} />
   </View>;
 
-  return <Frame footer={<MainButton {...footer} />}>
+  const resultStatus = playing ? undefined : challenge && played ? right ? 'correct' : 'incorrect'
+    : !challenge && compared ? prediction === direction ? 'correct' : 'incorrect' : undefined;
+  return <Frame footer={<MainButton {...footer} resultStatus={resultStatus} />}>
     <View key="film" style={styles.scene}>
       {!challenge && <Text accessibilityRole="header" style={[styles.cameraTitle, { color: p.ink }]}>
         {camera === 0 ? 'Platform camera' : 'Carriage camera'}

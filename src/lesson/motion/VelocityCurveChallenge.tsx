@@ -91,7 +91,7 @@ export function VelocityCurveChallenge({ screen, onNext }: Props) {
     if (subtract) setPhase('estimate');
   }
 
-  if (phase === 'compare') return <Frame key="width" footer={<MainButton label="Check estimate" onPress={checkEstimate} />}>
+  if (phase === 'compare') return <Frame key="width" footer={<MainButton label="Check estimate" resultStatus={missed ? 'incorrect' : undefined} onPress={checkEstimate} />}>
     <Body style={styles.question} accessibilityRole="header" accessibilityLiveRegion="polite">
       {missed ? 'Which width leaves less space between the edge and curve?' : showHint ? screen.hint : screen.prompt}
     </Body>
@@ -141,7 +141,7 @@ export function VelocityCurveChallenge({ screen, onNext }: Props) {
 
   return (
     <Frame key={phase} footer={<MainButton label={predict ? 'Check prediction' : 'Continue'}
-      disabled={predict && !prediction} onPress={predict ? checkPrediction : onNext} />}>
+      resultStatus={complete ? 'correct' : missed ? 'incorrect' : undefined} disabled={predict && !prediction} onPress={predict ? checkPrediction : onNext} />}>
       <View style={styles.heading}>
         <Title>{complete ? 'Both gaps count' : 'Read the gaps'}</Title>
         <Body>{complete ? screen.solution

@@ -37,7 +37,7 @@ function StillTrial({ kind, onNext, nextLabel }: Props & { kind: Exclude<TrialKi
     setObserved(true);
   };
   return <Frame stillContent follow={observed ? 1 : undefined}
-    footer={<MainButton label={observed ? nextLabel : trial.action} disabled={!picked} onPress={advance} />}>
+    footer={<MainButton label={observed ? nextLabel : trial.action} resultStatus={observed ? correct ? 'correct' : 'incorrect' : undefined} disabled={!picked} onPress={advance} />}>
     <Title key="title">{trial.title}</Title>
     <TrialPicture key="picture" kind={kind} trial={trial} changed={showingChange} />
     {!observed || !selection ? <View key="choice" style={styles.group}>

@@ -335,7 +335,7 @@ function VelocityTrial({ screen, onResult }: { screen: LabScreen; onResult: (res
   }
 
   if (missed && choice !== undefined) return (
-    <Frame center footer={<MainButton label="Try again" onPress={() => { setChoice(undefined); setMissed(false); }} />}>
+    <Frame center footer={<MainButton label="Try again" resultStatus="incorrect" onPress={() => { setChoice(undefined); setMissed(false); }} />}>
       <Title>{choice < 0 ? 'West of the dock' : 'Past the jetty'}</Title>
       <BoatLanding velocity={choice} />
       <Body style={styles.setup} accessibilityLiveRegion="polite">{choice < 0
@@ -411,7 +411,7 @@ function Averages({ screen, onNext }: { screen: LabScreen; onNext: () => void })
   if (!result) return <VelocityTrial screen={screen} onResult={setResult} />;
   if (predict) return <AverageSigns onBack={() => setPredict(false)} onNext={onNext} action={screen.action} />;
   return (
-    <Frame footer={<MainButton label={screen.action} onPress={onNext} />}>
+    <Frame footer={<MainButton label={screen.action} resultStatus={result === 'solved' ? 'correct' : 'shown'} onPress={onNext} />}>
       <Title>{result === 'solved' ? 'Correct' : screen.title}</Title>
       <View style={[styles.panel, { backgroundColor: p.paper }]}>
         <Average title="Average speed" method="Distance ÷ time" amount={detourDistance} unit="m/s" />
@@ -442,6 +442,7 @@ function AverageSigns({ onBack, onNext, action }: { onBack: () => void; onNext: 
     }
   }
   return <Frame center stillContent footer={<MainButton label={checked ? action : 'Check'}
+    resultStatus={checked ? 'correct' : missed ? 'incorrect' : undefined}
     disabled={!checked && (!choice || missed)} onPress={checked ? onNext : check} />}>
     <Title>{checked ? 'Only the sign changes' : 'Which sign changes?'}</Title>
     {checked ? <>

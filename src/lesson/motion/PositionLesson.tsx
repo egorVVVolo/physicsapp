@@ -86,7 +86,8 @@ function PlotPositions({ screen, onNext }: Props) {
   const button = playing ? 'Moving…' : stage === 'intro' ? 'Record the start' : stage === 'example' ? 'Watch the carrier'
     : stage === 'complete' ? screen.action : 'Check point';
 
-  return <Frame center settleOnOpen footer={<MainButton label={button} disabled={playing || (selecting && (!point || Boolean(hint)))} onPress={advance} />}>
+  return <Frame center settleOnOpen footer={<MainButton label={button} resultStatus={hint ? 'incorrect' : stage === 'complete' && !playing ? 'correct' : undefined}
+    disabled={playing || (selecting && (!point || Boolean(hint)))} onPress={advance} />}>
     <Instrument
       title={stage === 'intro' ? screen.title : undefined}
       rail={<PositionRail position={position} restingAt={playing ? null : reading.position} snapshotTime={playing ? null : reading.time} />}
@@ -128,7 +129,7 @@ function ReadSlope({ screen, onNext }: Props) {
       : `${slope.elapsed} s is time. Read the rise from ${slopeStart.position} m to ${slopeEnd.position} m.`;
 
   return <Frame center settleOnOpen
-    footer={<MainButton label={right ? 'Try a slower run' : checked ? 'Try again' : 'Check'} disabled={pick === null} onPress={advance} />}>
+    footer={<MainButton label={right ? 'Try a slower run' : checked ? 'Try again' : 'Check'} resultStatus={checked ? right ? 'correct' : 'incorrect' : undefined} disabled={pick === null} onPress={advance} />}>
     <Instrument title={!checked ? screen.title : undefined} message={message}
       outcome={!checked ? undefined : right ? 'right' : 'retry'}
       plot={<PositionPlot trace={risingTrace} intervalIndex={slopeInterval} triangle={right}
@@ -214,7 +215,8 @@ function ReadStop({ screen, onNext }: Props) {
     setIntervalIndex(index);
   }
 
-  return <Frame center settleOnOpen footer={<MainButton label={button} disabled={!ready || playing} onPress={advance} />}>
+  return <Frame center settleOnOpen footer={<MainButton label={button} resultStatus={checked && !playing ? right ? 'correct' : 'incorrect' : undefined}
+    disabled={!ready || playing} onPress={advance} />}>
     <Instrument message={message} outcome={!checked ? undefined : right ? 'right' : 'retry'}
       rail={(!selectingDirection || playing || checked) && <PositionRail position={position} restingAt={playing ? null : restingAt}
         snapshotTime={playing ? null : checked && active !== undefined ? stoppingTrace[active + 1].time : undefined} />}

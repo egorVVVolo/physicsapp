@@ -39,7 +39,7 @@ export function PositionTangentPractice({ screen, onNext }: { screen: LabScreen;
       secant={reading === 'secant'} />}
     working={<TangentWorking practice />} />;
 
-  return <Frame footer={<MainButton label="Check line" onPress={checkLine} />}>
+  return <Frame footer={<MainButton label="Check line" resultStatus={stage === 'hint' ? 'incorrect' : undefined} onPress={checkLine} />}>
     {stage === 'adjust' ? <View style={styles.stack}>
       <Title>{screen.title}</Title>
       <Body style={styles.reading}>{screen.body}</Body>
@@ -141,6 +141,7 @@ export function PositionTangentExam({ screen, saved, restored, onDraft, onGrade,
       figFirst scrollToTop={checked ? 1 : undefined}
       answerFooter={result ? <VerdictFooter verdict={{
         tone: full ? 'ok' : result[0] === 1 ? 'neutral' : 'bad',
+        status: full ? 'correct' : result[0] === 1 ? 'partial' : 'incorrect',
         title: full ? 'Correct' : result[0] === 1 ? 'Partly correct' : 'Not quite',
         text: `${result[0]} / ${result[1]} ${result[1] === 1 ? 'mark' : 'marks'}. ${observation}`,
       }} explanation={<TangentWorking practice={false} />} button={{ label: 'Continue', onPress: onNext }} /> : null}>

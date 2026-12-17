@@ -104,7 +104,7 @@ export function VectorRouteLab({ screen, onNext }: { screen: LabScreen; onNext: 
     : stage === 'length' ? 'The resultant joins the original start to the final tip. Its components form a right triangle.'
     : 'At the original tail, measure anticlockwise from east to the resultant.';
 
-  return <Frame footer={<MainButton label={action} disabled={moving || (stage === 'predict' && (!picked || picked === missed))} onPress={advance} />}>
+  return <Frame footer={<MainButton label={action} resultStatus={stage === 'move' ? 'correct' : missed ? 'incorrect' : undefined} disabled={moving || (stage === 'predict' && (!picked || picked === missed))} onPress={advance} />}>
     <Title>{title}</Title>
       {stage === 'predict' && !missed && <Body>{keepUnitsIn(`Go ${formatComponent(firstLength)} m east, then ${formatComponent(secondLength)} m at ${Math.round(secondHeading)}° north of east. Arrow 2 is parked at the start. Tap the finish.`)}</Body>}
       <RoutePlot stage={stage} fraction={fraction} moving={moving} picked={picked} missed={missed} onPick={pick} />
