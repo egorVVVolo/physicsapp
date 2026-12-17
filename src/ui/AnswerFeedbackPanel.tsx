@@ -9,11 +9,13 @@ import { feedback } from './feedback';
 import { immediatePress, Pop } from './motion';
 import { AnswerExplanation } from './AnswerExplanation';
 import { shouldStampVerdict, verdictActivation } from './verdict-activation';
-import { type Verdict, type VerdictStage, verdictCopy } from './verdict-copy';
+import { resultCopy, verdictStatus, type Verdict, type VerdictStage, verdictCopy } from './verdict-copy';
 
 type Props = {
   /** Reserve the final height while the checked calculation is revealed. */
   measuring?: boolean;
+  /** Keep a result on the action rather than repeating an identical heading above it. */
+  condense?: boolean;
   verdict: Verdict; stage: VerdictStage; previewWhy?: boolean; explanation?: ReactNode; mark: ReactNode; children: ReactNode;
   /** A particular short surface may need the existing dialog even in landscape. */
   explanationDialog?: boolean;
@@ -44,7 +46,7 @@ export function FeedbackAnnouncement({ message }: { message: string }) {
   return Platform.OS === 'web' ? <Text aria-live="polite" aria-atomic={true} style={s.srOnly}>{live}</Text> : null;
 }
 
-function Panel({ verdict, stage, previewWhy, explanation, explanationDialog, mark, children, announcement, measuring }: Props) {
+function Panel({ verdict, stage, previewWhy, explanation, explanationDialog, mark, children, announcement, measuring, condense }: Props) {
   const { palette: p } = useTheme();
   const { height, width } = useWindowDimensions();
   const desktop = isDesktopAnswer(width, height);
@@ -54,6 +56,9 @@ function Panel({ verdict, stage, previewWhy, explanation, explanationDialog, mar
   const dialog = phone || explanationDialog;
   const { summary, detail } = verdictCopy(verdict, stage, previewWhy);
   const extra = stage !== 'retry' && explanation;
+  const status = verdictStatus(verdict);
+  const titleOnAction = !!(short && condense && status && verdict.title.replace(/[!.]$/, '') === resultCopy[status].label);
+  const hasWhy = !!(detail || extra);
   const [open, setOpen] = useState(false);
   // Only a fresh submission gets a local ink cue. Reading Why? or restoring
   // a saved review must not restart it or animate the answer choices.
@@ -82,15 +87,15 @@ function Panel({ verdict, stage, previewWhy, explanation, explanationDialog, mar
       style={[s.sheet, short && s.shortSheet, { backgroundColor: p.paper, borderColor: p.lineStrong },
         desktop && desktopAnswer.dock, desktop && { backgroundColor: result.paper, borderColor: result.paper }, measuring && s.measuring]}>
       {!measuring && <FeedbackAnnouncement message={[verdict.title, announcement ?? summary].filter(Boolean).join(' ')} />}
-      <View style={[s.head, short && s.shortHead]}>
-        <View style={[s.result, short && s.shortResult]}>
+      {(!titleOnAction || hasWhy) && <View style={[s.head, short && s.shortHead, titleOnAction && s.onlyWhy]}>
+        {!titleOnAction && <View style={[s.result, short && s.shortResult]}>
           {mark && <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
             style={[s.mark, short && s.shortMark, { backgroundColor: verdict.tone === 'ok' ? p.okBg : p.badBg }, desktop && desktopAnswer.mark, desktop && { backgroundColor: p.page }]}>
             {stamp ? <Pop trigger>{mark}</Pop> : mark}
           </View>}
           <Text accessibilityRole="header" style={[s.title, short && s.shortTitle, desktop && desktopAnswer.title, { color: desktop ? result.ink : p.ink }]}>{verdict.title}</Text>
-        </View>
-        {!!(detail || extra) && (
+        </View>}
+        {hasWhy && (
           <Pressable {...immediatePress} disabled={measuring} accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
             accessibilityLabel={open ? 'Hide explanation' : 'Why?'}
             onPress={event => {
@@ -106,7 +111,7 @@ function Panel({ verdict, stage, previewWhy, explanation, explanationDialog, mar
             <Text style={[s.toggleText, desktop && desktopAnswer.cue, { color: desktop ? result.ink : p.ink }]}>{open ? 'Hide' : 'Why?'}</Text>
           </Pressable>
         )}
-      </View>
+      </View>}
       {!!(summary || (!dialog && open && (detail || extra))) && (
         <ScrollView key={String(open)} style={{ maxHeight: Math.max(66, Math.min(256, height * 0.28)) }}
           nestedScrollEnabled keyboardShouldPersistTaps="handled">
@@ -144,6 +149,7 @@ const s = StyleSheet.create({
   // The cue keeps its full 16/23 type and the buttons retain their tap targets.
   shortSheet: { paddingHorizontal: 12, paddingTop: 8, paddingBottom: 10, gap: 5 },
   shortHead: { gap: 6, minHeight: 30 },
+  onlyWhy: { justifyContent: 'flex-end' },
   shortResult: { gap: 6 },
   shortMark: { width: 26, height: 26 },
   shortTitle: { fontSize: 20 },

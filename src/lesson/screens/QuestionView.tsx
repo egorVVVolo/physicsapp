@@ -163,7 +163,7 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
     // Keep the actual selection and the original hint on the first miss.
     // Only a final answer unlocks the correct label and worked explanation.
     // Offset Sheet's −12 margin inside the modal's narrower content column.
-    return <Frame key={materialReview ? "materials-review" : "energy-review"} center footer={null} answerFooter={<VerdictFooter previewWhy={!materialReview}
+    return <Frame key={materialReview ? "materials-review" : "energy-review"} center footer={null} answerFooter={<VerdictFooter condense previewWhy={!materialReview}
       verdict={locked ? { ...verdict, text: undefined } : verdict} button={sheetButton}
       announcement={locked && materialReview ? 'Correct answer: ' + right.label : undefined}
       explanation={locked && screen.fig ? <View style={{ paddingHorizontal: 12 }}>
@@ -177,6 +177,11 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
   // the pupil's wrong units and the hint rather than paging through inert options.
   const momentumChoice = questionKey === 'momentum/first-p' && screen.kind === 'choice';
   const momentumRecap = Math.min(width, height) <= 600 && !!verdict && momentumChoice;
+  // The drawing already labels 1.20 kg m/s. Keep the one-line rule on
+  // the receipt and put the full substitution behind the original Why?.
+  if (momentumRecap && verdict && locked) {
+    verdict = { ...verdict, text: 'Multiply mass by signed velocity.' };
+  }
   // Four short, comparable quantities fit beside one readout; longer answer
   // prose and enlarged system type keep the ordinary single column.
   const momentumColumns = momentumChoice && width >= 320 && width <= 520 && fontScale <= 1.15;
@@ -194,7 +199,7 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
     const evidence = locked && (screen.checkedEvidence && drawing
       ? <EvidenceComparison id={screen.checkedEvidence} original={drawing} />
       : drawing || diagram || (screen.evidence && <MotionEvidenceFigure id={screen.evidence} />));
-    return <Frame key="choice-review" center footer={null} answerFooter={<VerdictFooter previewWhy={false}
+    return <Frame key="choice-review" center footer={null} answerFooter={<VerdictFooter condense previewWhy={false}
       verdict={{ ...verdict, text: undefined }} button={sheetButton} explanation={evidence}
       announcement={status === 'revealed' ? [asAnswerSentence('Correct answer: ' + right.label), reason].filter(Boolean).join(' ') : reason} />}>
       {picked && picked.id !== right.id && <Body>{`**Your answer:** ${picked.label}`}</Body>}
@@ -249,7 +254,7 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
         ? <EvidenceComparison id={screen.checkedEvidence} original={fig} /> : fig}
       figFirst={revealsAfterCheck(screen.fig) || (screen.kind === 'choice' && !!screen.checkedEvidence)}
       footer={<CheckButton onPress={check} disabled={!sel || status !== 'answering'} />}
-      answerFooter={verdict ? <VerdictFooter verdict={verdict} button={sheetButton} /> : null}
+      answerFooter={verdict ? <VerdictFooter condense={momentumRecap} verdict={verdict} button={sheetButton} /> : null}
     >
       {momentumRecap && picked && picked.id !== right.id && <Body>{`**Your answer:** ${picked.label}`}</Body>}
       {!momentumRecap && <Prompt>{prompt}</Prompt>}

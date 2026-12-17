@@ -195,15 +195,15 @@ export function OptionList({ children, grid, columns }: { children: ReactNode; g
 export type { Verdict } from './verdict-copy';
 
 /** Separate verdict, teaching reason and full-width action as in the first course's VerdictSheet. */
-export function VerdictFooter({ verdict, button, previewWhy = true, stage, explanation, explanationDialog, announcement, measuring }: {
+export function VerdictFooter({ verdict, button, previewWhy = true, stage, explanation, explanationDialog, announcement, measuring, condense }: {
   verdict: Verdict; button: { label: string; onPress: () => void; disabled?: boolean };
-  previewWhy?: boolean; stage?: VerdictStage; explanation?: ReactNode; explanationDialog?: boolean; announcement?: string; measuring?: boolean;
+  previewWhy?: boolean; stage?: VerdictStage; explanation?: ReactNode; explanationDialog?: boolean; announcement?: string; measuring?: boolean; condense?: boolean;
 }) {
   const { palette: p } = useTheme();
   const desktop = useDesktopAnswer();
   const ok = verdict.tone === 'ok';
   return (
-    <AnswerFeedbackPanel measuring={measuring} verdict={verdict} stage={stage ?? verdictStage(button.label)} previewWhy={previewWhy} explanation={explanation} explanationDialog={explanationDialog} announcement={announcement}
+    <AnswerFeedbackPanel condense={condense} measuring={measuring} verdict={verdict} stage={stage ?? verdictStage(button.label)} previewWhy={previewWhy} explanation={explanation} explanationDialog={explanationDialog} announcement={announcement}
       mark={verdict.tone === 'neutral' ? null : <Mark kind={ok ? 'ok' : 'bad'} size={desktop ? 26 : 20} color={ok ? p.okText : p.badText} />}>
       <VerdictButton {...button} resultStatus={verdictStatus(verdict)} disabled={measuring || button.disabled} />
     </AnswerFeedbackPanel>
