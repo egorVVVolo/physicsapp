@@ -23,7 +23,7 @@ export const average = {
     lab('compare-times', 'cycleSwitch', 'Time to the diamond',
       `How long does B take to cover its first ${equalDistanceRun.change} m at ${equalDistanceRun.slow} m/s?`, 'Compare average speeds'),
     lab('average-rule', 'cycleSwitch', 'Average speed',
-      'A cart moving steadily at this speed would finish at the same time. The clock keeps running during stops.', 'Try the steps'),
+      'At this steady speed, you’d match the finish time. Stops count too.', 'Try the steps'),
     {
       id: 'build-the-method', kind: 'order',
       prompt: 'Put the steps in order',

@@ -9,7 +9,7 @@ import { rounded } from '@/physics/motion-lab';
 import { readMeasurement } from '@/session/measurement';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
-import { Rise, useReducedMotionPref } from '@/ui/motion';
+import { useReducedMotionPref } from '@/ui/motion';
 import { feedback } from '@/ui/feedback';
 import { MainButton, VerdictFooter } from '@/ui/parts';
 import { desktopAnswer, useDesktopAnswer } from '@/ui/desktop-answer';
@@ -363,7 +363,6 @@ function DiamondClock({ onRead }: { onRead: (result: 'solved' | 'shown') => void
 }
 
 function WorkedRace({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
-  const { palette: p } = useTheme();
   const desktop = useDesktopAnswer();
   const [detail, setDetail] = useState(false);
   const [reading, setReading] = useState<'solved' | 'shown'>();
@@ -401,30 +400,26 @@ function WorkedRace({ screen, onNext }: { screen: LabScreen; onNext: () => void 
     </Frame>;
   }
   if (reading) return (
-    <Frame center settleOnOpen scrollToTop={1} footer={<MainButton label={screen.action} onPress={onNext} />}>
+    <Frame key="compare" center stillContent settleOnOpen footer={<MainButton label={screen.action} onPress={onNext} />}>
       <View key="race-comparison" style={styles.comparisonTools}>
-        <Text accessibilityRole="header" style={[styles.comparisonTitle, desktop && styles.comparisonTitleWide, { color: p.ink }]}>
-          {metres ? 'Distance split' : 'Time split'}
-        </Text>
+        <Body accessibilityRole="header" accessibilityLiveRegion="polite" style={[styles.splitCue, desktop && desktopAnswer.cue]}>
+          {metres ? 'B covers 18 m twice: 6 s, then 3 s.' : 'Cart B spends 2 s more, then saves 1 s.'}
+        </Body>
         <RaceBars distances={metres} detail compare />
         <ToolButton label={metres ? 'Compare seconds' : 'Compare metres'}
           onPress={() => { feedback.pick(); setMetres(value => !value); }} />
       </View>
-      <Body style={[styles.setup, desktop && desktopAnswer.cue]} accessibilityLiveRegion="polite">
-        {metres ? 'B covers equal distances. Does that mean equal times?'
-          : 'Cart B spends 2 s longer at 3 m/s but saves only 1 s at 6 m/s.'}
-      </Body>
     </Frame>
   );
   return (
-    <Frame center settleOnOpen footer={<MainButton label={detail ? 'Test a delayed run' : 'Use the race data'}
+    <Frame key={detail ? 'worked' : 'rule'} center stillContent settleOnOpen footer={<MainButton label={detail ? 'Test a delayed run' : 'Use the race data'}
       onPress={() => detail ? setTesting(true) : setDetail(true)} />}>
       <View style={styles.comparisonTools}>
-        <Prompt>{screen.title}</Prompt>
+        {!detail && <Prompt>{screen.title}</Prompt>}
         {detail ? <RaceBars distances={false} detail showAverages /> : <AverageFormula />}
       </View>
       <Body style={[styles.setup, desktop && desktopAnswer.cue]} accessibilityLiveRegion="polite">
-        {detail ? 'Only A spends equal time at both speeds, so only A can use (3 + 6) ÷ 2.' : screen.body}
+        {detail ? 'Only A spends equal time at both speeds.' : screen.body}
       </Body>
     </Frame>
   );
@@ -438,15 +433,13 @@ function RaceBars({ distances, detail, compare = false, showAverages = false }: 
   const { height } = useWindowDimensions();
   const dense = !desktop || height <= 680;
   const firstLeg = !distances && !detail;
-  // The learner already revealed this trail; label it as soon as the explanation appears.
-  const FastLeg = distances && !compare ? View : Rise;
   const colors = dark
     ? { slow: '#334C74', fast: '#315F5C', label: '#F1F6FF' }
     : { slow: '#DBE9FF', fast: '#D5F0E7', label: '#233752' };
   const unit = distances ? 'm' : 's';
   return (
     <View testID={compare ? 'average-race-bars' : undefined}
-      style={[styles.comparison, dense && styles.comparisonDense, { backgroundColor: p.paper }]}>
+      style={[styles.comparison, dense && styles.comparisonDense, dense && showAverages && styles.worked, { backgroundColor: p.paper }]}>
       {[{ name: 'Cart A', run: runA }, { name: 'Cart B', run: runB }].map(({ name, run }) => {
         const total = distances ? run.length : run.total;
         const split = distances ? run.change : run.first;
@@ -473,10 +466,10 @@ function RaceBars({ distances, detail, compare = false, showAverages = false }: 
                     {!showAverages && !firstLeg && <Text style={[styles.timeSpeed, { color: colors.label }]}>{run.slow} m/s</Text>}
                   </View>
                   {detail ? (
-                    <FastLeg style={[styles.timeLeg, dense && styles.timeLegDense, (showAverages || firstLeg) && styles.timeOnly, { flex: total - split, backgroundColor: colors.fast }]}>
+                    <View style={[styles.timeLeg, dense && styles.timeLegDense, (showAverages || firstLeg) && styles.timeOnly, { flex: total - split, backgroundColor: colors.fast }]}>
                       <Text style={[styles.timeValue, { color: colors.label }]}>{total - split} {unit}</Text>
                       {!showAverages && <Text style={[styles.timeSpeed, { color: colors.label }]}>{run.fast} m/s</Text>}
-                    </FastLeg>
+                    </View>
                   ) : <View style={{ flex: total - split }} />}
                 </>
               )}
@@ -497,7 +490,7 @@ function RaceBars({ distances, detail, compare = false, showAverages = false }: 
 function AverageFormula() {
   const { palette: p } = useTheme();
   return (
-    <View style={[styles.comparison, { backgroundColor: p.paper }]}>
+    <View style={[styles.formulaPanel, { backgroundColor: p.paper }]}>
       <View style={styles.formula} accessible accessibilityLabel="Average speed equals total distance divided by total time">
         <Text style={[styles.fraction, { color: p.ink }]}>Total distance</Text>
         <View style={[styles.fractionRule, { backgroundColor: p.select }]} />
@@ -530,9 +523,10 @@ const styles = StyleSheet.create({
   resultTitle: { fontFamily: font.displaySemi, fontSize: 21, lineHeight: 26 },
   comparison: { borderRadius: 22, padding: 18, gap: 20 },
   comparisonDense: { paddingHorizontal: 12, paddingVertical: 8, gap: 10 },
+  worked: { paddingHorizontal: 8 },
   comparisonTools: { gap: 8 },
-  comparisonTitle: { fontFamily: font.displaySemi, fontSize: 22, lineHeight: 27 },
-  comparisonTitleWide: { fontSize: 28, lineHeight: 34 },
+  splitCue: { fontFamily: font.bodySemi, fontSize: 18, lineHeight: 24 },
+  formulaPanel: { padding: 8, borderRadius: 22 },
   times: { gap: 7 },
   timeHeader: { flexDirection: 'row', justifyContent: 'space-between', gap: 6 },
   timeTitle: { fontFamily: font.bodyBold, fontSize: 18 },
@@ -548,5 +542,5 @@ const styles = StyleSheet.create({
   formula: { alignSelf: 'center', alignItems: 'center', gap: 5, paddingVertical: 8 },
   fraction: { fontFamily: font.bodyBold, fontSize: 29, lineHeight: 35, textAlign: 'center' },
   fractionRule: { height: 2, alignSelf: 'stretch' },
-  timeAverage: { fontFamily: font.bodySemi, fontSize: 19, lineHeight: 25 },
+  timeAverage: { fontFamily: font.bodySemi, fontSize: 19, lineHeight: 25, letterSpacing: -0.3 },
 });

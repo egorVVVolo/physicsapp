@@ -156,13 +156,13 @@ const steps=['Find the time for each part of the drive.','Add the driving times 
   await press('Add the faster legs');
   await checkFit('split-times');
   await press('Compare metres');
-  await p.getByText(/B covers equal distances/).waitFor();
+  await p.getByText(/B covers 18 m twice/).waitFor();
   await checkFit('split-distance');
   await press('Compare seconds');
   await p.getByText(/Cart B spends/).waitFor();
   for(const key of ['outcomes','wrong','marks','picks'])assert.deepEqual((await current())[key],clockStart[key]);
   await press('Compare average speeds');
-  await p.getByText(/clock keeps running during stops/).waitFor();
+  await p.getByText(/Stops count too/).waitFor();
   await press('Use the race data');
   const compared = [
     p.getByText('36 m ÷ 8 s = 4.5 m/s',{exact:true}),
