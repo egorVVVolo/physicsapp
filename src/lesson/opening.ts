@@ -55,11 +55,11 @@ export function observation(fig: Fig): Observation | undefined {
       fig: { ...fig, play: undefined, at: 'before' },
     };
     case 'collide': return {
-      label: 'Read the signs',
-      before: 'Trolley A, 0.80 kg, and trolley C, 1.20 kg, approach each other on a straight track.',
-      after: 'A: positive 1.5 metres per second. C: negative 1.0 metre per second. Both momentum totals are still unknown.',
-      note: 'Take right as positive. A has a positive velocity and C a negative one. Both masses stay positive.',
-      fig: { ...fig, play: undefined, ledger: 'afterCheck' },
+      label: 'Label the arrows',
+      before: 'A, 0.80 kg, moves right at 1.5 metres per second. C, 1.20 kg, moves left at 1.0 metre per second.',
+      after: 'A points right: positive 1.5 metres per second. C points left: negative 1.0 metre per second.',
+      note: 'We chose right as positive. C moves left, so its velocity is negative. Its mass is still positive.',
+      fig: { ...fig, play: undefined, markDirections: true },
     };
     case 'spanner': return {
       label: 'Isolate Priya',

@@ -117,12 +117,12 @@ const copy: Record<string, Copy> = keepUnitsIn({
 
   'collisions/stick': {
     kind: 'estimate',
-    prompt: 'On a smooth, level track, 0.80 kg trolley A hits an identical stationary trolley B at 1.5 m s⁻¹. Estimate their speed once the putty joins them.',
-    why: 'A brings 0.80 × 1.5 = 1.20 kg m s⁻¹. B starts at rest. Sharing that momentum between 1.60 kg halves the speed to 0.75 m s⁻¹.',
+    prompt: 'On a smooth, level track, A (0.80 kg) hits an identical trolley B at rest. A starts at 1.5 m s⁻¹. Estimate their speed once they stick.',
+    why: 'Only A brings momentum: 0.80 × 1.5 = 1.20 kg m s⁻¹. The same momentum now moves twice the mass, so the speed halves to 0.75 m s⁻¹.',
   },
   'collisions/stick-graph': {
     kind: 'graphPick',
-    prompt: 'A moves at 1.5 m s⁻¹ and sticks to identical trolley B at rest on a smooth, level track. Which velocity graph fits both?',
+    prompt: 'A moves at 1.5 m s⁻¹. B is identical and at rest on a smooth, level track. Which velocity graph shows them sticking together?',
     why: 'The trolleys stay together, so both traces must end at one speed. With equal masses, A loses just as much speed as B gains. Their traces meet halfway between 0 and 1.5 m s⁻¹.',
   },
   'collisions/recoil': {

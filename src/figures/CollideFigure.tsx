@@ -1,7 +1,7 @@
 // Two trolleys on the same rail. Hollow arrows show velocity. Signed momentum
 // segments below are added head-to-tail, never drawn as forces on a trolley.
 import { useContext } from 'react';
-import { Circle, G as Group, Line } from 'react-native-svg';
+import { Circle, G as Group, Line, Rect } from 'react-native-svg';
 import { momentum } from '@/physics/momentum';
 import { fixed, signed } from '@/physics/format';
 import type { CollideFig } from '@/content/types';
@@ -27,7 +27,7 @@ export const collidePlays = (fig: CollideFig) => fig.play !== undefined && (fig.
 type Props = { fig: CollideFig; live?: number; playing: boolean; still?: boolean; clock?: DrawClock; setEnded: (ended: boolean) => void };
 
 export function CollideFigure({ fig, live, playing, still = false, clock = STILL, setEnded }: Props) {
-  const { palette: p } = useTheme();
+  const { palette: p, soft } = useTheme();
   const clip = collisionClip(fig, live);
   const [a, b] = clip.bodies;
   // The slider changes the experiment at the same instant, even while paused.
@@ -43,6 +43,7 @@ export function CollideFigure({ fig, live, playing, still = false, clock = STILL
   const xB = right - TROLLEY.w * size / 2;
   const common = fig.join === 'stick' && after;
   const known = fig.ledger === 'shown';
+  const directions = fig.markDirections && before && !fig.ledger;
   const initial = [momentum(a.m, a.u), momentum(b.m, b.u)];
   const final = [momentum(a.m, vA), momentum(b.m, vB)];
   const caption = clip.bodies.map((body, i) => {
@@ -66,11 +67,11 @@ export function CollideFigure({ fig, live, playing, still = false, clock = STILL
           ) : (
             <Group>
               {!before && !after && <Label x={(xA + xB) / 2} y={floor - 74} text="Contact" color={p.label} size={14} />}
-              <Velocity x={xA} y={floor - 63} v={vA} before={before} contact={!before && !after} />
-              <Velocity x={xB} y={floor - 63} v={vB} before={before} contact={!before && !after} />
+              <Velocity x={xA} y={floor - 63} v={vA} before={before} contact={!before && !after} highlight={directions ? soft.A : undefined} />
+              <Velocity x={xB} y={floor - 63} v={vB} before={before} contact={!before && !after} highlight={directions ? soft.B : undefined} />
             </Group>
           )}
-          {!fig.ledger && <Group>
+          {!fig.ledger && !directions && <Group>
             <Label x={170} y={194} size={16} color={p.label}
               text={fig.join === 'apart' ? before ? 'Compressed spring' : 'Spring released' : fig.join === 'stick' ? before ? 'Before contact' : after ? 'One shared velocity' : 'Contact' : 'Spring buffer'} />
           </Group>}
@@ -81,7 +82,10 @@ export function CollideFigure({ fig, live, playing, still = false, clock = STILL
   );
 }
 
-function Velocity({ x, y, v, before, shared, contact }: { x: number; y: number; v: number; before?: boolean; shared?: boolean; contact?: boolean }) {
+function Velocity({ x, y, v, before, shared, contact, highlight }: {
+  x: number; y: number; v: number; before?: boolean; shared?: boolean; contact?: boolean;
+  highlight?: { edge: string; fill: string };
+}) {
   const { palette: p } = useTheme();
   const len = Math.sign(v) * Math.max(12, Math.abs(v) * 32);
   // Once joined, the pair has one signed reading. Giving it the full strip
@@ -91,7 +95,11 @@ function Velocity({ x, y, v, before, shared, contact }: { x: number; y: number; 
   const xLabel = Math.max(59, Math.min(281, x));
   return (
     <Group>
-      {Math.abs(v) > 1e-8 ? <HollowArrow from={[x - len / 2, y]} to={[x + len / 2, y]} color={p.ink} weight="track" />
+      {highlight && <Group>
+        <Rect x={xLabel - 63} y={y - 36} width={126} height={32} rx={10} fill={highlight.fill} fillOpacity={0.45} />
+        <Label x={xLabel} y={y + 118} text={v > 0 ? 'Right (+)' : v < 0 ? 'Left (−)' : 'At rest'} color={highlight.edge} size={21} />
+      </Group>}
+      {Math.abs(v) > 1e-8 ? <HollowArrow from={[x - len / 2, y]} to={[x + len / 2, y]} color={highlight?.edge ?? p.ink} weight="track" />
         : <Circle cx={x} cy={y} r={4.5} fill={p.ink} />}
       {!contact && <Label x={xLabel} y={y - 11} text={velocityText(v, before)} color={p.ink} size={21} />}
     </Group>

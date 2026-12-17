@@ -50,10 +50,17 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
   const submitted = useRef(checked);
   const originalKnown = !saved.result || saved.guess !== undefined;
   const shortReview = checked && width <= 520 && height <= 680;
-  const showEvidence = shortReview || (checked && screen.showEvidenceAfterCheck === true);
+  // The prediction concerns A and C. Explain the controlled swap here, not in
+  // standalone Practice, where the learner hasn't been shown C.
+  const firstPair = estimateKey === 'collisions/stick' && phase === 'story';
+  // The estimate asks only for speed. Show the joined pair on Check, then
+  // introduce the two momentum rows on the following conservation screen.
+  const joined = firstPair && checked && screen.after.kind === 'collide'
+    ? { ...screen.after, at: 'after' as const, ledger: undefined } : undefined;
+  const showEvidence = shortReview || !!joined || (checked && screen.showEvidenceAfterCheck === true);
 
   const said = withUnit(fixed(guess, sc.dp), sc.unit);
-  const truth = withUnit(sig(screen.answer, 3), sc.unit);
+  const truth = withUnit(firstPair ? fixed(screen.answer, sc.dp) : sig(screen.answer, 3), sc.unit);
 
   const check = () => {
     if (!moved || checked || submitted.current) return;
@@ -87,13 +94,18 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
   // the measured ruler, not one more line squeezed into the sticky verdict.
   const placeRider = estimateKey === 'balance/seesaw';
   const tallReview = shortReview && (screen.after.kind === 'lift' || placeRider);
-  if (shortReview && verdict) {
+  if (shortReview && verdict && !joined) {
     // Label the common scale once, just as on the graph. Repeating it on
     // both numbers hides the bottom axis under the animated 44 pt controls.
     const strain = strainRuler && originalKnown;
     const comparison = strain ? `ε / 10⁻³: you ${fixed(guess, sc.dp)}, actual ${sig(screen.answer, 3)}`
       : originalKnown ? `You: ${said} · ${sc.symbol} = ${truth}` : `${sc.symbol} = ${truth}`;
     verdict = { ...verdict, text: tallReview ? undefined : comparison };
+  }
+
+  if (joined && verdict && result === 'independent' && originalKnown &&
+      Math.abs(guess - screen.answer) <= estimateRoundoff(guess, screen.answer)) {
+    verdict = { ...verdict, text: 'Twice the mass is moving, at half the speed.' };
   }
 
   const ruler = (
@@ -121,18 +133,20 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
   );
   return (
     <Frame
-      fig={<Sheet fig={checked ? screen.after : screen.fig} n={figN}
+      fig={<Sheet key={joined ? 'joined' : undefined} fig={joined ?? (checked ? screen.after : screen.fig)} n={figN}
         live={placeRider && !checked ? guess : undefined} />}
       figFirst={showEvidence}
       footer={<CheckButton onPress={check} disabled={!moved || checked} />}
       answerFooter={verdict ? <VerdictFooter verdict={verdict} previewWhy={!shortReview}
-        announcement={tallReview ? (originalKnown ? 'You: ' + said + '. ' : '') + 'Actual: ' + truth : undefined} button={{ label: 'Continue', onPress: continueAfterFeedback }} /> : null}
+        announcement={tallReview ? (originalKnown ? 'You: ' + said + '. ' : '') + 'Actual: ' + truth : undefined} button={{ label: joined ? 'Compare momentum' : 'Continue', onPress: continueAfterFeedback }} /> : null}
     >
       {!showEvidence && <Prompt key="estimate-question">{placeRider && height <= 680
-        ? 'Move Bruno to balance the light plank.' : screen.prompt}</Prompt>}
+        ? 'Move Bruno to balance the light plank.'
+        : firstPair ? 'Swap C for B, a stationary twin of A. A hits B at 1.5 m/s. How fast do they move once they stick?'
+        : screen.prompt}</Prompt>}
       {!checked && !placeRider && <Instruction key="estimate-instruction">{isDesktopAnswer(width, height) ? 'Move the marker to your estimate.' : 'Tap or drag to set your estimate, then Check.'}</Instruction>}
       {tallReview && originalKnown && <Body>{`You: ${said} · ${sc.symbol} = ${truth}`}</Body>}
-      {originalKnown ? (strainRuler ? (
+      {joined ? null : originalKnown ? (strainRuler ? (
         // Put the exponent in one normal-flow readout. A fixed-size bubble plus
         // two repeated powers of ten do not fit as the text grows.
         <View key="estimate-slider">

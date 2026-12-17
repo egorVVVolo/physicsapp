@@ -588,6 +588,8 @@ export type CollideFig = {
   at?: 'after';
   /** The momentum line: shown, or with "?" in each row until the question is answered. */
   ledger?: 'shown' | 'afterCheck';
+  /** Opening still: match each signed velocity to its direction, before the collision. */
+  markDirections?: true;
   /** Explore: the slider sets the right body's mass within this range (it starts at rest, they stick). */
   massRange?: [number, number];
 };

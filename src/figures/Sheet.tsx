@@ -169,6 +169,9 @@ function Drawing({ fig, n, live, gateObservation, reboundComparison, tap: tapIn,
   const [playing, setPlaying] = useState(true);
   const [replays, setReplays] = useState(0);
   const [clipEnded, setClipEnded] = useState(false);
+  // A checked speed is already visible. Start on its matching frame; the
+  // learner can still replay the collision without changing their estimate.
+  const showJoined = fig.kind === 'collide' && fig.at === 'after' && fig.play === true && replays === 0;
   const reduced = useReducedMotionPref();
   // Inside a lesson, useFrame already pauses on the player's foreground signal.
   const appActive = useAppActive(useContext(PlayerActive) === null);
@@ -176,7 +179,7 @@ function Drawing({ fig, n, live, gateObservation, reboundComparison, tap: tapIn,
   // the first figure of each kind in a lesson draws itself; the pen starts once the sheet knows its size
   const first = useFirstShow(fig.kind);
   // The learner can read this instrument as soon as its slider is available.
-  const clock = useDrawIn(!reboundComparison && !opening && !still && first && width > 0 && DRAWS_ITSELF.includes(fig.kind));
+  const clock = useDrawIn(!showJoined && !reboundComparison && !opening && !still && first && width > 0 && DRAWS_ITSELF.includes(fig.kind));
   const vb = { tow: TOW_VB, materialSpecimen: SPECIMEN_VB, lift: LIFT_VB, pairs: PAIRS_VB, vt: VT_VB, scales: SCALES_VB, liftPair: LIFT_PAIR_VB, throw: THROW_VB, throwVt: THROW_VT_VB, fallGraph: FALL_VB, road: ROAD_VB, brakeVt: BRAKE_VT_VB, equations: EQUATIONS_VB, graph: GRAPH_VB, chase: CHASE_VB, track: TRACK_VB, vectors: VECTORS_VB, sledge: SLEDGE_VB, hill: HILL_VB, resolve: RESOLVE_VB, bench: BENCH_VB, kick: KICK_VB, crate: CRATE_VB, ladder: LADDER_VB, particle: PARTICLE_VB, pulley: PULLEY_VB, fall: AIR_FALL_VB, fallVt: FALL_VT_VB, plot: fig.kind === 'plot' && fig.measured ? MEASURED_PLOT_VB : PLOT_VB, wall: wallViewBox(fig.kind === 'wall' ? fig : undefined), bodies: BODIES_VB, collide: COLLIDE_VB, spanner: SPANNER_VB, pole: POLE_VB, bar: BAR_VB, beam: beamViewBox(fig), broom: BROOM_VB, platform: PLATFORM_VB, ramp: RAMP_VB, kinetic: KINETIC_VB, height: HEIGHT_VB, cliff: CLIFF_VB, slide: SLIDE_VB, ride: RIDE_VB, winch: WINCH_VB, tank: TANK_VB, dunk: DUNK_VB, tube: TUBE_VB, flow: FLOW_VB, spring: SPRING_VB, wire: WIRE_VB, material: MATERIAL_VB, launcher: LAUNCHER_VB }[fig.kind];
   const aNow = fig.kind === 'lift' ? (live ?? fig.a) : 0;
   // a lift with nothing drawn beside it stands in the middle; kept from the screen before, it glides aside to make room
@@ -188,9 +191,9 @@ function Drawing({ fig, n, live, gateObservation, reboundComparison, tap: tapIn,
   const animates = !reduced && ((fig.kind === 'lift' && liftMoves(fig, aNow)) || fig.kind === 'scales' || (fig.kind === 'throw' && throwPlays(fig)) || (fig.kind === 'road' && roadPlays(fig)) || (fig.kind === 'chase' && chasePlays(fig)) || (fig.kind === 'track' && trackPlays(fig) && live === undefined) || (fig.kind === 'bench' && benchPlays(fig) && live === undefined) || (fig.kind === 'kick' && kickPlays(fig) && live === undefined) || (fig.kind === 'crate' && cratePlays(fig) && (live === undefined || cratePlaysLive(fig))) || (fig.kind === 'pulley' && pulleyPlays(fig)) || (fig.kind === 'fall' && fallPlays(fig) && live === undefined) || (fig.kind === 'wall' && wallPlays(fig)) || (fig.kind === 'collide' && collidePlays(fig)) || (fig.kind === 'platform' && platformPlays(fig) && live === undefined) || (fig.kind === 'kinetic' && kineticPlays(fig, live)) || (fig.kind === 'cliff' && cliffPlays(fig) && live === undefined) || (fig.kind === 'slide' && slidePlays(fig) && live === undefined) || (fig.kind === 'ride' && ridePlays(fig)) || (fig.kind === 'winch' && (winchPlays(fig) || live !== undefined)) || (fig.kind === 'tank' && tankPlays(fig)) || (fig.kind === 'tube' && (tubePlays(fig) || live !== undefined)) || fig.kind === 'flow' || (fig.kind === 'spanner' && spannerPlays(fig, live)) || (fig.kind === 'bar' && barPlays(fig)) || (fig.kind === 'launcher' && launcherPlays(fig, live)) || (fig.kind === 'material' && materialPlays(fig, live)) || (fig.kind === 'spring' && live !== undefined));
   const once = (fig.kind === 'vectors' || fig.kind === 'resolve' || fig.kind === 'broom') && fig.play === true;
   const { action, finite, separateReplay, run } = sheetPlayback(fig.kind, {
-    playing, ended: clipEnded, reduced, still, animates, once,
+    playing, ended: showJoined || clipEnded, reduced, still, animates, once,
   });
-  const clip = { playing: run, still: still || reduced, setEnded: setClipEnded };
+  const clip = { playing: run, still: showJoined || still || reduced, setEnded: setClipEnded };
   useEffect(() => {
     if (finite && !animates) setPlaying(true);
   }, [finite, animates]);

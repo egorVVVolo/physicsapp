@@ -321,7 +321,8 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
       } else if (fluidExperiment(lesson.id, s.id)) {
         body = <FluidWorkbench key={s.id} name={s.id} screen={s} onNext={go} />;
       } else {
-        body = <TextView screen={s} figN={n} carried={carriedFig(lesson, state.index)} onNext={go} />;
+        body = <TextView screen={s} figN={n} carried={carriedFig(lesson, state.index)}
+          sequential={lesson.id === 'collisions' && s.id === 'conserved'} onNext={go} />;
       }
     }
     if (s.kind === 'predict') body = <PredictView lessonId={lesson.id} screen={s} figN={n} picked={state.picks[s.id]} onPick={(id) => change((st) => recordPick(st, s.id, id))} onNext={go} />;
