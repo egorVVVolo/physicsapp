@@ -1,5 +1,5 @@
 // Display only information the grader supplied. In particular a retry is not a reveal.
-export type ResultStatus = 'equation-correct' | 'correct' | 'incorrect' | 'partial' | 'mixed' | 'close' | 'shown' | 'self-assessed' | 'valid-order' | 'invalid';
+export type ResultStatus = 'force-correct' | 'equation-correct' | 'correct' | 'incorrect' | 'partial' | 'mixed' | 'close' | 'shown' | 'self-assessed' | 'valid-order' | 'invalid';
 export type Verdict = {
   tone: 'ok' | 'bad' | 'neutral'; title: string; text?: string; why?: string; lead?: string;
   // Neutral outcomes are not implicitly grades. The author of the check knows
@@ -8,6 +8,7 @@ export type Verdict = {
 };
 
 export const resultCopy = {
+  'force-correct': { tone: 'ok', label: 'Net force correct' },
   'equation-correct': { tone: 'ok', label: 'Equation correct' },
   correct: { tone: 'ok', label: 'Correct' },
   incorrect: { tone: 'bad', label: 'Not quite' },

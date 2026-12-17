@@ -113,11 +113,11 @@ export function ForceDirectionChallenge({ screen, saved, onDraft, onNext }: { sc
     setInvalid(false);
     update({ stage: 'transfer', entries: { ...entries, [id]: value.slice(0, directionEntryLimit) } });
   }
-  const cue = stage === 'force' && pullHint && option !== fm.net;
+  const cue = stage === 'force' && pullHint && option !== undefined && option !== fm.net;
   // A snapshot starts at the diagram. A correction or newly opened working
   // should take the learner straight to the evidence, even on a short phone.
   const status = model ? 'shown' : right ? 'correct' : issue?.kind === 'incomplete' ? 'invalid'
-    : issue || cue ? 'incorrect' : stage === 'predict' && !prediction ? 'correct'
+    : issue || cue ? 'incorrect' : stage === 'predict' && !prediction ? 'force-correct'
     : stage === 'observe' && trial === 0 && prediction ? prediction === 'east' ? 'correct' : 'incorrect' : undefined;
   const scene = result ? 'answer' : transfer ? 'entry' : stage + trial;
   const follow = mathOpen ? 1 : cue ? 2 : issue ? 3 : undefined;

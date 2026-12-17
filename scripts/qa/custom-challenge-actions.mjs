@@ -20,7 +20,10 @@ const cart = { ...parseDirectionDraft(), stage: 'check', prediction: 'east', ent
 const wrong = { ...cart, entries: { ...cart.entries, a: '-1.5' } };
 const fixtures = [
   ['free-body', 'panel-diagram', [[bad,panel],[ok,{...panel,drawing:model}],[shown,{...panel,model:true}]]],
-  ['f-ma', 'force-direction', [[bad,wrong],[ok,cart],[shown,{...wrong,stage:'solution'}]]],
+  ['f-ma', 'force-direction', [
+    ['Net force correct',{...parseDirectionDraft(),stage:'predict'}],
+    [null,{...parseDirectionDraft(),stage:'predict',prediction:'east'}],
+    [bad,wrong],[ok,cart],[shown,{...wrong,stage:'solution'}]]],
   ['normal-reaction', 'contact-pair', ['hand','rear'].map(choice =>
     [choice === 'hand' ? bad : ok, [{choice}, 'check'].reduce(applyContact, parseContactDraft())])],
   ['collisions', 'missing-gate', [[bad,'0.60'],[ok,'1.2'],[shown,'0.60','reveal']].map(([label,raw,...rest]) =>
@@ -67,11 +70,13 @@ try {
       const actual=await badge.allTextContents();
       const tag=width+' '+step+' '+label;
       if (process.env.QA_SHOTS) await page.screenshot({path:process.env.QA_SHOTS+'/'+tag+'.png'});
-      if (actual.length!==1 || actual[0]!==label) {
+      if (label === null) {
+        assert.deepEqual(actual, [], 'An unsubmitted prediction is not a verdict');
+      } else if (actual.length!==1 || actual[0]!==label) {
         errors.push(tag+' found '+JSON.stringify(actual)+' '+(await page.locator('body').innerText()).slice(-102));
         continue;
       }
-      const hit=await badge.evaluate(b=>{
+      const hit=label===null || await badge.evaluate(b=>{
         const button=b.closest('[role=button],button');
         const r=b.getBoundingClientRect();
         const c=button.getBoundingClientRect();

@@ -41,7 +41,7 @@ test('the checked action names the actual outcome, not only its color', () => {
   for (const [status, copy] of (Object.keys(resultCopy) as (keyof typeof resultCopy)[]).map(status => [status, resultCopy[status]] as const)) {
     assert.equal(verdictStatus({ tone: 'neutral', title: 'Reviewed', status }), status);
     assert.ok(copy.label.length > 0);
-    if (status !== 'correct' && status !== 'equation-correct') assert.notEqual(copy.tone, 'ok');
-    if (!['correct', 'equation-correct', 'incorrect'].includes(status)) assert.equal(copy.tone, 'neutral');
+    if (status !== 'correct' && status !== 'equation-correct' && status !== 'force-correct') assert.notEqual(copy.tone, 'ok');
+    if (!['correct', 'equation-correct', 'force-correct', 'incorrect'].includes(status)) assert.equal(copy.tone, 'neutral');
   }
 });
