@@ -39,6 +39,8 @@ import { EnergyLedgerChallenge } from './energy/EnergyLedgerChallenge';
 import { WireTestChallenge } from './materials/WireTestChallenge';
 import { MissingGateChallenge } from './momentum/MissingGateChallenge';
 import { fluidExperiment, FluidWorkbench } from './fluids/FluidWorkbench';
+import { FluidComparison } from './fluids/FluidComparison';
+import { fluidComparison } from './fluids/comparison-trial';
 import { MomentumLab } from './momentum/MomentumLab';
 import { momentumLab } from './momentum/trials';
 import { FallTraceChallenge } from './fluids/FallTraceChallenge';
@@ -326,7 +328,11 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
       }
     }
     if (s.kind === 'predict') body = <PredictView lessonId={lesson.id} screen={s} figN={n} picked={state.picks[s.id]} onPick={(id) => change((st) => recordPick(st, s.id, id))} onNext={go} />;
-    if (s.kind === 'explore') body = <ExploreView lessonId={lesson.id} screen={s} figN={n} onNext={go} />;
+    if (s.kind === 'explore') {
+      const trial = fluidComparison(lesson.id, s);
+      body = trial ? <FluidComparison key={s.id} trial={trial} screen={s} onNext={go} />
+        : <ExploreView lessonId={lesson.id} screen={s} figN={n} onNext={go} />;
+    }
     if (s.kind === 'worked') body = <WorkedView screen={s} figN={n} onNext={go} />;
     if (s.kind === 'examCard') {
       const rebound = lesson.id === 'momentum' && s.id === 'rebound';

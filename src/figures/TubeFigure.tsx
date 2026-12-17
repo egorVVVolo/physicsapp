@@ -27,11 +27,11 @@ export function tubeParams(fig: TubeFig, live?: number): string {
   return `glycerol ${RHO_GLYCEROL} kg m⁻³, ${fig.T} °C`;
 }
 
-type Props = Clip & { fig: TubeFig; live?: number; clock?: DrawClock };
+type Props = Clip & { fig: TubeFig; live?: number; clock?: DrawClock; guidedTimer?: boolean };
 const SINGLE = [94];
 const PAIR = [63, 117];
 
-export function TubeFigure({ fig, live, playing, still, setEnded, clock = STILL }: Props) {
+export function TubeFigure({ fig, live, playing, still, setEnded, clock = STILL, guidedTimer = false }: Props) {
   const { palette: p, level } = useTheme();
   const c = level(levelColors.fluids);
   const T = live ?? fig.T;
@@ -49,7 +49,10 @@ export function TubeFigure({ fig, live, playing, still, setEnded, clock = STILL 
   const centre = (radius: number, time: number, viscosity = eta) =>
     tubeCentre(radius, stokesFall(time, radius, fig.rho, RHO_GLYCEROL, viscosity).s);
   const recorded = data.panel === 'warm' || fig.at !== undefined ? ` After ${fixed(t, 1)} s.` : '';
-  const label = `Glycerol. Ball centres measured from release. Ball markers enlarged ten times.${pair ? ' Two separate trials.' : ''}${recorded} ${data.label}`;
+  const timerReading = data.panel === 'timing' ? Math.max(0, Math.min(data.total, t - data.start)) : 0;
+  const label = guidedTimer
+    ? `${T} °C glycerol. Time the ball centre between the 8 and 18 cm bands. Timer: ${fixed(timerReading, 2)} s.`
+    : `Glycerol. Ball centres measured from release. Ball markers enlarged ten times.${pair ? ' Two separate trials.' : ''}${recorded} ${data.label}`;
   const trail = data.panel === 'speeds' && !pair;
   return <Group {...diagramLabel(Platform.OS, label)}>
     {/* Show the rig before the release. The common first-draw clock may
@@ -66,7 +69,12 @@ export function TubeFigure({ fig, live, playing, still, setEnded, clock = STILL 
       </Group>)}
     </Group>
     <Group>
-      <Panel data={data} t={t} reference={fig.T} />
+      {guidedTimer ? <Group>
+        <LabLabel x={PX} y={55} text={`${T} °C`} color={c.text} size={29} strong anchor="start" />
+        <Path d={`M${PX} 73 H332`} stroke={p.lineStrong} />
+        <LabLabel x={PX} y={117} text={`${fixed(timerReading, 2)} s`} color={p.ink} size={34} strong anchor="start" />
+        <LabLabel x={PX} y={148} text="Over 10 cm" color={p.label} size={24} anchor="start" />
+      </Group> : <Panel data={data} t={t} reference={fig.T} />}
       <LabLabel x={43} y={237} text={`Markers ×${BALL_ZOOM}`} color={p.label} size={16} anchor="start" />
     </Group>
   </Group>;

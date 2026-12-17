@@ -25,9 +25,9 @@ export function dunkParams(fig: DunkFig, live?: number): string {
   return `steel ${fig.m} kg, ${fig.rho} kg m⁻³`;
 }
 
-type Props = { fig: DunkFig; live?: number; clock?: DrawClock };
+type Props = { fig: DunkFig; live?: number; clock?: DrawClock; guided?: boolean; focusWaterline?: boolean };
 
-export function DunkFigure({ fig, live, clock = STILL }: Props) {
+export function DunkFigure({ fig, live, clock = STILL, guided = false, focusWaterline = false }: Props) {
   const { palette: p, material: m, level } = useTheme();
   const c = level(levelColors.fluids);
   const { depth, side, meter, overflow, rows, faces } = dunkReadout(fig, live);
@@ -38,9 +38,10 @@ export function DunkFigure({ fig, live, clock = STILL }: Props) {
   // Move the hanging block, not the stand or meter. The string is long enough
   // for every marked depth while the spring instrument stays dry.
   const trial = live === undefined ? 'Block fully under water.' : `Fresh trial. Bottom depth d: ${fixed(live, 1)} cm.`;
-  const readings = rows.map(r => `${r.name}: ${r.value.startsWith('?') ? 'hidden' : r.value}${r.force && r.direction ? ' ' + r.direction : ''}`);
-  const waterForces = faces ? ` Water on base: ${sig(faces.base)} N up. Water on top: ${sig(faces.top)} N down.` : '';
-  const description = `Block on a newtonmeter, can filled to its spout. ${trial} ${readings.join('. ')}.${waterForces}`;
+  const visibleRows = guided ? rows.filter(r => r.name === 'Reading T' || r.name === 'Overflow') : rows;
+  const readings = visibleRows.map(r => `${r.name}: ${r.value.startsWith('?') ? 'hidden' : r.value}${r.force && r.direction ? ' ' + r.direction : ''}`);
+  const waterForces = faces && !guided ? ` Water on base: ${sig(faces.base)} N up. Water on top: ${sig(faces.top)} N down.` : '';
+  const description = `Block on a newtonmeter, can filled to its spout. ${trial} ${guided ? top < CAN.surface - 0.1 ? 'The top edge is above the waterline. ' : top > CAN.surface + 0.1 ? 'The top edge is below the waterline. ' : 'The top edge meets the waterline. ' : ''}${readings.join('. ')}.${waterForces}`;
   const vial = { ...CYL, surface: CYL.bottom - (overflow ?? 0) * CYL.perCm3 };
   return <G {...diagramLabel(Platform.OS, description)}>
     {stage(clock, PEN.stand, <G>
@@ -74,12 +75,18 @@ export function DunkFigure({ fig, live, clock = STILL }: Props) {
       {bottom > CAN.surface && <Dim a={[37, CAN.surface]} b={[37, bottom]} />}
       <LabLabel x={26} y={(CAN.surface + bottom) / 2 + 6} text="d" color={c.text} size={17} strong />
     </G>)}
-    {faces && stage(clock, PEN.labels, <G>
+    {focusWaterline && <G>
+      <Path d={`M${CAN.x + 5} ${CAN.surface} H${CAN.x + CAN.w - 6}`} stroke={c.text}
+        strokeWidth={2.2} strokeDasharray="4.5 4.5" />
+      <Path d={`M${CX - bw / 2} ${top} h${bw}`} stroke={p.ink} strokeWidth={4} strokeLinecap="round" />
+      <Circle cx={CX - bw / 2} cy={top} r={4.5} fill={p.page} stroke={p.ink} strokeWidth={2} />
+    </G>}
+    {faces && !guided && stage(clock, PEN.labels, <G>
       <FacePush x={CX - 15} y={bottom} force={faces.base} up />
       <FacePush x={CX + 15} y={top} force={faces.top} />
       <LabLabel x={105} y={240} text="Water pushes" color={p.label} size={17} />
     </G>)}
-    {stage(clock, PEN.labels, <Panel rows={rows} />)}
+    {stage(clock, PEN.labels, <Panel rows={visibleRows} guided={guided} />)}
   </G>;
 }
 
@@ -114,7 +121,7 @@ function Meter({ value, blockTop }: { value?: number; blockTop: number }) {
 }
 
 /** Keep a single instrument reading. Three forces share the same scale. */
-function Panel({ rows }: Pick<ReturnType<typeof dunkReadout>, 'rows'>) {
+function Panel({ rows, guided }: Pick<ReturnType<typeof dunkReadout>, 'rows'> & { guided: boolean }) {
   const { palette: p, level } = useTheme();
   const c = level(levelColors.fluids);
   const x = 225;
@@ -126,9 +133,9 @@ function Panel({ rows }: Pick<ReturnType<typeof dunkReadout>, 'rows'>) {
       const y = W ? 19 + i * 56 : shown.length === 1 ? 117 : 29 + i * 71;
       const title = name === 'Reading T' ? 'Meter T' : name;
       return <G key={name}>
-        <LabLabel x={x} y={y} text={title} color={p.label} size={17} anchor="start" />
+        <LabLabel x={x} y={y} text={title} color={p.label} size={guided ? 22 : 17} anchor="start" />
         <LabLabel x={x} y={y + 31} text={value} color={name === 'Overflow' || title === 'Meter T' ? c.text : p.ink}
-          size={24} anchor="start" strong />
+          size={guided ? 29 : 24} anchor="start" strong />
         {W !== undefined && force !== undefined && <G>
           <Line x1={x} y1={y + 38} x2={x + width} y2={y + 38} stroke={p.paperLine} strokeWidth={4} />
           <Line x1={x} y1={y + 38} x2={x + width * force / W} y2={y + 38} stroke={p.force} strokeWidth={4} />
