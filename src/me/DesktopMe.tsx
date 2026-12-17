@@ -43,10 +43,10 @@ export function DesktopMe({
   return (
     <ScrollView testID="me-overflow-scroll" bounces={false} contentContainerStyle={styles.fill}>
       <View testID="me-desktop" style={[styles.shell, { paddingTop: top + (short ? 17 : 23) }]}>
-        <View style={[styles.toolbar, short && styles.shortToolbar]}>
+        {toolbar && <View style={[styles.toolbar, short && styles.shortToolbar]}>
           <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]}>Me</Text>
           {toolbar}
-        </View>
+        </View>}
         {recovery && <View style={styles.recovery}>{recovery}</View>}
         {!!evidence && <View style={styles.bench}>
           <View style={styles.course}>

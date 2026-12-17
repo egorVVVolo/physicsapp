@@ -409,7 +409,7 @@ export default function Me() {
     compactRecommendation={action && <Suggestion action={action} onPress={go} compact />} />;
   const overview = !desktop && (
     <View testID="me-overview-body" style={[styles.column, { paddingTop: (guided ? 0 : safe.top) + 10 }]}>
-      <View style={styles.header}>
+      {(!guided || visible) && <View style={styles.header}>
         {visible && <Pressable ref={backRef} testID="me-topic-back" accessibilityRole="button"
           accessibilityLabel={view.kind === 'summary' ? 'Close level' : 'Back to lesson results'} onPress={back} style={styles.back}>
           <Art xml={uiIcon('back')} width={22} color={p.ink} />
@@ -419,10 +419,10 @@ export default function Me() {
         </Text>
         {visible ? (!compact && displayed && <Text style={[styles.count, { color: p.muted }]}>{displayed.done} of {displayed.total} done</Text>)
           : toolbar}
-      </View>
+      </View>}
       {readError && <ProgressReadError onRetry={retryReading} />}
       {!!evidence && <>
-        {(!guided || !compact) && <Animated.View style={[styles.fold, courseFold]} aria-hidden={visible}
+        {!guided && <Animated.View style={[styles.fold, courseFold]} aria-hidden={visible}
           accessibilityElementsHidden={visible} importantForAccessibility={visible ? 'no-hide-descendants' : 'auto'}>
           <View onLayout={e => setCourseHeight(e.nativeEvent.layout.height)} style={styles.course}>
             <Text style={[styles.courseTitle, { color: p.ink }]}>Mechanics and Materials</Text>
@@ -430,10 +430,10 @@ export default function Me() {
               Edexcel IAL · Unit 1{!compact && evidence.done > 0 ? ` · ${evidence.done} of ${evidence.total} done` : ''}
             </Text>
             {/* Keep the space, but do not offer the previous month after an edit. */}
-            {!guided && (targetControl || <Text style={[styles.overviewCue, { color: p.muted }]}>Choose a topic to see your lesson results.</Text>)}
+            {targetControl || <Text style={[styles.overviewCue, { color: p.muted }]}>Choose a topic to see your lesson results.</Text>}
           </View>
         </Animated.View>}
-        <LevelColumns tourMotion={guided && picked !== 'motion'} counts={evidence.levels} chosen={picked} open={open} onChoose={pick} onLabelRef={rememberLabel} />
+        <LevelColumns tourMotion={guided && !picked} counts={evidence.levels} chosen={picked} open={open} onChoose={pick} onLabelRef={rememberLabel} />
         {!!current && <Animated.View style={[styles.section, resultEntry]} pointerEvents={visible && interactable ? 'auto' : 'none'}
           aria-hidden={!visible || !interactable} accessibilityElementsHidden={!visible || !interactable}
           importantForAccessibility={visible && interactable ? 'auto' : 'no-hide-descendants'}>
@@ -445,14 +445,14 @@ export default function Me() {
   return (
     <View testID="me-root" style={[styles.root, { backgroundColor: p.page }]}>
       {guided && <TourSpotlight step="me" insetTop onSkip={tour.skip}
-        cue={readError ? 'Results couldn’t load.' : picked === 'motion' ? 'Lesson marks appear here.' : 'Choose Motion.'}
-        next={readError || (picked === 'motion' && interactable) ? {
+        cue={readError || picked ? 'Me' : 'Open Motion to find your marks.'}
+        next={readError || (picked && interactable) ? {
           label: 'Finish tour', onPress: () => tour.next('me'),
         } : undefined} />}
-      {desktop ? <DesktopMe top={guided ? 0 : safe.top} tourMotion={guided && picked !== 'motion'} evidence={evidence} picked={picked} onPick={pick} titleRef={backRef}
+      {desktop ? <DesktopMe top={guided ? 0 : safe.top} tourMotion={guided && !picked} evidence={evidence} picked={picked} onPick={pick} titleRef={backRef}
         onBack={back} viewingSummary={view.kind === 'summary'} viewingRecent={!!recentPath.current && view.kind === 'detail'}
         recent={recent} onRecent={showRecent} onLabelRef={rememberLabel}
-        toolbar={toolbar} target={guided ? null : targetControl} results={results}
+        toolbar={guided ? null : toolbar} target={guided ? null : targetControl} results={results}
         recovery={readError && <ProgressReadError onRetry={retryReading} />} />
         : scrollAllowed ? <ScrollView testID="me-overflow-scroll" bounces={false} contentContainerStyle={styles.fill}>{overview}</ScrollView> : overview}
       {streak && <MomentumSheet streak={readyState.streak} now={now} onClose={closeStreak} />}

@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedProps, useSharedValue, type SharedValue } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
-import { TourRail } from '@/home/TourRail';
-import { CONTENT_MAX, Frame } from '@/lesson/Frame';
+import { TourSpotlight } from '@/home/TourSpotlight';
+import { Frame } from '@/lesson/Frame';
 import { useActiveTiming } from '@/lesson/motion/active-timing';
-import { Body, Prompt } from '@/lesson/text';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, motionTrace } from '@/theme/tokens';
 import { ExplanationReturn } from '@/ui/AnswerExplanation';
@@ -30,10 +28,9 @@ type Page = 'ready' | 'racing' | 'pick' | 'miss' | 'hit';
  * state is ephemeral; it never opens or changes a learner’s practice set. */
 export function TourPracticeSample({ onNext, onSkip }: { onNext: () => void; onSkip: () => void }) {
   const { palette: p } = useTheme();
-  const safe = useSafeAreaInsets();
-  const { width, height, fontScale } = useWindowDimensions();
-  const phone = width <= 410;
-  const compact = phone || height <= 620;
+  const { width, height } = useWindowDimensions();
+  const short = height <= 650;
+  const narrow = width < 365;
   const desktop = width >= 880 && height >= 530;
   const reduced = useReducedMotionPref();
   const elapsed = useSharedValue(0);
@@ -92,57 +89,24 @@ export function TourPracticeSample({ onNext, onSkip }: { onNext: () => void; onS
     reject(pick); choose(undefined); setPage('pick');
   }
 
-  // The graph, question and choices are one comparison. On short phones
-  // Frame must not paginate the answers away from the two measured times.
-  // Once checked, the verdict replaces the prompt, not the evidence.
-  const compactOptions = phone || fontScale < 1.4;
-  const comparison = <>
-    {!(phone && checked) && <Prompt key="prompt">{ready || racing ? phone ? 'Watch the carts' : 'Which cart will have the higher average speed?'
-      : phone ? 'Higher average speed?' : 'Which cart is faster on average?'}</Prompt>}
-    <RaceBench key="bench" elapsed={elapsed} measured={!ready && !racing} compact={compact} brief={phone} />
-    {!phone && (ready || racing) && <Body key="setup" style={[s.setup, { color: p.muted }]}>
-      Both roll at the same speed. B pauses for 2 s.
-    </Body>}
-    {((!phone && (ready || racing)) || page === 'pick') && <View ref={choicePanel} key="choose">
-      <OptionList grid={compactOptions}>
-        {options.map(({ id, label }) => <OptionCard label={label} key={id}
-          state={id === pick ? 'selected' : 'idle'} checked={id === pick} disabled={racing || id === rejected}
-          onPress={() => { feedback.pick(); choose(id); }} compact={compactOptions} />)}
-      </OptionList>
-    </View>}
-  </>;
-
-  const exit = <Pressable testID="tour-practice-exit" accessibilityRole="button" onPress={onSkip}
-    style={({ pressed }) => [s.link, { opacity: pressed ? .7 : 1 }]}>
-    <Text style={[s.linkText, { color: p.muted }]}>Exit tour</Text>
-  </Pressable>;
-  const heading = <Text accessibilityRole="header"
-    style={[s.title, desktop && s.wideTitle, { color: p.ink }]}>Practice</Text>;
-  return <View testID="tour-practice-sample" style={[s.root, { backgroundColor: p.page, paddingTop: safe.top + 8 }]}>
-    {phone ? <View style={[s.header, s.phoneHeader]}>
-      <View style={s.phoneHeaderRow}>{heading}{exit}</View>
-      <View style={s.phoneHeaderRow}>
-        <Text style={[s.context, { color: p.forceText }]}>Not graded</Text>
-        <TourRail stop={2} />
-      </View>
-    </View> : <View style={s.header}>
-      <View style={s.titleGroup}>
-        {heading}
-        <Text style={[s.context, { color: p.forceText }]}>Tour sample · Not graded</Text>
-      </View>
-      <View style={s.wideNav}><TourRail stop={2} />{exit}</View>
-    </View>}
+  // The race is the only action until both readings are in. Keep the two
+  // times beside the options, including after a retry and at large text sizes.
+  const watching = ready || racing;
+  const question = watching ? 'Watch cart B pause.' : 'Which is faster on average?';
+  const compact = short && !watching;
+  return <View testID="tour-practice-sample" style={[s.root, { backgroundColor: p.page }]}>
+    <TourSpotlight step="practice" cue="Practice" insetTop onSkip={onSkip} />
     <ExplanationReturn.Provider value="Back to sample">
     <Frame center stillContent settleOnOpen
       footer={
         <View style={s.action}>
-          <Pressable testID="tour-practice-skip" accessibilityRole="button" onPress={onNext}
-            style={({ pressed }) => [s.link, { opacity: pressed ? .7 : 1 }]}>
-            <Text style={[s.linkText, { color: p.forceText }]}>Skip sample</Text>
+          <Pressable testID="tour-practice-skip" accessibilityRole="button" accessibilityLabel="Skip race and go to Me"
+            onPress={onNext} style={({ pressed }) => [s.link, { opacity: pressed ? .7 : 1 }]}>
+            <Text style={[s.linkText, desktop && s.wideText, { color: p.forceText }]}>Next: Me</Text>
           </Pressable>
           <View style={s.primary}>
-            {ready || racing ?
-              <MainButton testID="tour-practice-run" label={racing ? 'Race running' : 'Run the race'} onPress={run} disabled={racing} />
+            {watching
+              ? <MainButton testID="tour-practice-run" label={racing ? 'Racing' : narrow ? 'Race' : 'Run the race'} onPress={run} disabled={racing} />
               : <MainButton testID="tour-practice-check" buttonRef={checkButton} label="Check" onPress={check} disabled={!pick} />}
           </View>
         </View>}
@@ -151,99 +115,123 @@ export function TourPracticeSample({ onNext, onSkip }: { onNext: () => void; onS
         previewWhy={false}
         explanationDialog
         verdict={page === 'hit'
-          ? { tone: 'ok', title: 'Correct', text: 'Cart A covers the same distance in less time.', why: 'Cart A: 24 m ÷ 6 s = 4 m/s. Cart B: 24 m ÷ 8 s = 3 m/s. The stop counts in the total time.' }
-          : { tone: 'bad', title: 'Not quite', text: 'Both travel 24 m. Compare the total times, including the stop.' }}
+          ? { tone: 'ok', title: 'Correct', text: 'A covers 24 m in less time.', why: 'Both roll at 4 m/s, but B stops for 2 s. Count that stop in the total time. A: 24 m ÷ 6 s = 4 m/s. B: 24 m ÷ 8 s = 3 m/s.' }
+          : { tone: 'bad', title: 'Not quite', text: pick === 'equal' ? 'B’s stop counts too.' : 'Which cart took less time?' }}
         button={page === 'hit' ? { label: 'Next: Me', onPress: onNext }
           : { label: 'Try again', onPress: retry }} />}
     >
-      {phone ? <View style={height <= 620 ? s.shortComparison : s.comparison}>{comparison}</View> : comparison}
+      <View style={[s.comparison, compact && s.compactComparison]}>
+        {!checked && <Text accessibilityRole="header" accessibilityLiveRegion="polite"
+          style={[s.title, desktop && s.wideTitle, compact && s.compactTitle, { color: p.ink }]}>{question}</Text>}
+        <RaceBench elapsed={elapsed} measured={!watching} racing={racing} compact={compact} desktop={desktop} />
+        {watching && <Text style={[s.note, desktop && s.wideText, { color: p.muted }]}>This race isn’t graded.</Text>}
+        {page === 'pick' && <View ref={choicePanel}>
+          <OptionList grid>
+            {options.map(({ id, label }) => <OptionCard label={label} key={id}
+              state={id === pick ? 'selected' : id === rejected ? 'dim' : 'idle'} checked={id === pick} disabled={id === rejected}
+              onPress={() => { feedback.pick(); choose(id); }} compact />)}
+          </OptionList>
+        </View>}
+      </View>
     </Frame>
     </ExplanationReturn.Provider>
   </View>;
 }
 
-function RaceBench({ elapsed, measured, compact, brief }: {
-  elapsed: SharedValue<number>; measured: boolean; compact: boolean; brief: boolean;
+function RaceBench({ elapsed, measured, racing, compact, desktop }: {
+  elapsed: SharedValue<number>; measured: boolean; racing: boolean; compact: boolean; desktop: boolean;
 }) {
   const { palette: p, dark } = useTheme();
   const trace = dark ? motionTrace.dark : motionTrace.light;
   const accessibilityLabel = measured
-    ? 'Both carts travel 24 metres. Cart A takes 6 seconds. Cart B takes 8 seconds, including a 2 second stop.'
-    : 'Two carts at the start of identical 24 metre tracks. Cart B pauses for 2 seconds halfway.';
+    ? 'Both carts travel 24 metres. A takes 6 seconds. B takes 8 seconds, including a 2 second stop.'
+    : (racing ? 'The carts are racing.' : 'Two carts at the start.') + ' Both travel 24 metres. B pauses for 2 seconds halfway.';
   return (
     <View testID="tour-race-bench" accessible accessibilityRole="image" accessibilityLabel={accessibilityLabel}
       style={[s.bench, compact && s.compactBench, { backgroundColor: p.paper }]}>
-      <View style={[s.benchHead, { borderBottomColor: p.lineStrong }]}>
-        <Text style={[s.reading, { color: p.ink }]}>{brief ? 'B pauses 2 s' : 'Same distance'}</Text>
-        <Text style={[s.reading, { color: p.muted }]}>{brief ? '24 m each' : '24 m'}</Text>
+      <View style={s.benchHead}>
+        <Text style={[s.reading, desktop && s.wideText, { color: p.ink }]}>24 m each</Text>
+        <Text style={[s.reading, desktop && s.wideText, { color: trace.teal.edge }]}>B waits 2 s</Text>
       </View>
-      <CartTrack cart="a" elapsed={elapsed} tone={trace.blue} measured={measured} />
-      <CartTrack cart="b" elapsed={elapsed} tone={trace.teal} measured={measured} />
+      <CartTrack cart="a" elapsed={elapsed} tone={trace.blue} measured={measured} compact={compact} desktop={desktop} />
+      <CartTrack cart="b" elapsed={elapsed} tone={trace.teal} measured={measured} compact={compact} desktop={desktop} />
     </View>
   );
 }
 
-function CartTrack({ cart, elapsed, measured, tone }: {
+// Draw in real screen points. A tablet gets a longer track, not wider wheels.
+// Both lanes reserve the same space for their clocks throughout the run.
+function CartTrack({ cart, elapsed, measured, tone, compact, desktop }: {
   cart: 'a' | 'b'; elapsed: SharedValue<number>; measured: boolean; tone: { edge: string; fill: string };
+  compact: boolean; desktop: boolean;
 }) {
   const { palette: p } = useTheme();
-  const start = 17, finish = 207, pause = (start + finish) / 2;
+  const [width, setWidth] = useState(0);
+  const height = compact ? 44 : desktop ? 90 : 77;
+  const scale = compact ? .77 : desktop ? 1.48 : 1.15;
+  const start = Math.ceil(24 * scale), finish = Math.max(start, width - start);
+  const mid = (start + finish) / 2, base = height - (compact ? 5 : 10);
   const movement = useAnimatedProps<{transform?: string; matrix?: number[]}>(() => {
     const x = start + (finish - start) * cartDistance(elapsed.get(), cart) / sampleRace.metres;
-    return web ? { transform: `translate(${x} 17)` } : { matrix: [1, 0, 0, 1, x, 17] };
+    return web ? { transform: `translate(${x} ${base})` } : { matrix: [1, 0, 0, 1, x, base] };
   });
   const a = cart === 'a';
   return (
     <View style={s.track}>
-      <Text style={[s.cartLabel, { color: tone.edge }]}>{a ? 'A' : 'B'}</Text>
-      <View style={s.trackArt} pointerEvents="none">
-        <Svg aria-hidden width="100%" height={35} viewBox="0 0 224 34" preserveAspectRatio="none">
-          <Line x1={start} y1={28} x2={finish} y2={28} stroke={tone.edge} strokeWidth={2}
-            strokeDasharray={a ? undefined : '5 4'} opacity={a ? .58 : .7} />
-          <Line x1={finish} y1={3} x2={finish} y2={31} stroke={p.muted} strokeWidth={2} />
-          <Path d={'M' + (finish + 1) + ' 4h11v9h-11Z'} fill={p.page} stroke={p.muted} strokeWidth={1} />
-          <Path d={'M' + (finish + 2) + ' 5h4v3h-4Zm4 3h4v4h-4Z'} fill={p.muted} />
-          {!a && <Path d={`M${pause - 3} 4v7m6-7v7`} stroke={tone.edge} strokeWidth={2} strokeLinecap="round" />}
-          <MovingCart testID={'tour-cart-' + cart} transform={`translate(${start} 17)`} animatedProps={movement}>
-            <Path d="M-14 3v-4l4-2 2-6h10l6 6 6 2v4Z" fill={tone.fill} stroke={tone.edge} strokeWidth={1.4} strokeLinejoin="round" />
-            <Path d="M-6-3l1-3h6l3 3Z" fill={p.page} />
-            <Rect x={-14} y={2} width={28} height={3} rx={1} fill={tone.edge} />
-            <Circle cx={-8} cy={5} r={3.2} fill={p.ink} />
-            <Circle cx={8} cy={5} r={3.2} fill={p.ink} />
+      <Text style={[s.cartLabel, desktop && s.wideLabel, { color: tone.edge }]}>{a ? 'A' : 'B'}</Text>
+      <View style={[s.trackArt, { height }]} pointerEvents="none" onLayout={e => setWidth(e.nativeEvent.layout.width)}>
+        {width > 0 && <Svg aria-hidden width={width} height={height}>
+          <Line x1={0} y1={base} x2={width} y2={base} stroke={tone.edge} strokeWidth={2}
+            strokeDasharray={a ? undefined : '6 4'} opacity={.75} />
+          {[0, 1, 2, 3, 4].map(i => {
+            const x = start + (finish - start) * i / 4;
+            return <Line key={i} x1={x} y1={base} x2={x} y2={base + 4} stroke={p.muted} strokeWidth={1.5} />;
+          })}
+          <G transform={`translate(${finish} 3)`}>
+            <Path d={`M0 0V${base - 3}`} stroke={p.muted} strokeWidth={2} />
+            <Path d="M1 1h14v10H1Z" fill={p.page} stroke={p.muted} strokeWidth={1.4} />
+            <Path d="M1 1h7v5H1Zm7 5h7v5H8Z" fill={p.muted} />
+          </G>
+          {!a && <Path d={`M${mid - 3} 5v8m6-8v8`} stroke={tone.edge} strokeWidth={3} strokeLinecap="round" />}
+          <MovingCart testID={'tour-cart-' + cart} transform={`translate(${start} ${base})`} animatedProps={movement}>
+            <G transform={`scale(${scale})`}>
+              <Path d="M-21-6v-8l5-2 4-9H4l10 10 5 1q2 1 2 4v4Z" fill={tone.fill} stroke={tone.edge} strokeWidth={1.8} strokeLinejoin="round" />
+              <Path d="M-12-16l3-6h4v6ZM-2-22h5l6 6H-2Z" fill={p.page} />
+              <Rect x={-22} y={-9} width={44} height={4.5} rx={2} fill={tone.edge} />
+              {[-12, 12].map(x => <G key={x}>
+                <Circle cx={x} cy={-5.3} r={5.3} fill={p.ink} />
+                <Circle cx={x} cy={-5.3} r={2.2} fill={p.page} />
+              </G>)}
+            </G>
           </MovingCart>
-        </Svg>
+        </Svg>}
       </View>
-      <Text style={[s.cartTime, { color: p.ink }]}>{measured ? a ? '6 s' : '8 s' : '—'}</Text>
+      <Text style={[s.cartTime, desktop && s.wideLabel, { color: p.ink }]}>{measured ? a ? '6 s' : '8 s' : '—'}</Text>
     </View>
   );
 }
 
 const s = StyleSheet.create({
   root: { flex: 1, minHeight: 0 },
-  header: { width: '100%', maxWidth: CONTENT_MAX + 32, alignSelf: 'center', paddingHorizontal: 16,
-    minHeight: 56, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  titleGroup: { flexShrink: 1, minWidth: 0, paddingVertical: 2 },
-  phoneHeader: { alignItems: 'stretch', flexDirection: 'column', justifyContent: 'flex-start', gap: 0 },
-  phoneHeaderRow: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'space-between' },
-  wideNav: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  title: { flexShrink: 1, fontFamily: font.display, fontSize: 28, lineHeight: 33 },
-  wideTitle: { fontSize: 36, lineHeight: 42 },
-  context: { fontFamily: font.bodySemi, fontSize: 16, lineHeight: 21 },
-  link: { minHeight: 44, minWidth: 44, flexShrink: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 5 },
-  linkText: { fontFamily: font.bodySemi, fontSize: 16, lineHeight: 21, textAlign: 'center' },
-  setup: { fontSize: 17, lineHeight: 23 },
-  action: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  title: { fontFamily: font.display, fontSize: 28, lineHeight: 34 },
+  wideTitle: { fontSize: 36, lineHeight: 43 },
+  compactTitle: { fontSize: 22, lineHeight: 27 },
+  note: { fontFamily: font.body, fontSize: 18, lineHeight: 24 },
+  link: { minHeight: 44, minWidth: 44, justifyContent: 'center', paddingHorizontal: 4 },
+  linkText: { fontFamily: font.bodySemi, fontSize: 17, lineHeight: 23, textAlign: 'center' },
+  wideText: { fontSize: 20, lineHeight: 26 },
+  action: { flexDirection: 'row', gap: 12, alignItems: 'center' },
   primary: { flex: 1, minWidth: 0 },
-  comparison: { gap: 16 },
-  shortComparison: { gap: 8 },
-  bench: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 16, gap: 3 },
-  compactBench: { paddingHorizontal: 10, paddingVertical: 6, gap: 1 },
-  benchHead: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between',
-    borderBottomWidth: StyleSheet.hairlineWidth, paddingBottom: 4, columnGap: 8 },
-  reading: { fontFamily: font.bodySemi, fontSize: 16, lineHeight: 21 },
-  track: { minHeight: 36, alignItems: 'center', gap: 8, flexDirection: 'row' },
+  comparison: { gap: 18 },
+  compactComparison: { gap: 8 },
+  bench: { paddingHorizontal: 16, paddingVertical: 18, borderRadius: 22, gap: 10 },
+  compactBench: { paddingHorizontal: 10, paddingVertical: 7, gap: 2 },
+  benchHead: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 6 },
+  reading: { fontFamily: font.bodySemi, fontSize: 17, lineHeight: 23 },
+  track: { alignItems: 'center', gap: 8, flexDirection: 'row' },
   trackArt: { flex: 1, minWidth: 0 },
-  cartLabel: { fontFamily: font.displaySemi, fontSize: 19, lineHeight: 24 },
-  cartTime: { minWidth: 38, flexShrink: 0, textAlign: 'right', fontFamily: font.bodySemi,
-    fontSize: 18, lineHeight: 24, fontVariant: ['tabular-nums'] },
+  cartLabel: { width: 23, fontFamily: font.display, fontSize: 21, lineHeight: 26 },
+  cartTime: { minWidth: 49, textAlign: 'right', fontFamily: font.displaySemi,
+    fontSize: 21, lineHeight: 26, fontVariant: ['tabular-nums'] },
+  wideLabel: { width: undefined, minWidth: 58, fontSize: 29, lineHeight: 36 },
 });
