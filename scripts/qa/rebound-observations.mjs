@@ -26,7 +26,7 @@ const profiles = [
   { width: 390, dark: true, still: true, order: 'rebound-first' },
   { width: 320, dark: true, still: true, order: 'rebound-first', large: true },
   { width: 320, order: 'stop-first', large: true },
-  { width: 1366, height: 768, desktop: true, still: true, order: 'rebound-first', },
+  { width: 1366, height: 768, desktop: true, still: true, order: 'rebound-first' },
 ];
 const failures = [], tags = [];
 

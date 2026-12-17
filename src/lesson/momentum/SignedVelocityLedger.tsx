@@ -13,7 +13,10 @@ export function SignedVelocityLedger({ figure }: { figure: WallFig }) {
   const read = (v: number) => `${signed(v, 1)}\u00a0m/s`;
   return (
     <View testID="signed-velocity-ledger" style={styles.ledger}>
-      <Text style={[styles.axis, { color: p.ink }]}>{`Right is positive · ${fixed(figure.m, 2)}\u00a0kg`}</Text>
+      <View style={styles.axisLine}>
+        <Text style={[styles.axis, { color: p.ink }]}>Right is positive</Text>
+        <Text style={[styles.axis, { color: p.ink }]}>{`${fixed(figure.m, 2)}\u00a0kg`}</Text>
+      </View>
       <View style={[styles.row, { borderColor: p.lineStrong }]}>
         {readings.map(([label, velocity]) => (
           <View key={label} style={styles.column}>
@@ -32,6 +35,7 @@ export function SignedVelocityLedger({ figure }: { figure: WallFig }) {
 
 const styles = StyleSheet.create({
   ledger: { gap: 7 },
+  axisLine: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12 },
   axis: { fontFamily: font.bodyMedium, fontSize: 17, lineHeight: 23 },
   row: { flexDirection: 'row', gap: 10, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 6 },
   column: { flex: 1, minWidth: 0, alignItems: 'center', gap: 1 },
