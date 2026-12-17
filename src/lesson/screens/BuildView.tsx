@@ -206,7 +206,7 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
     ? { tone: 'neutral', status: 'partial', title: 'Values correct', text: 'The equation was shown.', why: screen.why }
     : { tone: 'ok', title: scored ? `Correct · ${fullCredit ? '1/1' : '0/1'}` : 'Correct!', why: screen.why };
   else if (placeResult && status === 'revealed' && target !== screen && !wrongBoxes.length)
-    verdict = { tone: 'neutral', title: 'This order is valid', text: 'Your earlier score is unchanged.', why: screen.why };
+    verdict = { tone: 'neutral', status: 'valid-order', title: 'This order is valid', text: 'Your earlier score is unchanged.', why: screen.why };
   else if (placeResult && status === 'revealed') verdict = { tone: 'bad', status: 'shown', title: scored ? 'Not correct · 0/1' : 'Not quite', text: placement === 'metres'
     ? metreFormat : onPaper ? undefined : `The answer is ${result}.`, why: screen.why };
 
