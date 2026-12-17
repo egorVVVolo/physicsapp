@@ -27,10 +27,10 @@ export function Body({ children, style, ...rest }: TextProps & { children: strin
 }
 
 /** The question itself: the first thing to read on a question screen. */
-export function Prompt({ children }: { children: string }) {
+export function Prompt({ children, compact }: { children: string; compact?: boolean }) {
   const { palette: p } = useTheme();
   const desk = useLessonType();
-  return <Text accessibilityRole="header" style={[t.prompt, desk?.prompt, { color: p.ink }]}>{children}</Text>;
+  return <Text accessibilityRole="header" style={[t.prompt, desk?.prompt, compact && t.promptCompact, { color: p.ink }]}>{children}</Text>;
 }
 
 /** How to answer ("Tap …", "Drag …"): one quiet line. */
@@ -64,6 +64,7 @@ const t = StyleSheet.create({
   title: { fontFamily: font.display, fontSize: 32, lineHeight: 38, letterSpacing: -0.4 },
   body: { fontFamily: font.body, fontSize: 19, lineHeight: 28 },
   prompt: { fontFamily: font.displaySemi, fontSize: 22, lineHeight: 29, letterSpacing: -0.1 },
+  promptCompact: { fontSize: 20, lineHeight: 24 },
   key: { fontFamily: font.bodyBold },
   instruction: { fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 23, marginTop: -4 },
   card: { paddingVertical: 10, gap: 8 },
