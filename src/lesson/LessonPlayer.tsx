@@ -43,6 +43,7 @@ import { FluidComparison } from './fluids/FluidComparison';
 import { fluidComparison } from './fluids/comparison-trial';
 import { MomentumLab } from './momentum/MomentumLab';
 import { momentumLab } from './momentum/trials';
+import { ImpulseComparison } from './momentum/ImpulseComparison';
 import { FallTraceChallenge } from './fluids/FallTraceChallenge';
 import { ForceDirectionChallenge } from './forces/ForceDirectionChallenge';
 import { AverageSpeedLab } from './motion/AverageSpeedLab';
@@ -310,6 +311,8 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
       const station = momentumLab(lesson.id, s.id);
       if (station) {
         body = <MomentumLab station={station} screen={s} figN={n} carried={carriedFig(lesson, state.index)} onNext={go} />;
+      } else if (lesson.id === 'collisions' && s.id === 'outside') {
+        body = <ImpulseComparison screen={s} onNext={go} />;
       } else if (lesson.id === 'motion-workout' && s.id === 'brief') {
         body = <WorkoutBrief screen={s} onNext={go} />;
       } else if (phoneReading) {

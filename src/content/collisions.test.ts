@@ -130,7 +130,7 @@ test('the outside lesson and ramp feedback distinguish balanced external forces 
   const outside = all.find((s) => s.id === 'outside');
   const ramp = all.find((s) => s.id === 'ramp');
   assert.ok(outside?.kind === 'text' && ramp?.kind === 'sort');
-  assert.match(outside.body.join(' '), /resultant external force\*\* is zero.*equals the net external impulse/);
+  assert.match(outside.body.join(' '), /Area under the net force–time graph.*It equals the change in momentum.*resultant external force\*\* along the track is zero/);
   assert.match(ramp.why, /weight and the track’s upward push balance/);
   assert.match(ramp.why, /downhill component of weight is unbalanced/);
   assert.deepEqual(ramp.items.map(({ id, bin }) => [id, bin]), [['stick', 'yes'], ['ramp', 'no'], ['skaters', 'yes'], ['puck', 'no']]);

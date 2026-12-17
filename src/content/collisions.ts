@@ -282,9 +282,9 @@ export const collisions: Lesson = {
       id: 'outside',
       kind: 'text',
       body: [
-        'Draw a box around A. C pushes from outside the box. Now include both trolleys in your **system**. The same contact is internal.',
-        'Add the outside forces in the direction you are studying. If this **resultant external force** is zero, the total momentum in that direction stays constant.',
-        'A short hard push and a longer gentle push can give the same change in momentum. This change equals the net external impulse.',
+        'Area under the net force–time graph is **impulse**. It equals the change in momentum.',
+        'For A alone, C’s push is **external**. For both trolleys together, it’s **internal**.',
+        'If the **resultant external force** along the track is zero, total momentum along the track stays constant.',
       ],
       card: { term: 'External force', text: 'Choose the system first. A contact between two objects inside it cannot alter the total momentum.' },
     },
