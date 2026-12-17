@@ -11,7 +11,7 @@ import { feedback } from '@/ui/feedback';
 import { useReducedMotionPref } from '@/ui/motion';
 import { MainButton } from '@/ui/parts';
 import { Frame } from '../Frame';
-import { Body, Title } from '../text';
+import { Body, Prompt, Title } from '../text';
 import { useLessonType } from '../reading';
 import { PositionPlot } from './PositionPlot';
 import { PositionRail } from './PositionRail';
@@ -277,7 +277,7 @@ function Instrument({ title, rail, message, outcome, plot, children }: {
   const maxWidth = !plot || beside ? undefined : Math.max(288, Math.floor((height - 240) * 360 / 398));
   return <View style={[styles.task, beside && styles.beside, { maxWidth }]}>
     <View style={[styles.reading, beside && styles.aside]}>
-      {title && <Title>{title}</Title>}
+      {title && (plot && !beside && height <= 680 ? <Prompt>{title}</Prompt> : <Title>{title}</Title>)}
       {rail}
       <Body style={[styles.cue, desk?.body, rail && plot ? styles.pairedCue : undefined, { color }]} accessibilityRole={outcome ? undefined : 'header'}
         accessibilityLiveRegion="polite">{message}</Body>

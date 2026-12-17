@@ -20,8 +20,8 @@ assert.equal(positionGraph.progressRevision, 3);
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM });
 let checks = 0;
 try {
-  for (const [width, height, reduced] of [[320, 568, true], [320, 568, false], [390, 844, false]]) {
-    const page = await browser.newPage({ viewport: { width, height }, hasTouch: true,
+  for (const [width, height, reduced, large] of [[320, 568, true], [320, 568, false], [390, 844, false], [320, 568, true, true]]) {
+    const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: !!large,
       colorScheme: width === 320 ? 'dark' : 'light', reducedMotion: reduced ? 'reduce' : 'no-preference' });
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
@@ -78,6 +78,32 @@ try {
       checks++;
     }
 
+    if (large) {
+      // A synthetic tap scrolls hidden choices into view. Test the actual hit
+      // targets before touching them, including the first frame after retry.
+      await page.route(/lesson\/position-graph\?qa-index=1/, async route => {
+        const response = await route.fetch();
+        const body = (await response.text()).replace('</head>', '<style>*{-webkit-text-size-adjust:150%!important;text-size-adjust:150%!important}</style></head>');
+        await route.fulfill({ response, body });
+      });
+      await open(1);
+      const choices = ['2 m', '4 m', '10 m'].map(button);
+      for (const phase of ['slope-large', 'slope-large-retry']) {
+        await audit(phase, plot, ...choices);
+        for (const choice of choices) assert.ok(await choice.evaluate(node => {
+          const r = node.getBoundingClientRect();
+          return r.height >= 44 && [r.top+2, r.top+r.height/2, r.bottom-2]
+            .every(y => node.contains(document.elementFromPoint(r.left+r.width/2, y)));
+        }), phase + ' covered choice: ' + choice);
+        if (phase === 'slope-large') {
+          await press('10 m');
+          await press('Check');
+          await press('Try again');
+        }
+      }
+      await page.close();
+      continue;
+    }
     await open(0);
     await audit('intro', button('Record the start'));
     await press('Record the start');
