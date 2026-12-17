@@ -29,6 +29,7 @@ const plotPoints = risingTrace.flatMap(({ time }) => risingTrace.map(({ position
 type PlotStage = 'intro' | 'example' | 'snapshot' | 'forecast' | 'complete';
 
 function PlotPositions({ screen, onNext }: Props) {
+  const compact = useWindowDimensions().height <= 620;
   const [stage, setStage] = useState<PlotStage>('intro');
   const [point, setPoint] = useState<PositionSample | null>(null);
   const [hint, setHint] = useState('');
@@ -90,7 +91,7 @@ function PlotPositions({ screen, onNext }: Props) {
     disabled={playing || (selecting && (!point || Boolean(hint)))} onPress={advance} />}>
     <Instrument
       title={stage === 'intro' ? screen.title : undefined}
-      rail={<PositionRail position={position} restingAt={playing ? null : reading.position} snapshotTime={playing ? null : reading.time} />}
+      rail={<PositionRail compact={compact && stage !== 'intro'} position={position} restingAt={playing ? null : reading.position} snapshotTime={playing ? null : reading.time} />}
       message={message} outcome={hint ? 'retry' : stage === 'complete' && !playing ? 'right' : undefined}
       plot={stage !== 'intro' && <PositionPlot trace={risingTrace} visibleCount={plotted} linkSamples example={stage === 'example' ? startReading : undefined}
         clock={tracing ? time : undefined} liveFrom={tracing ? middleReading : undefined}
@@ -161,6 +162,7 @@ const reverseIndex = stopIndex + 1;
 type Direction = 'lower' | 'higher';
 
 function ReadStop({ screen, onNext }: Props) {
+  const compact = useWindowDimensions().height <= 620;
   const [selectingDirection, setSelectingDirection] = useState(false);
   const [interval, setIntervalIndex] = useState<number>();
   const [direction, setDirection] = useState<Direction>();
@@ -218,7 +220,7 @@ function ReadStop({ screen, onNext }: Props) {
   return <Frame center settleOnOpen footer={<MainButton label={button} resultStatus={checked && !playing ? right ? 'correct' : 'incorrect' : undefined}
     disabled={!ready || playing} onPress={advance} />}>
     <Instrument message={message} outcome={!checked ? undefined : right ? 'right' : 'retry'}
-      rail={(!selectingDirection || playing || checked) && <PositionRail position={position} restingAt={playing ? null : restingAt}
+      rail={(!selectingDirection || playing || checked) && <PositionRail compact={compact} position={position} restingAt={playing ? null : restingAt}
         snapshotTime={playing ? null : checked && active !== undefined ? stoppingTrace[active + 1].time : undefined} />}
       plot={<PositionPlot trace={stoppingTrace} intervalIndex={active}
         onInterval={selectingDirection || checked || playing ? undefined : select} clock={checked || playing ? time : undefined} />}>
@@ -277,7 +279,7 @@ function Instrument({ title, rail, message, outcome, plot, children }: {
   // Reserve two lines at enlarged type above the 360 × (128 + 270)
   // instrument. Keep at least a 288-wide plot for the 44-point dot targets.
   const maxWidth = !plot || beside ? undefined : Math.max(288, Math.floor((height - 240) * 360 / 398));
-  return <View style={[styles.task, beside && styles.beside, { maxWidth }]}>
+  return <View style={[styles.task, !beside && rail && plot && height <= 620 && styles.compactStack, beside && styles.beside, { maxWidth }]}>
     <View style={[styles.reading, beside && styles.aside]}>
       {title && (plot && !beside && height <= 680 ? <Prompt>{title}</Prompt> : <Title>{title}</Title>)}
       {rail}
@@ -295,6 +297,7 @@ const styles = StyleSheet.create({
   choice: { minHeight: 48, minWidth: 74, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1 },
   choiceLabel: { fontFamily: font.bodySemi, fontSize: 19, lineHeight: 25 },
   task: { width: '100%', alignSelf: 'center', gap: 8 },
+  compactStack: { gap: 5 },
   beside: { flexDirection: 'row', alignItems: 'center', gap: 20 },
   reading: { gap: 8 },
   aside: { width: '44%', gap: 16 },

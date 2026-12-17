@@ -11,8 +11,8 @@ const railStart = 39;
 const railScale = 23.5;
 const ruler = [0, 2, 4, 6, 8, 10, 12];
 
-export function PositionRail({ position, restingAt, snapshotTime }: {
-  position: SharedValue<number>; restingAt: number | null; snapshotTime?: number | null;
+export function PositionRail({ position, restingAt, snapshotTime, compact = false }: {
+  position: SharedValue<number>; restingAt: number | null; snapshotTime?: number | null; compact?: boolean;
 }) {
   const { dark } = useTheme();
   const name = 'position-' + useId().replace(/[^a-zA-Z0-9]/g, '');
@@ -29,9 +29,14 @@ export function PositionRail({ position, restingAt, snapshotTime }: {
     : 'The carrier’s position marker is at ' + restingAt + ' metres on the rail.';
   const snapshot = typeof snapshotTime === 'number' ? 'Snapshot at ' + snapshotTime + ' seconds. ' : '';
 
+  // In the short version, trade empty wall above the rail for answer space.
+  // Don't shrink the scale or let the clock cover the car at its rightmost stop.
+  const clockX = compact ? 304 : 247;
+  const clockW = compact ? 50 : 95;
+  const clockY = compact ? 26 : 2;
   return (
-    <View style={styles.rail} accessible accessibilityRole="image" accessibilityLabel={snapshot + railLabel}>
-      <Svg width="100%" height="100%" viewBox="0 0 360 128" aria-hidden>
+    <View style={[styles.rail, compact && styles.compact]} accessible accessibilityRole="image" accessibilityLabel={snapshot + railLabel}>
+      <Svg width="100%" height="100%" viewBox={compact ? '0 24 360 104' : '0 0 360 128'} aria-hidden>
         <Defs>
           <LinearGradient id={name + 'wall'} x1="0%" y1="0%" x2="70%" y2="100%">
             <Stop offset="0%" stopColor={dark ? '#304B65' : '#EDF6F7'} />
@@ -47,9 +52,9 @@ export function PositionRail({ position, restingAt, snapshotTime }: {
         <Path d="M17 0V80M343 0V80M108 0V80M251 0V80M0 20H360M0 68H360" fill="none"
           stroke={structure} strokeWidth={0.75} opacity={0.5} />
         <Path d="M109 24H250M109 27H250M269 25h55M269 30h55" stroke={dark ? '#8DB0CA' : '#FFFFFF'} strokeWidth={1.2} opacity={0.65} />
-        {snapshotTime !== undefined && <G>
-          <Rect x={247} y={2} width={95} height={25} rx={8} fill={dark ? '#182C41' : '#EDF6FC'} opacity={0.95} />
-          <SvgText x={295} y={23} textAnchor="middle" fill={ink} fontFamily={font.bodyBold} fontSize={24}>
+        {snapshotTime !== undefined && (!compact || snapshotTime !== null) && <G>
+          <Rect x={clockX} y={clockY} width={clockW} height={25} rx={8} fill={dark ? '#182C41' : '#EDF6FC'} opacity={0.95} />
+          <SvgText x={clockX + clockW / 2} y={clockY + 21} textAnchor="middle" fill={ink} fontFamily={font.bodyBold} fontSize={24}>
             {snapshotTime === null ? '…' : `${snapshotTime} s`}
           </SvgText>
         </G>}
@@ -87,4 +92,5 @@ export function PositionRail({ position, restingAt, snapshotTime }: {
 
 const styles = StyleSheet.create({
   rail: { width: '100%', aspectRatio: 360 / 128, overflow: 'hidden', borderRadius: radius.m },
+  compact: { aspectRatio: 360 / 104 },
 });
