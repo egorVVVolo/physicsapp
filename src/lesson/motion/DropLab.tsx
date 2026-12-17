@@ -47,6 +47,7 @@ export function DropLab({ title, intro, onNext, saved, onDraft }: {
   const reduced = useReducedMotionPref();
   const { width, height: viewHeight } = useWindowDimensions();
   const compact = width <= 520 && viewHeight <= 680;
+  const tightFit = viewHeight <= 680;
   const stationWidth = width > 520 ? Math.min(520, Math.max(348, viewHeight - 250)) : undefined;
   const station = stationWidth === undefined ? undefined : { alignSelf: 'center' as const, width: '100%' as const, maxWidth: stationWidth };
   const [initial] = useState(() => {
@@ -253,27 +254,27 @@ export function DropLab({ title, intro, onNext, saved, onDraft }: {
     const run = (b.timeSquared - a.timeSquared).toFixed(2);
     const slope = line.gradient.toFixed(3);
     const value = parseEntry(entry);
-    const clue = !hint ? '' : !compact ? hint : unit !== 'm/s²' ? 'Divide those units: m ÷ s².'
+    const clue = !hint ? '' : !tightFit ? hint : unit !== 'm/s²' ? 'Divide those units: m ÷ s².'
       : !Number.isFinite(value) ? 'Enter a number; choose a unit.'
       : !gradientResult ? 'Use A and B: rise ÷ run.'
       : matchesDropGradient(value, line.gradient) ? 'That is the gradient, not g.' : 'The gradient is half of g.';
     const step = result ? result === 'checked' ? 'Estimate checked' : 'Worked estimate'
-      : gradientResult ? compact ? 'Estimate g' : 'Estimate g from the gradient'
-        : compact ? 'Gradient' : 'Find the gradient between A and B';
+      : gradientResult ? tightFit ? 'Estimate g' : 'Estimate g from the gradient'
+        : tightFit ? 'Gradient' : 'Find the gradient between A and B';
     const cue = gradientResult
-      ? compact ? `Slope ≈ ${slope} m/s² · h = ½gt²`
+      ? tightFit ? `Slope ≈ ${slope} m/s² · h = ½gt²`
         : `Gradient ≈ ${slope} m/s². Keep your unrounded result. In h = ½gt², how does g relate to this gradient?`
-      : compact ? `A to B: ${rise} m ÷ ${run} s²`
+      : tightFit ? `A to B: ${rise} m ÷ ${run} s²`
         : `Rise ${rise} m ÷ run ${run} s². Use the squares on the fitted line, not the round readings.`;
     content = <View key="fit-station" style={[styles.rig, station]}>
       <View style={styles.fitHeading}>
-        <View style={styles.headingText}><Prompt compact={compact}>{step}</Prompt></View>
-        <BenchButton label={compact ? 'Readings' : 'Show recorded readings'} name="Show recorded readings"
+        <View style={styles.headingText}><Prompt compact={tightFit}>{step}</Prompt></View>
+        <BenchButton label={tightFit ? 'Readings' : 'Show recorded readings'} name="Show recorded readings"
           onPress={() => { feedback.pick(); setReadingsOpen(true); }} />
       </View>
       <DropPlot readings={readings} line={line} showArm={!result} />
       {result ? <View accessibilityLiveRegion="polite" style={styles.rig}>
-        <Body style={styles.copy}>{keepUnitsIn(compact ? `Double the ${slope} m/s² slope.` : `Slope ≈ ${slope} m/s². Since h = ½gt², double the slope.`)}</Body>
+        <Body style={styles.copy}>{keepUnitsIn(tightFit ? `Double the ${slope} m/s² slope.` : `Slope ≈ ${slope} m/s². Since h = ½gt², double the slope.`)}</Body>
         <Text style={[styles.result, { color: p.ink }]}>{keepUnitsIn(`g ≈ ${line.estimate.toFixed(2)} m/s²`)}</Text>
       </View> : <>
         <Body style={[styles.copy, { color: clue ? p.badText : p.ink }]} accessibilityLiveRegion="polite">
@@ -286,7 +287,7 @@ export function DropLab({ title, intro, onNext, saved, onDraft }: {
         <View style={styles.options}>
           {(['m/s', 'm/s²'] as const).map(value => <BenchButton key={value} label={value} selected={unit === value}
             onPress={() => { feedback.pick(); setUnit(value); setHint(''); }} />)}
-          {attempted && <BenchButton label={compact ? 'Worked' : gradientResult ? 'Show worked estimate' : 'Show gradient'}
+          {attempted && <BenchButton label={tightFit ? 'Worked' : gradientResult ? 'Show worked estimate' : 'Show gradient'}
             name={gradientResult ? 'Show worked estimate' : 'Show gradient'}
             onPress={() => gradientResult ? finish('revealed') : acceptGradient('revealed')} />}
         </View>
