@@ -84,12 +84,12 @@ try {
       assert.equal(await test('meeting-time-readout').innerText(), `${time} s`);
       await visible(test('meeting-evidence-rail'));
       const x = 43 + time / 6 * 256;
-      assert.ok(Math.abs(Number(await test('meeting-clock-line').getAttribute('x1')) - x) < .02);
+      assert.ok(Math.abs(Number(await evidence.getByTestId('meeting-clock-line').getAttribute('x1')) - x) < .02);
       for (const [name, position] of [['A', -6 + 2 * time], ['B', 6 - time]]) {
-        const point = test('meeting-graph-cart-' + name);
+        const point = evidence.getByTestId('meeting-graph-cart-' + name);
         assert.ok(Math.abs(Number(await point.getAttribute('cx')) - x) < .02);
         assert.ok(Math.abs(Number(await point.getAttribute('cy')) - (108 - (position + 6) / 12 * 82)) < .02);
-        const cart = await test('meeting-rail-cart-' + name).getAttribute('transform');
+        const cart = await test('meeting-evidence-rail').getByTestId('meeting-rail-cart-' + name).getAttribute('transform');
         assert.ok(Math.abs(Number(cart.match(/^translate\(([-.\d]+)/)[1]) - (43 + (position + 6) / 12 * 256)) < .02);
       }
     };
