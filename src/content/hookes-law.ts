@@ -110,11 +110,11 @@ export const hookesLaw: Lesson = {
     {
       id: 'zero-mark',
       kind: 'explore',
-      instruction: 'The ruler slipped. Try 3 N again. Does the stretch change?',
+      instruction: 'Load to 3 N. Watch the hook.',
       fig: spring({ springs: [whole({ name: 'Spring' })], rulerOriginCm: 5, rows: ['length', 'ext'] }),
       slider: { min: 0, max: 3, step: 0.5, tick: 1, start: 0, symbol: 'F', dp: 1, unit: 'N', label: 'Hanging load' },
       question: {
-        prompt: 'New setup: clamp at 2 cm. The hook moves from 12 to 16 cm under load. What is the extension?',
+        prompt: 'Clamp: 2 cm. Hook: 12 → 16 cm. How far did it move?',
         options: [
           { id: 'added', label: '4 cm', correct: true },
           { id: 'full', label: '14 cm', hint: '16 − 2 gives the loaded length. Where did the hook start?' },
@@ -163,7 +163,7 @@ export const hookesLaw: Lesson = {
     {
       id: 'graph',
       kind: 'explore',
-      instruction: 'Can you hold the spring at 8.0 cm of stretch?',
+      instruction: 'Match the 8 cm extension mark.',
       fig: spring({ springs: [whole({ name: 'SPRING' })], panel: 'graph', alignExtension: ALIGN_EXTENSION_CM }),
       slider: { min: 0, max: EXPLORE.max, step: 0.5, tick: 1, label: 'Load on the spring', unit: 'N', symbol: 'F', dp: 1, start: SPRING.W },
       question: {

@@ -44,7 +44,10 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
   const guidedWork = lessonId === 'work' && screen.id === 'turn-pull';
   const guidedAngle = lessonId === 'moments' && screen.id === 'angle';
   const wireMatch = lessonId === 'young' && screen.id === 'graph';
-  const explicit = wireMatch || !!goal || !!endpoints || guidedWork || guidedAngle;
+  const hookeTrial = lessonId === 'hooke' && screen.fig.kind === 'spring' &&
+    (screen.id === 'zero-mark' || screen.id === 'graph');
+  const guidedQuestion = guidedAngle || hookeTrial;
+  const explicit = wireMatch || hookeTrial || !!goal || !!endpoints || guidedWork || guidedAngle;
   const onAxis = guidedAngle && value === sl.min;
   const split = phone || explicit;
   const showModel = !split || !answering;
@@ -72,7 +75,7 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
   const hint = sel && !solved ? q.options.find((o) => o.id === sel)?.hint : null;
   // On compact angle questions replace the read prompt with the clue, rather
   // than sending the explanation and its bottom action onto a separate page.
-  const angleHint = guidedAngle && shortPhone ? hint : null;
+  const compactHint = guidedQuestion && shortPhone ? hint : null;
   const formatValue = (v: number, pad = false) =>
     `${endpoints ? '|v|' : sl.symbol} = ${pad && goal?.kind === 'gate' && v < 10 ? '\u2007' : ''}${sl.signed ? signed(v, sl.dp) : fixed(v, sl.dp)}${sl.unit === '°' ? '' : ' '}${sl.unit}`;
 
@@ -117,13 +120,14 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
   // have no use for a disabled Continue; other experiments keep their flow.
   const retry = split && !solved && (experiment || (answering && (pair || endpoints) &&
     (status ? <VerdictButton label="Back to the model" resultStatus={status} onPress={leaveQuestion} /> : back))
-    || (guidedAngle && status === 'incorrect' &&
+    || (guidedQuestion && status === 'incorrect' &&
       <VerdictButton label="Back to the model" resultStatus={status} onPress={leaveQuestion} />));
   const returnToModel = split ? back :
     <Instruction>{solved ? 'You can keep moving the slider.' : 'Tap an answer. You can keep moving the slider.'}</Instruction>;
   // The short-phone receipt has the chosen answer and its explanation,
   // not two disabled distractors pushing the reason onto a second page.
-  const choices = (force || guidedAngle) && shortPhone && solved ? options.filter(o => o.id === sel) : options;
+  const springReceipt = hookeTrial && shortPhone && solved;
+  const choices = (force || guidedQuestion) && shortPhone && solved ? options.filter(o => o.id === sel) : options;
   const toQuestion = () => {
     if (explicit) {
       const current = live.current;
@@ -150,12 +154,12 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
   // Keep the directions with the two live instruments they describe. On a
   // short viewport the pager otherwise shows a whole part with only the cue,
   // then removes it just as the first usable controls appear.
-  const focusedOpening = wireMatch || guidedAngle || !!endpoints || guidedWork || (lessonId === 'power' && screen.id === 'gate-pair');
+  const focusedOpening = wireMatch || guidedQuestion || !!endpoints || guidedWork || (lessonId === 'power' && screen.id === 'gate-pair');
   const openingCue = guidedAngle && onAxis ? 'The line goes through the nut.' : goal?.kind === 'gate' ? keepUnits(`Reach ${goal.distance} m in 1 s.`)
     : endpoints ? 'Compare Δp' : force?.instruction ?? screen.instruction;
   // The inline rebound ledger reserves its reading column on the first frame.
   const modelSheet = <Sheet fig={screen.fig} n={figN} live={value}
-    caption={wireMatch ? 'Adjust A. B stays at 120 N.' : guidedAngle ? '' : goal?.kind === 'gate' ? keepUnits(`Gate at ${goal.distance} m`) : endpoints ? 'Right is positive' : undefined}
+    caption={wireMatch ? 'Adjust A. B stays at 120 N.' : guidedQuestion ? '' : goal?.kind === 'gate' ? keepUnits(`Gate at ${goal.distance} m`) : endpoints ? 'Right is positive' : undefined}
     reboundComparison={!!endpoints}
     gateObservation={goal?.kind === 'gate' ? { sample, onSettled: onGateSettled } : undefined} />;
 
@@ -239,13 +243,13 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
       </View>}
       {(endpoints ? answering && reboundReady : goal ? answering && !!committed : moved && (!split || answering)) && (
         <>
-          <Prompt compact={guidedAngle && shortPhone} live={guidedAngle && shortPhone ? 'polite' : undefined}>{angleHint || prompt}</Prompt>
+          {!springReceipt && <Prompt compact={guidedQuestion && shortPhone} live={guidedQuestion && shortPhone ? 'polite' : undefined}>{compactHint || prompt}</Prompt>}
           {committed && <EnergyGoalReading evidence={committed.goal.evidence} />}
-          <OptionList>
+          <OptionList columns={hookeTrial && shortPhone && !solved ? 2 : undefined}>
             {choices.map((o) => (
               <OptionCard
                 key={o.id}
-                label={o.label} checked={o.id === sel}
+                compact={hookeTrial && shortPhone && !solved} label={o.label} checked={o.id === sel}
                 state={solved && o.id === sel ? 'right' : wrong.includes(o.id) ? (o.id === sel ? 'wrong' : 'dim') : solved ? 'dim' : 'idle'}
                 disabled={solved || wrong.includes(o.id)}
                 onPress={() => {
@@ -268,7 +272,7 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
               {experiment}
             </View>
           )}
-          {hint && !angleHint && <Text accessibilityLiveRegion="polite" style={[styles.inlineText, { color: p.badText }]}>{hint}</Text>}
+          {hint && !compactHint && <Text accessibilityLiveRegion="polite" style={[styles.inlineText, { color: p.badText }]}>{hint}</Text>}
           {!retry && !experiment && returnToModel}
           {!split && !solved && experiment}
         </>

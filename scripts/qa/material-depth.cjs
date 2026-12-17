@@ -98,7 +98,14 @@ const trials = [
           assert.ok(await (await find(page,next)).isDisabled());
           await press(page, option(trial.wrong));
           await find(page, page.getByText(trial.cue));
-          assert.ok(await (await find(page,next)).isDisabled());
+          if (id === 'hooke' && key === 'graph') {
+            // Wrong predictions can now be tested directly with the stamped footer.
+            const retry = await find(page,'Back to the model');
+            assert.ok(await retry.isEnabled());
+            assert.equal(await retry.getByTestId('button-verdict').innerText(),'Not quite');
+          } else {
+            assert.ok(await (await find(page,next)).isDisabled());
+          }
           await press(page, 'Back to the model');
           await find(page, slider);
           assert.equal(await slider.getAttribute('aria-valuenow'),trial.probes.at(-1)[1]);
