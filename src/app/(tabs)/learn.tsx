@@ -14,7 +14,6 @@ import { loadCourseId, saveCourseId } from '@/session/storage';
 import { useCourseState } from '@/session/useCourseState';
 import { ProgressReadError } from '@/ui/ProgressReadError';
 import { useTheme } from '@/theme/ThemeContext';
-import { feedback } from '@/ui/feedback';
 import { ScreenEnter } from '@/ui/motion';
 
 type Panel = 'loading' | 'catalog' | 'topics' | 'mapTopics' | 'map';
@@ -32,11 +31,11 @@ export default function Learn() {
   // offset that would be wrong after a resize. Tour browsing is a separate visit.
   const selected = useRef<string>(undefined);
   const preview = useRef<string>(undefined);
-  const [tourPanel, setTourPanel] = useState<'catalog' | 'map'>();
-  const panel = guided && ordinary !== 'loading'
-    ? tourPanel ?? (ordinary === 'map' ? 'map' : 'catalog') : ordinary;
+  // The tour opens a private preview, even for someone who has never
+  // enrolled. Returning to Learn restores their real catalog or selection.
+  const panel = guided ? 'map' : ordinary;
   useEffect(() => {
-    if (!guided) { setTourPanel(undefined); preview.current = undefined; }
+    if (!guided) preview.current = undefined;
   }, [guided]);
   const topicsRef = useRef<ComponentRef<typeof Pressable>>(null);
   const restoreFocus = useRef(false);
@@ -70,15 +69,14 @@ export default function Learn() {
   }, [level]);
 
   const back = useCallback(() => {
-    if (guided) { setTourPanel('catalog'); return; }
     if (level) router.setParams({ level: undefined, completed: undefined });
     restoreFocus.current = panel === 'topics' || panel === 'mapTopics';
     setMoved(true);
     setPanel(panel === 'mapTopics' ? 'map' : 'catalog');
-  }, [guided, level, panel]);
+  }, [level, panel]);
 
   useFocusEffect(useCallback(() => {
-    if (panel === 'loading' || panel === 'catalog') return;
+    if (guided || panel === 'loading' || panel === 'catalog') return;
     if (Platform.OS === 'web') {
       const key = (e: KeyboardEvent) => {
         if (e.key !== 'Escape' || e.defaultPrevented || e.repeat || e.isComposing) return;
@@ -90,7 +88,7 @@ export default function Learn() {
     }
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { back(); return true; });
     return () => sub.remove();
-  }, [back, panel]));
+  }, [back, guided, panel]));
 
   const browse = () => {
     setMoved(true);
@@ -99,7 +97,6 @@ export default function Learn() {
   };
 
   const openMap = (lessonId?: string) => {
-    if (guided) { feedback.pick(); setTourPanel('map'); return; }
     // A named result moves the selector, never bypasses the dock's launch
     // guard. Opening the cover without a target still goes to Next.
     focusResult.current = !!lessonId && Platform.OS === 'web' && window.matchMedia('(pointer: fine)').matches;
@@ -119,18 +116,15 @@ export default function Learn() {
 
   if (read === 'error') return <View style={{ flex: 1 }}>
     {guided && <TourSpotlight step="learn" cue="The map couldn’t load." onSkip={tour.skip} insetTop
-      next={{ label: 'Next: Practice', onPress: () => tour.next('learn') }} />}
+      next={{ label: 'Practice', onPress: () => tour.next('learn') }} />}
     <ProgressReadError onRetry={() => { setRead('loading'); setAttempt(n => n + 1); }} />
   </View>;
   if (panel === 'loading' || read === 'loading' || !state.loaded) return <View style={{ flex: 1, backgroundColor: p.page }} />;
   return (
     <View style={{ flex: 1, backgroundColor: p.page }}>
-      {guided && <TourSpotlight step="learn" insetTop onSkip={tour.skip}
-        cue={panel === 'map' ? 'Browse lessons here.' : 'Open the map.'}
-        next={panel === 'map' ? { label: 'Next: Practice', onPress: () => tour.next('learn') } : undefined} />}
-      <ScreenEnter key={guided ? `tour-${panel}` : panel} still={guided ? !tourPanel : !moved} from={panel === 'catalog' ? -16 : 16}>
+      <ScreenEnter key={guided ? `tour-${panel}` : panel} still={guided || !moved} from={panel === 'catalog' ? -16 : 16}>
       {panel === 'catalog' ? (
-        <CoursePicker guided={guided} state={state} onOpen={() => openMap()} onTopics={browse} topicsRef={topicsRef} />
+        <CoursePicker state={state} onOpen={() => openMap()} onTopics={browse} topicsRef={topicsRef} />
       ) : panel === 'topics' || panel === 'mapTopics' ? (
         <TopicIndex state={state} selected={topic} onBrowse={setTopic} onSelect={openTopic} onBack={back}
           fromMap={panel === 'mapTopics'} onLesson={openMap} />

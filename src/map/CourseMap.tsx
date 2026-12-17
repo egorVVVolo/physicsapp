@@ -27,6 +27,8 @@ import type { CourseState } from '@/session/useCourseState';
 import { useTheme } from '@/theme/ThemeContext';
 import { levelColors } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
+import { useTour } from '@/home/TourContext';
+import { TourSpotlight } from '@/home/TourSpotlight';
 import { MapToolbar } from './MapToolbar';
 import { mapEntryTarget } from './entryTarget';
 import { useReducedMotionPref } from '@/ui/motion';
@@ -46,10 +48,12 @@ export function CourseMap({ state: s, readOnFocus, onBack, onTopics, topicsRef, 
   const insets = useSafeAreaInsets();
   const { width, fontScale } = useWindowDimensions();
   const wide = Platform.OS === 'web' && width >= 880;
+  const tour = useTour();
   const [countHeight, setCountHeight] = useState(0);
+  const [tourHeight, setTourHeight] = useState(0);
   // Measuring one real single-line control catches browser text enlargement,
   // which can leave the native fontScale unchanged.
-  const textScale = Math.max(fontScale, countHeight / (wide ? 24 : 22));
+  const textScale = Math.max(fontScale, guided ? tourHeight / (wide ? 41 : 33) : countHeight / (wide ? 24 : 22));
   const [size, setSize] = useState({ width: 0, height: 0 });
 
   // Keep the keyboard in the course after activating a search result. Native
@@ -72,8 +76,9 @@ export function CourseMap({ state: s, readOnFocus, onBack, onTopics, topicsRef, 
 
   return (
     <View style={{ flex: 1, backgroundColor: p.page, paddingTop: guided ? 0 : insets.top }}>
-      <MapToolbar wide={wide} doneCount={doneCount} total={ready.length} onBack={onBack}
-        onTopics={onTopics} topicsRef={topicsRef} onCountHeight={setCountHeight} />
+      {guided ? <TourSpotlight step="learn" insetTop onSkip={tour.skip} onTitleHeight={setTourHeight}
+        cue="Scroll for lessons." /> : <MapToolbar wide={wide} doneCount={doneCount} total={ready.length} onBack={onBack}
+        onTopics={onTopics} topicsRef={topicsRef} onCountHeight={setCountHeight} />}
 
       <View ref={drum}
         style={{ flex: 1, overflow: 'hidden' }}
@@ -85,19 +90,21 @@ export function CourseMap({ state: s, readOnFocus, onBack, onTopics, topicsRef, 
       >
         {s.loaded && size.height > 0 && <Roll key={`${size.width}x${size.height}:${textScale}`}
           width={size.width} height={size.height} fontScale={textScale} wide={wide} selected={selected}
-          list={list} next={next} unlockBy={unlockBy} finished={s.finished} saved={s.saved} readOnFocus={readOnFocus} guided={guided} />}
+          list={list} next={next} unlockBy={unlockBy} finished={s.finished} saved={s.saved} readOnFocus={readOnFocus}
+          tourNext={guided ? () => tour.next('learn') : undefined} />}
       </View>
     </View>
   );
 }
 
 type RollProps = {
-  width: number; height: number; fontScale: number; wide: boolean; selected: RefObject<string | undefined>; readOnFocus: boolean; guided: boolean;
+  width: number; height: number; fontScale: number; wide: boolean; selected: RefObject<string | undefined>; readOnFocus: boolean; tourNext?: () => void;
   list: ReturnType<typeof mapLessons>['list']; next: string; unlockBy: string; finished: Set<string>; saved: Record<string, Saved>;
 };
 
 /** The plate, the scrolling part and the card, once the room and the learner's state are known: it can stand in place from its first frame. */
-function Roll({ width, height, fontScale, wide, selected, list, next, unlockBy, finished, saved, readOnFocus, guided }: RollProps) {
+function Roll({ width, height, fontScale, wide, selected, list, next, unlockBy, finished, saved, readOnFocus, tourNext }: RollProps) {
+  const guided = !!tourNext;
   const reduced = useReducedMotionPref();
   const header = headerHeight(width, fontScale, wide);
   const mapHeight = height - header;
@@ -368,12 +375,14 @@ function Roll({ width, height, fontScale, wide, selected, list, next, unlockBy, 
         height={dockH}
         wide={wide}
         bottomPadding={(tight ? 8 : 16) + dockRise}
-        label={button.label}
-        locked={button.locked}
-        settling={settling}
+        testID={guided ? 'tour-next-learn' : undefined}
+        label={guided ? 'Try the race' : button.label}
+        locked={!guided && button.locked}
+        settling={!guided && settling}
         color={levelColors[lesson.levelId]}
         position={position}
         onPress={() => {
+          if (tourNext) { tourNext(); return; }
           if (button.locked || !seated()) return;
           takeControl();
           exitAnchor.current = anchors[focus];

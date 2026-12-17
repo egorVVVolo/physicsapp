@@ -14,9 +14,9 @@ export const DOCK_H = 92;
 const REACH = 130;
 export const WASH_H = DOCK_H + REACH;
 
-type Props = { height?: number; wide?: boolean; bottomPadding?: number; label: string; locked: boolean; settling?: boolean; color: LevelColor; position: SharedValue<number>; onPress: () => void };
+type Props = { testID?: string; height?: number; wide?: boolean; bottomPadding?: number; label: string; locked: boolean; settling?: boolean; color: LevelColor; position: SharedValue<number>; onPress: () => void };
 
-export function Dock({ height = DOCK_H, bottomPadding = 16, wide = false, label, locked, settling, color, position, onPress }: Props) {
+export function Dock({ testID, height = DOCK_H, bottomPadding = 16, wide = false, label, locked, settling, color, position, onPress }: Props) {
   const { palette: p } = useTheme();
   return (
     <View pointerEvents="box-none" style={[styles.dock, { height, paddingBottom: bottomPadding }]}>
@@ -30,7 +30,7 @@ export function Dock({ height = DOCK_H, bottomPadding = 16, wide = false, label,
             </Text>
           </View>
         ) : (
-          <MainButton label={label} onPress={onPress} tone="level" color={color} disabled={settling} keepToneWhenDisabled />
+          <MainButton testID={testID} label={label} onPress={onPress} tone="level" color={color} disabled={settling} keepToneWhenDisabled />
         )}
       </View>
     </View>

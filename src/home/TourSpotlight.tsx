@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View, useWindowDimensions, type ViewStyle 
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme/ThemeContext';
-import { font, levelColors, radius, touch } from '@/theme/tokens';
+import { font, levelColors, touch } from '@/theme/tokens';
 import { immediatePress, useReducedMotionPref } from '@/ui/motion';
 import { MainButton } from '@/ui/parts';
 import { TourRail } from './TourRail';
@@ -12,31 +12,34 @@ type TourStep = 'learn' | 'practice' | 'me';
 const stations = { learn: 1, practice: 2, me: 3 } as const;
 const tones = { learn: levelColors.motion, practice: levelColors.forces, me: levelColors.fluids };
 
-/** A guide rail in the screen flow. It never dims, covers, or replaces the actual controls. */
-export function TourSpotlight({ step, cue, onSkip, next, insetTop = false }: {
+const titles = { learn: 'Learn', practice: 'Practice', me: 'Me' };
+
+/** A single landmark and exit on all three tabs. The last action already goes Home. */
+export function TourSpotlight({ step, cue, onSkip, next, insetTop = false, onTitleHeight }: {
   step: TourStep; cue: string; onSkip: () => void; insetTop?: boolean; next?: { label: string; onPress: () => void };
+  onTitleHeight?: (height: number) => void;
 }) {
-  const { palette: p, level } = useTheme();
-  const accent = level(tones[step]);
+  const { palette: p } = useTheme();
   const safe = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const wide = width >= 660;
-  return <View style={[s.railOuter, { paddingLeft: safe.left + 12, paddingRight: safe.right + 12, paddingTop: 4 + (insetTop ? safe.top : 0) }]}>
-    <View testID={'tour-spotlight-' + step}
-      style={[s.rail, (!next || wide) && s.row, { backgroundColor: accent.soft }]}>
-      <View style={s.cue}>
-        {width >= 360 && <View style={s.orbit}><TourRail stop={stations[step]} compact={!wide} /></View>}
-        <Text accessibilityLiveRegion="polite" style={[s.copy, wide && s.wideCopy, { color: p.ink }]}>{cue}</Text>
-      </View>
-      <View style={s.actions}>
-        <Pressable {...immediatePress} accessibilityRole="button" testID={'tour-skip-' + step} accessibilityLabel="Skip tour" onPress={onSkip}
-          style={({ pressed }) => [s.skip, { opacity: pressed ? .67 : 1 }]}>
-          <Text style={[s.skipText, { color: accent.text }]}>{width < 365 ? 'Skip' : 'Skip tour'}</Text>
-        </Pressable>
-        {next && <View style={s.next}><MainButton testID={'tour-next-' + step} label={next.label}
-          tone="level" color={tones[step]} onPress={next.onPress} /></View>}
-      </View>
+  const { width, height } = useWindowDimensions();
+  const wide = width >= 880;
+  const title = titles[step];
+  const finish = step === 'me' && !!next;
+  return <View testID={'tour-spotlight-' + step}
+    style={[s.railOuter, { paddingLeft: safe.left + 18, paddingRight: safe.right + 18, paddingTop: 6 + (insetTop ? safe.top : 0) }]}>
+    <View style={s.row}>
+      <Text accessibilityRole="header" onLayout={onTitleHeight ? e => onTitleHeight(e.nativeEvent.layout.height) : undefined}
+        style={[s.heading, wide && s.wideHeading, { color: p.ink }]}>{title}</Text>
+      {(!next || width >= 480) && <TourRail stop={stations[step]} compact={width < 560} />}
+      {!finish && <Pressable {...immediatePress} accessibilityRole="button" testID={'tour-skip-' + step} accessibilityLabel="Exit tour" onPress={onSkip}
+        style={({ pressed }) => [s.skip, { opacity: pressed ? .67 : 1 }]}>
+        <Text style={[s.skipText, { color: p.forceText }]}>{width < 370 ? 'Exit' : 'Exit tour'}</Text>
+      </Pressable>}
+      {next && <View style={s.next}><MainButton testID={'tour-next-' + step} label={next.label}
+        tone="level" color={tones[step]} onPress={next.onPress} /></View>}
     </View>
+    {cue !== title && <Text accessibilityLiveRegion="polite" style={[s.copy, wide && s.wideCopy,
+      { color: p.ink, marginTop: height < 660 ? 0 : 6 }]}>{cue}</Text>}
   </View>;
 }
 
@@ -64,17 +67,15 @@ export function TourBracket({ target, inset = 0, step = 'learn' }: { target: str
 }
 
 const s = StyleSheet.create({
-  railOuter: { flexShrink: 0, width: '100%', maxWidth: 1100, alignSelf: 'center', paddingTop: 4, paddingBottom: 4 },
-  rail: { borderRadius: radius.m, paddingHorizontal: 10, paddingVertical: 4, gap: 2 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  cue: { flexGrow: 1, flexShrink: 1, minWidth: 0, minHeight: 34, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  orbit: { flexShrink: 0 },
-  copy: { minWidth: 0, flexShrink: 1, fontFamily: font.displaySemi, fontSize: 17, lineHeight: 23 },
-  wideCopy: { fontSize: 19, lineHeight: 25 },
-  actions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8 },
-  skip: { minWidth: touch, minHeight: touch, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 4 },
-  skipText: { fontFamily: font.bodySemi, fontSize: 16, lineHeight: 21, textAlign: 'center' },
-  next: { flexBasis: 209, flexShrink: 1, minWidth: 112 },
+  railOuter: { flexShrink: 0, width: '100%', maxWidth: 980, alignSelf: 'center', paddingBottom: 6 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: touch },
+  heading: { fontFamily: font.display, fontSize: 27, lineHeight: 33 },
+  wideHeading: { fontSize: 34, lineHeight: 41 },
+  copy: { fontFamily: font.body, fontSize: 18, lineHeight: 23 },
+  wideCopy: { fontSize: 21, lineHeight: 28 },
+  skip: { minWidth: touch, minHeight: touch, justifyContent: 'center', alignItems: 'center' },
+  skipText: { fontFamily: font.bodySemi, fontSize: 17, lineHeight: 23, textAlign: 'center' },
+  next: { flexBasis: 210, flexShrink: 1, minWidth: 110 },
   bracket: { position: 'absolute', zIndex: 2 },
   corner: { position: 'absolute', width: 12, height: 12 },
 });

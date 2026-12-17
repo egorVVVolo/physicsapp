@@ -1,7 +1,7 @@
 // The app guide is independent of study data and the optional experiment.
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { BackHandler, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { lessonStartHref } from '@/content/lesson-routes';
 import { GuideLink } from '@/home/GuideLink';
@@ -97,6 +97,18 @@ export default function Home() {
     && !state.profile.onboarded && !state.profile.exam && !state.streak.days.length
     && !Object.values(state.lastRuns).some(Boolean);
   const showWelcome = !demo && (invitation || (!!tour.offer && first && flight.state === null && resume.length === 0));
+  // Choosing another tab is as deliberate as Skip. Only consume an offer
+  // actually presented on Home, never one hidden behind a draft or deep link.
+  const path = usePathname();
+  const offeredHere = useRef(false);
+  useEffect(() => {
+    if (path === '/') {
+      offeredHere.current = showWelcome && ready && state.loaded && !unavailable;
+    } else if (offeredHere.current) {
+      offeredHere.current = false;
+      if (tour.offer && !tour.step) tour.skip();
+    }
+  }, [path, ready, showWelcome, state.loaded, unavailable, tour.offer, tour.skip, tour.step]);
   const closeInvite = useCallback(() => { setInvitation(false); tour.skip(); }, [tour.skip]);
   useSkipLaunch(showWelcome || demo || showList || !!tour.step);
   useFocusEffect(useCallback(() => () => { setInvitation(false); setDemo(false); }, []));
