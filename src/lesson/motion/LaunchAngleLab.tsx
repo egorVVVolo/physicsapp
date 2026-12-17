@@ -14,7 +14,7 @@ import { VerdictButton } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { fraction, root, variable } from '../math';
 import { MathDisplay } from '../MathDisplay';
-import { Body, Title } from '../text';
+import { Body, Prompt, Title } from '../text';
 import { ToolButton } from './Controls';
 import { useActiveTiming } from './active-timing';
 import {
@@ -49,13 +49,6 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
   const { shallow, steep } = complementaryFlights(depth);
   const time = angleStageTime(depth, phase);
   const sample = sampleComplementary(time, depth);
-  const compared = !explained && phase === 2;
-  const predictionFeedback = levelPreview ? 'Only the landing height changed.' : depth === 0
-    ? picked === 'same' ? 'Correct prediction.' : 'Not quite. They land at the same spot.'
-    : picked === 'same' ? 'Not quite. The ground is lower.'
-      : picked === '60' ? 'Not quite. 60° lands closer.'
-        : 'Correct prediction.';
-
   function show(next: AngleStage) {
     setReplaying(false);
     setPhase(next);
@@ -76,19 +69,48 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
   const footer = hasSeenBoth
     ? explained
       ? calculation ? { label: 'Hide calculation', onPress: () => setCalculation(false) } : { label: 'Continue', onPress: onNext }
-      : { label: 'Read the explanation', onPress: readExplanation }
+      : { label: 'Why?', onPress: readExplanation }
     : phase === 1
-      ? { label: 'Step to the next landing', onPress: () => show(2) }
-      : { label: 'Step to the first landing', onPress: () => show(1), disabled: picked === undefined };
+      ? { label: 'Next landing', onPress: () => show(2) }
+      : { label: 'First landing', onPress: () => show(1), disabled: picked === undefined };
 
-  return <Frame scrollToTop={calculation ? 4 : explained ? 3 : phase} footer={<VerdictButton key={footer.label} {...footer}
-    resultStatus={hasSeenBoth && !levelPreview && picked ? correct ? 'correct' : 'incorrect' : undefined} />}>
-    <View style={styles.block}>
-      <Title>{calculation ? 'Calculate the range' : explained ? depth === 0 ? 'Why ranges match' : 'The extra 4 m'
-        : compared ? 'Both landed' : screen.title}</Title>
-      {phase === 0 && !hasSeenBoth && <Body style={styles.question}>{screen.body}</Body>}
-    </View>
-    {compared ? (
+  // The prediction and both observations are individual reading blocks.
+  // Never page the choice away from the arrows or the clock away from the arcs.
+  if (!hasSeenBoth) return <Frame settleOnOpen scrollToTop={phase}
+    footer={<VerdictButton key={footer.label} {...footer} />}>
+    {phase === 0 ? <View key="prediction" style={styles.block}>
+      <Prompt compact>Which lands farther?</Prompt>
+      <Body style={styles.question}>{keepUnits(`${screen.title} · ${angleExperiment.speed} m/s each. Ignore drag.`)}</Body>
+      <FlightDiagram depth={depth} phase={phase} time={time} />
+      <View style={styles.pickRow}>
+        {choices.map(([choice, label]) => {
+          const selected = picked === choice;
+          return <Pressable key={choice} accessibilityRole="button" accessibilityLabel={label}
+            accessibilityState={{ selected }} aria-pressed={selected}
+            onPress={() => { feedback.pick(); setPicked(choice); }}
+            style={({ pressed }) => [styles.pick, choice === 'same' && styles.pickSame, {
+              borderColor: selected ? p.select : p.lineStrong,
+              backgroundColor: selected || pressed ? p.selectBg : p.page,
+            }]}>
+            <Text style={[styles.pickLabel, { color: selected ? p.forceText : p.ink }]}>{label}</Text>
+          </Pressable>;
+        })}
+      </View>
+    </View> : <View key="first" style={styles.block}>
+      <Prompt compact>{keepUnits(`First landing at ${fmt(time)} s`)}</Prompt>
+      <FlightDiagram depth={depth} phase={phase} time={time} />
+      <View accessibilityLiveRegion="polite">
+        <Body style={styles.question}>{keepUnits(`30° lands at ${fmt(shallow.range)} m.`)}</Body>
+        <Body style={styles.question}>{keepUnits(`60° is still in the air at ${fmt(sample.steep.x)} m.`)}</Body>
+      </View>
+    </View>}
+  </Frame>;
+
+  if (!explained) return <Frame settleOnOpen scrollToTop={2} nextPartStatus={!levelPreview && picked ? correct ? 'correct' : 'incorrect' : undefined}
+    footer={<VerdictButton key={footer.label} {...footer}
+      resultStatus={!levelPreview && picked ? correct ? 'correct' : 'incorrect' : undefined} />}>
+    <View key="both" style={styles.block}>
+      <Prompt compact>{levelPreview ? 'Level ground: same range' : depth === 0 ? 'Same range' : '30° goes farther'}</Prompt>
       <View style={[styles.landingSheet, { backgroundColor: p.paper, borderColor: p.line }]}>
         <FlightDiagram depth={depth} phase={phase} time={time} inset />
         <View style={[styles.landingReadings, { borderTopColor: p.line }]} accessibilityLiveRegion="polite">
@@ -100,26 +122,21 @@ export function LaunchAngleLab({ screen, onNext }: { screen: LabScreen; onNext: 
           ))}
         </View>
       </View>
-    ) : !explained && <FlightDiagram depth={depth} phase={phase} time={time} />}
-    {!explained && phase === 0 && !hasSeenBoth && <View style={styles.block}>
-      <View style={styles.controls}>
-        {choices.map(([choice, label]) => <ToolButton key={choice} label={label} selected={picked === choice} onPress={() => setPicked(choice)} />)}
-      </View>
-    </View>}
-      {!explained && phase === 1 && <View accessibilityLiveRegion="polite">
-        <Body style={styles.strong}>{`Shared clock: ${fmt(time)} s`}</Body>
-        <Body>{`30°: landed at ${fmt(shallow.range)} m.`}</Body>
-        <Body>{`60°: still in the air at ${fmt(sample.steep.x)} m.`}</Body>
-      </View>}
-      {compared && <View style={styles.comparisonNote} accessibilityLiveRegion="polite">
-        <Body style={styles.strong}>{depth === 0 ? 'Same range, different times' : '30° goes farther, 60° lands later'}</Body>
-        <Body style={[styles.comparisonFeedback, { color: p.muted }]}>{predictionFeedback}</Body>
-        <View style={styles.controls}>
+      <View style={ledge ? styles.actionRail : styles.controls}>
+        <View style={ledge ? styles.actionCell : undefined}>
           <ToolButton label="Replay the flight" onPress={() => { feedback.pick(); setReplaying(true); }} />
-          {ledge && <ToolButton label={levelPreview ? '4 m ledge' : 'Level ground'}
-            onPress={() => { feedback.pick(); setLevelPreview(!levelPreview); }} />}
         </View>
-      </View>}
+        {ledge && <View style={styles.actionCell}>
+          <ToolButton label={levelPreview ? '4 m ledge' : 'Level ground'}
+            onPress={() => { feedback.pick(); setLevelPreview(!levelPreview); }} />
+        </View>}
+      </View>
+    </View>
+  </Frame>;
+
+  return <Frame scrollToTop={calculation ? 4 : 3} footer={<VerdictButton key={footer.label} {...footer}
+    resultStatus={picked ? correct ? 'correct' : 'incorrect' : undefined} />}>
+    <Title>{calculation ? 'Calculate the range' : depth === 0 ? 'Why ranges match' : 'The extra 4 m'}</Title>
       {explained && !calculation && (depth === 0 ? <View style={styles.block}>
         <Body>The launches swap horizontal and vertical speeds. Their product stays the same, so the ranges match.</Body>
         <MathDisplay
@@ -220,7 +237,7 @@ function ReplayControls({ depth, active, onBothLanded, onExplanation, onVisibili
 
   const sample = sampleComplementary(snapshot, depth);
   return <Frame stillContent scrollToTop={reviewImage}
-    footer={<VerdictButton label="Read the explanation" onPress={onExplanation} />}>
+    footer={<VerdictButton label="Why?" onPress={onExplanation} />}>
     <Title key="title">Flight replay</Title>
     <ReplayInstrumentFrame key="instrument" onVisibility={onVisibility}>
       <FlightDiagram depth={depth} phase={mode === 'first' ? 1 : mode === 'finished' ? 2 : 0}
@@ -280,11 +297,14 @@ function FlightDiagram({ depth, phase, time, inset = false, replay, clock }: {
   const showArrows = phase === 0 && (replay === undefined || replay === 'launch');
   const curves = clock || showArrows ? [] : (['shallow', 'steep'] as const).map(key => anglePath(depth, now[key].time, key));
   const start = y(0, depth);
+  const landed = [now.shallow, now.steep].filter(ball => ball.landed);
+  const rangeEnd = landed.length ? x(Math.max(...landed.map(ball => ball.x))) : ox;
   const location = depth === 0 ? 'The start and finish are on the same level.' : 'The launch point is on a ledge 4 metres above the ground.';
-  const accessible = replay === 'playing' ? location + ' Both balls are on one shared clock. Each stops at its own landing.'
+  const reference = depth > 0 ? ' A dashed line marks launch height, above the landing floor.' : '';
+  const accessible = (replay === 'playing' ? location + ' Both balls are on one shared clock. Each stops at its own landing.'
     : time <= 0 ? location + ' Both balls start there at ' + angleExperiment.speed + ' metres per second, at 30 and 60 degrees above the horizontal.'
       : location + ' At ' + fmt(time) + ' seconds, the 30 degree ball ' + (now.shallow.landed ? 'has landed' : 'is still in the air')
-        + '. The 60 degree ball ' + (now.steep.landed ? 'has also landed' : 'is still in the air') + '.';
+        + '. The 60 degree ball ' + (now.steep.landed ? 'has also landed' : 'is still in the air') + '.') + reference;
   return <View testID="angle-flight-diagram" style={[styles.trace, !inset && styles.sheet, { backgroundColor: p.paper, borderColor: p.line }]}
       accessible accessibilityRole="image" accessibilityLabel={accessible}>
     <Svg width="100%" height="100%" viewBox={`0 0 ${width} ${height}`} aria-hidden={true}>
@@ -300,11 +320,20 @@ function FlightDiagram({ depth, phase, time, inset = false, replay, clock }: {
       {depth > 0 && <>
         <Rect x={0} y={start} width={ox} height={ground - start} fill={p.drawFill} />
         <Path d={`M 0 ${start} H ${ox} V ${ground}`} fill="none" stroke={p.muted} strokeWidth={2} />
+        <Line testID="angle-flight-release" x1={ox} y1={start} x2={width - 10} y2={start}
+          stroke={p.muted} strokeWidth={1.2} strokeDasharray="4 4" />
+        {!clock && <SvgText x={width - 11} y={start - 7} textAnchor="end" fill={p.ink}
+          fontFamily={font.bodySemi} fontSize={16}>Launch level</SvgText>}
       </>}
       <Line testID="angle-flight-ground" x1={depth > 0 ? ox : 0} y1={ground} x2={width} y2={ground} stroke={p.muted} strokeWidth={2} />
       {!clock && <>
         <SvgText x={width - 11} y={height - 10} textAnchor="end" fill={p.ink} fontFamily={font.bodySemi} fontSize={15}>Ground</SvgText>
-        <SvgText x={ox + 5} y={start + 20} fill={p.ink} fontFamily={font.bodySemi} fontSize={15}>Launch</SvgText>
+        {showArrows && <SvgText x={ox + 5} y={start + 20} fill={p.ink} fontFamily={font.bodySemi} fontSize={15}>Launch</SvgText>}
+        {rangeEnd > ox && <>
+          <Path testID="angle-flight-range" d={`M${ox} ${ground + 6}v5H${rangeEnd}v-5`}
+            fill="none" stroke={p.muted} strokeWidth={1.3} />
+          <SvgText x={ox + 6} y={height - 5} fill={p.ink} fontFamily={font.bodySemi} fontSize={15}>Range</SvgText>
+        </>}
       </>}
       {showArrows && <>
         {angleExperiment.angles.map((degrees, i) => {
@@ -427,7 +456,13 @@ function ExtraDropDiagram() {
 
 const styles = StyleSheet.create({
   block: { gap: 8 },
-  question: { fontSize: 18, lineHeight: 24 },
+  question: { fontSize: 17, lineHeight: 23 },
+  pickRow: { flexDirection: 'row', gap: 7 },
+  actionRail: { flexDirection: 'row', gap: 8 },
+  actionCell: { flex: 1, minWidth: 0 },
+  pick: { flex: 1, minWidth: 0, minHeight: 44, padding: 5, justifyContent: 'center', alignItems: 'center', borderWidth: 1.5, borderRadius: radius.m },
+  pickSame: { flex: 1.5 },
+  pickLabel: { fontFamily: font.bodySemi, fontSize: 16, lineHeight: 20, textAlign: 'center' },
   controls: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   readout: { borderWidth: 1, borderRadius: radius.m, padding: 12, gap: 5 },
   trace: { width: '100%', aspectRatio: width / height },
@@ -435,8 +470,6 @@ const styles = StyleSheet.create({
   landingSheet: { borderWidth: 1, borderRadius: radius.m, overflow: 'hidden' },
   landingReadings: { borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 5, paddingHorizontal: 12 },
   landingReading: { fontFamily: font.body, fontSize: 17, lineHeight: 21, fontVariant: ['tabular-nums'] },
-  comparisonNote: { gap: 5 },
-  comparisonFeedback: { fontSize: 16, lineHeight: 21 },
   replay: { gap: 8 },
   stages: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   stage: { flexGrow: 1, minHeight: 44, borderWidth: 1, borderRadius: radius.m,

@@ -119,7 +119,7 @@ try {
     });
     await check('one-clock', 'level', async () => { await tap('Same range'); });
     await check('one-clock', 'ledge', async fit => {
-      await tap('Same range'); await tap('Step to the first landing'); await tap('Step to the next landing');
+      await tap('Same range'); await tap('First landing'); await tap('Next landing');
       await fit('ledge');
       await tap('Level ground');
       assert.equal(await page.getByText(/12\.71\s*m/).count(), 2);

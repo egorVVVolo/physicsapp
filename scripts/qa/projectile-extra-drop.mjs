@@ -11,11 +11,11 @@ const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_C
 const key = 'progress/v2/' + lesson.id;
 const items = itemsOf(lesson);
 const checks = [
-  ['ledge', 320, 568, 'dark', 'Same range', /Not quite.*The ground is lower/],
-  ['ledge', 390, 844, 'light', '60°', /Not quite.*60° lands closer/],
-  ['ledge', 390, 844, 'light', '30°', /Correct prediction/],
-  ['level', 320, 568, 'light', 'Same range', /Correct prediction/],
-  ['level', 390, 844, 'dark', '60°', /Not quite.*They land at the same spot/],
+  ['ledge', 320, 568, 'dark', 'Same range', 'Not quite'],
+  ['ledge', 390, 844, 'light', '60°', 'Not quite'],
+  ['ledge', 390, 844, 'light', '30°', 'Correct'],
+  ['level', 320, 568, 'light', 'Same range', 'Correct'],
+  ['level', 390, 844, 'dark', '60°', 'Not quite'],
 ];
 try {
   for (const [step, width, height, colorScheme, prediction, feedback] of checks) {
@@ -71,33 +71,48 @@ try {
     try {
       await page.goto(new URL('/lesson/one-clock', origin).href);
       await button('Close the lesson').waitFor();
-      await visit(button('Step to the first landing'));
-      assert.equal(await button('Step to the first landing').isEnabled(), false);
+      await fit();
+      assert.equal(await page.getByTestId('phone-page-indicator').isVisible(), false, 'keep prediction together');
+      for (const element of [
+        page.getByRole('heading', { name: 'Which lands farther?', exact: true }),
+        page.getByText(/12\s*m\/s each\. Ignore drag\./),
+        page.getByRole('img', { name: /both balls start there/i }),
+        ...['30°', 'Same range', '60°', 'First landing'].map(button),
+      ]) assert.ok(await element.isVisible(), 'The whole prediction is visible without paging: ' + element);
+      const opening = page.getByRole('img', { name: /both balls start there/i });
+      const reference = opening.getByTestId('angle-flight-release');
+      assert.equal(await reference.count(), ledge ? 1 : 0);
+      if (ledge) {
+        const floor = Number(await opening.getByTestId('angle-flight-ground').getAttribute('y1'));
+        const release = Number(await reference.getAttribute('y1'));
+        assert.equal(floor - release, 4 * 13, 'the dashed launch reference is 4 m above the floor on the plot');
+      }
+      assert.equal(await button('First landing').isEnabled(), false);
       assert.equal(await resultsImage.count(), 0);
-      assert.equal(await page.getByText('30° goes farther, 60° lands later').count(), 0);
+      assert.equal(await page.getByRole('heading', { name: '30° goes farther', exact: true }).count(), 0);
       const before = await read();
       await click(prediction);
       const short = page.getByText(ledge ? /30°.*17\.69\s*m.*1\.70\s*s/ : /30°.*12\.71\s*m.*1\.22\s*s/);
       const tall = page.getByText(ledge ? /60°.*14\.71\s*m.*2\.45\s*s/ : /60°.*12\.71\s*m.*2\.12\s*s/);
       assert.equal(await tall.count(), 0, 'No final range/time before either landing');
       assert.equal(await resultsImage.count(), 0);
-      await click('Step to the first landing');
-      await visit(page.getByText('60°: still in the air', { exact: false }));
+      await click('First landing');
+      await visit(page.getByText('60° is still in the air', { exact: false }));
       const first = page.getByRole('img', { name: /30 degree ball has landed.*60 degree ball is still in the air/i });
       await visit(first);
       const viewBox = await first.locator('svg').getAttribute('viewBox');
       assert.equal(viewBox, '0 0 300 190');
       assert.equal(await tall.count(), 0, 'No result for the airborne ball');
-      await click('Step to the next landing');
+      await click('Next landing');
       await fit();
 
       // It used to split the actual endpoints and their numerical comparison
       // between parts at 320. Check them *before* visiting another part.
       const last = page.getByRole('img', { name: /has landed.*has also landed/i });
-      const heading = page.getByRole('heading', { name: 'Both landed', exact: true });
-      const takeaway = page.getByText(ledge ? '30° goes farther, 60° lands later' : 'Same range, different times', { exact: true });
+      const takeaway = page.getByRole('heading', { name: ledge ? '30° goes farther' : 'Same range', exact: true });
+      const verdict = button('Why?').getByTestId('button-verdict').getByText(feedback, { exact: true });
       assert.equal(await page.getByTestId('phone-page-indicator').isVisible(), false, width + ' final comparison must fit by the plot');
-      for (const element of [last, short, tall, heading, takeaway, page.getByText(feedback), button('Replay the flight'), button('Read the explanation')]) {
+      for (const element of [last, short, tall, takeaway, verdict, button('Replay the flight'), button('Why?')]) {
         assert.ok(await element.isVisible(), 'Both landings and their meaning fit: ' + element);
         const box = await element.boundingBox();
         assert.ok(box && box.x >= 0 && box.x + box.width <= width + 1 && box.y >= 0 && box.y + box.height <= height);
@@ -179,7 +194,7 @@ try {
       await click('Both landed');
       await visit(last);
       await visit(takeaway);
-      await click('Read the explanation');
+      await click('Why?');
       if (ledge) {
         await visit(resultsImage);
         await visit(page.getByText('0.48 s extra', { exact: true }));
