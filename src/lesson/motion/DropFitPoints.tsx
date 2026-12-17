@@ -48,7 +48,8 @@ export function DropFitPoints() {
           fill={p.paper} stroke={fit ? blue.edge : p.lineStrong} strokeWidth={fit ? 2.3 : 1.5} />)}
         <SvgText x={fit ? X(A.timeSquared) + 9 : X(firstDrop.timeSquared) + 11} y={fit ? Y(A.height) + 17 : Y(firstDrop.height) + 10}
           fill={p.ink} fontFamily={font.bodyBold} fontSize={22}>{fit ? 'A ' + numberPair(A) : 'Drop 1 ' + numberPair(firstDrop)}</SvgText>
-        <SvgText x={fit ? X(B.timeSquared) - 7 : X(lastDrop.timeSquared) - 13} y={fit ? Y(B.height) - 12 : Y(lastDrop.height) - 3}
+        {/* Centre the highest raw-drop label beside its cross, clear of the axis heading. */}
+        <SvgText x={fit ? X(B.timeSquared) - 7 : X(lastDrop.timeSquared) - 13} y={fit ? Y(B.height) - 12 : Y(lastDrop.height) + 5}
           textAnchor="end" fill={p.ink} fontFamily={font.bodyBold} fontSize={22}>{fit ? 'B ' + numberPair(B) : 'Drop 5 ' + numberPair(lastDrop)}</SvgText>
       </Svg>
     </View>
