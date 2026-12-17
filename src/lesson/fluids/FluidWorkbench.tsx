@@ -120,7 +120,8 @@ export function FluidWorkbench({ name, screen, onNext }: Props) {
     setApply(true);
   }
 
-  const submit = <MainButton label={action} resultStatus={invalid ? 'invalid' : canReveal ? 'incorrect' : undefined}
+  const status = invalid ? 'invalid' : canReveal ? 'incorrect' : undefined;
+  const submit = <MainButton label={action} resultStatus={status}
     disabled={!raw.trim() || checked === raw} onPress={check} />;
   const footer = solved ? <MainButton label="Continue" resultStatus={reveal ? 'shown' : 'correct'} onPress={onNext} /> : !applied ? submit :
     <View style={s.actions}>
@@ -132,7 +133,7 @@ export function FluidWorkbench({ name, screen, onNext }: Props) {
     </View>;
 
   return <Frame key={`${applied ? 'fresh' : meter ? 'meter' : 'first'}-${solved ? 'worked' : 'try'}`} center stillContent
-    follow={solved ? undefined : checks || undefined} footer={footer}>
+    nextPartStatus={solved ? undefined : status} follow={solved ? undefined : checks || undefined} footer={footer}>
     {solved ? <View accessible accessibilityRole="header" accessibilityLiveRegion="polite"
       accessibilityLabel={`${reveal ? 'Worked answer' : 'Correct'}: ${task.result}`} style={s.result}>
       {!reveal && <Mark kind="ok" size={23} color={p.okText} />}

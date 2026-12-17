@@ -85,7 +85,7 @@ function PartArrow({ forward = false }: { forward?: boolean }) {
   </Svg>;
 }
 
-export function Frame({ children, footer, answerFooter, center, fig, figAfter, figAfterHeading, figFirst, stillContent, settleOnOpen, calculation, follow, endInView, hiddenTailFooter, nextPartStatus, scrollToTop, startAtEnd }: Props) {
+export function Frame({ children, footer, answerFooter, center, fig, figAfter, figAfterHeading, figFirst, stillContent, settleOnOpen, calculation, follow, endInView, hiddenTailFooter, nextPartStatus: partStatus, scrollToTop, startAtEnd }: Props) {
   const { width, height: screenHeight } = useWindowDimensions();
   const wide = isDesktopAnswer(width, screenHeight);
   const phone = Math.min(width, screenHeight) <= 600;
@@ -282,6 +282,11 @@ export function Frame({ children, footer, answerFooter, center, fig, figAfter, f
     if (phone) { focusValues.current = true; turn(pages.length - 1); }
     else scroll.current?.scrollToEnd({ animated: !reduced });
   };
+  // The pagination control stands in for a checked action, not for its grade.
+  // Read only a status explicitly supplied to the action, never its title.
+  // Wrapped actions and multi-step tasks can pass their status separately.
+  const nextPartStatus = partStatus ?? (isValidElement<{ resultStatus?: ResultStatus }>(footer)
+    ? footer.props.resultStatus : undefined);
   const nextPart = paged && !finalPage && !hasVerdict;
   let previousPositive = false;
 

@@ -75,18 +75,19 @@ function CartRace({ screen, onNext }: { screen: LabScreen; onNext: () => void })
   }
 
   const cue = [styles.setup, desktop && desktopAnswer.cue];
+  const status = result ? picked === 'A' ? 'correct' : 'incorrect' : undefined;
   const footer = picked ? (
     <View style={styles.raceActions}>
       {result && !reduced && <ToolButton label="Replay" onPress={play} />}
       <View style={{ flex: 1 }}>
-        <MainButton resultStatus={result ? picked === 'A' ? 'correct' : 'incorrect' : undefined}
+        <MainButton resultStatus={status}
           label={result ? 'Continue' : 'Show result'} onPress={result ? onNext : reveal} />
       </View>
     </View>
   ) : null;
 
   return (
-    <Frame center settleOnOpen footer={footer} figAfterHeading
+    <Frame center settleOnOpen footer={footer} nextPartStatus={status} figAfterHeading
       figAfter={room => <RaceTrack room={room} elapsed={elapsed} measured={result} onPick={picked ? undefined : pick} />}>
       <View style={styles.heading} accessibilityLiveRegion="polite">
         {result ? (

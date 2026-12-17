@@ -145,7 +145,7 @@ const steps=['Find the time for each part of the drive.','Add the driving times 
   await atMetres(36);await checkFit('finished');
   if(width===320) {
     await clock.fill('6,0');await checkClock.tap();
-    await p.getByText(/Correct/).waitFor();
+    await p.getByTestId('button-verdict').filter({hasText:/^Correct$/,visible:true}).waitFor();
   } else {
     await press('Show calculation');
     assert.equal(await p.getByText(/Correct/).count(),0);

@@ -144,7 +144,7 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
     gateObservation={goal?.kind === 'gate' ? { sample, onSettled: onGateSettled } : undefined} />;
 
   return (
-    <Frame scrollToTop={answering ? 1 : 0} footer={retry || next}>
+    <Frame nextPartStatus={status} scrollToTop={answering ? 1 : 0} footer={retry || next}>
       {showModel && <Prompt>{goal?.kind === 'gate'
         ? keepUnits(`Reach ${goal.distance} m in 1 s.`)
         : endpoints ? 'Compare the Δp arrows.' : force?.instruction ?? screen.instruction}</Prompt>}

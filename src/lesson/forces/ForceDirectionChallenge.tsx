@@ -121,7 +121,7 @@ export function ForceDirectionChallenge({ screen, saved, onDraft, onNext }: { sc
     : stage === 'observe' && trial === 0 && prediction ? prediction === 'east' ? 'correct' : 'incorrect' : undefined;
   const scene = result ? 'answer' : transfer ? 'entry' : stage + trial;
   const follow = mathOpen ? 1 : cue ? 2 : issue ? 3 : undefined;
-  return <Frame key={scene} follow={follow} startAtEnd={!!issue || cue}
+  return <Frame key={scene} nextPartStatus={status} follow={follow} startAtEnd={!!issue || cue}
     scrollToTop={mathOpen ? undefined : 0} footer={<View style={styles.actions}>
       {!result && <DetailLink label="Skip" name="Skip optional challenge" onPress={onNext}/>}
       <View style={styles.primary}>
