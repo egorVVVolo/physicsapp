@@ -93,7 +93,7 @@ export function FreeFallSlopeBridge({ screen, onNext }: { screen: TextScreen; on
       </View>
     </>}
     {stage === 'gradient' && <>
-      <Prompt>{compact ? (zeroed ? `Same ${rise} m rise.` : 'Same slope?') : 'Does the zero matter?'}</Prompt>
+      <Prompt live={compact ? 'polite' : undefined}>{compact ? (zeroed ? `Same ${rise} m rise.` : 'Same slope?') : 'Does the zero matter?'}</Prompt>
       <PracticeGraph overlay={graphOverlay(state)} zeroed={zeroed} />
       <View style={styles.step} accessibilityLiveRegion="polite">
         {!compact && <Body style={styles.cue}>{zeroed
