@@ -119,7 +119,7 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
     <Instruction>{solved ? 'You can keep moving the slider.' : 'Tap an answer. You can keep moving the slider.'}</Instruction>;
   // The short-phone receipt has the chosen answer and its explanation,
   // not two disabled distractors pushing the reason onto a second page.
-  const choices = force && shortPhone && solved ? options.filter(o => o.id === sel) : options;
+  const choices = (force || guidedAngle) && shortPhone && solved ? options.filter(o => o.id === sel) : options;
   const toQuestion = () => {
     if (explicit) {
       const current = live.current;
@@ -206,7 +206,7 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
       </View>}
       {(endpoints ? answering && reboundReady : goal ? answering && !!committed : moved && (!split || answering)) && (
         <>
-          <Prompt>{prompt}</Prompt>
+          <Prompt compact={guidedAngle && shortPhone}>{prompt}</Prompt>
           {committed && <EnergyGoalReading evidence={committed.goal.evidence} />}
           <OptionList>
             {choices.map((o) => (
