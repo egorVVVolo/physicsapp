@@ -40,8 +40,8 @@ export function comparison({ id, fig, slider }: ExploreScreen) {
     const speeds = [onTime / 4, onTime / 2, onTime];
     return { kind: 'gates', k: fig.k, distance, speeds, start: 2,
       action: 'Ride both', inspect: 2,
-      observe: 'Each block lasts 1 s. Compare the work in one block with the work for the whole trip.',
-      title: 'Two gates, one pace', control: 'Set the riding speed', stops: speeds.map(v => v + ' m/s') } as const;
+      observe: 'Each block is 1 s. Read both work totals.',
+      title: 'Work rate', control: 'Set the riding speed', stops: speeds.map(v => v + ' m/s') } as const;
   }
   if (id === 'ramp' && fig.kind === 'ramp') {
     // Sample the continuous boundary as well: no slider tick reaches it.

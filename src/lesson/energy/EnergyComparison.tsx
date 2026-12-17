@@ -61,8 +61,8 @@ function insight(t: Evidence) {
           : 'Kinetic energy now leads. Each stone still has the same total energy as before.';
     case 'gates':
       return t.far.time === 2
-        ? `The far gate takes one extra block. Total work doubles, but each second still costs ${t.power} J.`
-        : `Each 1 s block costs ${t.power} J at this speed. Two trips, same work per second.`;
+        ? `Two blocks cost twice the work. Both rides use ${t.power} W.`
+        : `Each 1 s block costs ${t.power} J. Both rides use ${t.power} W.`;
     case 'ramp':
       if (t.floor > t.edge + 1e-9) return `The ${t.length} m ramp saves effort but needs ${fixed((t.floor - t.edge) * 100, 0)} cm more floor.`;
       if (t.floor < t.edge - 1e-9) return `The ${t.length} m ramp fits. The same work over less distance needs a bigger push.`;
