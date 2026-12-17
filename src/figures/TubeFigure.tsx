@@ -27,7 +27,7 @@ export function tubeParams(fig: TubeFig, live?: number): string {
   return `glycerol ${RHO_GLYCEROL} kg m⁻³, ${fig.T} °C`;
 }
 
-type Props = Clip & { fig: TubeFig; live?: number; clock?: DrawClock; guidedTimer?: boolean };
+type Props = Clip & { fig: TubeFig; live?: number; clock?: DrawClock; guidedTimer?: number };
 const SINGLE = [94];
 const PAIR = [63, 117];
 
