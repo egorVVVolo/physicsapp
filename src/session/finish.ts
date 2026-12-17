@@ -17,9 +17,8 @@ import {
 
 function prepareCards(answers: { key: string; outcome: Outcome }[], slips: Slip[], today: string) {
   return saveOnce(async (before: Memory) => {
-    if (!answers.length) return before;
     const after = recordAnswers(before, answers, slips, today);
-    await saveMemory(after);
+    if (after !== before) await saveMemory(after);
     return after;
   });
 }

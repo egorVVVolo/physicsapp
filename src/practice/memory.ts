@@ -72,6 +72,8 @@ export function answer(card: Card | undefined, outcome: Outcome, today: string):
 
 /** A finished lesson or a practice set: every answered question updates its card, every wrong pick with a mistake id is kept. */
 export function recordAnswers(mem: Memory, answers: { key: string; outcome: Outcome }[], slips: Slip[], today: string): Memory {
+  // An exam-only finish can have genuine slips but no standalone review cards.
+  if (!answers.length && !slips.length) return mem;
   const cards = { ...mem.cards };
   for (const a of answers) cards[a.key] = answer(cards[a.key], a.outcome, today);
   return { v: 1, cards, slips: [...mem.slips, ...slips].slice(-200) };

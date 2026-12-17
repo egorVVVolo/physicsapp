@@ -3,7 +3,7 @@ import test from 'node:test';
 import { lessons } from '../content/lessons.ts';
 import { runOf, startState, type LessonState, type Outcome } from '../session/logic.ts';
 import { bankOf, runReviewAnswers } from './bank.ts';
-import { dueItems, emptyMemory, mistakeItems, recordAnswers } from './memory.ts';
+import { dueItems, emptyMemory, mistakeItems, recordAnswers, slipsOfRun } from './memory.ts';
 
 const lesson = lessons['measuring-g'];
 const fit = 'measuring-g/fit';
@@ -54,4 +54,24 @@ test('every bank item needs an actual outcome, with all three recorded outcomes 
     }
     assert.deepEqual(runReviewAnswers(current, { ...startState, finished: true }), [], item.key);
   }
+});
+
+test('an exam-only finish keeps real slips without scheduling unseen questions', () => {
+  const lift = lessons['normal-reaction'];
+  const state: LessonState = {
+    ...startState, finished: true,
+    outcomes: { 'passenger.a': 'revealed', 'passenger.b': 'assisted' },
+    marks: { 'passenger.a': [0, 1], 'passenger.b': [1, 2] },
+    wrong: { 'passenger.a': ['up'], 'passenger.b': ['up'] },
+  };
+  const answers = runReviewAnswers(lift, state);
+  assert.deepEqual(answers, []);
+  const before = emptyMemory();
+  const after = recordAnswers(before, answers, slipsOfRun(lift, state.wrong, today), today);
+  assert.deepEqual(after.cards, {});
+  assert.deepEqual(after.slips, [
+    { key: 'normal-reaction/passenger.a', mistake: 'K-ACC-DIR', day: today },
+    { key: 'normal-reaction/passenger.b', mistake: 'K-SIGN-CONV', day: today },
+  ]);
+  assert.equal(recordAnswers(after, [], [], today), after, 'nothing observed means no storage write');
 });
