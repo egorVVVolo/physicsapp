@@ -104,7 +104,7 @@ export function SpotErrorView({
     // Cancel Sheet's negative margins inside the Why viewport, not on the lesson page.
     const figure = sheet ? <View style={{ paddingHorizontal: 12 }}>{sheet}</View> : sheet;
     const chosen = status === 'revealed' ? screen.lines.findIndex(l => l.id === sel) : -1;
-    return <Frame key="review" center footer={<VerdictFooter button={button} previewWhy={false}
+    return <Frame key="review" center footer={null} answerFooter={<VerdictFooter button={button} previewWhy={false}
       verdict={{ ...verdict, text: undefined }}
       announcement={locked ? label + (line.fix ? ' corrected: ' + line.fix : ' contains the first mistake.') : verdict.text}
       explanation={locked && (diagram ?? figure)} />}>

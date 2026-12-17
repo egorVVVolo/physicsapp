@@ -49,7 +49,7 @@ type Props = {
   | { onProgress?: never; onOutcome: (outcome: Outcome) => void; onWrong: (id: string) => void }
 );
 
-const EQUATION_CONFIRMED = 'Equation is correct. Put the values in.';
+const EQUATION_CONFIRMED = 'Put the values in.';
 const shortReviews = new Map([
   ['momentum/skaters', 'West counts as negative. The eastward momentum is slightly larger.'],
   ['collisions/head-on', 'The trolleys stick. Divide their total momentum by their combined mass.'],
@@ -89,8 +89,8 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
   const tries = phase === 'check' ? 1 : STORY_TRIES;
   const options = useMemo(() => (screen.choose ? shuffled(screen.choose.options, screen.id) : []), [screen]);
   const rightEq = screen.choose?.options.find((o) => o.correct);
-  const confirmedCue = fillCue ? `Equation correct. ${fillCue}` : EQUATION_CONFIRMED;
-  const shownCue = fillCue ? `Equation shown. ${fillCue}` : undefined;
+  const confirmedCue = fillCue ?? EQUATION_CONFIRMED;
+  const shownCue = fillCue;
 
   const [draft, setDraft] = useState(() => restoreBuild(screen, tries, saved, historicalMisses, restored, buildKey));
   const { equation, equationMisses, boxMisses, status } = draft;
@@ -127,7 +127,7 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
     if (pick === rightEq.id) {
       feedback.right();
       persist({ ...draft, equation: 'confirmed' });
-      if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(confirmedCue);
+      if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(`Equation correct. ${confirmedCue}`);
       return;
     }
     feedback.wrong();
@@ -189,7 +189,7 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
     verdict = { tone: 'bad', status: 'shown', title: 'Not quite', text: `The equation is ${rightEq?.label}. Now put the values in.` };
     button = { label: 'Continue', onPress: () => {
       persist({ ...draft, equation: 'shown' });
-      if (Platform.OS === 'ios' && shownCue) AccessibilityInfo.announceForAccessibility(shownCue);
+      if (Platform.OS === 'ios' && shownCue) AccessibilityInfo.announceForAccessibility(`Equation shown. ${shownCue}`);
     } };
   } else if (status === 'retry') {
     verdict = { tone: 'bad', title: 'Not quite', text: placement === 'misplaced'
@@ -279,7 +279,8 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
         {cue && (
           <Text accessibilityLiveRegion="polite" style={[styles.equationConfirmed, desk?.answer, { color: equation === 'confirmed' ? p.okText : p.ink }]}>{cue}</Text>
         )}
-        <CheckButton onPress={checkBoxes} disabled={!allFilled(filled) || status !== 'answering'} />
+        <CheckButton onPress={checkBoxes} disabled={!allFilled(filled) || status !== 'answering'}
+          resultStatus={!rightEq ? undefined : equation === 'confirmed' ? 'equation-correct' : 'shown'} />
       </View>
     );
 

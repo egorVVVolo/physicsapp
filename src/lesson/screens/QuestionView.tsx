@@ -163,7 +163,7 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
     // Keep the actual selection and the original hint on the first miss.
     // Only a final answer unlocks the correct label and worked explanation.
     // Offset Sheet's −12 margin inside the modal's narrower content column.
-    return <Frame key={materialReview ? "materials-review" : "energy-review"} center footer={<VerdictFooter previewWhy={!materialReview}
+    return <Frame key={materialReview ? "materials-review" : "energy-review"} center footer={null} answerFooter={<VerdictFooter previewWhy={!materialReview}
       verdict={locked ? { ...verdict, text: undefined } : verdict} button={sheetButton}
       announcement={locked && materialReview ? 'Correct answer: ' + right.label : undefined}
       explanation={locked && screen.fig ? <View style={{ paddingHorizontal: 12 }}>
@@ -194,7 +194,7 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
     const evidence = locked && (screen.checkedEvidence && drawing
       ? <EvidenceComparison id={screen.checkedEvidence} original={drawing} />
       : drawing || diagram || (screen.evidence && <MotionEvidenceFigure id={screen.evidence} />));
-    return <Frame key="choice-review" center footer={<VerdictFooter previewWhy={false}
+    return <Frame key="choice-review" center footer={null} answerFooter={<VerdictFooter previewWhy={false}
       verdict={{ ...verdict, text: undefined }} button={sheetButton} explanation={evidence}
       announcement={status === 'revealed' ? [asAnswerSentence('Correct answer: ' + right.label), reason].filter(Boolean).join(' ') : reason} />}>
       {picked && picked.id !== right.id && <Body>{`**Your answer:** ${picked.label}`}</Body>}
@@ -230,7 +230,7 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
       verdict = locked ? { ...verdict, text: undefined, lead: 'Up but slowing: N is less than W.' }
         : { ...verdict, text: sel === 'equal' ? 'Equal forces mean a = 0.' : 'Would this make it slow down?' };
     }
-    return <Frame key="arrow-review" center footer={<VerdictFooter verdict={verdict} button={sheetButton} />}>
+    return <Frame key="arrow-review" center footer={null} answerFooter={<VerdictFooter verdict={verdict} button={sheetButton} />}>
       {fig}
     </Frame>;
   }

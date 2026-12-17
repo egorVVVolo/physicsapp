@@ -97,6 +97,7 @@ export function MainButton({ buttonRef, testID, resultTone, resultStatus, label,
   const lip = muted ? p.disabledLip : result ? result.lip : tone === 'white' ? 'rgba(0,0,0,0.22)' : tone === 'ok' ? p.okLip : tone === 'level' && color ? color.lip : p.primaryLip;
   // the white button keeps dark ink and a level-coloured one keeps white text in both themes
   const ink = muted ? p.onDisabled : tone === 'white' ? lightInk : tone === 'level' && color ? '#FFFFFF' : p.onPrimary;
+  const statusInk = muted && status && result && status.tone !== 'neutral' ? result.ink : ink;
   return (
     <Pressable {...immediatePress} ref={buttonRef} testID={testID} accessibilityRole="button" accessibilityState={{ disabled: blocked }} disabled={blocked}
       accessibilityLabel={status ? label : undefined}
@@ -114,11 +115,11 @@ export function MainButton({ buttonRef, testID, resultTone, resultStatus, label,
           {status && <View style={styles.buttonVerdict} testID="button-verdict">
             <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               {status.tone === 'neutral' ? <Svg width={16} height={16} viewBox="0 0 16 16">
-                <Path d="M3 8h10" stroke={ink} strokeWidth={2.4} strokeLinecap="round" />
-              </Svg> : <Mark kind={status.tone} color={ink} />}
+                <Path d="M3 8h10" stroke={statusInk} strokeWidth={2.4} strokeLinecap="round" />
+              </Svg> : <Mark kind={status.tone} color={statusInk} />}
             </View>
             <Text nativeID={statusID}
-              style={[styles.buttonText, desktop && desktopAnswer.button, styles.buttonVerdictText, { color: ink }]}
+              style={[styles.buttonText, desktop && desktopAnswer.button, styles.buttonVerdictText, { color: statusInk }]}
               maxFontSizeMultiplier={1.3}>{status.label}</Text>
           </View>}
           <Text style={[styles.buttonText, desktop && desktopAnswer.button,
