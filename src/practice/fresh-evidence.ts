@@ -26,7 +26,7 @@ export function unresolvedAt(id: string, run?: Run, card?: Card): number | undef
     const seen = new Date(card.seen + 'T00:00:00').getTime();
     if (timestamp(seen) && dayKey(new Date(seen)) === card.seen &&
       (!day || card.seen > day || (card.seen === day && card.n > 1))) {
-      // Finishing a lesson can insert a revealed card for a missing answer.
+      // Earlier lesson finishes could insert a revealed card for a missing answer.
       // Without a later day or a matching receipt, that is not direct evidence.
       if (card.last === 'revealed' && missed === undefined && (!day || day === card.seen)) return;
       if (card.last === 'independent') return;

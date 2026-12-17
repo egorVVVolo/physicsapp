@@ -3,7 +3,7 @@
 // a feel for size), and exam-style cards (only in the mock set, whole).
 import { lessons } from '../content/lessons.ts';
 import { isQuestion, type ExamCardScreen, type Lesson, type Question } from '../content/types.ts';
-import { countsForRun, type LessonState, type Outcome } from '../session/logic.ts';
+import type { LessonState, Outcome } from '../session/logic.ts';
 import { puzzleQuestionId } from '../session/puzzle.ts';
 
 /** One question in practice. `key` is 'lessonId/screenId'. */
@@ -27,9 +27,13 @@ export function bankOf(lessonIds: Iterable<string>): Item[] {
 
 /** The review count and Memory write must agree on which questions a run included. */
 export function runReviewAnswers(lesson: Lesson, state: LessonState): { key: string; outcome: Outcome }[] {
-  return questionsOf(lesson)
-    .filter(it => countsForRun(lesson, state, it.screen.id))
-    .map(it => ({ key: it.key, outcome: state.outcomes[it.screen.id] ?? 'revealed' }));
+  return questionsOf(lesson).flatMap(({ key, screen }) => {
+    // Older checkpoints can skip a question. Even a mark or a wrong pick
+    // alone does not say whether the learner saw the answer.
+    const outcome = state.outcomes[screen.id];
+    return outcome === 'independent' || outcome === 'assisted' || outcome === 'revealed'
+      ? [{ key, outcome }] : [];
+  });
 }
 
 /** The exam-style cards of the finished lessons, for the end of a mock set. */
