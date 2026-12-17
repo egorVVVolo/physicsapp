@@ -31,7 +31,7 @@ type Props = Clip & { fig: TubeFig; live?: number; clock?: DrawClock; guidedTime
 const SINGLE = [94];
 const PAIR = [63, 117];
 
-export function TubeFigure({ fig, live, playing, still, setEnded, clock = STILL, guidedTimer = false }: Props) {
+export function TubeFigure({ fig, live, playing, still, setEnded, clock = STILL, guidedTimer }: Props) {
   const { palette: p, level } = useTheme();
   const c = level(levelColors.fluids);
   const T = live ?? fig.T;
@@ -51,7 +51,7 @@ export function TubeFigure({ fig, live, playing, still, setEnded, clock = STILL,
   const recorded = data.panel === 'warm' || fig.at !== undefined ? ` After ${fixed(t, 1)} s.` : '';
   const timerReading = data.panel === 'timing' ? Math.max(0, Math.min(data.total, t - data.start)) : 0;
   const label = guidedTimer
-    ? `${T} °C glycerol. Time the ball centre between the 8 and 18 cm bands. Timer: ${fixed(timerReading, 2)} s.`
+    ? `${T} °C glycerol. Time the ball centre between the 8 and 18 cm bands. Timer: ${fixed(timerReading, 2)} s. Replay at ${guidedTimer} times speed.`
     : `Glycerol. Ball centres measured from release. Ball markers enlarged ten times.${pair ? ' Two separate trials.' : ''}${recorded} ${data.label}`;
   const trail = data.panel === 'speeds' && !pair;
   return <Group {...diagramLabel(Platform.OS, label)}>
@@ -74,6 +74,7 @@ export function TubeFigure({ fig, live, playing, still, setEnded, clock = STILL,
         <Path d={`M${PX} 73 H332`} stroke={p.lineStrong} />
         <LabLabel x={PX} y={117} text={`${fixed(timerReading, 2)} s`} color={p.ink} size={34} strong anchor="start" />
         <LabLabel x={PX} y={148} text="Over 10 cm" color={p.label} size={24} anchor="start" />
+        <LabLabel x={PX} y={185} text={`Replay ×${guidedTimer}`} color={p.label} size={20} anchor="start" />
       </Group> : <Panel data={data} t={t} reference={fig.T} />}
       <LabLabel x={43} y={237} text={`Markers ×${BALL_ZOOM}`} color={p.label} size={16} anchor="start" />
     </Group>

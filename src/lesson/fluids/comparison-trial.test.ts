@@ -3,7 +3,7 @@ import test from 'node:test';
 import { densityAndUpthrust } from '../../content/density-and-upthrust.ts';
 import { viscousDrag } from '../../content/viscous-drag.ts';
 import { fixed, sig } from '../../physics/format.ts';
-import { depthTrial, fluidComparison, warmTrial } from './comparison-trial.ts';
+import { depthTrial, fluidComparison, warmTrial, WARM_REPLAY_SPEED } from './comparison-trial.ts';
 
 test('only Deeper and Warm opt into guided observation without changing the existing step IDs', () => {
   for (const lesson of [densityAndUpthrust, viscousDrag]) {
@@ -38,6 +38,9 @@ test('a warmer trial always shows the measured interval of its own gate crossing
   assert.ok(Math.abs((end.at - start.at) - end.total) < 1e-10);
   assert.equal(end.timer, end.total);
   assert.ok(end.eta < reference.eta && end.timer < reference.timer);
+  assert.equal(reference.replaySeconds * WARM_REPLAY_SPEED, reference.total);
+  assert.equal(end.replaySeconds * WARM_REPLAY_SPEED, end.total);
+  assert.ok(end.replaySeconds < reference.replaySeconds);
   assert.equal(fixed(reference.total, 2), '9.89');
   assert.equal(`${fixed(end.timer, 2)} s`, step.question.options.find(o => o.correct)?.label);
 });

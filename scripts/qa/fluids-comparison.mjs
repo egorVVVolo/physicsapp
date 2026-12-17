@@ -63,6 +63,7 @@ async function exercise({ width, height, large, theme, reduced }, id, step) {
   }, id);
   const snap = tag => shots && page.screenshot({path:join(shots, `${step}-${width}-${tag}.png`)});
   const density = id === 'density-upthrust';
+  let referenceMs = 0;
   try {
     await page.addInitScript(({ id, index, state, revision, large }) => {
       if (large) {
@@ -114,8 +115,10 @@ async function exercise({ width, height, large, theme, reduced }, id, step) {
       await snap('aligned');
     } else {
       assert.match(await label(), /20 °C.*0[.,]00 s/);
+      const start = performance.now();
       await press(button('Time it at 20 °C'));
       await button('Predict at 30 °C').waitFor();
+      referenceMs = performance.now() - start;
       assert.match(await label(), /20 °C.*9[.,]89 s/);
       await snap('timed');
     }
@@ -129,8 +132,13 @@ async function exercise({ width, height, large, theme, reduced }, id, step) {
     await snap('predict');
     for (const [option, action, verdict] of [[wrong, 'Try again', 'Not quite'], [correct, 'Why?', 'Correct']]) {
       await press(radio(option.label));
+      const start = performance.now();
       await press(button('Test my prediction'));
       await button(action).getByTestId('button-verdict').getByText(verdict, {exact:true}).waitFor();
+      const elapsed = performance.now() - start;
+      if (!density && !reduced) {
+        assert.ok(referenceMs > elapsed + 550, `warmer replay needs less wall time: cool ${referenceMs} vs warm ${elapsed}`);
+      }
       assert.match(await label(), density ? /6[.,]0 cm.*6[.,]67 N.*100 cm³/ : new RegExp(`30 °C.*${correct.label.replaceAll('\u00a0', ' ')}`));
       assert.deepEqual(await done(), before, 'ungraded observation must leave progress and scores alone');
       await snap(verdict);

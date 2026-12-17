@@ -17,6 +17,7 @@ export function fluidComparison(id: string, screen: ExploreScreen) {
 
 export type FluidComparison = NonNullable<ReturnType<typeof fluidComparison>>;
 export const distance = BANDS[1] - BANDS[0];
+export const WARM_REPLAY_SPEED = 4;
 export const rangeProgress = (part: number) => Math.min(1, Math.max(0, part));
 export function depthTrial(fig: DunkFig, depth: number) {
   const { under, reading, U } = dunkNumbers(fig, depth);
@@ -29,5 +30,5 @@ export function warmTrial(fig: TubeFig, T: number, part: number) {
   const eta = glycerolViscosity(T);
   const { start, total } = timedDrop(fig.balls[0], fig.rho, eta);
   const timer = total * rangeProgress(part);
-  return { eta, total, timer, at: start + timer };
+  return { eta, total, timer, at: start + timer, replaySeconds: total / WARM_REPLAY_SPEED };
 }

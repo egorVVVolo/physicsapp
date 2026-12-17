@@ -16,7 +16,7 @@ import { OptionCard, OptionList, useReducedMotionPref, VerdictButton } from '@/u
 import { Frame } from '../Frame';
 import { ToolButton } from '../motion/Controls';
 import { Body, Prompt } from '../text';
-import { depthTrial, distance, warmTrial, type FluidComparison as Trial } from './comparison-trial';
+import { depthTrial, distance, warmTrial, WARM_REPLAY_SPEED, type FluidComparison as Trial } from './comparison-trial';
 
 const stages = ['observe', 'reference-run', 'reference', 'predict', 'test-run', 'result', 'why', 'free'] as const;
 type Stage = typeof stages[number];
@@ -43,8 +43,8 @@ export function FluidComparison({ trial, screen, onNext }: { trial: Trial; scree
   const status = checked ? (right ? 'correct' : 'incorrect') : undefined;
   const reference = stage === 'observe' || stage === 'reference' || stage === 'reference-run';
   const isFree = stage === 'free';
-  const to = depth ? 0.58 : 1.45;
   const from = reference ? trial.first : trial.second;
+  const to = trial.kind === 'warm' ? warmTrial(trial.fig, from, 1).replaySeconds : 0.58;
   const figureSize = short ? (stage === 'result' ? 143 : depth ? 154 : 174) : width <= 520 ? 188 : 248;
 
   function finish(which: 'reference-run' | 'test-run') {
@@ -111,7 +111,7 @@ export function FluidComparison({ trial, screen, onNext }: { trial: Trial; scree
   ) : (
     <Svg width="100%" height={figureSize} viewBox={`0 0 ${TUBE_VB.w} ${TUBE_VB.h}`}>
       {isFree ? <TubeFigure fig={trial.fig} live={setting} playing={false} still />
-        : <TubeFigure guidedTimer fig={{ ...trial.fig, panel: 'timing', T: from,
+        : <TubeFigure guidedTimer={WARM_REPLAY_SPEED} fig={{ ...trial.fig, panel: 'timing', T: from,
           at: warmTrial(trial.fig, from, stage === 'observe' ? 0 : running ? fraction : 1).at }}
           playing={false} />}
     </Svg>
