@@ -39,7 +39,10 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
   const endpoints = useMemo(() => reboundEndpointTarget(lessonId, screen), [lessonId, screen]);
   const [observed, setObserved] = useState(noReboundObservations);
   const reboundReady = bothReboundsObserved(observed);
-  const explicit = !!goal || !!endpoints;
+  // The Work follow-up gives wrong predictions a real experiment in the
+  // footer, where it stays reachable even on a short desktop browser.
+  const guidedWork = lessonId === 'work' && screen.id === 'turn-pull';
+  const explicit = !!goal || !!endpoints || guidedWork;
   const split = phone || explicit;
   const showModel = !split || !answering;
   const [sample, setSample] = useState(0);
@@ -139,8 +142,7 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
   // Keep the directions with the two live instruments they describe. On a
   // short viewport the pager otherwise shows a whole part with only the cue,
   // then removes it just as the first usable controls appear.
-  const focusedOpening = (lessonId === 'work' && screen.id === 'turn-pull') ||
-    (lessonId === 'power' && screen.id === 'gate-pair');
+  const focusedOpening = guidedWork || (lessonId === 'power' && screen.id === 'gate-pair');
   const openingCue = goal?.kind === 'gate' ? keepUnits(`Reach ${goal.distance} m in 1 s.`)
     : endpoints ? 'Compare the Δp arrows.' : force?.instruction ?? screen.instruction;
   // The inline rebound ledger reserves its reading column on the first frame.

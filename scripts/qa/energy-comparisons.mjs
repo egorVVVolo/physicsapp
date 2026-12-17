@@ -38,7 +38,7 @@ async function run({ id, key }, viewport) {
   // past its target; it must not expose the transfer on phones or desktop.
   const target = id === 'conservation' && key === 'longer' ? 6.4
     : id === 'power' && key === 'gate-pair' ? 8 : undefined;
-  const separateQuestion = phone || target !== undefined;
+  const separateQuestion = phone || target !== undefined || (id === 'work' && key === 'turn-pull');
   const tag = [id, key, viewport.width].join('-');
   const screenshot = async kind => {
     if (shots) await page.screenshot({ path: join(shots, tag + '-' + kind + '.png') });
