@@ -93,17 +93,13 @@ function CartRace({ screen, onNext }: { screen: LabScreen; onNext: () => void })
             Cart A arrives first
           </Text>
         ) : <Title>{screen.title}</Title>}
-        <Rise key={result ? 'reason' : 'rule'} delay={result ? 120 : 0}>
-          <Body style={[cue, { color: p.muted }]}>{result
-            ? `You picked ${picked}. A reached its diamond first, so it spent less time at **3 m/s**.`
-            : screen.body}</Body>
-        </Rise>
+        <Body style={[cue, { color: p.muted }]}>{result
+          ? `You picked ${picked}. A reached its diamond first, so it spent less time at **3 m/s**.`
+          : screen.body}</Body>
       </View>
-      {!result && <Rise delay={180}>
-        <Body style={[cue, styles.raceCue]} accessibilityLiveRegion="polite">
-          {running ? 'Watch the trails.' : desktop ? 'Pick the winner to start the race.' : 'Tap a cart to race.'}
-        </Body>
-      </Rise>}
+      {!result && <Body style={[cue, styles.raceCue]} accessibilityLiveRegion="polite">
+        {running ? 'Watch the trails.' : desktop ? 'Pick the winner to start the race.' : 'Tap a cart to race.'}
+      </Body>}
     </Frame>
   );
 }
@@ -381,11 +377,9 @@ function WorkedRace({ screen, onNext }: { screen: LabScreen; onNext: () => void 
       <View style={styles.heading}>
         <Title>{screen.title}</Title>
         <RaceBars distances detail={detail} />
-        <Rise key={detail ? 'read' : 'look'} delay={detail ? 160 : 0}>
-          <Body style={[styles.setup, desktop && desktopAnswer.cue]} accessibilityLiveRegion="polite">
-            {detail ? screen.body : 'Which cart left the longer trail?'}
-          </Body>
-        </Rise>
+        <Body style={[styles.setup, desktop && desktopAnswer.cue]} accessibilityLiveRegion="polite">
+          {detail ? screen.body : 'Which cart left the longer trail?'}
+        </Body>
       </View>
     </Frame>
   );
@@ -444,6 +438,8 @@ function RaceBars({ distances, detail, compare = false, showAverages = false }: 
   const { height } = useWindowDimensions();
   const dense = !desktop || height <= 680;
   const firstLeg = !distances && !detail;
+  // The learner already revealed this trail; label it as soon as the explanation appears.
+  const FastLeg = distances && !compare ? View : Rise;
   const colors = dark
     ? { slow: '#334C74', fast: '#315F5C', label: '#F1F6FF' }
     : { slow: '#DBE9FF', fast: '#D5F0E7', label: '#233752' };
@@ -477,10 +473,10 @@ function RaceBars({ distances, detail, compare = false, showAverages = false }: 
                     {!showAverages && !firstLeg && <Text style={[styles.timeSpeed, { color: colors.label }]}>{run.slow} m/s</Text>}
                   </View>
                   {detail ? (
-                    <Rise style={[styles.timeLeg, dense && styles.timeLegDense, (showAverages || firstLeg) && styles.timeOnly, { flex: total - split, backgroundColor: colors.fast }]}>
+                    <FastLeg style={[styles.timeLeg, dense && styles.timeLegDense, (showAverages || firstLeg) && styles.timeOnly, { flex: total - split, backgroundColor: colors.fast }]}>
                       <Text style={[styles.timeValue, { color: colors.label }]}>{total - split} {unit}</Text>
                       {!showAverages && <Text style={[styles.timeSpeed, { color: colors.label }]}>{run.fast} m/s</Text>}
-                    </Rise>
+                    </FastLeg>
                   ) : <View style={{ flex: total - split }} />}
                 </>
               )}
