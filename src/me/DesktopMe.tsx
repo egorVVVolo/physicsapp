@@ -50,7 +50,7 @@ export function DesktopMe({
         {recovery && <View style={styles.recovery}>{recovery}</View>}
         {!!evidence && <View style={styles.bench}>
           <View style={styles.course}>
-            <View style={styles.line}>
+            {(toolbar || !short) && <View style={styles.line}>
               <View style={styles.name}>
                 <Text accessibilityRole="header" aria-level={2} style={[styles.courseTitle, { color: p.ink }]}>Mechanics and Materials</Text>
                 <Text style={[styles.body, { color: p.muted }]}>Edexcel IAL · Unit 1</Text>
@@ -59,7 +59,7 @@ export function DesktopMe({
                 <Text style={[styles.number, { color: p.ink }]}>{evidence.done}<Text style={{ color: p.muted }}>/{evidence.total}</Text></Text>
                 <Text style={[styles.caption, { color: p.muted }]}>lessons done</Text>
               </View>
-            </View>
+            </View>}
             <DesktopKeys tourMotion={tourMotion} counts={evidence.levels} chosen={picked} onPick={onPick} onLabelRef={onLabelRef} />
             {target && <View style={[styles.target, { borderTopColor: p.line }]}>{target}</View>}
           </View>

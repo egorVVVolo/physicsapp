@@ -71,7 +71,10 @@ export function LevelColumns({ counts, chosen, open, onChoose, onLabelRef, tourM
   // Let the tray get shallower instead of crowding its six touch bands.
   const budget = height - safe.top - safe.bottom - TAB_BAR_HEIGHT - 77
     - Math.ceil((oneColumn ? 180 : 218) * fontScale);
-  const drawH = Math.min(art.height * kx, Math.max(108, budget), oneColumn ? 111 : height < 650 ? 145 : 226);
+  // At high text zoom on a short phone the guide occupies a second line.
+  // Reserve room for all six real topics before stretching the illustration.
+  const shortTour = tourMotion && oneColumn && height < 650;
+  const drawH = Math.min(art.height * kx, Math.max(108, budget), shortTour ? 87 : oneColumn ? 111 : height < 650 ? 145 : 226);
   const ky = drawH / art.height;
   const head = 10;
   const apart = narrow ? 92 : head + drawH;
@@ -130,7 +133,7 @@ export function LevelColumns({ counts, chosen, open, onChoose, onLabelRef, tourM
             top: Math.max(0, head + c.top*ky - 4), h: Math.max(44, (c.bottom-c.top)*ky + 4) };
           const to = { left: flatX(i) - rowW/2, width: rowW, top: narrow ? Math.floor(i/3)*44 : 0, h: narrow ? 44 : flat };
           return <Target key={id} id={id} name={keyName(item)} selected={chosen === id} expanded={expanded}
-            tour={expanded && tourMotion && id === 'motion'} open={open} from={narrow ? to : from} to={to} {...press(id)} />;
+            open={open} from={narrow ? to : from} to={to} {...press(id)} />;
         })}
         {expanded && <Animated.View pointerEvents="none" style={[{
           position: 'absolute', top: flatY(counts.findIndex(c => c.id === chosen)) + 11,
@@ -146,7 +149,7 @@ export function LevelColumns({ counts, chosen, open, onChoose, onLabelRef, tourM
               <Pressable key={c.id} ref={node => { onLabelRef(c.id, node); }} accessibilityRole="button" accessibilityLabel={keyName(c)}
                 accessibilityState={{ expanded: false }} testID={'me-topic-label-' + c.id}
                 {...press(c.id)}
-                style={({ pressed }) => [styles.label, { width: oneColumn ? '100%' : '49%',
+                style={({ pressed }) => [styles.label, shortTour && styles.shortLabel, { width: oneColumn ? '100%' : '49%',
                   borderTopColor: p.line, opacity: pressed ? .7 : 1 }]}>
                 <Art xml={glyph(c.id)} width={21} color={level(levelColors[c.id]).text} />
                 <Text onLayout={c.id === counts[0].id ? e => setLargeLabel(e.nativeEvent.layout.height > 27) : undefined}
@@ -179,8 +182,8 @@ function TrayArt({ xml, width, height }: { xml: string; width: number; height: n
 }
 
 type Box = { left: number; top: number; width: number; h: number };
-function Target({ id, name, selected, expanded, open, from, to, tour, ...press }: {
-  id: string; name: string; selected: boolean; expanded: boolean; open: SharedValue<number>; tour?: boolean;
+function Target({ id, name, selected, expanded, open, from, to, ...press }: {
+  id: string; name: string; selected: boolean; expanded: boolean; open: SharedValue<number>;
   from: Box; to: Box; onPressIn: () => void; onPressOut: () => void; onPress: () => void;
 }) {
   const style = useAnimatedStyle(() => {
@@ -193,7 +196,7 @@ function Target({ id, name, selected, expanded, open, from, to, tour, ...press }
       aria-hidden={!expanded} tabIndex={expanded ? 0 : -1}
       importantForAccessibility={expanded ? 'yes' : 'no'}
       accessibilityLabel={name} accessibilityState={{ expanded: selected }}
-      style={[styles.target, style]} {...press}>{tour && <TourBracket step="me" target="motion" />}</AnimatedPressable>
+      style={[styles.target, style]} {...press} />
   );
 }
 
@@ -228,6 +231,7 @@ const styles = StyleSheet.create({
   labelPanel: { overflow: 'hidden' },
   labels: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', paddingTop: 9 },
   label: { flexDirection: 'row', alignItems: 'center', minHeight: 47, gap: 7, paddingVertical: 6, borderTopWidth: StyleSheet.hairlineWidth },
+  shortLabel: { minHeight: 44, paddingVertical: 2 },
   labelText: { flex: 1, minWidth: 0, fontFamily: font.bodySemi, fontSize: 16, lineHeight: 20 },
   pager: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   pageKey: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },

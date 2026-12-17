@@ -9,8 +9,9 @@ import { useTheme } from '@/theme/ThemeContext';
 import { font, motionTrace } from '@/theme/tokens';
 import { ExplanationReturn } from '@/ui/AnswerExplanation';
 import { feedback } from '@/ui/feedback';
-import { useReducedMotionPref } from '@/ui/motion';
-import { MainButton, OptionCard, OptionList, VerdictFooter } from '@/ui/parts';
+import { immediatePress, useReducedMotionPref } from '@/ui/motion';
+import { LessonRadio } from '@/ui/LessonRadio';
+import { MainButton, OptionList, VerdictFooter } from '@/ui/parts';
 import { recordVerdictCue } from '@/ui/verdict-activation';
 import { cartDistance, sampleRace, sampleRaceAnswer, type CartChoice } from './tour-race';
 
@@ -29,7 +30,7 @@ type Page = 'ready' | 'racing' | 'pick' | 'miss' | 'hit';
 export function TourPracticeSample({ onNext, onSkip }: { onNext: () => void; onSkip: () => void }) {
   const { palette: p } = useTheme();
   const { width, height } = useWindowDimensions();
-  const short = height <= 650;
+  const compact = height <= 700;
   const narrow = width < 365;
   const desktop = width >= 880 && height >= 530;
   const reduced = useReducedMotionPref();
@@ -93,7 +94,6 @@ export function TourPracticeSample({ onNext, onSkip }: { onNext: () => void; onS
   // times beside the options, including after a retry and at large text sizes.
   const watching = ready || racing;
   const question = watching ? 'Watch cart B pause.' : 'Which is faster on average?';
-  const compact = short && !watching;
   return <View testID="tour-practice-sample" style={[s.root, { backgroundColor: p.page }]}>
     <TourSpotlight step="practice" cue="Practice" insetTop onSkip={onSkip} />
     <ExplanationReturn.Provider value="Back to sample">
@@ -127,9 +127,19 @@ export function TourPracticeSample({ onNext, onSkip }: { onNext: () => void; onS
         {watching && <Text style={[s.note, desktop && s.wideText, { color: p.muted }]}>This race isn’t graded.</Text>}
         {page === 'pick' && <View ref={choicePanel}>
           <OptionList grid>
-            {options.map(({ id, label }) => <OptionCard label={label} key={id}
-              state={id === pick ? 'selected' : id === rejected ? 'dim' : 'idle'} checked={id === pick} disabled={id === rejected}
-              onPress={() => { feedback.pick(); choose(id); }} compact />)}
+            {options.map(({ id, label }) => {
+              const selected = id === pick, disabled = id === rejected;
+              return <LessonRadio key={id} {...immediatePress} accessibilityLabel={label}
+                accessibilityState={{ checked: selected, disabled }} disabled={disabled}
+                onPress={() => { feedback.pick(); choose(id); }}
+                style={({ pressed }) => [s.option, selected && s.selected, {
+                  borderColor: selected ? p.select : p.line, backgroundColor: selected || pressed ? p.selectBg : p.page,
+                }]}>
+                <Text style={[s.choice, desktop && s.wideText, { color: disabled ? p.faint : p.ink }]}>
+                  {desktop ? label : id === 'equal' ? 'Same' : id.toUpperCase()}
+                </Text>
+              </LessonRadio>;
+            })}
           </OptionList>
         </View>}
       </View>
@@ -167,8 +177,8 @@ function CartTrack({ cart, elapsed, measured, tone, compact, desktop }: {
 }) {
   const { palette: p } = useTheme();
   const [width, setWidth] = useState(0);
-  const height = compact ? 44 : desktop ? 90 : 77;
-  const scale = compact ? .77 : desktop ? 1.48 : 1.15;
+  const height = compact ? desktop ? 58 : 48 : desktop ? 90 : 77;
+  const scale = compact ? desktop ? 1.1 : .9 : desktop ? 1.48 : 1.15;
   const start = Math.ceil(24 * scale), finish = Math.max(start, width - start);
   const mid = (start + finish) / 2, base = height - (compact ? 5 : 10);
   const movement = useAnimatedProps<{transform?: string; matrix?: number[]}>(() => {
@@ -222,6 +232,10 @@ const s = StyleSheet.create({
   wideText: { fontSize: 20, lineHeight: 26 },
   action: { flexDirection: 'row', gap: 12, alignItems: 'center' },
   primary: { flex: 1, minWidth: 0 },
+  option: { flex: 1, minWidth: 0, minHeight: 58, alignItems: 'center', justifyContent: 'center',
+    borderWidth: 2, borderRadius: 14, paddingVertical: 9, paddingHorizontal: 2 },
+  selected: { borderBottomWidth: 6, paddingBottom: 5 },
+  choice: { fontFamily: font.displaySemi, fontSize: 18, lineHeight: 24, textAlign: 'center' },
   comparison: { gap: 18 },
   compactComparison: { gap: 8 },
   bench: { paddingHorizontal: 16, paddingVertical: 18, borderRadius: 22, gap: 10 },

@@ -433,7 +433,7 @@ export default function Me() {
             {targetControl || <Text style={[styles.overviewCue, { color: p.muted }]}>Choose a topic to see your lesson results.</Text>}
           </View>
         </Animated.View>}
-        <LevelColumns tourMotion={guided && !picked} counts={evidence.levels} chosen={picked} open={open} onChoose={pick} onLabelRef={rememberLabel} />
+        <LevelColumns tourMotion={guided} counts={evidence.levels} chosen={picked} open={open} onChoose={pick} onLabelRef={rememberLabel} />
         {!!current && <Animated.View style={[styles.section, resultEntry]} pointerEvents={visible && interactable ? 'auto' : 'none'}
           aria-hidden={!visible || !interactable} accessibilityElementsHidden={!visible || !interactable}
           importantForAccessibility={visible && interactable ? 'auto' : 'no-hide-descendants'}>
@@ -445,7 +445,7 @@ export default function Me() {
   return (
     <View testID="me-root" style={[styles.root, { backgroundColor: p.page }]}>
       {guided && <TourSpotlight step="me" insetTop onSkip={tour.skip}
-        cue={readError || picked ? 'Me' : 'Open Motion to find your marks.'}
+        cue={readError || picked ? 'Me' : compact ? 'Open Motion.' : 'Open Motion to find your marks.'}
         next={readError || (picked && interactable) ? {
           label: 'Finish tour', onPress: () => tour.next('me'),
         } : undefined} />}
