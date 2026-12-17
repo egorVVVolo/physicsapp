@@ -2,6 +2,7 @@
 // checkpoint is seeded: the optional graph check is opened from the ordinary lesson.
 // PLAYWRIGHT_MODULE=/path/to/playwright PLAYWRIGHT_CHROMIUM=/path/to/chromium \
 // node scripts/qa/velocity-adaptive-routes.mjs http://127.0.0.1:8240
+// Optionally select one profile with QA_WIDTH=320 and one branch with QA_ROUTE=hint.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
@@ -136,23 +137,28 @@ async function scenario(width, height, route) {
     await tap('Try two more seconds'); await tap('4 m'); await tap('Check distance');
     await tap('Read the graph');
     await fit(button('Right'));
-    assert.ok(await button('Read the slope').isDisabled());
+    assert.ok(await button('Check direction').isDisabled());
     const probeFigure=page.getByRole('img',{name:/height at 3 seconds.*2 metres per second/i});
     assert.ok(await probeFigure.isVisible());
     if(route!=='independent') {
       await tap(route==='sign' ? 'Left' : 'Stopped');
-      await fit(label(route==='sign' ? /dot below zero/ : /dot on the time axis/));
-      assert.ok(await button('Read the slope').isDisabled());
-      assert.equal(await page.getByText(/moving right even/).count(),0);
+      assert.equal(await page.getByTestId('button-verdict').count(),0,'selection is not a checked verdict');
+      await tap('Check direction');
+      await fit(label(route==='sign' ? /dot below zero/ : /dot on the axis/));
+      assert.equal(await button('Try again').getByTestId('button-verdict').innerText(),'Not quite');
+      assert.equal(await page.getByText(/Still moving right/).count(),0);
+      await tap('Try again');
     }
     if(process.env.QA_SHOTS) {
       await page.waitForTimeout(300);
       await page.screenshot({path:process.env.QA_SHOTS+'/'+width+'-brake-'+route+'.png'});
     }
     await tap('Right');
-    await fit(label(/moving right even/));
-    assert.ok(await button('Read the slope').isEnabled());
-    await tap('Read the slope'); await tap('See the area build');
+    assert.equal(await page.getByTestId('button-verdict').count(),0,'selection is not a checked verdict');
+    await tap('Check direction');
+    await fit(label(/Still moving right/));
+    assert.equal(await button('Why?').getByTestId('button-verdict').innerText(),'Correct');
+    await tap('Why?'); await tap('See the area build');
     await tap('Build a trace');
     for(const seconds of [4,6]) { await tap('Plot 2 metres per second at '+seconds+' seconds'); await tap('Check point'); }
     await tap('2 s'); await tap('Check reversal'); await tap('Compare both directions');
@@ -191,7 +197,8 @@ async function scenario(width, height, route) {
 }
 
 try {
-  for(const [w,h] of [[320,568],[390,844]]) for(const route of ['independent','sign','hint']) {
-    await scenario(w,h,route);
-  }
+  const profiles = [[320,568],[390,844]].filter(([width]) => !process.env.QA_WIDTH || width === Number(process.env.QA_WIDTH));
+  const routes = ['independent','sign','hint'].filter(route => !process.env.QA_ROUTE || route === process.env.QA_ROUTE);
+  assert.ok(profiles.length && routes.length, 'Use QA_WIDTH=320 or 390 and QA_ROUTE=independent, sign or hint.');
+  for (const [width, height] of profiles) for (const route of routes) await scenario(width,height,route);
 } finally { await browser.close(); }
