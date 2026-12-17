@@ -9,7 +9,6 @@ const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODUL
 const origin = new URL(process.argv[2] || 'http://127.0.0.1:8094');
 assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname));
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM, args: ['--no-sandbox'] });
-const lesson = lessons['average-speed'];
 const enlarged = touch => {
   if (touch) {
     const install = () => {
@@ -44,12 +43,14 @@ function loc(page, role, name) {
 async function approach(page, target) {
   await page.evaluate(async () => { await document.fonts.ready; for (let i=0; i<10; i++) await new Promise(requestAnimationFrame); });
   for (let turn=0; turn<10 && !await target.isVisible(); turn++) {
-    await loc(page, 'button', 'Next part').click();
+    const next = loc(page, 'button', 'Next part').or(loc(page, 'button', 'Choose values')).first();
+    if (!await next.isVisible()) break;
+    await next.click();
     await page.waitForTimeout(100);
   }
-  await target.waitFor();
+  try { await target.waitFor(); } catch (error) { console.error(await page.locator('body').innerText()); throw error; }
 }
-async function exercise({ viewport, motion, large, theme }, step, mode) {
+async function exercise({ viewport, motion, large, theme }, lesson, step, mode) {
   const touch = viewport.width < 600;
   const context = await browser.newContext({ viewport, reducedMotion: motion,
     colorScheme: theme, isMobile: touch, hasTouch: touch });
@@ -72,7 +73,7 @@ async function exercise({ viewport, motion, large, theme }, step, mode) {
     }, { id: lesson.id, index, revision: lesson.progressRevision });
     if (large) await page.addInitScript(enlarged, touch);
     const route = new URL(origin.pathname.replace(/\/$/, '') + '/lesson/' + lesson.id, origin);
-    const button = name => loc(page, 'button', name);
+    const button = name => typeof name === 'string' ? loc(page, 'button', name) : page.getByRole('button', { name }).filter({ visible: true }).first();
     const press = async target => {
       await approach(page, target);
       if (touch) await target.tap();
@@ -97,11 +98,36 @@ async function exercise({ viewport, motion, large, theme }, step, mode) {
       assert.ok(result[1] && result[1] === result[2], 'button describes its visible status to AT');
       assert.ok(result[3], 'button is painted');
     };
+    const enter = async () => {
+      if (lesson.edition !== 'motion') {
+        const cover = page.getByTestId('lesson-cover-' + lesson.id);
+        await cover.waitFor();
+        await press(cover.getByRole('button', { name: /^(Start|Continue ·|Continue$)/ }).filter({ visible: true }).first());
+      }
+      await button('Close the lesson').waitFor();
+    };
     await page.goto(route.href, { waitUntil: 'domcontentloaded' });
-    await button('Close the lesson').waitFor();
+    await enter();
     assert.equal(await page.getByTestId('button-verdict').count(), 0, 'unsubmitted answer has no status');
     let expected;
-    if (step === 'photo-speed-si') {
+    if (screen.kind === 'build') {
+      assert.ok(screen.choose);
+      const eq = screen.choose.options.find(o => o.correct);
+      await press(loc(page, 'radio', lesson.id === 'f-ma' ? 'a = (T − F) ÷ m' : eq.label));
+      await press(button('Check'));
+      await page.waitForTimeout(140);
+      await check(/^(Check|Next part|Choose values)$/, 'Equation correct');
+      assert.deepEqual((await read()).outcomes, {}, 'equation check is not the final answer');
+      const values = page.locator('[aria-label="Values"]');
+      const jump = button('Choose values');
+      if (await jump.isVisible()) await press(jump);
+      for (const id of Object.values(screen.boxes)) {
+        const chip = screen.chips.find(c => c.id === id);
+        await press(values.getByRole('button', { name: chip.label, exact: true }).filter({ visible: true }).first());
+      }
+      await press(button('Check'));
+      expected = 'independent';
+    } else if (step === 'photo-speed-si') {
       const field = loc(page, 'textbox', 'Value and unit');
       await approach(page, field);
       await field.fill(mode === 'correct' ? '1.2 m/s' : '0.6 m/s');
@@ -126,6 +152,7 @@ async function exercise({ viewport, motion, large, theme }, step, mode) {
     assert.equal(before.index, index);
     assert.deepEqual(before.outcomes, { [step]: expected });
     await page.reload({ waitUntil: 'domcontentloaded' });
+    await enter();
     await check('Continue', mode === 'correct' ? 'Correct' : 'Answer shown');
     const after = await read();
     assert.deepEqual(after.outcomes, before.outcomes);
@@ -148,6 +175,8 @@ try {
     { viewport: { width: 390, height: 844 }, motion: 'no-preference', large: false, theme: 'light' },
   ]) {
     for (const step of ['photo-speed-si', 'recall-scale-trip'])
-      for (const mode of ['correct', 'miss']) if (!process.env.QA_ONLY || [profile.viewport.width, step, mode].join('-') === process.env.QA_ONLY) await exercise(profile, step, mode);
+      for (const mode of ['correct', 'miss']) if (!process.env.QA_ONLY || [profile.viewport.width, step, mode].join('-') === process.env.QA_ONLY) await exercise(profile, lessons['average-speed'], step, mode);
+    if (!process.env.QA_ONLY || process.env.QA_ONLY === [profile.viewport.width, 'first-a', 'correct'].join('-'))
+      await exercise(profile, lessons['f-ma'], 'first-a', 'correct');
   }
 } finally { await browser.close(); }

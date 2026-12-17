@@ -268,6 +268,8 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
     ? quantityGuide(filled, active, tapBox) : undefined;
   const cue = rightEq && status === 'answering' && stage === 'fill'
     ? equation === 'confirmed' ? confirmedCue : shownCue : undefined;
+  const equationStatus = !rightEq || stage !== 'fill' || status !== 'answering' ? undefined
+    : equation === 'confirmed' ? 'equation-correct' : 'shown';
   // As on exam cards, the checked board already contains the solved values.
   // Do not put a page of disabled chips after the answer on phones.
   const followResult = locked && phone;
@@ -280,7 +282,7 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
           <Text accessibilityLiveRegion="polite" style={[styles.equationConfirmed, desk?.answer, { color: equation === 'confirmed' ? p.okText : p.ink }]}>{cue}</Text>
         )}
         <CheckButton onPress={checkBoxes} disabled={!allFilled(filled) || status !== 'answering'}
-          resultStatus={!rightEq ? undefined : equation === 'confirmed' ? 'equation-correct' : 'shown'} />
+          resultStatus={equationStatus} />
       </View>
     );
 
@@ -290,6 +292,7 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
         ? <Instruction>On the rider: N up, W down.</Instruction>
         : screen.fig && <Sheet fig={locked ? revealed(screen.fig) : screen.fig} n={figN} />)}
       footer={footer}
+      nextPartStatus={equationStatus}
       calculation={phone ? resultPhase : null}
       answerFooter={verdict ? <VerdictFooter measuring={resultPhase === 'revealing'} verdict={review ? { ...verdict, text: undefined } : verdict}
         announcement={review ? (locked ? result + '. ' + review : review) : undefined}
@@ -300,7 +303,7 @@ export function BuildView({ screen, buildKey, figN, phase, onProgress, onOutcome
       // A learner needs time to read the diagram. Follow only once they place a value;
       // screens without a diagram keep their ordinary first-arrival behavior.
       endInView={standaloneFill ? (used.size > 0 ? 2 : 1) : undefined}
-      hiddenTailFooter={standaloneFill ? jump => <MainButton label="Choose values" onPress={() => {
+      hiddenTailFooter={standaloneFill ? jump => <MainButton label="Choose values" resultStatus={equationStatus} onPress={() => {
         jump();
         // Keyboard users should land among the newly visible values, not on a footer
         // being replaced by the disabled Check button. Do not steal focus on arrival.

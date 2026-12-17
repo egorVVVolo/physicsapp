@@ -8,6 +8,7 @@ import { LessonFigureColumn } from '@/figures/lesson-column';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 import { MainButton } from '@/ui/parts';
+import type { ResultStatus } from '@/ui/verdict-copy';
 import { Glide, Rise, ScreenEnter, useReducedMotionPref } from '@/ui/motion';
 import { fitPhonePages, pageOfBlock } from './page-fit';
 import { isDesktopAnswer } from '@/ui/desktop-answer';
@@ -46,6 +47,8 @@ type Props = {
   follow?: number;
   endInView?: number;
   hiddenTailFooter?: (jump: () => void) => ReactNode;
+  /** An answered substep may have more ungraded work on a later part. */
+  nextPartStatus?: ResultStatus;
   scrollToTop?: number;
   /** Open a restored checked answer at its feedback, not an unrelated image. */
   startAtEnd?: boolean;
@@ -82,7 +85,7 @@ function PartArrow({ forward = false }: { forward?: boolean }) {
   </Svg>;
 }
 
-export function Frame({ children, footer, answerFooter, center, fig, figAfter, figAfterHeading, figFirst, stillContent, settleOnOpen, calculation, follow, endInView, hiddenTailFooter, scrollToTop, startAtEnd }: Props) {
+export function Frame({ children, footer, answerFooter, center, fig, figAfter, figAfterHeading, figFirst, stillContent, settleOnOpen, calculation, follow, endInView, hiddenTailFooter, nextPartStatus, scrollToTop, startAtEnd }: Props) {
   const { width, height: screenHeight } = useWindowDimensions();
   const wide = isDesktopAnswer(width, screenHeight);
   const phone = Math.min(width, screenHeight) <= 600;
@@ -356,15 +359,15 @@ export function Frame({ children, footer, answerFooter, center, fig, figAfter, f
       </View>
       <View {...invisible(!footerReady)} style={[styles.footer, !footerReady && [styles.measuring, webHidden], hasVerdict && { backgroundColor: p.page, borderTopColor: calculation === 'revealing' ? p.page : p.line, borderTopWidth: 1 }]}>
         <View style={[styles.footerColumn, wide && styles.wide]}>
-          <View {...invisible(nextPart)} style={nextPart && [styles.covered, webHidden]}>
+          <View {...invisible(nextPart)} style={nextPart && [nextPartStatus ? styles.outOfFlow : styles.covered, webHidden]}>
             {hasVerdict ? answerFooter : legacyTail && hiddenTailFooter ? hiddenTailFooter(jumpTail) : footer}
           </View>
           {/* Keep the original disabled Check in place until the measured
               verdict appears. It cannot be activated or reached by Tab. */}
           {calculation === 'revealing' && <View {...invisible(true)} style={styles.next}>{footer}</View>}
-          {nextPart && <View testID="phone-page-next" style={styles.next}>
+          {nextPart && <View testID="phone-page-next" style={!nextPartStatus && styles.next}>
             {readTail && hiddenTailFooter && index === pages.length-2 ? hiddenTailFooter(jumpTail) :
-              <MainButton label="Next part" onPress={() => turn(index + 1)} />}
+              <MainButton label="Next part" resultStatus={nextPartStatus} onPress={() => turn(index + 1)} />}
           </View>}
         </View>
       </View>
@@ -385,6 +388,7 @@ const styles = StyleSheet.create({
   measure: { flexShrink: 0, width: '100%' },
   offPage: { height: 0, overflow: 'hidden', opacity: 0, flexShrink: 0 },
   covered: { opacity: 0, minHeight: 58 },
+  outOfFlow: { position: 'absolute', width: '100%', opacity: 0 },
   footer: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 12 },
   footerColumn: { minHeight: 58, width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center' },
   next: { position: 'absolute', bottom: 0, left: 0, right: 0 },
