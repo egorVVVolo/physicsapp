@@ -27,10 +27,12 @@ export function Body({ children, style, ...rest }: TextProps & { children: strin
 }
 
 /** The question itself: the first thing to read on a question screen. */
-export function Prompt({ children, compact }: { children: string; compact?: boolean }) {
+export function Prompt({ children, compact, live }: {
+  children: string; compact?: boolean; live?: TextProps['accessibilityLiveRegion'];
+}) {
   const { palette: p } = useTheme();
   const desk = useLessonType();
-  return <Text accessibilityRole="header" style={[t.prompt, desk?.prompt, compact && t.promptCompact, { color: p.ink }]}>{children}</Text>;
+  return <Text accessibilityRole="header" accessibilityLiveRegion={live} style={[t.prompt, desk?.prompt, compact && t.promptCompact, { color: p.ink }]}>{children}</Text>;
 }
 
 /** How to answer ("Tap …", "Drag …"): one quiet line. */

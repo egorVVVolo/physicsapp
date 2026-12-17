@@ -209,7 +209,7 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
       </View>}
       {(endpoints ? answering && reboundReady : goal ? answering && !!committed : moved && (!split || answering)) && (
         <>
-          <Prompt compact={guidedAngle && shortPhone}>{angleHint || prompt}</Prompt>
+          <Prompt compact={guidedAngle && shortPhone} live={guidedAngle && shortPhone ? 'polite' : undefined}>{angleHint || prompt}</Prompt>
           {committed && <EnergyGoalReading evidence={committed.goal.evidence} />}
           <OptionList>
             {choices.map((o) => (
