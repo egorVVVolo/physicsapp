@@ -93,12 +93,12 @@ export function FreeFallSlopeBridge({ screen, onNext }: { screen: TextScreen; on
       </View>
     </>}
     {stage === 'gradient' && <>
-      <Prompt>{compact ? 'Same slope?' : 'Does the zero matter?'}</Prompt>
+      <Prompt>{compact ? (zeroed ? `Same ${rise} m rise.` : 'Same slope?') : 'Does the zero matter?'}</Prompt>
       <PracticeGraph overlay={graphOverlay(state)} zeroed={zeroed} />
       <View style={styles.step} accessibilityLiveRegion="polite">
-        {(!compact || zeroed) && <Body style={styles.cue}>{compact ? `Same ${rise} m rise.`
-          : zeroed ? `Both readings fell by ${offset} m. The rise is still ${rise} m.`
-            : 'Divide rise by run. Will the slope change if the gauge starts at zero?'}</Body>}
+        {!compact && <Body style={styles.cue}>{zeroed
+          ? `Both readings fell by ${offset} m. The rise is still ${rise} m.`
+          : 'Divide rise by run. Will the slope change if the gauge starts at zero?'}</Body>}
         <MathDisplay expression={[[fraction(`${rise} m`, `${run} s²`), `= ${slope} m/s²`]]}
           spoken={`Gradient equals ${rise} metres divided by ${run} seconds squared, equals ${slope} metres per second squared.`} />
         <ToolButton label={zeroed ? 'Restore offset' : 'Re-zero gauge'} onPress={() => {
@@ -176,5 +176,5 @@ const styles = StyleSheet.create({
   step: { gap: 8 },
   cue: { fontSize: 16, lineHeight: 23 },
   methods: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  graph: { width: '100%', aspectRatio: 340 / 215, borderRadius: radius.m, overflow: 'hidden' },
+  graph: { width: '100%', maxWidth: 550, alignSelf: 'center', aspectRatio: 340 / 215, borderRadius: radius.m, overflow: 'hidden' },
 });
