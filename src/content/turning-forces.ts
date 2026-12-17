@@ -149,9 +149,9 @@ export const turningForces: Lesson = {
       question: {
         prompt: `At 0°, what is the moment of the ${F} N pull?`,
         options: [
-          { id: 'most', label: 'Biggest: all 40 N acts', hint: 'It only pushes into the nut. Watch x as you turn it.' },
+          { id: 'most', label: 'Biggest: all 40 N acts', hint: 'The line crosses the nut. How much gap is left?' },
           { id: 'right', label: 'Zero: x = 0', correct: true },
-          { id: 'same', label: `Still ${Nm(X.explore.across)}`, hint: 'Same force, same point, but x shrinks. Watch the perpendicular.' },
+          { id: 'same', label: `Still ${Nm(X.explore.across)}`, hint: 'Same force, smaller gap. Does the turn stay the same?' },
         ],
         right: `The gap shrank from ${Math.round(SPANNER * 100)} cm to zero. The force is still ${F} N, but ${F} × 0 = 0 N m. Next, find the gap from a different pivot.`,
       },

@@ -69,6 +69,9 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
   const options = useMemo(() => shuffled(screen.question.options, screen.id), [screen]);
   const solved = sel !== null && q.options.find((o) => o.id === sel)?.correct === true;
   const hint = sel && !solved ? q.options.find((o) => o.id === sel)?.hint : null;
+  // On compact angle questions replace the read prompt with the clue, rather
+  // than sending the explanation and its bottom action onto a separate page.
+  const angleHint = guidedAngle && shortPhone ? hint : null;
   const formatValue = (v: number, pad = false) =>
     `${endpoints ? '|v|' : sl.symbol} = ${pad && goal?.kind === 'gate' && v < 10 ? '\u2007' : ''}${sl.signed ? signed(v, sl.dp) : fixed(v, sl.dp)}${sl.unit === '°' ? '' : ' '}${sl.unit}`;
 
@@ -206,7 +209,7 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
       </View>}
       {(endpoints ? answering && reboundReady : goal ? answering && !!committed : moved && (!split || answering)) && (
         <>
-          <Prompt compact={guidedAngle && shortPhone}>{prompt}</Prompt>
+          <Prompt compact={guidedAngle && shortPhone}>{angleHint || prompt}</Prompt>
           {committed && <EnergyGoalReading evidence={committed.goal.evidence} />}
           <OptionList>
             {choices.map((o) => (
@@ -235,7 +238,7 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
               {experiment}
             </View>
           )}
-          {hint && <Text accessibilityLiveRegion="polite" style={[styles.inlineText, { color: p.badText }]}>{hint}</Text>}
+          {hint && !angleHint && <Text accessibilityLiveRegion="polite" style={[styles.inlineText, { color: p.badText }]}>{hint}</Text>}
           {!retry && !experiment && returnToModel}
           {!split && !solved && experiment}
         </>
