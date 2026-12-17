@@ -141,6 +141,12 @@ export function ribbonOf(lesson: Lesson, state: LessonState): Ribbon {
   return { groups, counts };
 }
 
+/** A complete Skill check need not mean every earlier answer was saved.
+ * Never present the legacy fallback as an observed result. */
+export function hasCompleteRibbon(ribbon: Ribbon, state: LessonState): boolean {
+  return ribbon.groups.every(group => group.cells.every(cell => state.outcomes[cell.id] === cell.outcome));
+}
+
 /** The ribbon in words, for a screen reader: "9 on your own, 2 after a hint, 1 shown". */
 export const ribbonLabel = (c: Record<Outcome, number>, assistedLabel = 'after a hint'): string =>
   `${c.independent} on your own, ${c.assisted} ${assistedLabel}, ${c.revealed} shown`;

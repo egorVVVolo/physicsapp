@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { questionIds, type Lesson } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
 import { LessonFigureColumn } from '@/figures/lesson-column';
-import { entriesOf, minutesOf, onYourOwn, predictionMarks, predictionOf, reviewLine, ribbonLabel, ribbonOf, lessonVerdict, trippedUp } from '@/session/breakdown';
+import { entriesOf, hasCompleteRibbon, minutesOf, onYourOwn, predictionMarks, predictionOf, reviewLine, ribbonLabel, ribbonOf, lessonVerdict, trippedUp } from '@/session/breakdown';
 import { figNumbers, type LessonState, type Outcome, type Run } from '@/session/logic';
 import { runReviewAnswers } from '@/practice/bank';
 import { transferForRun } from '@/practice/motion-transfer';
@@ -203,7 +203,7 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
         {scoreBlock}
 
         {/* Legacy missing outcomes are not evidence that an answer was shown. */}
-        {scoreAvailable && <>
+        {scoreAvailable && hasCompleteRibbon(ribbon, state) && <>
         <View style={styles.statsSection}>
           <Text style={[styles.statsScope, type.action, { color: p.ink }]}>Across the whole lesson</Text>
           <View style={[styles.table, stacked && styles.stackedTable, { backgroundColor: p.paper, borderColor: p.paperLine }]}>

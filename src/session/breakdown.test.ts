@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { lessons } from '../content/lessons.ts';
 import { learnerScreen } from '../content/learner-screen.ts';
 import { questionIds } from '../content/types.ts';
-import { checkedSelfMarks, entriesOf, lessonVerdict, minutesOf, onYourOwn, predictionMarks, predictionOf, reviewLine, ribbonLabel, ribbonOf, shorten, skillCheckScore, stampKind, trippedUp } from './breakdown.ts';
+import { checkedSelfMarks, entriesOf, hasCompleteRibbon, lessonVerdict, minutesOf, onYourOwn, predictionMarks, predictionOf, reviewLine, ribbonLabel, ribbonOf, shorten, skillCheckScore, stampKind, trippedUp } from './breakdown.ts';
 import { puzzleQuestionId } from './puzzle.ts';
 import { readyRefs, stampOf } from './progress.ts';
 import { bankOf } from '../practice/bank.ts';
@@ -68,6 +68,16 @@ test('the ribbon: groups by chapter, then the Skill check, with the honest count
 test('a question with no outcome counts as shown, never as right', () => {
   const r = ribbonOf(L, startState);
   assert.equal(r.counts.revealed, ids.length);
+});
+
+test('a complete final score cannot vouch for a missing story answer in the displayed ribbon', () => {
+  const lesson = lessons['measuring-g'];
+  const state: LessonState = { ...startState, finished: true, outcomes: {}, marks: { base: [1, 1] } };
+  for (const { id } of entriesOf(lesson)) if (id !== 'base') state.outcomes[id] = 'independent';
+  assert.deepEqual(skillCheckScore(lesson, state), { earned: 3, available: 3, partial: 0 });
+  assert.equal(hasCompleteRibbon(ribbonOf(lesson, state), state), false);
+  state.outcomes.base = 'revealed';
+  assert.equal(hasCompleteRibbon(ribbonOf(lesson, state), state), true);
 });
 
 test('what tripped you up: only questions not right first time, with the first wrong pick in words', () => {
