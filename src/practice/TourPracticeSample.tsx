@@ -92,6 +92,26 @@ export function TourPracticeSample({ onNext, onSkip }: { onNext: () => void; onS
     reject(pick); choose(undefined); setPage('pick');
   }
 
+  // The graph, question and choices are one comparison. On short phones
+  // Frame must not paginate the answers away from the two measured times.
+  // Once checked, the verdict replaces the prompt, not the evidence.
+  const compactOptions = phone || fontScale < 1.4;
+  const comparison = <>
+    {!(phone && checked) && <Prompt key="prompt">{ready || racing ? phone ? 'Watch the carts' : 'Which cart will have the higher average speed?'
+      : phone ? 'Higher average speed?' : 'Which cart is faster on average?'}</Prompt>}
+    <RaceBench key="bench" elapsed={elapsed} measured={!ready && !racing} compact={compact} brief={phone} />
+    {!phone && (ready || racing) && <Body key="setup" style={[s.setup, { color: p.muted }]}>
+      Both roll at the same speed. B pauses for 2 s.
+    </Body>}
+    {((!phone && (ready || racing)) || page === 'pick') && <View ref={choicePanel} key="choose">
+      <OptionList grid={compactOptions}>
+        {options.map(({ id, label }) => <OptionCard label={label} key={id}
+          state={id === pick ? 'selected' : 'idle'} checked={id === pick} disabled={racing || id === rejected}
+          onPress={() => { feedback.pick(); choose(id); }} compact={compactOptions} />)}
+      </OptionList>
+    </View>}
+  </>;
+
   const exit = <Pressable testID="tour-practice-exit" accessibilityRole="button" onPress={onSkip}
     style={({ pressed }) => [s.link, { opacity: pressed ? .7 : 1 }]}>
     <Text style={[s.linkText, { color: p.muted }]}>Exit tour</Text>
@@ -136,19 +156,7 @@ export function TourPracticeSample({ onNext, onSkip }: { onNext: () => void; onS
         button={page === 'hit' ? { label: 'Next: Me', onPress: onNext }
           : { label: 'Try again', onPress: retry }} />}
     >
-      <Prompt key="prompt">{ready || racing ? phone ? 'Watch the carts' : 'Which cart will have the higher average speed?'
-        : phone ? 'Higher average speed?' : 'Which cart is faster on average?'}</Prompt>
-      <RaceBench key="bench" elapsed={elapsed} measured={!ready && !racing} compact={compact} brief={phone} />
-      {!phone && (ready || racing) && <Body key="setup" style={[s.setup, { color: p.muted }]}>
-        Both roll at the same speed. B pauses for 2 s.
-      </Body>}
-      {((!phone && (ready || racing)) || page === 'pick') && <View ref={choicePanel} key="choose">
-        <OptionList grid={fontScale < 1.4}>
-          {options.map(({ id, label }) => <OptionCard label={label} key={id}
-            state={id === pick ? 'selected' : 'idle'} checked={id === pick} disabled={racing || id === rejected}
-            onPress={() => { feedback.pick(); choose(id); }} compact={fontScale < 1.4} />)}
-        </OptionList>
-      </View>}
+      {phone ? <View style={height <= 620 ? s.shortComparison : s.comparison}>{comparison}</View> : comparison}
     </Frame>
     </ExplanationReturn.Provider>
   </View>;
@@ -226,6 +234,8 @@ const s = StyleSheet.create({
   setup: { fontSize: 17, lineHeight: 23 },
   action: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   primary: { flex: 1, minWidth: 0 },
+  comparison: { gap: 16 },
+  shortComparison: { gap: 8 },
   bench: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 16, gap: 3 },
   compactBench: { paddingHorizontal: 10, paddingVertical: 6, gap: 1 },
   benchHead: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between',
