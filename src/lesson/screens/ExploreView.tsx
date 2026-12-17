@@ -111,7 +111,7 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
   ) : null;
   // Keep the clue and a way back together. The paired Energy questions
   // have no use for a disabled Continue; other experiments keep their flow.
-  const retry = split && !solved && (experiment || (answering && pair &&
+  const retry = split && !solved && (experiment || (answering && (pair || endpoints) &&
     (status ? <VerdictButton label="Back to the model" resultStatus={status} onPress={leaveQuestion} /> : back))
     || (guidedAngle && status === 'incorrect' &&
       <VerdictButton label="Back to the model" resultStatus={status} onPress={leaveQuestion} />));
@@ -146,9 +146,9 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
   // Keep the directions with the two live instruments they describe. On a
   // short viewport the pager otherwise shows a whole part with only the cue,
   // then removes it just as the first usable controls appear.
-  const focusedOpening = guidedAngle || guidedWork || (lessonId === 'power' && screen.id === 'gate-pair');
+  const focusedOpening = guidedAngle || !!endpoints || guidedWork || (lessonId === 'power' && screen.id === 'gate-pair');
   const openingCue = guidedAngle && onAxis ? 'The line goes through the nut.' : goal?.kind === 'gate' ? keepUnits(`Reach ${goal.distance} m in 1 s.`)
-    : endpoints ? 'Compare the Δp arrows.' : force?.instruction ?? screen.instruction;
+    : endpoints ? 'Compare Δp' : force?.instruction ?? screen.instruction;
   // The inline rebound ledger reserves its reading column on the first frame.
   const modelSheet = <Sheet fig={screen.fig} n={figN} live={value}
     caption={guidedAngle ? '' : goal?.kind === 'gate' ? keepUnits(`Gate at ${goal.distance} m`) : endpoints ? 'Right is positive' : undefined}
@@ -198,7 +198,7 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
       />
           </View>
           {(shortPhone || guidedAngle) && <Text style={[styles.inlineText, goal?.kind === 'gate' && styles.tabular, { color: p.ink }]} accessibilityLiveRegion="polite">
-          {formatValue(value, true)}
+          {endpoints ? keepUnits(`${fixed(value, 1)} m/s`) : formatValue(value, true)}
         </Text>}
         </View>
         {goal && <EnergyGoalStatus goal={goal} timing={gateTiming} />}

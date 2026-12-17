@@ -25,12 +25,14 @@ const profiles = [
   { width: 390, order: 'stop-first' },
   { width: 390, dark: true, still: true, order: 'rebound-first' },
   { width: 320, dark: true, still: true, order: 'rebound-first', large: true },
+  { width: 320, order: 'stop-first', large: true },
+  { width: 1366, height: 768, desktop: true, still: true, order: 'rebound-first', },
 ];
 const failures = [], tags = [];
 
-async function grade({ width, dark, still, order, large, touch }, tag) {
-  const page = await browser.newPage({ viewport: { width, height: width === 320 ? 568 : 844 },
-    colorScheme: dark ? 'dark' : 'light', reducedMotion: still ? 'reduce' : 'no-preference', isMobile: true, hasTouch: true });
+async function grade({ width, height, dark, still, order, large, touch, desktop }, tag) {
+  const page = await browser.newPage({ viewport: { width, height: height ?? (width === 320 ? 568 : 844) },
+    colorScheme: dark ? 'dark' : 'light', reducedMotion: still ? 'reduce' : 'no-preference', isMobile: !desktop, hasTouch: !desktop });
   page.setDefaultTimeout(7500);
   page.on('pageerror', e => failures.push(tag + ': ' + e.message));
   const exact = name => page.getByRole('button', { name, exact: true }).filter({ visible: true });
@@ -50,7 +52,8 @@ async function grade({ width, dark, still, order, large, touch }, tag) {
       await settle();
       if (await node.isVisible()) return;
       if (!await forward.isVisible() || !await forward.isEnabled()) break;
-      await forward.tap();
+      if (desktop) await forward.press('Enter');
+      else await forward.tap();
     }
     await node.waitFor();
   }
@@ -63,7 +66,8 @@ async function grade({ width, dark, still, order, large, touch }, tag) {
         usable: !!p && el.contains(p) && r.top >= -1 && r.bottom <= innerHeight+1 };
     });
     assert.ok(geometry.usable && geometry.height >= 43.5, 'clipped action: ' + JSON.stringify(geometry));
-    await control.tap();
+    if (desktop) await control.press('Enter');
+    else await control.tap();
     await settle();
   }
   async function setting(expected, input) {
@@ -139,7 +143,10 @@ async function grade({ width, dark, still, order, large, touch }, tag) {
     await route();
     await player.waitFor();
     await settle();
-    await seek(speed);
+    await speed.waitFor();
+    assert.ok(await player.getByRole('heading', { name: 'Compare Δp' }).isVisible(), 'cue isolated from the live apparatus');
+    assert.ok(await player.getByRole('img', { name: /Right, towards the wall, is positive/i }).isVisible(), 'reading isolated from the control');
+    assert.equal(await player.getByTestId('phone-page-indicator').count(), 0, 'model, directions and slider should fit without paging');
     const raw = await packet();
     if (!large) {
       assert.equal(await page.getByTestId('phone-page-indicator').count(), 0, 'ordinary model split into phone parts');
@@ -154,7 +161,8 @@ async function grade({ width, dark, still, order, large, touch }, tag) {
     await setting(0.1, ['ArrowRight']);
     await gate(false);
     const r = await advance.boundingBox();
-    await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2);
+    if (desktop) await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
+    else await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2);
     assert.equal(await question.count(), 0);
     await expectReading(0.1);
     await snap('one-tick');
@@ -188,9 +196,12 @@ async function grade({ width, dark, still, order, large, touch }, tag) {
     await question.waitFor();
     const wrong = page.getByRole('radio', { name: 'Stopping dead', exact: true }).filter({ visible: true });
     await tap(wrong);
-    await tap(exact('Back to the model'));
+    const retry = exact('Back to the model');
+    await seek(retry);
+    assert.match(await retry.innerText(), /Not quite/);
+    await tap(retry);
     await expectReading(order === 'stop-first' ? 1.5 : 0);
-    await advance.tap({ trial: true });
+    if (!desktop) await advance.tap({ trial: true });
     await gate(true);
     await tap(advance);
     await question.waitFor();
@@ -203,8 +214,12 @@ async function grade({ width, dark, still, order, large, touch }, tag) {
     assert.equal((await save()).outcomes[station], undefined);
     assert.equal((await save()).outcomes[estimate], undefined);
     assert.doesNotMatch(await assessment.innerText(), /Δp\s*=\s*[−-]2\.00/u, 'the new estimate already pictured the correct answer');
+    const inputs = assessment.getByTestId('signed-velocity-ledger');
+    assert.ok(await inputs.isVisible(), 'signed velocities must stay with the ruler');
+    assert.match(await inputs.innerText(), /Right is positive[\s\S]*\+1\.5\s*m\/s[\s\S]*−1\.0\s*m\/s/u);
     const change = slider("Change in A's momentum");
-    await seek(change);
+    await change.waitFor();
+    assert.ok(await exact('Check').isVisible(), 'estimate must keep the actual Check action in reach');
     assert.equal(Number(await change.getAttribute('aria-valuenow')), -1);
     await change.press('PageDown');
     assert.equal(Number(await change.getAttribute('aria-valuenow')), -2);

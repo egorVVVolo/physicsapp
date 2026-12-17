@@ -15,6 +15,7 @@ import { VerdictFooter, type Verdict } from '@/ui/parts';
 import { Slider } from '@/ui/Slider';
 import { isDesktopAnswer } from '@/ui/desktop-answer';
 import { Frame } from '../Frame';
+import { SignedVelocityLedger } from '../momentum/SignedVelocityLedger';
 import { CheckButton } from './CheckButton';
 import { Body, Instruction, Prompt } from '../text';
 
@@ -38,6 +39,7 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
   const playRight = useRightSound(screen.id);
   const sc = screen.scale;
   const strainRuler = estimateKey === 'material-graphs/left-strain';
+  const wallData = estimateKey === 'momentum/hook-again' && phase === 'story' && screen.fig.kind === 'wall' ? screen.fig : undefined;
   const mid = Math.round((sc.min + sc.max) / 2 / sc.step) * sc.step;
   const judge = (value: number) => estimateOutcome(value, screen.answer, screen.tolerance, phase);
   const [saved] = useState(() => resumeEstimate(screen, restoredGuess, restoredMisses, restoredOutcome, judge));
@@ -120,7 +122,7 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
       label={sc.label}
       format={(v) => `${sc.symbol} = ${withUnit(fixed(v, sc.dp), sc.unit)}`}
       formatEnd={(v) => withUnit(fixed(v, 0), sc.unit)}
-      compact={strainRuler || compactPlacement}
+      compact={strainRuler || compactPlacement || (!!wallData && !checked)}
       commitCurrent
       disabled={checked}
       truth={checked && !strainRuler ? { value: screen.answer, band: screen.tolerance, label: `${sc.symbol} = ${truth}` } : undefined}
@@ -142,6 +144,16 @@ export function EstimateView({ screen, estimateKey, figN, phase, onOutcome, onWr
     </View>
   </Frame>;
 
+  if (wallData && !checked) {
+    return <Frame settleOnOpen footer={<CheckButton onPress={check} disabled={!moved} />}>
+      <View style={{ gap: 10 }}>
+        <Prompt compact={width <= 520}>Set A’s signed Δp</Prompt>
+        <SignedVelocityLedger figure={wallData} />
+        <Body>{`Your estimate: ${said}`}</Body>
+        {ruler}
+      </View>
+    </Frame>;
+  }
   return (
     <Frame
       fig={figure}
