@@ -75,7 +75,7 @@ try {
     await reach(button('Show gradient'));
     await visibleAction(button('m/s²'));
     await visibleAction(button('Check gradient'));
-    await page.getByText('Estimate g from the gradient',{exact:true}).waitFor({state:'attached'});
+    await page.getByRole('textbox',{name:'Numerical estimate of g',exact:true}).waitFor({state:'attached'});
     await page.reload();
     const estimate = page.getByRole('textbox',{name:'Numerical estimate of g',exact:true});
     await reach(estimate); await estimate.fill(g.gradient.toFixed(3));
