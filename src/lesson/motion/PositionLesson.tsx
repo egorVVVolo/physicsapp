@@ -279,7 +279,7 @@ function Instrument({ title, rail, message, outcome, plot, children }: {
   // Reserve two lines at enlarged type above the 360 × (128 + 270)
   // instrument. Keep at least a 288-wide plot for the 44-point dot targets.
   const maxWidth = !plot || beside ? undefined : Math.max(288, Math.floor((height - 240) * 360 / 398));
-  return <View style={[styles.task, !beside && rail && plot && height <= 620 && styles.compactStack, beside && styles.beside, { maxWidth }]}>
+  return <View style={[styles.task, !beside && !!rail && !!plot && height <= 620 && styles.compactStack, beside && styles.beside, { maxWidth }]}>
     <View style={[styles.reading, beside && styles.aside]}>
       {title && (plot && !beside && height <= 680 ? <Prompt>{title}</Prompt> : <Title>{title}</Title>)}
       {rail}
