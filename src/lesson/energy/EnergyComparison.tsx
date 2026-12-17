@@ -13,7 +13,7 @@ import { MainButton, Mark } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { ToolButton } from '../motion/Controls';
 import { Body, Prompt } from '../text';
-import { evidence, flashWorking, reading, type Comparison, type Evidence } from './comparison';
+import { evidence, flashWorking, pullObservation, reading, type Comparison, type Evidence } from './comparison';
 import { ComparisonFigure } from './ComparisonFigure';
 
 function description(t: Evidence) {
@@ -61,8 +61,8 @@ function insight(t: Evidence) {
           : 'Kinetic energy now leads. Each stone still has the same total energy as before.';
     case 'gates':
       return t.far.time === 2
-        ? 'Each block is 1 s. The longer trip takes twice as long at the same power.'
-        : `Each second costs ${t.power} J. Halve the speed to cut drag to ¼ and power to ⅛.`;
+        ? `The far gate takes one extra block. Total work doubles, but each second still costs ${t.power} J.`
+        : `Each 1 s block costs ${t.power} J at this speed. Two trips, same work per second.`;
     case 'ramp':
       if (t.floor > t.edge + 1e-9) return `The ${t.length} m ramp saves effort but needs ${fixed((t.floor - t.edge) * 100, 0)} cm more floor.`;
       if (t.floor < t.edge - 1e-9) return `The ${t.length} m ramp fits. The same work over less distance needs a bigger push.`;
@@ -108,10 +108,12 @@ function TrialControls({ rig, index, setIndex }: Trial) {
 // setting and the solved comparison are independent of each other.
 export function EnergyTest({ rig, onBack }: { rig: Comparison; onBack: () => void }) {
   const [index, setIndex] = useState<number>(rig.inspect);
+  const sample = evidence(rig, index);
+  const cue = sample.kind === 'pull' ? pullObservation(sample.bearing) : rig.observe;
   return <Frame stillContent footer={<MainButton label="Back to question" onPress={onBack} />}>
     <Prompt>{keepUnits(rig.title)}</Prompt>
     <TrialControls rig={rig} index={index} setIndex={setIndex} />
-    <Body style={s.reason}>{keepUnits(rig.observe)}</Body>
+    <Body style={s.reason} accessibilityLiveRegion={sample.kind === 'pull' ? 'polite' : undefined}>{keepUnits(cue)}</Body>
   </Frame>;
 }
 

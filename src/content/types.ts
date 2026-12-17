@@ -711,6 +711,8 @@ export type PlatformFig = {
   forces?: true;
   /** Split an angled force into its parts along and across the motion, with their sizes and the angle. */
   split?: true;
+  /** Emphasise the horizontal projection without changing the force scale. */
+  focus?: 'along-floor';
   /** The work each hand's force does, at the top of its panel: its size, "?", or "?" until the question is answered. */
   work?: 'shown' | 'unknown' | 'afterCheck';
   /** The floor slides past at a steady speed. */

@@ -4,7 +4,7 @@ import { dragForce } from '@/physics/drag';
 import { powerFromForce } from '@/physics/power';
 import { fixed, sig } from '@/physics/format';
 import type { RideFig } from '@/content/types';
-import { gateResult, rideGate } from './energy-layout';
+import { gateFrame, rideGate } from './energy-layout';
 import { Datum, Deck, Instrument, Label, useCopper, useEnergyClip, Vector, type Clip } from './energy-kit';
 
 export const RIDE_VB = { w: 340, h: 230 };
@@ -72,9 +72,10 @@ function Lane({ fig, v, t, compact }: { fig: RideFig; v: number; t: number; comp
   const { p, c } = useCopper();
   const D = dragForce(fig.k, v), force = D * 2.3, work = powerFromForce(D, v);
   const drawPower = fig.power === 'shown' || compact;
-  const distance = v * t, length = 17 * v;
   const gate = rideGate(fig);
-  const result = gate !== undefined && t >= 1 ? gateResult(gate, distance) : undefined;
+  const run = gate === undefined ? undefined : gateFrame(gate, v, t);
+  const distance = run?.distance ?? v * t, length = 17 * v;
+  const result = run?.result;
   if (compact) return <G>
     <G transform="translate(-12 2) scale(0.66)">
       <Deck y={153} width={340} travel={distance * 31 / 0.35} />
@@ -95,8 +96,10 @@ function Lane({ fig, v, t, compact }: { fig: RideFig; v: number; t: number; comp
     <Vector x={103} y={164} dx={force} force subtle={force < 9} />
     <Label x={10} y={24} anchor="start" color={p.forceText} size={16}>Drag</Label>
     <Datum x={10} y={54} anchor="start" color={p.forceText} size={23}>{`${fixed(D, 1)} N`}</Datum>
-    <Label x={330} y={112} color={p.forceText} anchor="end" size={16}>Drive</Label>
-    <Datum x={330} y={144} color={p.forceText} anchor="end" size={23}>{`${fixed(D, 1)} N`}</Datum>
+    {gate === undefined && <>
+      <Label x={330} y={112} color={p.forceText} anchor="end" size={16}>Drive</Label>
+      <Datum x={330} y={144} color={p.forceText} anchor="end" size={23}>{`${fixed(D, 1)} N`}</Datum>
+    </>}
     <Datum x={329} y={36} size={result ? 24 : 29} anchor="end" color={result === 'At gate' ? p.okText : p.ink}>
       {result ?? speedText(v)}
     </Datum>
@@ -111,8 +114,11 @@ function Lane({ fig, v, t, compact }: { fig: RideFig; v: number; t: number; comp
       <Path d={`M18 219H${18 + 17 * distance}`} stroke={c.face} strokeWidth={5} />
       <Path d={`M18 209V228M${18 + length} 209V228`} stroke={p.label} strokeWidth={2.4} />
       <Circle cx={18 + 17 * distance} cy={219} r={5} fill={c.face} />
-      <Datum x={14} y={199} anchor="start" size={22}>{`${fixed(v, 1)} m in 1 s`}</Datum>
-      <Label x={329} y={224} anchor="end" size={16}>{`${fixed(t, 2)} s`}</Label>
+      <Datum x={14} y={199} anchor="start" size={run ? 24 : 22}>{run
+        ? `${fixed(run.distance, 1)} m` : `${fixed(v, 1)} m in 1 s`}</Datum>
+      {run
+        ? <Datum x={329} y={199} anchor="end" size={23}>{`${run.timeText} s`}</Datum>
+        : <Label x={329} y={224} anchor="end" size={16}>{`${fixed(t, 2)} s`}</Label>}
     </>}
     {fig.power && <Datum x={328} y={fig.perSecond ? 199 : 219}
       anchor="end" color={c.text} size={fig.perSecond ? 25 : 31}>
@@ -148,9 +154,10 @@ export function RideFigure({ fig, live, gateObservation, ...clip }: {
   const summary = speeds.map(speed => {
     const D = dragForce(fig.k, speed);
     return `Steady speed ${speedText(speed)}. Drag to the left and drive to the right, each ${fixed(D, 1)} N.`
-      + (fig.perSecond ? ` In a second the rider travels ${fixed(speed, 1)} m.` : '')
+      + (fig.perSecond && gate === undefined ? ` In a second the rider travels ${fixed(speed, 1)} m.` : '')
       + (gate === undefined ? '' : ` Timing gate at ${gate} metres.`
-        + (gateObservation && !settled ? ' The one-second run is not finished.' : ` At one second: ${gateResult(gate, speed)}.`))
+        + (settled ? ` Travelled ${fixed(speed, 1)} metres in one second. ${gateFrame(gate, speed, 1).result}.`
+          : ' The one-second run is not finished.'))
       + (fig.power === 'shown' || compact ? ` Power against drag ${sig(powerFromForce(D, speed))} W.` : '');
   }).join(' ');
   return <Instrument label={summary}>

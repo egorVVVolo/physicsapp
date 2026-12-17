@@ -36,7 +36,7 @@ function Case({ x, y, scale = 1, turn = 0 }: { x: number; y: number; scale?: num
   </G>;
 }
 
-function PullLab({ lane, distance }: { lane: ReturnType<typeof platformLanes>[number]; distance: number }) {
+function PullLab({ lane, distance, focused }: { lane: ReturnType<typeof platformLanes>[number]; distance: number; focused: boolean }) {
   const { p, c } = useCopper();
   const r = 112;
   const { along, across, angle, work, F } = lane;
@@ -52,14 +52,15 @@ function PullLab({ lane, distance }: { lane: ReturnType<typeof platformLanes>[nu
     <Deck y={202} />
     <Case x={x} y={202} scale={78 / 76} />
     <Path d="M39 124H303" stroke={p.label} strokeWidth={1.2} strokeDasharray="4 4" />
-    <Path d={`M${x + dx} ${y + dy}V${y}`} stroke={p.force} strokeWidth={1.7} strokeDasharray="4 3" />
-    <Vector x={x} y={y} dx={dx} force subtle />
-    <Vector x={x} y={y} dx={dx} dy={dy} force />
+    <Path d={`M${x + dx} ${y + dy}V${y}`} stroke={focused ? p.label : p.force} strokeWidth={1.7} strokeDasharray="4 3" />
+    {focused && <Vector x={x} y={y} dx={dx} dy={dy} force color={p.label} subtle />}
+    <Vector x={x} y={y} dx={dx} force subtle={!focused} />
+    {!focused && <Vector x={x} y={y} dx={dx} dy={dy} force />}
     <Circle cx={x} cy={y} r={4.5} fill={p.force} />
-    <Label x={11} y={157} anchor="start" size={15} color={p.label}>Along the floor</Label>
-    <Datum x={11} y={185} anchor="start" size={24} color={p.forceText}>{`${fixed(along, 1)} N`}</Datum>
+    <Label x={11} y={157} anchor="start" size={focused ? 17 : 15} color={focused ? p.forceText : p.label} strong={focused}>Along the floor</Label>
+    <Datum x={11} y={185} anchor="start" size={focused ? 27 : 24} color={p.forceText}>{`${fixed(along, 1)} N`}</Datum>
     <Label x={321} y={157} anchor="end" size={15} color={p.label}>Upwards</Label>
-    <Datum x={329} y={185} anchor="end" size={24} color={p.forceText}>{`${fixed(across, 1)} N`}</Datum>
+    <Datum x={329} y={185} anchor="end" size={focused ? 22 : 24} color={focused ? p.label : p.forceText}>{`${fixed(across, 1)} N`}</Datum>
     <Label x={147} y={225} anchor="end" size={17}>{`${distance} m`}</Label><Vector x={161} y={219} dx={126} />
   </G>;
 }
@@ -79,7 +80,7 @@ export function PlatformFigure({ fig, live, ...clip }: { fig: PlatformFig; live?
   return <Instrument label={description}>
     {pair && <Path d="M170 8V220" stroke={p.paperLine} strokeWidth={1.3} />}
     {lanes.map((l, i) => {
-      if (!pair && l.how === 'pull') return <PullLab key={l.name} lane={l} distance={fig.dist} />;
+      if (!pair && l.how === 'pull') return <PullLab key={l.name} lane={l} distance={fig.dist} focused={fig.focus === 'along-floor'} />;
       const x = pair ? (i ? 237 : 85) : 170;
       const middle = pair ? 85 + i * 170 : 170;
       const y = l.how === 'carry' ? 169 : 185;

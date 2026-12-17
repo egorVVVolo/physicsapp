@@ -76,14 +76,14 @@ function Fall({ trial: t }: { trial: Sample<'drop'> }) {
 function Gates({ trial: t }: { trial: Sample<'gates'> }) {
   const { p, c } = useCopper();
   return <>
-    <Label x={170} y={22} strong size={19}>{t.drag + ' N of drag · ' + t.power + ' W to match it'}</Label>
+    <Label x={170} y={23} strong size={20}>{t.power + ' J each second'}</Label>
     {[t.near, t.far].map(({ distance, time, work }, i) => {
       const length = 176 * distance / t.far.distance;
       return <G key={i} transform={`translate(20 ${37 + i * 68})`}>
         <Label x={0} y={19} size={19} anchor="start">{distance + ' m in ' + time + ' s'}</Label>
-        <Datum x={298} y={41} size={24} anchor="end">{work + ' J'}</Datum>
+        <Datum x={298} y={41} size={26} anchor="end">{work + ' J'}</Datum>
         {Array.from({ length: time }, (_, j) => <Rect key={j} x={j * length / time} y={36}
-          width={length / time - 3} height={14} rx={3} fill={j % 2 ? c.side : c.face} />)}
+          width={length / time - 3} height={14} rx={3} fill={c.face} />)}
         <Path d={`M${length} 54V24h19l-5 7 5 7h-19`} fill={p.draw} stroke={p.draw} strokeWidth={2.5} />
       </G>;
     })}

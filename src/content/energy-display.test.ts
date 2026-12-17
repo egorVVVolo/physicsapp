@@ -359,3 +359,25 @@ test('the end-of-lesson breakdown uses the same explanation with exactly the ori
   assert.equal(entry.prompt, first.prompt);
   assert.equal(entry.why, first.why);
 });
+
+test('Energy visual cues do not change authored handles, frames, score IDs or answers', () => {
+  for (const [lessonId, key] of [['work', 'turn-pull'], ['work', 'handle'], ['power', 'faster']]) {
+    const raw = get(lessonId, key, 'explore');
+    const before = JSON.stringify(raw);
+    const visible = energyDisplay(lessonId, raw);
+    assert.ok(visible.instruction.length <= 56, visible.instruction);
+    assert.notEqual(visible.instruction, raw.instruction);
+    assert.deepEqual(visible.slider, raw.slider);
+    assert.deepEqual(questionIds(visible), questionIds(raw));
+    assert.deepEqual(visible.question.options.map(o => [o.id, o.label, o.correct]),
+      raw.question.options.map(o => [o.id, o.label, o.correct]));
+    assert.equal(visible.question.right, raw.question.right);
+    if (lessonId === 'work') {
+      assert.ok(visible.fig.kind === 'platform');
+      assert.equal(visible.fig.focus, 'along-floor');
+      const { focus: _, ...measurements } = visible.fig;
+      assert.deepEqual(measurements, raw.fig);
+    }
+    assert.equal(JSON.stringify(raw), before);
+  }
+});

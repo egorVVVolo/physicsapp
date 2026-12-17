@@ -41,6 +41,14 @@ export function gateResult(gate: number, distance: number) {
   return Math.abs(distance - gate) < 1e-9 ? 'At gate' : distance < gate ? 'Short' : 'Past gate';
 }
 
+/** The flag, dot, and meter share one run. A forecast is not yet a measurement. */
+export function gateFrame(gate: number, speed: number, elapsed: number) {
+  const distance = speed * elapsed;
+  const settled = elapsed >= 1;
+  return { distance, elapsed, timeText: fixed(settled ? elapsed : Math.min(0.99, elapsed), 2),
+    result: settled ? gateResult(gate, distance) : undefined };
+}
+
 // react-native-svg passes ordinary attributes through to <g> on web, and extracts accessibilityLabel on native.
 export function diagramLabel(platform: string, label: string): {
   role?: 'img'; 'aria-label'?: string; accessible?: boolean; accessibilityLabel?: string;

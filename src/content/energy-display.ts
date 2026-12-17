@@ -31,7 +31,7 @@ type Steps = Record<string, { text: string }>;
 type PartCopy = { text?: string; why: string; chips?: Hints; steps?: Steps };
 type Copy =
   | { kind: 'examCard'; context?: string; parts: Record<string, PartCopy> }
-  | { kind: 'explore'; prompt: string; options: Record<string, { label?: string; hint?: string }> }
+  | { kind: 'explore'; prompt: string; options: Record<string, { label?: string; hint?: string }>; instruction?: string; focus?: 'along-floor' }
   | ({ prompt?: string; why?: string } & (
     | { kind: 'response' }
     | { kind: 'choice'; options?: Hints }
@@ -43,6 +43,29 @@ type Copy =
   ));
 
 const copy: Record<string, Copy> = keepUnitsIn({
+  'work/turn-pull': {
+    kind: 'explore',
+    instruction: 'Set 60°, then 120°. Watch the floor arrow.',
+    prompt: 'The case moves 4 m right. Compare the work at 60° and 120°.',
+    focus: 'along-floor',
+    options: {
+      zero: { hint: 'Follow the blue arrow along the floor at 60°. Is it zero?' },
+      positive: { hint: 'At 120° the floor arrow points left. The case moves right.' },
+    },
+  },
+  'work/handle': {
+    kind: 'explore',
+    instruction: 'Turn the handle to 60°. Read the force along the floor.',
+    prompt: 'A 40 N pull at 60° acts over 30 m. How far must the same pull act flat to do equal work?',
+    focus: 'along-floor',
+    options: {},
+  },
+  'power/faster': {
+    kind: 'explore',
+    instruction: 'Set 12 m/s. Compare drag with the 6 m/s ride.',
+    prompt: 'Same 24 m route, but at 12 m/s instead of 6 m/s. How does the work against drag change?',
+    options: {},
+  },
   'work/return-tug': {
     kind: 'response',
     prompt: 'The sled slides 6 m right. Only the rope and friction do work. Find the signed net work in J.\nsin 60° ≈ 0.866  cos 60° = 0.5',
@@ -369,12 +392,12 @@ const copy: Record<string, Copy> = keepUnitsIn({
 
   'power/per-second': {
     kind: 'choice',
-    prompt: 'Kira rides steadily at 6.0 m s⁻¹ against 9.0 N of drag. Find the work done against drag between the one-second markers.',
+    prompt: 'Kira rides at 6.0 m s⁻¹ against 9.0 N of drag. Find the work done against drag in one second.',
     options: {
       force: { hint: '9.0 is the force in newtons. What distance does Kira cover in a second?' },
       zero: { hint: 'Steady speed means zero net work. Kira must still transfer energy to overcome drag.' },
     },
-    why: 'A 9.0 N drag removes 9.0 J per metre. Kira replaces that energy over each of the 6.0 m between markers. She transfers 54 J in one second, so her power is 54 W.',
+    why: 'Each metre costs 9.0 J. The markers are 6.0 m apart: that is 54 J per interval. One interval takes one second, so 54 J each second is 54 W.',
   },
   'power/winch': {
     kind: 'build',
@@ -509,7 +532,12 @@ export function energyDisplay<T extends Screen>(lessonId: string, screen: T): T 
   if (edit.kind === 'explore') {
     if (screen.kind !== 'explore') return screen;
     const q = screen.question;
-    return { ...screen, question: { ...q, prompt: edit.prompt, options: rows(q.options, edit.options) } };
+    return {
+      ...screen,
+      ...(edit.instruction ? { instruction: edit.instruction } : {}),
+      ...(edit.focus && screen.fig.kind === 'platform' ? { fig: { ...screen.fig, focus: edit.focus } } : {}),
+      question: { ...q, prompt: edit.prompt, options: rows(q.options, edit.options) },
+    };
   }
   if (edit.kind === 'examCard') {
     if (screen.kind !== 'examCard') return screen;

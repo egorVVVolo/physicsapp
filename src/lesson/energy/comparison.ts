@@ -14,7 +14,7 @@ export function comparison({ id, fig, slider }: ExploreScreen) {
   if (id === 'turn-pull' && fig.kind === 'platform') {
     return { kind: 'pull', force: fig.lanes[0].F, distance: fig.dist, start: 2,
       action: 'Test pulls', inspect: 2,
-      observe: 'Read both meters for the same rightward trip. Now reverse the trip.',
+      observe: 'Watch the travel arrow and then read the work meters.',
       title: `Move both ${fig.dist} m`, control: 'Direction of travel', stops: ['Left', 'Up', 'Right'] } as const;
   }
   if (id === 'test-track' && fig.kind === 'kinetic') {
@@ -152,6 +152,14 @@ export function evidence(rig: Comparison, index: number) {
 }
 
 export type Evidence = ReturnType<typeof evidence>;
+
+/** Read the test's selected direction, not just its default. */
+export function pullObservation(bearing: Extract<Evidence, { kind: 'pull' }>['bearing']) {
+  return bearing === 90 ? 'Follow the upward travel arrows. Compare the two work meters.'
+    : bearing === 180 ? 'The pulls stayed put. Read the signs after reversing travel.'
+      : 'Read the work under each rightward arrow. Then choose Left.';
+}
+
 
 // The open camera rounds to whole joules. Only the working requires
 // hundredths, and it always refers to the flash, not the scrubbed frame.

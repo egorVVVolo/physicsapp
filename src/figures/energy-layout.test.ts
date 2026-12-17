@@ -8,7 +8,7 @@ import { flightTime } from '../physics/projectile.ts';
 import { revealed } from '../session/reveal.ts';
 import type { RampFig, SlideFig } from '../content/types.ts';
 import {
-  barrierReading, cliffMap, cliffProbe, dropCamera, rampStage, rampWorkRows,
+  barrierReading, cliffMap, cliffProbe, dropCamera, gateFrame, rampStage, rampWorkRows,
   slideNumbers, squareGuides, winchMap, winchVectors, winchWindow,
 } from './energy-layout.ts';
 
@@ -184,6 +184,22 @@ test('the enlarged cliff fits every endpoint and velocity arrow with room for th
       assert.ok(frame.tip[0] + 6 < cliffMap.column.x);
       assert.ok(frame.tip[1] > 4 && frame.tip[1] < 225);
       near(frame.ek + frame.ep, frame.total);
+    }
+  }
+});
+
+test('Power gate: the distance is an observation, with no one-second verdict before the run settles', () => {
+  for (const speed of [2, 4, 8, 12]) {
+    for (const elapsed of [0, 0.05, 0.25, 0.5, 0.75, 0.99, 0.997, 1]) {
+      const frame = gateFrame(8, speed, elapsed);
+      near(frame.distance, speed * elapsed);
+      if (elapsed < 1) {
+        assert.equal(frame.result, undefined);
+        assert.notEqual(frame.timeText, '1.00');
+      } else {
+        assert.equal(frame.timeText, '1.00');
+        assert.equal(frame.result, speed < 8 ? 'Short' : speed > 8 ? 'Past gate' : 'At gate');
+      }
     }
   }
 });

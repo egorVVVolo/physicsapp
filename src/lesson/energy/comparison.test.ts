@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { lessons } from '../../content/lessons.ts';
 import { learnerScreen } from '../../content/learner-screen.ts';
 import { type ExploreScreen } from '../../content/types.ts';
-import { comparison, evidence, flashWorking, reading } from './comparison.ts';
+import { comparison, evidence, flashWorking, pullObservation, reading } from './comparison.ts';
 
 const starter = (id: string, experiment?: string) => {
   const story = lessons[id].story;
@@ -166,4 +166,17 @@ test('every incorrect prediction can be investigated without being graded or nam
       if (rig.kind === 'barrier' || rig.kind === 'drop') assert.notEqual(rig.inspect, rig.start);
     }
   }
+});
+
+test('The wrong-answer pull trial directs attention to its actual selected direction', () => {
+  const rig = starter('work');
+  const results = rig.stops.map((_, i) => {
+    const sample = evidence(rig, i);
+    assert.ok(sample.kind === 'pull');
+    return pullObservation(sample.bearing);
+  });
+  assert.match(results[rig.inspect], /rightward/);
+  assert.match(results[0], /reversing/);
+  assert.match(results[1], /upward/);
+  assert.equal(new Set(results).size, 3);
 });
