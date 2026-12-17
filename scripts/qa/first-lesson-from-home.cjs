@@ -162,7 +162,7 @@ const steps=['Find the time for each part of the drive.','Add the driving times 
   await p.getByText(/Cart B spends/).waitFor();
   for(const key of ['outcomes','wrong','marks','picks'])assert.deepEqual((await current())[key],clockStart[key]);
   await press('Compare average speeds');
-  await p.getByText(/Stops count too/).waitFor();
+  await p.getByText(/Include stops/).waitFor();
   await press('Use the race data');
   const compared = [
     p.getByText('36 m ÷ 8 s = 4.5 m/s',{exact:true}),
