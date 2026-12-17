@@ -115,14 +115,14 @@ export function AccelerationLesson({ screen, onNext }: { screen: LabScreen; onNe
       {showVoyage && <TugLane clock={clock} stage={stage} running={running} />}
       {stage === 'predict' ? <>
         <Body style={styles.reading} accessibilityLabel={compact ? screen.body : undefined}>
-          {keepUnitsIn(compact ? `${initialVelocity} → ${finish.velocity} m/s in ${duration} s` : screen.body)}
+          {keepUnitsIn(compact ? `Slows steadily: ${initialVelocity} → ${finish.velocity} m/s in ${duration} s.` : screen.body)}
         </Body>
         <View style={styles.options}>
           <ToolButton label="Yes, it passes" selected={choice === 'yes'} onPress={() => pick('yes')} />
           <ToolButton label="No, it falls short" selected={choice === 'no'} onPress={() => pick('no')} />
         </View>
         {missed && <Body style={[styles.reading, { color: p.badText }]} accessibilityLiveRegion="polite">
-          It slows each second. Even 8 + 6 + 4 is only 18 m.
+          At most 18 m: 8 + 6 + 4.
         </Body>}
       </> : <>
         <AreaPlot clock={clock} stage={stage} />
