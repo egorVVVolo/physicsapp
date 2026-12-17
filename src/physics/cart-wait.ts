@@ -25,3 +25,14 @@ export function sampleCartWait(time: number) {
     atGate: t >= trip.first && t < gateOpens,
   };
 }
+
+/** An observation belongs to the same clock interval as the cart it describes.
+ * Captions change at the gate and release, never on a second wall-clock timer. */
+export function cartWaitCue(time: number) {
+  'worklet';
+  const frame = sampleCartWait(time);
+  if (frame.t < cartWait.original.first) return 'Watch the lower cart as it reaches the gate.';
+  if (frame.atGate) return 'The lower cart stops at 12 m. The clock keeps running.';
+  if (frame.t < cartWait.finish) return 'The top cart has finished. The lower cart is moving again.';
+  return 'Both carts have covered 36 m.';
+}

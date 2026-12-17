@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedProps, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import { Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import Animated, { useAnimatedProps, useAnimatedReaction, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { keepUnitsIn } from '@/content/units';
-import { cartWait, sampleCartWait } from '@/physics/cart-wait';
+import { cartWait, cartWaitCue, sampleCartWait } from '@/physics/cart-wait';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, motionTrace, radius } from '@/theme/tokens';
 import { feedback } from '@/ui/feedback';
@@ -32,7 +33,12 @@ const clockReading = (n: number) => String(Number(n.toFixed(2)));
 export function GateWaitLab({ onNext, nextLabel }: { onNext: () => void; nextLabel: string }) {
   const { palette: p } = useTheme();
   const reduced = useReducedMotionPref();
+  const { height } = useWindowDimensions();
   const clock = useSharedValue(0);
+  const [cue, setCue] = useState(() => cartWaitCue(0));
+  useAnimatedReaction(() => cartWaitCue(clock.get()), (observed, previous) => {
+    if (observed !== previous) scheduleOnRN(setCue, observed);
+  });
   const timing = useActiveTiming(clock);
   const [picked, setPicked] = useState<string>();
   const [phase, setPhase] = useState<Phase>('predict');
@@ -51,6 +57,7 @@ export function GateWaitLab({ onNext, nextLabel }: { onNext: () => void; nextLab
     enter('result');
   }
   function play(from: number) {
+    setCue(cartWaitCue(from));
     setOriginal(false);
     enter('running');
     if (reduced) finish();
@@ -83,12 +90,10 @@ export function GateWaitLab({ onNext, nextLabel }: { onNext: () => void; nextLab
   const skipLocked = useVerdictLock(phase === 'running');
   const nextLocked = useVerdictLock(ready);
   const selection = trial.choices.find(([id]) => id === picked);
-  const result = picked === 'higher' ? 'It’s lower. Waiting adds time, not distance.'
-    : picked === 'same' ? 'The clock keeps running, so the average speed drops.'
-    : 'The wait adds ' + cartWait.wait + ' s, but no distance.';
   const trip = cartWait.original;
-  const readings = 'Original: ' + trip.length + ' m ÷ ' + trip.total + ' s = ' + trip.mean + ' m/s.\nWith wait: '
-    + trip.length + ' m ÷ ' + cartWait.finish + ' s = ' + cartWait.mean + ' m/s.';
+  const result = original ? 'At 8 s the gate opens. One cart has finished.' : trial.explain(picked ?? '');
+  const readings = trip.length + ' m ÷ ' + trip.total + ' s = ' + trip.mean + ' m/s\n'
+    + trip.length + ' m ÷ ' + cartWait.finish + ' s = ' + cartWait.mean + ' m/s';
   const photo = sampleCartWait(pausedAt);
   const label = phase === 'predict' || (ready && original) ? 'Original run. 8 s'
     : ready ? '4 s at the gate. 12 s'
@@ -109,14 +114,14 @@ export function GateWaitLab({ onNext, nextLabel }: { onNext: () => void; nextLab
       onNext();
     }
   };
-  return <Frame stillContent footer={<MainButton label={phase === 'predict' ? trial.action : ready ? nextLabel : 'Show result'}
+  return <Frame center stillContent settleOnOpen footer={<MainButton label={phase === 'predict' ? trial.action : ready ? nextLabel : 'Show result'}
     disabled={(phase === 'predict' && !picked) || skipLocked || nextLocked}
     keepToneWhenDisabled={skipLocked || nextLocked} onPress={advance}/>}>
-    <Title key="title">{trial.title}</Title>
+    {height > 700 && <Title key="title">{trial.title}</Title>}
     <Tracks key="tracks" clock={clock} label={label} preview={phase === 'predict'}
       pausedAt={phase === 'paused' ? pausedAt : undefined} />
     {phase === 'predict' ? <View key="prediction" style={styles.group}>
-      <Body>{keepUnitsIn(trial.prompt)}</Body>
+      <Body accessibilityRole="header">{keepUnitsIn(trial.prompt)}</Body>
       <View style={styles.tools}>
         {trial.choices.map(([id, choice]) => <ToolButton key={id} label={choice} selected={id === picked} toggle
           onPress={() => { if (current.current === 'predict') { feedback.pick(); setPicked(id); } }}/>)}
@@ -126,8 +131,10 @@ export function GateWaitLab({ onNext, nextLabel }: { onNext: () => void; nextLab
         <Text accessibilityLiveRegion="polite" style={[styles.verdict, { color: p.ink }]}>
           {picked === trial.answer ? 'Your prediction fits' : 'You chose: ' + selection?.[1]}
         </Text>
-        <Body style={styles.reason}>{keepUnitsIn(result)}</Body>
-        <Body style={styles.readings}>{keepUnitsIn(readings)}</Body>
+        <Body style={styles.readings} accessibilityLabel={'Original run: ' + readings.replace('\n', '. With the wait: ')}>
+          {keepUnitsIn(readings)}
+        </Body>
+        <Body style={styles.reason} accessibilityLiveRegion="polite">{keepUnitsIn(result)}</Body>
       </View>
       <View key="result-tools" style={styles.tools}>
         <ToolButton label="Replay" onPress={() => {
@@ -145,7 +152,9 @@ export function GateWaitLab({ onNext, nextLabel }: { onNext: () => void; nextLab
         }}/>
       </View>
     </> : <View key="playback" style={styles.group}>
-      <Body style={styles.reason}>{phase === 'paused' ? 'Compare where the two carts are now.' : 'Watch the clock while the cart waits at the gate.'}</Body>
+      <Body testID="gate-wait-cue" accessibilityLiveRegion="polite" style={styles.reason}>
+        {keepUnitsIn(phase === 'paused' ? cartWaitCue(pausedAt) : cue)}
+      </Body>
       <View style={styles.tools}>
         {phase === 'paused'
           ? <ToolButton label={reduced ? 'Next snapshot' : 'Resume'} onPress={resume}/>
@@ -165,10 +174,15 @@ function Tracks({ clock, label, preview, pausedAt }: {
     return { x1: x, x2: x };
   });
   const gateMotion = useAnimatedProps(() => ({ opacity: sampleCartWait(clock.get()).atGate ? 1 : 0 }));
+  const waitStart = clockStart + (clockEnd - clockStart) * cartWait.original.first / cartWait.finish;
+  const waitMotion = useAnimatedProps(() => {
+    const t = Math.min(cartWait.gateOpens, Math.max(cartWait.original.first, clock.get()));
+    return { x2: clockStart + (clockEnd - clockStart) * t / cartWait.finish };
+  });
   const labels = { fontFamily: font.bodySemi, fontSize: 19, fill: p.ink };
   return <View testID="gate-wait-scene" accessible accessibilityRole="image" accessibilityLabel={label}
     style={[styles.paper, { backgroundColor: p.paper }]}>
-    <Svg width="100%" height={144} viewBox="0 0 360 160" aria-hidden>
+    <Svg width="100%" height="100%" viewBox="0 0 360 160" aria-hidden>
       <SvgText x={14} y={22} {...labels}>Original</SvgText>
       <SvgText x={14} y={80} {...labels}>With wait</SvgText>
       <SvgText x={gateX} y={22} textAnchor="middle" {...labels}>Gate</SvgText>
@@ -186,11 +200,13 @@ function Tracks({ clock, label, preview, pausedAt }: {
       <SvgText x={14} y={148} {...labels}>{preview ? 'Original run' : 'Clock'}</SvgText>
       {!preview && <>
         <Line x1={clockStart} x2={clockEnd} y1={142} y2={142} stroke={p.lineStrong} strokeWidth={2} strokeLinecap="round"/>
+        <AnimatedLine testID="gate-wait-elapsed" x1={waitStart} x2={waitStart} y1={142} y2={142}
+          animatedProps={waitMotion} stroke={teal.edge} strokeWidth={5} />
         <AnimatedLine testID="gate-wait-clock-hand" x1={clockStart} x2={clockStart} y1={134} y2={150}
           animatedProps={clockMotion} stroke={p.ink} strokeWidth={3} strokeLinecap="round"/>
       </>}
       {preview || pausedAt !== undefined ? <SvgText testID={preview ? undefined : 'gate-wait-paused-clock'}
-        x={317} y={148} textAnchor="middle" {...labels}>{preview ? cartWait.original.total + ' s' : clockReading(pausedAt!) + ' s'}</SvgText>
+        x={312} y={148} textAnchor="middle" {...labels} fontSize={23}>{preview ? cartWait.original.total + ' s' : clockReading(pausedAt!) + ' s'}</SvgText>
         : ticks.map(seconds => <Digit key={seconds} clock={clock} second={seconds} color={p.ink}/>)}
     </Svg>
   </View>;
@@ -214,12 +230,12 @@ function Cart({ clock, y, color, light, delayed = false }:
 function Digit({ clock, second, color }: { clock: SharedValue<number>; second: number; color: string }) {
   const opacity = useAnimatedProps(() => ({ opacity: Math.floor(clock.get() + 0.0001) === second ? 1 : 0 }));
   return <AnimatedG testID={'gate-wait-clock-' + second} opacity={second === 0 ? 1 : 0} animatedProps={opacity}>
-    <SvgText x={317} y={148} textAnchor="middle" fill={color} fontFamily={font.bodyBold} fontSize={19}>{second + ' s'}</SvgText>
+    <SvgText x={317} y={148} textAnchor="middle" fill={color} fontFamily={font.bodyBold} fontSize={23}>{second + ' s'}</SvgText>
   </AnimatedG>;
 }
 
 const styles = StyleSheet.create({
-  paper: { borderRadius: radius.m, overflow: 'hidden' },
+  paper: { width: '100%', aspectRatio: 360 / 160, maxHeight: 180, borderRadius: radius.m, overflow: 'hidden' },
   group: { gap: 7 },
   tools: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   verdict: { fontFamily: font.bodyBold, fontSize: 18, lineHeight: 23 },

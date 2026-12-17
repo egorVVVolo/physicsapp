@@ -26,7 +26,8 @@ async function positions(page, film = false) {
     do {
       await new Promise(requestAnimationFrame);
       const t = (+get('clock-hand').getAttribute('x1') - 101) / 14;
-      frames.push([t, metres('original'), metres('delayed')]);
+      const wait = (+get('elapsed').getAttribute('x2') - +get('elapsed').getAttribute('x1')) / 14;
+      frames.push([t, metres('original'), metres('delayed'), wait, document.querySelector('[data-testid="gate-wait-cue"]')?.textContent]);
       if (t >= 12 - 0.0001) break;
     } while (film && performance.now() < until);
     return frames;
@@ -36,7 +37,7 @@ async function positions(page, film = false) {
 function verifyPositions(frames, expected) {
   let previous = 0;
   const seen = [0, 0, 0];
-  for (const [t, a, b] of frames) {
+  for (const [t, a, b, wait, cue] of frames) {
     assert.ok(t >= previous - 0.0001 && t <= 12.0001, 'Shared clock must be monotone');
     const leg = t < 4 ? 0 : t < 8 ? 1 : 2;
     if (t > previous) seen[leg]++;
@@ -44,6 +45,10 @@ function verifyPositions(frames, expected) {
     const delayed = t < 4 ? 3 * t : t <= 8 ? 12 : 12 + 6 * (t - 8);
     assert.ok(Math.abs(a - cart) < 0.02 && Math.abs(b - delayed) < 0.02,
       'Both positions follow the clock, including the wait: ' + [t,a,b]);
+    assert.ok(Math.abs(wait - Math.max(0, Math.min(4, t - 4))) < 0.02, 'Only stopped seconds enter the stripe');
+    if (cue && t < 11.95 && (frames.length === 1 || (t % 4) > 0.4)) {
+      assert.match(cue, [/Watch/, /stops at 12/, /moving again/][leg], 'Caption follows the observed stage');
+    }
     previous = t;
   }
   assert.ok(Math.abs(previous - expected) < 0.01, 'Observed time ' + previous + ' vs ' + expected);
@@ -97,7 +102,7 @@ try {
       await b.tap();
     };
     try {
-      await page.goto(new URL('/lesson/'+id+'?from=learn',origin).href);
+      await page.goto(new URL(origin.pathname.replace(/\/$/,'')+'/lesson/'+id+'?from=learn',origin).href);
       await page.getByRole('button',{name:'Close the lesson',exact:true}).waitFor();
       const checkpoint=await read();
       for (const action of actions) await tap(action);

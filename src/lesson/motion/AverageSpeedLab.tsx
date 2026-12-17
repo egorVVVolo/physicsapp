@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
-import { Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedProps, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useActiveTiming } from './active-timing';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Line, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
@@ -14,7 +14,7 @@ import { feedback } from '@/ui/feedback';
 import { MainButton, VerdictFooter } from '@/ui/parts';
 import { desktopAnswer, useDesktopAnswer } from '@/ui/desktop-answer';
 import { Frame } from '../Frame';
-import { Body, Title } from '../text';
+import { Body, Prompt, Title } from '../text';
 import { ToolButton } from './Controls';
 import { TrialRevision } from './TrialRevision';
 import { diamondTime } from './diamondTime';
@@ -203,6 +203,8 @@ function DiamondClock({ onRead }: { onRead: (result: 'solved' | 'shown') => void
   const timing = useActiveTiming(elapsed);
   const [entry, setEntry] = useState('');
   const desktop = useDesktopAnswer();
+  const { height } = useWindowDimensions();
+  const compactDesk = desktop && height <= 680;
   const field = useRef<ComponentRef<typeof TextInput>>(null);
   const [editRequest, setEditRequest] = useState(0);
   // A short window may be on the diagram page. Frame follows the request
@@ -288,8 +290,8 @@ function DiamondClock({ onRead }: { onRead: (result: 'solved' | 'shown') => void
   return (
     <Frame center stillContent footer={<MainButton label="Check time" disabled={disabled} onPress={check} />}
       follow={editRequest} answerFooter={correction}>
-      <View style={styles.clockHeading}>
-        <Title>Time trial</Title>
+      <View style={[styles.clockHeading, compactDesk && styles.clockRow]}>
+        {(!shot || shot.kind === 'editing' || desktop) && <Prompt>When does B reach the diamond?</Prompt>}
         <Body style={[styles.setup, desktop && desktopAnswer.cue]}>
           {`${runB.change} m at ${runB.slow} m/s`}
         </Body>
@@ -300,21 +302,22 @@ function DiamondClock({ onRead }: { onRead: (result: 'solved' | 'shown') => void
           style={[styles.clockPosition, { color: p.ink }]}>
           {moving ? 'Running trial…' : 'Cart B · ' + metres}
         </Text>
-        <View style={styles.clockRail}>
+        <View style={[styles.clockRail, compactDesk && styles.shortRail]}>
           <Svg width="100%" height="100%" viewBox="0 0 360 96" aria-hidden>
             <Line x1={trackStart} x2={trackEnd} y1={40} y2={40} stroke={p.muted} strokeWidth={2} strokeDasharray="3 6" />
-            <Path d={'M' + marker + ' 8l7 7-7 7-7-7z'} fill={p.forceText} />
+            <Line x1={trackStart} x2={marker} y1={40} y2={40} stroke={p.forceText} strokeWidth={3} />
+            <Path d={'M' + marker + ' 2l10 10-10 10-10-10z'} fill={p.forceText} />
             <Line x1={marker} x2={marker} y1={22} y2={56} stroke={p.forceText} strokeWidth={2} strokeDasharray="3 4" />
             <Line x1={trackEnd} x2={trackEnd} y1={24} y2={56} stroke={p.muted} strokeWidth={2} />
             {[0, runB.change, runB.length].map(m =>
               <SvgText key={m} x={trackStart + trackLength * m / runB.length} y={80}
-                textAnchor="middle" fill={p.ink} fontFamily={font.bodySemi} fontSize={23}>{m + ' m'}</SvgText>)}
+                textAnchor="middle" fill={m === runB.change ? p.forceText : p.ink} fontFamily={m === runB.change ? font.bodyBold : font.bodySemi} fontSize={23}>{m + ' m'}</SvgText>)}
             <Cart elapsed={elapsed} run={runB} y={40} colors={cartB} />
           </Svg>
         </View>
       </View>
-      <View style={styles.clockAnswer}>
-        <View style={[styles.clockInput, { backgroundColor: p.paper, borderColor: invalid ? p.bad : p.lineStrong }]}>
+      <View style={[styles.clockAnswer, compactDesk && styles.clockRow]}>
+        <View style={[styles.clockInput, compactDesk && styles.shortInput, { backgroundColor: p.paper, borderColor: invalid ? p.bad : p.lineStrong }]}>
           <TextInput ref={field} value={entry} onChangeText={value => {
             setEntry(value);
             // Editing cancels the real clip, not just its picture. An old
@@ -459,6 +462,9 @@ const styles = StyleSheet.create({
   heading: { gap: 7 },
   setup: { fontSize: 17, lineHeight: 24 },
   clockHeading: { gap: 3 },
+  clockRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12 },
+  shortRail: { maxWidth: 360, alignSelf: 'center' },
+  shortInput: { flexGrow: 1, minWidth: 210 },
   clockTrack: { width: '100%', borderRadius: 18, paddingTop: 6 },
   clockRail: { width: '100%', aspectRatio: 360 / 96 },
   clockPosition: { textAlign: 'center', fontFamily: font.displaySemi, fontSize: 18, lineHeight: 23, fontVariant: ['tabular-nums'] },

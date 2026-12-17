@@ -22,15 +22,15 @@ export function trialComparison(kind: TrialKind): Trial {
       const v = rate(twoSpeeds.length, t);
       const slow = rate(twoSpeeds.length, tWithWait);
       return {
-        title: 'The gate closes', prompt: 'Add a 4 s stop to this run. What happens to the average speed?',
+        title: 'Cart A at the gate', prompt: 'Cart A waits 4 s at the gate. How does its average speed change?',
         action: 'Run with the wait', choices: [['higher', 'Higher'], ['same', 'No change'], ['lower', 'Lower']], answer: 'lower',
         base: { values: [twoSpeeds.length, t, v], reading: t + ' s', caption: 'Original run' },
         changed: { values: [twoSpeeds.length, tWithWait, slow], reading: tWithWait + ' s', caption: '4 s at the gate' },
         explain: picked => picked === 'higher'
-          ? 'The stop adds time, but no distance. A larger divisor makes the average smaller.'
+          ? 'It’s lower: more time for 36 m.'
           : picked === 'same'
-          ? 'The clock keeps running while stopped. Now 36 m takes 12 s, so the average is 3 m/s.'
-          : 'The same 36 m takes 12 s instead of 8 s. The average falls from 4.5 to 3 m/s.',
+          ? 'The wait lowers the average.'
+          : 'The same 36 m takes longer.',
       };
     }
     case 'route': {

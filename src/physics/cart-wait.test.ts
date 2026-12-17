@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { equalTimeRun, pacePosition } from './average-speed.ts';
-import { cartWait, sampleCartWait } from './cart-wait.ts';
+import { cartWait, cartWaitCue, sampleCartWait } from './cart-wait.ts';
 
 test('the waiting experiment is the authored Cart A trip with one extra stopped phase', () => {
   assert.equal(cartWait.original, equalTimeRun);
@@ -38,4 +38,12 @@ test('position is continuous at both gate edges and finishes, even on replay or 
   assert.deepEqual(sampleCartWait(-20), sampleCartWait(0));
   assert.deepEqual(sampleCartWait(50), sampleCartWait(12));
   assert.deepEqual(sampleCartWait(NaN), sampleCartWait(0));
+});
+
+test('the gate cues follow observed positions, including a rewind and exact reduced-motion snapshots', () => {
+  for (const [t, cue] of [[0, /Watch/], [3.999, /Watch/], [4, /stops at 12/], [7.999, /stops at 12/],
+    [8, /moving again/], [11.999, /moving again/], [12, /Both carts/], [4, /stops at 12/], [0, /Watch/]] as const) {
+    assert.match(cartWaitCue(t), cue);
+    assert.doesNotMatch(cartWaitCue(t), /average|m\/s|lower speed/);
+  }
 });

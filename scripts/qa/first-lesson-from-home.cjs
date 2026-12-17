@@ -6,7 +6,7 @@ const origin=new URL(process.argv[2]||'http://127.0.0.1:8240');
 assert.ok(['localhost','127.0.0.1','[::1]'].includes(origin.hostname));
 const home = origin.pathname.replace(/\/$/, '') + '/';
 const executablePath=process.env.PLAYWRIGHT_CHROMIUM || process.env.CHROMIUM_PATH;
-const steps=['Work out how long each moving leg takes.','Add the leg times and any time stopped.','Divide the distance in metres by the elapsed time in seconds.'];
+const steps=['Find the time for each part of the drive.','Add the driving times and the wait.','Divide the total distance by that total time.'];
 (async()=>{const browser=await chromium.launch({executablePath});try{
  for(const [width,height,colorScheme,reducedMotion] of [[320,568,'dark','reduce'],[390,844,'light','no-preference']]){
   const c=await browser.newContext({viewport:{width,height},colorScheme,reducedMotion,isMobile:true,hasTouch:true});
@@ -231,7 +231,7 @@ const steps=['Work out how long each moving leg takes.','Add the leg times and a
   await p.getByRole('heading',{name:'Lesson complete',exact:true}).waitFor();
   await press('View results');
   await p.getByRole('heading',{name:'Your breakdown',exact:true}).waitFor();
-  await p.getByText('1/2 marks in the final check',{exact:true}).waitFor();
+  assert.equal(await p.getByTestId('lesson-breakdown-score').getAttribute('aria-label'),'1/2 marks in the final check');
   await p.waitForFunction(()=>JSON.parse(localStorage.getItem('runs/v1/average-speed')||'[]').length===1);
   const run=await p.evaluate(()=>JSON.parse(localStorage.getItem('runs/v1/average-speed')).at(-1));
   assert.deepEqual(run.marks,beforeChallenge.marks,'optional challenge must not change the skill-check marks');
@@ -240,6 +240,7 @@ const steps=['Work out how long each moving leg takes.','Add the leg times and a
   assert.equal(run.outcomes['compare-times'],undefined);
   assert.equal(run.outcomes['build-the-method'],'assisted');
   assert.equal(run.outcomes['inspection-window'],'independent');
+  await press('Full breakdown');
   await press('Back to the map');
   await p.waitForURL(/\/learn/);
   await p.getByTestId('learn-drum-scroll').getByRole('button',{name:/^Distance, displacement and direction, /,pressed:true}).waitFor({timeout:12000});
