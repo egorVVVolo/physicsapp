@@ -6,6 +6,7 @@ import { Sheet } from '@/figures/Sheet';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius } from '@/theme/tokens';
 import { MainButton } from '@/ui/parts';
+import type { ResultStatus } from '@/ui/verdict-copy';
 import { Frame } from '../Frame';
 import { Body, Prompt, Title } from '../text';
 import { ToolButton } from './Controls';
@@ -20,8 +21,8 @@ export type AreaChallengeCard = {
   hint?: string;
 };
 
-export function AdaptiveFrame({ label, onAction, onFull, disabled, children, centered, figure, shownNote }: {
-  label: string; onAction: () => void; onFull: () => void; disabled?: boolean; shownNote?: number;
+export function AdaptiveFrame({ label, onAction, onFull, disabled, children, centered, figure, shownNote, resultStatus }: {
+  label: string; onAction: () => void; onFull: () => void; disabled?: boolean; shownNote?: number; resultStatus?: ResultStatus;
   children: ReactNode; centered?: boolean; figure?: GraphFig;
 }) {
   const { palette: p } = useTheme();
@@ -36,7 +37,7 @@ export function AdaptiveFrame({ label, onAction, onFull, disabled, children, cen
         </Pressable>
       </View>
       <Frame center={centered} fig={figure ? <Sheet fig={figure} n={1} still /> : undefined} stillContent endInView={shownNote}
-        footer={<MainButton label={label} onPress={onAction} disabled={disabled} />}>
+        footer={<MainButton label={label} onPress={onAction} resultStatus={resultStatus} disabled={disabled} />}>
         {children}
       </Frame>
     </View>
@@ -54,7 +55,7 @@ export function AdaptiveQuestion({ card, draft, change, hintUsed, onHint, feedba
 
   return (
     <AdaptiveFrame onFull={onFull} label="Check answers" onAction={onCheck} disabled={disabled}
-      figure={card.graph} shownNote={feedback ? 2 : hintUsed ? 3 : undefined}>
+      figure={card.graph} resultStatus={feedback ? 'invalid' : undefined} shownNote={feedback ? 2 : hintUsed ? 3 : undefined}>
       {/* Give Frame real reading blocks: a narrow phone can separate the graph,
           question and response without shrinking the plot or scrolling a tall form. */}
       <View key="prompt" style={styles.section}>
@@ -104,12 +105,12 @@ export function PilotText({ title, body, alternate }: { title: string; body: rea
   );
 }
 
-export function PilotOutcome({ title, result, graph, workings, onFinish }: { onFinish: () => void; title: string; result: string; graph: GraphFig; workings: readonly { title: string; line: string }[] }) {
+export function PilotOutcome({ title, result, graph, workings, onFinish, matches }: { onFinish: () => void; matches: boolean; title: string; result: string; graph: GraphFig; workings: readonly { title: string; line: string }[] }) {
   const [detail, setDetail] = useState<number>();
   const step = detail === undefined ? undefined : workings[detail];
 
   return (
-    <AdaptiveFrame key={detail ?? 'result'} onFull={onFinish} label="Finish practice" onAction={onFinish}>
+    <AdaptiveFrame key={detail ?? 'result'} onFull={onFinish} label="Finish practice" onAction={onFinish} resultStatus={matches ? 'correct' : 'incorrect'}>
       <View accessibilityLiveRegion="polite"><Title>{step?.title ?? title}</Title></View>
       {step ? <>
         <Sheet fig={graph} n={1} still />

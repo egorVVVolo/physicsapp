@@ -43,7 +43,8 @@ export function WorkedView({ screen, figN, onNext }: { screen: WorkedScreen; fig
   return (
     <Frame fig={screen.fig && <Sheet fig={screen.fig} n={figN} />} footer={
       <ReadingNav back={paged && current > 0 ? () => setPart(current - 1) : undefined}>
-        <MainButton label={button.label} onPress={button.onPress} disabled={button.disabled} />
+        <MainButton label={button.label} onPress={button.onPress} disabled={button.disabled}
+          resultStatus={asking && pick && right ? pick === right.id ? 'correct' : 'incorrect' : undefined} />
       </ReadingNav>} follow={paged ? undefined : current + (pick ? 1 : 0)} scrollToTop={paged ? current : undefined}>
       {!asking && <Title>{screen.title}</Title>}
       {shownSteps.length > 0 && <View style={[styles.page, { borderColor: p.paperLine, backgroundColor: p.paper }]}>

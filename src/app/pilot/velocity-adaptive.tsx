@@ -125,7 +125,7 @@ export default function VelocityAdaptiveRoute() {
   );
 
   if (step === 'offer') return (
-    <AdaptiveFrame key={step} onFull={fullLesson} label="Try a harder problem" disabled={busy} onAction={() => beginFollowup('transfer')} centered>
+    <AdaptiveFrame key={step} onFull={fullLesson} label="Try a harder problem" resultStatus="correct" disabled={busy} onAction={() => beginFollowup('transfer')} centered>
       <PilotText title="Your three values match" body={[
         'Try applying signed area to just part of a graph.',
       ]} alternate={{ label: 'See the full explanation', press: () => change(previous => ({ ...previous, step: 'support' })) }} />
@@ -141,7 +141,7 @@ export default function VelocityAdaptiveRoute() {
     const card = cases[step === 'retry-result' ? 'retry' : 'transfer'];
     const matches = run.followup?.checkpoint === 'ready' || (run.followup?.checkpoint === 'support' && run.followup.reason === 'hint');
     return (
-      <PilotOutcome key={step} onFinish={fullLesson} title={matches ? 'Those values match' : 'Compare your answers'}
+      <PilotOutcome key={step} onFinish={fullLesson} matches={matches} title={matches ? 'Those values match' : 'Compare your answers'}
         result={card.result} graph={card.graph} workings={card.workings} />
     );
   }
@@ -173,7 +173,7 @@ function Support({ reason, onFull, onRetry, busy }: {
   if (!part || detail === undefined) {
     const clue = reason === 'full' ? 'Read each side of zero before adding them.' : velocityAdaptiveSupport[reason];
     return (
-      <AdaptiveFrame onFull={onFull} label="Try a new graph" onAction={onRetry} disabled={busy} centered>
+      <AdaptiveFrame onFull={onFull} label="Try a new graph" onAction={onRetry} resultStatus={reason === 'hint' ? 'correct' : reason === 'full' ? undefined : 'incorrect'} disabled={busy} centered>
         <PilotText title={supportTitles[reason]} body={[clue]}
           alternate={{ label: 'See a worked example', press: () => setDetail(0) }} />
       </AdaptiveFrame>
@@ -185,7 +185,7 @@ function Support({ reason, onFull, onRetry, busy }: {
   const graph = done ? velocityAdaptiveWorkedGraph : { ...velocityAdaptiveWorkedGraph, areas: velocityAdaptiveWorkedGraph.areas?.slice(detail, detail + 1) };
   return (
     <AdaptiveFrame onFull={onFull} label={label} onAction={done ? onRetry : () => setDetail(detail + 1)} disabled={busy}
-      figure={graph}>
+      figure={graph} resultStatus="shown">
       <PilotText title={part.title} body={[part.line]} />
     </AdaptiveFrame>
   );
