@@ -150,7 +150,7 @@ export const stressStrainYoung: Lesson = {
     {
       id: 'graph',
       kind: 'explore',
-      instruction: 'B now carries 120 N. Adjust A to match B’s strain.',
+      instruction: 'Match the two strains.',
       fig: wireFig({ wires: [WA, WB], panel: 'graph', referenceLoad: 120 }),
       slider: { min: 0, max: EXPLORE.max, step: 10, tick: 10, label: 'Load on the wire', unit: 'N', symbol: 'F', dp: 0, start: LOAD },
       question: {

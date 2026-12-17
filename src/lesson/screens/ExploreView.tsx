@@ -10,7 +10,7 @@ import { LessonFigureColumn } from '@/figures/lesson-column';
 import { shuffled } from '@/session/shuffle';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
-import { Mark, MainButton, OptionCard, OptionList, useVerdictLock, VerdictButton } from '@/ui/parts';
+import { Mark, MainButton, OptionCard, OptionList, useVerdictLock, VerdictButton, VerdictFooter } from '@/ui/parts';
 import { recordPrimaryPress } from '@/ui/verdict-activation';
 import { Slider } from '@/ui/Slider';
 import { feedback } from '@/ui/feedback';
@@ -43,7 +43,8 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
   // footer, where it stays reachable even on a short desktop browser.
   const guidedWork = lessonId === 'work' && screen.id === 'turn-pull';
   const guidedAngle = lessonId === 'moments' && screen.id === 'angle';
-  const explicit = !!goal || !!endpoints || guidedWork || guidedAngle;
+  const wireMatch = lessonId === 'young' && screen.id === 'graph';
+  const explicit = wireMatch || !!goal || !!endpoints || guidedWork || guidedAngle;
   const onAxis = guidedAngle && value === sl.min;
   const split = phone || explicit;
   const showModel = !split || !answering;
@@ -149,15 +150,43 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
   // Keep the directions with the two live instruments they describe. On a
   // short viewport the pager otherwise shows a whole part with only the cue,
   // then removes it just as the first usable controls appear.
-  const wireMatch = lessonId === 'young' && screen.id === 'graph';
   const focusedOpening = wireMatch || guidedAngle || !!endpoints || guidedWork || (lessonId === 'power' && screen.id === 'gate-pair');
-  const openingCue = wireMatch ? 'Match the two strains.' : guidedAngle && onAxis ? 'The line goes through the nut.' : goal?.kind === 'gate' ? keepUnits(`Reach ${goal.distance} m in 1 s.`)
+  const openingCue = guidedAngle && onAxis ? 'The line goes through the nut.' : goal?.kind === 'gate' ? keepUnits(`Reach ${goal.distance} m in 1 s.`)
     : endpoints ? 'Compare Δp' : force?.instruction ?? screen.instruction;
   // The inline rebound ledger reserves its reading column on the first frame.
   const modelSheet = <Sheet fig={screen.fig} n={figN} live={value}
     caption={wireMatch ? 'Adjust A. B stays at 120 N.' : guidedAngle ? '' : goal?.kind === 'gate' ? keepUnits(`Gate at ${goal.distance} m`) : endpoints ? 'Right is positive' : undefined}
     reboundComparison={!!endpoints}
     gateObservation={goal?.kind === 'gate' ? { sample, onSettled: onGateSettled } : undefined} />;
+
+  // The graph compares specimens; the question compares quantities. Carry
+  // the last measurement over and keep the verdict on the action, not on
+  // a page of disabled options. This is still an ungraded observation.
+  if (wireMatch && answering) {
+    if (sel) {
+      const reading = options.find(o => o.id === sel);
+      return <Frame key="wire-slope-feedback" center footer={null} answerFooter={<VerdictFooter condense
+        verdict={solved
+          ? { tone: 'ok', title: 'Correct!', lead: 'Same steel, same slope.', why: q.right }
+          : { tone: 'bad', title: 'Not quite', text: reading?.hint }}
+        button={solved ? { label: 'Continue', onPress: onNext } : { label: 'Try again', onPress: () => setSel(null) }}
+      />}>
+        <Instruction>{reading?.label ?? ''}</Instruction>
+        {back}
+      </Frame>;
+    }
+    return <Frame key="wire-slope-question" settleOnOpen footer={back}>
+      <View style={styles.model}>
+        <Prompt compact={shortPhone}>{prompt}</Prompt>
+        <OptionList>{options.map(o => <OptionCard key={o.id} label={o.label} compact={shortPhone} checked={false}
+          disabled={wrong.includes(o.id)} state={wrong.includes(o.id) ? 'dim' : 'idle'}
+          onPress={() => {
+            setSel(o.id);
+            if (o.correct) feedback.right(); else { feedback.wrong(); setWrong(w => [...w, o.id]); }
+          }} />)}</OptionList>
+      </View>
+    </Frame>;
+  }
 
   return (
     <Frame settleOnOpen={focusedOpening} nextPartStatus={status} scrollToTop={answering ? 1 : 0} footer={retry || next}>
