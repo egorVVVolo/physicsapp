@@ -45,6 +45,9 @@ type Props = {
   calculation?: ResultPhase;
   /** Newly revealed blocks should be brought into view (without advancing the lesson). */
   follow?: number;
+  /** A one-shot edit request. Follow the surviving child with this blockId,
+   * or the final action when there are no choices left. */
+  followBlock?: { id: string | null; focus: boolean };
   endInView?: number;
   hiddenTailFooter?: (jump: () => void) => ReactNode;
   /** An answered substep may have more ungraded work on a later part. */
@@ -85,7 +88,7 @@ function PartArrow({ forward = false }: { forward?: boolean }) {
   </Svg>;
 }
 
-export function Frame({ children, footer, answerFooter, center, fig, figAfter, figAfterHeading, figFirst, stillContent, settleOnOpen, calculation, follow, endInView, hiddenTailFooter, nextPartStatus: partStatus, scrollToTop, startAtEnd }: Props) {
+export function Frame({ children, footer, answerFooter, center, fig, figAfter, figAfterHeading, figFirst, stillContent, settleOnOpen, calculation, follow, followBlock, endInView, hiddenTailFooter, nextPartStatus: partStatus, scrollToTop, startAtEnd }: Props) {
   const { width, height: screenHeight } = useWindowDimensions();
   const wide = isDesktopAnswer(width, screenHeight);
   const phone = Math.min(width, screenHeight) <= 600;
@@ -104,6 +107,7 @@ export function Frame({ children, footer, answerFooter, center, fig, figAfter, f
   const body = useRef<ComponentRef<typeof View>>(null);
   const column = useRef<ComponentRef<typeof View>>(null);
   const focusAfterTurn = useRef(false);
+  const action = useRef<ComponentRef<typeof View>>(null);
   const hasVerdict = answerFooter != null && answerFooter !== false;
   const items = childrenAsBlocks(children);
   if (fig) items.unshift({ key: FIG, node: fig });
@@ -133,8 +137,27 @@ export function Frame({ children, footer, answerFooter, center, fig, figAfter, f
   const fitBeforeFirstPaint = phone && !!(fig || figAfter || settleOnOpen) && !shared;
   const [firstLayoutReady, setFirstLayoutReady] = useState(!fitBeforeFirstPaint);
   const refit = phone && !!calculation;
+  // Follow an edit once, not every time the page is measured. A manual
+  // Previous or Next remains in charge until another edit is made.
   useLayoutEffect(() => {
-    if (!refit) return;
+    if (!followBlock) return;
+    const target = followBlock.id === null ? -1 : items.findIndex(({ node }) =>
+      isValidElement<{ blockId?: string }>(node) && node.props.blockId === followBlock.id);
+    focusAfterTurn.current = false;
+    if (phone) setPosition(target < 0 ? last : { at: 'block', key: items[target].key });
+    if (!followBlock.focus || Platform.OS !== 'web' || !(column.current instanceof HTMLElement)) return;
+    const container = target < 0 ? action.current : column.current.children[target];
+    if (!(container instanceof HTMLElement)) return;
+    const before = document.activeElement;
+    const id = requestAnimationFrame(() => {
+      if (document.activeElement !== document.body && document.activeElement !== before) return;
+      container.querySelector<HTMLElement>('[role="button"]:not([aria-disabled="true"])')?.focus({ preventScroll: phone });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [followBlock]);
+
+  useLayoutEffect(() => {
+    if (!refit && !(phone && followBlock)) return;
     // On web the new heights are already available before paint. Use the inner
     // measuring views: a hidden page's outer box is deliberately zero-height.
     const surface = body.current;
@@ -145,13 +168,13 @@ export function Frame({ children, footer, answerFooter, center, fig, figAfter, f
       if (height > 0 && rows.length === items.length && rows.every(h => h > 0)) {
         setSpace(height);
         setSizes(Object.fromEntries(items.map(({ key }, i) => [key, Math.ceil(rows[i] * 2) / 2])));
-        setPosition(figFirst && fig ? first : last);
+        if (refit) setPosition(figFirst && fig ? first : last);
         return;
       }
     }
     // Native needs onLayout. Use the same guarded measurement as initial entry.
-    setFirstLayoutReady(false);
-  }, [refit]);
+    if (refit) setFirstLayoutReady(false);
+  }, [refit, followBlock]);
   // The actual footer already owns its space. Keep it available for focus
   // while measuring the new body, including with reduced motion.
   const footerReady = firstLayoutReady || refit;
@@ -368,7 +391,7 @@ export function Frame({ children, footer, answerFooter, center, fig, figAfter, f
       </View>
       <View {...invisible(!footerReady)} style={[styles.footer, !footerReady && [styles.measuring, webHidden], hasVerdict && { backgroundColor: p.page, borderTopColor: calculation === 'revealing' ? p.page : p.line, borderTopWidth: 1 }]}>
         <View style={[styles.footerColumn, wide && styles.wide, stacked && styles.overlap]}>
-          <View {...invisible(nextPart)} style={nextPart && [styles.covered, stacked && styles.slot, webHidden]}>
+          <View ref={followBlock ? action : undefined} {...invisible(nextPart)} style={nextPart && [styles.covered, stacked && styles.slot, webHidden]}>
             {hasVerdict ? answerFooter : legacyTail && hiddenTailFooter ? hiddenTailFooter(jumpTail) : footer}
           </View>
           {/* Keep the original disabled Check in place until the measured

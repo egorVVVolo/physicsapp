@@ -2,7 +2,7 @@
 // Check locates the first misplaced row. Try again sends that row and the remaining sequence back.
 // Right: show the sheet as the rows turn green. Tries: two in the story, one in the Skill check.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import type { OrderScreen } from '@/content/types';
 import { Sheet } from '@/figures/Sheet';
 import { outcomeOf, STORY_TRIES, type Outcome, type Phase } from '@/session/logic';
@@ -17,6 +17,7 @@ import { useRightSound } from '../puzzle';
 import { useReducedMotionPref } from '@/ui/motion';
 import { Mark, VerdictFooter, type Verdict } from '@/ui/parts';
 import { Frame } from '../Frame';
+import { orderTarget } from '../order-target';
 import { CheckButton } from './CheckButton';
 import { Instruction, Prompt } from '../text';
 import { useReadingPages } from './ReadingNav';
@@ -29,6 +30,16 @@ type Props = {
   onChecked?: (rows: string[], wrongId?: string, outcome?: Outcome) => void;
 };
 
+export function useOrderEdit(pool: readonly { id: string }[], setRows: (rows: (string | null)[]) => void) {
+  const [followBlock, setFollowBlock] = useState<{ id: string | null; focus: boolean }>();
+  const edit = (rows: (string | null)[], edited?: string) => {
+    const focus = Platform.OS === 'web' && !!document.activeElement?.matches(':focus-visible');
+    setFollowBlock({ id: orderTarget(pool, rows, edited), focus });
+    setRows(rows);
+  };
+  return { followBlock, edit, resetTarget: () => setFollowBlock(undefined) };
+}
+
 export function OrderView({ screen, figN, phase, onOutcome, onWrong, onNext, onChecked, restoredRows, restoredMisses, restoredOutcome }: Props) {
   const phone = useReadingPages();
   const desk = useLessonType();
@@ -40,6 +51,7 @@ export function OrderView({ screen, figN, phase, onOutcome, onWrong, onNext, onC
   const n = screen.steps.length;
   const [saved] = useState(() => resumeOrder(screen, restoredRows, restoredMisses, restoredOutcome, tries));
   const [rows, setRows] = useState(saved.rows);
+  const { followBlock, edit } = useOrderEdit(pool, setRows);
   const [status, setStatus] = useState<OrderStatus>(saved.status);
   const [misses, setMisses] = useState(saved.misses);
   const [wrongFrom, setWrongFrom] = useState(saved.wrongFrom);
@@ -62,12 +74,12 @@ export function OrderView({ screen, figN, phase, onOutcome, onWrong, onNext, onC
     const at = rows.indexOf(null);
     if (at < 0) return;
     feedback.pick();
-    setRows(rows.map((r, i) => (i === at ? id : r)));
+    edit(rows.map((r, i) => (i === at ? id : r)), id);
   };
   const tapRow = (i: number) => {
     if (status !== 'answering' || rows[i] === null) return;
     feedback.pick();
-    setRows(rows.map((r, j) => (j === i ? null : r)));
+    edit(rows.map((r, j) => (j === i ? null : r)), rows[i]);
   };
 
   const check = () => {
@@ -109,7 +121,7 @@ export function OrderView({ screen, figN, phase, onOutcome, onWrong, onNext, onC
     button = {
       label: 'Try again',
       onPress: () => {
-        setRows(rows.map((r, i) => (i >= wrongFrom ? null : r)));
+        edit(rows.map((r, i) => (i >= wrongFrom ? null : r)));
         setWrongFrom(-1);
         setStatus('answering');
       },
@@ -174,7 +186,7 @@ export function OrderView({ screen, figN, phase, onOutcome, onWrong, onNext, onC
     : wrongFrom >= 0 ? 'The first misplaced row is marked.' : 'Try the order again.';
 
   return (
-    <Frame figFirst={shortChain}
+    <Frame figFirst={shortChain} followBlock={status === 'answering' ? followBlock : undefined}
       fig={screen.fig && <Sheet fig={locked ? revealed(screen.fig) : screen.fig} n={figN} />}
       footer={<CheckButton onPress={check} disabled={rows.includes(null) || status !== 'answering'} />}
       answerFooter={verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
@@ -189,7 +201,7 @@ export function OrderView({ screen, figN, phase, onOutcome, onWrong, onNext, onC
           greenDelay={reduced ? 0 : i * motion.stagger} disabled={status !== 'answering'} onPress={() => tapRow(i)} />
       ))}
       {!locked && pool.filter((s) => !placed.has(s.id)).map((s) => (
-        <StatementCard key={'choice-' + s.id} text={s.text} disabled={status !== 'answering'} onPress={() => tapCard(s.id)} />
+        <StatementCard key={'choice-' + s.id} blockId={s.id} text={s.text} disabled={status !== 'answering'} onPress={() => tapCard(s.id)} />
       ))}
     </Frame>
   );
@@ -252,7 +264,7 @@ export function Row({ n, text, itemKey, state, greenDelay, disabled, onPress }: 
 }
 
 /** A statement waiting to be put in a row. */
-export function StatementCard({ text, disabled, onPress }: { text: string; disabled: boolean; onPress: () => void }) {
+export function StatementCard({ text, disabled, onPress }: { blockId: string; text: string; disabled: boolean; onPress: () => void }) {
   const { palette: p } = useTheme();
   const desk = useLessonType();
   return (

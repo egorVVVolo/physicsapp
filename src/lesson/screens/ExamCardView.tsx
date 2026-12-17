@@ -27,7 +27,7 @@ import { Frame } from '../Frame';
 import { CheckButton } from './CheckButton';
 import { Instruction } from '../text';
 import { ChipRow, EquationBoard, quantityGuide, useResultPhase, type BoxState } from './BuildView';
-import { Row, StatementCard, orderInstruction, type RowState } from './OrderView';
+import { Row, StatementCard, orderInstruction, useOrderEdit, type RowState } from './OrderView';
 import { useReadingPages } from './ReadingNav';
 
 type Props = {
@@ -76,6 +76,7 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
   const options = useMemo(() => (part.kind === 'choice' ? shuffled(part.options, `${screen.id}.${part.id}`) : []), [part, screen.id]);
   const pool = useMemo(() => (part.kind === 'order' ? shuffled(part.steps, `${screen.id}.${part.id}`) : []), [part, screen.id]);
 
+  const { followBlock, edit, resetTarget } = useOrderEdit(pool, setRows);
   const ready = part.kind === 'choice' ? pick !== null : part.kind === 'build' ? allFilled(filled) : !rows.includes(null);
 
   const check = () => {
@@ -113,6 +114,7 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
     setPick(null);
     setFilled(emptyOf(np));
     setActive(null);
+    resetTarget();
     setRows(np.kind === 'order' ? np.steps.map(() => null) : []);
     setChecked(null);
   };
@@ -234,7 +236,7 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
             disabled={checked !== null}
             onPress={() => {
               feedback.pick();
-              setRows(rows.map((r, j) => (j === i ? null : r)));
+              edit(rows.map((r, j) => (j === i ? null : r)), id ?? undefined);
             }}
           />
         ))}
@@ -244,13 +246,14 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
             .map((s) => (
               <StatementCard
                 key={'choice-' + s.id}
+                blockId={s.id}
                 text={s.text}
                 disabled={false}
                 onPress={() => {
                   const k = rows.indexOf(null);
                   if (k < 0) return;
                   feedback.pick();
-                  setRows(rows.map((r, j) => (j === k ? s.id : r)));
+                  edit(rows.map((r, j) => (j === k ? s.id : r)), s.id);
                 }}
               />
             ))}
@@ -270,6 +273,7 @@ export function ExamCardView({ screen, cardKey, figN, paperFigure, restoredScore
       footer={complete ? <MainButton label="Continue" onPress={onNext} /> : <CheckButton onPress={check} disabled={!ready || checked !== null} />}
       calculation={phone ? resultPhase : null}
       answerFooter={verdict ? <VerdictFooter measuring={resultPhase === 'revealing'} verdict={verdict} previewWhy={false} button={last ? { label: 'Continue', onPress: onNext } : { label: 'Next part', onPress: nextPart }} /> : null}
+      followBlock={part.kind === 'order' && !checked && !complete ? followBlock : undefined}
       follow={at} scrollToTop={phone ? at : undefined}
       // Removing the value bank can move a checked calculation to another page.
       // Keep its exact result in view when the verdict arrives.
