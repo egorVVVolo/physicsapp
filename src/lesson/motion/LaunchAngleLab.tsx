@@ -465,9 +465,11 @@ const styles = StyleSheet.create({
   pickLabel: { fontFamily: font.bodySemi, fontSize: 16, lineHeight: 20, textAlign: 'center' },
   controls: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   readout: { borderWidth: 1, borderRadius: radius.m, padding: 12, gap: 5 },
-  trace: { width: '100%', aspectRatio: width / height },
-  sheet: { width: '100%', aspectRatio: width / height, borderWidth: 1, borderRadius: radius.m, overflow: 'hidden' },
-  landingSheet: { borderWidth: 1, borderRadius: radius.m, overflow: 'hidden' },
+  // A short desktop column may be wider than a phone is tall. Keep the
+  // measurement and its controls in view without changing either axis scale.
+  trace: { width: '100%', maxWidth: 470, alignSelf: 'center', aspectRatio: width / height },
+  sheet: { width: '100%', maxWidth: 470, alignSelf: 'center', aspectRatio: width / height, borderWidth: 1, borderRadius: radius.m, overflow: 'hidden' },
+  landingSheet: { width: '100%', maxWidth: 470, alignSelf: 'center', borderWidth: 1, borderRadius: radius.m, overflow: 'hidden' },
   landingReadings: { borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 5, paddingHorizontal: 12 },
   landingReading: { fontFamily: font.body, fontSize: 17, lineHeight: 21, fontVariant: ['tabular-nums'] },
   replay: { gap: 8 },
