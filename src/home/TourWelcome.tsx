@@ -35,7 +35,7 @@ export function TourWelcome({ onStart, onSkip, onExperiment }: Props) {
     </Pressable>}
   </>;
   return <View testID="app-tour-welcome" style={[s.page, { backgroundColor: p.page, paddingTop: safe.top + (compact ? 4 : 14) }]}>
-    <View style={[s.column, s.top, wide && s.wide, side]}>
+    <View style={[s.column, s.top, wide && s.wideTop, side]}>
       <View style={s.brand}>
         <Art xml={mark({ ring: p.ink, planet: p.force, star: reward.face })} width={34} />
         {width / scale >= 308 && <Text style={[s.name, { color: p.ink }]}>{APP_NAME}</Text>}
@@ -133,6 +133,7 @@ const s = StyleSheet.create({
   outer: { flexGrow: 1, justifyContent: 'center', paddingVertical: 6 },
   body: { alignItems: 'center', gap: 28 },
   tight: { gap: 10 },
+  wideTop: { maxWidth: 1080 },
   wide: { flexDirection: 'row-reverse', gap: 42, maxWidth: 1040 },
   copy: { gap: 9, width: '100%' },
   wideCopy: { flex: 1, minWidth: 0 },

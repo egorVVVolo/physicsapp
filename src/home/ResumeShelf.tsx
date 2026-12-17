@@ -83,11 +83,13 @@ export function ResumeList({ works, onClose, onOpen, restoreFocus }: {
 }
 
 const s = StyleSheet.create({
-  shelf: { flexDirection: 'row', alignItems: 'center', gap: 12, justifyContent: 'space-between' },
-  resume: { flex: 1, minWidth: 0, minHeight: touch, flexDirection: 'row', alignItems: 'center',
+  // Keep the longer words intact when the guide and a saved draft compete
+  // for width. Let the guide fall below, not the next syllable of Continue.
+  shelf: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 4, justifyContent: 'center' },
+  resume: { flexBasis: 178, flexGrow: 1, flexShrink: 1, minWidth: 0, minHeight: touch, flexDirection: 'row', alignItems: 'center',
     justifyContent: 'center', gap: 8, paddingVertical: 6, paddingHorizontal: 10, borderRadius: radius.m },
   words: { flexShrink: 1, minWidth: 0 },
-  action: { fontFamily: font.bodySemi, fontSize: 17, lineHeight: 22 },
+  action: { textAlign: 'center', fontFamily: font.bodySemi, fontSize: 17, lineHeight: 22 },
   wide: { fontSize: 19, lineHeight: 25 },
   detail: { fontFamily: font.body, fontSize: 17, lineHeight: 22 },
 });
