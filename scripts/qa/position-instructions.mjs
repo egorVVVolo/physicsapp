@@ -101,6 +101,32 @@ try {
           await press('Try again');
         }
       }
+      // The verdict can use two lines at enlarged text; the evidence must
+      // still fit above it and remain actionable without accidental scrolling.
+      await page.route(/lesson\/position-graph\?qa-index=0/, async route => {
+        const response = await route.fetch();
+        const body = (await response.text()).replace('</head>', '<style>[dir=auto]{font-size:29px!important;line-height:37px!important}</style></head>');
+        await route.fulfill({ response, body });
+      });
+      await open(0);
+      await press('Record the start');
+      await press('Watch the carrier');
+      await button('Plot 2 m at 2 s').waitFor();
+      await press('Plot 2 m at 2 s');
+      await press('Check point');
+      const retryBadge = button('Check point').getByTestId('button-verdict');
+      await retryBadge.waitFor();
+      assert.equal(await retryBadge.innerText(), 'Not quite');
+      await audit('point-large-miss', plot, text('Right time. Check the pointer.'), retryBadge, button('Plot 6 m at 2 s'));
+      await press('Plot 6 m at 2 s');
+      await press('Check point');
+      await press('Plot 10 m at 4 s');
+      await press('Check point');
+      const next = button('Read the slope');
+      const correctBadge = next.getByTestId('button-verdict');
+      await correctBadge.waitFor();
+      assert.equal(await correctBadge.innerText(), 'Correct');
+      await audit('plot-large-correct', plot, correctBadge, next);
       await page.close();
       continue;
     }
