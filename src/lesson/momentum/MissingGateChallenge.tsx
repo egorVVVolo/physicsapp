@@ -69,7 +69,7 @@ function Entry({ d, send, invalid }: { d: GateDraft; send: Send; invalid: boolea
     return () => cancelAnimationFrame(frame);
   }, [focusRetry]);
   return <View style={s.group}>
-    <Prompt>Predict B’s velocity just after contact.</Prompt>
+    <Prompt>B’s final velocity?</Prompt>
     {invalid && <Body accessibilityLiveRegion="polite" style={[s.note, { color: p.badText }]}>
       Enter a number in m/s. Use − for left.
     </Body>}
