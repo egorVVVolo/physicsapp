@@ -19,6 +19,7 @@ import { MixedIllustration } from '@/practice/MixedIllustration';
 import { firstMix, freshPriorities, mixView, type MixState } from '@/practice/mixed-review';
 import { MixedFreshShortcut } from '@/practice/MixedFreshShortcut';
 import { practiceLanding } from '@/practice/practice-landing';
+import { practiceSecondLookHref } from '@/lesson/transfer/receipt-review';
 import { SecondLookAssignment } from '@/practice/SecondLookAssignment';
 import { secondLook, type Repair } from '@/practice/second-look';
 import { checkIndex, type Checkpoint } from '@/practice/readiness';
@@ -125,9 +126,7 @@ function PracticeLanding() {
   const openCheck = () => router.push('/readiness-check');
   const openRepair = (repair: Repair) => {
     returnToRepair.current = Platform.OS === 'web' && !!document.activeElement?.matches(':focus-visible');
-    router.push({ pathname: '/quick-check', params: {
-      from: 'second-look', item: repair.check.id, lessonId: repair.lessonId, partId: repair.partId,
-    } });
+    router.push(practiceSecondLookHref(repair));
   };
   const checkDetail = check?.stage === 'complete' ? 'View results'
     : check && (check.answers.length || check.choice) ? `Resume at ${checkIndex(check) + 1} of ${unitOneCheck.length}`

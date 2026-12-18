@@ -57,12 +57,15 @@ export function createReceiptBindings() {
 
 const bindings = createReceiptBindings();
 export const isLessonReceiptBinding = bindings.accepts;
-export function lessonSecondLookHref(repair: Repair) {
+function secondLookHref(repair: Repair, source: 'lesson' | 'practice') {
   return {
     pathname: '/quick-check' as const,
     params: {
-      item: repair.check.id, from: 'second-look', source: 'lesson',
+      item: repair.check.id, from: 'second-look', source,
       lessonId: repair.lessonId, partId: repair.partId, receipt: bindings.bind(repair),
     },
   };
 }
+
+export const lessonSecondLookHref = (repair: Repair) => secondLookHref(repair, 'lesson');
+export const practiceSecondLookHref = (repair: Repair) => secondLookHref(repair, 'practice');

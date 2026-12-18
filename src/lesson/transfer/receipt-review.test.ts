@@ -4,7 +4,7 @@ import { lessons } from '../../content/lessons.ts';
 import { startState } from '../../session/logic.ts';
 import { quickCheckById } from '../../me/quickChecks.ts';
 import type { Repair } from '../../practice/second-look.ts';
-import { createReceiptBindings, isLessonReceiptBinding, lessonSecondLookHref, receiptReview, sameReceiptRepair } from './receipt-review.ts';
+import { createReceiptBindings, isLessonReceiptBinding, lessonSecondLookHref, practiceSecondLookHref, receiptReview, sameReceiptRepair } from './receipt-review.ts';
 
 const lesson = lessons['measuring-g'];
 const repair: Repair = { lessonId: lesson.id, partId: 'systematic', check: quickCheckById('timer')!, at: 1797425314310 };
@@ -51,4 +51,13 @@ test('preparing new optional links retains a short bounded in-memory ledger', ()
   for (let i = 0; i < 12; i++) current = ledger.bind(repair);
   assert.equal(ledger.accepts(first, repair), false);
   assert.equal(ledger.accepts(current, repair), true);
+});
+
+test('Practice also binds the exact receipt without exposing a score, answer or timestamp in the URL', () => {
+  const { receipt, ...params } = practiceSecondLookHref(repair).params;
+  assert.deepEqual(params, { from: 'second-look', source: 'practice', item: 'timer', lessonId: lesson.id, partId: 'systematic' });
+  assert.doesNotMatch(receipt, new RegExp(String(repair.at)));
+  assert.equal(isLessonReceiptBinding(receipt, repair), true);
+  assert.equal(isLessonReceiptBinding(receipt, { ...repair, at: repair.at + 1 }), false);
+  assert.equal(createReceiptBindings().accepts(receipt, repair), false);
 });
