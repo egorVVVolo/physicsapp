@@ -167,57 +167,144 @@ test('listing any number of missed parts reads the receipt and closure ledger on
   assert.deepEqual(reads(), [1, 1]);
 });
 
-test('two simultaneous independent closes merge under the shared lock; repeated close is idempotent', async () => {
-  const run = miss(timer);
-  run.outcomes[photo] = 'assisted';
-  const { store, kv, initial, writes } = storage(pack({ [first]: run }));
-  const [a, b] = await Promise.all([store.find(first, photo), store.find(first, timer)]);
-  assert.ok(a && b);
-  const firstClose = store.close(a);
-  const reopened = store.load();
-  await Promise.all([firstClose, store.close(b), store.close(a)]);
-  assert.deepEqual(await reopened, { [key(photo)]: at }, 'navigation back waits for the pending close');
-  assert.deepEqual(await store.load(), { [key(photo)]: at, [key(timer)]: at });
-  assert.equal(await store.find(first), undefined);
+const cameraLesson = 'another-seat';
+const camera = 'camera-speed';
+const sibling = 'frame-sign';
+
+test('a base answer is always guided, including a correct first check from an older client', async () => {
+  const { store, kv, initial, writes } = storage(pack({ [cameraLesson]: miss(camera, cameraLesson) }));
+  const r = (await store.find(cameraLesson, camera))!;
+  const opened = await store.open(r);
+  assert.equal(opened.check.id, 'camera');
+  assert.equal(opened.fresh?.id, 'camera-recheck');
+  assert.equal(opened.independent, false);
+  assert.equal(writes(), 0);
+  assert.deepEqual(await store.record(r, r.check.id, 1), { evidence: { stage: 'correct', picked: 1 }, closed: false });
+  assert.deepEqual(await store.load(), {});
+  assert.equal((await store.open(r)).evidence?.stage, 'correct');
+  assert.deepEqual(Object.fromEntries([...kv].filter(([key]) => key !== SECOND_LOOK_KEY)), initial);
+});
+
+test('a first wrong tap persists the hint and a second wrong tap settles the reveal before returning', async () => {
+  const { store, kv, initial, writes } = storage(pack({ [cameraLesson]: miss(camera, cameraLesson) }));
+  const r = (await store.find(cameraLesson, camera))!;
+  await store.record(r, 'camera', 0);
+  assert.deepEqual((await store.open(r)).evidence, { stage: 'retry', picked: 0 });
+  // A stale same-item tap or a duplicate Check must not overwrite resumed evidence.
+  const stale = await store.record(r, 'camera', 1);
+  assert.equal(stale.evidence.stage, 'retry');
+  assert.equal(writes(), 1);
+  const reveal = { stage: 'revealed', picked: 2, rejected: 0 };
+  assert.deepEqual(await store.record(r, 'camera', 2, 'retry'), { evidence: reveal, closed: false });
+  assert.deepEqual((await store.open(r)).evidence, reveal);
+  assert.deepEqual(await store.record(r, 'camera', 1), { evidence: reveal, closed: false });
+  assert.deepEqual(await store.load(), {});
   assert.equal(writes(), 2);
   assert.deepEqual(Object.fromEntries([...kv].filter(([key]) => key !== SECOND_LOOK_KEY)), initial);
 });
 
-test('denied or malformed storage is never treated as success; stale links cannot close the latest miss', async () => {
-  const state = pack();
-  const { store, kv, writes } = storage(state);
-  const repair = await store.find(first);
-  assert.ok(repair);
-  state.lastRuns[first] = miss(photo, first, tomorrow);
-  await assert.rejects(() => store.close(repair), SecondLookChanged);
-  assert.equal(await store.find(first).then(x => x?.at), tomorrow);
-  await assert.rejects(() => store.close({ ...repair, at: tomorrow, check: { ...repair.check, id: 'moved' } }), SecondLookChanged);
+test('fresh first-correct merges concurrent independent repairs and preserves old v1 closures', async () => {
+  const { store, kv, initial, writes } = storage(pack({
+    [cameraLesson]: miss(camera, cameraLesson),
+    [first]: miss(photo, first),
+  }));
+  kv.set(SECOND_LOOK_KEY, JSON.stringify({ v: 1, closed: { [key(timer)]: at - 1 } }));
+  const [a, b] = await Promise.all([store.find(cameraLesson, camera), store.find(first, photo)]);
+  assert.ok(a && b);
+  await assert.rejects(() => store.record(a, 'camera-recheck', 0), SecondLookChanged, 'never exposed');
+  const one = await store.open(a, 'fresh'), two = await store.open(b, 'fresh');
+  assert.equal(one.independent, true);
+  assert.equal(one.evidence, undefined);
+  const firstClose = store.record(a, one.check.id, one.check.correct);
+  const reopened = store.load();
+  const secondClose = store.record(b, two.check.id, two.check.correct);
+  assert.equal((await firstClose).closed, true);
+  assert.deepEqual(await reopened, { [key(camera, cameraLesson)]: at, [key(timer)]: at - 1 });
+  assert.equal((await secondClose).closed, true);
+  assert.deepEqual(await store.load(), { [key(camera, cameraLesson)]: at, [key(timer)]: at - 1, [key(photo)]: at });
+  assert.equal(await store.find(cameraLesson, camera), undefined);
+  await assert.rejects(() => store.record(a, one.check.id, one.check.correct), SecondLookChanged);
+  assert.equal(writes(), 4);
+  assert.deepEqual(Object.fromEntries([...kv].filter(([key]) => key !== SECOND_LOOK_KEY)), initial);
+});
+
+test('a hinted variant remains assisted across remount; a reused sibling and newer run have separate guided evidence', async () => {
+  const run = miss(camera, cameraLesson);
+  run.outcomes[sibling] = 'assisted';
+  const state = pack({ [cameraLesson]: run });
+  const { store } = storage(state);
+  const r = (await store.find(cameraLesson, camera))!;
+  const peer = (await store.find(cameraLesson, sibling))!;
+  const f = await store.open(r, 'fresh');
+  assert.equal((await store.open(peer)).fresh, undefined, 'even an unanswered fresh question has been seen');
+  assert.equal((await store.open(r)).freshStarted, true);
+  assert.equal((await store.open(r, 'fresh')).independent, true);
+  const first = await store.record(r, f.check.id, 1);
+  assert.deepEqual(first, { evidence: { stage: 'retry', picked: 1 }, closed: false });
+  assert.equal((await store.open(r)).freshStarted, true);
+  assert.deepEqual((await store.open(r, 'fresh')).evidence, first.evidence);
+  assert.equal((await store.open(r, 'fresh')).independent, false);
+  assert.deepEqual(await store.record(r, f.check.id, 0), first, 'race from an earlier tab does not inherit independence');
+  assert.deepEqual(await store.record(r, f.check.id, 0, 'retry'), {
+    evidence: { stage: 'assisted', picked: 0, rejected: 1 }, closed: false,
+  });
+  assert.equal((await store.open(peer)).evidence, undefined);
+  assert.equal((await store.open(peer)).fresh, undefined);
+  await assert.rejects(() => store.open(peer, 'fresh'), SecondLookChanged);
+  state.lastRuns[cameraLesson] = miss(camera, cameraLesson, tomorrow);
+  await assert.rejects(() => store.open(r), SecondLookChanged);
+  await assert.rejects(() => store.record(r, 'camera', 1), SecondLookChanged);
+  const newer = (await store.find(cameraLesson, camera))!;
+  const resumed = await store.open(newer);
+  assert.equal(newer.at, tomorrow);
+  assert.equal(resumed.evidence, undefined);
+  assert.equal(resumed.fresh, undefined, 'cannot claim a previously helped variant is unseen');
+  assert.deepEqual(await store.load(), {});
+});
+
+test('no authorized variant means honest guided practice; forged IDs and invalid picks never write', async () => {
+  const { store, writes } = storage(pack({ [first]: miss(timer) }));
+  const r = (await store.find(first, timer))!;
+  assert.equal((await store.open(r)).fresh, undefined);
+  await assert.rejects(() => store.open(r, 'fresh'), SecondLookChanged);
+  await assert.rejects(() => store.open({ ...r, check: { ...r.check, id: 'moved' } }), SecondLookChanged);
+  await assert.rejects(() => store.record(r, 'camera-recheck', 0), SecondLookChanged);
+  await assert.rejects(() => store.record(r, r.check.id, -1), SecondLookChanged);
+  assert.equal(writes(), 0);
+  assert.equal((await store.record(r, r.check.id, r.check.correct)).closed, false);
+  assert.equal((await store.open(r)).evidence?.stage, 'correct');
+});
+
+test('denied or malformed storage never displays unsaved help or generates closure', async () => {
+  const { store, kv, writes } = storage();
+  const r = (await store.find(first))!;
   kv.set(SECOND_LOOK_KEY, '{bad');
   await assert.rejects(() => store.find(first));
   assert.equal(kv.get(SECOND_LOOK_KEY), '{bad');
   assert.equal(writes(), 0);
   const failed = storage();
   failed.failWrite();
-  await assert.rejects(() => failed.store.close(repair), /Write denied/);
+  await assert.rejects(() => failed.store.record(r, r.check.id, 0), /Write denied/);
+  await assert.rejects(() => failed.store.open(r, 'fresh'), /Write denied/);
   assert.deepEqual(await failed.store.load(), {});
-  assert.equal(await failed.store.find(first).then(x => x?.at), at);
+  assert.equal((await failed.store.open(r)).evidence, undefined);
   failed.failRead();
   await assert.rejects(() => failed.store.load(), /Read denied/);
-  await assert.rejects(() => failed.store.close(repair), /Read denied/);
+  await assert.rejects(() => failed.store.record(r, r.check.id, 0), /Read denied/);
 });
 
 test('reset ordering does not resurrect a previous closure or remove settings', async () => {
   const state = pack();
   const { store, kv, serialize } = storage(state);
-  const repair = await store.find(first);
-  assert.ok(repair && SECOND_LOOK_KEY.startsWith('progress/'));
-  const close = store.close(repair);
+  const r = (await store.find(first))!;
+  const fresh = await store.open(r, 'fresh');
+  const pending = store.record(r, fresh.check.id, fresh.check.correct);
   await serialize(async () => {
     for (const key of kv.keys()) if (key.startsWith('progress/') || key === 'finished/v1') kv.delete(key);
     state.registeredFinished.clear();
   });
-  await close;
-  await assert.rejects(() => store.close(repair), SecondLookChanged);
+  await pending;
+  await assert.rejects(() => store.record(r, fresh.check.id, fresh.check.correct), SecondLookChanged);
   assert.deepEqual(await store.load(), {});
   assert.equal(await store.find(first), undefined);
   assert.equal(kv.get('prefs/v1'), '{preserved}');

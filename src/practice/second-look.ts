@@ -1,6 +1,7 @@
 import { lessons } from '../content/lessons.ts';
 import { questionIds } from '../content/types.ts';
 import { checkForLessonPart } from '../lesson/transfer/index.ts';
+import { secondLookVariant } from '../lesson/transfer/i39-variants.ts';
 import { lastCheckScore } from '../me/lessonEvidence.ts';
 import type { QuickCheck } from '../me/quickChecks.ts';
 import { readyRefs } from '../session/progress.ts';
@@ -95,52 +96,147 @@ export function secondLook(state: SecondLookState, records: SecondLookRecords, t
   return selected;
 }
 
-function readRecords(raw: string | null): SecondLookRecords {
-  if (raw === null) return {};
+export type RepairEvidence = Readonly<{
+  stage: 'retry' | 'revealed' | 'correct' | 'assisted';
+  picked: number;
+  rejected?: number;
+}>;
+export type SecondLookAttempt = Readonly<{
+  check: QuickCheck;
+  evidence?: RepairEvidence;
+  fresh?: QuickCheck;
+  freshStarted: boolean;
+  independent: boolean;
+}>;
+type AttemptRecord = { at: number; original: string; items: Record<string, RepairEvidence> };
+type Notebook = { v: 2; closed: SecondLookRecords; attempts: Record<string, AttemptRecord>; used: Record<string, string> };
+
+const validId = (id: unknown): id is string => typeof id === 'string' && /^[a-z0-9][a-z0-9-]{0,63}$/.test(id);
+const choice = (pick: unknown): pick is number => typeof pick === 'number' && Number.isInteger(pick) && pick >= 0 && pick <= 2;
+const clean = (): Notebook => ({ v: 2, closed: {}, attempts: {}, used: {} });
+
+function parseEvidence(data: unknown): RepairEvidence {
+  if (!object(data) || !choice(data.picked)) throw new Error('Invalid Second look answer');
+  const { stage, picked, rejected } = data;
+  if ((stage === 'retry' || stage === 'correct') && rejected === undefined) return { stage, picked };
+  if ((stage === 'revealed' || stage === 'assisted') && choice(rejected) && picked !== rejected) return { stage, picked, rejected };
+  throw new Error('Invalid Second look evidence');
+}
+
+function readNotebook(raw: string | null): Notebook {
+  if (raw === null) return clean();
   const data: unknown = JSON.parse(raw);
-  if (!object(data) || data.v !== 1 || !object(data.closed)) throw new Error('Invalid Second look history');
-  return Object.fromEntries(Object.entries(data.closed).flatMap(([key, at]) => {
+  if (!object(data) || (data.v !== 1 && data.v !== 2) || !object(data.closed)) throw new Error('Invalid Second look history');
+  const closed = Object.fromEntries(Object.entries(data.closed).flatMap(([key, at]) => {
     if (!writableKeys.has(key)) return []; // An older catalogue entry can retire.
     if (typeof at !== 'number' || !timestamp(at)) throw new Error('Invalid Second look record');
     return [[key, at]];
   }));
+  if (data.v === 1) return { ...clean(), closed }; // Preserve historical closures; never restamp them.
+  if (!object(data.attempts) || !object(data.used)) throw new Error('Invalid Second look notebook');
+  const attempts = Object.fromEntries(Object.entries(data.attempts).flatMap(([key, attempt]) => {
+    if (!writableKeys.has(key)) return [];
+    if (!object(attempt) || (typeof attempt.at !== 'number' || !timestamp(attempt.at)) || !validId(attempt.original) || !object(attempt.items)) {
+      throw new Error('Invalid Second look attempt');
+    }
+    const items = Object.fromEntries(Object.entries(attempt.items).map(([id, evidence]) => {
+      if (!validId(id)) throw new Error('Invalid Second look item');
+      return [id, parseEvidence(evidence)];
+    }));
+    return [[key, { at: attempt.at, original: attempt.original, items }]];
+  }));
+  const used = Object.fromEntries(Object.entries(data.used).map(([id, binding]) => {
+    if (!validId(id) || typeof binding !== 'string' || binding.length > 240) throw new Error('Invalid Second look binding');
+    return [id, binding];
+  }));
+  return { v: 2, closed, attempts, used };
 }
 
 export class SecondLookChanged extends Error {
   constructor() { super('This Second look is no longer available.'); }
 }
 
-/** Wires up to the study-finish lock so a reset or replay cannot race a close.
- * The only write is this bounded notebook of exact run IDs, no learner answers. */
+/** A transfer must be newly authored, have three distinct options, and target
+ * the verified missed skill. Its ID is not a regular Quick check bookmark. */
+function freshFor(repair: Repair, variantFor: (check: QuickCheck) => QuickCheck | undefined) {
+  const alt = variantFor(repair.check);
+  if (alt && validId(alt.id) && alt.id !== repair.check.id && alt.prompt !== repair.check.prompt
+    && alt.sources.includes(partKey(repair)) && choice(alt.correct)
+    && alt.options.length === 3 && new Set(alt.options).size === 3
+    && alt.options[alt.correct] !== repair.check.options[repair.check.correct]) return alt;
+}
+
+/** Run identity is scoped to the exact missed part and original item; a used
+ * variant ID is reserved separately so a reused sibling cannot offer the same
+ * seen solution as fresh. No source receipt or ordinary Quick check is edited. */
 export function createSecondLookStore(io: FreshIO, write: <T>(task: () => Promise<T>) => Promise<T>,
-  source: (lessonId: string) => Promise<SecondLookState>) {
-  const load = async () => readRecords(await io.getItem(SECOND_LOOK_KEY));
+  source: (lessonId: string) => Promise<SecondLookState>, variantFor: (check: QuickCheck) => QuickCheck | undefined = secondLookVariant) {
+  const read = async () => readNotebook(await io.getItem(SECOND_LOOK_KEY));
+  const resolve = async (repair: Repair, notebook: Notebook) => {
+    const key = partKey(repair);
+    if (!writableKeys.has(key) || !timestamp(repair.at)) throw new SecondLookChanged();
+    const available = secondLook(await source(repair.lessonId), {}, repair);
+    if (!available || available.at !== repair.at || available.check.id !== repair.check.id
+      || notebook.closed[key] === available.at) throw new SecondLookChanged();
+    const saved = notebook.attempts[key];
+    const record = saved?.at === available.at && saved.original === available.check.id
+      ? saved : { at: available.at, original: available.check.id, items: {} };
+    const binding = JSON.stringify([key, available.at, available.check.id]);
+    const alt = freshFor(available, variantFor);
+    const fresh = alt && (!Object.hasOwn(notebook.used, alt.id) || notebook.used[alt.id] === binding) ? alt : undefined;
+    return { key, record, binding, base: available.check, fresh };
+  };
   return {
-    // A fast Back after checking must not read the old card before close saves.
-    load: () => write(load),
+    load: () => write(async () => (await read()).closed),
     list(lessonId: string) {
       return write(async () => isSecondLookLesson(lessonId)
-        ? secondLookChoices(await source(lessonId), await load(), lessonId) : []);
+        ? secondLookChoices(await source(lessonId), (await read()).closed, lessonId) : []);
     },
     find(lessonId: string, partId?: string) {
       return write(async () => {
         if (!isSecondLookLesson(lessonId) || (partId !== undefined && !writableKeys.has(partKey({ lessonId, partId })))) return;
-        return secondLook(await source(lessonId), await load(), { lessonId, partId });
+        return secondLook(await source(lessonId), (await read()).closed, { lessonId, partId });
       });
     },
-    close(repair: Repair) {
+    open(repair: Repair, kind?: 'fresh'): Promise<SecondLookAttempt> {
       return write(async () => {
-        const { lessonId, partId, check, at } = repair;
-        const key = partKey(repair);
-        if (!writableKeys.has(key) || !timestamp(at)) throw new SecondLookChanged();
-        const state = await source(lessonId);
-        const records = await load();
-        const available = secondLook(state, {}, { lessonId, partId });
-        if (!available || available.at !== at || available.check.id !== check.id) throw new SecondLookChanged();
-        if (Object.hasOwn(records, key) && records[key] === at) return records;
-        const closed = { ...records, [key]: at };
-        await io.setItem(SECOND_LOOK_KEY, JSON.stringify({ v: 1, closed }));
-        return closed;
+        const notebook = await read();
+        const { base, fresh, record, binding } = await resolve(repair, notebook);
+        const check = kind === 'fresh' ? fresh : base;
+        if (!check) throw new SecondLookChanged();
+        // Reserve a new example before showing its words to this verified
+        // repair. Merely loading the ordinary/guided view never writes.
+        if (kind === 'fresh' && !Object.hasOwn(notebook.used, check.id)) {
+          notebook.used[check.id] = binding;
+          await io.setItem(SECOND_LOOK_KEY, JSON.stringify(notebook));
+        }
+        const evidence = record.items[check.id];
+        return { check, fresh, evidence, freshStarted: !!fresh && notebook.used[fresh.id] === binding,
+          independent: kind === 'fresh' && evidence === undefined };
+      });
+    },
+    record(repair: Repair, itemId: string, picked: number, expected?: RepairEvidence['stage']) {
+      return write(async () => {
+        if (!choice(picked)) throw new SecondLookChanged();
+        const notebook = await read();
+        const { key, record, binding, base, fresh } = await resolve(repair, notebook);
+        const check = itemId === base.id ? base : fresh?.id === itemId && notebook.used[itemId] === binding ? fresh : undefined;
+        if (!check) throw new SecondLookChanged();
+        const prior = record.items[itemId];
+        if (prior && (prior.stage !== expected || prior.stage !== 'retry' || prior.picked === picked)) {
+          return { evidence: prior, closed: false }; // Racing or repeating a check cannot bypass the first miss.
+        }
+        if (!prior && expected !== undefined) throw new SecondLookChanged();
+        const right = picked === check.correct;
+        const evidence: RepairEvidence = prior
+          ? { stage: right ? 'assisted' : 'revealed', picked, rejected: prior.picked }
+          : { stage: right ? 'correct' : 'retry', picked };
+        const independent = check === fresh && evidence.stage === 'correct';
+        notebook.attempts[key] = { ...record, items: { ...record.items, [itemId]: evidence } };
+        if (independent) notebook.closed = { ...notebook.closed, [key]: repair.at };
+        // A hint, exposure, or closure is one write before the UI displays it.
+        await io.setItem(SECOND_LOOK_KEY, JSON.stringify(notebook));
+        return { evidence, closed: independent };
       });
     },
   };
