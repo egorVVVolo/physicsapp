@@ -128,6 +128,7 @@ function Question({ check, largeText, repair, attempt, onFresh, onExit, exitLabe
   const [closed, setClosed] = useState(false);
   const [io, setIO] = useState<'ready' | 'saving' | 'failed'>('ready');
   const submitted = useRef(!!attempt?.evidence);
+  const dismissing = useRef(false);
   const { width, height, fontScale } = useWindowDimensions();
   const right = picked === check.correct;
   const retry = repair ? stage === 'retry' : !right && rejected === undefined;
@@ -156,6 +157,15 @@ function Question({ check, largeText, repair, attempt, onFresh, onExit, exitLabe
     } else if (right) feedback.right(); else feedback.wrong();
     show(true);
   };
+  const doneForNow = async () => {
+    if (!repair || dismissing.current) return;
+    dismissing.current = true;
+    setIO('saving');
+    try {
+      await secondLookStore.dismiss(repair);
+      onExit();
+    } catch { setIO('failed'); }
+  };
   const again = () => { reject(picked); pick(undefined); submitted.current = false; show(false); };
   const diagram = quickCheckDiagram(check.id, checked && !retry, p);
   // On the shortest phones the verdict takes the space previously occupied
@@ -169,8 +179,8 @@ function Question({ check, largeText, repair, attempt, onFresh, onExit, exitLabe
     status: revealed ? 'shown' : undefined,
     text: retry ? units(check.hint) : closed ? 'You solved a different example on your own. Your lesson score stays the same.'
       : onFresh ? attempt?.freshStarted ? 'Continue the follow-up where you left off.' : 'Now try the same idea in a different example.'
-      : repair ? attempt?.check.id !== repair.check.id ? 'Practised with help. Your lesson score stays the same.'
-        : 'No separate follow-up yet. Use Why? to review this example.' : undefined,
+      : repair ? attempt?.check.id !== repair.check.id ? 'Practised with help. Done for now puts this question away without changing your score.'
+        : 'No separate follow-up yet. Done for now puts this question away without changing your score.' : undefined,
     why: retry ? undefined : units(check.why),
   };
   const copy = verdictCopy(verdict, retry ? 'retry' : 'settled');
@@ -188,7 +198,7 @@ function Question({ check, largeText, repair, attempt, onFresh, onExit, exitLabe
   </>;
 
   if (io === 'failed') return <Frame center footer={<MainButton label={exitLabel} onPress={onExit} />}>
-    <Prompt>This answer couldn’t be saved.</Prompt><Body>Open Second look again from Practice. Your lesson score hasn’t changed.</Body>
+    <Prompt>{dismissing.current ? 'This question couldn’t be put away.' : 'This answer couldn’t be saved.'}</Prompt><Body>Open Second look again from Practice. Your lesson score hasn’t changed.</Body>
   </Frame>;
 
   return <ExplanationReturn.Provider value="Back to answer">
@@ -200,6 +210,7 @@ function Question({ check, largeText, repair, attempt, onFresh, onExit, exitLabe
         previewWhy={false} announcement={copy.summary} explanation={worked} explanationDialog={!!repair}
         button={retry ? { label: 'Try again', onPress: again }
           : onFresh ? { label: attempt?.freshStarted ? 'Resume follow-up' : 'Try new question', onPress: onFresh }
+          : repair && !closed ? { label: 'Done for now', onPress: doneForNow, disabled: io === 'saving' }
           : { label: exitLabel, onPress: onExit }} />}>
       {pageFeedback && check.prompt.length > 92
         ? units(check.prompt).replace(/([.?])\s+(?=[A-Z0-9])/g, '$1\n').split('\n').map((part, i) => <Prompt key={i}>{part}</Prompt>)
