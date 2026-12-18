@@ -77,7 +77,7 @@ export function forceTrial({ id, fig }: ExploreScreen, value: number): ForceTria
     };
     return {
       instruction: keepUnits('Try the 0.40 kg hanger. Read a before landing.'),
-      prompt: keepUnits(`You measured ${fixed(trolleyRun(fig, value).a, 2)} m/s² at ${fixed(value, 2)} kg. Predict: with a 0.80 kg hanger instead of 0.40 kg, how would a change?`),
+      prompt: keepUnits(`Measured: ${fixed(value, 2)} kg, ${fixed(trolleyRun(fig, value).a, 2)} m/s². Predict a at 0.80 kg.`),
       initial: 1, action: keepUnits('Try 0.80 kg'), title: 'First 0.40 s, before either hanger lands.',
       right: 'Twice the hanging weight pulls more mass. Tension and acceleration rise by 50%.',
       cases: [at(0.4), at(0.8)],

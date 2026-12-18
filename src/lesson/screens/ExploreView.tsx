@@ -169,6 +169,33 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
   // The graph compares specimens; the question compares quantities. Carry
   // the last measurement over and keep the verdict on the action, not on
   // a page of disabled options. This is still an ungraded observation.
+  if (hangerTrial && force && answering) {
+    // Keep the tested setting in the same visual block as the three choices.
+    // Once checked, the main action itself carries the verdict and the
+    // heavier run is an optional experiment, not evidence shown in advance.
+    if (sel) return <Frame key="hanger-result" settleOnOpen center
+      footer={<VerdictButton resultStatus={solved ? 'correct' : 'incorrect'}
+        label={solved ? 'Continue' : 'Try again'} onPress={solved ? onNext : () => setSel(null)} />}>
+      <View style={styles.model}>
+        <Prompt compact={shortPhone}>{options.find(o => o.id === sel)!.label}</Prompt>
+        <Text accessibilityLiveRegion="polite" style={[styles.inlineText, { color: p.ink }]}>{solved ? force.right : hint}</Text>
+        <ToolButton label={force.action} onPress={() => setTesting(true)} />
+      </View>
+      {back}
+    </Frame>;
+    return <Frame key="hanger-prediction" settleOnOpen footer={back}>
+      <View style={styles.model}>
+        <Prompt compact={shortPhone}>{force.prompt}</Prompt>
+        <OptionList>{options.map(o => <OptionCard key={o.id} label={o.label} compact={shortPhone} checked={false}
+          disabled={wrong.includes(o.id)} state={wrong.includes(o.id) ? 'dim' : 'idle'}
+          onPress={() => {
+            setSel(o.id);
+            if (o.correct) feedback.right(); else { feedback.wrong(); setWrong(w => [...w, o.id]); }
+          }} />)}</OptionList>
+      </View>
+    </Frame>;
+  }
+
   if (wireMatch && answering) {
     if (sel) {
       const reading = options.find(o => o.id === sel);

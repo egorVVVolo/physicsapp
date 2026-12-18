@@ -38,7 +38,7 @@ test('balanced pulls preserve either launch speed on one clock and ruler', () =>
 test('compare hanger runs before either lands; twice the driving force gives 1.5 times the distance', () => {
   const t = trial('f-ma', 'coast', 0.2);
   assert.match(t.prompt, /1\.96\sm\/s²/);
-  assert.match(t.prompt, /0\.40\skg/);
+  assert.match(t.prompt, /0\.20\skg/);
   const [a, b] = t.cases;
   assert.ok(a.shot.kind === 'track' && b.shot.kind === 'track');
   assert.equal(a.shot.limit, b.shot.limit);
@@ -101,8 +101,8 @@ test('the trial action keeps each number and unit together when enlarged control
 test('the hanger lab keeps the measured run distinct from the transfer and original landing', async () => {
   const { learnerScreen } = await import('../../content/learner-screen.ts');
   const t = trial('f-ma', 'coast', .4);
-  assert.match(t.prompt, /measured 3\.27\sm\/s² at 0\.40\skg/);
-  assert.match(t.prompt, /Predict:.*0\.80\skg/);
+  assert.match(t.prompt, /Measured: 0\.40\skg, 3\.27\sm\/s²/);
+  assert.match(t.prompt, /Predict.*0\.80\skg/);
   assert.doesNotMatch(t.prompt + t.instruction, /4\.9[01]|50%/);
   const lesson = lessons['f-ma'];
   const original = lesson.story.find(s => s.id === 'slack')!;
