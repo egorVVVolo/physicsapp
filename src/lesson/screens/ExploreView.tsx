@@ -46,8 +46,11 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
   const wireMatch = lessonId === 'young' && screen.id === 'graph';
   const hookeTrial = lessonId === 'hooke' && screen.fig.kind === 'spring' &&
     (screen.id === 'zero-mark' || screen.id === 'graph');
+  // The pulley transfer is an unseen run. On desktop as on phones, keep its
+  // prediction separate from the adjustable 0.20/0.40 kg apparatus.
+  const hangerTrial = lessonId === 'f-ma' && screen.id === 'coast' && screen.fig.kind === 'pulley';
   const guidedQuestion = guidedAngle || hookeTrial;
-  const explicit = wireMatch || hookeTrial || !!goal || !!endpoints || guidedWork || guidedAngle;
+  const explicit = hangerTrial || wireMatch || hookeTrial || !!goal || !!endpoints || guidedWork || guidedAngle;
   const onAxis = guidedAngle && value === sl.min;
   const split = phone || explicit;
   const showModel = !split || !answering;
@@ -131,7 +134,7 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
   const toQuestion = () => {
     if (explicit) {
       const current = live.current;
-      if (!current.onModel || (endpoints && !reboundReady) || (guidedAngle && current.value !== sl.min)) return;
+      if (!current.onModel || (hangerTrial && current.value !== sl.max) || (endpoints && !reboundReady) || (guidedAngle && current.value !== sl.min)) return;
       if (goal && !rig) {
         const observation = energyGoal(lessonId, screen, current.value);
         if (!observation || !canCommitEnergyGoal(observation, current.settled)) return;
@@ -146,7 +149,7 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
   const next = <Button key={showModel ? 'model' : 'question'} resultStatus={status}
     label={rig ? 'Return to comparison' : split && showModel ? 'Go to question' : 'Continue'}
     onPress={rig || (split && showModel) ? toQuestion : onNext}
-    disabled={split && showModel ? (guidedAngle ? !onAxis : endpoints ? !reboundReady : goal ? !rig && !canCommitEnergyGoal(goal, !gateTiming) : !moved) : !solved} />;
+    disabled={split && showModel ? (hangerTrial ? value !== sl.max : guidedAngle ? !onAxis : endpoints ? !reboundReady : goal ? !rig && !canCommitEnergyGoal(goal, !gateTiming) : !moved) : !solved} />;
   const prompt = goal?.kind === 'slide' ? keepUnits('At 70 N friction, can the 7.0 m slide keep Ella’s exit speed at or below 3 m/s?')
     : goal?.kind === 'gate' ? keepUnits('Same 8 m/s, now ride 16 m. What changes?')
     : force?.prompt ?? (showModel ? q.prompt : trialPrompt(screen, value));
@@ -154,7 +157,7 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
   // Keep the directions with the two live instruments they describe. On a
   // short viewport the pager otherwise shows a whole part with only the cue,
   // then removes it just as the first usable controls appear.
-  const focusedOpening = wireMatch || guidedQuestion || !!endpoints || guidedWork || (lessonId === 'power' && screen.id === 'gate-pair');
+  const focusedOpening = hangerTrial || wireMatch || guidedQuestion || !!endpoints || guidedWork || (lessonId === 'power' && screen.id === 'gate-pair');
   const openingCue = guidedAngle && onAxis ? 'The line goes through the nut.' : goal?.kind === 'gate' ? keepUnits(`Reach ${goal.distance} m in 1 s.`)
     : endpoints ? 'Compare Δp' : force?.instruction ?? screen.instruction;
   // The inline rebound ledger reserves its reading column on the first frame.
@@ -243,13 +246,13 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
       </View>}
       {(endpoints ? answering && reboundReady : goal ? answering && !!committed : moved && (!split || answering)) && (
         <>
-          {!springReceipt && <Prompt compact={guidedQuestion && shortPhone} live={guidedQuestion && shortPhone ? 'polite' : undefined}>{compactHint || prompt}</Prompt>}
+          {!springReceipt && <Prompt compact={(guidedQuestion || hangerTrial) && shortPhone} live={guidedQuestion && shortPhone ? 'polite' : undefined}>{compactHint || prompt}</Prompt>}
           {committed && <EnergyGoalReading evidence={committed.goal.evidence} />}
           <OptionList columns={hookeTrial && shortPhone && !solved ? 2 : undefined}>
             {choices.map((o) => (
               <OptionCard
                 key={o.id}
-                compact={hookeTrial && shortPhone && !solved} label={o.label} checked={o.id === sel}
+                compact={(hookeTrial || hangerTrial) && shortPhone && !solved} label={o.label} checked={o.id === sel}
                 state={solved && o.id === sel ? 'right' : wrong.includes(o.id) ? (o.id === sel ? 'wrong' : 'dim') : solved ? 'dim' : 'idle'}
                 disabled={solved || wrong.includes(o.id)}
                 onPress={() => {

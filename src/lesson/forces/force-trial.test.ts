@@ -49,7 +49,7 @@ test('compare hanger runs before either lands; twice the driving force gives 1.5
   assert.ok(Math.abs(b.shot.tension - 1.5 * a.shot.tension) < 1e-10);
   assert.match(a.reason, /3\.92\sN/);
   assert.match(b.reason, /7\.85\sN/);
-  assert.match(t.right!, /tension.*50%/);
+  assert.match(t.right!, /tension.*50%/i);
   assert.ok(Math.abs(a.shot.points.at(-1)! - 0.2616) < 1e-10);
   assert.ok(Math.abs(b.shot.points.at(-1)! - 0.3924) < 1e-10);
   assert.match(b.reason, /1\.60\skg/);
@@ -95,4 +95,20 @@ test('the trial action keeps each number and unit together when enlarged control
   for (const t of [trial('f-ma', 'coast', 0.4), trial('f-ma', 'pull', 100), trial('normal-reaction', 'slider', 2)]) {
     assert.match(t.action, /\d\u00a0(?:kg|m\/s)/u);
   }
+});
+
+// An observed setting must never masquerade as the untested heavier hanger.
+test('the hanger lab keeps the measured run distinct from the transfer and original landing', async () => {
+  const { learnerScreen } = await import('../../content/learner-screen.ts');
+  const t = trial('f-ma', 'coast', .4);
+  assert.match(t.prompt, /measured 3\.27\sm\/s² at 0\.40\skg/);
+  assert.match(t.prompt, /Predict:.*0\.80\skg/);
+  assert.doesNotMatch(t.prompt + t.instruction, /4\.9[01]|50%/);
+  const lesson = lessons['f-ma'];
+  const original = lesson.story.find(s => s.id === 'slack')!;
+  const next = learnerScreen(lesson.id, original);
+  assert.ok(next.kind === 'order');
+  assert.match(next.prompt, /0\.20\skg/);
+  assert.match(next.why, /0\.20\skg.*1\.40\sm\/s/);
+  assert.deepEqual(next.steps.map(s => s.id), ['lands', 'nothing', 'zero', 'steady']);
 });

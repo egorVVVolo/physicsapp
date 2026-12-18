@@ -86,10 +86,10 @@ const notes: Record<string, Copy> = keepUnitsIn({
     hints: { A: 'A positive slope still needs a forward force. What can supply one after landing?', C: 'A negative slope requires a backward force. The track is smooth.' },
   },
   'f-ma/slack': {
-    kind: 'order', prompt: 'A smooth trolley keeps rolling after the hanger lands. Explain the final equal gaps in order.',
+    kind: 'order', prompt: 'Back to the 0.20 kg hanger. After it lands, why are the trolley’s dots equally spaced?',
     observation: { kind: 'pulley', ...LAB, at: 'landed', play: true },
     steps: { lands: 'The hanger lands and the string slackens.', nothing: 'Tension vanishes. The smooth track exerts no friction.', zero: 'The trolley’s resultant and acceleration are zero.', steady: 'It keeps its landing speed of 1.40 m/s.' },
-    why: 'Each equal time interval adds the same displacement. With no resultant, the trolley keeps the velocity it had when the string went slack.',
+    why: 'In the original 0.20 kg run the trolley reached 1.40 m/s. Once the string went slack, no horizontal force changed that speed. Each 0.10 s left the same gap.',
   },
   'f-ma/double': {
     kind: 'estimate', prompt: 'Second run: 300 N right, 100 N left. Set the acceleration of the same 40 kg crate.',

@@ -72,14 +72,14 @@ export function forceTrial({ id, fig }: ExploreScreen, value: number): ForceTria
       return {
         label: keepUnits(`${fixed(mass, 2)} kg`),
         shot: { kind: 'track', object: 'trolley', tension: run.T, points, limit: fig.drop, elapsed: 0.4 },
-        reason: keepUnits(`The hanger’s ${fixed(run.W, 2)} N weight drives ${fixed(fig.trolley + mass, 2)} kg in all.`),
+        reason: keepUnits(`${fixed(run.W, 2)} N pulls ${fixed(fig.trolley + mass, 2)} kg: a = ${fixed(run.a, 2)} m/s².`),
       };
     };
     return {
-      instruction: keepUnits('Double the hanger mass. Does acceleration double too?'),
-      prompt: keepUnits(`${fixed(value, 2)} kg gave ${fixed(trolleyRun(fig, value).a, 2)} m/s². From 0.40 kg to 0.80 kg, how does acceleration change?`),
-      initial: 1, action: keepUnits('Try 0.80 kg'), title: 'Same trolley, heavier hanger.',
-      right: 'The hanger’s weight doubles. String tension and acceleration rise by only 50%.',
+      instruction: keepUnits('Try the 0.40 kg hanger. Read a before landing.'),
+      prompt: keepUnits(`You measured ${fixed(trolleyRun(fig, value).a, 2)} m/s² at ${fixed(value, 2)} kg. Predict: with a 0.80 kg hanger instead of 0.40 kg, how would a change?`),
+      initial: 1, action: keepUnits('Try 0.80 kg'), title: 'First 0.40 s, before either hanger lands.',
+      right: 'Twice the hanging weight pulls more mass. Tension and acceleration rise by 50%.',
       cases: [at(0.4), at(0.8)],
     };
   }
