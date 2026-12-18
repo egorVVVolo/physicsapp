@@ -34,7 +34,7 @@ const variants: Readonly<Record<string, Omit<QuickCheck, 'sources'>>> = {
   lift: {
     id: 'lift-recheck',
     action: 'Weigh a crate in a cable car',
-    prompt: 'In a cable car, a 20 kg crate accelerates up at 3 m/s². Floor’s push? Use g = 10 m/s².',
+    prompt: 'A 20 kg crate accelerates up at 3 m/s². Floor’s push? Use g = 10 m/s².',
     options: ['260 N', '140 N', '200 N'],
     correct: 0,
     hint: 'For the crate to accelerate upwards, is the floor’s upward push larger or smaller than the weight?',
