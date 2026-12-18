@@ -83,7 +83,7 @@ function PracticeLanding() {
   const [freshHub, setFreshHub] = useState(false);
   const [mixCueHeight, setMixCueHeight] = useState(0);
   const [courseRead, setCourseRead] = useState<boolean>();
-  const [repairRecords, setRepairRecords] = useState<Awaited<ReturnType<typeof secondLookStore.load>> | null>();
+  const [repairRecords, setRepairRecords] = useState<Awaited<ReturnType<typeof secondLookStore.loadRecommendations>> | null>();
   const repairButton = useRef<ComponentRef<typeof Pressable>>(null);
   const basePrimary = useRef<ComponentRef<typeof Pressable>>(null);
   const returnToRepair = useRef(false);
@@ -108,7 +108,7 @@ function PracticeLanding() {
     setMix(undefined);
     mixedReview.load().then(s => { if (live) setMix(s); }, () => { if (live) setMix(null); });
     readinessCheck.load().then(s => { if (live) setCheck(s); }, () => { if (live) setCheck(undefined); });
-    secondLookStore.load().then(s => { if (live) setRepairRecords(s); }, () => { if (live) setRepairRecords(null); });
+    secondLookStore.loadRecommendations().then(s => { if (live) setRepairRecords(s); }, () => { if (live) setRepairRecords(null); });
     return () => {
       live = false;
       setMix(undefined);
