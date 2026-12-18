@@ -309,3 +309,36 @@ test('reset ordering does not resurrect a previous closure or remove settings', 
   assert.equal(await store.find(first), undefined);
   assert.equal(kv.get('prefs/v1'), '{preserved}');
 });
+
+test('Done for now retires only a settled guided recommendation, not a result or a newer missed run', async () => {
+  const state = pack({ [first]: miss(timer) });
+  const { store, kv } = storage(state);
+  const old = (await store.find(first, timer))!;
+  await assert.rejects(() => store.dismiss(old), SecondLookChanged);
+  await store.record(old, old.check.id, (old.check.correct + 1) % 3);
+  await assert.rejects(() => store.dismiss(old), SecondLookChanged, 'first hint is not settled');
+  await store.record(old, old.check.id, old.check.correct, 'retry');
+  await store.dismiss(old);
+  assert.deepEqual(await store.load(), {});
+  assert.deepEqual(await store.loadRecommendations(), { [key(timer)]: at });
+  assert.equal(await store.find(first, timer), undefined);
+  assert.deepEqual(JSON.parse(kv.get(SECOND_LOOK_KEY)!).closed, {});
+  assert.deepEqual(state.lastRuns[first], miss(timer));
+  state.lastRuns[first] = miss(timer, first, tomorrow);
+  assert.equal((await store.find(first, timer))?.at, tomorrow);
+  await assert.rejects(() => store.dismiss(old), SecondLookChanged);
+});
+
+test('finishing a guided example does not dismiss an unused authored variant', async () => {
+  const { store } = storage(pack({ [cameraLesson]: miss(camera, cameraLesson) }));
+  const r = (await store.find(cameraLesson, camera))!;
+  await store.record(r, r.check.id, r.check.correct);
+  await assert.rejects(() => store.dismiss(r), SecondLookChanged);
+  const f = await store.open(r, 'fresh');
+  await store.record(r, f.check.id, 1);
+  await assert.rejects(() => store.dismiss(r), SecondLookChanged);
+  await store.record(r, f.check.id, 0, 'retry');
+  await store.dismiss(r);
+  assert.deepEqual(await store.load(), {});
+  assert.deepEqual(await store.loadRecommendations(), { [key(camera, cameraLesson)]: at });
+});

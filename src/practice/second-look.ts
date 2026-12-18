@@ -109,11 +109,11 @@ export type SecondLookAttempt = Readonly<{
   independent: boolean;
 }>;
 type AttemptRecord = { at: number; original: string; items: Record<string, RepairEvidence> };
-type Notebook = { v: 2; closed: SecondLookRecords; attempts: Record<string, AttemptRecord>; used: Record<string, string> };
+type Notebook = { v: 2; closed: SecondLookRecords; reviewed: SecondLookRecords; attempts: Record<string, AttemptRecord>; used: Record<string, string> };
 
 const validId = (id: unknown): id is string => typeof id === 'string' && /^[a-z0-9][a-z0-9-]{0,63}$/.test(id);
 const choice = (pick: unknown): pick is number => typeof pick === 'number' && Number.isInteger(pick) && pick >= 0 && pick <= 2;
-const clean = (): Notebook => ({ v: 2, closed: {}, attempts: {}, used: {} });
+const clean = (): Notebook => ({ v: 2, closed: {}, reviewed: {}, attempts: {}, used: {} });
 
 function parseEvidence(data: unknown): RepairEvidence {
   if (!object(data) || !choice(data.picked)) throw new Error('Invalid Second look answer');
@@ -127,13 +127,17 @@ function readNotebook(raw: string | null): Notebook {
   if (raw === null) return clean();
   const data: unknown = JSON.parse(raw);
   if (!object(data) || (data.v !== 1 && data.v !== 2) || !object(data.closed)) throw new Error('Invalid Second look history');
-  const closed = Object.fromEntries(Object.entries(data.closed).flatMap(([key, at]) => {
+  const records = (values: Record<string, unknown>) => Object.fromEntries(Object.entries(values).flatMap(([key, at]) => {
     if (!writableKeys.has(key)) return []; // An older catalogue entry can retire.
     if (typeof at !== 'number' || !timestamp(at)) throw new Error('Invalid Second look record');
     return [[key, at]];
   }));
+  const closed = records(data.closed);
   if (data.v === 1) return { ...clean(), closed }; // Preserve historical closures; never restamp them.
-  if (!object(data.attempts) || !object(data.used)) throw new Error('Invalid Second look notebook');
+  if (!object(data.attempts) || !object(data.used) || (data.reviewed !== undefined && !object(data.reviewed))) {
+    throw new Error('Invalid Second look notebook');
+  }
+  const reviewed = data.reviewed === undefined ? {} : records(data.reviewed);
   const attempts = Object.fromEntries(Object.entries(data.attempts).flatMap(([key, attempt]) => {
     if (!writableKeys.has(key)) return [];
     if (!object(attempt) || (typeof attempt.at !== 'number' || !timestamp(attempt.at)) || !validId(attempt.original) || !object(attempt.items)) {
@@ -149,7 +153,7 @@ function readNotebook(raw: string | null): Notebook {
     if (!validId(id) || typeof binding !== 'string' || binding.length > 240) throw new Error('Invalid Second look binding');
     return [id, binding];
   }));
-  return { v: 2, closed, attempts, used };
+  return { v: 2, closed, reviewed, attempts, used };
 }
 
 export class SecondLookChanged extends Error {
@@ -172,12 +176,15 @@ function freshFor(repair: Repair, variantFor: (check: QuickCheck) => QuickCheck 
 export function createSecondLookStore(io: FreshIO, write: <T>(task: () => Promise<T>) => Promise<T>,
   source: (lessonId: string) => Promise<SecondLookState>, variantFor: (check: QuickCheck) => QuickCheck | undefined = secondLookVariant) {
   const read = async () => readNotebook(await io.getItem(SECOND_LOOK_KEY));
+  const hidden = ({ closed, reviewed }: Notebook) => ({ ...reviewed, ...closed, ...Object.fromEntries(
+    Object.entries(reviewed).filter(([key, at]) => at > (closed[key] ?? 0))),
+  });
   const resolve = async (repair: Repair, notebook: Notebook) => {
     const key = partKey(repair);
     if (!writableKeys.has(key) || !timestamp(repair.at)) throw new SecondLookChanged();
     const available = secondLook(await source(repair.lessonId), {}, repair);
     if (!available || available.at !== repair.at || available.check.id !== repair.check.id
-      || notebook.closed[key] === available.at) throw new SecondLookChanged();
+      || notebook.closed[key] === available.at || notebook.reviewed[key] === available.at) throw new SecondLookChanged();
     const saved = notebook.attempts[key];
     const record = saved?.at === available.at && saved.original === available.check.id
       ? saved : { at: available.at, original: available.check.id, items: {} };
@@ -188,14 +195,15 @@ export function createSecondLookStore(io: FreshIO, write: <T>(task: () => Promis
   };
   return {
     load: () => write(async () => (await read()).closed),
+    loadRecommendations: () => write(async () => hidden(await read())),
     list(lessonId: string) {
       return write(async () => isSecondLookLesson(lessonId)
-        ? secondLookChoices(await source(lessonId), (await read()).closed, lessonId) : []);
+        ? secondLookChoices(await source(lessonId), hidden(await read()), lessonId) : []);
     },
     find(lessonId: string, partId?: string) {
       return write(async () => {
         if (!isSecondLookLesson(lessonId) || (partId !== undefined && !writableKeys.has(partKey({ lessonId, partId })))) return;
-        return secondLook(await source(lessonId), (await read()).closed, { lessonId, partId });
+        return secondLook(await source(lessonId), hidden(await read()), { lessonId, partId });
       });
     },
     open(repair: Repair, kind?: 'fresh'): Promise<SecondLookAttempt> {
@@ -213,6 +221,18 @@ export function createSecondLookStore(io: FreshIO, write: <T>(task: () => Promis
         const evidence = record.items[check.id];
         return { check, fresh, evidence, freshStarted: !!fresh && notebook.used[fresh.id] === binding,
           independent: kind === 'fresh' && evidence === undefined };
+      });
+    },
+    dismiss(repair: Repair): Promise<void> {
+      return write(async () => {
+        const notebook = await read();
+        const { key, record, base, fresh } = await resolve(repair, notebook);
+        const evidence = record.items[(fresh ?? base).id];
+        if (!evidence || evidence.stage === 'retry') throw new SecondLookChanged();
+        // This is a learner's opt-out from a suggestion, not proof of mastery.
+        // Never retire an untried independent variant by finishing guided work.
+        notebook.reviewed = { ...notebook.reviewed, [key]: repair.at };
+        await io.setItem(SECOND_LOOK_KEY, JSON.stringify(notebook));
       });
     },
     record(repair: Repair, itemId: string, picked: number, expected?: RepairEvidence['stage']) {
