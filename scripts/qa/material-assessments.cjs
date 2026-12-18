@@ -10,7 +10,7 @@ const questions = [
   { lesson:'strain-energy', id:'band', image:/Force against extension/, forbidden:/triangle|area|three times/, picks:['3 times as much'], radio:true },
   { lesson:'young', id:'halved', image:/Unloaded samples/, forbidden:/stress|strain|extension|modulus/, picks:['The stress, the strain and the Young modulus'], radio:true },
   { lesson:'material-graphs', id:'breaking', image:/End-on view of a circular copper wire/, forbidden:/radius|area|0\.30/, picks:['3.40 × 10⁸ Pa','0.00060 m'] },
-  { lesson:'strain-energy', id:'curve', image:/Rubber-band loading graph/, forbidden:/area|shad/, picks:['The area under the curve, by counting squares'], radio:true, reveal:true },
+  { lesson:'strain-energy', id:'curve', image:/Rubber-band loading graph/, forbidden:/area|shad/, picks:['Counting squares — The area under the curve, by counting squares'], radio:true, reveal:true },
 ];
 
 const { open, find, press, settle } = require('./material-player.cjs');
