@@ -9,7 +9,7 @@ import { position } from '../../physics/kinematics.ts';
 export type Shot =
   | { kind: 'rig'; fig: CrateFig | LiftFig; live: number }
   | ({ kind: 'track'; points: number[]; limit: number; elapsed: number }
-    & ({ object: 'crate' } | { object: 'trolley'; tension: number }))
+    & ({ object: 'crate' } | { object: 'trolley'; tension: number; acceleration: number }))
   | { kind: 'gain'; start: number; end: number; limit: number }
   | { kind: 'photos'; positions: number[]; times: number[]; interval: 0 | 1 };
 
@@ -71,15 +71,15 @@ export function forceTrial({ id, fig }: ExploreScreen, value: number): ForceTria
       const points = Array.from({ length: 5 }, (_, j) => run.at(j * 0.1).s);
       return {
         label: keepUnits(`${fixed(mass, 2)} kg`),
-        shot: { kind: 'track', object: 'trolley', tension: run.T, points, limit: fig.drop, elapsed: 0.4 },
+        shot: { kind: 'track', object: 'trolley', tension: run.T, acceleration: run.a, points, limit: fig.drop, elapsed: 0.4 },
         reason: keepUnits(`${fixed(run.W, 2)} N pulls ${fixed(fig.trolley + mass, 2)} kg: a = ${fixed(run.a, 2)} m/s².`),
       };
     };
     return {
-      instruction: keepUnits('Try the 0.40 kg hanger. Read a before landing.'),
-      prompt: keepUnits(`Measured: ${fixed(value, 2)} kg, ${fixed(trolleyRun(fig, value).a, 2)} m/s². Predict a at 0.80 kg.`),
+      instruction: keepUnits('Try the 0.40 kg hanger. Watch the gauge.'),
+      prompt: keepUnits(`Measured: ${fixed(value, 2)} kg, ${fixed(trolleyRun(fig, value).a, 2)} m/s². Predict acceleration at 0.80 kg.`),
       initial: 1, action: keepUnits('Try 0.80 kg'), title: 'First 0.40 s, before either hanger lands.',
-      right: 'Twice the hanging weight pulls more mass. Tension and acceleration rise by 50%.',
+      right: keepUnits('0.40 to 0.80 kg: tension and acceleration rise by 50%. The extra weight pulls more mass.'),
       cases: [at(0.4), at(0.8)],
     };
   }

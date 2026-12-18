@@ -24,7 +24,8 @@ function Track(shot: TrackShot) {
   const x = (s: number) => 38 + 252 * s / limit;
   const last = points[points.length - 1];
   const distance = object === 'crate' ? `${fixed(last, 2)} m` : `${fixed(last * 100, 0)} cm`;
-  const tension = shot.object === 'trolley' ? `String tension ${fixed(shot.tension, 2)} N` : '';
+  const reading = shot.object === 'trolley' ? `a = ${fixed(shot.acceleration, 2)} m/s²` : '';
+  const tension = shot.object === 'trolley' ? `String tension ${fixed(shot.tension, 2)} N. Acceleration ${fixed(shot.acceleration, 2)} metres per second squared.` : '';
   return <MomentumDrawing description={`The ${object} travels ${distance} in ${fixed(elapsed, 2)} seconds. The gaps between photos ${object === 'crate' ? 'stay equal' : 'grow'}. ${tension}`}>
     <Note primary x={170} y={31} size={24}>{`${distance} in ${fixed(elapsed, 2)} s`}</Note>
     <Rail x={5} y={125} w={330} />
@@ -32,7 +33,7 @@ function Track(shot: TrackShot) {
     {shot.object === 'crate'
       ? <Cargo x={x(last)} y={96.2} scale={0.9} />
       : <>
-        <Note primary x={170} y={65} size={23} ink={p.forceText}>{tension}</Note>
+        <Note primary x={170} y={65} size={23} ink={p.forceText}>{reading}</Note>
         <Trolley x={x(last)} y={125} w={82} roll={last * 500} />
         <Vector x1={x(last) + 41} x2={x(last) + 41 + shot.tension * 14} y1={97} y2={97} color={p.force} />
       </>}

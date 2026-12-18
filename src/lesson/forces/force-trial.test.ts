@@ -49,7 +49,9 @@ test('compare hanger runs before either lands; twice the driving force gives 1.5
   assert.ok(Math.abs(b.shot.tension - 1.5 * a.shot.tension) < 1e-10);
   assert.match(a.reason, /3\.92\sN/);
   assert.match(b.reason, /7\.85\sN/);
-  assert.match(t.right!, /tension.*50%/i);
+  assert.match(t.right!, /0\.40 to 0\.80\skg: tension.*50%/i);
+  assert.equal(a.shot.acceleration.toFixed(2), '3.27');
+  assert.equal(b.shot.acceleration.toFixed(2), '4.91');
   assert.ok(Math.abs(a.shot.points.at(-1)! - 0.2616) < 1e-10);
   assert.ok(Math.abs(b.shot.points.at(-1)! - 0.3924) < 1e-10);
   assert.match(b.reason, /1\.60\skg/);

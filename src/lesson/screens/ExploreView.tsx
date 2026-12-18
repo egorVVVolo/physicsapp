@@ -186,7 +186,7 @@ export function ExploreView({ lessonId, screen, figN, onNext }: { lessonId: stri
     return <Frame key="hanger-prediction" settleOnOpen footer={back}>
       <View style={styles.model}>
         <Prompt compact={shortPhone}>{force.prompt}</Prompt>
-        <OptionList>{options.map(o => <OptionCard key={o.id} label={o.label} compact={shortPhone} checked={false}
+        <OptionList>{options.map(o => <OptionCard key={o.id} label={o.label} checked={false}
           disabled={wrong.includes(o.id)} state={wrong.includes(o.id) ? 'dim' : 'idle'}
           onPress={() => {
             setSel(o.id);

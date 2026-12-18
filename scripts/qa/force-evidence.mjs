@@ -103,8 +103,14 @@ async function run(id, key, width) {
     await verifyMarks();
     await seek(button('Back to question'));
     await button('Back to question').tap();
+    if (key === 'coast') {
+      // The verdict has a true Retry button. Reopen choices; the missed
+      // option stays unavailable even after a trip to the comparison.
+      await seek(button('Try again'));
+      await button('Try again').tap();
+    }
     await seek(option(true));
-    const miss = page.getByRole('radio', { name: screen.question.options.find(o => !o.correct).label + ', incorrect', exact: true });
+    const miss = page.getByRole('radio', { name: screen.question.options.find(o => !o.correct).label + (key === 'coast' ? '' : ', incorrect'), exact: true });
     assert.ok(await miss.isDisabled(), 'miss forgotten after experiment');
     await option(true).tap();
     await seek(test);
