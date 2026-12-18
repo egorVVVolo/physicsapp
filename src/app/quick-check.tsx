@@ -98,8 +98,9 @@ function QuickCheckView({ check, target }: { check: QuickCheck | undefined; targ
           }}>
           <Art xml={uiIcon('back')} width={24} color={p.ink} />
         </Pressable>
-        <Text accessibilityRole="header" style={[s.title, { color: p.ink }]}>{bound ? 'Second look' : 'Quick check'}</Text>
-        <Text style={[s.note, { color: p.muted }]} onLayout={e => setLargeText(e.nativeEvent.layout.height > 27)}>{session ? branch === 'fresh' ? 'Follow-up' : 'Guided' : 'Ungraded'}</Text>
+        <Text accessibilityRole="header" style={[s.title, { color: p.ink }]}>{session && branch === 'fresh' ? 'Follow-up' : bound ? 'Second look' : 'Quick check'}</Text>
+        {(!session || branch !== 'fresh') && <Text style={[s.note, { color: p.muted }]}
+          onLayout={e => setLargeText(e.nativeEvent.layout.height > 27)}>{session ? 'Guided' : 'Ungraded'}</Text>}
       </View>
       {ready && (bound && session === undefined
         ? <Frame center footer={null}><ActivityIndicator color={p.ink} accessibilityLabel="Loading question" /></Frame>
