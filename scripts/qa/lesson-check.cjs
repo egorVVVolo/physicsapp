@@ -8,6 +8,7 @@ const { itemsOf, startState } = require('../../src/session/logic.ts');
 const { readyRefs } = require('../../src/session/progress.ts');
 const { pairedNumericChecks } = require('../../src/session/self-marking.ts');
 const { checkForLessonPart } = require('../../src/lesson/transfer/index.ts');
+const { secondLookVariant } = require('../../src/lesson/transfer/i39-variants.ts');
 const { SECOND_LOOK_KEY } = require('../../src/practice/second-look.ts');
 const { verdictCopy } = require('../../src/ui/verdict-copy.ts');
 
@@ -44,6 +45,7 @@ async function test(browser, width, height, key) {
   const [id, missed] = key.split('/');
   const check = checkForLessonPart(key);
   assert.ok(check, key);
+  const variant = secondLookVariant(check);
   const seed = packet(lessons[id], missed, width === 390);
   const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true,
     reducedMotion: width === 320 ? 'reduce' : 'no-preference', colorScheme: width === 320 ? 'dark' : 'light' });
@@ -139,7 +141,7 @@ async function test(browser, width, height, key) {
       assert.ok(receipt && !receipt.includes(String(run.at)), 'URL has a bounded opaque in-memory binding, not the receipt time');
       assert.deepEqual(query, { item: check.id, from: 'second-look', source: 'lesson', lessonId: id, partId: missed });
       await role('heading', 'Second look').waitFor();
-      await page.getByText('Ungraded',{exact:true}).and(active).waitFor();
+      await page.getByText('Guided',{exact:true}).and(active).waitFor();
     };
     await open();
     const choices = page.getByRole('radio').and(active);
@@ -160,7 +162,7 @@ async function test(browser, width, height, key) {
       const second = width === 320 ? check.correct : (check.correct+2)%3;
       await choices.nth(second).tap();
       await button('Check').tap();
-      await page.getByText(width === 320 ? 'Correct on retry' : 'Not quite',{exact:true}).and(active).waitFor();
+      await role('heading',width === 320 ? 'Correct on retry' : 'Answer shown').waitFor();
       const copy = verdictCopy({why:check.why},'settled');
       if (copy.detail) {
         await button('Why?').tap();
@@ -171,28 +173,51 @@ async function test(browser, width, height, key) {
       }
     }
     await watchLayout();
-    await button(deep.has(key) ? 'Back to results' : 'Back').tap();
+    await button('Back').tap();
     await action.waitFor();
     await settle();
     await stableAt(b.y);
     assert.equal(page.url(),url);
     assert.equal(await action.getAttribute('aria-label'),check.action);
-    assert.deepEqual(await read(),before, 'leaving the question or solving after a hint is not a saved successful review');
-    if (deep.has(key)) {
-      await open();
-      await visit(choices.nth(check.correct));
-      await choices.nth(check.correct).tap();
-      await button('Check').tap();
-      await role('heading','Second look complete').waitFor();
-      await button('Back to results').tap();
-      await role('heading','Your breakdown').waitFor();
-      await action.waitFor({state:'hidden'});
-      assert.equal(page.url(),url);
+    const unchangedGrade = async () => {
       const after = await read();
-      assert.deepEqual(JSON.parse(after.storage[SECOND_LOOK_KEY]), { v: 1, closed: { [key]: run.at } });
+      const notebook = JSON.parse(after.storage[SECOND_LOOK_KEY] || 'null');
       delete after.storage[SECOND_LOOK_KEY];
-      assert.deepEqual(after,before,'an independently successful review writes only its exact closure');
-    }
+      assert.deepEqual(after,before,'only ungraded Second look evidence may change');
+      return notebook;
+    };
+    if (deep.has(key)) {
+      const guided = await unchangedGrade();
+      assert.equal(guided.v,2);
+      assert.equal(guided.closed[key],undefined,'assisted work cannot independently close a review');
+      const saved = guided.attempts[key].items[check.id];
+      assert.equal(saved.stage,width === 320 ? 'assisted' : 'revealed');
+      await open();
+      await role('heading',width === 320 ? 'Correct on retry' : 'Answer shown').waitFor();
+      assert.equal(await choices.count(),0,'the known answer is restored, not presented again as independent');
+      if (variant) {
+        await button('Try new question').tap();
+        await page.getByText('Follow-up',{exact:true}).and(active).waitFor();
+        await visit(choices.nth(variant.correct));
+        assert.equal(await button('Why?').count(),0);
+        await choices.nth(variant.correct).tap();
+        await button('Check').tap();
+        await role('heading','Second look complete').waitFor();
+        await button('Back to results').tap();
+      } else {
+        await button('Done for now').tap();
+      }
+      await role('heading','Your breakdown').waitFor();
+      assert.equal(page.url(),url);
+      const after = await unchangedGrade();
+      if (variant) {
+        assert.equal(after.closed[key],run.at);
+        assert.equal(after.attempts[key].items[variant.id].stage,'correct');
+      } else {
+        assert.equal(after.closed[key],undefined,'putting a question away is not an independent success');
+        assert.equal(after.reviewed[key],run.at);
+      }
+    } else assert.deepEqual(await read(),before,'looking at a guided question does not write an answer');
     assert.deepEqual(errors,[]);
     console.log('PASS',width,key,check.id,deep.has(key) ? 'retry' : 'return');
   } catch (error) {
