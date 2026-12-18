@@ -2,6 +2,7 @@
 // After Check, the footer reports the reason, then offers the next action.
 // A retry gets a hint; the last miss shows the answer and is recorded as revealed.
 import { BandWorkQuestion, bandMethods } from '../materials/BandWorkQuestion';
+import { MidpointPull } from '@/lesson/materials/MidpointPull';
 import { EvidenceComparison } from '@/lesson/motion/EvidenceComparison';
 import { MotionEvidenceFigure } from '@/lesson/motion/MotionEvidenceFigure';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
@@ -169,6 +170,32 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
             onPress={() => { if (sel !== o.id && !wrong.includes(o.id)) { feedback.pick(); setSel(o.id); } }} />)}
         </OptionList>
       </BandWorkQuestion>
+    </Frame>;
+  }
+  // At the marked coil the comparison is tension versus weight, not force
+  // versus extension. Keep this one diagram with the four magnitudes; reuse
+  // the normal shuffled options, Check handler, evidence and outcome records.
+  if (questionKey === 'hooke/pull' && screen.kind === 'choice' && screen.fig?.kind === 'spring') {
+    const spring = screen.fig.springs[0];
+    const action = <CheckButton onPress={check} disabled={!sel || status !== 'answering'}/>;
+    return <Frame key="midpoint-pull" settleOnOpen footer={verdict ? null : action}
+      answerFooter={verdict && <VerdictFooter condense previewWhy={false}
+        verdict={verdict} button={sheetButton} />}>
+      <View style={styles.arrowTask}>
+        <Prompt compact={shortPhone}>Upward pull at the mark?</Prompt>
+        <MidpointPull weight={spring.load} checked={locked}/>
+        {status === 'answering' ? <>
+          <Instruction>The spring is at rest. Ignore its mass.</Instruction>
+          <OptionList columns={2} accessibilityLabel="Upward pull at the marked midpoint">
+            {shown.map(o => <OptionCard key={o.id} compact label={o.label.split(':')[0]} state={stateOf(o.id)}
+              checked={sel === o.id} disabled={wrong.includes(o.id)}
+              onPress={() => {
+                if (o.id === sel || wrong.includes(o.id)) return;
+                feedback.pick(); setSel(o.id);
+              }}/>)}
+          </OptionList>
+        </> : picked && <Body>{`**Your choice:** ${picked.label.split(':')[0]}`}</Body>}
+      </View>
     </Frame>;
   }
   const materialReview = !!questionKey && materialsReviews.has(questionKey);
