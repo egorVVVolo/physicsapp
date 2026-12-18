@@ -7,7 +7,7 @@ const variants: Readonly<Record<string, Omit<QuickCheck, 'sources'>>> = {
   camera: {
     id: 'camera-recheck',
     action: 'Switch to the ferry’s view',
-    prompt: 'A ferry moves west at 4 m/s. A drone flies east at 3 m/s. How does the drone move relative to the ferry?',
+    prompt: 'A ferry goes west at 4 m/s, a drone east at 3 m/s. Drone’s velocity from the ferry?',
     options: ['7 m/s east', '1 m/s east', '7 m/s west'],
     correct: 0,
     hint: 'Take east as positive. What is the ferry’s signed velocity?',
@@ -16,7 +16,7 @@ const variants: Readonly<Record<string, Omit<QuickCheck, 'sources'>>> = {
   gradient: {
     id: 'gradient-recheck',
     action: 'Read a slope across zero',
-    prompt: 'Velocity rises steadily from −4 m/s at 1 s to +8 m/s at 5 s. What is the acceleration?',
+    prompt: 'Velocity goes from −4 m/s at 1 s to +8 m/s at 5 s at a steady rate. Acceleration?',
     options: ['+3 m/s²', '+1 m/s²', '+2 m/s²'],
     correct: 0,
     hint: 'How much does the velocity change between the two times?',
@@ -25,7 +25,7 @@ const variants: Readonly<Record<string, Omit<QuickCheck, 'sources'>>> = {
   'five-photos': {
     id: 'five-photos-recheck',
     action: 'Time a swimmer from video stills',
-    prompt: 'Four video stills taken 1 s apart show a swimmer moving from the 6 m mark to the 18 m mark. What is their average speed?',
+    prompt: 'Four stills, 1 s apart: a swimmer goes from the 6 m to the 18 m mark. Average speed?',
     options: ['3 m/s', '6 m/s', '4 m/s'],
     correct: 2,
     hint: 'Count the gaps between stills, and subtract the two position readings.',
@@ -34,7 +34,7 @@ const variants: Readonly<Record<string, Omit<QuickCheck, 'sources'>>> = {
   lift: {
     id: 'lift-recheck',
     action: 'Weigh a crate in a cable car',
-    prompt: 'A cable car accelerates upwards at 3 m/s². Its floor supports a 20 kg crate. What is the upward force on the crate? Use g = 10 m/s².',
+    prompt: 'In a cable car, a 20 kg crate accelerates up at 3 m/s². Floor’s push? Use g = 10 m/s².',
     options: ['260 N', '140 N', '200 N'],
     correct: 0,
     hint: 'For the crate to accelerate upwards, is the floor’s upward push larger or smaller than the weight?',
@@ -43,7 +43,7 @@ const variants: Readonly<Record<string, Omit<QuickCheck, 'sources'>>> = {
   'left-rebound': {
     id: 'left-rebound-recheck',
     action: 'Track a vertical bounce',
-    prompt: 'A 2 kg ball hits the floor at 5 m/s and rebounds at 1 m/s. Take down as positive. What is its change in momentum?',
+    prompt: 'A 2 kg ball hits the floor at 5 m/s and rebounds at 1 m/s. Find Δp (down positive).',
     options: ['−12 kg m/s', '+12 kg m/s', '−8 kg m/s'],
     correct: 0,
     hint: 'The ball reverses direction. Give the two velocities opposite signs.',
@@ -52,7 +52,7 @@ const variants: Readonly<Record<string, Omit<QuickCheck, 'sources'>>> = {
   work: {
     id: 'work-recheck',
     action: 'Separate the two legs of a trip',
-    prompt: 'A toolbox weighs 40 N. You lift it 2 m, then carry it 3 m horizontally. How much work does gravity do over the whole trip?',
+    prompt: 'Lift a 40 N toolbox 2 m, then carry it 3 m horizontally. Work done by gravity?',
     options: ['+80 J', '0 J', '−80 J'],
     correct: 2,
     hint: 'Gravity points down throughout. Compare its direction with each part of the movement.',
@@ -61,7 +61,7 @@ const variants: Readonly<Record<string, Omit<QuickCheck, 'sources'>>> = {
   float: {
     id: 'float-recheck',
     action: 'Float a raft in brine',
-    prompt: 'A 6 kg raft floats at rest in brine. A litre of brine has a mass of 1.2 kg. What volume does the raft displace?',
+    prompt: 'A 6 kg raft floats at rest in brine (1.2 kg per litre). What volume does it displace?',
     options: ['7.2 litres', '6 litres', '5 litres'],
     correct: 2,
     hint: 'The displaced brine must weigh the same as the raft. How many litres have a mass of 6 kg?',
@@ -70,7 +70,7 @@ const variants: Readonly<Record<string, Omit<QuickCheck, 'sources'>>> = {
   'spring-readings': {
     id: 'spring-readings-recheck',
     action: 'Compare two compression readings',
-    prompt: 'A linear spring is 14 cm long under a 3 N load and 9 cm under 7 N. What is its stiffness?',
+    prompt: 'A linear spring is 14 cm at 3 N and 9 cm at 7 N in compression. What is its stiffness?',
     options: ['0.8 N/m', '140 N/m', '80 N/m'],
     correct: 2,
     hint: 'Use the change in load and the change in length. Convert centimetres to metres.',

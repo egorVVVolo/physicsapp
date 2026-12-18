@@ -27,6 +27,7 @@ for (const [part, originalId, expectedAnswer] of cases) {
     assert.equal(new Set(variant.options).size, 3);
     assert.equal(variant.options[variant.correct], expectedAnswer);
     assert.notEqual(variant.prompt, original.prompt);
+    assert.ok(variant.prompt.length <= 92, 'Keep the compact setup in one prompt group');
     assert.notEqual(variant.hint, original.hint);
     assert.notEqual(variant.why, original.why);
     assert.notEqual(variant.correct, original.correct);
