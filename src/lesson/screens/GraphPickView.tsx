@@ -81,6 +81,11 @@ export function GraphPickView({ screen, graphKey, figN, phase, restoredMisses, r
   const chart = readingGraph(graphKey, screen, shown);
   const graph = chart.kind === 'plot' && traceInk ? { ...chart, traceInk } : chart;
   const timeReview = shortReview && (isStick || forceGraph);
+  // The setup and candidate charts can fall on different pages. Keep the
+  // launch on the apparatus page, and the decision about landing on the
+  // chooser itself. Every candidate has the same neutral landing-time guide.
+  const hangerChoice = graphKey === 'f-ma/lab-graph' && status === 'answering'
+    && screen.scene?.kind === 'pulley';
 
   const choose = (id: string) => {
     const state = live.current;
@@ -188,7 +193,7 @@ export function GraphPickView({ screen, graphKey, figN, phase, restoredMisses, r
       answerFooter={verdict ? <VerdictFooter verdict={verdict} button={button} /> : null}
     >
       {!locked && !review && !timeReview && <View key="graph-question" style={styles.figs}>
-        <Prompt>{screen.prompt}</Prompt>
+        <Prompt>{hangerChoice ? 'Release the trolley and hanger from rest.' : screen.prompt}</Prompt>
         {screen.scene && <Sheet fig={screen.scene} n={figN} compact />}
       </View>}
       {timeReview ? (
@@ -200,7 +205,8 @@ export function GraphPickView({ screen, graphKey, figN, phase, restoredMisses, r
       ) : review ? (
         <Sheet key="graph-review" fig={graph} n={screen.scene ? figN + 1 : figN} still
           caption={`${locked ? 'Correct' : 'Your'} graph ${shownId}${suffix}`} />
-      ) : <View key="graph-picker" style={styles.figs}>
+      ) : <View key="graph-picker" style={[styles.figs, hangerChoice && styles.hangerPicker]}>
+        {hangerChoice && <Prompt compact>Which trolley graph fits the landing?</Prompt>}
         <View style={styles.segments} accessibilityRole="radiogroup" accessibilityLabel="Pick a graph">
           {ids.map((id, i) => (
             <Segment key={id} id={id} checked={id === sel} cue={cues[i]} traceInk={traceInk} state={segState(id)} disabled={status !== 'answering' || wrong.includes(id)} onPress={() => choose(id)} />
@@ -265,6 +271,7 @@ function Segment({ id, checked, cue, traceInk, state, disabled, onPress }: { id:
 
 const styles = StyleSheet.create({
   figs: { gap: 12 },
+  hangerPicker: { gap: 6 },
   segments: { flexDirection: 'row', gap: 8 },
   segWrap: { flex: 1 },
   seg: { minHeight: touch, borderWidth: 2, borderRadius: radius.m, alignItems: 'center', justifyContent: 'center' },
