@@ -1,6 +1,7 @@
 // A graded question: answer cards (choice) or tap targets on the figure (tapFig).
 // After Check, the footer reports the reason, then offers the next action.
 // A retry gets a hint; the last miss shows the answer and is recorded as revealed.
+import { BandWorkQuestion, bandMethods } from '../materials/BandWorkQuestion';
 import { EvidenceComparison } from '@/lesson/motion/EvidenceComparison';
 import { MotionEvidenceFigure } from '@/lesson/motion/MotionEvidenceFigure';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
@@ -158,6 +159,18 @@ export function QuestionView({ screen, questionKey, figN, phase, earlierPick, di
     if ((status === 'retry' || status === 'revealed') && sel && sel !== right.id) tapMarks[sel] = 'wrong';
   }
   const picked = screen.options.find((o) => o.id === sel);
+  const bandCurve = questionKey === 'strain-energy/curve' && screen.kind === 'choice';
+  if (bandCurve && status === 'answering') {
+    return <Frame key="band-work" center settleOnOpen stillContent footer={<CheckButton onPress={check} disabled={!sel} />}>
+      <BandWorkQuestion>
+        <OptionList columns={2} accessibilityLabel="Choose a method for finding the work done">
+          {shown.map(o => <OptionCard key={o.id} compact label={bandMethods[o.id] ?? o.label}
+            spokenLabel={bandMethods[o.id] ? bandMethods[o.id] + ' — ' + o.label : o.label} state={stateOf(o.id)} checked={sel === o.id} disabled={wrong.includes(o.id)}
+            onPress={() => { if (sel !== o.id && !wrong.includes(o.id)) { feedback.pick(); setSel(o.id); } }} />)}
+        </OptionList>
+      </BandWorkQuestion>
+    </Frame>;
+  }
   const materialReview = !!questionKey && materialsReviews.has(questionKey);
   if (verdict && shortPhone && screen.kind === 'choice' && questionKey && (energyReviews.has(questionKey) || materialReview)) {
     // Keep the actual selection and the original hint on the first miss.

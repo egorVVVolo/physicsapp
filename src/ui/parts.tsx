@@ -144,8 +144,8 @@ export function PillButton({ label, onPress, color, bg }: { label: string; onPre
 export type CardState = 'idle' | 'selected' | 'right' | 'wrong' | 'dim';
 
 /** One answer card. Right and wrong get a corner badge and words for screen readers, never colour alone. */
-export function OptionCard({ label, state, onPress, disabled, compact, checked }: {
-  label: string; state: CardState; onPress: () => void; disabled?: boolean; compact?: boolean;
+export function OptionCard({ label, spokenLabel, state, onPress, disabled, compact, checked }: {
+  label: string; spokenLabel?: string; state: CardState; onPress: () => void; disabled?: boolean; compact?: boolean;
   /** The learner's pick, independent of which answer is revealed as correct. */
   checked?: boolean;
 }) {
@@ -160,7 +160,7 @@ export function OptionCard({ label, state, onPress, disabled, compact, checked }
     <View style={compact && styles.compactSlot}>
       <LessonRadio {...immediatePress}
         accessibilityState={{ checked: checked ?? (state === 'selected'), disabled }}
-        accessibilityLabel={label + said}
+        accessibilityLabel={(spokenLabel ?? label) + said}
         disabled={disabled}
         onPress={onPress}
         style={({ pressed }) => [
@@ -179,10 +179,10 @@ export function OptionCard({ label, state, onPress, disabled, compact, checked }
   );
 }
 
-export function OptionList({ children, grid, columns }: { children: ReactNode; grid?: boolean; columns?: 2 }) {
+export function OptionList({ children, grid, columns, accessibilityLabel }: { children: ReactNode; grid?: boolean; columns?: 2; accessibilityLabel?: string }) {
   const options = columns === 2 ? Children.toArray(children) : undefined;
   return (
-    <RadioGroup style={grid ? styles.grid : styles.list}>
+    <RadioGroup accessibilityLabel={accessibilityLabel} style={grid ? styles.grid : styles.list}>
       {options ? Array.from({ length: Math.ceil(options.length / 2) }, (_, row) => (
         <View key={row} style={styles.optionRow}>{options.slice(row * 2, row * 2 + 2)}</View>
       )) : children}
