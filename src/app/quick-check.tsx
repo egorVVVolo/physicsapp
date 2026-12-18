@@ -197,6 +197,15 @@ function Question({ check, largeText, repair, attempt, onFresh, onExit, exitLabe
     {!right && !retry && <Body key="correct">{'Correct answer: **' + units(check.options[check.correct]) + '**'}</Body>}
   </>;
 
+  const followUpChoices = !!repair && check.id !== repair.check.id && !checked;
+  const hint = rejected !== undefined && <Text key="hint" style={[s.note, { color: p.muted }]}>{units(check.hint)}</Text>;
+  const choices = <OptionList key="choices" grid={row}>
+    {check.options.map((label, i) => <OptionCard key={label} label={paired ? units(label).replace(' ', '\n') : units(label)} compact={row}
+      disabled={io !== 'ready' || i === rejected} checked={i === picked}
+      state={i === rejected ? 'wrong' : i === picked ? 'selected' : 'idle'}
+      onPress={() => { feedback.pick(); pick(i); }} />)}
+  </OptionList>;
+
   if (io === 'failed') return <Frame center footer={<MainButton label={exitLabel} onPress={onExit} />}>
     <Prompt>{dismissing.current ? 'This question couldn’t be put away.' : 'This answer couldn’t be saved.'}</Prompt><Body>Open Second look again from Practice. Your lesson score hasn’t changed.</Body>
   </Frame>;
@@ -212,20 +221,20 @@ function Question({ check, largeText, repair, attempt, onFresh, onExit, exitLabe
           : onFresh ? { label: attempt?.freshStarted ? 'Resume follow-up' : 'Try new question', onPress: onFresh }
           : repair && !closed ? { label: 'Done for now', onPress: doneForNow, disabled: io === 'saving' }
           : { label: exitLabel, onPress: onExit }} />}>
-      {pageFeedback && check.prompt.length > 92
-        ? units(check.prompt).replace(/([.?])\s+(?=[A-Z0-9])/g, '$1\n').split('\n').map((part, i) => <Prompt key={i}>{part}</Prompt>)
-        : <Prompt key="prompt">{units(check.prompt)}</Prompt>}
-      {checked && picked !== undefined ? (
-        pageFeedback ? <><Body key="summary">{copy.summary}</Body>{answer}</>
-          : <View key="answer" style={s.lines}>{answer}</View>
-      ) : <>
-        {rejected !== undefined && <Text key="hint" style={[s.note, { color: p.muted }]}>{units(check.hint)}</Text>}
-        <OptionList key="choices" grid={row}>
-          {check.options.map((label, i) => <OptionCard key={label} label={paired ? units(label).replace(' ', '\n') : units(label)} compact={row}
-            disabled={io !== 'ready' || i === rejected} checked={i === picked}
-            state={i === rejected ? 'wrong' : i === picked ? 'selected' : 'idle'}
-            onPress={() => { feedback.pick(); pick(i); }} />)}
-        </OptionList>
+      {followUpChoices ? <>
+        {hint}
+        <View key="follow-up-choices" testID="follow-up-choices" style={s.lines}>
+          <Prompt compact={width <= 520}>{units(check.prompt)}</Prompt>
+          {choices}
+        </View>
+      </> : <>
+        {pageFeedback && check.prompt.length > 92
+          ? units(check.prompt).replace(/([.?])\s+(?=[A-Z0-9])/g, '$1\n').split('\n').map((part, i) => <Prompt key={i}>{part}</Prompt>)
+          : <Prompt key="prompt">{units(check.prompt)}</Prompt>}
+        {checked && picked !== undefined ? (
+          pageFeedback ? <><Body key="summary">{copy.summary}</Body>{answer}</>
+            : <View key="answer" style={s.lines}>{answer}</View>
+        ) : <>{hint}{choices}</>}
       </>}
     </Frame>
   </ExplanationReturn.Provider>;
