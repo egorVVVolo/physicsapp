@@ -26,6 +26,7 @@ async function compact(browser, lesson, key) {
     await open(page, origin, lesson, key, 'dark');
     const active = page.locator(':not([inert],[inert] *)');
     const check = page.getByRole('button',{name:'Check',exact:true}).and(active);
+    assert.equal(await check.count(),1,'Check must be on the initial question page, not behind Next part');
     assert.ok(await check.isDisabled(), 'no answer selected');
     const footer = await check.boundingBox();
     assert.ok(footer && footer.y+footer.height<=568.5 && footer.height>=44);
