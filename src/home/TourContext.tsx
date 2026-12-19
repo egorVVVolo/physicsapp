@@ -3,6 +3,9 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, Platform } from 'react-native';
 import { router, usePathname } from 'expo-router';
+import { lessonStartHref } from '@/content/lesson-routes';
+import { studyChanged } from './tour-entry';
+import { readyRefs } from '@/session/progress';
 import { APP_TOUR_KEY } from '@/session/first-flight';
 import { appTour } from '@/session/storage';
 
@@ -13,11 +16,13 @@ type Destination = keyof typeof routes;
 type Tour = {
   step: TourStep | null;
   offer: boolean | undefined;
-  begin: () => void;
+  firstVisit: boolean;
+  begin: (firstVisit: boolean) => void;
+  startLesson: () => void;
   next: (expected: TourStep) => void;
   skip: () => void;
 };
-const TourContext = createContext<Tour>({ step: null, offer: false, begin() {}, next() {}, skip() {} });
+const TourContext = createContext<Tour>({ step: null, offer: false, firstVisit: false, startLesson() {}, begin() {}, next() {}, skip() {} });
 
 export function useTour() { return useContext(TourContext); }
 
@@ -25,12 +30,15 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [offer, setOffer] = useState<boolean>();
   const [step, setStep] = useState<TourStep | null>(null);
+  const [firstVisit, setFirstVisit] = useState(false);
+  const starting = useRef(false);
   const intent = useRef<{ from: string; to: string; destination: Destination } | undefined>(undefined);
   useEffect(() => {
     let live = true;
     let dismissedElsewhere = false;
     appTour.open().then(unseen => { if (live && !dismissedElsewhere) setOffer(unseen); });
     const onStore = (event: StorageEvent) => {
+      if (studyChanged(event.key)) setFirstVisit(false);
       if (event.key === APP_TOUR_KEY && event.newValue === 'done') {
         dismissedElsewhere = true;
         setOffer(false);
@@ -72,12 +80,20 @@ export function TourProvider({ children }: { children: ReactNode }) {
     router.navigate(to);
   }, [pathname]);
 
-  const begin = useCallback(() => {
+  const begin = useCallback((firstVisit: boolean) => {
     if (pathname !== routes.home || step || intent.current) return;
+    starting.current = false;
+    setFirstVisit(firstVisit);
     setOffer(false);
     appTour.dismiss();
     go('learn');
   }, [go, pathname, step]);
+  const startLesson = useCallback(() => {
+    if (!firstVisit || step !== 'me' || pathname !== routes.me || intent.current || starting.current) return;
+    starting.current = true;
+    setStep(null);
+    router.push(lessonStartHref(readyRefs[0].r.id, 'me'));
+  }, [firstVisit, pathname, step]);
   const next = useCallback((expected: TourStep) => {
     if (step === expected && pathname === routes[expected]) go(following[expected]);
   }, [go, pathname, step]);
@@ -109,5 +125,5 @@ export function TourProvider({ children }: { children: ReactNode }) {
     }
   }, [pathname, skip, step]);
 
-  return <TourContext.Provider value={{ step, offer, begin, next, skip }}>{children}</TourContext.Provider>;
+  return <TourContext.Provider value={{ step, offer, firstVisit, begin, next, skip, startLesson }}>{children}</TourContext.Provider>;
 }

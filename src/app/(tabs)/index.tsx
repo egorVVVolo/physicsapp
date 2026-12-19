@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { lessonStartHref } from '@/content/lesson-routes';
 import { DailyLabLink, useDailyLink } from '@/home/DailyLabLink';
 import { GuideLink } from '@/home/GuideLink';
+import { isNewLearner } from '@/home/tour-entry';
 import { useTour } from '@/home/TourContext';
 import { TourWelcome } from '@/home/TourWelcome';
 import type { FlightPrediction } from '@/session/first-flight';
@@ -106,9 +107,7 @@ export default function Home() {
   }, [closeWork, showList]));
 
   const first = plan.kind === 'lesson' && plan.lessonId === readyRefs[0].r.id
-    && !state.finished.size && !Object.keys(state.saved).length
-    && !state.profile.onboarded && !state.profile.exam && !state.streak.days.length
-    && !Object.values(state.lastRuns).some(Boolean);
+    && isNewLearner(state);
   const showWelcome = !demo && (invitation || (!!tour.offer && first && flight.state === null && resume.length === 0));
   // Choosing another tab is as deliberate as Skip. Only consume an offer
   // actually presented on Home, never one hidden behind a draft or deep link.
@@ -152,7 +151,7 @@ export default function Home() {
   }
   const freshFlight = first && flight.state !== undefined && flight.state !== 'done';
   if (tour.step) return <View style={{ flex: 1, backgroundColor: p.page }} />;
-  if (showWelcome) return <TourWelcome onSkip={closeInvite} onStart={tour.begin}
+  if (showWelcome) return <TourWelcome onSkip={closeInvite} onStart={() => tour.begin(!invitation && first)}
     onExperiment={invitation ? () => { closeInvite(); setReplay(null); setDemo(true); } : undefined} />;
   if (demo) {
     const leave = () => {

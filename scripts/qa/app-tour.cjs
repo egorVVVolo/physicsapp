@@ -121,9 +121,18 @@ async function run(browser, width, height, enlarged, motion) {
     if (phone) await visible(id('me-topic-label-materials'));
     await press(id('me-topic-label-motion'));
     await shot('results', id('tour-next-me'));
-    await press(id('tour-next-me'));
+    await visible(btn('Start Average speed'));
+    await visible(btn('Go to Home'));
+    if (width === 390) {
+      await press(btn('Start Average speed'));
+      await page.waitForURL(/\/lesson\/average-speed$/);
+      await settle(page.getByText('Who wins?', { exact: true }).filter({ visible: true }).first());
+      assert.equal(await page.getByTestId('tour-spotlight-me').filter({ visible: true }).count(), 0);
+      assert.ok(!Object.keys(await store()).some(k => k.startsWith('runs/') || k.startsWith('finished/')));
+      await page.goto(origin.href);
+    } else await press(btn('Go to Home'));
     await shot('home', id('app-guide-replay'));
-    assert.deepEqual(await store(), { 'app-tour/v2': 'done' });
+    if (width !== 390) assert.deepEqual(await store(), { 'app-tour/v2': 'done' });
     await page.reload();
     await settle(id('app-guide-replay'));
     assert.equal(await id('app-tour-start').count(), 0);

@@ -14,9 +14,9 @@ const tones = { learn: levelColors.motion, practice: levelColors.forces, me: lev
 
 const titles = { learn: 'Learn', practice: 'Practice', me: 'Me' };
 
-/** A single landmark and exit on all three tabs. The last action already goes Home. */
+/** A single landmark and exit on all three tabs. The final lesson is an explicit choice, never the default exit. */
 export function TourSpotlight({ step, cue, onSkip, next, insetTop = false, onTitleHeight }: {
-  step: TourStep; cue: string; onSkip: () => void; insetTop?: boolean; next?: { label: string; onPress: () => void };
+  step: TourStep; cue: string; onSkip: () => void; insetTop?: boolean; next?: { label: string; onPress: () => void; homeAlternative?: boolean };
   onTitleHeight?: (height: number) => void;
 }) {
   const { palette: p } = useTheme();
@@ -25,19 +25,21 @@ export function TourSpotlight({ step, cue, onSkip, next, insetTop = false, onTit
   const wide = width >= 880;
   const title = titles[step];
   const finish = step === 'me' && !!next;
+  const launch = finish && next?.homeAlternative;
   return <View testID={'tour-spotlight-' + step}
     style={[s.railOuter, { paddingLeft: safe.left + 18, paddingRight: safe.right + 18, paddingTop: 6 + (insetTop ? safe.top : 0) }]}>
     <View style={s.row}>
       <Text accessibilityRole="header" onLayout={onTitleHeight ? e => onTitleHeight(e.nativeEvent.layout.height) : undefined}
-        style={[s.heading, wide && s.wideHeading, { color: p.ink }]}>{title}</Text>
+        style={[s.heading, wide && s.wideHeading, { color: p.ink }]}>{launch ? 'Tour complete' : title}</Text>
       {(!next || width >= 480) && <TourRail stop={stations[step]} compact={width < 560} />}
-      {!finish && <Pressable {...immediatePress} accessibilityRole="button" testID={'tour-skip-' + step} accessibilityLabel="Exit tour" onPress={onSkip}
+      {(!finish || launch) && <Pressable {...immediatePress} accessibilityRole="button" testID={'tour-skip-' + step} accessibilityLabel={launch ? 'Go to Home' : 'Exit tour'} onPress={onSkip}
         style={({ pressed }) => [s.skip, { opacity: pressed ? .67 : 1 }]}>
-        <Text style={[s.skipText, { color: p.forceText }]}>{width < 370 ? 'Exit' : 'Exit tour'}</Text>
+        <Text style={[s.skipText, { color: p.forceText }]}>{launch ? 'Home' : width < 370 ? 'Exit' : 'Exit tour'}</Text>
       </Pressable>}
-      {next && <View style={s.next}><MainButton testID={'tour-next-' + step} label={next.label}
+      {next && !launch && <View style={s.next}><MainButton testID={'tour-next-' + step} label={next.label}
         tone="level" color={tones[step]} onPress={next.onPress} /></View>}
     </View>
+    {launch && next && <View style={s.lesson}><MainButton testID={'tour-next-' + step} label={next.label} onPress={next.onPress} /></View>}
     {cue !== title && <Text accessibilityLiveRegion="polite" style={[s.copy, wide && s.wideCopy,
       { color: p.ink, marginTop: height < 660 ? 0 : 6 }]}>{cue}</Text>}
   </View>;
@@ -75,6 +77,7 @@ const s = StyleSheet.create({
   wideCopy: { fontSize: 21, lineHeight: 28 },
   skip: { minWidth: touch, minHeight: touch, justifyContent: 'center', alignItems: 'center' },
   skipText: { fontFamily: font.bodySemi, fontSize: 17, lineHeight: 23, textAlign: 'center' },
+  lesson: { width: '100%', maxWidth: 450, alignSelf: 'center', paddingVertical: 2 },
   next: { flexBasis: 210, flexShrink: 1, minWidth: 110 },
   bracket: { position: 'absolute', zIndex: 2 },
   corner: { position: 'absolute', width: 12, height: 12 },

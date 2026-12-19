@@ -5,6 +5,8 @@ import type { ComponentRef } from 'react';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { isNewLearner } from '@/home/tour-entry';
+import { readyRefs } from '@/session/progress';
 import { useTour } from '@/home/TourContext';
 import { TourSpotlight } from '@/home/TourSpotlight';
 import { uiIcon } from '@/art/uiIcons';
@@ -407,6 +409,7 @@ export default function Me() {
   const results = current && <LessonResults level={current} view={view} onChange={moveView}
     recommendation={action && <Suggestion action={action} onPress={go} detailTitle={detailTitle} />}
     compactRecommendation={action && <Suggestion action={action} onPress={go} compact />} />;
+  const canStart = tour.firstVisit && profileReady && !readError && !retrying && isNewLearner(readyState);
   const overview = !desktop && (
     <View testID="me-overview-body" style={[styles.column, { paddingTop: (guided ? 0 : safe.top) + 10 }]}>
       {(!guided || visible) && <View style={styles.header}>
@@ -447,7 +450,9 @@ export default function Me() {
       {guided && <TourSpotlight step="me" insetTop onSkip={tour.skip}
         cue={readError || picked ? 'Me' : compact ? 'Open Motion.' : 'Open Motion to find your marks.'}
         next={readError || (picked && interactable) ? {
-          label: 'Finish tour', onPress: () => tour.next('me'),
+          label: canStart ? `Start ${readyRefs[0].r.title}` : 'Back to Home',
+          onPress: canStart ? tour.startLesson : () => tour.next('me'),
+          homeAlternative: canStart,
         } : undefined} />}
       {desktop ? <DesktopMe top={guided ? 0 : safe.top} tourMotion={guided && !picked} evidence={evidence} picked={picked} onPick={pick} titleRef={backRef}
         onBack={back} viewingSummary={view.kind === 'summary'} viewingRecent={!!recentPath.current && view.kind === 'detail'}
