@@ -5,6 +5,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Ellipse, G, Path } from 'react-native-svg';
 import { uiIcon } from '@/art/uiIcons';
+import { DailyLabLink, useDailyLink } from '@/home/DailyLabLink';
 import { useTour } from '@/home/TourContext';
 import { TourPracticeSample } from '@/practice/TourPracticeSample';
 import { course as unitOne, levelIdOf } from '@/content/course';
@@ -204,6 +205,7 @@ function PracticeLanding() {
     && (repairRecords === undefined || (repairRecords !== null && courseRead === undefined));
   const loading = snapshot.kind === 'loading' || optionalRead
     || (snapshot.kind === 'ready' && showMix && !active && savedMix === undefined);
+  const daily = useDailyLink(!loading && !freshHub, basePrimary);
   const leadMix = snapshot.kind === 'ready' && !loading && primary === 'mixed';
   const repair = snapshot.kind === 'ready' && courseRead && repairRecords ? secondLook(course, repairRecords) : undefined;
   const leadRepair = !loading && !!repair && !freshHub && !active && !resumeMix;
@@ -452,10 +454,11 @@ function PracticeLanding() {
             <Text accessibilityRole="header" onLayout={e => setBigType(e.nativeEvent.layout.height > (wide ? 59 : 46))}
               style={[styles.title, wide && styles.titleWide, { color: p.ink }]}>{freshHub ? 'New questions' : 'Practice'}</Text>
           </View>
+          {!freshHub && !loading && <DailyLabLink entry={daily} small wide={wide} />}
           {!freshHub && !loading && !hubLarge && (!repairLayout || width > 520) &&
             <Pressable accessibilityRole="button" accessibilityLabel="Notebook" onPress={notebook}
               style={({ pressed }) => [styles.notebook, pressed && styles.tapped]}>
-              <Art xml={uiIcon('notebook')} width={20} color={p.ink} />
+              {width >= 375 && <Art xml={uiIcon('notebook')} width={20} color={p.ink} />}
               <Text style={[styles.headerLink, wide && styles.headerLinkWide, { color: p.ink }]}>Notebook</Text>
             </Pressable>}
         </View>

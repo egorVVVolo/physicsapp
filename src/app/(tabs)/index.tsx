@@ -4,6 +4,7 @@ import { BackHandler, Platform, Pressable, ScrollView, StyleSheet, useWindowDime
 import { router, useFocusEffect, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { lessonStartHref } from '@/content/lesson-routes';
+import { DailyLabLink, useDailyLink } from '@/home/DailyLabLink';
 import { GuideLink } from '@/home/GuideLink';
 import { useTour } from '@/home/TourContext';
 import { TourWelcome } from '@/home/TourWelcome';
@@ -63,7 +64,19 @@ export default function Home() {
   const workAnchor = useRef<ComponentRef<typeof Pressable>>(null);
   const [guideHeight, setGuideHeight] = useState(0);
   const plan = homePlan(state);
-  const resume = useResumeWork(state, ready, plan.kind === 'lesson' ? plan.lessonId : undefined);
+  const { works: resume, settled, offerDaily } = useResumeWork(state, ready, plan.kind === 'lesson' ? plan.lessonId : undefined, attempt);
+  const primary = useRef<ComponentRef<typeof Pressable>>(null);
+  const daily = useDailyLink(settled, primary);
+  useFocusEffect(useCallback(() => {
+    if (Platform.OS !== 'web') return;
+    // Another tab can create a draft while this Home is open. Refresh the
+    // existing strict course read and both optional reads; never create work.
+    const changed = (event: StorageEvent) => {
+      if (event.key === null || /^(progress|finished|runs)\//.test(event.key)) refreshHome();
+    };
+    window.addEventListener('storage', changed);
+    return () => window.removeEventListener('storage', changed);
+  }, [refreshHome]));
   const showList = showWork && resume.length > 1;
   useEffect(() => {
     if (showWork && ready && resume.length < 2) setShowWork(false);
@@ -164,7 +177,9 @@ export default function Home() {
   const tightWork = resume.length > 0 && width < 370 && height < 690 && Math.max(fontScale, guideHeight / 23) > 1.25;
   const guideLink = <GuideLink wide={wide} announced={tour.offer} onPress={() => setInvitation(true)}
     onTextHeight={setGuideHeight} compact={tightWork} />;
-  const tools = <ResumeShelf works={resume} guide={guideLink} wide={wide} anchor={workAnchor} compact={tightWork}
+  const tools = <ResumeShelf works={resume} guide={offerDaily ? <View style={[styles.optional, wide && styles.optionalWide]}>
+      <DailyLabLink entry={daily} wide={wide} />{guideLink}
+    </View> : guideLink} wide={wide} anchor={workAnchor} compact={tightWork}
     onOpen={openWork} onChoose={() => {
       keyboardList.current = Platform.OS === 'web' && !!document.activeElement?.matches(':focus-visible');
       setShowWork(true);
@@ -180,7 +195,7 @@ export default function Home() {
           <Greeting now={now} quiet={tightWork} streak={state.streak} onMomentum={() => setMomentum(true)} />
           {plan.kind === 'lesson' ? (
             <NextLesson
-              wide={wide}
+              wide={wide} primary={primary}
               desktopGuide={tools}
               lessonId={plan.lessonId}
               saved={state.saved[plan.lessonId]}
@@ -189,7 +204,7 @@ export default function Home() {
           ) : (
             // Practice has a diagnostic and past work even when no new set is available.
             <NextLesson
-              wide={wide}
+              wide={wide} primary={primary}
               desktopGuide={tools}
               lessonId={undefined}
               practiceAvailable
@@ -206,6 +221,8 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: 20 },
+  optional: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 18 },
+  optionalWide: { justifyContent: 'flex-start' },
   column: { flexGrow: 1, width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', gap: 10 },
   wide: { maxWidth: 880, gap: 14 },
 });

@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
+import { DAILY_RECEIPT_PREFIX } from '@/daily/receipt';
 import { Platform } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { firstFlight } from '@/session/storage';
@@ -22,8 +23,8 @@ export function useFirstFlight(attempt: number, refreshHome: () => void) {
 
     // A real lesson, a skip, or an answer in another tab outranks this
     // invitation. Refresh the course too, so Home offers the current draft.
-    const changed = () => {
-      if (current.current === 'done') return;
+    const changed = (event: StorageEvent) => {
+      if (current.current === 'done' || event.key?.startsWith(DAILY_RECEIPT_PREFIX)) return;
       epoch.current++;
       current.current = 'done';
       refreshHome();

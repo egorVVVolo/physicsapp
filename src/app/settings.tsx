@@ -232,7 +232,7 @@ function Divider() {
 
 const OUT = 200;
 const resetTitle = 'Reset progress?';
-const resetDescription = 'This clears lesson progress, practice results, notebook cards and your streak. Your settings stay. This can’t be undone.';
+const resetDescription = 'This clears lesson progress, practice results, Daily Lab answers, notebook cards and your streak. Your settings stay. This can’t be undone.';
 const keepLabel = 'Keep progress';
 
 function ResetSheet({ onKeep, onReset }: { onKeep: () => void; onReset: () => void }) {

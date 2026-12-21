@@ -14,6 +14,7 @@ import { createReadinessStore } from '@/practice/readiness';
 import { createMixedStore } from '@/practice/mixed-storage';
 import { createSecondLookStore } from '@/practice/second-look';
 import { lessons } from '@/content/lessons';
+import { createDailyReceipts, DAILY_RECEIPT_LOCK, DAILY_RECEIPT_PREFIX } from '@/daily/receipt';
 import { createFreshPractice } from '@/practice/fresh-storage';
 import { createAdaptiveVelocityPilotStore } from '@/practice/adaptive-velocity-resume';
 
@@ -121,6 +122,8 @@ function writerFor(key: string) {
 // completed levels share one lock. Fresh also uses the narrower streak lock.
 export const withStudyWrite = writerFor('study-finish/v1');
 const withStreakLock = writerFor(STREAK_KEY);
+const withDailyLock = writerFor(DAILY_RECEIPT_LOCK);
+export const dailyReceipts = createDailyReceipts(AsyncStorage, withDailyLock);
 export const appTour = createAppGuide(AsyncStorage, APP_TOUR_KEY);
 export const firstFlight = createFirstFlight(AsyncStorage, writerFor(FIRST_FLIGHT_KEY));
 
@@ -331,11 +334,12 @@ export async function saveLevelsDone(done: Set<string>): Promise<void> {
   await AsyncStorage.setItem(LEVELS_KEY, JSON.stringify([...done]));
 }
 
-/** Clears every lesson's progress and finished runs, the notebook cards and the day streak. Settings stay. */
+/** Clears lessons, notebook cards, day streak and ungraded Daily Lab receipts. Settings stay. */
 export async function resetProgress(): Promise<void> {
   const { previous, keys } = await freshPractice.resetProgressWith(() => withStudyWrite(() => withStreakLock(async () => {
+    dailyReceipts.invalidateForReset();
     const previous = await AsyncStorage.getAllKeys();
-    const keys = previous.filter((k) => k.startsWith('progress/') || k.startsWith('runs/') || k === FINISHED_KEY || k === STREAK_KEY || k === LEVELS_KEY || k === REVIEW_KEY || k === MEMORY_KEY);
+    const keys = previous.filter((k) => k.startsWith('progress/') || k.startsWith('runs/') || k.startsWith(DAILY_RECEIPT_PREFIX) || k === FINISHED_KEY || k === STREAK_KEY || k === LEVELS_KEY || k === REVIEW_KEY || k === MEMORY_KEY);
     await AsyncStorage.multiRemove(keys);
     return { previous, keys };
   })));

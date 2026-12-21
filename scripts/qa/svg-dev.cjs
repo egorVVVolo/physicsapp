@@ -68,9 +68,9 @@ const done = course.levels.flatMap(l => l.lessons.filter(r => r.ready).map(r => 
           await page.getByRole('radio', { name: 'Upward' }).waitFor();
           await page.getByRole('img', { name: 'A lift beside an axis marked positive upwards' }).waitFor();
         } else {
-          await button('Try the example').waitFor();
+          await button('Braking example').waitFor();
           await clean('Tutor lens');
-          await button('Try the example').tap();
+          await button('Braking example').tap();
         }
         await clean('Ready to use');
         console.log('PASS', route, 'no React errors or Expo error toast');

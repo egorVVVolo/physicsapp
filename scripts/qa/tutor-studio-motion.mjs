@@ -76,12 +76,12 @@ async function scenario(width,height,theme,reducedMotion) {
     await page.getByTestId('tutor-afterimage').waitFor();
     await btn('Skip the opening animation').waitFor({state:'hidden',timeout:12000});
     await page.evaluate(()=>document.fonts.ready);
-    for(const name of ['Self-check a question','Try the example']) await btn(name).waitFor();
+    for(const name of ['Try Step Clinic','Self-check a question','Braking example']) await btn(name).waitFor();
     assert.equal(await btn('Next part').or(btn('View next part')).isVisible(),false,'Landing requires paging');
     await checkFit(page,'landing');
     const stem=width+'-'+theme+'-'+reducedMotion;
     await page.screenshot({path:path.join(captures,stem+'-landing.png')});
-    await btn('Try the example').click();
+    await btn('Braking example').click();
     assert.equal(await btn('Check').isEnabled(),false);
     assert.equal(await page.getByTestId('tutor-arrow-pair').count(),0);
     assert.equal(await page.getByTestId('tutor-axis-signs').count(),0);

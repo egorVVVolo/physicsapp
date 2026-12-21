@@ -69,7 +69,8 @@ try {
     await page.getByRole('button',{name:/^Tutor\b/}).click();
     await page.getByTestId('tutor-afterimage').waitFor();
     assert.ok(await button('Self-check a question').isVisible(), 'Both entry choices fit without paging');
-    assert.ok(await button('Try the example').isVisible(), 'Example fits without paging');
+    assert.ok(await button('Braking example').isVisible(), 'Braking example fits without paging');
+    assert.ok(await button('Try Step Clinic').isVisible(), 'Step Clinic fits without paging');
     await button('Self-check a question').click();
     const editor=box('Your question or working');
     await visit(editor);

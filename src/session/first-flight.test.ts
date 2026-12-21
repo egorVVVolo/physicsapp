@@ -207,3 +207,18 @@ test('the interactive tour has its own invitation, with no change to legacy flig
     assert.deepEqual(writes, [[APP_TOUR_KEY, 'done']]);
   }
 });
+
+test('only an ungraded Daily Lab receipt leaves a first Home visit eligible; reset never converts it to a retired tour', async () => {
+  const receipt = 'daily-lab/v1/7';
+  const d = device({ [receipt]: '{"pick":1}' });
+  assert.equal(await d.tab().open(), null);
+  const previous = [...d.data.keys()];
+  d.data.delete(receipt);
+  await d.tab().reset(previous, [receipt]);
+  assert.deepEqual(d.writes, []);
+  assert.equal(await d.tab().open(), null);
+  const skipped = device({ [receipt]: '{"pick":1}', [key]: 'done' });
+  assert.equal(await skipped.tab().open(), 'done');
+  const real = device({ [receipt]: '{"pick":1}', 'progress/v2/average-speed': '{}' });
+  assert.equal(await real.tab().open(), 'done');
+});

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useReducer, useState } from 'react';
 import { useIsFocused, usePreventRemove, useRouter } from 'expo-router';
 import { BackHandler, Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -18,10 +18,12 @@ import { makeCue, type TutorIntent } from './coach';
 import { MotionPrint } from './MotionPrint';
 import { TutorEntrance } from './TutorEntrance';
 import { TutorHeader } from './TutorHeader';
+import { StepClinic } from './StepClinic';
+import { clinicReducer, clinicStep, INITIAL_CLINIC } from './step-clinic';
 import { BrakingExample, type DemoStage } from './BrakingExample';
 import type { TutorAttempt } from './AttemptContext';
 
-type Stage = 'start' | 'write' | 'prompts' | 'question' | 'attempt' | 'cue' | DemoStage;
+type Stage = 'start' | 'write' | 'prompts' | 'question' | 'attempt' | 'cue' | 'clinic' | DemoStage;
 
 function MarginAction({ label, onPress, icon }: { label: string; onPress: () => void; icon?: 'tap' | 'why' }) {
   const {palette:p} = useTheme();
@@ -65,6 +67,7 @@ export function TutorPreview({ attempt, onClose }: { attempt?: TutorAttempt | nu
   const focused = useIsFocused();
   const {height} = useWindowDimensions();
   const [stage,setStage] = useState<Stage>(attempt ? 'attempt' : 'start');
+  const [clinic, dispatchClinic] = useReducer(clinicReducer, INITIAL_CLINIC);
   const [question,setQuestion] = useState('');
   const [intent,setIntent] = useState<TutorIntent>('stuck');
   const [discard,setDiscard] = useState<{repeat?:()=>void}>();
@@ -94,6 +97,9 @@ export function TutorPreview({ attempt, onClose }: { attempt?: TutorAttempt | nu
       case 'axis': return setStage('checked');
       case 'checked': return setStage('predict');
       case 'predict': return setStage('start');
+      case 'clinic':
+        if (clinic.page === 'diagnose' && !clinic.checked) return setStage('start');
+        return dispatchClinic({ kind: 'back' });
       case 'write': return question.length ? setDiscard({}) : setStage('start');
     }
   }
@@ -136,6 +142,7 @@ export function TutorPreview({ attempt, onClose }: { attempt?: TutorAttempt | nu
     if (stage === 'predict' || stage === 'checked' || stage === 'axis') {
       return <BrakingExample stage={stage} change={setStage} onDone={leave} selfCheck={()=>setStage('write')}/>;
     }
+    if (stage === 'clinic') return <StepClinic state={clinic} dispatch={dispatchClinic} onDone={()=>setStage('start')}/>;
     if (stage === 'write') return <Frame stillContent footer={<MainButton label="Show prompts" disabled={!question.trim()}
       onPress={()=>{Keyboard.dismiss();setStage('prompts');}}/>}>
       <Title>Self-check</Title>
@@ -179,9 +186,14 @@ export function TutorPreview({ attempt, onClose }: { attempt?: TutorAttempt | nu
 
   return <SafeAreaView style={[styles.screen,{ backgroundColor:p.page }]}>
     {stage === 'start'
-      ? <TutorEntrance onBack={leave} onStart={target=>setStage(target==='braking'?'predict':'write')}/>
+      ? <TutorEntrance onBack={leave} onStart={target=>{
+        if (target === 'clinic') { dispatchClinic({ kind: 'reset' }); setStage('clinic'); }
+        else setStage(target==='braking'?'predict':'write');
+      }}/>
       : <>
-        <TutorHeader back={back} right={stage === 'write' && !!question.length && !discard &&
+        <TutorHeader back={back} right={stage === 'clinic' && clinic.page !== 'done'
+          ? <Text style={[styles.label,{color:p.muted}]} accessibilityLabel={`Step ${clinicStep(clinic.page)} of 3`}>{clinicStep(clinic.page)} / 3</Text>
+          : stage === 'write' && !!question.length && !discard &&
           <Pressable accessibilityRole="button" accessibilityLabel="Discard draft" style={styles.discard}
             onPress={()=>{Keyboard.dismiss();setDiscard({});}}>
             <Text style={[styles.label,{color:p.muted}]}>Discard</Text>

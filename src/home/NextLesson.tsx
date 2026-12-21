@@ -1,7 +1,7 @@
 // The illustration shares the page with the title, not a separate card. Its
 // measured space flexes first, leaving room for a long title and the action.
-import { useState, type ReactNode } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useState, type ReactNode, type ComponentRef, type RefObject } from 'react';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { course, levelIdOf } from '@/content/course';
 import { lessons } from '@/content/lessons';
 import type { Saved } from '@/session/progress';
@@ -13,7 +13,7 @@ import { useLeafSize } from '@/ui/Folio';
 import { MainButton } from '@/ui/parts';
 import { lessonPosition } from './plan';
 
-type Props = { onStart: () => void; wide?: boolean; desktopGuide?: ReactNode } & (
+type Props = { onStart: () => void; wide?: boolean; desktopGuide?: ReactNode; primary?: RefObject<ComponentRef<typeof Pressable> | null> } & (
   | { lessonId: string; saved: Saved | undefined }
   | { lessonId: undefined; practiceAvailable: boolean }
 );
@@ -51,7 +51,7 @@ export function NextLesson(props: Props) {
             { color: p.ink }]}>{title}</Text>
           {line && <Text style={[styles.line, wide && styles.wideLine, { color: p.muted }]}>{line}</Text>}
         </View>
-        <MainButton label={action} onPress={props.onStart} tone="level" color={color} />
+        <MainButton buttonRef={props.primary} label={action} onPress={props.onStart} tone="level" color={color} />
         {wide && props.desktopGuide}
       </View>
       {wide && illustration}

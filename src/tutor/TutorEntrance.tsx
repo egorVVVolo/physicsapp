@@ -15,7 +15,7 @@ import type { TutorVisit } from './visit';
 
 const revealAt = AFTERIMAGE_MS - 195;
 const introEnd = revealAt + 505;
-type Props = { onStart: (target: 'braking' | 'homework') => void; onBack: () => void };
+type Props = { onStart: (target: 'braking' | 'homework' | 'clinic') => void; onBack: () => void };
 
 export function TutorEntrance({ onStart, onBack }: Props) {
   const reduced = useReducedMotionPref();
@@ -77,7 +77,7 @@ export function TutorEntrance({ onStart, onBack }: Props) {
 
   if (!visit) return <TutorHeader back={onBack} />;
   const titleSize = wide ? 44 : short ? 30 : 36;
-  const start = () => {
+  const startBraking = () => {
     void tutorVisits.remember('example');
     onStart('braking');
   };
@@ -94,11 +94,12 @@ export function TutorEntrance({ onStart, onBack }: Props) {
     Check your reasoning
   </Text>;
   const purpose = <Text testID="tutor-purpose" style={[s.desc,{color:p.muted}]}>
-    Use prompts to review your work or try an example.
+    Find the first wrong step.
   </Text>;
   const actions = <View style={s.dock} {...hidden}>
-    <MainButton label={visit.exampleStarted ? 'Explore the example' : 'Try the example'} buttonRef={primary}
-      onPress={start} disabled={showing} keepToneWhenDisabled/>
+    <MainButton label="Try Step Clinic" buttonRef={primary}
+      onPress={()=>onStart('clinic')} disabled={showing} keepToneWhenDisabled/>
+    {action('Braking example',startBraking)}
     {action('Self-check a question',()=>onStart('homework'))}
     {!visit.introSeen && action('Not now',onBack,true)}
   </View>;
@@ -111,7 +112,7 @@ export function TutorEntrance({ onStart, onBack }: Props) {
   </View>;
   // Let the lens give up space before text or actions. For accessibility
   // sizes the same measured pager as lessons keeps the last action reachable.
-  const paginate = room < 420 || copyHeight + 138 > room;
+  const paginate = room < 420 || copyHeight + 114 > room;
   return <View style={s.root} testID="tutor-afterimage">
     <TutorHeader back={onBack} right={skipControl} wide={wide}/>
     {paginate ? <View style={s.root} {...hidden}>
@@ -121,7 +122,7 @@ export function TutorEntrance({ onStart, onBack }: Props) {
         <Animated.View style={fade}>{purpose}</Animated.View>
       </Frame>
     </View> : <View style={[s.main,wide && s.wide, short && s.tight]}>
-      <View style={[s.lens,{height:wide ? 330 : short ? 164 : 240},wide && s.lensWide]}>{lens}</View>
+      <View style={[s.lens,{height:wide ? 330 : short ? 116 : 240},wide && s.lensWide]}>{lens}</View>
       <Animated.View {...hidden} onLayout={e=>setCopyHeight(e.nativeEvent.layout.height)}
         style={[s.words,wide && s.wordsWide,fade]}>
         {heading}{purpose}{actions}

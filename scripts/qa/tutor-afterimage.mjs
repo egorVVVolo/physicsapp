@@ -56,7 +56,7 @@ async function fitActions(page,names) {
       n => n.getAttribute('data-testid') === 'tutor-purpose',
     );
     const action = Array.from(document.querySelectorAll('[role="button"]')).find(
-      n => /^(Try|Explore) the example$/.test(n.textContent),
+      n => n.textContent === 'Try Step Clinic',
     );
     return intro && action ? action.getBoundingClientRect().top - intro.getBoundingClientRect().bottom : null;
   });
@@ -99,11 +99,11 @@ async function normal(width,height,entry) {
     }), true, 'Landing framed or replaced the optical scene instead of keeping it on the page');
     assert.ok(actionable>=2,'Skip target was not operable during entrance');
     assert.ok(Math.max(...positions)-Math.min(...positions)>22 && positions.length>=4,`Static splash, not an animated entrance: ${positions}`);
-    await fitActions(page,['Back','Self-check a question','Try the example','Not now']);
+    await fitActions(page,['Back','Try Step Clinic','Self-check a question','Braking example','Not now']);
     await snapshot(page,`${width}-${entry}-landing`);
     assert.equal(await button(page,'Replay intro').count(),0);
     assert.equal(await page.getByRole('tab').count(),0);
-    assert.match(await page.getByTestId('tutor-purpose').innerText(),/example|steps/i);
+    assert.match(await page.getByTestId('tutor-purpose').innerText(),/first wrong step/i);
     assert.doesNotMatch(await page.locator('body').innerText(),/Get unstuck|Scripted preview|AI or uploads/);
     await button(page,'Not now').click();
     await page.waitForURL(/\/revise\/?$/);
@@ -113,7 +113,7 @@ async function normal(width,height,entry) {
     await page.reload(); await settled(page);
     assert.equal((await history(page)).length,0,'Intro replayed after reload');
     assert.equal(await page.evaluate(()=>localStorage.getItem('tutor/example/v1')),null);
-    await fitActions(page,['Back','Self-check a question','Try the example']);
+    await fitActions(page,['Back','Try Step Clinic','Self-check a question','Braking example']);
     assert.deepEqual(failures,[]);
     console.log(`PASS ${width}×${height} ${entry}: visible first entry (${Math.round(end-start)}ms, ${positions.length} lens positions), Back, restored visit, CTAs.`);
   } finally {await page.close();}
@@ -123,14 +123,14 @@ async function reduced(width,height) {
   try {
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.addInitScript(instrument);await page.goto(new URL('/tutor',origin).href);await settled(page);
-    await fitActions(page,['Self-check a question','Try the example']);
+    await fitActions(page,['Try Step Clinic','Self-check a question','Braking example']);
     assert.equal(await button(page,'Skip intro').isVisible(),false);
     await snapshot(page,`${width}-reduced-landing`);
-    await button(page,'Try the example').click();
+    await button(page,'Braking example').click();
     await page.getByTestId('tutor-motion-print').waitFor();
     assert.equal((await history(page)).length,0,'Reduced-motion user saw a flashing entrance');
     await button(page,'Back').click();
-    await button(page,'Explore the example').waitFor();
+    await button(page,'Braking example').waitFor();
     assert.equal(await page.evaluate(()=>localStorage.getItem('tutor/example/v1')),'1');
     assert.deepEqual(errors,[]);
     console.log(`PASS ${width}×${height} reduced motion: no intro flash, no motion-only control, example and return reachable.`);
@@ -144,7 +144,7 @@ async function enlarged() {
     // Stress real wrapping, independently of RN's native font-scale setting.
     await page.addStyleTag({content:'div[dir=auto],span[dir=auto]{font-size:29px!important;line-height:39px!important}'});
     await quiet(page);
-    await fitActions(page,['Back','Self-check a question','Try the example','Not now']);
+    await fitActions(page,['Back','Try Step Clinic','Self-check a question','Braking example','Not now']);
     const lens=await page.getByTestId('tutor-afterimage-art').boundingBox();
     const purpose=await page.getByTestId('tutor-purpose').boundingBox();
     const title=await page.getByRole('heading',{name:'Check your reasoning'}).boundingBox();
@@ -161,11 +161,11 @@ async function skipKeyboard() {
     await page.waitForFunction(()=>window.__tutorIntro?.episodes.some(e=>e.actionable>0));
     const skip=button(page,'Skip intro');
     await skip.focus();
-    assert.equal(await button(page,'Try the example').count(),0, 'Action reachable behind opening');
+    assert.equal(await button(page,'Try Step Clinic').count(),0, 'Action reachable behind opening');
     await skip.press('Enter',{timeout:800}); await settled(page);
     const [manual]=await history(page);
     assert.ok(manual.end-manual.start < 1000,`Skip waited for timeout: ${manual.end-manual.start}ms`);
-    assert.equal(await button(page,'Try the example').evaluate(n=>n===document.activeElement),true,'Keyboard skip lost focus');
+    assert.equal(await button(page,'Try Step Clinic').evaluate(n=>n===document.activeElement),true,'Keyboard skip lost focus');
     assert.equal(await page.evaluate(()=>localStorage.getItem('tutor/example/v1')),null);
     console.log('PASS 375×667: keyboard skip, hidden actions, visible focus.');
   } finally { await page.close(); }

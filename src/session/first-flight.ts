@@ -1,3 +1,5 @@
+import { DAILY_RECEIPT_PREFIX } from '../daily/receipt.ts';
+
 // An optional experiment, never a lesson attempt. Nothing here creates a profile,
 // enrols a learner, marks a lesson, changes a streak or populates Practice.
 export const APP_TOUR_KEY = 'app-tour/v2';
@@ -53,7 +55,7 @@ export function createFirstFlight(io: Device, write: Writer) {
   // returning device. Don't attempt to parse or repair anyone else's records.
   async function inspect(): Promise<FlightState> {
     const [all, value] = await Promise.all([io.getAllKeys(), io.getItem(FIRST_FLIGHT_KEY)]);
-    const keys = all.filter(k => k !== APP_GUIDE_KEY && k !== APP_TOUR_KEY);
+    const keys = all.filter(k => k !== APP_GUIDE_KEY && k !== APP_TOUR_KEY && !k.startsWith(DAILY_RECEIPT_PREFIX));
     if (!keys.length && value === null) return null;
     if (keys.length === 1 && keys[0] === FIRST_FLIGHT_KEY && isPrediction(value)) return value;
     return 'done';
@@ -101,7 +103,10 @@ export function createFirstFlight(io: Device, write: Writer) {
   // A reset must clear a prediction, not turn an upgraded device into a
   // new install. If settings remain they already identify a returning user.
   async function reset(previous: readonly string[], removed: readonly string[]) {
-    const lastRecord = removed.length > 0 && removed.length === previous.filter(k => k !== APP_GUIDE_KEY && k !== APP_TOUR_KEY).length;
+    const removedStudy = removed.filter(k => !k.startsWith(DAILY_RECEIPT_PREFIX));
+    const lastRecord = removedStudy.length > 0 && removedStudy.length === previous.filter(
+      k => k !== APP_GUIDE_KEY && k !== APP_TOUR_KEY && !k.startsWith(DAILY_RECEIPT_PREFIX),
+    ).length;
     if (!lastRecord && !previous.includes(FIRST_FLIGHT_KEY) && !unsaved) return;
     dismissed = true;
     unsaved = null;

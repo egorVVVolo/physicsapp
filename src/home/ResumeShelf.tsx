@@ -8,9 +8,9 @@ import { useTheme } from '@/theme/ThemeContext';
 import { font, radius, touch } from '@/theme/tokens';
 import { Art } from '@/ui/Art';
 import { Folio, LeafLink, PageTurn, useLeafSize } from '@/ui/Folio';
-import type { useResumeWork } from './useResumeWork';
+import type { ResumeWork } from './resume-work';
 
-export type Work = ReturnType<typeof useResumeWork>[number];
+export type Work = ResumeWork;
 type Anchor = RefObject<ComponentRef<typeof Pressable> | null>;
 
 const kindLabel: Record<Work['kind'], string> = { lesson: 'Lesson', fresh: 'Practice', mixed: 'Mixed review' };
