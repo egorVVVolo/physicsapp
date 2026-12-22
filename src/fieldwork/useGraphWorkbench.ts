@@ -8,10 +8,11 @@ type Status='loading'|'ready'|'unavailable';
 type Snapshot={book:GraphBook;raw:string|null};
 export function useGraphWorkbench(scope:GraphCaseId|null){
   const [snapshot,setSnapshot]=useState<Snapshot>({book:{},raw:null}), [status,setStatus]=useState<Status>('loading'),[busy,setBusy]=useState(false);
-  const current=useRef(snapshot),mode=useRef(status),pending=useRef(false),serial=useRef(0),live=useRef(true);
+  const current=useRef(snapshot),mode=useRef(status),pending=useRef(false),dirty=useRef(false),serial=useRef(0),live=useRef(true);
   const update=useCallback((s:Snapshot,next:Status)=>{if(!live.current)return;current.current=s;mode.current=next;setSnapshot(s);setStatus(next);},[]);
   const refresh=useCallback(async()=>{
-    if(pending.current||mode.current==='unavailable')return;
+    if(mode.current==='unavailable')return;
+    if(pending.current){dirty.current=true;return;}
     const seq=++serial.current;
     try{const s=await graphWorkbenchStore.read();if(seq===serial.current)update(s,'ready');}
     catch{if(seq===serial.current)update(current.current,'unavailable');}
@@ -34,8 +35,8 @@ export function useGraphWorkbench(scope:GraphCaseId|null){
       if(mode.current==='unavailable')return volatile();
       const out=await graphWorkbenchStore.apply(seen.raw,id,action);update(out,'ready');return out.ok;
     }catch{return volatile();}
-    finally{pending.current=false;if(live.current)setBusy(false);}
-  },[snapshot,update]);
+    finally{pending.current=false;if(live.current){setBusy(false);if(dirty.current){dirty.current=false;void refresh();}}}
+  },[snapshot,update,refresh]);
   const choose=(id:GraphCaseId)=>run(id,{type:'choose'});
   const apply=(a:GraphAction)=>scope?run(scope,a):Promise.resolve(false);
   const draft=scope?snapshot.book[scope]:undefined;

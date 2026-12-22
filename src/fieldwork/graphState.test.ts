@@ -35,7 +35,7 @@ test('bad packets, missing first constructions, mismatched cases, unknown keys a
  const b=reduce(chosen(),{type:'build'},set('riseEnd',2),{type:'check'});const s=b[id]!;
  const parsed=(x:unknown)=>parseGraphBook(JSON.stringify({v:1,book:{[id]:x}}));
  for(const x of [{...s,phase:'finished'},{...s,id:rail},{...s,edits:{build:false,transfer:false}},{...s,values:{...s.values,cursor:Infinity}},
-  {...s,values:{...s.values,mark:.1}},{...s,values:{...s.values,preset:3}},{...s,attempts:{build:null,transfer:null}},
+  {...s,values:{...s.values,riseEnd:5,brakeStart:1}},{...s,phase:'transfer'},{...s,values:{...s.values,mark:.1}},{...s,values:{...s.values,preset:3}},{...s,attempts:{build:null,transfer:null}},
   {...s,attempts:{...s.attempts,build:{values:s.values,helped:true}}}])assert.throws(()=>parsed(x));
  assert.throws(()=>parseGraphBook(''));assert.throws(()=>parseGraphBook('{"v":99,"book":{}}'));assert.deepEqual(parseGraphBook(null),{});
 });
@@ -57,4 +57,11 @@ test('a late optional write cannot resurrect a reset key or replace the prior re
  const late=stalled.apply(before.raw,id,set('peak',4));await ready;await assert.rejects(late);finish();await new Promise(r=>setTimeout(r,5));assert.equal(rows.get(GRAPH_KEY),before.raw);
  const src=readFileSync(new URL('../session/storage.ts',import.meta.url),'utf8').split('export async function resetProgress()')[1].split('export const secondLookStore')[0];
  assert.match(src,/graphWorkbenchStore\.invalidateForReset\(\)/);assert.match(src,/k === GRAPH_KEY/);assert.doesNotMatch(src,/await graphWorkbenchStore|withGraphWrite\(/);
+});
+
+test('crossed drag handles fail closed but a single triangular apex remains drawable',()=>{
+ const b=reduce(chosen(),{type:'build'},set('riseEnd',3),set('brakeStart',3));
+ assert.equal(b[id]?.values.riseEnd,3);assert.equal(b[id]?.values.brakeStart,3);assert.equal(stepGraph(b,id,set('riseEnd',4)),b);
+ assert.equal(stepGraph(b,id,set('brakeStart',2)),b);assert.deepEqual(parseGraphBook(JSON.stringify({v:1,book:b})),b);
+ const result=reduce(b,{type:'check'});assert.equal(graphSession(result[id]!).checked,'incorrect');
 });
