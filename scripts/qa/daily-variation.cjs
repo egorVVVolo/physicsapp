@@ -38,7 +38,7 @@ try { for (const [width,height,big] of modes) for (const c of cases) {
  if(await id('daily-predict').isVisible())await hit(id('daily-predict'));
  await hit(id('daily-option-'+c.pick));await hit(id('daily-check'));await id('daily-done').waitFor();
  if(big){await fit();for(const target of [button('See measurements'),button('Change one thing'),id('daily-done')])await bounds(target);
-   await hit(button('See measurements'));await fit();await bounds(id('daily-readout'));await bounds(button('Change one thing'));
+   await hit(button('See measurements'));await fit();await bounds(id('daily-readout'));assert.equal(await button('Change one thing').count(),0);
    await hit(button('Back to explanation'));}
  const saved=await store();const verdict=await id('daily-done').innerText();await hit(button('Change one thing'));
  await page.getByRole('heading',{name:c.label}).waitFor();await bounds(id('daily-variation-readout'));

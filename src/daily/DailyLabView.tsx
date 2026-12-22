@@ -135,7 +135,7 @@ export function DailyLabView({ lab, picked, result, saving, onPick, onCheck, onC
     {footer && <View style={[...frame, s.footer, { paddingBottom: safe.bottom + 10 }]}>
       {result && paged && <TextLink label={measurements ? 'Back to explanation' : 'See measurements'}
         onPress={() => goTo(measurements ? 'why' : 'measurements')} />}
-      {onVary && <TextLink label="Change one thing" onPress={onVary} />}
+      {onVary && showWhy && <TextLink label="Change one thing" onPress={onVary} />}
       {footer}
     </View>}
   </View>;
