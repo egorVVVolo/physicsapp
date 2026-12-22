@@ -44,6 +44,12 @@ export function parseFieldwork(raw:string|null):FieldworkPacket {
   if(!(p.active===null || (isId(p.active)&&book[p.active]))) throw Error('Unknown Fieldwork selection');
   return {v:1,active:p.active as FieldworkId|null,book};
 }
+/** Deep links may select an existing case without mutating the device. Never fall
+ * through to a sibling case for a missing/malformed requested record. */
+export function viewedFieldworkId(p:FieldworkPacket,route:FieldworkId|null|undefined,selected:FieldworkId|null){
+  if(route)return p.book[route]?route:null;
+  return selected&&p.book[selected]?selected:p.active;
+}
 export function stepFieldwork(p:FieldworkPacket,a:FieldworkAction):FieldworkPacket {
   if(a.type==='choose'){
     if(!isId(a.id)) return p;

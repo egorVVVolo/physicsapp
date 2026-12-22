@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {blankFieldwork,createFieldworkStore,FIELDWORK_KEY,parseFieldwork,stepFieldwork as step,type FieldworkAction,type FieldworkPacket} from './state.ts';
+import {blankFieldwork,createFieldworkStore,FIELDWORK_KEY,parseFieldwork,stepFieldwork as step,viewedFieldworkId,type FieldworkAction,type FieldworkPacket} from './state.ts';
 const actions=(p:FieldworkPacket,...list:FieldworkAction[])=>list.reduce(step,p);
 const choose:FieldworkAction={type:'choose',id:'two-clocks'};
 const picked=(pick:0|1|2):FieldworkAction=>({type:'pick',pick});
@@ -44,4 +44,13 @@ test('delayed optional write crossing reset does not restore evidence; expired q
  const result=store.apply(null,choose);await started;store.invalidateForReset();await d.io.removeItem(FIELDWORK_KEY);release();assert.equal((await result).ok,false);assert.equal((await store.read()).raw,null);
  let unlock!:()=>void;const stalled=new Promise<void>(r=>{unlock=r;});const delayed=createFieldworkStore(d.io,async f=>{await stalled;return f();},15);await assert.rejects(delayed.apply(null,choose));unlock();await new Promise(r=>setTimeout(r,5));assert.equal((await store.read()).raw,null);
  const broken=createFieldworkStore({...d.io,getItem:()=>new Promise(()=>{})},lock,15);await assert.rejects(broken.read());
+});
+
+test('read-only route selection survives sibling-tab case switches; an unstarted case never borrows the active sibling',()=>{
+ const first=actions(blankFieldwork(),choose,picked(2),{type:'check'});
+ assert.equal(viewedFieldworkId(first,'turning-point',null),null);
+ const b=step(first,{type:'choose',id:'turning-point'});const raw=JSON.stringify(b);
+ assert.equal(viewedFieldworkId(b,'two-clocks',null),'two-clocks');
+ assert.equal(viewedFieldworkId(b,null,null),'turning-point');
+ assert.equal(JSON.stringify(b),raw);
 });

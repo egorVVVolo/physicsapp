@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { router,useFocusEffect } from 'expo-router';
 import { fieldworkStore,inspectFieldworkLesson } from '@/session/storage';
-import { blankFieldwork,FIELDWORK_KEY,stepFieldwork,type FieldworkAction,type FieldworkId,type FieldworkPacket } from './state';
+import { blankFieldwork,FIELDWORK_KEY,stepFieldwork,viewedFieldworkId,type FieldworkAction,type FieldworkId,type FieldworkPacket } from './state';
 import type { FieldLessonKind } from './lesson';
 type Status='loading'|'ready'|'unavailable';
 type Snapshot={raw:string|null;packet:FieldworkPacket};
@@ -10,7 +10,7 @@ const empty=():Snapshot=>({raw:null,packet:blankFieldwork()});
 
 /** After storage fails, only this mount's volatile practice is allowed. No retry
  * silently merges that attempt into an old packet or invents a disk receipt. */
-export function useFieldwork(){
+export function useFieldwork(routeCase?:FieldworkId|null){
   const [snapshot,setSnapshot]=useState<Snapshot>(empty);
   const [status,setStatus]=useState<Status>('loading');
   const [busy,setBusy]=useState(false);
@@ -33,7 +33,8 @@ export function useFieldwork(){
     if(pending.current||mode.current==='loading')return false;
     const seen=current.current;
     if(seen!==snapshot) return false;
-    const scope=selected.current??seen.packet.active;
+    const scope=viewedFieldworkId(seen.packet,routeCase,selected.current);
+    if(action.type!=='choose'&&!scope)return false;
     pending.current=true;++serial.current;setBusy(true);
     function volatile(){const base=scope&&seen.packet.book[scope]?{...seen.packet,active:scope}:seen.packet;const packet=stepFieldwork(base,action);if(action.type==='choose')selected.current=action.id;update({raw:seen.raw,packet},'unavailable');return packet!==base||action.type==='choose';}
     try{
@@ -41,8 +42,8 @@ export function useFieldwork(){
       const result=await fieldworkStore.apply(seen.raw,action,scope);if(result.ok&&action.type==='choose')selected.current=action.id;update(result,'ready');return result.ok;
     }catch{return volatile();}
     finally{pending.current=false;if(live.current)setBusy(false);}
-  },[snapshot,update]);
-  const {book}=snapshot.packet;const active=selected.current??snapshot.packet.active;
+  },[routeCase,snapshot,update]);
+  const {book}=snapshot.packet;const active=viewedFieldworkId(snapshot.packet,routeCase,selected.current);
   return {status,busy,book,session:active?book[active]??null:null,refresh,apply};
 }
 type CourseSnapshot=Awaited<ReturnType<typeof inspectFieldworkLesson>>;

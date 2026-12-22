@@ -124,7 +124,10 @@ function writerFor(key: string) {
 // completed levels share one lock. Fresh also uses the narrower streak lock.
 export const withStudyWrite = writerFor('study-finish/v1');
 // Fieldwork never writes any course record. Its optional state has its own queue.
-export const fieldworkStore = createFieldworkStore(AsyncStorage, writerFor(FIELDWORK_KEY));
+const withFieldworkWrite = writerFor(FIELDWORK_KEY);
+export const fieldworkStore = createFieldworkStore(AsyncStorage, task =>
+  Platform.OS==='web' && (typeof navigator==='undefined' || !navigator.locks)
+    ? Promise.reject(Error('Shared casebook writes unavailable')) : withFieldworkWrite(task));
 /** Read-only snapshot for an explicitly chosen course link. */
 export async function inspectFieldworkLesson(id:FieldworkId) {
   const lesson=lessons[FIELDWORK_LESSONS[id]];
