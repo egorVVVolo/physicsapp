@@ -153,7 +153,15 @@ try {
       assert.ok(await role('img',result).isVisible());
       assert.ok(await original.isVisible());
       assert.equal(await page.getByTestId('phone-page-fallback').count(),0);
-      assert.deepEqual(await read(),checkpoint,'Ungraded comparison cannot write a mark or a draft');
+      const latest = await read();
+      if (id === 'average-speed') {
+        // Only this step promises to resume its nested scene. The bookmark
+        // and save/open timestamps may change, never any assessed state.
+        assert.deepEqual(latest.state.averageRule, { phase: 'result', picked: width === 320 ? 'higher' : 'lower', original: false });
+        assert.ok(latest.updatedAt >= checkpoint.updatedAt && Number.isFinite(latest.state.lastAt));
+        assert.deepEqual(latest, { ...checkpoint, updatedAt: latest.updatedAt,
+          state: { ...checkpoint.state, lastAt: latest.state.lastAt, averageRule: latest.state.averageRule } });
+      } else assert.deepEqual(latest, checkpoint, 'Ungraded comparison cannot write a mark or a draft');
       await tap(onward);
       await page.waitForFunction(({key,index})=>JSON.parse(localStorage.getItem(key))?.state?.index===index+1,{key,index});
       assert.deepEqual((await read()).state.marks,checkpoint.state.marks);

@@ -54,6 +54,12 @@ try {
       await click('Pause');
       const clock = await scene.getAttribute('aria-label');
       await again(); assert.equal(await scene.getAttribute('aria-label'),clock);
+      await click('Resume');
+      // Opening the leave dialog during real playback must bookmark its clock;
+      // returning must not silently finish the prediction while away.
+      await b('Pause').waitFor();
+      await again();
+      await b('Resume').waitFor(); assert.match(await scene.getAttribute('aria-label'),/^Clock at /);
       await click('Resume'); await click('Show result');
     }
     await b('Show original').waitFor(); await click('Show original');
