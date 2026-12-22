@@ -35,6 +35,10 @@ export function FieldPlate({id, setting=0, lens=0, preview=false, small=false}:
         <Legend x={x(0)} y={103} label="0 m"/><Legend x={x(6)} y={24} label="Gate" anchor="middle"/>
         <Legend x={x(12)} y={103} label="24 m" anchor="end"/>
       </> : clocks ? <>
+        {[[0,86],[12,58],[24,30]].map(([m,row])=><G key={m}>
+          <Legend x={22} y={row+4} label={String(m)} anchor="end" size={13}/>
+          <Line x1={x(0)} x2={x(12)} y1={row} y2={row} stroke={face.rule} strokeWidth={0.75} opacity={.55}/>
+        </G>)}
         {[0,4,8,12].map(t=><G key={t}><Line x1={x(t)} x2={x(t)} y1={23} y2={101} stroke={face.rule} strokeDasharray="2 5"/>
           <Legend x={x(t)} y={120} anchor="middle" label={t+' s'}/></G>)}
         <Path d={`M${x(0)} ${y} L${x(out)} 58 L${x(out+stop)} 58 L${sweep} 30`} fill="none" stroke={face.blue} strokeWidth={4} strokeLinejoin="round"/>
@@ -42,11 +46,11 @@ export function FieldPlate({id, setting=0, lens=0, preview=false, small=false}:
         {stop>0 && <Line x1={x(out)} x2={x(out+stop)} y1={58} y2={58} stroke={face.cyan} strokeWidth={5} strokeDasharray="4 3"/>}
         <Line x1={x(0)} x2={sweep} y1={97} y2={97} stroke={face.rule} strokeWidth={6} strokeLinecap="round"/>
         { (lens===0?[[0,elapsed]]:[[0,out],[out+stop,elapsed]]).map(([a,b],i)=><Line key={i} x1={x(a)} x2={x(b)} y1={97} y2={97} stroke={face.cyan} strokeWidth={6} strokeLinecap="round"/>)}
-        <Legend x={x(0)} y={19} label="Position → 24 m" color={face.ink}/>
+        <Legend x={x(0)} y={19} label="Position (m)" color={face.ink}/>
       </> : <>
         {[0,2,4,6,8,10,12].map(t=><G key={t}><Line x1={x(t)} x2={x(t)} y1={83} y2={92} stroke={face.rule}/>
           {([0,2,8,12].includes(t)) && <Legend x={x(t)} y={112} anchor="middle" label={String(t)}/>}</G>)}
-        <Legend x={x(12)} y={18} anchor="end" label="East →   m" color={face.ink}/>
+        <Legend x={x(12)} y={18} anchor="end" label="Position (m) · east →" color={face.ink}/>
         <Line x1={x(0)} x2={x(12)} y1={83} y2={83} stroke={face.rule} strokeWidth={2}/>
         <Path d={`M${x(0)} 67 V42 H${end-5} Q${end} 42 ${end} 47 V58 Q${end} 63 ${end-5} 63 H${x(2)}`} fill="none"
           stroke={lens===0?face.blue:face.rule} strokeWidth={4} strokeLinejoin="round"/>
