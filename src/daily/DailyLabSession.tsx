@@ -1,16 +1,22 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { router } from 'expo-router';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { DailyLabPick } from '@/daily/catalog';
-import { DailyLabView } from '@/daily/DailyLabView';
 import { dailyLabFor } from '@/daily/schedule';
-import { usePracticeEscape } from '@/practice/usePracticeEscape';
 import { dailyReceipts } from '@/session/storage';
 import { feedback } from '@/ui/feedback';
 
 type Selection = ReturnType<typeof dailyLabFor>;
 type Result = { pick: DailyLabPick; saved: boolean; fresh: boolean };
 
-export default function DailyLabScreen() {
+type State = { selection?: Selection; picked?: DailyLabPick; result?: Result; saving: boolean; choose: (index: DailyLabPick) => void; submit: () => void };
+const Session = createContext<State | null>(null);
+export function useDailyLab() {
+  const state = useContext(Session);
+  if (!state) throw new Error('Missing daily lab session');
+  return state;
+}
+
+// Keep the checked result in memory while the learner explores, even when storage is unavailable.
+export function DailyLabSession({ children }: { children: ReactNode }) {
   const [selection, select] = useState<Selection>();
   const [picked, pick] = useState<DailyLabPick>();
   const [result, receive] = useState<Result>();
@@ -18,12 +24,6 @@ export default function DailyLabScreen() {
   const busy = useRef(false);
   const pinned = useRef<Selection | null>(null);
   const mounted = useRef(false);
-  const close = useCallback(() => {
-    if (router.canGoBack()) router.back();
-    else router.replace('/');
-  }, []);
-  usePracticeEscape(close);
-
   useEffect(() => {
     mounted.current = true;
     // The exported web shell does not know the learner’s date. Resolve and pin
@@ -58,6 +58,5 @@ export default function DailyLabScreen() {
     setSaving(false);
   };
 
-  return <DailyLabView lab={selection?.lab} picked={picked} result={result} saving={saving}
-    onPick={choose} onCheck={submit} onClose={close} />;
+  return <Session.Provider value={{ selection, picked, result, saving, choose, submit }}>{children}</Session.Provider>;
 }
