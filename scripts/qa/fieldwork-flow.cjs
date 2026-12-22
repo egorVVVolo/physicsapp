@@ -30,7 +30,9 @@ async function learner(browser, width, lesson) {
     const track = () => page.evaluate(([k,c]) => JSON.parse(localStorage[k]).book[c], [key,lesson.id]);
     await page.goto(origin.href);
     await press(id('app-tour-skip')); await press(role('tab','Practice')); await id('revise-screen').waitFor();
-    if (!await id('fieldwork-entry').isVisible()) await press(button(/^More(?: practice options)?$/i));
+    const entry=id('fieldwork-entry'), more=button(/^More(?: practice options)?$/i);
+    await entry.or(more).first().waitFor();
+    if (!await entry.isVisible()) await press(more);
     await press(id('fieldwork-entry')); await id('case-'+lesson.id).waitFor();
     const otherProgress=await progress();
     await press(id('case-'+lesson.id)); assert(await button('Test prediction').isDisabled());
