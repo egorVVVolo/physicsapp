@@ -13,7 +13,6 @@ import { feedback } from '@/ui/feedback';
 import { MainButton } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Body, Title } from '../text';
-import { ToolButton } from './Controls';
 
 // The clock is centred on the apex, not release. A launch time here
 // would give away the independent time-to-top question that follows.
@@ -87,9 +86,8 @@ export function FreeFallApex({ screen, onNext }: { screen: LabScreen; onNext: ()
       : 'Velocity reaches zero for an instant. Gravity still acts.';
 
   const shortObservation = seconds < 0 ? 'Slowing as it rises.' : seconds > 0 ? 'Falling faster.' : 'Gravity still acts.';
-  const choice = (label: string, selected: boolean, onPress: () => void) => compact
-    ? <FreeFallChoice key={label} label={label} selected={selected} onPress={onPress} />
-    : <ToolButton key={label} label={label} selected={selected} onPress={onPress} />;
+  const choice = (label: string, selected: boolean, onPress: () => void) =>
+    <FreeFallChoice key={label} label={label} selected={selected} onPress={onPress} />;
   const cue = missed === 'Zero'
     ? compact ? 'Velocity is zero. Which force is still acting?' : 'The velocity is zero. Which force is still acting at the top?'
     : compact ? 'Would an upward force slow the rising ball?' : 'An upward acceleration would speed up the rising ball. Which force is still acting?';

@@ -187,7 +187,7 @@ function RaceTrack({ elapsed, measured, onPick, room, breakdown }: {
         <Pressable {...immediatePress} key={name} accessibilityRole="button" accessibilityLabel={`Cart ${name}`}
           onPress={() => onPick(name)}
           style={({ pressed }) => [styles.cartTarget, {
-            left: `${(trackStart - 33) / 360 * 100}%`, top: `${(y - 25) / 224 * 100}%`,
+            left: `${(trackStart - 33) / 360 * 100}%`, top: `${(y - 28) / 224 * 100}%`,
             borderColor: dark ? colors.light : colors.edge, backgroundColor: pressed ? 'rgba(125,155,220,0.28)' : 'transparent',
           }]} />
       ))}
@@ -614,7 +614,7 @@ const styles = StyleSheet.create({
   clockInput: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, borderRadius: 14, borderWidth: 1 },
   clockField: { flex: 1, minWidth: 0, minHeight: 50, fontFamily: font.bodySemi, fontSize: 19, paddingRight: 8 },
   scene: { alignSelf: 'center', width: '100%', aspectRatio: 360 / 224, overflow: 'hidden', borderRadius: 22 },
-  cartTarget: { position: 'absolute', width: `${66 / 360 * 100}%`, height: `${72 / 224 * 100}%`,
+  cartTarget: { position: 'absolute', width: `${66 / 360 * 100}%`, height: `${55 / 224 * 100}%`, minWidth: 44, minHeight: 44,
     borderWidth: 1.5, borderStyle: 'dashed', borderRadius: 16 },
   raceCue: { textAlign: 'center' },
   raceActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 58, gap: 10 },

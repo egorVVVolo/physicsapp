@@ -192,8 +192,8 @@ function Harbour({ clocks, measured, sailing, onLaunch, showArrow = false, cut =
           {(measured?.detour || showArrow) && <SvgText x={midpoint} y={detourY - 13} textAnchor="middle" fill={orange} fontFamily={font.bodyBold} fontSize={23}>{routeDistance(detour) + ' m'}</SvgText>}
           <Circle cx={westDock} cy={dockY} r={4} fill={ink} />
           <Circle cx={eastJetty} cy={dockY} r={4} fill={ink} />
-          <SvgText x={westDock + 22} y={dockY + 36} textAnchor="middle" fill={ink} fontFamily={font.bodyBold} fontSize={23}>Dock</SvgText>
-          <SvgText x={eastJetty - 22} y={dockY + 36} textAnchor="middle" fill={ink} fontFamily={font.bodyBold} fontSize={23}>Jetty</SvgText>
+          <SvgText x={westDock + 44} y={dockY + 36} textAnchor="middle" fill={ink} fontFamily={font.bodyBold} fontSize={23}>Dock</SvgText>
+          <SvgText x={eastJetty - 39} y={dockY + 36} textAnchor="middle" fill={ink} fontFamily={font.bodyBold} fontSize={23}>Jetty</SvgText>
           {clocks && routes.map(boat => {
             const hull = boats[boat].colour;
             const edge = boat === 'direct' ? '#195370' : '#8B5727';
