@@ -80,7 +80,7 @@ export const CASEBOOK: Readonly<Record<CaseId, FieldCase>> = {
     },
   },
   'turning-point': {
-    id: 'turning-point', title: 'Same finish, longer route',
+    id: 'turning-point', title: 'The turning point',
     hook: 'Move a turning point without moving the finish.',
     lessonId: 'distance-direction', lessonTitle: 'Distance, displacement and direction',
     lessonBridge: 'Your route changed, but your finish did not. In the lesson, compare what a path and an arrow measure.',
