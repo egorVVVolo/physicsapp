@@ -40,7 +40,7 @@ export function GraphInvestigation({session:g,apply,busy,temporary,onCases}:Prop
  const change=(key:string,value:number)=>{void apply({type:'set',key,value}).finally(()=>setDraft(null));};
  const hint=stage?(transfer?'At 3 s, read the speed. The distance is the area of a triangle, not the height of its tip.':'Compare the time spent speeding up and slowing down. Then add the area of the two triangles and the rectangle.'):(transfer?'The two readings were taken at different times. Sketch the distance the cart covers between them.':'At any one instant, the two sensors’ distances add up to the length of the rail. Use that at each end of the trace.');
  const why=stage?(transfer?'At 3 s the cart is moving at 3 m/s. The area under its speed graph so far is ½ × 3 s × 3 m/s = 4.5 m. Place the switch there.':'Two seconds up and two down leave two seconds at full speed. Each ramp covers ½ × 2 × 3 = 3 m. The flat section adds 6 m, for 12 m in total.'):(transfer?'From 1 s to 4 s the cart goes 2 × 3 = 6 m east. The full rail is 5 m + 6 m + 4 m = 15 m long.':'The left reading rises from 2 m to 10 m. Since both simultaneous readings span 16 m, the right sensor falls from 14 m to 6 m. The cart still moves east.');
- const obj=stage?(explore?'Which run reaches the 2 m switch by 2 s?':transfer?'Place a switch where this new cart will be at 3 s.':'Cover 12 m in 6 s. Reach 3 m/s with equal ramp times.'):(explore?'The cart moves east. What does each sensor see?':transfer?'New rail, same cart speed: 2 m/s east. How long is the rail?':'Build the right sensor’s trace. The rail is 16 m long.');
+ const obj=stage?(explore?'Which run reaches the 2 m switch by 2 s?':transfer?'New cart: 0 to 4 m/s evenly in 4 s. Where should the switch be at 3 s?':'Cover 12 m in 6 s. Reach 3 m/s with equal ramp times.'):(explore?'The cart moves east. What does each sensor see?':transfer?'New rail, same cart speed: 2 m/s east. How long is the rail?':'Build the right sensor’s trace. The rail is 16 m long.');
  const reasoning=graphFeedback(g.id,task,v).feedback;
  const peak=v.peak===4?4:2, sensor=v.sensor===1?'right':'left';
  const liveReading=stage?`${peak===2?'Early':'Late'} peak: ${fmt(stageAt(peak,v.cursor).distance)} m · light ${stageAt(peak,v.cursor).lit?'on':'off'}`:`${sensor==='left'?'Left':'Right'} sensor: ${fmt(railAt(v.cursor)[sensor])} m`;
@@ -61,13 +61,14 @@ export function GraphInvestigation({session:g,apply,busy,temporary,onCases}:Prop
  <View style={s.links}><SmallButton id="hint" label="Hint" a11y="Show a hint" run={showHint} disabled={busy}/>{!transfer&&<SmallButton id="explore" label="See experiment" run={()=>act({type:'explore'})} disabled={busy}/>}</View></View>;
  footer=<MainButton testID="graph-primary" label={transfer?(stage?'Check switch':'Check rail length'):'Check my graph'} disabled={busy||!g.edited||draft!==null} onPress={()=>{const expected=graphFeedback(g.id,task,g.values).correct;void apply({type:'check'}).then(ok=>{if(ok){if(expected)feedback.right();else feedback.wrong();}});}}/>;
  }else{controls=<View style={[s.controls,compact&&{gap:4}]}><Words body live>{reasoning}</Words>
+ {g.helped&&<Text style={[s.note,{color:p.muted}]}>Hint used on this task</Text>}
  {g.first!==null&&g.first!==g.checked&&<Text style={[s.note,{color:p.muted}]}>{temporary?'First check this visit: ':'First check: '}{first==='correct'?'correct':'not quite'}</Text>}
  <View style={s.links}>{correct&&<SmallButton id="why" label="Why?" run={()=>{feedback.reveal();setOverlay('why');}}/>}
  {correct&&transfer&&<SmallButton id="rerun" label="Replay" run={()=>act({type:'replay'})} disabled={busy}/>}
  {!correct&&<SmallButton id="hint-result" label="Back to cases" run={onCases}/>}</View></View>;
  footer=<VerdictButton testID="graph-primary" label={!correct?'Adjust my answer':transfer?'Back to cases':'Try a new problem'} resultStatus={correct?'correct':'incorrect'} disabled={busy} onPress={!correct?()=>act({type:'retry'}):transfer?onCases:()=>act({type:'transfer'})}/>;
  }
- const title=<Words>{result?(transfer?'Your measurement':'Your graph'):obj}</Words>;
+ const title=<Words>{result?(transfer?(stage?'Your switch: '+fmt(v.mark)+' m':'Your rail: '+fmt(v.length)+' m'):'Your graph'):obj}</Words>;
  return <Shell wide={wide} compact={compact} board={board} title={title} controls={controls} footer={footer}/>;
 }
 const s=StyleSheet.create({
