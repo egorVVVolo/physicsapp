@@ -31,7 +31,13 @@ try {
       localStorage.setItem('progress/v2/another-seat',JSON.stringify({v:2,lessonId:'another-seat',state:{...state,index:1,outcomes:{},wrong:{},marks:{}},updatedAt:1}));
     }, {key,revision:lesson.progressRevision,state:prior});
     const otherSeed = () => p.evaluate(()=>localStorage.getItem('progress/v2/another-seat'));
-    const leave = async () => { await click('Close the lesson'); await click('Leave'); await b('Continue').waitFor(); };
+    const leave = async () => {
+      await click('Close the lesson'); await click('Leave');
+      // After a full reload the native router may return to Learn instead of
+      // the old Home history entry. Reach Home from the real tab bar.
+      await p.getByRole('tab',{name:'Home',exact:true}).click();
+      await b('Continue').waitFor();
+    };
     const again = async () => { await leave(); await click('Continue'); };
     await p.goto(origin.href);
     const untouched = await otherSeed();
