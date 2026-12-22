@@ -37,6 +37,12 @@ function valid(id:ClaimCaseId,x:unknown):x is ClaimDraft{
   if((x.phase==='setup'||x.phase==='evidence')&&x.choice!==null)return false;
   if(x.firstControlled&&(!x.firstClaim||!checkClaim(id,x.firstControlled.one,x.firstControlled.two,x.firstControlled.conclusion).matched))return false;
   if((x.firstClaim?.helped||x.firstControlled?.helped)&&!x.claimHelped)return false;
+  // The first decision itself may already have been made on controlled evidence.
+  // Such a record cannot truthfully lack or replace its first controlled receipt.
+  const first=x.firstClaim, controlled=x.firstControlled;
+  if(first&&checkClaim(id,first.one,first.two,first.conclusion).matched&&
+     (!controlled||first.one!==controlled.one||first.two!==controlled.two||first.conclusion!==controlled.conclusion||first.helped!==controlled.helped))return false;
+  if(x.phase==='claim-result'&&validConclusion(x.choice)&&checkClaim(id,one,two,x.choice).matched&&!controlled)return false;
   if(x.firstTransfer!==null&&(!obj(x.firstTransfer)||!x.firstControlled||typeof x.firstTransfer.value!=='number'||!validTransferValue(id,x.firstTransfer.value)||
     typeof x.firstTransfer.helped!=='boolean'||(x.firstTransfer.helped&&!x.transferHelped)))return false;
   if((x.phase==='claim-result'||isTransfer(x.phase as Phase))&&(!x.firstClaim||!validConclusion(x.choice)))return false;

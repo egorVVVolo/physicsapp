@@ -44,7 +44,7 @@ test('unknown, missing, mismatched and forged evidence cannot become a completed
  const b=judged(id,'A','B','challenges'),s=b[id]!;
  const parse=(v:unknown)=>parseClaimBook(snap({[id]:v} as ClaimBook));
  for(const patch of [{phase:'other'},{id:wire},{trial:'E'},{slot:2},{runs:['A']},{runs:[null,'B']},{runs:[null,null]},{runs:['A','E']},
-  {phase:'transfer',runs:['A','C']},{phase:'transfer',choice:'supports'},{phase:'transfer',firstControlled:null},{phase:'transfer-result',firstTransfer:null},
+  {firstControlled:null},{firstControlled:{one:'A',two:'B',conclusion:'supports',helped:false}},{phase:'transfer',runs:['A','C']},{phase:'transfer',choice:'supports'},{phase:'transfer',firstControlled:null},{phase:'transfer-result',firstTransfer:null},
   {firstClaim:{one:'A',two:'B',conclusion:'bad',helped:false}},{firstControlled:{one:'A',two:'C',conclusion:'inconclusive',helped:false}},
   {answer:75},{firstClaim:{one:'A',two:'B',conclusion:'challenges',helped:true}}])assert.throws(()=>parse({...s,...patch}));
  assert.deepEqual(parseClaimBook(null),{});assert.throws(()=>parseClaimBook('{bad'));assert.throws(()=>parseClaimBook('{"v":99,"book":{}}'));
