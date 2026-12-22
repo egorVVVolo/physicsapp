@@ -12,9 +12,9 @@ function Label({x,y,children,anchor='start',color=c.axis,size=14}:{x:number;y:nu
  return <SText x={x} y={y} textAnchor={anchor} fill={color} fontSize={size} fontFamily={font.bodySemi}>{children}</SText>;
 }
 type Handle={key:string;point:Point;axis:'x'|'y';lo:number;hi:number};
-type PlateProps={id:GraphCaseId;phase:'explore'|'build'|'transfer';values:Record<string,number>;pinned:boolean;large:boolean;compact:boolean;enabled:boolean;onDraft:(key:string,value:number)=>void;onRelease:(key:string,value:number)=>void;onCancel:()=>void};
-export function GraphPlate({id,phase,values:v,pinned,large,compact,enabled,onDraft,onRelease,onCancel}:PlateProps){
- const [w,setW]=useState(300);const h=large?268:compact?135:190;
+type PlateProps={id:GraphCaseId;phase:'explore'|'build'|'transfer';values:Record<string,number>;pinned:boolean;large:boolean;compact:boolean;slimResult:boolean;enabled:boolean;onDraft:(key:string,value:number)=>void;onRelease:(key:string,value:number)=>void;onCancel:()=>void};
+export function GraphPlate({id,phase,values:v,pinned,large,compact,slimResult,enabled,onDraft,onRelease,onCancel}:PlateProps){
+ const [w,setW]=useState(300);const h=large?268:slimResult?115:compact?135:190;
  const drag=useRef<{h:Handle;dx:number;dy:number;base:number;last:number}|null>(null);
  const stage=id==='stage-light',transfer=phase==='transfer',explore=phase==='explore';
  const tMax=transfer?4:stage?6:4, yMax=stage?(transfer?4:3):16;
@@ -47,6 +47,7 @@ export function GraphPlate({id,phase,values:v,pinned,large,compact,enabled,onDra
    </>:<>
     <Label x={12} y={20} color={c.ink} size={15}>{axisTitle}</Label>
     {stage&&explore&&<Label x={w-12} y={20} anchor="end" color={c.active}>Shade: first 2 s</Label>}
+    {pinned&&explore&&<Label x={x1-4} y={y0-5} anchor="end" color={c.ref} size={14}>{'Dashed: '+(stage?(peak===2?'late':'early'):(sensor==='left'?'right':'left'))}</Label>}
     {ys.map(v=><G key={v}><Line x1={x0} x2={x1} y1={y(v)} y2={y(v)} stroke={c.grid}/><Label x={x0-7} y={y(v)+4} anchor="end">{String(v)}</Label></G>)}
     {tickTimes.map(t=><G key={t}><Line x1={x(t)} x2={x(t)} y1={yt} y2={y0} stroke={c.grid} strokeDasharray="2 5"/><Label x={x(t)} y={y0+19} anchor="middle">{t+' s'}</Label></G>)}
     {stageSlice&&<Path d={trace(stageSlice)+' Z'} fill={c.fill}/>}

@@ -43,32 +43,34 @@ export function GraphInvestigation({session:g,apply,busy,temporary,onCases}:Prop
  const obj=stage?(explore?'Which run reaches the 2 m switch by 2 s?':transfer?'New cart: 0 to 4 m/s evenly in 4 s. Where should the switch be at 3 s?':'Cover 12 m in 6 s. Reach 3 m/s with equal ramp times.'):(explore?'The cart moves east. What does each sensor see?':transfer?'New rail, same cart speed: 2 m/s east. How long is the rail?':'Build the right sensor’s trace. The rail is 16 m long.');
  const reasoning=graphFeedback(g.id,task,v).feedback;
  const peak=v.peak===4?4:2, sensor=v.sensor===1?'right':'left';
- const liveReading=stage?`${peak===2?'Early':'Late'} peak: ${fmt(stageAt(peak,v.cursor).distance)} m · light ${stageAt(peak,v.cursor).lit?'on':'off'}`:`${sensor==='left'?'Left':'Right'} sensor: ${fmt(railAt(v.cursor)[sensor])} m`;
+ const short=compact&&!wide;
+ const liveReading=short?(stage?`${peak===2?'Early':'Late'} · ${fmt(stageAt(peak,v.cursor).distance)} m · ${stageAt(peak,v.cursor).lit?'on':'off'}`:`${sensor==='left'?'Left':'Right'}: ${fmt(railAt(v.cursor)[sensor])} m`):stage?`${peak===2?'Early':'Late'} peak: ${fmt(stageAt(peak,v.cursor).distance)} m · light ${stageAt(peak,v.cursor).lit?'on':'off'}`:`${sensor==='left'?'Left':'Right'} sensor: ${fmt(railAt(v.cursor)[sensor])} m`;
  const reference=stage?`Dashed: ${peak===2?'late':'early'} peak`:`Dashed: ${sensor==='left'?'right':'left'} sensor`;
  const step=(field:string,title:string,unit:string,min:number,max:number,by=1)=><Stepper key={field} {...{field,title,unit,min,max,busy,change}} value={v[field]} step={by}/>;
- const board=<View style={[s.art,compact&&{gap:4}]}><GraphPlate id={g.id} phase={explore?'explore':task} values={v} pinned={g.pinned} large={wide} compact={compact} enabled={!busy&&!result&&overlay===null} onDraft={(key,value)=>setDraft({key,value})} onRelease={change} onCancel={()=>setDraft(null)}/>
-  {explore?<View><Text testID="graph-reading" style={[s.reading,{color:p.ink}]} accessibilityLiveRegion="polite">{liveReading}</Text>{g.pinned&&<Text style={[s.note,{color:p.muted}]}>{reference}</Text>}</View>:!stage&&!transfer?<Text style={[s.note,{color:p.muted}]}>Dashed left: 2 m to 10 m in 4 s.</Text>:null}</View>;
+ const board=<View style={[s.art,compact&&{gap:4}]}><GraphPlate id={g.id} phase={explore?'explore':task} values={v} pinned={g.pinned} large={wide} compact={compact} slimResult={short&&result} enabled={!busy&&!result&&overlay===null} onDraft={(key,value)=>setDraft({key,value})} onRelease={change} onCancel={()=>setDraft(null)}/>
+  {explore?<View><Text testID="graph-reading" style={[s.reading,{color:p.ink}]} accessibilityLiveRegion="polite">{liveReading}</Text>{g.pinned&&!short&&<Text style={[s.note,{color:p.muted}]}>{reference}</Text>}</View>:!stage&&!transfer?<Text style={[s.note,{color:p.muted}]}>Dashed left: 2 m to 10 m in 4 s.</Text>:null}</View>;
  // A hint / full working gets its own screen. Even very large text never pushes
  // the graph off a construction screen to make room for a paragraph of prose.
  if(overlay){return <View style={s.explanation}><View style={s.explainBody}><Words>{overlay==='hint'?'One useful step':'Read the graph'}</Words><Words body>{overlay==='hint'?hint:why}</Words></View><MainButton testID="graph-overlay-back" label={overlay==='hint'?'Back to my graph':'Back to result'} onPress={()=>setOverlay(null)}/></View>;}
  const showHint=()=>{feedback.reveal();if(g.helped){setOverlay('hint');return;}void apply({type:'hint'}).then(ok=>{if(ok)setOverlay('hint');});};
  let controls:ReactNode,footer:ReactNode;
  if(explore){controls=<View style={[s.controls,compact&&{gap:3}]}>{step('cursor','Read at','s',0,stage?6:4)}
-  <View style={s.tools}><SmallButton id="alt" label={stage?(peak===2?'Try late peak':'Try early peak'):(sensor==='left'?'Right sensor':'Left sensor')} run={()=>{feedback.pick();change(stage?'peak':'sensor',stage?(peak===2?4:2):(v.sensor===0?1:0));}} disabled={busy}/>
-  <SmallButton id="pin" label={g.pinned?'Hide overlay':'Overlay both'} selected={g.pinned} run={()=>{feedback.pick();act({type:'pin'});}} disabled={busy}/></View></View>;
- footer=<MainButton testID="graph-primary" label={stage?'Build a speed graph':'Build a sensor graph'} onPress={()=>act({type:'build'})} disabled={busy}/>;
- }else if(!result){controls=<View style={[s.controls,compact&&{gap:2}]}>{transfer?stage?step('mark','Switch position','m',0,10,.5):step('length','Rail length','m',0,24):stage?<>{step('riseEnd','Reach top speed','s',1,Math.min(5,v.brakeStart))}{step('brakeStart','Start braking','s',Math.max(1,v.riseEnd),5)}</>:<>{step('start','Distance at 0 s','m',0,16)}{step('end','Distance at 4 s','m',0,16)}</>}
- <View style={s.links}><SmallButton id="hint" label="Hint" a11y="Show a hint" run={showHint} disabled={busy}/>{!transfer&&<SmallButton id="explore" label="See experiment" run={()=>act({type:'explore'})} disabled={busy}/>}</View></View>;
+  <View style={s.tools}><SmallButton id="alt" label={stage?(peak===2?(short?'Late peak':'Try late peak'):(short?'Early peak':'Try early peak')):(sensor==='left'?(short?'Use right':'Right sensor'):(short?'Use left':'Left sensor'))} run={()=>{feedback.pick();change(stage?'peak':'sensor',stage?(peak===2?4:2):(v.sensor===0?1:0));}} disabled={busy}/>
+  <SmallButton id="pin" label={g.pinned?(short?'Hide overlay':'Hide overlay'):(short?'Compare':'Overlay both')} selected={g.pinned} run={()=>{feedback.pick();act({type:'pin'});}} disabled={busy}/></View></View>;
+ footer=<MainButton testID="graph-primary" label={short?'Build the graph':stage?'Build a speed graph':'Build a sensor graph'} onPress={()=>act({type:'build'})} disabled={busy}/>;
+ }else if(!result){controls=<View style={[s.controls,compact&&{gap:2}]}>{transfer?stage?step('mark','Switch position','m',0,10,.5):step('length','Rail length','m',0,24):stage?<>{step('riseEnd',short?'Reach 3 m/s':'Reach top speed','s',1,Math.min(5,v.brakeStart))}{step('brakeStart',short?'Brake at':'Start braking','s',Math.max(1,v.riseEnd),5)}</>:<>{step('start',short?'At 0 s':'Distance at 0 s','m',0,16)}{step('end',short?'At 4 s':'Distance at 4 s','m',0,16)}</>}
+ <View style={s.links}><SmallButton id="hint" label="Hint" a11y="Show a hint" run={showHint} disabled={busy}/>{!transfer&&<SmallButton id="explore" label={short?"Review run":"See experiment"} run={()=>act({type:'explore'})} disabled={busy}/>}</View></View>;
  footer=<MainButton testID="graph-primary" label={transfer?(stage?'Check switch':'Check rail length'):'Check my graph'} disabled={busy||!g.edited||draft!==null} onPress={()=>{const expected=graphFeedback(g.id,task,g.values).correct;void apply({type:'check'}).then(ok=>{if(ok){if(expected)feedback.right();else feedback.wrong();}});}}/>;
  }else{controls=<View style={[s.controls,compact&&{gap:4}]}><Words body live>{reasoning}</Words>
  {g.helped&&<Text style={[s.note,{color:p.muted}]}>Hint used on this task</Text>}
  {g.first!==null&&g.first!==g.checked&&<Text style={[s.note,{color:p.muted}]}>{temporary?'First check this visit: ':'First check: '}{first==='correct'?'correct':'not quite'}</Text>}
  <View style={s.links}>{correct&&<SmallButton id="why" label="Why?" run={()=>{feedback.reveal();setOverlay('why');}}/>}
  {correct&&transfer&&<SmallButton id="rerun" label="Replay" run={()=>act({type:'replay'})} disabled={busy}/>}
- {!correct&&<SmallButton id="hint-result" label="Back to cases" run={onCases}/>}</View></View>;
+ {!correct&&!short&&<SmallButton id="hint-result" label="Back to cases" run={onCases}/>}</View></View>;
  footer=<VerdictButton testID="graph-primary" label={!correct?'Adjust my answer':transfer?'Back to cases':'Try a new problem'} resultStatus={correct?'correct':'incorrect'} disabled={busy} onPress={!correct?()=>act({type:'retry'}):transfer?onCases:()=>act({type:'transfer'})}/>;
  }
- const title=<Words>{result?(transfer?(stage?'Your switch: '+fmt(v.mark)+' m':'Your rail: '+fmt(v.length)+' m'):'Your graph'):obj}</Words>;
+ const compactObj=stage?(explore?'Reach 2 m by 2 s?':transfer?'Where will the cart be at 3 s?':'12 m in 6 s. Equal ramps to 3 m/s.'):(explore?'Which sensor distance falls?':transfer?'Find the rail length. Cart: 2 m/s east.':'A 16 m rail. Build the right trace.');
+ const title=short&&result&&!transfer?null:<Words>{result?(transfer?(stage?'Your switch: '+fmt(v.mark)+' m':'Your rail: '+fmt(v.length)+' m'):'Your graph'):(short?compactObj:obj)}</Words>;
  return <Shell wide={wide} compact={compact} board={board} title={title} controls={controls} footer={footer}/>;
 }
 const s=StyleSheet.create({
