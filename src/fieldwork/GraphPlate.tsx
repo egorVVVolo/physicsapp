@@ -18,7 +18,8 @@ export function GraphPlate({id,phase,values:v,pinned,large,compact,enabled,onDra
  const drag=useRef<{h:Handle;dx:number;dy:number;base:number;last:number}|null>(null);
  const stage=id==='stage-light',transfer=phase==='transfer',explore=phase==='explore';
  const tMax=transfer?4:stage?6:4, yMax=stage?(transfer?4:3):16;
- const x0=32,x1=Math.max(x0+32,w-23),y0=h-25,yt=32;
+ const track=stage&&transfer;
+ const x0=32,x1=Math.max(x0+32,w-23),y0=h-(track?57:25),yt=32;
  const x=(t:number)=>x0+(x1-x0)*t/tMax, y=(a:number)=>y0-(y0-yt)*a/yMax;
  const trace=(ps:readonly Point[])=>ps.map((p,i)=>(i?'L':'M')+x(p.t)+' '+y(p.y)).join(' ');
  const peak=v.peak===4?4:2, sensor=v.sensor===1?'right':'left';
@@ -29,10 +30,10 @@ export function GraphPlate({id,phase,values:v,pinned,large,compact,enabled,onDra
  const t=transfer?3:v.cursor;const cursorY=stage?(transfer?3:stageAt(peak,t).speed):railAt(t)[sensor];
  const stageSlice=stage&&explore?[{t:0,y:0},{t:2,y:stageAt(peak,2).speed},{t:2,y:0}]:null;
  const handles:Handle[]=phase!=='build'?[]:stage?[{key:'riseEnd',point:{t:v.riseEnd,y:3},axis:'x',lo:1,hi:v.brakeStart},{key:'brakeStart',point:{t:v.brakeStart,y:3},axis:'x',lo:v.riseEnd,hi:5}]:[{key:'start',point:{t:0,y:v.start},axis:'y',lo:0,hi:16},{key:'end',point:{t:4,y:v.end},axis:'y',lo:0,hi:16}];
- const label=stage?(transfer?'New cart. Speed rises evenly from 0 to 4 metres per second in 4 seconds.':explore?`Speed peaks at ${peak} seconds. At ${t} seconds, ${n(stageAt(peak,t).speed)} metres per second and ${n(stageAt(peak,t).distance)} metres travelled. Shading ends at the 2-second switch deadline.`:`Your speed trace rises to 3 metres per second at ${v.riseEnd} seconds and begins braking at ${v.brakeStart} seconds. Ends at rest at 6 seconds.`):transfer?`New rail: left sensor reads 5 metres at one second, right sensor reads 4 metres at four seconds. The cart moves east at two metres per second.`:explore?`${sensor} sensor, measuring distance to cart. At ${t} seconds: ${railAt(t)[sensor]} metres.`:`Your right sensor trace starts at ${v.start} metres and ends at ${v.end} metres after 4 seconds. Dashed trace is left sensor, from 2 to 10 metres.`;
+ const label=stage?(transfer?`New cart. Speed rises evenly from 0 to 4 metres per second in 4 seconds. Your switch is ${v.mark} metres from the start.`:explore?`Speed peaks at ${peak} seconds. At ${t} seconds, ${n(stageAt(peak,t).speed)} metres per second and ${n(stageAt(peak,t).distance)} metres travelled. Shading ends at the 2-second switch deadline.`:`Your speed trace rises to 3 metres per second at ${v.riseEnd} seconds and begins braking at ${v.brakeStart} seconds. Ends at rest at 6 seconds.`):transfer?`New rail: left sensor reads 5 metres at one second, right sensor reads 4 metres at four seconds. The cart moves east at two metres per second.`:explore?`${sensor} sensor, measuring distance to cart. At ${t} seconds: ${railAt(t)[sensor]} metres.`:`Your right sensor trace starts at ${v.start} metres and ends at ${v.end} metres after 4 seconds. Dashed trace is left sensor, from 2 to 10 metres.`;
  function position(e:GestureResponderEvent){const d=drag.current;if(!d)return;const delta=d.h.axis==='x'?(e.nativeEvent.pageX-d.dx)*tMax/(x1-x0):-(e.nativeEvent.pageY-d.dy)*yMax/(y0-yt);
   d.last=Math.min(d.h.hi,Math.max(d.h.lo,Math.round(d.base+delta)));onDraft(d.h.key,d.last);}
- const axisTitle=stage?'Speed (m/s)':explore?`${sensor==='left'?'Left':'Right'} sensor distance (m)`:'Right sensor distance (m)';
+ const axisTitle=stage?'Speed (m/s)':'Distance to sensor (m)';
  return <View style={[s.plate,{height:h}]} onLayout={e=>setW(e.nativeEvent.layout.width)} testID="graph-plate">
   <View accessible accessibilityRole="image" accessibilityLabel={label} pointerEvents="none" style={StyleSheet.absoluteFill}>
   <Svg width="100%" height="100%" viewBox={`0 0 ${w} ${h}`} aria-hidden>
@@ -45,12 +46,14 @@ export function GraphPlate({id,phase,values:v,pinned,large,compact,enabled,onDra
     <Label x={x0-18} y={h-10} color={c.ref}>Left: 5 m at 1 s</Label><Label x={x1+15} y={h-10} anchor="end" color={c.ref}>Right: 4 m at 4 s</Label>
    </>:<>
     <Label x={12} y={20} color={c.ink} size={15}>{axisTitle}</Label>
+    {stage&&explore&&<Label x={w-12} y={20} anchor="end" color={c.active}>Shade: first 2 s</Label>}
     {ys.map(v=><G key={v}><Line x1={x0} x2={x1} y1={y(v)} y2={y(v)} stroke={c.grid}/><Label x={x0-7} y={y(v)+4} anchor="end">{String(v)}</Label></G>)}
-    {tickTimes.map(t=><G key={t}><Line x1={x(t)} x2={x(t)} y1={yt} y2={y0} stroke={c.grid} strokeDasharray="2 5"/><Label x={x(t)} y={h-6} anchor="middle">{t+' s'}</Label></G>)}
+    {tickTimes.map(t=><G key={t}><Line x1={x(t)} x2={x(t)} y1={yt} y2={y0} stroke={c.grid} strokeDasharray="2 5"/><Label x={x(t)} y={y0+19} anchor="middle">{t+' s'}</Label></G>)}
     {stageSlice&&<Path d={trace(stageSlice)+' Z'} fill={c.fill}/>}
     {other&&<Path d={trace(other)} fill="none" stroke={c.ref} strokeWidth={2.5} strokeDasharray="6 5"/>}
     <Path d={trace(points)} fill="none" stroke={c.active} strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round"/>
     {(explore||stage&&transfer)&&<><Line x1={x(t)} x2={x(t)} y1={yt} y2={y0} stroke={c.ink} strokeWidth={1.5} strokeDasharray="3 3"/><Circle cx={x(t)} cy={y(cursorY)} r={4.5} stroke={c.bg} strokeWidth={2} fill={c.ink}/></>}
+    {track&&<G><Line x1={x0} x2={x1} y1={h-15} y2={h-15} stroke={c.grid} strokeWidth={3}/><Line x1={x0} x2={x0} y1={h-22} y2={h-8} stroke={c.axis}/><Line x1={x1} x2={x1} y1={h-22} y2={h-8} stroke={c.axis}/><Path d={`M${x0+(x1-x0)*v.mark/10-6} ${h-28}h12l-6 10Z`} fill={c.active}/><Label x={x0+2} y={h-1}>0 m</Label><Label x={x1-2} y={h-1} anchor="end">10 m</Label></G>}
     {handles.map((v,i)=>i===0?<Circle key={v.key} cx={x(v.point.t)} cy={y(v.point.y)} r={6} strokeWidth={2.3} stroke={c.ink} fill={c.bg}/>:<Rect key={v.key} x={x(v.point.t)-5.5} y={y(v.point.y)-5.5} width={11} height={11} stroke={c.ink} strokeWidth={2.3} fill={c.bg}/>)}
    </>}
   </Svg></View>
