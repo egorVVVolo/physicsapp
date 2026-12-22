@@ -21,14 +21,14 @@ export function ChangeOneThing({ kind, back }: { kind: Variation; back: () => vo
   const speed = reboundSpeeds[index], cm = extensionsCm[index];
   const hit = rebound(speed), spring = stretch(cm);
   const value = ball ? hit.magnitude.toFixed(2) + ' kg·m/s' : spring.energy.toFixed(index === 0 ? 3 : 2) + ' J';
-  const label = ball ? 'Size of momentum change' : 'Stored energy';
+  const label = ball ? 'Impulse magnitude' : 'Stored energy';
   const unit = ball ? 'm/s' : 'cm';
   const control = ball ? 'Rebound speed' : 'Extension';
 
   return <View style={[s.screen, { backgroundColor: p.page, paddingTop: safe.top + (small ? 12 : 26), paddingBottom: safe.bottom + 12 }]}
     testID="daily-variation">
-    <View style={[s.frame, { gap: small ? 6 : 13 }]}>
-      <Text accessibilityRole="header" style={[s.heading, { color: p.ink }]}>{ball ? "Ball B’s rebound" : "Spring energy"}</Text>
+    <View style={[s.frame, small && s.compactFrame, { gap: small ? 6 : 13 }]}>
+      <Text accessibilityRole="header" style={[s.heading, { color: p.ink }]}>{ball ? 'Rebound' : 'Spring energy'}</Text>
       <Text style={[s.context, { color: p.muted }]}>{ball ? `Ball B: ${ballMass.toFixed(2)} kg, arriving at +${incomingSpeed} m/s.` : `Same ${stiffness} N/m spring. Shaded area is stored energy.`}</Text>
       <View style={[s.instrument, { backgroundColor: p.paper, paddingVertical: small ? 6 : 14 }]}>
         <Instrument kind={kind} value={values[index]} short={small} />
@@ -51,7 +51,7 @@ export function ChangeOneThing({ kind, back }: { kind: Variation; back: () => vo
         </LessonRadio>)}
       </RadioGroup>
     </View>
-    <View style={s.footer}><MainButton testID="daily-variation-back" label="Back to result" onPress={back} /></View>
+    <View pointerEvents="box-none" style={[s.footer, small && s.compactFooter]}><MainButton testID="daily-variation-back" label="Back to result" onPress={back} /></View>
   </View>;
 }
 
@@ -93,6 +93,8 @@ function Instrument({ kind, value, short }: {kind: Variation; value: number; sho
 const s = StyleSheet.create({
   screen: { flex: 1, paddingHorizontal: 16 },
   frame: { flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center', justifyContent: 'center', minHeight: 0 },
+  compactFrame: { flex: 0, flexShrink: 0, justifyContent: 'flex-start' },
+  compactFooter: { marginTop: 'auto', paddingTop: 12 },
   heading: { fontFamily: font.display, fontSize: 26, lineHeight: 31, letterSpacing: -0.5 },
   context: { fontFamily: font.body, fontSize: 17, lineHeight: 22 },
   instrument: { borderRadius: 16, paddingHorizontal: 12, marginVertical: 2 },
