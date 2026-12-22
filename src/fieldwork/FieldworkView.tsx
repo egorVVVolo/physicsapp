@@ -17,12 +17,12 @@ type Apply = (a:FieldworkAction)=>Promise<boolean>;
 type LessonLink = {kind:'loading'|'new'|'resume'|'finished'|'unavailable';open:()=>Promise<boolean>};
 const narrowPrompt:Record<CaseId,Record<'prediction'|'transfer'|'coach',string>> = {
   'two-clocks': {
-    prediction:'24 m at 3 m/s, plus a 4 s stop. Which clock reads longer than on the nonstop trip?',
+    prediction:'24 m at 3 m/s. Which clock counts an extra 4 s stop?',
     transfer:'60 m in 20 s. The rover moves at 4 m/s. How long can it stop?',
     coach:'A lift covers 36 m in 16 s, moving at 3 m/s. Which line first goes wrong?',
   },
   'turning-point': {
-    prediction:'Start at 0, finish 2 m east. Move the turn from 8 to 12 m east. Which reading changes?',
+    prediction:'0 to 2 m east. Turn at 12 m east instead of 8. Which reading changes?',
     transfer:'30 m travelled; finish 10 m west of start. One turn, east first. Where did the cart turn?',
     coach:'', // The authored coach supplies its own givens.
   },
@@ -91,6 +91,17 @@ function Choices({q,pick,onPick,busy}:{q:FieldQuestion;pick:Pick|null;onPick:(i:
       <Text style={[s.choiceText,{color:p.ink}]}>{o.label}</Text></LessonRadio>;
   })}</RadioGroup>;
 }
+/** Show the question with every answer when it fits. On a smaller split-screen
+ * or text size beyond the tested range, fall back to the existing measured pager. */
+function CompactQuestion({prompt,choices,action}:{prompt:string;choices:ReactNode;action:ReactNode}){
+  const {palette:p}=useTheme();
+  const [room,setRoom]=useState(0),[need,setNeed]=useState(0);
+  const title=<Text accessibilityRole="header" style={[s.compactQuestion,{color:p.ink}]}>{prompt}</Text>;
+  if(room&&need>room+1)return <Sheet blocks={[<View key="prompt">{title}</View>,<View key="options">{choices}</View>]} footer={action}/>;
+  return <View style={s.fixedFrame}><View style={s.scopeBody} onLayout={e=>setRoom(Math.round(e.nativeEvent.layout.height))}>
+    <View style={{gap:8,flexShrink:0}} onLayout={e=>setNeed(Math.ceil(e.nativeEvent.layout.height))}>{title}{choices}</View>
+  </View>{action}</View>;
+}
 function KeyReadings({id,setting}:{id:CaseId;setting:0|1}) {
   const {palette:p}=useTheme(); const v=readInstrument(id,setting);
   return <View style={s.readings}>{v.metrics.map(m=><View key={m.label} style={[s.reading,{borderBottomColor:p.line}]}>
@@ -101,8 +112,8 @@ function LessonAction({c,link}:{c:FieldCase;link:LessonLink}) {
   const unavailable=link.kind==='loading'||link.kind==='unavailable';
   const [failed,setFailed]=useState(false);
   return <View style={s.group}><T role="question">{c.lessonTitle}</T><T>{c.lessonBridge}</T>
-    <Link label={link.kind==='loading'?'Checking lesson…':title} disabled={unavailable} onPress={()=>{void link.open().then(ok=>{if(!ok)setFailed(true);});}}/>
-    {(failed||link.kind==='unavailable')&&<T role="note">Your lesson record couldn’t be confirmed. No new lesson was started.</T>}</View>;
+    <Link label={link.kind==='loading'?'Checking lesson…':title} disabled={unavailable} onPress={()=>{setFailed(false);void link.open().then(ok=>setFailed(!ok));}}/>
+    {link.kind==='unavailable'?<T role="note">Your lesson record couldn’t be confirmed. No lesson was opened.</T>:failed&&<T role="note">The lesson record changed. Check the updated option above.</T>}</View>;
 }
 export function Investigation({session,apply,busy,lesson,onCases,temporary}:{
   session:FieldworkSession;apply:Apply;busy:boolean;lesson:LessonLink;onCases:()=>void;temporary:boolean
@@ -130,6 +141,9 @@ export function Investigation({session,apply,busy,lesson,onCases,temporary}:{
     <Link key="book" label="Back to cases" onPress={onCases}/>]}
     footer={<MainButton label="Back to result" onPress={()=>setPanel('main')}/>}/>;
   if(phase==='prediction'||phase==='transfer'||phase==='coach'){
+    if(compact&&!wide)return <CompactQuestion prompt={compactPrompt}
+      choices={<Choices q={q} pick={picked} busy={busy} onPick={pick=>{void apply({type:'pick',pick});}}/>}
+      action={<MainButton label={phase==='prediction'?'Test prediction':phase==='coach'?'Check the line':'Check answer'} disabled={busy||picked===null} onPress={()=>act({type:'check'})}/>}/>;
     const left=wide?<View style={s.group}><T role="title">{title}</T>{phase==='prediction'?<FieldPlate id={id} preview/>:
       <T role="note">{isCoach?'Read the three lines in order.':'Use the idea from your measurement, not the numbers from the first case.'}</T>}</View>:undefined;
     return <Sheet art={left} blocks={[
@@ -169,7 +183,7 @@ export function Investigation({session,apply,busy,lesson,onCases,temporary}:{
     footer={<VerdictButton label={isCoach?'Back to problem':'Back to cases'} resultStatus={status} disabled={busy} onPress={isCoach?()=>act({type:'back-to-result'}):onCases}/>}/>;
 }
 const s=StyleSheet.create({
-  fixedFrame:{flex:1,minHeight:0,paddingHorizontal:12,paddingTop:6,paddingBottom:8,gap:6},scopeBody:{flex:1,minHeight:0,justifyContent:'center'},compactBook:{flex:1,justifyContent:'center',gap:12,paddingHorizontal:12,paddingVertical:8},
+  compactQuestion:{fontFamily:font.displaySemi,fontSize:18,lineHeight:24},fixedFrame:{flex:1,minHeight:0,paddingHorizontal:12,paddingTop:6,paddingBottom:8,gap:6},scopeBody:{flex:1,minHeight:0,justifyContent:'center'},compactBook:{flex:1,justifyContent:'center',gap:12,paddingHorizontal:12,paddingVertical:8},
   nav:{width:'100%',maxWidth:1050,minHeight:52,flexDirection:'row',alignItems:'center',alignSelf:'center',gap:4,borderBottomWidth:1,paddingHorizontal:9},
   navTitle:{fontFamily:font.displaySemi,fontSize:17,lineHeight:22,flex:1},back:{minHeight:44,width:44,borderRadius:12,alignItems:'center',justifyContent:'center'},
   deskWrap:{flex:1,justifyContent:'center',paddingHorizontal:30,paddingVertical:16},deskBody:{width:'100%',maxWidth:980,alignSelf:'center',flexDirection:'row',alignItems:'center',gap:48},
