@@ -14,6 +14,8 @@ import { createReadinessStore } from '@/practice/readiness';
 import { createMixedStore } from '@/practice/mixed-storage';
 import { createSecondLookStore } from '@/practice/second-look';
 import { lessons } from '@/content/lessons';
+import { createFieldworkStore, FIELDWORK_KEY, type FieldworkId } from '../fieldwork/state';
+import { FIELDWORK_LESSONS, readFieldworkCourseLink } from '../fieldwork/lesson';
 import { createDailyReceipts, DAILY_RECEIPT_LOCK, DAILY_RECEIPT_PREFIX } from '@/daily/receipt';
 import { createFreshPractice } from '@/practice/fresh-storage';
 import { createAdaptiveVelocityPilotStore } from '@/practice/adaptive-velocity-resume';
@@ -121,6 +123,15 @@ function writerFor(key: string) {
 // All read/modify/write operations on registered lessons, memory, runs and
 // completed levels share one lock. Fresh also uses the narrower streak lock.
 export const withStudyWrite = writerFor('study-finish/v1');
+// Fieldwork never writes any course record. Its optional state has its own queue.
+export const fieldworkStore = createFieldworkStore(AsyncStorage, writerFor(FIELDWORK_KEY));
+/** Read-only snapshot for an explicitly chosen course link. */
+export async function inspectFieldworkLesson(id:FieldworkId) {
+  const lesson=lessons[FIELDWORK_LESSONS[id]];
+  if(!lesson) throw Error('Missing course lesson');
+  const [raw,finished,runs]=await Promise.all([AsyncStorage.getItem(key(lesson.id)),loadFinishedLessons(true),loadRuns(lesson.id,true)]);
+  return readFieldworkCourseLink(id,lesson,raw,finished.has(lesson.id),runs);
+}
 const withStreakLock = writerFor(STREAK_KEY);
 const withDailyLock = writerFor(DAILY_RECEIPT_LOCK);
 export const dailyReceipts = createDailyReceipts(AsyncStorage, withDailyLock);
@@ -338,8 +349,9 @@ export async function saveLevelsDone(done: Set<string>): Promise<void> {
 export async function resetProgress(): Promise<void> {
   const { previous, keys } = await freshPractice.resetProgressWith(() => withStudyWrite(() => withStreakLock(async () => {
     dailyReceipts.invalidateForReset();
+    fieldworkStore.invalidateForReset();
     const previous = await AsyncStorage.getAllKeys();
-    const keys = previous.filter((k) => k.startsWith('progress/') || k.startsWith('runs/') || k.startsWith(DAILY_RECEIPT_PREFIX) || k === FINISHED_KEY || k === STREAK_KEY || k === LEVELS_KEY || k === REVIEW_KEY || k === MEMORY_KEY);
+    const keys = previous.filter((k) => k.startsWith('progress/') || k.startsWith('runs/') || k.startsWith(DAILY_RECEIPT_PREFIX) || k === FIELDWORK_KEY || k === FINISHED_KEY || k === STREAK_KEY || k === LEVELS_KEY || k === REVIEW_KEY || k === MEMORY_KEY);
     await AsyncStorage.multiRemove(keys);
     return { previous, keys };
   })));

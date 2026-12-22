@@ -3,13 +3,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { fieldLessonLesson } from '@/fieldwork/lesson';
+import type { FieldworkId } from '@/fieldwork/state';
 import { course } from '@/content/course';
 import type { Lesson } from '@/content/types';
 import { lessons } from '@/content/lessons';
 import { lessonForRoute, lessonStartHref, opensPlayer } from '@/content/lesson-routes';
 import { startState, tick, type LessonState, type Run } from '@/session/logic';
 import type { LevelFinish } from '@/session/levels';
-import { liftTransfer, loadFinishedLessons, loadProgress, saveProgress, secondLookStore, setRunFeel, withStudyWrite } from '@/session/storage';
+import { inspectFieldworkLesson, liftTransfer, loadFinishedLessons, loadProgress, saveProgress, secondLookStore, setRunFeel, withStudyWrite } from '@/session/storage';
 import type { Repair } from '@/practice/second-look';
 import { hasLessonCheckpoint } from '@/session/read-progress';
 import { SavedWorkUnavailable } from '@/ui/SavedWorkUnavailable';
@@ -30,14 +32,17 @@ import { MainButton } from '@/ui/parts';
 export function generateStaticParams() { return Object.keys(lessons).map(id => ({ id })); }
 
 export default function LessonRouteWrapper() {
-  const { id, from, resume } = useLocalSearchParams<{ id: string; from?: string; resume?: string }>();
+  const { id, from, resume, caseId, expect } = useLocalSearchParams<{ id: string; from?: string; resume?: string; caseId?: string; expect?: string }>();
+  const field = from==='fieldwork';
+  const admissible = (caseId==='two-clocks'||caseId==='turning-point') && fieldLessonLesson(caseId)===id && (expect==='new'||expect==='resume');
   const lesson = lessonForRoute(id);
   const guard = resume !== undefined && (from === 'home' || (Array.isArray(from) && from.includes('home')));
   const target = guard && (from !== 'home' || resume !== '1' || lesson?.id !== id) ? undefined : lesson;
-  return <LessonRoute key={`${target?.id}:${guard}`} lesson={target} from={from} guard={guard} />;
+  return <LessonRoute key={`${target?.id}:${guard}:${field?caseId+':'+expect:''}`} lesson={field&&!admissible?undefined:target} from={from} guard={guard}
+    field={field&&admissible?{id:caseId as FieldworkId,expect:expect as 'new'|'resume'}:undefined} />;
 }
 
-function LessonRoute({ lesson, from, guard }: { lesson: Lesson | undefined; from?: string; guard: boolean }) {
+function LessonRoute({ lesson, from, guard, field }: { lesson: Lesson | undefined; from?: string; guard: boolean; field?:{id:FieldworkId;expect:'new'|'resume'} }) {
   const { palette: p } = useTheme();
   const [state, setState] = useState<LessonState | null>(null);
   const [unavailable, setUnavailable] = useState(false);
@@ -92,7 +97,10 @@ function LessonRoute({ lesson, from, guard }: { lesson: Lesson | undefined; from
     // Even when Home just found a draft, this separate read can fail. Don't
     // mount a fresh player that could overwrite it on the next tap.
     const resumeReplay = guard && !replayRequested.current;
-    const checkpoint = resumeReplay ? withStudyWrite(async () => {
+    const checkpoint = field ? inspectFieldworkLesson(field.id).then(current=>{
+      if(current.kind!==field.expect) throw Error('Fieldwork lesson changed');
+      return current.saved;
+    }) : resumeReplay ? withStudyWrite(async () => {
       const completed = await loadFinishedLessons(true);
       return completed.has(lesson.id) ? loadProgress(lesson, true) : null;
     }) : loadProgress(lesson, true);
@@ -105,11 +113,13 @@ function LessonRoute({ lesson, from, guard }: { lesson: Lesson | undefined; from
       setState({ ...(saved && !saved.state.finished ? saved.state : startState), lastAt: Date.now() });
     }).catch(() => { if (active) setUnavailable(true); });
     return () => { active = false; };
-  }, [lesson, attempt, guard]);
+  }, [lesson, attempt, guard, field?.id, field?.expect]);
 
   const openMotionMap = () => router.replace({ pathname: '/learn', params: { level: 'motion' } });
   const back = () => {
     if (router.canGoBack()) router.back();
+    else if (field) router.replace({pathname:'/fieldwork',params:{returnCase:field.id}});
+    else if (from==='fieldwork') router.replace('/fieldwork');
     else if (guard) router.replace('/');
     else {
       // A deep link has no map in its navigation history. Return to this lesson's
@@ -221,7 +231,7 @@ function LessonRoute({ lesson, from, guard }: { lesson: Lesson | undefined; from
       return review ? [{ ...review, onPress: () => { void openSecondLook(repair); } }] : [];
     });
     const firstReview = missedActions[0];
-    const backToNext = () => router.dismissTo({ pathname: '/learn', params: { level: 'next', completed: lesson.id } });
+    const backToNext = () => field ? back() : router.dismissTo({ pathname: '/learn', params: { level: 'next', completed: lesson.id } });
     // The short result and the optional review offer the same route. Do
     // not skip a newly completed level or the Motion map after Workout.
     const workout = lesson.id === 'motion-workout';

@@ -371,6 +371,7 @@ function PracticeLanding() {
     return (
       <Folio title="More practice options" back={closeLeaf} insideTab>
         {repairLayout && showMix && !leadMix && !mixedBesideFresh && <Action label="Mixed review" detail={mixDetail} onPress={openMix} wide={wide} />}
+        <Action label="Fieldwork" testID="fieldwork-entry" detail="Two guided experiments" onPress={() => router.push('/fieldwork')} wide={wide} />
         <Action label="Unit 1 check" detail={checkDetail} onPress={openCheck} wide={wide} />
         <Action label="Tutor" detail="Guided reasoning" onPress={tutor} wide={wide} />
         <Action label="Notebook" onPress={notebook} wide={wide} />
@@ -413,7 +414,7 @@ function PracticeLanding() {
       {!hubLarge && <Action label="Unit 1 check" detail={checkDetail} icon="practice" onPress={openCheck} wide={wide} />}
     </>}
     {!hubLarge && <Action label="Tutor" detail={short && (canChoose || leadMix || width < 360) ? undefined : 'Guided reasoning'} lens onPress={tutor} wide={wide} />}
-    {hubLarge
+    {(hubLarge || width < 375)
       ? <Action label="More" buttonRef={moreButton} onPress={openMore} wide={wide} />
       : <Action label="Review past work" onPress={history} icon="replay" wide={wide} />}
   </>);
@@ -456,6 +457,11 @@ function PracticeLanding() {
           </View>
           {!freshHub && !loading && <DailyLabLink entry={daily} small wide={wide} />}
           {!freshHub && !loading && !hubLarge && (!repairLayout || width > 520) &&
+            <Pressable testID="fieldwork-entry" accessibilityRole="button" accessibilityLabel="Fieldwork" onPress={() => router.push('/fieldwork')}
+              style={({pressed})=>[styles.notebook,pressed&&styles.tapped]}>
+              <Text style={[styles.headerLink,wide&&styles.headerLinkWide,{color:p.forceText}]}>Fieldwork</Text>
+            </Pressable>}
+          {!freshHub && !loading && !hubLarge && (!repairLayout || width > 520) && (wide || width >= 375) &&
             <Pressable accessibilityRole="button" accessibilityLabel="Notebook" onPress={notebook}
               style={({ pressed }) => [styles.notebook, pressed && styles.tapped]}>
               {width >= 375 && <Art xml={uiIcon('notebook')} width={20} color={p.ink} />}
