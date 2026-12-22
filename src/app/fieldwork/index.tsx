@@ -39,7 +39,7 @@ export default function FieldworkRoute(){
   usePracticeEscape(back);
   return <View style={{flex:1,minHeight:0,backgroundColor:p.page,paddingTop:safe.top,paddingBottom:safe.bottom}}>
     <FieldHeader label={c?CASEBOOK[c.id].title:g?graphTitle(g.id):'Fieldwork'} back={c||g?'Back to cases':'Back to Practice'} onBack={back}/>
-    {current.status==='unavailable'&&(c||g)&&<Text accessibilityLiveRegion="polite" style={{color:p.muted,paddingHorizontal:16,paddingVertical:4,fontSize:15}}>This visit only · device saving unavailable.</Text>}
+    {current.status==='unavailable'&&(c||g)&&<Text accessibilityLiveRegion="polite" accessibilityLabel="This visit only. Device saving is unavailable." style={{color:p.muted,paddingHorizontal:16,paddingVertical:g?1:4,fontSize:15}}>{g?'This visit only':'This visit only · device saving unavailable.'}</Text>}
     {current.status==='loading'?<View style={{flex:1,gap:12,alignItems:'center',justifyContent:'center'}}><ActivityIndicator color={p.select}/><Text style={{color:p.ink}}>Opening fieldwork…</Text></View>
       :g?<GraphInvestigation key={g.id} session={g} apply={graph.apply} busy={graph.busy} temporary={graph.status==='unavailable'} onCases={cases}/>
       :c?<Investigation key={c.id+':'+c.phase} session={c} apply={work.apply} busy={work.busy} lesson={lesson} temporary={work.status==='unavailable'} onCases={cases}/>
