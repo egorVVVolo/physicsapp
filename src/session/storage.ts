@@ -15,6 +15,7 @@ import { createMixedStore } from '@/practice/mixed-storage';
 import { createSecondLookStore } from '@/practice/second-look';
 import { lessons } from '@/content/lessons';
 import { createFieldworkStore, FIELDWORK_KEY, type FieldworkId } from '../fieldwork/state';
+import { createGraphStore, GRAPH_KEY } from '../fieldwork/graphState';
 import { FIELDWORK_LESSONS, readFieldworkCourseLink } from '../fieldwork/lesson';
 import { createDailyReceipts, DAILY_RECEIPT_LOCK, DAILY_RECEIPT_PREFIX } from '@/daily/receipt';
 import { createFreshPractice } from '@/practice/fresh-storage';
@@ -128,6 +129,10 @@ const withFieldworkWrite = writerFor(FIELDWORK_KEY);
 export const fieldworkStore = createFieldworkStore(AsyncStorage, task =>
   Platform.OS==='web' && (typeof navigator==='undefined' || !navigator.locks)
     ? Promise.reject(Error('Shared casebook writes unavailable')) : withFieldworkWrite(task));
+const withGraphWrite = writerFor(GRAPH_KEY);
+export const graphWorkbenchStore = createGraphStore(AsyncStorage, task =>
+  Platform.OS==='web' && (typeof navigator==='undefined' || !navigator.locks)
+    ? Promise.reject(Error('Shared graph writes unavailable')) : withGraphWrite(task));
 /** Read-only snapshot for an explicitly chosen course link. */
 export async function inspectFieldworkLesson(id:FieldworkId) {
   const lesson=lessons[FIELDWORK_LESSONS[id]];
@@ -353,8 +358,9 @@ export async function resetProgress(): Promise<void> {
   const { previous, keys } = await freshPractice.resetProgressWith(() => withStudyWrite(() => withStreakLock(async () => {
     dailyReceipts.invalidateForReset();
     fieldworkStore.invalidateForReset();
+    graphWorkbenchStore.invalidateForReset();
     const previous = await AsyncStorage.getAllKeys();
-    const keys = previous.filter((k) => k.startsWith('progress/') || k.startsWith('runs/') || k.startsWith(DAILY_RECEIPT_PREFIX) || k === FIELDWORK_KEY || k === FINISHED_KEY || k === STREAK_KEY || k === LEVELS_KEY || k === REVIEW_KEY || k === MEMORY_KEY);
+    const keys = previous.filter((k) => k.startsWith('progress/') || k.startsWith('runs/') || k.startsWith(DAILY_RECEIPT_PREFIX) || k === FIELDWORK_KEY || k === GRAPH_KEY || k === FINISHED_KEY || k === STREAK_KEY || k === LEVELS_KEY || k === REVIEW_KEY || k === MEMORY_KEY);
     await AsyncStorage.multiRemove(keys);
     return { previous, keys };
   })));

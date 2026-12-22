@@ -10,6 +10,7 @@ import { RadioGroup } from '@/ui/RadioGroup';
 import { MainButton, VerdictButton } from '@/ui/parts';
 import { CASEBOOK, CASE_IDS, readInstrument, type CaseId, type FieldCase, type FieldQuestion } from './cases';
 import { FieldPlate, Scope } from './FieldInstrument';
+import type { GraphCaseId } from './graphModel';
 import type { FieldworkAction, FieldworkSession } from './state';
 
 type Pick = 0|1|2;
@@ -69,15 +70,42 @@ function Tile({c,visited,onPress,disabled}:{c:FieldCase;visited:boolean;onPress:
       {!compact&&<Text style={[s.tileHook,{color:p.muted}]}>{visited?'Resume your investigation':c.hook}</Text>}</View><Arrow/>
   </Pressable>;
 }
-export function FieldCasebook({visited,busy,onChoose,unavailable}:{visited:(id:CaseId)=>boolean;busy:boolean;onChoose:(id:CaseId)=>void;unavailable:boolean}) {
-  const {wide,compact}=useSize();
-  if(compact&&!wide)return <View style={s.compactBook}><T role="question">Pick a case</T>
-    {CASE_IDS.map(id=><Tile key={id} c={CASEBOOK[id]} visited={visited(id)} disabled={busy} onPress={()=>onChoose(id)}/>)}
-    {unavailable&&<T role="note">Device saving unavailable this visit.</T>}</View>;
-  const intro=<View style={s.group}><T role="title">Physics Fieldwork</T>{!compact&&<T>Make a prediction, then choose what to measure.</T>}</View>;
-  return <Sheet art={wide?<View style={s.group}>{intro}<FieldPlate id="two-clocks" preview/></View>:undefined}
-    blocks={[...(!wide?[<View key="intro">{intro}</View>]:[]),
-      ...CASE_IDS.map(id=><Tile key={id} c={CASEBOOK[id]} visited={visited(id)} disabled={busy} onPress={()=>onChoose(id)}/>),
+const graphTiles = {
+  'stage-light': {title:'Stage lights',hook:'Build a speed graph that hits the mark.'},
+  'rail-sensors': {title:'Rail sensors',hook:'Reconstruct a cart’s journey from two sensors.'},
+} as const;
+export const graphTitle=(id:GraphCaseId)=>graphTiles[id].title;
+function GraphTile({id,visited,onPress,disabled}:{id:GraphCaseId;visited:boolean;onPress:()=>void;disabled:boolean}) {
+  const {palette:p}=useTheme(),{compact}=useSize(),c=graphTiles[id];
+  return <Pressable testID={'case-'+id} accessibilityRole="button" accessibilityLabel={(visited?'Resume ':'Open ')+c.title} disabled={disabled} onPress={onPress}
+    style={({pressed})=>[s.tile,{backgroundColor:pressed?p.selectBg:p.paper,opacity:disabled?.6:1}]}>
+    <Svg width={52} height={48} viewBox="0 0 52 48" aria-hidden>
+      <Path d="M5 6v32h42" fill="none" stroke={p.muted} strokeWidth={1.8} strokeLinecap="round"/>
+      <Path d={id==='stage-light'?'M6 37 17 10h13l14 27':'M8 32 43 12'} fill="none" stroke={p.forceText} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"/>
+      {id==='rail-sensors'&&<Path d="m8 12 35 20" fill="none" stroke={p.ink} strokeWidth={2} strokeDasharray="4 3"/>}
+    </Svg>
+    <View style={s.tileWords}><Text style={[s.tileTitle,{color:p.ink}]}>{c.title}</Text>
+      {!compact&&<Text style={[s.tileHook,{color:p.muted}]}>{visited?'Resume your construction':c.hook}</Text>}</View><Arrow/>
+  </Pressable>;
+}
+export function FieldCasebook({visited,busy,onChoose,unavailable,graphs,onShelf,visitedGraph,onGraph}:{
+  visited:(id:CaseId)=>boolean;busy:boolean;onChoose:(id:CaseId)=>void;unavailable:boolean;graphs:boolean;
+  onShelf:(graphs:boolean)=>void;visitedGraph:(id:GraphCaseId)=>boolean;onGraph:(id:GraphCaseId)=>void
+}) {
+  const {wide,compact}=useSize(),{palette:p}=useTheme();
+  const tabs=<View key="shelf" style={{flexDirection:'row',gap:4}}>{(['Case files','Graph lab'] as const).map((label,i)=>{
+    const selected=graphs===!!i;
+    return <Pressable key={label} testID={i?'graph-shelf':'case-shelf'} accessibilityRole="button" accessibilityState={{selected}} onPress={()=>onShelf(!!i)}
+      style={({pressed})=>({minHeight:44,justifyContent:'center',paddingHorizontal:10,borderBottomWidth:2,borderBottomColor:selected?p.select:'transparent',backgroundColor:pressed?p.selectBg:'transparent'})}>
+      <Text style={{fontFamily:font.bodySemi,fontSize:17,color:selected?p.ink:p.muted}}>{label}</Text></Pressable>;
+  })}</View>;
+  const tiles=graphs?(Object.keys(graphTiles) as GraphCaseId[]).map(id=><GraphTile key={id} id={id} visited={visitedGraph(id)} disabled={busy} onPress={()=>onGraph(id)}/>):
+    CASE_IDS.map(id=><Tile key={id} c={CASEBOOK[id]} visited={visited(id)} disabled={busy} onPress={()=>onChoose(id)}/>);
+  if(compact&&!wide)return <View style={s.compactBook}><T role="question">{graphs?'Build a graph':'Pick a case'}</T>
+    {tabs}{tiles}{unavailable&&<T role="note">Device saving unavailable this visit.</T>}</View>;
+  const intro=<View style={s.group}><T role="title">{graphs?'Graph lab':'Physics Fieldwork'}</T>{!compact&&<T>{graphs?'Adjust a graph and see what your model predicts.':'Make a prediction, then choose what to measure.'}</T>}</View>;
+  return <Sheet art={wide?<View style={s.group}>{intro}{!graphs&&<FieldPlate id="two-clocks" preview/>}</View>:undefined}
+    blocks={[...(!wide?[<View key="intro">{intro}</View>]:[]),tabs,...tiles,
       ...(unavailable?[<T key="save" role="note">Device saving unavailable. You can still explore this visit.</T>]:[])]}/>;
 }
 function Choices({q,pick,onPick,busy}:{q:FieldQuestion;pick:Pick|null;onPick:(i:Pick)=>void;busy:boolean}) {
