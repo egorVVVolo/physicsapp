@@ -19,6 +19,8 @@ try { for (const [width,height,big] of modes) for (const c of cases) {
  const id=name=>page.getByTestId(name).and(visible).first();
  const button=name=>page.getByRole('button',{name,exact:true}).and(visible).first();
  const store=()=>page.evaluate(()=>({...localStorage}));
+ const fit=async()=>{const overflow=await id('daily-lab').evaluate(el=>[...el.querySelectorAll('*')].filter(e=>e.clientHeight>0&&['auto','scroll'].includes(getComputedStyle(e).overflowY)).map(e=>e.scrollHeight-e.clientHeight));
+  assert.ok(overflow.every(v=>v<=2),'scroll needed: '+JSON.stringify(overflow));};
  const settle=()=>page.evaluate(async()=>{await document.fonts.ready;for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);});
  const bounds=async(loc)=>{
   await loc.waitFor();await settle();
@@ -35,12 +37,16 @@ try { for (const [width,height,big] of modes) for (const c of cases) {
  await id('daily-predict').or(id('daily-option-0')).first().waitFor();
  if(await id('daily-predict').isVisible())await hit(id('daily-predict'));
  await hit(id('daily-option-'+c.pick));await hit(id('daily-check'));await id('daily-done').waitFor();
- if(big){for(const target of [button('See measurements'),button('Change one thing'),id('daily-done')])await bounds(target);
-   await hit(button('See measurements'));await bounds(id('daily-readout'));await bounds(button('Change one thing'));
+ if(big){await fit();for(const target of [button('See measurements'),button('Change one thing'),id('daily-done')])await bounds(target);
+   await hit(button('See measurements'));await fit();await bounds(id('daily-readout'));await bounds(button('Change one thing'));
    await hit(button('Back to explanation'));}
  const saved=await store();const verdict=await id('daily-done').innerText();await hit(button('Change one thing'));
  await page.getByRole('heading',{name:c.label}).waitFor();await bounds(id('daily-variation-readout'));
- for(let i=0;i<3;i++){await bounds(id('daily-change-'+i));await bounds(id('daily-variation-back'));}
+ for(let i=0;i<3;i++){
+   const radio=id('daily-change-'+i),r=await bounds(radio), b=await bounds(id('daily-variation-back'));
+   assert.ok(b[1]-(r[1]+r[3])>=4, 'need 4px of clear space above Back: '+JSON.stringify([r,b]));
+   assert.ok(await radio.evaluate(el=>{const r=el.getBoundingClientRect();return [r.y+2,r.y+r.height-2].every(y=>el.contains(document.elementFromPoint(r.x+r.width/2,y)));}),'radio edge covered');
+ }
  if (!mobile) {
    await id('daily-change-2').focus();await page.keyboard.press('Home');assert.equal(await id('daily-change-0').getAttribute('aria-checked'),'true');
    await page.keyboard.press('ArrowRight');assert.equal(await id('daily-change-1').getAttribute('aria-checked'),'true');
