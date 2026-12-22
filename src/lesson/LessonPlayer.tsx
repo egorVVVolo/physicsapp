@@ -222,7 +222,8 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
     const s = learnerScreen(lesson.id, item.screen);
     const n = figs[s.id] ?? 0;
     if (s.kind === 'lab') {
-      if (lesson.id === 'average-speed') body = <AverageSpeedLab screen={s} onNext={go} />;
+      if (lesson.id === 'average-speed') body = <AverageSpeedLab screen={s} onNext={go} saved={state.averageRule}
+        onDraft={averageRule => change(st => ({ ...st, averageRule }))} />;
       else if (s.experiment === 'accelerationGraph') body = <AccelerationGraphLab screen={s} onNext={go}
         saved={state.picks[s.id]} onDraft={draft => change(st => recordPick(st, s.id, draft))} />;
       else if (lesson.id === 'distance-direction') body = <DisplacementLab screen={s} onNext={go} />;

@@ -16,7 +16,8 @@ import { desktopAnswer, useDesktopAnswer } from '@/ui/desktop-answer';
 import { Frame } from '../Frame';
 import { Body, Prompt, Title } from '../text';
 import { ToolButton } from './Controls';
-import { TrialRevision } from './TrialRevision';
+import { GateWaitLab } from './GateWaitLab';
+import type { AverageRuleDraft } from '@/session/average-rule-draft';
 import { diamondTime } from './diamondTime';
 import { clockNumber } from './finishClockVerdict';
 
@@ -33,9 +34,11 @@ const cartB = { shell: '#9675D9', edge: '#58428A', light: '#EEDEFF' };
 const trailColor = (dark: boolean) => dark ? '#83D8C0' : '#287862';
 type Run = typeof runA;
 
-export function AverageSpeedLab({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
+type RaceProps = { screen: LabScreen; onNext: () => void; saved?: AverageRuleDraft; onDraft: (d: AverageRuleDraft) => void };
+
+export function AverageSpeedLab({ screen, onNext, saved, onDraft }: RaceProps) {
   if (screen.experiment === 'cycle') return <CartRace screen={screen} onNext={onNext} />;
-  return <WorkedRace screen={screen} onNext={onNext} />;
+  return <WorkedRace screen={screen} onNext={onNext} saved={saved} onDraft={onDraft} />;
 }
 
 function CartRace({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
@@ -365,13 +368,14 @@ function DiamondClock({ onRead }: { onRead: (result: 'solved' | 'shown') => void
   );
 }
 
-function WorkedRace({ screen, onNext }: { screen: LabScreen; onNext: () => void }) {
+function WorkedRace({ screen, onNext, saved, onDraft }: RaceProps) {
   const desktop = useDesktopAnswer();
   const [detail, setDetail] = useState(false);
   const [reading, setReading] = useState<'solved' | 'shown'>();
   const [metres, setMetres] = useState(false);
-  const [testing, setTesting] = useState(false);
-  if (testing) return <TrialRevision kind="speed" onNext={onNext} nextLabel={screen.action} />;
+  const raceData = screen.id === 'average-rule' && saved?.phase === 'data';
+  if (screen.id === 'average-rule' && saved && saved.phase !== 'data')
+    return <GateWaitLab saved={saved} onDraft={onDraft} onNext={onNext} nextLabel={screen.action} />;
   if (screen.id === 'compare-times' && !reading) return <DiamondClock onRead={setReading} />;
   if (screen.id === 'whole-distance') return (
     <Frame center settleOnOpen footer={<MainButton label={detail ? screen.action : 'Show the speed changes'}
@@ -415,14 +419,14 @@ function WorkedRace({ screen, onNext }: { screen: LabScreen; onNext: () => void 
     </Frame>
   );
   return (
-    <Frame key={detail ? 'worked' : 'rule'} center stillContent settleOnOpen footer={<MainButton label={detail ? 'Test a delayed run' : 'Use the race data'}
-      onPress={() => detail ? setTesting(true) : setDetail(true)} />}>
+    <Frame key={raceData ? 'worked' : 'rule'} center stillContent settleOnOpen footer={<MainButton label={raceData ? 'Test a delayed run' : 'Use the race data'}
+      onPress={() => onDraft({ phase: raceData ? 'predict' : 'data' })} />}>
       <View style={styles.comparisonTools}>
-        {!detail && <Prompt>{screen.title}</Prompt>}
-        {detail ? <RaceBars distances={false} detail showAverages /> : <AverageFormula />}
+        {!raceData && <Prompt>{screen.title}</Prompt>}
+        {raceData ? <RaceBars distances={false} detail showAverages /> : <AverageFormula />}
       </View>
       <Body style={[styles.setup, desktop && desktopAnswer.cue]} accessibilityLiveRegion="polite">
-        {detail ? 'Only A spends equal time at both speeds.' : screen.body}
+        {raceData ? 'Only A spends equal time at both speeds.' : screen.body}
       </Body>
     </Frame>
   );

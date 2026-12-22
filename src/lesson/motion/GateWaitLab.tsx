@@ -1,8 +1,10 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useContext, useLayoutEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedProps, useAnimatedReaction, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
+import { PlayerActive } from '@/figures/anim';
+import { isGatePick, type GateDraft, type GatePick } from '@/session/average-rule-draft';
 import { keepUnitsIn } from '@/content/units';
 import { cartWait, cartWaitCue, sampleCartWait } from '@/physics/cart-wait';
 import { useTheme } from '@/theme/ThemeContext';
@@ -30,21 +32,30 @@ const ticks = Array.from({ length: cartWait.finish + 1 }, (_, s) => s);
 type Phase = 'predict' | 'running' | 'paused' | 'result';
 const clockReading = (n: number) => String(Number(n.toFixed(2)));
 
-export function GateWaitLab({ onNext, nextLabel }: { onNext: () => void; nextLabel: string }) {
+type GateProps = { onNext: () => void; nextLabel: string; saved: GateDraft; onDraft: (d: GateDraft) => void };
+
+export function GateWaitLab({ onNext, nextLabel, saved, onDraft }: GateProps) {
   const { palette: p } = useTheme();
   const reduced = useReducedMotionPref();
   const { height } = useWindowDimensions();
-  const clock = useSharedValue(0);
+  const active = useContext(PlayerActive) !== false;
+  const initialTime = saved.phase === 'result' ? (saved.original ? cartWait.original.total : cartWait.finish)
+    : saved.phase === 'paused' ? saved.at : 0;
+  const clock = useSharedValue(initialTime);
+  // A timing completion may run after several renders. Use the current parent
+  // writer, never the older render that started the experiment.
+  const writer = useRef(onDraft);
+  useLayoutEffect(() => { writer.current = onDraft; }, [onDraft]);
   const [cue, setCue] = useState(() => cartWaitCue(0));
   useAnimatedReaction(() => cartWaitCue(clock.get()), (observed, previous) => {
     if (observed !== previous) scheduleOnRN(setCue, observed);
   });
   const timing = useActiveTiming(clock);
-  const [picked, setPicked] = useState<string>();
-  const [phase, setPhase] = useState<Phase>('predict');
-  const [original, setOriginal] = useState(false);
-  const [pausedAt, setPausedAt] = useState(0);
-  const current = useRef<Phase>('predict');
+  const [picked, setPicked] = useState<GatePick | undefined>(saved.picked);
+  const [phase, setPhase] = useState<Phase>(saved.phase);
+  const [original, setOriginal] = useState(saved.phase === 'result' && saved.original);
+  const [pausedAt, setPausedAt] = useState(initialTime);
+  const current = useRef<Phase>(saved.phase);
   const advanced = useRef(false);
 
   function enter(next: Phase) {
@@ -55,25 +66,29 @@ export function GateWaitLab({ onNext, nextLabel }: { onNext: () => void; nextLab
     if (current.current !== 'running' && current.current !== 'paused') return;
     timing.jump(cartWait.finish);
     enter('result');
+    if (picked) writer.current({ phase: 'result', picked, original: false });
   }
   function play(from: number) {
     setCue(cartWaitCue(from));
     setOriginal(false);
     enter('running');
     if (reduced) finish();
-    else timing.play(from, cartWait.finish, (cartWait.finish - from) * playbackMsPerSecond, finish);
+    else {
+      // A hard reload during playback returns to a playable snapshot, not an
+      // unseen result. Backgrounding or opening Leave captures the later clock.
+      if (picked) writer.current({ phase: 'paused', picked, at: from });
+      timing.play(from, cartWait.finish, (cartWait.finish - from) * playbackMsPerSecond, finish);
+    }
   }
   function pause() {
     if (current.current !== 'running') return;
-    const time = clock.get();
-    timing.jump(time);
-    setPausedAt(time);
-    enter('paused');
+    stillAt(clock.get());
   }
   function stillAt(time: number) {
     timing.jump(time);
     setPausedAt(time);
     enter('paused');
+    if (picked) writer.current({ phase: 'paused', picked, at: time });
   }
   function resume() {
     if (current.current !== 'paused') return;
@@ -83,8 +98,13 @@ export function GateWaitLab({ onNext, nextLabel }: { onNext: () => void; nextLab
   }
 
   useLayoutEffect(() => {
-    if (reduced) finish();
+    if (reduced && current.current === 'running') finish();
   }, [reduced]);
+
+  useLayoutEffect(() => {
+    if (!active && current.current === 'running' && picked)
+      writer.current({ phase: 'paused', picked, at: clock.get() });
+  }, [active, clock, picked]);
 
   const ready = phase === 'result';
   const skipLocked = useVerdictLock(phase === 'running');
@@ -125,7 +145,9 @@ export function GateWaitLab({ onNext, nextLabel }: { onNext: () => void; nextLab
       <Body accessibilityRole="header">{keepUnitsIn(trial.prompt)}</Body>
       <View style={styles.tools}>
         {trial.choices.map(([id, choice]) => <ToolButton key={id} label={choice} selected={id === picked} toggle
-          onPress={() => { if (current.current === 'predict') { feedback.pick(); setPicked(id); } }}/>)}
+          onPress={() => { if (current.current === 'predict' && isGatePick(id)) {
+            feedback.pick(); setPicked(id); writer.current({ phase: 'predict', picked: id });
+          } }}/>)}
       </View>
     </View> : ready ? <>
       <View key="result" style={styles.group}>
@@ -150,6 +172,7 @@ export function GateWaitLab({ onNext, nextLabel }: { onNext: () => void; nextLab
           feedback.pick();
           timing.jump(original ? cartWait.finish : cartWait.original.total);
           setOriginal(!original);
+          if (picked) writer.current({ phase: 'result', picked, original: !original });
         }}/>
       </View>
     </> : <View key="playback" style={styles.group}>

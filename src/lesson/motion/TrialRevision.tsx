@@ -10,17 +10,11 @@ import { font, motionTrace, radius } from '@/theme/tokens';
 import { Frame } from '../Frame';
 import { Body, Title } from '../text';
 import { ToolButton } from './Controls';
-import { GateWaitLab } from './GateWaitLab';
 import { trialComparison, type Trial, type TrialKind } from './compare-trials';
 
-type Props = { kind: TrialKind; onNext: () => void; nextLabel: string };
+type Props = { kind: Exclude<TrialKind, 'speed'>; onNext: () => void; nextLabel: string };
 
 export function TrialRevision({ kind, onNext, nextLabel }: Props) {
-  if (kind === 'speed') return <GateWaitLab onNext={onNext} nextLabel={nextLabel} />;
-  return <StillTrial kind={kind} onNext={onNext} nextLabel={nextLabel} />;
-}
-
-function StillTrial({ kind, onNext, nextLabel }: Props & { kind: Exclude<TrialKind, 'speed'> }) {
   const { palette: p } = useTheme();
   const trial = trialComparison(kind);
   const [picked, setPicked] = useState<string>();

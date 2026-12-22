@@ -1,4 +1,5 @@
 // Pure lesson logic: which screen is on, the honest outcome of each question, what is saved. No React.
+import { readAverageRuleDraft, type AverageRuleDraft } from './average-rule-draft.ts';
 import { estimateRoundoff, isCheckedEstimate } from './estimate-resume.ts';
 import { isCheckedOrder } from './order.ts';
 import { readSortCheck, type SortCheck } from './sort.ts';
@@ -110,6 +111,8 @@ export function figNumbers(lesson: Lesson): { of: Record<string, number>; count:
 export type LessonState = {
   index: number; // position in itemsOf(lesson)
   outcomes: Record<string, Outcome>; // question id → first honest outcome
+  /** Optional intra-screen bookmark; older releases safely ignore it. Never a mark or a completed run. */
+  averageRule?: AverageRuleDraft;
   picks: Record<string, string>; // predict screen id → the option the learner picked
   /** Last submitted permutation/estimate only. Unchecked interactions are not written here. */
   orderChecks?: Record<string, string[]>;
@@ -190,7 +193,8 @@ export function tick(s: LessonState, now: number): LessonState {
 
 export function next(s: LessonState, lesson: Lesson, now = Date.now()): LessonState {
   const index = s.index + 1;
-  return { ...tick(s, now), index, finished: index >= itemsOf(lesson).length };
+  const { averageRule: _previousScreen, ...advanced } = tick(s, now);
+  return { ...advanced, index, finished: index >= itemsOf(lesson).length };
 }
 
 export function countOutcomes(s: LessonState): Record<Outcome, number> {
@@ -314,7 +318,8 @@ export function parseProgress(json: string | null, lesson: Lesson): SavedProgres
     const retired = lesson.id === 'motion-workout' ? workoutReplacement.retired : undefined;
     const outcomesOk = Object.entries(st.outcomes).every(([id, o]) => (questions.has(id) || id === retired) && ['independent', 'assisted', 'revealed'].includes(o));
     const picksOk = Object.keys(st.picks).every((id) => recordedInputs.has(id) || builds.has(id));
-    const total = itemsOf(lesson).length;
+    const items = itemsOf(lesson);
+    const total = items.length;
     const migration = progressMap(lesson, p.revision);
     const index = p.revision === lesson.progressRevision ? st.index : migration?.indices[st.index];
     if (!outcomesOk || !picksOk || !Number.isInteger(st.index) || index === undefined || !Number.isInteger(index) || index < 0 || index > total) return null;
@@ -349,7 +354,11 @@ export function parseProgress(json: string | null, lesson: Lesson): SavedProgres
         if (check) sortChecks[screen.id] = check;
       }
     }
+    const currentItem = items[index];
+    const averageRule = lesson.id === 'average-speed' && !st.finished && currentItem?.kind === 'screen' && currentItem.screen.id === 'average-rule'
+      ? readAverageRuleDraft(st.averageRule) : undefined;
     const state: LessonState = {
+      ...(averageRule && { averageRule }),
       index: replacementIndex >= 0 ? Math.min(index, replacementIndex) : index,
       outcomes: withoutRetired(st.outcomes),
       picks: Object.fromEntries(Object.entries(st.picks).filter(([id, value]) =>
