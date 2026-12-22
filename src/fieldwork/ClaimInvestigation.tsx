@@ -1,4 +1,4 @@
-import {useState,type ReactNode} from 'react';
+import {useEffect,useState,type ReactNode} from 'react';
 import {Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import Svg,{Path} from 'react-native-svg';
 import {useTheme} from '@/theme/ThemeContext';
@@ -22,7 +22,8 @@ function Evidence({id,pins,onOpen,short}:{id:ClaimCaseId;pins:readonly [TrialId,
  {row(water?'Mass':'Length',a.group,b.group)}{row(water?'Volume':'Area',a.setting,b.setting)}{row(water?'In air':'Load',a.readings[0].value,b.readings[0].value)}{row(water?'In water':'Stretch',a.readings[1].value,b.readings[1].value)}</View>;}
 export function ClaimInvestigation({session:g,apply,busy,temporary,onCases}:Props){
  const {width,height,fontScale}=useWindowDimensions(),{palette:p}=useTheme(),wide=width>=840&&height>=525,short=!wide&&(width<365||height/Math.max(1,fontScale)<660);
- const [overlay,setOverlay]=useState<'rig'|'hint'|'why'|0|1|null>(null),[from,setFrom]=useState<'bench'|'decision'>('bench');
+ const [overlay,setOverlay]=useState<'rig'|'hint'|'why'|'record'|0|1|null>(null),[nested,setNested]=useState(false);
+ useEffect(()=>{setOverlay(null);setNested(false);},[g.id,g.phase,g.runs[0],g.runs[1]]);
  const water=g.id==='floating-force',c=CLAIM_CASES[g.id],t=getTrial(g.id,g.trial),isTransfer=g.phase==='transfer'||g.phase==='transfer-result';
  const pins=g.runs[0]&&g.runs[1]?[g.runs[0],g.runs[1]] as const:null;
  const act=(a:ClaimAction)=>{if(!busy)void apply(a);},edit=(a:ClaimAction)=>{if(!busy){feedback.pick();void apply(a);}};
@@ -30,31 +31,33 @@ export function ClaimInvestigation({session:g,apply,busy,temporary,onCases}:Prop
  const primary=(label:string,fn:()=>void,disabled=false)=><MainButton testID="claim-primary" label={label} onPress={fn} disabled={disabled||busy}/>;
  const check=(correct:boolean)=>{if(!busy)void apply({type:'check'}).then(ok=>{if(ok){if(correct)feedback.right();else feedback.wrong();}});};
  const altTarget=trialFromFactors(!(g.trial==='B'||g.trial==='D'),g.trial==='C'||g.trial==='D'), altControl=trialFromFactors(g.trial==='B'||g.trial==='D',!(g.trial==='C'||g.trial==='D'));
- const compare=()=>{setFrom('decision');act({type:'compare'});};
+ const compare=()=>{setNested(false);setOverlay('record');};
  const shortClaim=water?'More ballast, more upthrust?':'Double length, double stretch?';
- const question=short?shortClaim:c.claim;
+ const question=short?shortClaim:(water?'Does adding ballast increase upthrust?':'Does doubling wire length double extension?');
  const guess=g.choice??'inconclusive',pairResult=pins?checkClaim(g.id,pins[0],pins[1],guess):null,transferResult=checkClaimTransfer(g.id,g.answer);
  const detail=overlay==='rig'?c.setup:overlay==='hint'?(isTransfer?c.transferHint:c.hint):null;
  if(overlay!==null){const inspect=typeof overlay==='number'?g.runs[overlay]:null;
   const first=g.first,whyText=isTransfer?transferResult.feedback:pairResult?.feedback;
-  const history=first?`${temporary?'First check this visit':'First check'}: ${first==='correct'?'correct':'not quite'}.${g.helped?' Hint used.':''}`:'';
+  const history=first?`${isTransfer?'First transfer check':'First pair checked'}${temporary?' this visit':''}: ${first==='correct'?'correct':'not quite'}.${g.helped?' Hint used on this task.':''}`:'';
+  if(overlay==='record'&&pins)return <Layout short={short} wide={wide} title={<Copy title>Your readings</Copy>} footer={<MainButton testID="claim-overlay-back" label={g.phase==='judge'?'Back to my conclusion':'Back to result'} onPress={()=>setOverlay(null)}/>}><Evidence id={g.id} pins={pins} onOpen={n=>{setNested(true);setOverlay(n);}} short={short}/></Layout>;
   return <Layout wide={wide} short={short} title={<Copy title>{typeof overlay==='number'?'Pinned run '+(overlay+1):overlay==='rig'?'The apparatus':overlay==='hint'?'One useful step':'Your evidence'}</Copy>}
     art={inspect?<ClaimBenchPlate id={g.id} trial={inspect} recorded wide={wide} compact={short}/>:undefined}
-    footer={<MainButton testID="claim-overlay-back" label={overlay==='why'?'Back to result':overlay==='hint'?'Back to my answer':'Back'} onPress={()=>setOverlay(null)}/> }>
+    footer={<MainButton testID="claim-overlay-back" label={overlay==='why'?'Back to result':overlay==='hint'?'Back to my answer':'Back'} onPress={()=>{if(nested){setNested(false);setOverlay('record');}else setOverlay(null);}}/> }>
     {inspect&&<Copy>{getTrial(g.id,inspect).label}</Copy>}{detail&&<Copy>{detail}</Copy>}
     {overlay==='why'&&<><Copy>{whyText}</Copy>{history&&<Copy muted>{history}</Copy>}</>}
   </Layout>;
  }
  if(g.phase==='setup'){
   const first=!!g.runs[0],other=(g.slot===0?1:0) as 0|1;
-  const plate=<ClaimBenchPlate id={g.id} trial={g.trial} recorded={g.runs[g.slot]===g.trial} wide={wide} compact={short}/>;
+  const prior=g.runs[other];
+  const plate=<ClaimBenchPlate prior={prior?{trial:prior,slot:other}:undefined} id={g.id} trial={g.trial} recorded={g.runs[g.slot]===g.trial} wide={wide} compact={short}/>;
   return <Layout wide={wide} short={short} title={<Copy title>{question}</Copy>} art={plate} footer={primary('Record run '+(g.slot+1),()=>edit({type:'run'}))}>
    <View><Knob id="target" label={water?'Total mass':'Wire length'} value={t.group} other={getTrial(g.id,altTarget).group} fn={()=>edit({type:'set',trial:altTarget})}/><Knob id="nuisance" label={water?'Volume':'Wire area'} value={t.setting} other={getTrial(g.id,altControl).setting} fn={()=>edit({type:'set',trial:altControl})}/></View>
-   <View style={s.links}><Btn id="rig" label="Apparatus" fn={()=>setOverlay('rig')}/>{first&&<Btn id={'slot-'+other} label={'Edit run '+(other+1)} fn={()=>edit({type:'slot',slot:other})}/>}</View>
+   <View style={s.links}>{prior?<Btn id={'pinned-'+other} label={'View run '+(other+1)} fn={()=>{setNested(false);setOverlay(other);}}/>:<Btn id="rig" label="Apparatus" fn={()=>setOverlay('rig')}/>} {first&&<Btn id={'slot-'+other} label={'Edit run '+(other+1)} fn={()=>edit({type:'slot',slot:other})}/>}</View>
   </Layout>;
  }
  if(g.phase==='evidence'&&pins){return <Layout wide={wide} short={short} title={<Copy title>{short?'Your readings':'Compare your two recorded runs'}</Copy>} art={wide?<ClaimBenchPlate id={g.id} trial={pins[1]} recorded wide/>:undefined} footer={primary('Judge the claim',()=>act({type:'judge'}))}>
-   <Evidence id={g.id} pins={pins} onOpen={setOverlay} short={short}/><View style={s.links}><Btn id="setup" label="Change a run" fn={()=>{setFrom('bench');act({type:'setup'});}}/></View>
+   <Evidence id={g.id} pins={pins} onOpen={setOverlay} short={short}/><View style={s.links}><Btn id="setup" label="Change a run" fn={()=>{act({type:'setup'});}}/></View>
   </Layout>;}
  if(g.phase==='judge'&&pins){return <Layout wide={wide} short={short} title={<Copy title>{question}</Copy>} art={wide?<Evidence id={g.id} pins={pins} onOpen={setOverlay} short={short}/>:undefined} footer={primary('Check conclusion',()=>{if(pairResult)check(pairResult.correct);},!g.choice)}>
   <View accessibilityRole="radiogroup" accessibilityLabel="Conclusion from recorded runs" style={s.options}>{CONCLUSIONS.map(opt=><Choice key={opt} value={opt} picked={g.choice===opt} fn={()=>edit({type:'pick',choice:opt})}/>)}</View>
@@ -65,12 +68,12 @@ export function ClaimInvestigation({session:g,apply,busy,temporary,onCases}:Prop
     <Numeric label={water?'volume':'wire length'} fn={value=>act({type:'answer',value})} unit={c.transferUnit} limits={[c.transferMin,c.transferMax,c.transferStep]} value={g.answer} busy={busy}/>
     <View style={s.links}><Btn id="hint" label="Hint" a11y="Show a hint" fn={openHint}/></View></Layout>;}
  const yes=g.checked==='correct',matched=g.matched&&yes,remakePair=!isTransfer&&yes&&!matched;
- const after=()=>{if(!yes)act({type:'retry'});else if(isTransfer)onCases();else if(remakePair){setFrom('bench');act({type:'setup'});}else act({type:'transfer'});};
+ const after=()=>{if(!yes)act({type:'retry'});else if(isTransfer)onCases();else if(remakePair){act({type:'setup'});}else act({type:'transfer'});};
  return <Layout short={short} wide={wide} title={<Copy title>{isTransfer?`Your ${water?'volume':'length'}: ${readable(g.answer)} ${c.transferUnit}`:yes&&remakePair?'This pair is inconclusive':names[guess]}</Copy>}
   art={wide&&pins?(isTransfer?<ClaimTransferPlate id={g.id} value={g.answer} wide/>:<Evidence id={g.id} pins={pins} onOpen={setOverlay} short={short}/>):undefined}
   footer={<VerdictButton testID="claim-primary" resultStatus={yes?'correct':'incorrect'} label={!yes?'Try again':isTransfer?'Back to cases':remakePair?'Change a run':'Try a new problem'} disabled={busy} onPress={after}/>}>
   <Copy live>{isTransfer?transferResult.feedback:pairResult?.feedback}</Copy>
-  <View style={s.links}>{yes&&<Btn id="why" label="My checks" fn={()=>setOverlay('why')}/>} {!isTransfer&&pins&&<Btn id="record" label="Run record" fn={()=>{setFrom('decision');setOverlay(1);}}/>}
+  <View style={s.links}>{yes&&<Btn id="why" label="My checks" fn={()=>setOverlay('why')}/>} {!isTransfer&&pins&&<Btn id="record" label="Run record" fn={()=>{compare();}}/>}
    {yes&&isTransfer&&<Btn id="replay" label="Replay" fn={()=>act({type:'replay'})}/>}</View>
  </Layout>;
 }

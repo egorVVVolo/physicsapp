@@ -9,10 +9,12 @@ function L({x,y,v,at='start',size=14,tint=color.ink}:{x:number;y:number;v:string
 const idB=(t:TrialId)=>t==='B'||t==='D', idC=(t:TrialId)=>t==='C'||t==='D';
 /** Both depictions use the same physical datum. Ballast changes internal pellets,
  * never the outside of the capsule; wet capsules stay clear of both surface and bottom. */
-export function ClaimBenchPlate({id,trial,recorded=false,wide=false,compact=false}:{id:ClaimCaseId;trial:TrialId;recorded?:boolean;wide?:boolean;compact?:boolean}){
+export function ClaimBenchPlate({id,trial,recorded=false,wide=false,compact=false,prior}:{prior?:{trial:TrialId;slot:0|1};id:ClaimCaseId;trial:TrialId;recorded?:boolean;wide?:boolean;compact?:boolean}){
  const [w,setW]=useState(300),h=wide?240:compact?135:185;const water=id==='floating-force',tr=getTrial(id,trial),long=idB(trial),thick=idC(trial);
  const overview=(water?'The capsule hangs freely from a force meter, first in air then fully under water, not touching the tank.':'A wire hangs from a fixed clamp. The alloy and the 20 newton load are fixed. The dial magnifies extension.');
- const info=`${overview} ${tr.group}, ${tr.setting}. `+(recorded?tr.readings.map(r=>`${r.label}: ${r.value}`).join('. '):'Unrecorded setup.');
+ const earlier=prior?getTrial(id,prior.trial):null;
+ const pin=prior&&earlier?'Pinned '+(prior.slot+1)+': '+(water?'air '+earlier.readings[0].value+' · water '+earlier.readings[1].value:earlier.readings[1].value+' stretch'):null;
+ const info=(pin?pin+'. ':'')+`${overview} ${tr.group}, ${tr.setting}. `+(recorded?tr.readings.map(r=>`${r.label}: ${r.value}`).join('. '):'Unrecorded setup.');
  // Actual measured values appear only for a recorded trial. Geometry can be used to set up a trial without giving away the outcome.
  const drawCapsule=(cx:number,immersed:boolean)=>{const hh=h*.23*(thick?.93:1),cw=Math.min(56,w*.16)*(thick?.93:1),cy=h*.66,yy=cy-hh/2,sz=Math.min(4.5,cw/10),left=cx-cw/2,right=cx+cw/2;
   return <G key={String(immersed)}>
@@ -28,7 +30,7 @@ export function ClaimBenchPlate({id,trial,recorded=false,wide=false,compact=fals
  const wireX=w*.26,clampY=h*.18,rest=clampY+h*(long?.39:.195), extensionValue=recorded?(parseFloat(tr.readings.find(r=>r.label.toLowerCase().includes('extension'))?.value??'0')):0,dx=w*.68,dy=h*.51,rad=Math.min(w*.14,h*.27),dot=(j:number)=>{const a=(-155+j*130/4)*Math.PI/180;return [dx+Math.cos(a)*rad,dy+Math.sin(a)*rad]},needle=dot(Math.min(4,Math.max(0,extensionValue*10)));
  return <View style={[s.plate,{height:h}]} onLayout={e=>setW(e.nativeEvent.layout.width)} testID="claim-plate" accessible accessibilityRole="image" accessibilityLabel={info}>
   <Svg width="100%" height="100%" viewBox={`0 0 ${w} ${h}`} aria-hidden>
-   <Rect width={w} height={h} fill={color.back}/>
+   <Rect width={w} height={h} fill={color.back}/>{pin&&<L x={w/2} y={14} v={pin} at="middle" size={14} tint={color.teal}/>}
    {water?<>{drawCapsule(w*.26,false)}{drawCapsule(w*.74,true)}</>:<>
     <Path d={`M${wireX-27} ${clampY-4}h54v6h-54Z`} fill={color.rule}/><Line x1={wireX} x2={wireX} y1={clampY} y2={rest} stroke={color.metal} strokeWidth={thick?4.2:3}/>
     <Path d={`M${wireX} ${rest}v5m-8 0h16l6 18h-28Z`} stroke={color.ink} strokeWidth={1.5} fill={color.inside}/><L x={wireX} y={h-8} v="Load: 20 N" at="middle" size={15}/>
