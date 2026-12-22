@@ -161,7 +161,17 @@ try {
         assert.ok(latest.updatedAt >= checkpoint.updatedAt && Number.isFinite(latest.state.lastAt));
         assert.deepEqual(latest, { ...checkpoint, updatedAt: latest.updatedAt,
           state: { ...checkpoint.state, lastAt: latest.state.lastAt, averageRule: latest.state.averageRule } });
-      } else assert.deepEqual(latest, checkpoint, 'Ungraded comparison cannot write a mark or a draft');
+      } else {
+        const [kind,picked] = {
+          'distance-direction': ['route', width===320 ? 'both':'distance'],
+          'position-graph': ['slope', width===320 ? 'double':'half'],
+          'velocity-graph': ['areas', width===320 ? 'past':'start'],
+        }[id];
+        assert.deepEqual(latest.state.stillTrial, {kind, phase:'observed', picked, original:false});
+        assert.ok(latest.updatedAt >= checkpoint.updatedAt && Number.isFinite(latest.state.lastAt));
+        assert.deepEqual(latest, { ...checkpoint, updatedAt: latest.updatedAt,
+          state: { ...checkpoint.state, lastAt: latest.state.lastAt, stillTrial: latest.state.stillTrial } });
+      }
       await tap(onward);
       await page.waitForFunction(({key,index})=>JSON.parse(localStorage.getItem(key))?.state?.index===index+1,{key,index});
       assert.deepEqual((await read()).state.marks,checkpoint.state.marks);

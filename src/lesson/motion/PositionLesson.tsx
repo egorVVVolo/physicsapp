@@ -1,4 +1,3 @@
-import { TrialRevision } from './TrialRevision';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useDerivedValue, useSharedValue } from 'react-native-reanimated';
@@ -107,12 +106,10 @@ const slope = positionInterval(slopeStart, slopeEnd);
 function ReadSlope({ screen, onNext }: Props) {
   const [pick, setPick] = useState<number | null>(null);
   const [checked, setChecked] = useState(false);
-  const [testing, setTesting] = useState(false);
   const right = checked && pick === slope.displacement;
-  if (testing) return <TrialRevision kind="slope" onNext={onNext} nextLabel={screen.action} />;
 
   function advance() {
-    if (right) return setTesting(true);
+    if (right) return onNext();
     if (checked) {
       setChecked(false);
       setPick(null);

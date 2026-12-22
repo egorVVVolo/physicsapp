@@ -17,7 +17,6 @@ import { MainButton, VerdictButton } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Body, Prompt, Title } from '../text';
 import { ToolButton } from './Controls';
-import { TrialRevision } from './TrialRevision';
 import { glideCheck, readGlideChoice } from './glide-feedback';
 import { PuckStage } from './PuckStage';
 import { VelocityPlot } from './VelocityPlot';
@@ -233,7 +232,6 @@ function CompareAreas({ screen, onNext, compactAreasOnArrival }: Props) {
   const [eligible, setEligible] = useState(false);
   const [usedHint, setUsedHint] = useState(false);
   const [compact, setCompact] = useState(false);
-  const [testing, setTesting] = useState(false);
   const run = signedPuckRun;
   const showTotals = compared || (compact && answered && !shot.playing);
 
@@ -249,7 +247,7 @@ function CompareAreas({ screen, onNext, compactAreasOnArrival }: Props) {
   function advance() {
     if (finishPosition) return setFinishPosition(false);
     if (shot.playing) return shot.jump(puckFinish);
-    if (showTotals) return setTesting(true);
+    if (showTotals) return onNext();
     if (answered) return workedPart === 'outward' ? setWorkedPart('return') : setCompared(true);
     if (selection !== 'right') {
       feedback.wrong();
@@ -264,7 +262,6 @@ function CompareAreas({ screen, onNext, compactAreasOnArrival }: Props) {
     shot.play(0, puckFinish);
   }
 
-  if (testing) return <TrialRevision kind="areas" onNext={onNext} nextLabel={screen.action} />;
 
   const footer = finishPosition ? 'Back to the graph' : shot.playing ? 'Show the finish' : showTotals ? 'Try a stronger return' : !answered ? 'Check prediction'
     : workedPart === 'outward' ? 'Find the return area' : 'Compare the totals';

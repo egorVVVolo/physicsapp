@@ -46,6 +46,8 @@ import { momentumLab } from './momentum/trials';
 import { ImpulseComparison } from './momentum/ImpulseComparison';
 import { FallTraceChallenge } from './fluids/FallTraceChallenge';
 import { ForceDirectionChallenge } from './forces/ForceDirectionChallenge';
+import { stillTrialAt, type StillTrialDraft } from '@/session/still-trial-draft';
+import { TrialRevision } from './motion/TrialRevision';
 import { AverageSpeedLab } from './motion/AverageSpeedLab';
 import { AverageSpeedPaper } from './motion/AverageSpeedPractice';
 import { DisplacementLab } from './motion/DisplacementLab';
@@ -222,11 +224,18 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
     const s = learnerScreen(lesson.id, item.screen);
     const n = figs[s.id] ?? 0;
     if (s.kind === 'lab') {
-      if (lesson.id === 'average-speed') body = <AverageSpeedLab screen={s} onNext={go} saved={state.averageRule}
+      // These three worked examples open an ungraded comparison *before* advancing
+      // the lesson index. Save that transition like a page turn, never like a mark.
+      const still = stillTrialAt(lesson.id, s.id);
+      const put = (stillTrial: StillTrialDraft) => change(st => ({ ...st, stillTrial }));
+      const afterExample = still ? () => put({ kind: still, phase: 'predict' }) : go;
+      if (still && state.stillTrial?.kind === still)
+        body = <TrialRevision saved={state.stillTrial} onDraft={put} onNext={go} nextLabel={s.action} />;
+      else if (lesson.id === 'average-speed') body = <AverageSpeedLab screen={s} onNext={go} saved={state.averageRule}
         onDraft={averageRule => change(st => ({ ...st, averageRule }))} />;
       else if (s.experiment === 'accelerationGraph') body = <AccelerationGraphLab screen={s} onNext={go}
         saved={state.picks[s.id]} onDraft={draft => change(st => recordPick(st, s.id, draft))} />;
-      else if (lesson.id === 'distance-direction') body = <DisplacementLab screen={s} onNext={go} />;
+      else if (lesson.id === 'distance-direction') body = <DisplacementLab screen={s} onNext={afterExample} />;
       else if (lesson.id === 'constant-acceleration' && s.id === 'strip') body = <AccelerationLesson screen={s} onNext={go} />;
       else if (lesson.id === 'constant-acceleration' && s.id === 'measure') body = <BrakingComparison screen={s} onNext={go} />;
       else if (lesson.id === 'one-clock' && s.id === 'pair') body = <SharedClockLaunch screen={s} onNext={go} />;
@@ -236,8 +245,8 @@ export function LessonPlayer({ lesson, state, onChange, onClose, onVelocityPilot
       else if (lesson.id === 'measuring-g' && s.id === 'apex') body = <FreeFallApex screen={s} onNext={go} />;
       else if (lesson.id === 'another-seat' && s.experiment === 'frame') body = <RelativeMotionLab screen={s} onNext={go} />;
       else if (lesson.id === 'position-graph') body = s.id === 'match-tangent'
-        ? <PositionTangentPractice screen={s} onNext={go} /> : <PositionLesson screen={s} onNext={go} />;
-      else body = <LabView screen={s} onNext={go} onFastCheck={s.experiment === 'velocityGlide' ? onVelocityPilot : undefined}
+        ? <PositionTangentPractice screen={s} onNext={go} /> : <PositionLesson screen={s} onNext={afterExample} />;
+      else body = <LabView screen={s} onNext={afterExample} onFastCheck={s.experiment === 'velocityGlide' ? onVelocityPilot : undefined}
         compactAreasOnArrival={lesson.id === 'velocity-graph' && s.id === 'turn' && arrivedFromVelocitySketch(items, state.index, left?.index)}
         {...(lesson.id === 'measuring-g' && s.id === 'experiment' ? {
           saved: state.picks[s.id], onDraft: (draft: string) => change(st => recordPick(st, s.id, draft)),

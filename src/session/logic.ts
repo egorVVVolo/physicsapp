@@ -1,4 +1,5 @@
 // Pure lesson logic: which screen is on, the honest outcome of each question, what is saved. No React.
+import { readStillTrial, stillTrialAt, type StillTrialDraft } from './still-trial-draft.ts';
 import { readAverageRuleDraft, type AverageRuleDraft } from './average-rule-draft.ts';
 import { estimateRoundoff, isCheckedEstimate } from './estimate-resume.ts';
 import { isCheckedOrder } from './order.ts';
@@ -113,6 +114,7 @@ export type LessonState = {
   outcomes: Record<string, Outcome>; // question id → first honest outcome
   /** Optional intra-screen bookmark; older releases safely ignore it. Never a mark or a completed run. */
   averageRule?: AverageRuleDraft;
+  stillTrial?: StillTrialDraft;
   picks: Record<string, string>; // predict screen id → the option the learner picked
   /** Last submitted permutation/estimate only. Unchecked interactions are not written here. */
   orderChecks?: Record<string, string[]>;
@@ -193,7 +195,7 @@ export function tick(s: LessonState, now: number): LessonState {
 
 export function next(s: LessonState, lesson: Lesson, now = Date.now()): LessonState {
   const index = s.index + 1;
-  const { averageRule: _previousScreen, ...advanced } = tick(s, now);
+  const { averageRule: _previousScreen, stillTrial: _previousComparison, ...advanced } = tick(s, now);
   return { ...advanced, index, finished: index >= itemsOf(lesson).length };
 }
 
@@ -357,7 +359,10 @@ export function parseProgress(json: string | null, lesson: Lesson): SavedProgres
     const currentItem = items[index];
     const averageRule = lesson.id === 'average-speed' && !st.finished && currentItem?.kind === 'screen' && currentItem.screen.id === 'average-rule'
       ? readAverageRuleDraft(st.averageRule) : undefined;
+    const stillTrial = !st.finished && currentItem?.kind === 'screen' && currentItem.screen.kind === 'lab'
+      ? readStillTrial(st.stillTrial, stillTrialAt(lesson.id, currentItem.screen.id)) : undefined;
     const state: LessonState = {
+      ...(stillTrial && { stillTrial }),
       ...(averageRule && { averageRule }),
       index: replacementIndex >= 0 ? Math.min(index, replacementIndex) : index,
       outcomes: withoutRetired(st.outcomes),

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import type { StillTrialDraft } from '@/session/still-trial-draft';
 import { keepUnitsIn } from '@/content/units';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Line, Path, Polygon, Text as SvgText } from 'react-native-svg';
@@ -12,14 +12,14 @@ import { Body, Title } from '../text';
 import { ToolButton } from './Controls';
 import { trialComparison, type Trial, type TrialKind } from './compare-trials';
 
-type Props = { kind: Exclude<TrialKind, 'speed'>; onNext: () => void; nextLabel: string };
+type Props = { saved: StillTrialDraft; onDraft: (d: StillTrialDraft) => void; onNext: () => void; nextLabel: string };
 
-export function TrialRevision({ kind, onNext, nextLabel }: Props) {
+export function TrialRevision({ saved, onDraft, onNext, nextLabel }: Props) {
   const { palette: p } = useTheme();
+  const { kind, picked } = saved;
   const trial = trialComparison(kind);
-  const [picked, setPicked] = useState<string>();
-  const [observed, setObserved] = useState(false);
-  const [original, setOriginal] = useState(false);
+  const observed = saved.phase === 'observed';
+  const original = observed && saved.original;
   const showingChange = observed && !original;
   const selection = trial.choices.find(([id]) => id === picked);
   const correct = picked === trial.answer;
@@ -28,7 +28,7 @@ export function TrialRevision({ kind, onNext, nextLabel }: Props) {
     if (!picked) return;
     // A prediction is not a graded submission. The model tests it either way.
     feedback.reveal();
-    setObserved(true);
+    onDraft({kind, phase:'observed', picked, original:false});
   };
   return <Frame stillContent follow={observed ? 1 : undefined}
     footer={<MainButton label={observed ? nextLabel : trial.action} resultStatus={observed ? correct ? 'correct' : 'incorrect' : undefined} disabled={!picked} onPress={advance} />}>
@@ -38,7 +38,7 @@ export function TrialRevision({ kind, onNext, nextLabel }: Props) {
       <Body>{keepUnitsIn(trial.prompt)}</Body>
       <View style={styles.options}>
         {trial.choices.map(([id, label]) => <ToolButton key={id} label={label}
-          selected={id === picked} onPress={() => { feedback.pick(); setPicked(id); }} />)}
+          selected={id === picked} toggle onPress={() => { feedback.pick(); onDraft({kind, phase:'predict', picked:id}); }} />)}
       </View>
     </View> : <Rise key="result" style={styles.group}>
       <Text accessibilityLiveRegion="polite" style={[styles.verdict, { color: p.ink }]}>
@@ -47,7 +47,7 @@ export function TrialRevision({ kind, onNext, nextLabel }: Props) {
       <Body>{keepUnitsIn(trial.explain(selection[0]))}</Body>
       <View style={styles.options}>
         <ToolButton label={original ? 'Show change' : 'Show original'}
-          onPress={() => { feedback.pick(); setOriginal(!original); }} />
+          onPress={() => { feedback.pick(); onDraft({...saved, original:!original}); }} />
       </View>
     </Rise>}
   </Frame>;
