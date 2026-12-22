@@ -19,7 +19,7 @@ function SmallButton({id,label,a11y,run,disabled=false,selected}:{id:string;labe
   onPress={run} style={({pressed})=>[s.smallBtn,{backgroundColor:pressed||selected?p.selectBg:p.paper,opacity:disabled?.6:1}]}><Text style={[s.smallCopy,{color:selected?p.forceText:p.ink}]}>{label}</Text></Pressable>;
 }
 function Stepper({field,title,unit,value,min,max,step=1,change,busy}:{field:string;title:string;unit:string;value:number;min:number;max:number;step?:number;change:(k:string,n:number)=>void;busy:boolean}){
- const {palette:p}=useTheme();function button(sign:-1|1){const next=value+step*sign,disabled=busy||next<min||next>max;return <Pressable testID={`graph-${field}-${sign<0?'minus':'plus'}`} accessibilityRole="button" accessibilityState={{disabled}} disabled={disabled} accessibilityLabel={(sign<0?'Decrease ':'Increase ')+title.toLowerCase()} onPress={()=>{feedback.step((next-min)/Math.max(max-min,1));change(field,next);}}
+ const {palette:p}=useTheme();function button(sign:-1|1){const next=value+step*sign,disabled=next<min||next>max;return <Pressable testID={`graph-${field}-${sign<0?'minus':'plus'}`} accessibilityRole="button" accessibilityState={{disabled,busy}} disabled={disabled} accessibilityLabel={(sign<0?'Decrease ':'Increase ')+title.toLowerCase()} onPress={()=>{if(busy)return;feedback.step((next-min)/Math.max(max-min,1));change(field,next);}}
   style={({pressed})=>[s.nudge,{backgroundColor:pressed?p.selectBg:disabled?'transparent':p.paper}]}><Svg width={22} height={22} viewBox="0 0 24 24" aria-hidden><Path d={sign<0?'M5 12h14':'M5 12h14m-7-7v14'} fill="none" stroke={disabled?p.lineStrong:p.ink} strokeWidth={2} strokeLinecap="round"/></Svg></Pressable>;}
  return <View style={[s.row,{borderBottomColor:p.chipLine}]}>{button(-1)}<View style={s.setting}><Text style={[s.controlName,{color:p.muted}]}>{title}</Text><Text testID={'graph-value-'+field} accessibilityLiveRegion="polite" style={[s.settingValue,{color:p.ink}]}>{fmt(value)+' '+unit}</Text></View>{button(1)}</View>;
 }
@@ -48,10 +48,10 @@ export function GraphInvestigation({session:g,apply,busy,temporary,onCases}:Prop
  const reference=stage?`Dashed: ${peak===2?'late':'early'} peak`:`Dashed: ${sensor==='left'?'right':'left'} sensor`;
  const step=(field:string,title:string,unit:string,min:number,max:number,by=1)=><Stepper key={field} {...{field,title,unit,min,max,busy,change}} value={v[field]} step={by}/>;
  const board=<View style={[s.art,compact&&{gap:4}]}><GraphPlate id={g.id} phase={explore?'explore':task} values={v} pinned={g.pinned} large={wide} compact={compact} slimResult={short&&result} enabled={!busy&&!result&&overlay===null} onDraft={(key,value)=>setDraft({key,value})} onRelease={change} onCancel={()=>setDraft(null)}/>
-  {explore?<View><Text testID="graph-reading" style={[s.reading,{color:p.ink}]} accessibilityLiveRegion="polite">{liveReading}</Text>{g.pinned&&!short&&<Text style={[s.note,{color:p.muted}]}>{reference}</Text>}</View>:!stage&&!transfer?<Text style={[s.note,{color:p.muted}]}>Dashed left: 2 m to 10 m in 4 s.</Text>:null}</View>;
+  {explore?<View><Text testID="graph-reading" style={[s.reading,{color:p.ink}]} accessibilityLiveRegion="polite">{liveReading}</Text>{g.pinned&&!short&&<Text style={[s.note,{color:p.muted}]}>{reference}</Text>}</View>:!stage&&!transfer&&!short?<Text style={[s.note,{color:p.muted}]}>Dashed left: 2 m to 10 m in 4 s.</Text>:null}</View>;
  // A hint / full working gets its own screen. Even very large text never pushes
  // the graph off a construction screen to make room for a paragraph of prose.
- if(overlay){return <View style={s.explanation}><View style={s.explainBody}><Words>{overlay==='hint'?'One useful step':'Read the graph'}</Words><Words body>{overlay==='hint'?hint:why}</Words></View><MainButton testID="graph-overlay-back" label={overlay==='hint'?'Back to my graph':'Back to result'} onPress={()=>setOverlay(null)}/></View>;}
+ if(overlay){return <View style={s.explanation}><View style={s.explainBody}><Words>{overlay==='hint'?'One useful step':'Read the graph'}</Words><Words body>{overlay==='hint'?hint:why}</Words>{overlay==='why'&&first!==null&&<Words body muted>{`${temporary?'First check this visit':'First check'}: ${first==='correct'?'correct':'not quite'}.${g.helped?' Hint used on this task.':''}`}</Words>}</View><MainButton testID="graph-overlay-back" label={overlay==='hint'?'Back to my graph':'Back to result'} onPress={()=>setOverlay(null)}/></View>;}
  const showHint=()=>{feedback.reveal();if(g.helped){setOverlay('hint');return;}void apply({type:'hint'}).then(ok=>{if(ok)setOverlay('hint');});};
  let controls:ReactNode,footer:ReactNode;
  if(explore){controls=<View style={[s.controls,compact&&{gap:3}]}>{step('cursor','Read at','s',0,stage?6:4)}
@@ -62,8 +62,8 @@ export function GraphInvestigation({session:g,apply,busy,temporary,onCases}:Prop
  <View style={s.links}><SmallButton id="hint" label="Hint" a11y="Show a hint" run={showHint} disabled={busy}/>{!transfer&&<SmallButton id="explore" label={short?"Review run":"See experiment"} run={()=>act({type:'explore'})} disabled={busy}/>}</View></View>;
  footer=<MainButton testID="graph-primary" label={transfer?(stage?'Check switch':'Check rail length'):'Check my graph'} disabled={busy||!g.edited||draft!==null} onPress={()=>{const expected=graphFeedback(g.id,task,g.values).correct;void apply({type:'check'}).then(ok=>{if(ok){if(expected)feedback.right();else feedback.wrong();}});}}/>;
  }else{controls=<View style={[s.controls,compact&&{gap:4}]}><Words body live>{reasoning}</Words>
- {g.helped&&<Text style={[s.note,{color:p.muted}]}>Hint used on this task</Text>}
- {g.first!==null&&g.first!==g.checked&&<Text style={[s.note,{color:p.muted}]}>{temporary?'First check this visit: ':'First check: '}{first==='correct'?'correct':'not quite'}</Text>}
+ {g.helped&&!short&&<Text style={[s.note,{color:p.muted}]}>Hint used on this task</Text>}
+ {!short&&g.first!==null&&g.first!==g.checked&&<Text style={[s.note,{color:p.muted}]}>{temporary?'First check this visit: ':'First check: '}{first==='correct'?'correct':'not quite'}</Text>}
  <View style={s.links}>{correct&&<SmallButton id="why" label="Why?" run={()=>{feedback.reveal();setOverlay('why');}}/>}
  {correct&&transfer&&<SmallButton id="rerun" label="Replay" run={()=>act({type:'replay'})} disabled={busy}/>}
  {!correct&&!short&&<SmallButton id="hint-result" label="Back to cases" run={onCases}/>}</View></View>;

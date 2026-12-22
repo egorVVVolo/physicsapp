@@ -33,7 +33,7 @@ export function GraphPlate({id,phase,values:v,pinned,large,compact,slimResult,en
  const label=stage?(transfer?`New cart. Speed rises evenly from 0 to 4 metres per second in 4 seconds. Your switch is ${v.mark} metres from the start.`:explore?`Speed peaks at ${peak} seconds. At ${t} seconds, ${n(stageAt(peak,t).speed)} metres per second and ${n(stageAt(peak,t).distance)} metres travelled. Shading ends at the 2-second switch deadline.`:`Your speed trace rises to 3 metres per second at ${v.riseEnd} seconds and begins braking at ${v.brakeStart} seconds. Ends at rest at 6 seconds.`):transfer?`New rail: left sensor reads 5 metres at one second, right sensor reads 4 metres at four seconds. The cart moves east at two metres per second.`:explore?`${sensor} sensor, measuring distance to cart. At ${t} seconds: ${railAt(t)[sensor]} metres.`:`Your right sensor trace starts at ${v.start} metres and ends at ${v.end} metres after 4 seconds. Dashed trace is left sensor, from 2 to 10 metres.`;
  function position(e:GestureResponderEvent){const d=drag.current;if(!d)return;const delta=d.h.axis==='x'?(e.nativeEvent.pageX-d.dx)*tMax/(x1-x0):-(e.nativeEvent.pageY-d.dy)*yMax/(y0-yt);
   d.last=Math.min(d.h.hi,Math.max(d.h.lo,Math.round(d.base+delta)));onDraft(d.h.key,d.last);}
- const axisTitle=stage?'Speed (m/s)':'Distance to sensor (m)';
+ const axisTitle=stage?'Speed (m/s)':compact&&phase==='build'?'Distance (m)':'Distance to sensor (m)';
  return <View style={[s.plate,{height:h}]} onLayout={e=>setW(e.nativeEvent.layout.width)} testID="graph-plate">
   <View accessible accessibilityRole="image" accessibilityLabel={label} pointerEvents="none" style={StyleSheet.absoluteFill}>
   <Svg width="100%" height="100%" viewBox={`0 0 ${w} ${h}`} aria-hidden>
@@ -46,6 +46,7 @@ export function GraphPlate({id,phase,values:v,pinned,large,compact,slimResult,en
     <Label x={x0-18} y={h-10} color={c.ref}>Left: 5 m at 1 s</Label><Label x={x1+15} y={h-10} anchor="end" color={c.ref}>Right: 4 m at 4 s</Label>
    </>:<>
     <Label x={12} y={20} color={c.ink} size={15}>{axisTitle}</Label>
+    {compact&&phase==='build'&&!stage&&<Label x={w-12} y={20} anchor="end" color={c.ref}>Dashed left: 2 to 10 m</Label>}
     {stage&&explore&&<Label x={w-12} y={20} anchor="end" color={c.active}>Shade: first 2 s</Label>}
     {pinned&&explore&&<Label x={x1-4} y={y0-5} anchor="end" color={c.ref} size={14}>{'Dashed: '+(stage?(peak===2?'late':'early'):(sensor==='left'?'right':'left'))}</Label>}
     {ys.map(v=><G key={v}><Line x1={x0} x2={x1} y1={y(v)} y2={y(v)} stroke={c.grid}/><Label x={x0-7} y={y(v)+4} anchor="end">{String(v)}</Label></G>)}
