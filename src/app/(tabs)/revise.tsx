@@ -79,6 +79,9 @@ function PracticeLanding() {
   const [bigType, setBigType] = useState(false);
   const room = (height - safe.top - safe.bottom - TAB_BAR_HEIGHT) / Math.max(1, fontScale);
   const compact = room < 580;
+  // Leave the heading its intrinsic width. Keep the notebook target even
+  // when its word would collide with the two adjacent lab links.
+  const iconOnly = !wide && width / Math.max(1, fontScale) < 460;
   const large = (fontScale > 1.15 || bigType) && (room < 530 || (width <= 520 && height < 750) || height < 720);
   const [leaf, setLeaf] = useState<'home' | 'topics' | 'more'>('home');
   const [freshHub, setFreshHub] = useState(false);
@@ -456,7 +459,7 @@ function PracticeLanding() {
               style={[styles.title, wide && styles.titleWide, { color: p.ink }]}>{freshHub ? 'New questions' : 'Practice'}</Text>
           </View>
           {!freshHub && !loading && <DailyLabLink entry={daily} small wide={wide} />}
-          {!freshHub && !loading && !hubLarge && (!repairLayout || width > 520) &&
+          {!freshHub && !loading && !hubLarge && (!repairLayout || width > 520) && width / Math.max(1, fontScale) >= 375 &&
             <Pressable testID="fieldwork-entry" accessibilityRole="button" accessibilityLabel="Fieldwork" onPress={() => router.push('/fieldwork')}
               style={({pressed})=>[styles.notebook,pressed&&styles.tapped]}>
               <Text style={[styles.headerLink,wide&&styles.headerLinkWide,{color:p.forceText}]}>Fieldwork</Text>
@@ -465,7 +468,7 @@ function PracticeLanding() {
             <Pressable accessibilityRole="button" accessibilityLabel="Notebook" onPress={notebook}
               style={({ pressed }) => [styles.notebook, pressed && styles.tapped]}>
               {width >= 375 && <Art xml={uiIcon('notebook')} width={20} color={p.ink} />}
-              <Text style={[styles.headerLink, wide && styles.headerLinkWide, { color: p.ink }]}>Notebook</Text>
+              {!iconOnly && <Text style={[styles.headerLink, wide && styles.headerLinkWide, { color: p.ink }]}>Notebook</Text>}
             </Pressable>}
         </View>
 
@@ -532,12 +535,12 @@ const styles = StyleSheet.create({
   shell: { flexGrow: 1 },
   column: { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', flexGrow: 1 },
   repairWide: { maxWidth: 892 },
-  heading: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  heading: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
   freshBack: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -9 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 44 },
+  header: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 6, minHeight: 44 },
   title: { flexShrink: 1, fontFamily: font.display, fontSize: 32, lineHeight: 38 },
   titleWide: { fontSize: 42, lineHeight: 49 },
-  notebook: { minHeight: 44, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 2 },
+  notebook: { minHeight: 44, minWidth: 44, justifyContent: 'center', flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 2 },
   headerLink: { flexShrink: 1, fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 21 },
   headerLinkWide: { fontSize: 18, lineHeight: 24 },
   assignment: { flexGrow: 1, minHeight: 174, justifyContent: 'flex-end', gap: 18 },

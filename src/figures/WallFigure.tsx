@@ -1,6 +1,6 @@
 // Towards the wall is positive. Hollow arrows show velocity, solid arrows
 // momentum. On the shared scale Δp goes from the open dot to the filled dot.
-import { Circle, G as Group, Line } from 'react-native-svg';
+import { Circle, G as Group, Line, Path } from 'react-native-svg';
 import { momentum } from '@/physics/momentum';
 import { fixed, signed } from '@/physics/format';
 import type { WallFig } from '@/content/types';
@@ -73,8 +73,18 @@ export function WallFigure({ fig, live, reboundComparison = false, playing, stil
         const majorY = y - 70;
         const arrowX = 268;
         const d = length / 2;
+        const contactAge = time - clip.lanes[i].tHit;
+        const flash = contactAge / .32;
+        const tip = back + (TROLLEY.buf + TROLLEY.w) * zoom;
+        const showReturn = !fig.ledger && frames[i].after && frames[i].v < 0;
         return (
           <Group key={id}>
+            {/* Only a rebounding buffer opens a visible gap at the wall. */}
+            {showReturn && tip < WALL_X && <Path d={`M${tip} ${y - 28 * zoom}H${WALL_X}`}
+              stroke={p.label} strokeWidth={2.2} strokeDasharray="2 7" strokeLinecap="round" />}
+            {!still && clip.animate && flash > 0 && flash < 1 && <Circle
+              cx={WALL_X} cy={y - 28 * zoom} r={6 + 25 * flash} fill="none"
+              stroke={berry.face} strokeWidth={4 * (1 - flash)} opacity={1 - flash} />}
             {stage(clock, PEN.trolleys,
               <Cart rear={back} floor={y} facing={1} text={`${id} · ${fixed(fig.m, 2)} kg`}
                 buffer={id === 'A' ? 'spring' : 'putty'} squashed={squash} tone={id} scale={zoom} />,

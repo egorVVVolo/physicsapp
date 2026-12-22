@@ -14,7 +14,7 @@ import { ObservationIcon } from '../cover/ObservationIcon';
 import { shuffled } from '@/session/shuffle';
 import { font, motion, type LevelColor } from '@/theme/tokens';
 import { CloseIcon, MainButton, OptionCard, OptionList } from '@/ui/parts';
-import { useReducedMotionPref } from '@/ui/motion';
+import { immediatePress, useReducedMotionPref } from '@/ui/motion';
 import { feedback } from '@/ui/feedback';
 import { CONTENT_GUTTER, CONTENT_MAX, Frame } from '../Frame';
 import { openingInstrumentRoom, openingInstrumentWidth } from '../opening-width';
@@ -46,12 +46,12 @@ export function IntroView({ screen, figN, color, onNext }: {
   </Frame>;
 
   const label = focused ? 'Back to setup' : scene.label;
-  const control = <Pressable testID="opening-observation" accessibilityRole="button" accessibilityLabel={label}
+  const control = <Pressable {...immediatePress} testID="opening-observation" accessibilityRole="button" accessibilityLabel={label}
     accessibilityState={{ selected: focused }} aria-pressed={focused}
     onPress={() => { feedback.pick(); setFocused(value => !value); }}
-    style={({ pressed }) => [styles.focus, { backgroundColor: c.soft, opacity: pressed ? 0.75 : 1 }]}>
-    <ObservationIcon fig={screen.fig} reset={focused} color={c.text} />
-    <Text style={[styles.focusLabel, { color: c.text }]}>{label}</Text>
+    style={({ pressed }) => [styles.focus, { backgroundColor: pressed ? p.pillBg : focused ? p.paper : c.soft }]}>
+    <ObservationIcon fig={screen.fig} reset={focused} color={focused ? p.ink : c.text} />
+    <Text style={[styles.focusLabel, { color: focused ? p.ink : c.text }]}>{label}</Text>
   </Pressable>;
   const caption = focused ? scene.note : scene.setup ?? screen.body;
   // When the caption needs its own part, keep at least 188 pt of track plus
@@ -67,13 +67,13 @@ export function IntroView({ screen, figN, color, onNext }: {
         const room = measuredRoom > 0 ? measuredRoom : firstRoom;
         return <View style={styles.apparatus}>
         <Sheet fig={focused ? scene.fig : screen.fig} n={figN}
-          opening={{ control, widthHint: openingInstrumentWidth(width, CONTENT_MAX, CONTENT_GUTTER, APPARATUS_OVERHANG), room: track ? Math.max(room, 250) : room, description: focused ? scene.after : scene.before }} />
+          opening={{ control, accent: c.face, focused, widthHint: openingInstrumentWidth(width, CONTENT_MAX, CONTENT_GUTTER, APPARATUS_OVERHANG), room: track ? Math.max(room, 250) : room, description: focused ? scene.after : scene.before }} />
         </View>;
       }}>
       <Text accessibilityRole="header" textBreakStrategy="balanced" lineBreakStrategyIOS="standard"
         style={[styles.openingTitle, balancedHeading, short && styles.shortTitle,
           short && !screen.title.includes(' ') && styles.singleTitle, { color: p.ink }]}>{screen.title}</Text>
-      <Body testID="opening-caption" style={[styles.lead, short && styles.shortLead]} accessibilityLiveRegion="polite">{caption}</Body>
+      <Body testID="opening-caption" style={[styles.lead, short && styles.shortLead, { color: focused ? p.ink : p.muted }]} accessibilityLiveRegion="polite">{caption}</Body>
     </Frame>
   );
 }
@@ -245,13 +245,13 @@ function Station({ label, delay, color }: { label: string; delay: number; color:
 }
 
 const styles = StyleSheet.create({
-  openingTitle: { fontFamily: font.display, fontSize: 42, lineHeight: 47, letterSpacing: -1.2, textAlign: 'center', marginBottom: 8 },
+  openingTitle: { fontFamily: font.display, fontSize: 37, lineHeight: 43, letterSpacing: -1.1, textAlign: 'center', marginBottom: 8 },
   shortTitle: { fontSize: 29, lineHeight: 32, letterSpacing: -0.7, marginBottom: 0 },
   singleTitle: { fontSize: 36, lineHeight: 40, letterSpacing: -1 },
   apparatus: { marginHorizontal: -APPARATUS_OVERHANG },
   advance: { marginHorizontal: -4 },
   // Reserve four lines for the two readings so the controls stay under the finger.
-  lead: { minHeight: 4 * 28 + 6, paddingTop: 6, fontSize: 20, lineHeight: 28 },
+  lead: { minHeight: 4 * 28 + 6, paddingTop: 6, fontSize: 19, lineHeight: 27 },
   shortLead: { minHeight: 4 * 23, paddingTop: 0, fontSize: 17, lineHeight: 23 },
   focus: { flexDirection: 'row', gap: 8, flexGrow: 1, flexShrink: 1, minHeight: 48,
     alignItems: 'center', justifyContent: 'center', borderRadius: 24, paddingHorizontal: 10, paddingVertical: 4 },

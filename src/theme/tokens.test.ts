@@ -112,3 +112,16 @@ test('every material shows its edge: the ink outline stands out from the fill, o
   for (const [mats, pal, name] of [[material, p, 'light'], [darkMaterial, d, 'dark']] as const)
     for (const [k, c] of Object.entries(mats)) assert.ok(contrast(pal.draw, c) >= 1.5 || contrast(c, pal.paper) >= 3, `${name} ${k} ${c}: outline ${contrast(pal.draw, c).toFixed(2)}, on paper ${contrast(c, pal.paper).toFixed(2)}`);
 });
+
+test('observation controls, feedback paper and disabled verdicts have readable text', () => {
+  for (const [dark, palette] of [[false, p], [true, d]] as const) {
+    for (const [id, colour] of Object.entries(levelPalette)) {
+      const level = themed(colour, dark);
+      check(level.text, level.soft, 4.5, id + ' observation');
+    }
+    check(palette.forceText, palette.selectBg, 4.5, 'neutral verdict');
+    check(palette.ink, palette.selectBg, 4.5, 'neutral explanation');
+    check(palette.onPrimary, palette.bad, 4.5, 'incorrect action');
+    for (const text of [palette.okText, palette.badText]) check(text, palette.disabled, 4.5, 'disabled verdict');
+  }
+});

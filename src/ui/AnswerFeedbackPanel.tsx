@@ -2,14 +2,15 @@
 // a teaching sentence, then the full-width next action. Frame owns bottom positioning.
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { readingUnits } from '@/content/units';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius, touch } from '@/theme/tokens';
 import { answerInk, desktopAnswer, isDesktopAnswer } from './desktop-answer';
 import { feedback } from './feedback';
-import { immediatePress, Pop } from './motion';
+import { immediatePress, Pop, ScreenEnter } from './motion';
 import { AnswerExplanation } from './AnswerExplanation';
 import { shouldStampVerdict, verdictActivation } from './verdict-activation';
-import { resultCopy, verdictStatus, type Verdict, type VerdictStage, verdictCopy } from './verdict-copy';
+import { explanationSteps, resultCopy, verdictStatus, type Verdict, type VerdictStage, verdictCopy } from './verdict-copy';
 
 type Props = {
   /** Reserve the final height while the checked calculation is revealed. */
@@ -57,7 +58,11 @@ function Panel({ verdict, stage, previewWhy, explanation, explanationDialog, mar
   const { summary, detail } = verdictCopy(verdict, stage, previewWhy);
   const extra = stage !== 'retry' && explanation;
   const status = verdictStatus(verdict);
-  const titleOnAction = !!(short && condense && status && verdict.title.replace(/[!.]$/, '') === resultCopy[status].label);
+  // A short confirmation already sits on the action. Keep richer
+  // headings (marks, assisted work, a specific correction) intact.
+  const titleOnAction = !!(status && (condense || summary || (!detail && !extra)) &&
+    verdict.title.replace(/[!.]$/, '') === resultCopy[status].label);
+  const inlineCue = titleOnAction && !!summary && summary.length <= (short ? 68 : 100);
   const hasWhy = !!(detail || extra);
   const [open, setOpen] = useState(false);
   // Only a fresh submission gets a local ink cue. Reading Why? or restoring
@@ -77,23 +82,26 @@ function Panel({ verdict, stage, previewWhy, explanation, explanationDialog, mar
     return () => cancelAnimationFrame(frame);
   }, [measuring, moveFocus]);
   const pages = [
-    ...(detail ? [<Text key="reason" style={[s.reading, { color: p.ink }]}>{emphasis(detail)}</Text>] : []),
+    ...(detail ? [<Reason key="reason" text={detail} />] : []),
     ...(extra ? [extra] : []),
   ];
   return (
     <View ref={panel} testID={measuring ? undefined : 'answer-feedback-panel'}
       {...(measuring ? { pointerEvents: 'none' as const, 'aria-hidden': true, accessibilityElementsHidden: true,
         importantForAccessibility: 'no-hide-descendants' as const } : {})}
-      style={[s.sheet, short && s.shortSheet, { backgroundColor: p.paper, borderColor: p.lineStrong },
-        desktop && desktopAnswer.dock, desktop && { backgroundColor: result.paper, borderColor: result.paper }, measuring && s.measuring]}>
+      style={[s.sheet, short && s.shortSheet, { backgroundColor: result.paper, borderColor: result.paper },
+        desktop && desktopAnswer.dock, measuring && s.measuring]}>
       {!measuring && <FeedbackAnnouncement message={[verdict.title, announcement ?? summary].filter(Boolean).join(' ')} />}
-      {(!titleOnAction || hasWhy) && <View style={[s.head, short && s.shortHead, titleOnAction && s.onlyWhy]}>
+      {/* Preserve result navigation by heading when the visible grade is on the button. */}
+      {titleOnAction && <Text accessibilityRole="header" style={s.srOnly}>{verdict.title}</Text>}
+      {(!titleOnAction || hasWhy || inlineCue) && <View style={[s.head, short && s.shortHead, titleOnAction && !inlineCue && s.onlyWhy]}>
+        {inlineCue && <Text style={[s.body, s.inlineCue, short && s.shortBody, desktop && desktopAnswer.cue, { color: p.ink }]}>{emphasis(summary)}</Text>}
         {!titleOnAction && <View style={[s.result, short && s.shortResult]}>
           {mark && <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-            style={[s.mark, short && s.shortMark, { backgroundColor: verdict.tone === 'ok' ? p.okBg : p.badBg }, desktop && desktopAnswer.mark, desktop && { backgroundColor: p.page }]}>
+            style={[s.mark, short && s.shortMark, desktop && desktopAnswer.mark, { backgroundColor: p.page }]}>
             {stamp ? <Pop trigger>{mark}</Pop> : mark}
           </View>}
-          <Text accessibilityRole="header" style={[s.title, short && s.shortTitle, desktop && desktopAnswer.title, { color: desktop ? result.ink : p.ink }]}>{verdict.title}</Text>
+          <Text accessibilityRole="header" style={[s.title, short && s.shortTitle, desktop && desktopAnswer.title, { color: result.ink }]}>{verdict.title}</Text>
         </View>}
         {hasWhy && (
           <Pressable {...immediatePress} disabled={measuring} accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
@@ -107,16 +115,16 @@ function Panel({ verdict, stage, previewWhy, explanation, explanationDialog, mar
               if (!open) feedback.reveal();
               setOpen(!open);
             }}
-            style={({ pressed }) => [s.toggle, short && s.shortToggle, { backgroundColor: desktop ? p.page : p.pillBg, opacity: pressed ? 0.75 : 1 }]}>
-            <Text style={[s.toggleText, desktop && desktopAnswer.cue, { color: desktop ? result.ink : p.ink }]}>{open ? 'Hide' : 'Why?'}</Text>
+            style={({ pressed }) => [s.toggle, short && s.shortToggle, { backgroundColor: p.page, opacity: pressed ? 0.75 : 1 }]}>
+            <Text style={[s.toggleText, desktop && desktopAnswer.cue, { color: result.ink }]}>{open ? 'Hide' : 'Why?'}</Text>
           </Pressable>
         )}
       </View>}
-      {!!(summary || (!dialog && open && (detail || extra))) && (
+      {!!((!inlineCue && summary) || (!dialog && open && (detail || extra))) && (
         <ScrollView key={String(open)} style={{ maxHeight: Math.max(66, Math.min(256, height * 0.28)) }}
           nestedScrollEnabled keyboardShouldPersistTaps="handled">
-          {!!summary && <Text style={[s.body, desktop && desktopAnswer.cue, { color: p.ink }]}>{emphasis(summary)}</Text>}
-          {!dialog && open && !!detail && <Text style={[s.body, s.detail, desktop && desktopAnswer.cue, { color: desktop ? p.ink : p.muted }]}>{emphasis(detail)}</Text>}
+          {!inlineCue && !!summary && <Text style={[s.body, short && s.shortBody, desktop && desktopAnswer.cue, { color: p.ink }]}>{emphasis(summary)}</Text>}
+          {!dialog && open && !!detail && <Reason text={detail} inline />}
           {!dialog && open && extra}
         </ScrollView>
       )}
@@ -126,8 +134,27 @@ function Panel({ verdict, stage, previewWhy, explanation, explanationDialog, mar
   );
 }
 
+function Reason({ text, inline }: { text: string; inline?: boolean }) {
+  const { palette: p } = useTheme();
+  const steps = explanationSteps(text);
+  return <ScreenEnter axis="y" from={8} style={inline ? s.detail : s.reason}>
+    {steps.map((step, index) => {
+      const last = index === steps.length - 1;
+      return <View key={index} style={s.step}>
+        {steps.length > 1 && <View aria-hidden style={s.rail}>
+          {!last && <View style={[s.connector, { backgroundColor: p.lineStrong }]} />}
+          <View style={[s.point, { borderColor: p.forceText, backgroundColor: last ? p.forceText : inline ? p.selectBg : p.page }]} />
+        </View>}
+        <Text style={[inline ? s.body : s.reading, s.stepText, { color: p.ink }, !last && s.separate]}>
+          {emphasis(step)}
+        </Text>
+      </View>;
+    })}
+  </ScreenEnter>;
+}
+
 function emphasis(text: string) {
-  return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
+  return readingUnits(text).split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
     i % 2 ? <Text key={i} style={{ fontFamily: font.bodyBold }}>{part.slice(2, -2)}</Text> : part);
 }
 
@@ -139,9 +166,18 @@ const s = StyleSheet.create({
   result: { flexDirection: 'row', alignItems: 'center', gap: 9, flexShrink: 1, minWidth: 0 },
   mark: { width: 30, height: 30, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
   title: { flexShrink: 1, fontSize: 24, fontFamily: font.display },
-  body: { fontSize: 16, lineHeight: 23, fontFamily: font.bodyMedium },
+  body: { fontSize: 17, lineHeight: 24, fontFamily: font.bodyMedium },
+  inlineCue: { flexShrink: 1 },
+  shortBody: { fontSize: 16, lineHeight: 23 },
   detail: { marginTop: 8 },
-  reading: { fontFamily: font.body, fontSize: 21, lineHeight: 31 },
+  reason: { alignSelf: 'stretch' },
+  step: { flexDirection: 'row', gap: 12 },
+  rail: { width: 14, alignItems: 'center' },
+  connector: { position: 'absolute', top: 14, bottom: -14, width: 2 },
+  point: { width: 12, height: 12, borderWidth: 2, borderRadius: 6, marginTop: 8 },
+  stepText: { flex: 1 },
+  separate: { paddingBottom: 16 },
+  reading: { fontFamily: font.body, fontSize: 20, lineHeight: 29 },
   toggle: { minHeight: touch, minWidth: 57, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
   toggleText: { fontFamily: font.displaySemi, fontSize: 16 },
   action: { alignSelf: 'stretch', marginTop: 3 },

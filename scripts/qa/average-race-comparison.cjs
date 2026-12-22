@@ -90,7 +90,7 @@ async function compare(browser, width, height, enlarged, motion) {
       const op = button(metres ? 'Compare seconds' : 'Compare metres');
       await op.waitFor({ timeout: 2000 });
       await p.evaluate(async () => { await document.fonts.ready; for (let i=0; i<10; i++) await new Promise(requestAnimationFrame); });
-      assert.equal(await title.textContent(), metres ? 'B covers 18 m twice: 6 s, then 3 s.' : 'Cart B spends 2 s more, then saves 1 s.');
+      assert.equal((await title.textContent()).replaceAll(' ', ' '), metres ? 'B covers 18 m twice, in 6 s then 3 s.' : 'Cart B spends 2 s more, then saves 1 s.');
       const labels = metres ? ['12 m', '18 m', '24 m', '36 m'] : ['3 s', '4 s', '6 s', '8 s', '9 s'];
       for (const label of labels) assert.ok(await main.getByText(label, { exact: true }).first().isVisible(), label);
       for (const speed of ['3 m/s', '6 m/s']) assert.equal(await main.getByText(speed, { exact: true }).count(), 2);

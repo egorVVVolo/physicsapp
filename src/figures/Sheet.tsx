@@ -11,6 +11,7 @@ import { Mark, useReducedMotionPref } from '@/ui/parts';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { fixed } from '@/physics/format';
 import { PuzzleContext } from '@/lesson/puzzle';
+import { ObservationLight } from './ObservationLight';
 import { SheetMinText, SheetScale, TINY } from './draw';
 import { sheetPlayback } from './sheet-playback';
 import { LessonFigureColumn } from './lesson-column';
@@ -98,7 +99,7 @@ type Props = {
   /** Full size but still: no pen, no motion, no taps (check pages that compare drawings). */
   still?: boolean;
   /** A lab opening has a live observation control in place of a caption. */
-  opening?: { control: ReactNode; room: number; description: string; widthHint: number };
+  opening?: { control: ReactNode; focused: boolean; accent: string; room: number; description: string; widthHint: number };
 };
 
 /** Figures on squared paper of their own, where a square means something: they get no second grid. */
@@ -267,7 +268,7 @@ function Drawing({ fig, n, live, gateObservation, reboundComparison, tap: tapIn,
             accessibilityLabel="Replay"
             onPress={replay}
             hitSlop={labControls ? undefined : { top: 12, bottom: 12, left: 12, right: 6 }}
-            style={[styles.play, labControls && [styles.labPlay, { backgroundColor: p.pillBg }], opening && styles.instrumentPlay, { borderColor: p.paperLine }]}
+            style={({ pressed }) => [styles.play, labControls && [styles.labPlay, { backgroundColor: p.pillBg }], opening && styles.instrumentPlay, { borderColor: p.paperLine, opacity: pressed ? .6 : 1 }]}
           >
             {replayIcon}
           </Pressable>
@@ -278,7 +279,7 @@ function Drawing({ fig, n, live, gateObservation, reboundComparison, tap: tapIn,
             accessibilityLabel={action}
             onPress={action === 'Replay' ? replay : () => setPlaying(x => !x)}
             hitSlop={labControls ? undefined : { top: 12, bottom: 12, left: separateReplay ? 6 : 12, right: 12 }}
-            style={[styles.play, labControls && [styles.labPlay, { backgroundColor: p.pillBg }], opening && styles.instrumentPlay, { borderColor: p.paperLine }]}
+            style={({ pressed }) => [styles.play, labControls && [styles.labPlay, { backgroundColor: p.pillBg }], opening && styles.instrumentPlay, { borderColor: p.paperLine, opacity: pressed ? .6 : 1 }]}
           >
             {action === 'Replay' ? replayIcon : <Svg width={lab ? 16 : 12} height={lab ? 16 : 12} viewBox="0 0 12 12">
               {playing ? (
@@ -304,6 +305,7 @@ function Drawing({ fig, n, live, gateObservation, reboundComparison, tap: tapIn,
         {width > 0 && (
           <View testID={opening ? 'opening-instrument' : undefined} style={{ width: w, height: h, alignSelf: 'center' }} accessible={diagramDescription ? true : undefined}
             accessibilityRole={diagramDescription ? 'image' : undefined} accessibilityLabel={diagramDescription}>
+            {opening && <ObservationLight accent={opening.accent} focused={opening.focused} />}
             <Svg width={w} height={h} viewBox={`0 0 ${vb.w} ${vb.h}`} aria-hidden={diagramDescription ? true : undefined}>
               {/* labels grow to stay readable on a full sheet; a compact sheet is only a reminder and keeps the drawing's proportions */}
               {!lab && !ownGrid(fig) && !story && <Grid w={vb.w} h={vb.h} />}
@@ -331,7 +333,7 @@ function Drawing({ fig, n, live, gateObservation, reboundComparison, tap: tapIn,
               {fig.kind === 'bench' && <BenchFigure fig={fig} live={live} playing={run} clock={clock} />}
               {fig.kind === 'kick' && <KickFigure fig={fig} live={live} playing={run} clock={clock} />}
               {fig.kind === 'tow' && <TowFigure fig={fig} />}
-              {fig.kind === 'crate' && <CrateFigure fig={fig} live={live} {...clip} clock={clock} prev={prev?.kind === 'crate' ? prev : undefined} />}
+              {fig.kind === 'crate' && <CrateFigure fig={fig} opening={!!opening} live={live} {...clip} clock={clock} prev={prev?.kind === 'crate' ? prev : undefined} />}
               {fig.kind === 'ladder' && <LadderFigure fig={fig} tap={tap} clock={clock} />}
               {fig.kind === 'particle' && <ParticleFigure fig={fig} clock={clock} />}
               {fig.kind === 'pulley' && <PulleyFigure fig={fig} live={live} {...clip} clock={clock} />}
@@ -347,7 +349,7 @@ function Drawing({ fig, n, live, gateObservation, reboundComparison, tap: tapIn,
               {fig.kind === 'bar' && <BarFigure fig={fig} {...clip} clock={clock} />}
               {fig.kind === 'beam' && <BeamFigure fig={fig} live={live} tap={tap} still={still || reduced} clock={clock} />}
               {fig.kind === 'broom' && <BroomFigure fig={fig} clock={clock} />}
-              {fig.kind === 'platform' && <PlatformFigure fig={fig} live={live} {...clip} clock={clock} />}
+              {fig.kind === 'platform' && <PlatformFigure fig={fig} inspecting={opening?.focused} live={live} {...clip} clock={clock} />}
               {fig.kind === 'ramp' && <RampFigure fig={fig} live={live} clock={clock} />}
               {fig.kind === 'kinetic' && <KineticFigure fig={fig} live={live} {...clip} clock={clock} />}
               {fig.kind === 'height' && <HeightFigure fig={fig} live={live} clock={clock} />}

@@ -139,3 +139,10 @@ export function winchVectors(tension: number, velocity: number) {
   // Constant drawing scales over all 21 loads; no lower clamp that makes the last speeds look identical.
   return { tension: tension * 0.012, velocity: velocity * 24 };
 }
+
+// A horizontal throw photographed at fixed intervals. The final partial
+// interval ends at the sea and must not masquerade as another exposure.
+export function flightExposures(launch: Launch & { m: number }, elapsed: number) {
+  const count = Math.floor(Math.min(elapsed, flightTime(launch)) / 0.4 + 1e-9);
+  return Array.from({ length: Math.max(0, count) }, (_, i) => cliffProbe(launch, (i + 1) * 0.4));
+}

@@ -3,7 +3,7 @@ import { flightTime, launchParts, type Launch } from '@/physics/projectile';
 import { speedAfterDrop } from '@/physics/energy';
 import { fixed, sig } from '@/physics/format';
 import type { CliffFig } from '@/content/types';
-import { cliffMap, cliffProbe, dropCamera } from './energy-layout';
+import { cliffMap, cliffProbe, dropCamera, flightExposures } from './energy-layout';
 import { Datum, Instrument, Label, useCopper, useEnergyClip, Vector, type Clip } from './energy-kit';
 
 export const CLIFF_VB = { w: 340, h: 230 };
@@ -124,13 +124,19 @@ export function CliffFigure({ fig, live, ...clip }: { fig: CliffFig; live?: numb
   const probe = followed && cliffProbe(followed.l, live ?? 0, perMetre);
   const speed = speedAfterDrop(fig.u, fig.h), exposed = fig.landing === 'shown';
   const single = paths.length === 1;
+  const exposures = animate && single && !followed && paths[0].angle === 0 && fig.u > 0;
   const motion = fig.u ? paths.map(s => `${s.id} at ${s.angle} degrees`).join(', ') : 'Dropped from rest';
   const label = `${fig.h} m above sea level. No drag. Initial speed ${fig.u} metres per second. ${motion}.`
+    + (exposures ? ' Positions are marked at intervals of 0.40 seconds.' : '')
     + (probe ? ` At ${fixed(live ?? 0, 2)} seconds, speed ${fixed(probe.speed, 1)} metres per second; kinetic energy ${sig(probe.ek)} J and GPE ${sig(probe.ep)} J. Total ${sig(probe.total)} J.` : '')
     + (camera ? camera.shot === undefined ? ' The camera is waiting for equal stores.'
       : ` The camera captured equal stores halfway down at approximately ${fixed(camera.shot, 2)} seconds.` : '')
     + (exposed ? ` Impact speed ${fixed(speed, 1)} metres per second for each stone.` : '');
   return <Instrument label={label}>
+    {!camera && fig.u > 0 && <G>
+      <Path d="M6 138L53 110L92 132L144 113L204 148L232 141V173H6Z" fill={m.waterLine} opacity={.13} />
+      <Path d="M6 151L53 136L94 160L164 147L232 163V173H6Z" fill={m.waterLine} opacity={.16} />
+    </G>}
     <Coast h={fig.h} perMetre={perMetre} waterEnd={(camera?.columnX ?? column.x) - 8} />
     {camera && <Camera {...camera} />}
     {paths.map(s => {
@@ -142,7 +148,13 @@ export function CliffFigure({ fig, live, ...clip }: { fig: CliffFig; live?: numb
       return <G key={s.id} opacity={active ? 1 : 0.22}>
         <Path d={trail(s.l, s.end, perMetre)} stroke={p.label} strokeWidth={1.6} strokeDasharray="4 4" fill="none" />
         {traversed && at > 0 && <Path d={trail(s.l, at, perMetre)} stroke={c.text} strokeWidth={3.2} fill="none" />}
-        {!followed && s.id !== '' && <Label x={s.angle > 0 ? 111 : s.angle < 0 ? 73 : 112}
+        {exposures && flightExposures(s.l, at).map(({ x, y }, i) => (
+          <G key={i}>
+            <Path d={`M${x} ${sea - fig.h * perMetre}V${y}`} stroke={p.label} strokeDasharray="3 4" strokeWidth={1.4} opacity={.7} />
+            <Circle cx={x} cy={y} r={4.5} fill={c.text} stroke={p.page} strokeWidth={1.6} />
+          </G>
+        ))}
+        {!followed && !exposures && s.id !== '' && <Label x={s.angle > 0 ? 111 : s.angle < 0 ? 73 : 112}
           y={s.angle > 0 ? 35 : s.angle < 0 ? 133 : 72} color={p.ink} size={16} strong>{s.id}</Label>}
         {(followed === s || exposed) && <Vector x={ball.x} y={ball.y} dx={ball.tip[0] - ball.x} dy={ball.tip[1] - ball.y} />}
         {splash ? <G transform={`translate(${ball.x} ${sea})`}>
@@ -167,6 +179,7 @@ export function CliffFigure({ fig, live, ...clip }: { fig: CliffFig; live?: numb
         <Datum x={331} y={82 + i * 36} anchor="end" size={25}>{fig.landing
           ? exposed ? fixed(speed, 1) : '?' : `${s.angle > 0 ? '+' : ''}${s.angle}°`}</Datum>
       </G>)}
+      {exposures && <Label x={331} y={128} size={16} anchor="end" color={p.label}>Every 0.40 s</Label>}
       {animate && <Datum x={331} y={214} size={24} anchor="end">{`${fixed(t, 2)} s`}</Datum>}
       {!animate && single && fig.u === 0 && <Label x={285} y={122} color={p.label} size={16}>Free fall</Label>}
     </>}

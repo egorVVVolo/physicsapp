@@ -32,13 +32,29 @@ export function verdictStage(label?: string): VerdictStage {
 
 // Only split at a complete sentence. Never slice mid-word, decimal or scientific unit.
 function lead(source: string): [string, string] {
-  for (const match of source.matchAll(/[.!?][”"’']?\s+(?=[A-Z0-9“"‘])/gu)) {
+  for (const match of source.matchAll(/[.!?][”"’']?\s+(?=(?:\*\*)?[A-Z0-9“"‘])/gu)) {
     const end = match.index! + match[0].trimEnd().length;
     const first = source.slice(0, end);
     if (/\b(?:[ei]\.[eg]|fig|no|vs|approx|cf|mr|dr)\.$/i.test(first)) continue;
+    if (first.split('**').length % 2 === 0) continue;
     return [first, source.slice(end).trimStart()];
   }
   return [source, ''];
+}
+
+// Present long worked explanations one thought at a time. Preserve
+// the author's wording and avoid splitting across an emphasis span.
+export function explanationSteps(text: string): string[] {
+  if (text.length < 96) return [text];
+  const steps: string[] = [];
+  let rest = text;
+  while (rest && steps.length < 3) {
+    const [sentence, next] = lead(rest);
+    if (!next || next.length < 18) break;
+    steps.push(sentence);
+    rest = next;
+  }
+  return [...steps, rest];
 }
 
 export function verdictCopy(verdict: Verdict, stage: VerdictStage, previewWhy = true) {

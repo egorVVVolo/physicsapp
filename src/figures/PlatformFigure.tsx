@@ -1,4 +1,5 @@
 import { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
+import { useTween } from './anim';
 import { workDone } from '@/physics/work';
 import { components } from '@/physics/vectors';
 import { fixed } from '@/physics/format';
@@ -65,9 +66,10 @@ function PullLab({ lane, distance, focused }: { lane: ReturnType<typeof platform
   </G>;
 }
 
-export function PlatformFigure({ fig, live, ...clip }: { fig: PlatformFig; live?: number } & Clip) {
+export function PlatformFigure({ fig, live, inspecting, ...clip }: { fig: PlatformFig; inspecting?: boolean; live?: number } & Clip) {
   const { p, c, m } = useCopper();
   const lanes = platformLanes(fig, live);
+  const trace = useTween(inspecting ? 1 : 0, undefined, 680);
   const t = useEnergyClip(clip, fig.play && live === undefined ? 3 : 0);
   const progress = fig.play ? t / 3 : 1;
   const pair = lanes.length > 1;
@@ -120,6 +122,10 @@ export function PlatformFigure({ fig, live, ...clip }: { fig: PlatformFig; live?
           {fig.forces && <>
             {/* Place the pull at the grip so the short 40 N vector is distinct from the rigid handle. */}
             <Vector x={raised ? x : x + 31} y={raised ? grip : grip - 53.7} dx={l.along * scale} dy={-l.across * scale} force />
+            {inspecting && trace < 1 && <Circle
+              cx={(raised ? x : x + 31) + trace * l.along * scale}
+              cy={(raised ? grip : grip - 53.7) - trace * l.across * scale}
+              r={5} stroke={p.page} strokeWidth={1.6} fill={p.force} opacity={1 - trace ** 5} />}
             <Datum x={raised ? x + 13 : x + 49} y={raised ? 81 : 65} size={22} anchor="start" color={p.forceText}>{force}</Datum>
           </>}
           {!raised && <>

@@ -8,7 +8,7 @@ import { flightTime } from '../physics/projectile.ts';
 import { revealed } from '../session/reveal.ts';
 import type { RampFig, SlideFig } from '../content/types.ts';
 import {
-  barrierReading, cliffMap, cliffProbe, dropCamera, gateFrame, rampStage, rampWorkRows,
+  barrierReading, cliffMap, cliffProbe, dropCamera, flightExposures, gateFrame, rampStage, rampWorkRows,
   slideNumbers, squareGuides, winchMap, winchVectors, winchWindow,
 } from './energy-layout.ts';
 
@@ -201,5 +201,18 @@ test('Power gate: the distance is an observation, with no one-second verdict bef
         assert.equal(frame.result, speed < 8 ? 'Short' : speed > 8 ? 'Past gate' : 'At gate');
       }
     }
+  }
+});
+
+test('the horizontal throw leaves evenly timed exposures until impact', () => {
+  const shot = { u: 12, h: 20, angle: 0, m: .1 };
+  assert.equal(flightExposures(shot, .39).length, 0);
+  assert.equal(flightExposures(shot, 1.2).length, 3);
+  const frames = flightExposures(shot, 10);
+  assert.equal(frames.length, 5);
+  for (const [i, frame] of frames.entries()) {
+    const t = (i + 1) * .4;
+    assert.ok(Math.abs(frame.x - (51 + 6.3 * 12 * t)) < 1e-8);
+    assert.ok(Math.abs(frame.y - (47 + 6.3 * 4.905 * t * t)) < 1e-8);
   }
 });

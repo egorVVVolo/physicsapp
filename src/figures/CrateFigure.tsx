@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { Circle, G, Path, Rect } from 'react-native-svg';
 import type { CrateFig, CrateForce } from '@/content/types';
 import { fixed, signed } from '@/physics/format';
-import { STILL } from './anim';
+import { STILL, useTween } from './anim';
 import { DrawnFade } from './draw';
 import { MomentumDrawing, useMomentumTime } from './MomentumDrawing';
 import { Cargo, Cord, Note, Vector, Rail, useRig, type Clip } from './forces/Studio';
@@ -61,12 +61,16 @@ const Handle = memo(function Handle({ x, y, angle, length, pole, split }: {
   );
 });
 
-function FreeBody({ fig, live }: { fig: CrateFig; live?: number }) {
+function FreeBody({ fig, live, trace }: { fig: CrateFig; live?: number; trace?: number }) {
   const { p } = useRig();
   const forces = crateForces(fig, live);
   const two = fig.forces.length === 2;
   const x = 225, y = 117;
-  const scale = two ? 0.48 : 0.222;
+  // In the first observation T has the diagram to itself. Draw along
+  // the rope before the letter lands at the tip. Keep the shared scale
+  // wherever the learner needs to compare multiple force magnitudes.
+  const isolated = trace !== undefined && forces.T > 0 && fig.forces.length === 1 && fig.forces[0] === 'T';
+  const scale = isolated ? 92 * trace / forces.T : two ? 0.48 : 0.222;
   const pole = fig.by === 'pole';
   const ask = (k: CrateForce) => fig.ask?.some(item => item.force === k);
   const mark = (k: CrateForce) => `${k}${ask(k) ? ' ?' : fig.values ? `  ${fixed(forces[k], 0)} N` : ''}`;
@@ -81,7 +85,11 @@ function FreeBody({ fig, live }: { fig: CrateFig; live?: number }) {
       {has('T') && (
         <G>
           <Vector x1={x} y1={y} x2={tx} y2={ty} color={p.force} />
-          <Note primary x={333} y={pole ? ty + 26 : forces.up > 0 ? y + 11 : y - 12} anchor="end" ink={p.forceText}>{mark('T')}</Note>
+          {isolated
+            ? <G opacity={Math.max(0, (trace - .75) * 4)}>
+                <Note primary x={tx + 14} y={ty + 4} size={26} ink={p.forceText}>T</Note>
+              </G>
+            : <Note primary x={333} y={pole ? ty + 26 : forces.up > 0 ? y + 11 : y - 12} anchor="end" ink={p.forceText}>{mark('T')}</Note>}
         </G>
       )}
       {has('F') && (
@@ -161,11 +169,12 @@ function PullTrial({ run, t }: { run: ReturnType<typeof crateRun>; t: number }) 
   </MomentumDrawing>;
 }
 
-type Props = Clip & { fig: CrateFig; live?: number; prev?: CrateFig };
+type Props = Clip & { fig: CrateFig; live?: number; opening?: boolean; prev?: CrateFig };
 
-export function CrateFigure({ fig, live, playing, still, setEnded, clock = STILL }: Props) {
+export function CrateFigure({ fig, live, opening, playing, still, setEnded, clock = STILL }: Props) {
   const { p, violet } = useRig();
   const run = crateRun(fig, live);
+  const focus = useTween(opening && fig.forces.length ? 1 : 0, undefined, 380);
   const moving = cratePlays(fig);
   const time = useMomentumTime(moving && playing, 2.4, `${fig.by}:${run.f.T}:${moving}`, setEnded);
   const t = !moving ? 0 : still ? run.end : run.end * time / 2.4;
@@ -175,11 +184,13 @@ export function CrateFigure({ fig, live, playing, still, setEnded, clock = STILL
   const pole = fig.by === 'pole';
   const released = fig.by === 'none';
   const angle = fig.slider === 'force' ? 0 : (live ?? fig.angle);
-  const scale = diagram ? 1.05 : 1.58;
-  const x = diagram ? (pole ? 124 : released ? 87 : 60) : released ? 170 : 96;
-  const w = diagram ? 158 : 310;
+  // The wheel line stays fixed while the crate moves aside for its free-body diagram.
+  const blend = opening ? focus : diagram ? 1 : 0;
+  const scale = 1.58 - .53 * blend;
+  const x = opening ? 96 - 36 * blend : diagram ? (pole ? 124 : released ? 87 : 60) : released ? 170 : 96;
+  const w = 310 - 152 * blend;
   const y = 162 - 32 * scale;
-  const length = diagram ? fig.friction === undefined ? 48 : 34 : 117;
+  const length = 117 - (fig.friction === undefined ? 69 : 83) * blend;
   const strobe = moving && fig.friction !== undefined;
   const marks = Array.from({ length: 6 }, (_, i) => i * run.end / 5).filter(s => s <= t);
   return (
@@ -214,7 +225,9 @@ export function CrateFigure({ fig, live, playing, still, setEnded, clock = STILL
           {fig.accel === 'shown' ? `a = ${signed(run.f.a, 2)} m/s²` : 'a = ?'}
         </Note>
       )}
-      {diagram && <DrawnFade clock={clock} from={0.05} to={0.5}><FreeBody fig={fig} live={live} /></DrawnFade>}
+      {diagram && <G opacity={Math.max(0, (blend - .5) * 2)}>
+        <DrawnFade clock={clock} from={0.05} to={0.5}><FreeBody fig={fig} live={live} trace={opening ? Math.max(0, (blend - .5) * 2) : undefined} /></DrawnFade>
+      </G>}
     </G>
   );
 }

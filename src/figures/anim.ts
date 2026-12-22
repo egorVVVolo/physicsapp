@@ -163,13 +163,17 @@ export function useTweens(specs: TweenSpec[]): number[] {
     !snap,
     () => {
       const now = performance.now();
-      let moving = false;
+      let moving = false, changed = false;
       parts.forEach((q, i) => {
-        const k = Math.max(0, Math.min(1, (now - q.t0) / ms[i]));
-        q.at = q.start + (q.to - q.start) * (1 - (1 - k) ** 3);
+        // An idle control or a delayed stroke needs no SVG re-render.
+        if (q.at === q.to) return;
+        if (now < q.t0) { moving = true; return; }
+        const k = Math.min(1, (now - q.t0) / ms[i]);
+        q.at = k === 1 ? q.to : q.start + (q.to - q.start) * (1 - (1 - k) ** 3);
+        changed = true;
         if (k < 1) moving = true;
       });
-      setValues(parts.map((q) => q.at));
+      if (changed) setValues(parts.map((q) => q.at));
       return moving;
     },
     key,

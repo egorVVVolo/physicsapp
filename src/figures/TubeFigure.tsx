@@ -60,8 +60,13 @@ export function TubeFigure({ fig, live, playing, still, setEnded, clock = STILL,
     <Rack pair={pair} />
     <Group>
       {fig.balls.map((r, i) => <Group key={i}>
+        {trail && BANDS.map(cm => {
+          const passed = centre(r, t) >= Y(cm);
+          return <Circle key={'gate' + cm} cx={lanes[i] + 30} cy={Y(cm)} r={5}
+            fill={passed ? c.text : p.page} stroke={c.text} strokeWidth={2} />;
+        })}
         {trail && Array.from({ length: Math.floor(t / 2) }, (_, j) =>
-          <Circle key={j} cy={centre(r, 2 * (j + 1))} cx={lanes[i]} r={2.8} fill="none" stroke={c.text} strokeWidth={1.4} />)}
+          <Circle key={j} cy={centre(r, 2 * (j + 1))} cx={lanes[i]} r={3.4} fill={c.text} stroke={p.page} strokeWidth={1.2} />)}
         {data.panel === 'warm' && <Circle cx={lanes[i]} cy={centre(r, t, glycerolViscosity(fig.T))}
           r={ballRadius(r) + 0.9} fill="none" stroke={c.text} strokeWidth={2.2} />}
         <Bead x={lanes[i]} y={centre(r, t)} r={ballRadius(r)} />

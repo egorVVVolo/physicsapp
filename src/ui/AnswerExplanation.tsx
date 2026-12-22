@@ -2,6 +2,7 @@ import { createContext, useContext, useId, useLayoutEffect, useRef, useState, ty
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LeaveDialogBoundary } from '@/lesson/LeaveDialogBoundary';
+import { immediatePress } from './motion';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, radius, touch } from '@/theme/tokens';
 
@@ -35,8 +36,8 @@ export function AnswerExplanation({ pages, onClose }: { pages: ReactNode[]; onCl
       style={[styles.screen, { backgroundColor: p.page, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }]}>
       <View style={[styles.column, styles.header]}>
         <Text nativeID={titleId} accessibilityRole="header" style={[styles.title, { color: p.ink }]}>Why?</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Hide explanation" onPress={onClose}
-          style={[styles.control, { backgroundColor: p.pillBg }]}>
+        <Pressable {...immediatePress} accessibilityRole="button" accessibilityLabel="Hide explanation" onPress={onClose}
+          style={({ pressed }) => [styles.control, { backgroundColor: pressed ? p.selectBg : p.pillBg }]}>
           <Text style={[styles.label, { color: p.ink }]}>Close</Text>
         </Pressable>
       </View>
@@ -49,15 +50,15 @@ export function AnswerExplanation({ pages, onClose }: { pages: ReactNode[]; onCl
         {pages[position]}
       </ScrollView>
       <View style={[styles.column, styles.footer]}>
-        {position > 0 && <Pressable accessibilityRole="button" onPress={() => {
+        {position > 0 && <Pressable {...immediatePress} accessibilityRole="button" onPress={() => {
           returnFocus.current = position === 1;
           setPage(position - 1);
-        }} style={[styles.control, { backgroundColor: p.pillBg }]}>
+        }} style={({ pressed }) => [styles.control, { backgroundColor: pressed ? p.selectBg : p.pillBg }]}>
           <Text style={[styles.label, { color: p.ink }]}>Back</Text>
         </Pressable>}
-        <Pressable ref={primary} accessibilityRole="button" onPress={more ? () => setPage(position + 1) : onClose}
-          style={[styles.control, styles.primary, { borderColor: p.ink }]}>
-          <Text style={[styles.label, { color: p.ink }]}>{more ? 'Next part' : backLabel}</Text>
+        <Pressable {...immediatePress} ref={primary} accessibilityRole="button" onPress={more ? () => setPage(position + 1) : onClose}
+          style={({ pressed }) => [styles.control, styles.primary, { backgroundColor: p.primary }, pressed && styles.pressed]}>
+          <Text style={[styles.label, { color: p.onPrimary }]}>{more ? 'Next part' : backLabel}</Text>
         </Pressable>
       </View>
     </View>
@@ -78,6 +79,7 @@ const styles = StyleSheet.create({
   content: { paddingTop: 16, paddingBottom: 16, gap: 16 },
   footer: { flexDirection: 'row', gap: 10 },
   control: { minHeight: touch, paddingHorizontal: 16, justifyContent: 'center', alignItems: 'center', borderRadius: radius.pill },
-  primary: { borderWidth: 1, flex: 1 },
+  pressed: { opacity: .88 },
+  primary: { minHeight: 54, flex: 1 },
   label: { fontFamily: font.displaySemi, fontSize: 17, lineHeight: 23, textAlign: 'center' },
 });

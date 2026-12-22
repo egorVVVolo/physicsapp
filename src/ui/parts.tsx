@@ -1,15 +1,16 @@
 // Shared pieces: icons, the main button (dark pill with a bottom lip), answer cards, the verdict sheet.
 import { Children, useId, useLayoutEffect, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { LessonRadio } from '@/ui/LessonRadio';
 import { RadioGroup } from '@/ui/RadioGroup';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, LIP, palette as lightPalette, radius, touch } from '@/theme/tokens';
-import { immediatePress, useReducedMotionPref } from './motion';
+import { immediatePress, Pop, useReducedMotionPref } from './motion';
 import { answerInk, desktopAnswer, useDesktopAnswer } from './desktop-answer';
 import { AnswerFeedbackPanel } from './AnswerFeedbackPanel';
-import { recordPrimaryPress, verdictActivation } from './verdict-activation';
+import { recordPrimaryPress, shouldStampVerdict, verdictActivation } from './verdict-activation';
 import { resultCopy, verdictStage, verdictStatus, type ResultStatus, type Verdict, type VerdictStage } from './verdict-copy';
 
 const lightInk = lightPalette.ink; // ink on the white button, the same in both themes
@@ -38,12 +39,15 @@ export function CloseIcon({ color, size = 18 }: { color: string; size?: number }
 /** The small square badge in the corner of a right or wrong card. */
 function CornerBadge({ kind, color }: { kind: 'ok' | 'bad'; color: string }) {
   const { palette: p } = useTheme();
+  const [stamp] = useState(shouldStampVerdict);
   return (
     <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.badge} pointerEvents="none">
-      <Svg width={24} height={24} viewBox="0 0 24 24">
-        <Rect x={0} y={0} width={24} height={24} rx={6} fill={color} />
-        <Path d={kind === 'ok' ? 'M6.5 12.5l3.5 3.5 7.5-8' : 'M7.5 7.5l9 9M16.5 7.5l-9 9'} stroke={p.onPrimary} strokeWidth={2.6} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      </Svg>
+      <Pop trigger={stamp}>
+        <Svg width={24} height={24} viewBox="0 0 24 24">
+          <Rect x={0} y={0} width={24} height={24} rx={6} fill={color} />
+          <Path d={kind === 'ok' ? 'M6.5 12.5l3.5 3.5 7.5-8' : 'M7.5 7.5l9 9M16.5 7.5l-9 9'} stroke={p.onPrimary} strokeWidth={2.6} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
+      </Pop>
     </View>
   );
 }
@@ -87,6 +91,10 @@ export function MainButton({ buttonRef, testID, resultTone, resultStatus, label,
   const { palette: p } = useTheme();
   const reduced = useReducedMotionPref();
   const desktop = useDesktopAnswer();
+  // Sink immediately. Release only the face, so neither the hit target nor
+  // the measured footer moves. Actions still commit exclusively on release.
+  const depth = useSharedValue(0);
+  const face = useAnimatedStyle(() => ({ transform: [{ translateY: reduced ? 0 : depth.get() }] }));
   const statusID = 'action-status-' + useId();
   const status = resultStatus ? resultCopy[resultStatus] : undefined;
   const result = status ? answerInk(p, status.tone) : desktop && resultTone ? answerInk(p, resultTone) : null;
@@ -100,6 +108,8 @@ export function MainButton({ buttonRef, testID, resultTone, resultStatus, label,
   const statusInk = muted && status && result && status.tone !== 'neutral' ? result.ink : ink;
   return (
     <Pressable {...immediatePress} ref={buttonRef} testID={testID} accessibilityRole="button" accessibilityState={{ disabled: blocked }} disabled={blocked}
+      onPressIn={() => depth.set(reduced ? 0 : LIP)}
+      onPressOut={() => depth.set(reduced ? 0 : withTiming(0, { duration: 165, easing: Easing.out(Easing.cubic) }))}
       accessibilityLabel={status ? label : undefined}
       accessibilityHint={status && Platform.OS !== 'web' ? status.label : undefined}
       {...(status && Platform.OS === 'web' ? { 'aria-describedby': statusID } : {})}
@@ -109,9 +119,8 @@ export function MainButton({ buttonRef, testID, resultTone, resultStatus, label,
         onPress();
       }} style={({ pressed }) => [styles.buttonWrap, status && styles.checkedWrap, shape === 'soft' && styles.soft,
         { backgroundColor: pressed && reduced ? main : lip }]}>
-      {({ pressed }) => (
-        <View style={[styles.button, status && styles.checkedButton, shape === 'soft' && styles.soft,
-          { backgroundColor: main }, pressed && !reduced && styles.pressed]}>
+      <Animated.View style={[styles.button, status && styles.checkedButton, shape === 'soft' && styles.soft,
+          { backgroundColor: main }, face]}>
           {status && <View style={styles.buttonVerdict} testID="button-verdict">
             <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               {status.tone === 'neutral' ? <Svg width={16} height={16} viewBox="0 0 16 16">
@@ -124,8 +133,7 @@ export function MainButton({ buttonRef, testID, resultTone, resultStatus, label,
           </View>}
           <Text style={[styles.buttonText, desktop && desktopAnswer.button,
             status && styles.checkedAction, { color: ink }]} maxFontSizeMultiplier={1.3}>{label}</Text>
-        </View>
-      )}
+      </Animated.View>
     </Pressable>
   );
 }
@@ -168,6 +176,7 @@ export function OptionCard({ label, spokenLabel, state, onPress, disabled, compa
           compact && styles.cardCompact,
           { borderColor: border, backgroundColor: pressed && state === 'idle' ? p.selectBg : bg },
           state === 'selected' && styles.cardSelected,
+          pressed && styles.cardPressed,
         ]}
       >
         <Text style={[styles.cardText, desktop && desktopAnswer.cue, compact && { textAlign: 'center' }, { color }]} maxFontSizeMultiplier={1.3}>
@@ -213,23 +222,23 @@ export function VerdictFooter({ verdict, button, previewWhy = true, stage, expla
 const styles = StyleSheet.create({
   buttonWrap: { borderRadius: radius.pill, paddingBottom: LIP, alignSelf: 'stretch' },
   button: { minHeight: 54, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
-  pressed: { transform: [{ translateY: LIP }] },
   soft: { borderRadius: 16 },
   // Keep the action on the same row when it has room; at large type each
   // part may wrap independently without shrinking the text or tap surface.
   checkedWrap: { borderRadius: radius.m },
-  checkedButton: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between',
-    alignItems: 'center', columnGap: 16, rowGap: 0, paddingVertical: 6, paddingHorizontal: 16, borderRadius: radius.m },
-  buttonVerdict: { flexDirection: 'row', alignItems: 'center', gap: 7, flexShrink: 1 },
-  buttonVerdictText: { flexShrink: 1 },
-  checkedAction: { flexShrink: 1, marginLeft: 'auto' },
-  buttonText: { fontSize: 18, fontFamily: font.displaySemi, letterSpacing: 0.2 },
+  checkedButton: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around',
+    alignItems: 'center', alignContent: 'center', columnGap: 10, rowGap: 2, paddingVertical: 6, paddingHorizontal: 12, borderRadius: radius.m },
+  buttonVerdict: { flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1 },
+  buttonVerdictText: { flexShrink: 1, textAlign: 'center' },
+  checkedAction: { flexShrink: 1, textAlign: 'center' },
+  buttonText: { textAlign: 'center', fontSize: 18, fontFamily: font.displaySemi, letterSpacing: 0.2 },
   pill: { minHeight: touch, paddingHorizontal: 18, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   pillText: { fontSize: 16, fontFamily: font.displaySemi },
   list: { gap: 10, alignSelf: 'stretch' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignSelf: 'stretch' },
   card: { borderWidth: 2, borderRadius: radius.m, minHeight: 58, paddingHorizontal: 18, paddingVertical: 14, justifyContent: 'center' },
   // Grow the lip into the padding, not the next option or a new phone page.
+  cardPressed: { opacity: .84 },
   cardSelected: { borderBottomWidth: 2 + LIP, paddingBottom: 14 - LIP },
   optionRow: { flexDirection: 'row', gap: 10, alignItems: 'stretch' },
   compactSlot: { flex: 1, minWidth: 0 },

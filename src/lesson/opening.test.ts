@@ -19,6 +19,7 @@ test('every lab can change one observation without editing the saved diagram or 
     assert.equal(changed.fig.kind, intro.fig.kind, id);
     assert.notDeepEqual(changed.fig, intro.fig, id);
     assert.ok(changed.label.length <= 21 && changed.note.length <= 124, id);
+    assert.match(changed.note, /^[^*]*\*\*[^*]+\*\*[^*]*$/, id + ' has one observation to focus on');
     labels.add(changed.label);
     assert.equal(lessons[id].story[1].kind, 'predict', id);
   }

@@ -1,5 +1,6 @@
 // Text styles of the lesson: reading text is large and calm, titles are Space Grotesk.
 import { StyleSheet, Text, View, type TextProps } from 'react-native';
+import { readingUnits } from '@/content/units';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 import { splitFormula } from './formula';
@@ -12,7 +13,7 @@ export { splitFormula };
 export function Title({ children }: { children: string }) {
   const { palette: p } = useTheme();
   const desk = useLessonType();
-  return <Text accessibilityRole="header" style={[t.title, desk?.title, { color: p.ink }]}>{children}</Text>;
+  return <Text accessibilityRole="header" style={[t.title, desk?.title, { color: p.ink }]}>{readingUnits(children)}</Text>;
 }
 
 /** Reading text. Words wrapped in **double stars** are the key words of the screen and are set in bold. */
@@ -21,7 +22,7 @@ export function Body({ children, style, ...rest }: TextProps & { children: strin
   const desk = useLessonType();
   return (
     <Text {...rest} style={[t.body, desk?.body, { color: p.ink }, style]}>
-      {children.split('**').map((part, i) => (i % 2 === 1 ? <Text key={i} style={t.key}>{part}</Text> : part))}
+      {readingUnits(children).split('**').map((part, i) => (i % 2 === 1 ? <Text key={i} style={t.key}>{part}</Text> : part))}
     </Text>
   );
 }
@@ -32,14 +33,14 @@ export function Prompt({ children, compact, live }: {
 }) {
   const { palette: p } = useTheme();
   const desk = useLessonType();
-  return <Text accessibilityRole="header" accessibilityLiveRegion={live} style={[t.prompt, desk?.prompt, compact && t.promptCompact, { color: p.ink }]}>{children}</Text>;
+  return <Text accessibilityRole="header" accessibilityLiveRegion={live} style={[t.prompt, desk?.prompt, compact && t.promptCompact, { color: p.ink }]}>{readingUnits(children)}</Text>;
 }
 
 /** How to answer ("Tap …", "Drag …"): one quiet line. */
 export function Instruction({ children }: { children: string }) {
   const { palette: p } = useTheme();
   const desk = useLessonType();
-  return <Text style={[t.instruction, desk?.cue, { color: p.muted }]}>{children}</Text>;
+  return <Text style={[t.instruction, desk?.cue, { color: p.muted }]}>{readingUnits(children)}</Text>;
 }
 
 /** The key term is the heading. Keep it with its meaning and the formula it introduces.

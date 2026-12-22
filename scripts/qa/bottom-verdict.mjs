@@ -147,13 +147,15 @@ async function exercise({ viewport, motion, large, theme }, lesson, step, mode) 
       await press(button('Check'));
       expected = mode === 'correct' ? 'assisted' : 'revealed';
     }
-    await check('Continue', mode === 'correct' ? 'Correct' : 'Answer shown');
+    // The photo-speed miss presents a diagnostic hint. Only Why? shows the calculation.
+    const expectedLabel = mode === 'correct' ? 'Correct' : step === 'photo-speed-si' ? 'Not quite' : 'Answer shown';
+    await check('Continue', expectedLabel);
     const before = await read();
     assert.equal(before.index, index);
     assert.deepEqual(before.outcomes, { [step]: expected });
     await page.reload({ waitUntil: 'domcontentloaded' });
     await enter();
-    await check('Continue', mode === 'correct' ? 'Correct' : 'Answer shown');
+    await check('Continue', expectedLabel);
     const after = await read();
     assert.deepEqual(after.outcomes, before.outcomes);
     assert.deepEqual(after.marks, before.marks);

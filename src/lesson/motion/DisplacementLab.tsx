@@ -8,7 +8,8 @@ import { detourRoute, directRoute, eastPositions, harbourTime, lineDisplacement,
 import { rate } from '@/physics/motion-lab';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, touch } from '@/theme/tokens';
-import { Rise, useReducedMotionPref } from '@/ui/motion';
+import { useTween } from '@/figures/anim';
+import { immediatePress, Rise, useReducedMotionPref } from '@/ui/motion';
 import { MainButton, OptionCard, OptionList } from '@/ui/parts';
 import { Frame } from '../Frame';
 import { Body, Title } from '../text';
@@ -16,6 +17,7 @@ import { feedback } from '@/ui/feedback';
 import { ToolButton } from './Controls';
 
 const AnimatedGroup = Animated.createAnimatedComponent(G);
+const AnimatedPath = Animated.createAnimatedComponent(Path);
 const web = Platform.OS === 'web';
 const directDistance = routeDistance(directRoute);
 const detourDistance = routeDistance(detourRoute);
@@ -76,11 +78,15 @@ function HarbourRoutes({ screen, onNext }: { screen: LabScreen; onNext: () => vo
     playback[boat].play(0,1,boat === 'direct' ? 1550 : 2250,() => arrive(boat));
   }
 
+  useEffect(() => {
+    if (reduced && sailing) showDistance(sailing);
+  }, [reduced, sailing]);
+
   const ready = measured.direct && measured.detour;
   const footer = sailing
     ? <MainButton label="Show distance" onPress={() => showDistance(sailing)} />
     : ready ? <MainButton label={screen.action} onPress={onNext} /> : null;
-  const lead = ready ? 'The boats took different routes to the same jetty.'
+  const lead = ready ? 'The detour adds **8 m**. Both boats still reach the same jetty.'
     : measured.direct || measured.detour ? 'Tap the boat still at the dock to compare its distance.' : screen.body;
 
   return (
@@ -88,7 +94,7 @@ function HarbourRoutes({ screen, onNext }: { screen: LabScreen; onNext: () => vo
       <Title>{screen.title}</Title>
       <Harbour clocks={clocks} measured={measured} sailing={sailing} onLaunch={sailing ? undefined : sail} />
       <Body style={[styles.setup, { color: p.muted }]} accessibilityLiveRegion="polite">
-        {sailing ? `Measuring the ${sailing === 'direct' ? 'direct boat' : 'detour boat'} from the dock marker to the jetty marker.` : lead}
+        {sailing ? sailing === 'direct' ? 'Follow the blue trail straight to the jetty.' : 'Watch the orange trail around both turns.' : lead}
       </Body>
     </Frame>
   );
@@ -106,7 +112,7 @@ function EndpointExample({ screen, onNext }: { screen: LabScreen; onNext: () => 
         <Rise style={styles.definition}>
           <Body style={styles.setup} accessibilityLiveRegion="polite">
             {cut ? `Each side leg shrank by 2 m. The trip is ${routeDistance(shortDetour)} m, but neither endpoint moved. The arrow stays put.`
-              : 'Distance is a **scalar**: 20 m via the detour. Displacement is a **vector**: 12 m east either way.'}
+              : 'Distance is a **scalar**. The detour covers 20 m. Displacement is a **vector**. Both boats finish 12 m east of the dock.'}
           </Body>
           <ToolButton label={cut ? 'Original detour' : 'Shorten detour'}
             onPress={() => { feedback.pick(); setCut(value => !value); }} />
@@ -127,12 +133,14 @@ function Harbour({ clocks, measured, sailing, onLaunch, showArrow = false, cut =
   const { dark } = useTheme();
   const uid = 'harbour-' + useId().replace(/[^a-zA-Z0-9]/g, '');
   const ink = dark ? '#E1F7EE' : '#173E3D';
-  const blue = dark ? '#91CAE5' : '#216C91';
-  const orange = dark ? '#FFD39F' : '#94602E';
+  const blue = dark ? '#91CAE5' : '#145170';
+  const orange = dark ? '#FFD39F' : '#743D14';
   const land = dark ? '#3A5047' : '#DDE8C7';
   const landmark = dark ? '#B9C9A8' : '#728763';
   const detour = cut ? shortDetour : detourRoute;
-  const detourY = dockY - detour[1][1] * metresToPixels;
+  const detourY = useTween(dockY - detour[1][1] * metresToPixels, undefined, 460);
+  const detourPath = 'M' + westDock + ' ' + dockY + 'V' + detourY + 'H' + eastJetty + 'V' + dockY;
+  const directPath = 'M' + westDock + ' ' + dockY + 'H' + eastJetty;
   const routeOpacity = clocks || showArrow ? 0.85 : 0.4;
   const alt = showArrow ? `The displacement points ${jettyEast} metres east from the dock to the jetty. The detour measures ${routeDistance(detour)} metres.`
     : 'A solid direct route and a dashed detour connect the dock to the jetty.'
@@ -167,8 +175,17 @@ function Harbour({ clocks, measured, sailing, onLaunch, showArrow = false, cut =
           <Rect x={westDock - 45} y={dockY - 8} width={44} height={16} rx={2} fill={dark ? '#726E5D' : '#E5D8B5'} stroke={landmark} />
           <Rect x={eastJetty} y={dockY - 8} width={43} height={16} rx={2} fill={dark ? '#726E5D' : '#E5D8B5'} stroke={landmark} />
           <Path d={`M${westDock - 33} ${dockY - 8}v16m10 -16v16m10 -16v16M${eastJetty + 12} ${dockY - 8}v16m10 -16v16m10 -16v16`} stroke={landmark} opacity={0.55} />
-          <Path d={'M' + westDock + ' ' + dockY + 'V' + detourY + 'H' + eastJetty + 'V' + dockY}
-            stroke={orange} strokeWidth={showArrow ? 2 : 2.8} strokeDasharray="4 5" strokeLinecap="round" strokeLinejoin="round" fill="none" opacity={routeOpacity} />
+          {clocks && routes.map(boat => {
+            const direct = boat === 'direct';
+            const path = direct ? directPath : detourPath;
+            const colour = boats[boat].colour;
+            if (measured?.[boat]) return <Path key={boat} d={path} fill="none" stroke={colour}
+              strokeWidth={8} strokeLinejoin="round" opacity={.55} />;
+            return boat === sailing && <Wake key={boat} path={path} colour={colour}
+              clock={clocks[boat]} length={boats[boat].length * metresToPixels} />;
+          })}
+          <Path d={detourPath}
+            stroke={orange} strokeWidth={showArrow ? 3.2 : 2.8} strokeDasharray="4 5" strokeLinecap="round" strokeLinejoin="round" fill="none" opacity={routeOpacity} />
           {!showArrow && <Line x1={westDock} x2={eastJetty} y1={dockY} y2={dockY} stroke={blue} strokeWidth={2.8} opacity={routeOpacity} />}
           {showArrow && <EndpointArrow ink={ink} />}
           {measured?.direct && <SvgText x={midpoint} y={dockY - 13} textAnchor="middle" fill={blue} fontFamily={font.bodyBold} fontSize={23}>{directDistance + ' m'}</SvgText>}
@@ -181,10 +198,10 @@ function Harbour({ clocks, measured, sailing, onLaunch, showArrow = false, cut =
             const hull = boats[boat].colour;
             const edge = boat === 'direct' ? '#195370' : '#8B5727';
             const cabin = boat === 'direct' ? '#E4F6F5' : '#FFF1C9';
-            if (measured?.[boat]) return null;
+            const berth = measured?.[boat] ? eastJetty + 32 : berthX;
             if (sailing === boat) return <RouteBoat key={boat} route={boat === 'direct' ? directRoute : detourRoute}
               length={boats[boat].length} clock={clocks[boat]} hull={hull} edge={edge} cabin={cabin} />;
-            return <G key={boat} transform={`translate(${berthX} ${dockY + boats[boat].berth * berthGap})`}>
+            return <G key={boat} transform={`translate(${berth} ${dockY + boats[boat].berth * berthGap})`}>
               <BoatHull hull={hull} edge={edge} cabin={cabin} />
             </G>;
           })}
@@ -193,33 +210,48 @@ function Harbour({ clocks, measured, sailing, onLaunch, showArrow = false, cut =
         </Svg>
       </View>
       {onLaunch && routes.filter(boat => !measured?.[boat]).map(boat => (
-        <Pressable key={boat} accessibilityRole="button" accessibilityLabel={boats[boat].name} accessibilityHint="Measure from the dock marker to the jetty marker" onPress={() => onLaunch(boat)}
+        <Pressable {...immediatePress} key={boat} accessibilityRole="button" accessibilityLabel={boats[boat].name} accessibilityHint="Measure from the dock marker to the jetty marker" onPress={() => onLaunch(boat)}
           style={({ pressed }) => [styles.boatTarget, {
             left: `${100 * berthX / harbourWidth}%`,
             top: `${100 * (dockY + boats[boat].berth * berthGap) / harbourHeight}%`,
             borderColor: boat === 'direct' ? blue : orange,
-            backgroundColor: pressed ? land : 'transparent',
+            backgroundColor: pressed ? 'rgba(255,255,255,.3)' : 'transparent',
           }]} />
       ))}
     </View>
   );
 }
 
+// The wake and hull use the same distance clock. The dash travels along
+// the whole polyline, including both corners, with no diagonal shortcut.
+function Wake({ path, colour, length, clock }: {
+  path: string; colour: string; length: number; clock: SharedValue<number>;
+}) {
+  const offset = useAnimatedProps(() => ({ strokeDashoffset: length * (1 - clock.get()) }));
+  return <AnimatedPath d={path} fill="none" stroke={colour} strokeWidth={8} strokeLinejoin="round"
+    strokeDasharray={[length, length]} strokeDashoffset={length} animatedProps={offset} opacity={.7} />;
+}
+
 function EndpointArrow({ ink }: { ink: string }) {
   const reduced = useReducedMotionPref();
   const visibility = useSharedValue(reduced ? 1 : 0);
   useEffect(() => {
-    visibility.set(reduced ? 1 : withTiming(1, { duration: 230, easing: Easing.out(Easing.cubic) }));
+    visibility.set(reduced ? 1 : withTiming(1, { duration: 520, easing: Easing.inOut(Easing.cubic) }));
     return () => cancelAnimation(visibility);
   }, [reduced, visibility]);
-  const props = useAnimatedProps(() => ({ opacity: visibility.get() }));
-  return (
-    <AnimatedGroup animatedProps={props}>
-      <Line x1={westDock + 4} x2={eastJetty - 8} y1={dockY} y2={dockY} stroke={ink} strokeWidth={4.5} />
-      <Path d={`M${eastJetty - 17} ${dockY - 8}l14 8 -14 8`} stroke={ink} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+  const arrow = useAnimatedProps(() => {
+    const span = (eastJetty - westDock - 7) * visibility.get();
+    const h = Math.min(8, span / 2);
+    return { d: 'M' + (westDock + 4) + ' ' + dockY + 'h' + span + 'm-' + (1.75 * h) + ' -' + h +
+      'l' + (1.75 * h) + ' ' + h + 'l-' + (1.75 * h) + ' ' + h };
+  });
+  const label = useAnimatedProps(() => ({ opacity: Math.max(0, visibility.get() * 4 - 3) }));
+  return <>
+    <AnimatedPath animatedProps={arrow} stroke={ink} strokeWidth={4.5} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    <AnimatedGroup animatedProps={label}>
       <SvgText x={(westDock + eastJetty) / 2} y={dockY - 11} textAnchor="middle" fill={ink} fontFamily={font.bodyBold} fontSize={23}>{jettyEast + ' m east'}</SvgText>
     </AnimatedGroup>
-  );
+  </>;
 }
 
 function boatPoint(route: Route, length: number, time: number) {
@@ -243,6 +275,8 @@ function RouteBoat({ route, length, clock, hull, edge, cabin }: {
   });
   return (
     <AnimatedGroup animatedProps={props} transform={`translate(${westDock} ${dockY})`}>
+      <Path d="M-11 -7Q-24 -14 -40 -15M-11 7Q-24 14 -40 15M-13 0H-32" stroke="#FFFFFF"
+        strokeWidth={2.2} strokeLinecap="round" fill="none" opacity={.85} />
       <BoatHull hull={hull} edge={edge} cabin={cabin} />
     </AnimatedGroup>
   );
@@ -250,10 +284,10 @@ function RouteBoat({ route, length, clock, hull, edge, cabin }: {
 
 function BoatHull({ hull, edge, cabin }: { hull: string; edge: string; cabin: string }) {
   return (
-      <G scale={1.18}>
+      <G scale={1.32}>
         <Ellipse cx={-1} cy={2} rx={17} ry={9} fill="#204854" opacity={0.2} />
-        <Path d="M-15 -4l-10 -3M-15 4l-10 3" stroke="#FFFFFF" strokeWidth={1.1} strokeLinecap="round" opacity={0.73} />
         <Path d="M-14 -7C-6 -9 7 -8 16 0C7 8 -6 9 -14 7Z" fill={hull} stroke={edge} strokeWidth={1.2} />
+        <Path d="M-12 -5Q0 -7 11 0" fill="none" stroke="#FFFFFF" strokeWidth={1.5} opacity={.7} />
         <Rect x={-5} y={-4.8} width={11} height={9.6} rx={2.5} fill={cabin} />
         <Path d="M3 -3.2v6.4" stroke={edge} strokeWidth={1.3} />
         <Circle cx={-9.2} cy={0} r={2} fill={cabin} opacity={0.9} />

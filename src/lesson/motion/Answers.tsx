@@ -132,7 +132,8 @@ export function ResponseView({screen,figN,phase,onOutcome,onWrong,onNext,restore
   const passEvidence = result && overtakeEvidence;
   const verdict: Verdict | undefined = result ? {
     tone: written ? 'neutral' : result === 'revealed' ? 'bad' : 'ok',
-    status: written ? 'self-assessed' : result === 'revealed' ? 'shown' : 'correct',
+    // The grade is final even when the solution is still behind Why?.
+    status: written ? 'self-assessed' : result !== 'revealed' ? 'correct' : keepWorkingBehindWhy ? 'incorrect' : 'shown',
     title: (written ? 'Self-assessed' : result === 'revealed' ? 'Not correct' : result === 'assisted' ? 'Correct on retry' : 'Correct') + marks,
     text: keepWorkingBehindWhy ? (result === 'revealed' ? effectiveHint() : screen.feedback) : reference,
     // These illustrations carry the reasoning on the first Why page.

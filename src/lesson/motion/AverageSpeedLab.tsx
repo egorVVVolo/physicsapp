@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
 import { Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import Animated, { useAnimatedProps, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import Animated, { Easing, withTiming, useAnimatedProps, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useActiveTiming } from './active-timing';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Line, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import type { LabScreen } from '@/content/types';
@@ -9,7 +9,7 @@ import { rounded } from '@/physics/motion-lab';
 import { readMeasurement } from '@/session/measurement';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
-import { useReducedMotionPref } from '@/ui/motion';
+import { immediatePress, useReducedMotionPref } from '@/ui/motion';
 import { feedback } from '@/ui/feedback';
 import { MainButton, VerdictFooter } from '@/ui/parts';
 import { desktopAnswer, useDesktopAnswer } from '@/ui/desktop-answer';
@@ -21,6 +21,7 @@ import type { AverageRuleDraft } from '@/session/average-rule-draft';
 import { diamondTime } from './diamondTime';
 import { clockNumber } from './finishClockVerdict';
 
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const AnimatedTrail = Animated.createAnimatedComponent(Rect);
 const AnimatedGroup = Animated.createAnimatedComponent(G);
 const web = Platform.OS === 'web';
@@ -73,9 +74,18 @@ function CartRace({ screen, onNext }: { screen: LabScreen; onNext: () => void })
   function pick(cart: 'A' | 'B') {
     if (prediction.current) return;
     prediction.current = cart;
+    feedback.pick();
     setPicked(cart);
     play();
   }
+
+  const announced = useRef(false);
+  useEffect(() => {
+    if (!result || announced.current) return;
+    announced.current = true;
+    if (picked === 'A') feedback.right();
+    else feedback.wrong();
+  }, [picked, result]);
 
   const cue = [styles.setup, desktop && desktopAnswer.cue];
   const status = result ? picked === 'A' ? 'correct' : 'incorrect' : undefined;
@@ -99,26 +109,36 @@ function CartRace({ screen, onNext }: { screen: LabScreen; onNext: () => void })
           </Text>
         ) : <Title>{screen.title}</Title>}
         <Body style={[cue, { color: p.muted }]}>{result
-          ? `You picked ${picked}. A reached its diamond first, so it spent less time at **3 m/s**.`
+          ? `You picked ${picked}. A spent less time at **3 m/s** and won by **1 s**.`
           : screen.body}</Body>
       </View>
       {!result && <Body style={[cue, styles.raceCue]} accessibilityLiveRegion="polite">
-        {running ? 'Watch the trails.' : desktop ? 'Pick the winner to start the race.' : 'Tap a cart to race.'}
+        {running ? 'Watch each diamond light up.' : desktop ? 'Pick the winner to start the race.' : 'Tap a cart to race.'}
       </Body>}
     </Frame>
   );
 }
 
-function RaceTrack({ elapsed, measured, onPick, room }: {
+const lanes = [
+  { y: 80, name: 'A', run: runA, colors: cartA },
+  { y: 161, name: 'B', run: runB, colors: cartB },
+] as const;
+
+function RaceTrack({ elapsed, measured, onPick, room, breakdown }: {
   elapsed: SharedValue<number>; measured: boolean; onPick?: (cart: 'A' | 'B') => void; room: number;
+  /** In the debrief the two parked carts give way to measurements on the very same rails. */
+  breakdown?: boolean;
 }) {
   const { dark } = useTheme();
   const id = 'cart-race-' + useId().replace(/[^a-zA-Z0-9]/g, '');
-  const caption = dark ? '#E1E9FD' : '#283F62';
-  const lane = dark ? '#3A4B69' : '#FCFDFF';
-  const track = dark ? '#23324A' : '#B0C7E4';
-  const trackDescription = measured
-    ? 'Cart A finishes in 8 seconds. Cart B finishes in 9 seconds.'
+  const caption = dark ? '#E1E9FD' : '#203654';
+  const base = dark ? '#17263C' : '#B2C7E0';
+  const reviewing = breakdown !== undefined;
+  const trackDescription = reviewing
+    ? lanes.map(({ name, run }) => breakdown
+      ? `Cart ${name} travels ${run.change} m at ${run.slow} m/s and ${run.length - run.change} m at ${run.fast} m/s.`
+      : `Cart ${name}’s trail runs from the diamond at ${run.change} m to the finish at ${run.length} m.`).join(' ')
+    : measured ? 'Cart A finishes in 8 seconds. Cart B finishes in 9 seconds.'
     : !onPick ? 'The race is running on two equal length tracks.'
     : 'Two equal length tracks. Cart A speeds up one third of the way along. Cart B speeds up halfway along.';
 
@@ -128,46 +148,102 @@ function RaceTrack({ elapsed, measured, onPick, room }: {
         <Svg width="100%" height="100%" viewBox="0 0 360 224" aria-hidden>
           <Defs>
             <LinearGradient id={id} x1="0%" y1="0%" x2="95%" y2="100%">
-              <Stop offset="0" stopColor={dark ? '#293C61' : '#E5F5FC'} />
-              <Stop offset="0.64" stopColor={dark ? '#23354D' : '#DCEAFE'} />
-              <Stop offset="1" stopColor={dark ? '#373451' : '#E7E0F7'} />
+              <Stop offset="0" stopColor={dark ? '#273E60' : '#DCEFFA'} />
+              <Stop offset="0.5" stopColor={dark ? '#16283F' : '#E5EDFA'} />
+              <Stop offset="1" stopColor={dark ? '#35304C' : '#DFDAF4'} />
+            </LinearGradient>
+            <LinearGradient id={id + 'rail'} x1="0%" y1="0%" x2="0%" y2="100%">
+              <Stop offset="0" stopColor={dark ? '#142133' : '#C9D9EA'} />
+              <Stop offset=".14" stopColor={dark ? '#273851' : '#F3F8FF'} />
+              <Stop offset="1" stopColor={dark ? '#374A63' : '#FFFFFF'} />
             </LinearGradient>
           </Defs>
           <Rect width={360} height={224} fill={'url(#' + id + ')'} />
-          <Path d="M0 24C71 45 147 1 217 0H0Z" fill={dark ? '#607DA8' : '#FFFFFF'} opacity={dark ? 0.18 : 0.5} />
-          <Path d="M232 224C272 193 301 206 360 188V224Z" fill={dark ? '#5B5779' : '#FFFFFF'} opacity={dark ? 0.32 : 0.55} />
-          <SvgText x={180} y={31} textAnchor="middle" fill={caption} fontFamily={font.bodyBold} fontSize={24}>36 m</SvgText>
-          <SvgText x={trackEnd} y={31} textAnchor="middle" fill={caption} fontFamily={font.bodySemi} fontSize={18}>Finish</SvgText>
-          {[{ y: 80, name: 'A', run: runA, colors: cartA }, { y: 161, name: 'B', run: runB, colors: cartB }].map(({ y, name, run, colors }) => {
+          <Path d="M-20 174L115 -10H170L-15 245ZM13 235L193 -10H205L25 235Z" fill="#FFFFFF" opacity={dark ? .035 : .3} />
+          <Path d="M51 34V22H137M223 22H308V34" stroke={caption} opacity={.55} strokeWidth={1.6} fill="none" />
+          <SvgText x={180} y={30} textAnchor="middle" fill={caption} fontFamily={font.display} fontSize={24}>{runA.length} m</SvgText>
+          {lanes.map(({ y, name, run, colors }) => {
             const marker = trackStart + trackLength * run.change / run.length;
             return (
               <G key={name}>
-                <Rect x={29} y={y - 16} width={302} height={40} rx={13} fill={track} />
-                <Rect x={29} y={y - 20} width={302} height={40} rx={13} fill={lane} />
-                <Path d={'M' + trackStart + ' ' + y + 'H' + trackEnd} stroke={track} strokeWidth={2} strokeDasharray="2 7" strokeLinecap="round" />
-                <Path d={'M' + marker + ' ' + (y + 14) + 'V' + (y - 13)} stroke={colors.shell} strokeWidth={2} strokeDasharray="3 4" />
+                <Rect x={21} y={y - 19} width={318} height={45} rx={15} fill={base} />
+                <Rect x={21} y={y - 23} width={318} height={45} rx={15} fill={'url(#' + id + 'rail)'} />
+                <Path d={`M${trackStart} ${y}H${trackEnd}`} stroke={caption} opacity={.34} strokeWidth={2} strokeDasharray="3 7" strokeLinecap="round" />
+                <Path d={`M${marker} ${y + 17}v-35`} stroke={dark ? colors.light : colors.edge} strokeWidth={2} strokeDasharray="4 4" />
+                <Line x1={trackEnd} y1={y - 21} x2={trackEnd} y2={y + 21} stroke={caption} strokeWidth={1.5} />
+                <Path d={`M${trackEnd + 4} ${y - 21}v42M${trackEnd + 10} ${y - 15}v36`} stroke={caption} strokeWidth={6} strokeDasharray="6 6" opacity={.7} />
                 <FastTrail name={name.toLowerCase()} elapsed={elapsed} run={run} y={y} marker={marker} />
-                <Path d={'M' + (marker - 9) + ' ' + (y - 24) + 'l9 -9 9 9 -9 9z'}
-                  fill={dark ? colors.light : colors.edge} />
-                <Line x1={trackEnd} y1={y - 19} x2={trackEnd} y2={y + 19} stroke={caption} strokeWidth={2} strokeDasharray="3 3" />
-                <SvgText x={trackStart} y={y + 42} textAnchor="middle" fill={caption} fontFamily={font.bodyBold} fontSize={23}>{name}</SvgText>
-                <ArrivalStamp elapsed={elapsed} name={name.toLowerCase()} run={run} y={y} ink={caption} />
-                <Cart testID={'average-race-cart-' + name.toLowerCase()} elapsed={elapsed} run={run} y={y} colors={colors} />
+                <Gate elapsed={elapsed} marker={marker} y={y - 25} run={run} ink={dark ? colors.light : colors.edge} />
+                <SvgText x={trackStart} y={y + 46} textAnchor="middle" fill={caption} fontFamily={font.display} fontSize={23}>{name}</SvgText>
+                {!reviewing && <ArrivalStamp elapsed={elapsed} name={name.toLowerCase()} run={run} y={y} ink={caption} />}
+                {!breakdown && <Cart testID={'average-race-cart-' + name.toLowerCase()} elapsed={elapsed} run={run} y={y} colors={colors} />}
+                {breakdown && <MeasuredLane marker={marker} run={run} y={y} />}
               </G>
             );
           })}
         </Svg>
       </View>
-      {onPick && (['A', 'B'] as const).map((name, index) => (
-        <Pressable key={name} accessibilityRole="button" accessibilityLabel={`Cart ${name}`}
+      {onPick && lanes.map(({ name, y, colors }) => (
+        <Pressable {...immediatePress} key={name} accessibilityRole="button" accessibilityLabel={`Cart ${name}`}
           onPress={() => onPick(name)}
           style={({ pressed }) => [styles.cartTarget, {
-            left: `${(trackStart - 33) / 360 * 100}%`, top: `${((index === 0 ? 80 : 161) - 23) / 224 * 100}%`,
-            borderColor: caption, backgroundColor: pressed ? 'rgba(125,155,220,0.2)' : 'transparent',
+            left: `${(trackStart - 33) / 360 * 100}%`, top: `${(y - 25) / 224 * 100}%`,
+            borderColor: dark ? colors.light : colors.edge, backgroundColor: pressed ? 'rgba(125,155,220,0.28)' : 'transparent',
           }]} />
       ))}
     </View>
   );
+}
+
+// The diamond changes state only when the centre of its cart reaches it.
+// Keep the lit centre after the ring clears, including on an instant reveal.
+function Gate({ elapsed, marker, y, ink, run }: {
+  elapsed: SharedValue<number>; marker: number; y: number; ink: string; run: Run;
+}) {
+  const { dark } = useTheme();
+  const opened = useAnimatedProps(() => ({ opacity: elapsed.get() >= run.first ? 1 : 0 }));
+  const ring = useAnimatedProps(() => {
+    const age = Math.max(0, Math.min(1, (elapsed.get() - run.first) / 1.15));
+    return { r: 8 + 14 * age, opacity: age > 0 ? (1 - age) ** 2 : 0 };
+  });
+  return <G transform={`translate(${marker} ${y})`}>
+    <AnimatedCircle r={8} opacity={0} animatedProps={ring} stroke={ink} strokeWidth={3} fill="none" />
+    <Path d="M0 -10L10 0 0 10 -10 0Z" fill={ink} />
+    <AnimatedGroup opacity={0} animatedProps={opened}>
+      <Path d="M0 -5L5 0 0 5 -5 0Z" fill={dark ? '#124A42' : '#ACFFE3'} />
+    </AnimatedGroup>
+  </G>;
+}
+
+// Unfold the fast trail in place. The length never changes with the easing,
+// so at every frame the diamond is still at 12 m for A and 18 m for B.
+function MeasuredLane({ marker, y, run }: { marker: number; y: number; run: Run }) {
+  const { dark } = useTheme();
+  const reduced = useReducedMotionPref();
+  const open = useSharedValue(reduced ? 1 : 0);
+  useEffect(() => {
+    open.set(reduced ? 1 : withTiming(1, { duration: 390, easing: Easing.out(Easing.cubic) }));
+  }, [open, reduced]);
+  const band = useAnimatedProps(() => {
+    const height = 8 + 34 * open.get();
+    return { y: y - height / 2, height };
+  });
+  const print = useAnimatedProps(() => ({ opacity: Math.max(0, 2 * open.get() - 1) }));
+  const ink = dark ? '#F3F8FF' : '#1E354D';
+  return <>
+    {[
+      { x: trackStart, width: marker - trackStart, fill: dark ? '#304D80' : '#B8D5FF', length: run.change, speed: run.slow },
+      { x: marker, width: trackEnd - marker, fill: dark ? '#245B53' : '#A4E8D4', length: run.length - run.change, speed: run.fast },
+    ].map(({ x, width, fill, length, speed }) =>
+      <G key={x}>
+        <AnimatedTrail x={x} width={width} y={y - 21} height={42} rx={5} fill={fill} animatedProps={band} />
+        <AnimatedGroup animatedProps={print}>
+          <SvgText x={x + width / 2} y={y + 8} fontSize={23} fontFamily={font.display} fill={ink} textAnchor="middle">{length} m</SvgText>
+          <SvgText x={x + width / 2} y={y + 46} fontSize={18} fontFamily={font.bodySemi} fill={ink} textAnchor="middle">{speed} m/s</SvgText>
+        </AnimatedGroup>
+      </G>)}
+    <Path d={`M${marker} ${y - 17}v38`} stroke={ink} strokeWidth={1.6} />
+  </>;
 }
 
 // Draw only the distance already covered at 6 m/s, from the exact switch
@@ -190,7 +266,7 @@ function ArrivalStamp({ elapsed, run, y, ink, name }: {
   // Don't fade or interpolate the stamp before either cart actually arrives.
   const arrived = useAnimatedProps(() => ({ opacity: elapsed.get() >= run.total ? 1 : 0 }));
   return <AnimatedGroup testID={'average-race-arrival-' + name} opacity={0} animatedProps={arrived}>
-    <SvgText x={trackEnd} y={y + 42} textAnchor="middle" fill={ink} fontFamily={font.bodyBold} fontSize={23}>{run.total + ' s'}</SvgText>
+    <SvgText x={trackEnd} y={y + 46} textAnchor="middle" fill={ink} fontFamily={font.display} fontSize={23}>{run.total + ' s'}</SvgText>
   </AnimatedGroup>;
 }
 
@@ -203,7 +279,9 @@ function Cart({ elapsed, run, y, colors, testID }: {
   });
   return (
     <AnimatedGroup testID={testID} transform={`translate(${trackStart} ${y})`} animatedProps={movement}>
-      <Ellipse cx={1} cy={8} rx={22} ry={12} fill="#172945" opacity={0.19} />
+      <Ellipse cx={1} cy={6} rx={26} ry={15} fill="#172945" opacity={0.19} />
+      <G transform="scale(1.16)">
+      <Path d="M-17 -12h8M8 -12h8M-17 12h8M8 12h8" stroke="#1D293F" strokeWidth={7} strokeLinecap="round" />
       <Rect x={-15} y={-13} width={31} height={7} rx={2} fill="#27344D" />
       <Rect x={-15} y={7} width={31} height={7} rx={2} fill="#27344D" />
       <Path d="M-19 -9H11L20 -3V7L13 12H-16L-20 8V-6Z" fill={colors.edge} />
@@ -212,7 +290,9 @@ function Cart({ elapsed, run, y, colors, testID }: {
       <Path d="M-3 -7H11L16 -3V2L11 5H-3Z" fill="#24354E" />
       <Path d="M0 -5H11L14 -2H0Z" fill={colors.light} opacity={0.88} />
       <Circle cx={-12} cy={1} r={2} fill={colors.light} />
-      <Path d="M18 -3V-1M18 1V3" stroke="#FFFFFF" strokeWidth={1.5} strokeLinecap="round" />
+      <Path d="M-16 -5V5M-8 -7V6" stroke={colors.light} strokeWidth={2} strokeLinecap="round" />
+      <Path d="M18 -4V-2M18 1V3" stroke="#FFFFFF" strokeWidth={2} strokeLinecap="round" />
+      </G>
     </AnimatedGroup>
   );
 }
@@ -337,6 +417,9 @@ function DiamondClock({ onRead }: { onRead: (result: 'solved' | 'shown') => void
             {[0, runB.change, runB.length].map(m =>
               <SvgText key={m} x={trackStart + trackLength * m / runB.length} y={80}
                 textAnchor="middle" fill={m === runB.change ? p.forceText : p.ink} fontFamily={m === runB.change ? font.bodyBold : font.bodySemi} fontSize={23}>{m + ' m'}</SvgText>)}
+            {shot?.kind === 'miss' && <Path
+              d={`M${trackStart + trackLength * position / runB.length} 56V61H${marker}V56`}
+              fill="none" stroke={p.bad} strokeWidth={2.5} strokeLinecap="round" />}
             <Cart elapsed={elapsed} run={runB} y={40} colors={cartB} />
           </Svg>
         </View>
@@ -373,18 +456,20 @@ function WorkedRace({ screen, onNext, saved, onDraft }: RaceProps) {
   const [detail, setDetail] = useState(false);
   const [reading, setReading] = useState<'solved' | 'shown'>();
   const [metres, setMetres] = useState(false);
+  const parked = useSharedValue(runB.total);
   const raceData = screen.id === 'average-rule' && saved?.phase === 'data';
   if (screen.id === 'average-rule' && saved && saved.phase !== 'data')
     return <GateWaitLab saved={saved} onDraft={onDraft} onNext={onNext} nextLabel={screen.action} />;
   if (screen.id === 'compare-times' && !reading) return <DiamondClock onRead={setReading} />;
   if (screen.id === 'whole-distance') return (
-    <Frame center settleOnOpen footer={<MainButton label={detail ? screen.action : 'Show the speed changes'}
-      onPress={detail ? onNext : () => setDetail(true)} />}>
+    <Frame center settleOnOpen figAfterHeading
+      figAfter={room => <RaceTrack room={room} elapsed={parked} measured breakdown={detail} />}
+      footer={<MainButton label={detail ? screen.action : 'Show the speed changes'}
+        onPress={detail ? onNext : () => { feedback.reveal(); setDetail(true); }} />}>
       <View style={styles.heading}>
         <Title>{screen.title}</Title>
-        <RaceBars distances detail={detail} />
         <Body style={[styles.setup, desktop && desktopAnswer.cue]} accessibilityLiveRegion="polite">
-          {detail ? screen.body : 'Which cart left the longer trail?'}
+          {detail ? screen.body : 'Each trail starts at a diamond. Which cart went further at 6 m/s?'}
         </Body>
       </View>
     </Frame>
@@ -401,7 +486,7 @@ function WorkedRace({ screen, onNext, saved, onDraft }: RaceProps) {
         <Prompt>{screen.title}</Prompt>
         <RaceBars distances={false} detail={false} />
         {!desktop && <Body style={styles.setup} accessibilityLiveRegion="polite">
-          {(solved ? 'Correct. ' : 'Calculation shown. ') + calculation}
+          {calculation}
         </Body>}
       </View>
     </Frame>;
@@ -410,7 +495,7 @@ function WorkedRace({ screen, onNext, saved, onDraft }: RaceProps) {
     <Frame key="compare" center stillContent settleOnOpen footer={<MainButton label={screen.action} onPress={onNext} />}>
       <View key="race-comparison" style={styles.comparisonTools}>
         <Body accessibilityRole="header" accessibilityLiveRegion="polite" style={[styles.splitCue, desktop && desktopAnswer.cue]}>
-          {metres ? 'B covers 18 m twice: 6 s, then 3 s.' : 'Cart B spends 2 s more, then saves 1 s.'}
+          {metres ? 'B covers 18 m twice, in 6 s then 3 s.' : 'Cart B spends 2 s more, then saves 1 s.'}
         </Body>
         <RaceBars distances={metres} detail compare />
         <ToolButton label={metres ? 'Compare seconds' : 'Compare metres'}
@@ -432,66 +517,74 @@ function WorkedRace({ screen, onNext, saved, onDraft }: RaceProps) {
   );
 }
 
-function RaceBars({ distances, detail, compare = false, showAverages = false }: {
-  distances: boolean; detail: boolean; compare?: boolean; showAverages?: boolean;
-}) {
-  const { dark, palette: p } = useTheme();
+type RaceMeasure = { distances: boolean; detail: boolean; compare?: boolean; showAverages?: boolean };
+
+function RaceBars(props: RaceMeasure) {
+  const { palette: p } = useTheme();
   const desktop = useDesktopAnswer();
   const { height } = useWindowDimensions();
   const dense = !desktop || height <= 680;
-  const firstLeg = !distances && !detail;
-  const colors = dark
-    ? { slow: '#334C74', fast: '#315F5C', label: '#F1F6FF' }
-    : { slow: '#DBE9FF', fast: '#D5F0E7', label: '#233752' };
-  const unit = distances ? 'm' : 's';
   return (
-    <View testID={compare ? 'average-race-bars' : undefined}
-      style={[styles.comparison, dense && styles.comparisonDense, dense && showAverages && styles.worked, { backgroundColor: p.paper }]}>
-      {[{ name: 'Cart A', run: runA }, { name: 'Cart B', run: runB }].map(({ name, run }) => {
-        const total = distances ? run.length : run.total;
-        const split = distances ? run.change : run.first;
-        const proportional: `${number}%` = distances || showAverages ? '100%' : `${100 * total / runB.total}%`;
-        return (
-          <View key={name} style={[styles.times, { width: proportional }]}>
-            <View style={styles.timeHeader}>
-              <Text style={[styles.timeTitle, { color: p.ink }]}>{name}</Text>
-              <Text style={[styles.timeTotal, { color: p.ink }]}>
-                {firstLeg ? run.change + ' m' : total + ' ' + unit}
-              </Text>
-            </View>
-            <View style={[styles.timeBar, showAverages && { width: `${100 * total / runB.total}%` }, { backgroundColor: p.page }]}>
-              {distances && !detail ? (
-                <View style={styles.trailPreview} accessible accessibilityRole="image"
-                  accessibilityLabel={`${name}’s trail runs from the diamond at ${split} m to the finish at ${total} m.`}>
-                  <View style={{ flex: split }} />
-                  <View style={[styles.distanceTrail, { flex: total - split, backgroundColor: trailColor(dark) }]} />
-                </View>
-              ) : (
-                <>
-                  <View style={[styles.timeLeg, dense && styles.timeLegDense, (showAverages || firstLeg) && styles.timeOnly, { flex: split, backgroundColor: colors.slow }]}>
-                    <Text style={[styles.timeValue, { color: colors.label }]}>{split} {unit}</Text>
-                    {!showAverages && !firstLeg && <Text style={[styles.timeSpeed, { color: colors.label }]}>{run.slow} m/s</Text>}
-                  </View>
-                  {detail ? (
-                    <View style={[styles.timeLeg, dense && styles.timeLegDense, (showAverages || firstLeg) && styles.timeOnly, { flex: total - split, backgroundColor: colors.fast }]}>
-                      <Text style={[styles.timeValue, { color: colors.label }]}>{total - split} {unit}</Text>
-                      {!showAverages && <Text style={[styles.timeSpeed, { color: colors.label }]}>{run.fast} m/s</Text>}
-                    </View>
-                  ) : <View style={{ flex: total - split }} />}
-                </>
-              )}
-              {!showAverages && <View aria-hidden style={[styles.diamond, {
-                left: `${100 * split / total}%`, backgroundColor: colors.label, borderColor: p.paper,
-              }]} />}
-            </View>
-            {showAverages && <Text style={[styles.timeAverage, { color: p.ink }]}>
-              {run.length} m ÷ {run.total} s = {rounded(run.mean)} m/s
-            </Text>}
-          </View>
-        );
-      })}
+    <View testID={props.compare ? 'average-race-bars' : undefined}
+      style={[styles.comparison, dense && styles.comparisonDense, props.compare && height <= 600 && styles.shortComparison, dense && props.showAverages && styles.worked, { backgroundColor: p.paper }]}>
+      {lanes.map(({ name, run }) => <RaceRow key={name} name={name} run={run} dense={dense} {...props} />)}
     </View>
   );
+}
+
+// Exchange the ruler for a clock. Both lanes use the same scale at either
+// endpoint. The faster part of B shrinks from half its distance to a third
+// of its time. Only geometry interpolates, never an intermediate unit.
+function RaceRow({ distances, detail, showAverages, run, name, dense }: RaceMeasure & {
+  run: Run; name: string; dense: boolean;
+}) {
+  const { dark, palette: p } = useTheme();
+  const reduced = useReducedMotionPref();
+  const metre = useSharedValue(distances ? 1 : 0);
+  useEffect(() => {
+    const target = distances ? 1 : 0;
+    metre.set(reduced ? target : withTiming(target, { duration: 360, easing: Easing.inOut(Easing.cubic) }));
+  }, [distances, reduced, metre]);
+  const timeShare = run.first / run.total;
+  const delta = run.change / run.length - timeShare;
+  const relative = run.total / runB.total;
+  const span = useAnimatedStyle(() => ({ width: `${100 * (relative + (1 - relative) * metre.get())}%` as const }));
+  const slow = useAnimatedStyle(() => ({ width: `${100 * (timeShare + delta * metre.get())}%` as const }));
+  const marker = useAnimatedStyle(() => ({ left: `${100 * (timeShare + delta * metre.get())}%` as const }));
+  const colors = dark
+    ? { slow: '#334C74', fast: '#315F5C', label: '#F1F6FF' }
+    : { slow: '#C6DDFF', fast: '#B6ECD9', label: '#233752' };
+  const total = distances ? run.length : run.total;
+  const split = distances ? run.change : run.first;
+  const unit = distances ? 'm' : 's';
+  const compact = showAverages || !detail;
+  const leg = [styles.timeLeg, dense && styles.timeLegDense, compact && styles.timeOnly];
+  const print = (value: number, speed: number) => <>
+    <Text style={[styles.timeValue, { color: colors.label }]}>{value} {unit}</Text>
+    {!compact && <Text style={[styles.timeSpeed, { color: colors.label }]}>{speed} m/s</Text>}
+  </>;
+  return <Animated.View style={[styles.times, !showAverages && span]}>
+    <View style={styles.timeHeader}>
+      <Text style={[styles.timeTitle, { color: p.ink }]}>Cart {name}</Text>
+      <Text style={[styles.timeTotal, { color: p.ink }]}>
+        {detail ? total + ' ' + unit : run.change + ' m'}
+      </Text>
+    </View>
+    <Animated.View style={[styles.timeBar, showAverages && span, { backgroundColor: p.page }]}>
+      <Animated.View style={[leg, slow, { backgroundColor: colors.slow }]}>
+        {print(split, run.slow)}
+      </Animated.View>
+      {detail && <View style={[leg, { flex: 1, backgroundColor: colors.fast }]}>
+        {print(total - split, run.fast)}
+      </View>}
+      {!showAverages && <Animated.View aria-hidden style={[styles.diamond, marker, {
+        backgroundColor: colors.label, borderColor: p.paper,
+      }]} />}
+    </Animated.View>
+    {showAverages && <Text style={[styles.timeAverage, { color: p.ink }]}>
+      {run.length} m ÷ {run.total} s = {rounded(run.mean)} m/s
+    </Text>}
+  </Animated.View>;
 }
 
 function AverageFormula() {
@@ -524,12 +617,11 @@ const styles = StyleSheet.create({
   cartTarget: { position: 'absolute', width: `${66 / 360 * 100}%`, height: `${72 / 224 * 100}%`,
     borderWidth: 1.5, borderStyle: 'dashed', borderRadius: 16 },
   raceCue: { textAlign: 'center' },
-  trailPreview: { flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 58 },
-  distanceTrail: { height: 8, borderRadius: 4 },
   raceActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 58, gap: 10 },
   resultTitle: { fontFamily: font.displaySemi, fontSize: 21, lineHeight: 26 },
   comparison: { borderRadius: 22, padding: 18, gap: 20 },
   comparisonDense: { paddingHorizontal: 12, paddingVertical: 8, gap: 10 },
+  shortComparison: { paddingVertical: 2, gap: 4 },
   worked: { paddingHorizontal: 8 },
   comparisonTools: { gap: 8 },
   splitCue: { fontFamily: font.bodySemi, fontSize: 18, lineHeight: 24 },

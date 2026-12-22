@@ -23,6 +23,12 @@ export function keepUnits(text: string): string {
   return out.replace(PA_S, `$1${NBSP}`);
 }
 
+// Dynamic captions and feedback bypass lesson collection. Handle stress
+// prefixes at render time so that stored bank strings stay byte-for-byte stable.
+export function readingUnits(text: string): string {
+  return keepUnits(text).replace(/(\d) (?=[kMG]Pa\b)/g, `$1${NBSP}`);
+}
+
 /** A deep copy of lesson data with keepUnits applied to every string in it. */
 export function keepUnitsIn<T>(data: T): T {
   if (typeof data === 'string') return keepUnits(data) as T;

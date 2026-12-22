@@ -1,12 +1,13 @@
 // A number and its unit are joined by a no-break space on every screen.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { keepUnits, keepUnitsIn } from './units.ts';
+import { keepUnits, keepUnitsIn, readingUnits } from './units.ts';
 import { lessons } from './lessons.ts';
 
 const NB = ' ';
 
 test('a number and its unit are joined, compound units too', () => {
+  assert.equal(readingUnits('240 MPa and 110 GPa'), `240${NB}MPa and 110${NB}GPa`);
   assert.equal(keepUnits('0.60 m left'), `0.60${NB}m left`);
   assert.equal(keepUnits('8.0 N m clockwise'), `8.0${NB}N${NB}m clockwise`);
   assert.equal(keepUnits('at 1.5 m s⁻¹ and 9.81 m s⁻²'), `at 1.5${NB}m${NB}s⁻¹ and 9.81${NB}m${NB}s⁻²`);
