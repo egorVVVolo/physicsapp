@@ -1,3 +1,4 @@
+import {createOptionalBookStore,type OptionalDriver,type OptionalLock} from './optionalBookStore.ts';
 // Device-only workbench. A construction is not a course answer or grade.
 import { graphDefaults, graphVerdict, validGraphValue, type GraphCaseId } from './graphModel.ts';
 export const GRAPH_KEY = 'fieldwork/graph-workbench/v1';
@@ -104,38 +105,6 @@ export function stepGraph(book:GraphBook,id:GraphCaseId,action:Action):GraphBook
       return isResult(s.phase)?put({...blank(id),attempts:s.attempts,hints:s.hints}):book;
   }
 }
-type Driver={getItem:(k:string)=>Promise<string|null>;setItem:(k:string,v:string)=>Promise<void>;removeItem:(k:string)=>Promise<void>};
-type Lock=<T>(fn:()=>Promise<T>)=>Promise<T>;
-type Snapshot={book:GraphBook;raw:string|null};
-function bounded<T>(task:Promise<T>,limit:number):Promise<T>{
-  return new Promise((ok,no)=>{const timer=setTimeout(()=>no(Error('Graph storage did not answer')),limit);
-    task.then(value=>{clearTimeout(timer);ok(value)},error=>{clearTimeout(timer);no(error)});});
-}
-export function createGraphStore(io:Driver,lock:Lock,limit=1200){
-  let epoch=0,stamp=0;
-  async function read():Promise<Snapshot>{const raw=await bounded(io.getItem(GRAPH_KEY),limit);return {raw,book:parseGraphBook(raw)};}
-  return {read,invalidateForReset:()=>{epoch++;},
-    apply(expected:string|null,id:GraphCaseId,action:Action){
-      let expired=false;const entered=epoch;
-      return bounded(lock(async()=>{
-        if(expired)throw Error('Expired graph action');
-        const prior=await read();
-        if(expired||entered!==epoch||prior.raw!==expected)return {ok:false,...prior};
-        const book=stepGraph(prior.book,id,action);
-        if(book===prior.book)return {ok:action.type==='choose'&&!!book[id],...prior};
-        const raw=JSON.stringify({v:1,book,stamp:Date.now()+':'+(++stamp)+':'+Math.random()});
-        await io.setItem(GRAPH_KEY,raw);
-        if(expired||entered!==epoch){
-          // Do not resurrect a reset draft, erase another tab's newer record, or
-          // silently persist an edit we already reported as visit-only.
-          if(await io.getItem(GRAPH_KEY)===raw){
-            if(entered!==epoch||prior.raw===null)await io.removeItem(GRAPH_KEY);
-            else await io.setItem(GRAPH_KEY,prior.raw);
-          }
-          return {ok:false,...await read()};
-        }
-        return {ok:true,raw,book};
-      }),limit).finally(()=>{expired=true});
-    },
-  };
+export function createGraphStore(io:OptionalDriver,lock:OptionalLock,limit=1200){
+  return createOptionalBookStore<GraphCaseId,GraphDraft,Action>(io,lock,GRAPH_KEY,parseGraphBook,stepGraph,limit);
 }

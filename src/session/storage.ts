@@ -15,6 +15,7 @@ import { createMixedStore } from '@/practice/mixed-storage';
 import { createSecondLookStore } from '@/practice/second-look';
 import { lessons } from '@/content/lessons';
 import { createFieldworkStore, FIELDWORK_KEY, type FieldworkId } from '../fieldwork/state';
+import { createClaimStore, CLAIM_KEY } from '../fieldwork/claimState';
 import { createGraphStore, GRAPH_KEY } from '../fieldwork/graphState';
 import { FIELDWORK_LESSONS, readFieldworkCourseLink } from '../fieldwork/lesson';
 import { createDailyReceipts, DAILY_RECEIPT_LOCK, DAILY_RECEIPT_PREFIX } from '@/daily/receipt';
@@ -133,6 +134,10 @@ const withGraphWrite = writerFor(GRAPH_KEY);
 export const graphWorkbenchStore = createGraphStore(AsyncStorage, task =>
   Platform.OS==='web' && (typeof navigator==='undefined' || !navigator.locks)
     ? Promise.reject(Error('Shared graph writes unavailable')) : withGraphWrite(task));
+const withClaimWrite=writerFor(CLAIM_KEY);
+export const claimWorkbenchStore=createClaimStore(AsyncStorage, task =>
+  Platform.OS==='web' && (typeof navigator==='undefined' || !navigator.locks)
+    ? Promise.reject(Error('Shared claim writes unavailable')) : withClaimWrite(task));
 /** Read-only snapshot for an explicitly chosen course link. */
 export async function inspectFieldworkLesson(id:FieldworkId) {
   const lesson=lessons[FIELDWORK_LESSONS[id]];
@@ -359,8 +364,9 @@ export async function resetProgress(): Promise<void> {
     dailyReceipts.invalidateForReset();
     fieldworkStore.invalidateForReset();
     graphWorkbenchStore.invalidateForReset();
+    claimWorkbenchStore.invalidateForReset();
     const previous = await AsyncStorage.getAllKeys();
-    const keys = previous.filter((k) => k.startsWith('progress/') || k.startsWith('runs/') || k.startsWith(DAILY_RECEIPT_PREFIX) || k === FIELDWORK_KEY || k === GRAPH_KEY || k === FINISHED_KEY || k === STREAK_KEY || k === LEVELS_KEY || k === REVIEW_KEY || k === MEMORY_KEY);
+    const keys = previous.filter((k) => k.startsWith('progress/') || k.startsWith('runs/') || k.startsWith(DAILY_RECEIPT_PREFIX) || k === FIELDWORK_KEY || k === GRAPH_KEY || k === CLAIM_KEY || k === FINISHED_KEY || k === STREAK_KEY || k === LEVELS_KEY || k === REVIEW_KEY || k === MEMORY_KEY);
     await AsyncStorage.multiRemove(keys);
     return { previous, keys };
   })));

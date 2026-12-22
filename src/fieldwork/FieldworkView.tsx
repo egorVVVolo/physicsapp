@@ -10,6 +10,7 @@ import { RadioGroup } from '@/ui/RadioGroup';
 import { MainButton, VerdictButton } from '@/ui/parts';
 import { CASEBOOK, CASE_IDS, readInstrument, type CaseId, type FieldCase, type FieldQuestion } from './cases';
 import { FieldPlate, Scope } from './FieldInstrument';
+import { CLAIM_CASES, type ClaimCaseId } from './claimModel';
 import type { GraphCaseId } from './graphModel';
 import type { FieldworkAction, FieldworkSession } from './state';
 
@@ -74,37 +75,50 @@ const graphTiles = {
   'stage-light': {title:'Stage lights',hook:'Build a speed graph that hits the mark.'},
   'rail-sensors': {title:'Rail sensors',hook:'Reconstruct a cart’s journey from two sensors.'},
 } as const;
+const claimTiles=CLAIM_CASES;
+export const claimTitle=(id:ClaimCaseId)=>claimTiles[id].title;
 export const graphTitle=(id:GraphCaseId)=>graphTiles[id].title;
-function GraphTile({id,visited,onPress,disabled}:{id:GraphCaseId;visited:boolean;onPress:()=>void;disabled:boolean}) {
-  const {palette:p}=useTheme(),{compact}=useSize(),c=graphTiles[id];
+function LabTile({id,visited,onPress,disabled}:{id:GraphCaseId|ClaimCaseId;visited:boolean;onPress:()=>void;disabled:boolean}) {
+  const {palette:p}=useTheme(),{compact}=useSize(),claim=id==='floating-force'||id==='stretch-test',c=claim?claimTiles[id]:graphTiles[id];
   return <Pressable testID={'case-'+id} accessibilityRole="button" accessibilityLabel={(visited?'Resume ':'Open ')+c.title} disabled={disabled} onPress={onPress}
     style={({pressed})=>[s.tile,{backgroundColor:pressed?p.selectBg:p.paper,opacity:disabled?.6:1}]}>
     <Svg width={52} height={48} viewBox="0 0 52 48" aria-hidden>
-      <Path d="M5 6v32h42" fill="none" stroke={p.muted} strokeWidth={1.8} strokeLinecap="round"/>
+       {claim?<>{id==='floating-force'?<>
+        <Path d="M6 8v29h40V8M7 25h38" fill="none" stroke={p.muted} strokeWidth={2}/>
+        <Rect x={18} y={17} width={16} height={13} rx={2} fill="none" stroke={p.forceText} strokeWidth={2.5}/>
+        <Path d="M26 3v11m-3-3 3 3 3-3" stroke={p.ink} fill="none" strokeWidth={2}/>
+      </>:<>
+        <Path d="M8 5h36M18 6v17m16-17v24" fill="none" stroke={p.muted} strokeWidth={2}/>
+        <Rect x={12} y={23} width={12} height={9} rx={2} fill="none" stroke={p.forceText} strokeWidth={2}/>
+        <Rect x={28} y={30} width={12} height={9} rx={2} fill="none" stroke={p.ink} strokeWidth={2}/>
+      </>}</>:<><Path d="M5 6v32h42" fill="none" stroke={p.muted} strokeWidth={1.8} strokeLinecap="round"/>
       <Path d={id==='stage-light'?'M6 37 17 10h13l14 27':'M8 32 43 12'} fill="none" stroke={p.forceText} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"/>
-      {id==='rail-sensors'&&<Path d="m8 12 35 20" fill="none" stroke={p.ink} strokeWidth={2} strokeDasharray="4 3"/>}
+      {id==='rail-sensors'&&<Path d="m8 12 35 20" fill="none" stroke={p.ink} strokeWidth={2} strokeDasharray="4 3"/>}</>}
     </Svg>
     <View style={s.tileWords}><Text style={[s.tileTitle,{color:p.ink}]}>{c.title}</Text>
-      {!compact&&<Text style={[s.tileHook,{color:p.muted}]}>{visited?'Resume your construction':c.hook}</Text>}</View><Arrow/>
+      {!compact&&<Text style={[s.tileHook,{color:p.muted}]}>{visited?(claim?'Resume your experiment':'Resume your construction'):c.hook}</Text>}</View><Arrow/>
   </Pressable>;
 }
-export function FieldCasebook({visited,busy,onChoose,unavailable,graphs,onShelf,visitedGraph,onGraph}:{
-  visited:(id:CaseId)=>boolean;busy:boolean;onChoose:(id:CaseId)=>void;unavailable:boolean;graphs:boolean;
-  onShelf:(graphs:boolean)=>void;visitedGraph:(id:GraphCaseId)=>boolean;onGraph:(id:GraphCaseId)=>void
+type Shelf=''|'graphs'|'claims';
+export function FieldCasebook({visited,busy,onChoose,unavailable,shelf,onShelf,visitedGraph,onGraph,visitedClaim,onClaim}:{
+  visited:(id:CaseId)=>boolean;busy:boolean;onChoose:(id:CaseId)=>void;unavailable:boolean;shelf:Shelf;
+  onShelf:(s:Shelf)=>void;visitedGraph:(id:GraphCaseId)=>boolean;onGraph:(id:GraphCaseId)=>void;
+  visitedClaim:(id:ClaimCaseId)=>boolean;onClaim:(id:ClaimCaseId)=>void;
 }) {
-  const {wide,compact}=useSize(),{palette:p}=useTheme();
-  const tabs=<View key="shelf" style={{flexDirection:'row',gap:4}}>{(['Case files','Graph lab'] as const).map((label,i)=>{
-    const selected=graphs===!!i;
-    return <Pressable key={label} testID={i?'graph-shelf':'case-shelf'} accessibilityRole="button" accessibilityState={{selected}} onPress={()=>onShelf(!!i)}
-      style={({pressed})=>({minHeight:44,justifyContent:'center',paddingHorizontal:10,borderBottomWidth:2,borderBottomColor:selected?p.select:'transparent',backgroundColor:pressed?p.selectBg:'transparent'})}>
-      <Text style={{fontFamily:font.bodySemi,fontSize:17,color:selected?p.ink:p.muted}}>{label}</Text></Pressable>;
+  const {wide,compact}=useSize(),{palette:p}=useTheme(),graphs=shelf==='graphs',claims=shelf==='claims';
+  const tabs=<View key="shelf" style={{flexDirection:'row',flexWrap:'wrap',gap:4}}>{(['','graphs','claims'] as const).map((value,i)=>{
+    const selected=shelf===value,full=['Case files','Graph lab','Test a claim'][i],short=['Cases','Graphs','Claims'][i];
+    return <Pressable key={full} testID={['case-shelf','graph-shelf','claim-shelf'][i]} accessibilityLabel={full} accessibilityRole="button" accessibilityState={{selected}} onPress={()=>onShelf(value)}
+      style={({pressed})=>({minHeight:44,justifyContent:'center',paddingHorizontal:compact?7:10,borderBottomWidth:2,borderBottomColor:selected?p.select:'transparent',backgroundColor:pressed?p.selectBg:'transparent'})}>
+      <Text style={{fontFamily:font.bodySemi,fontSize:17,color:selected?p.ink:p.muted}}>{compact?short:full}</Text></Pressable>;
   })}</View>;
-  const tiles=graphs?(Object.keys(graphTiles) as GraphCaseId[]).map(id=><GraphTile key={id} id={id} visited={visitedGraph(id)} disabled={busy} onPress={()=>onGraph(id)}/>):
+  const tiles=claims?(Object.keys(claimTiles) as ClaimCaseId[]).map(id=><LabTile key={id} id={id} visited={visitedClaim(id)} disabled={busy} onPress={()=>onClaim(id)}/>):
+    graphs?(Object.keys(graphTiles) as GraphCaseId[]).map(id=><LabTile key={id} id={id} visited={visitedGraph(id)} disabled={busy} onPress={()=>onGraph(id)}/>):
     CASE_IDS.map(id=><Tile key={id} c={CASEBOOK[id]} visited={visited(id)} disabled={busy} onPress={()=>onChoose(id)}/>);
-  if(compact&&!wide)return <View style={s.compactBook}><T role="question">{graphs?'Build a graph':'Pick a case'}</T>
+  if(compact&&!wide)return <View style={s.compactBook}><T role="question">{claims?'Test a claim':graphs?'Build a graph':'Pick a case'}</T>
     {tabs}{tiles}{unavailable&&<T role="note">Device saving unavailable this visit.</T>}</View>;
-  const intro=<View style={s.group}><T role="title">{graphs?'Graph lab':'Physics Fieldwork'}</T>{!compact&&<T>{graphs?'Adjust a graph and see what your model predicts.':'Make a prediction, then choose what to measure.'}</T>}</View>;
-  return <Sheet art={wide?<View style={s.group}>{intro}{!graphs&&<FieldPlate id="two-clocks" preview/>}</View>:undefined}
+  const intro=<View style={s.group}><T role="title">{claims?'Test a claim':graphs?'Graph lab':'Physics Fieldwork'}</T>{!compact&&<T>{claims?'Choose two trials that test one idea.':graphs?'Adjust a graph and see what your model predicts.':'Make a prediction, then choose what to measure.'}</T>}</View>;
+  return <Sheet art={wide?<View style={s.group}>{intro}{!graphs&&!claims&&<FieldPlate id="two-clocks" preview/>}</View>:undefined}
     blocks={[...(!wide?[<View key="intro">{intro}</View>]:[]),tabs,...tiles,
       ...(unavailable?[<T key="save" role="note">Device saving unavailable. You can still explore this visit.</T>]:[])]}/>;
 }

@@ -371,7 +371,7 @@ function PracticeLanding() {
     return (
       <Folio title="More practice options" back={closeLeaf} insideTab>
         {repairLayout && showMix && !leadMix && !mixedBesideFresh && <Action label="Mixed review" detail={mixDetail} onPress={openMix} wide={wide} />}
-        <Action label="Fieldwork" testID="fieldwork-entry" detail="Two guided experiments" onPress={() => router.push('/fieldwork')} wide={wide} />
+        <Action label="Fieldwork" testID="fieldwork-entry" detail="Experiments, graphs and claims" onPress={() => router.push('/fieldwork')} wide={wide} />
         <Action label="Unit 1 check" detail={checkDetail} onPress={openCheck} wide={wide} />
         <Action label="Tutor" detail="Guided reasoning" onPress={tutor} wide={wide} />
         <Action label="Notebook" onPress={notebook} wide={wide} />
