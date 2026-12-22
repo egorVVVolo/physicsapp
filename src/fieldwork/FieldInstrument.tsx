@@ -43,7 +43,7 @@ export function FieldPlate({id, setting=0, lens=0, preview=false, small=false}:
           <Legend x={x(t)} y={120} anchor="middle" label={t+' s'}/></G>)}
         <Path d={`M${x(0)} ${y} L${x(out)} 58 L${x(out+stop)} 58 L${sweep} 30`} fill="none" stroke={face.blue} strokeWidth={4} strokeLinejoin="round"/>
         <Circle cx={sweep} cy={30} r={5} fill={face.ink}/>
-        {stop>0 && <Line x1={x(out)} x2={x(out+stop)} y1={58} y2={58} stroke={face.cyan} strokeWidth={5} strokeDasharray="4 3"/>}
+        {stop>0 && <Line x1={x(out)} x2={x(out+stop)} y1={58} y2={58} stroke={face.tick} strokeWidth={5} strokeDasharray="4 3"/>}
         <Line x1={x(0)} x2={sweep} y1={97} y2={97} stroke={face.rule} strokeWidth={6} strokeLinecap="round"/>
         { (lens===0?[[0,elapsed]]:[[0,out],[out+stop,elapsed]]).map(([a,b],i)=><Line key={i} x1={x(a)} x2={x(b)} y1={97} y2={97} stroke={face.cyan} strokeWidth={6} strokeLinecap="round"/>)}
         <Legend x={x(0)} y={19} label="Position (m)" color={face.ink}/>
@@ -71,14 +71,14 @@ export function Tabs({values,value,onPick,label,disabled=false}: {values:readonl
       <Text style={[s.tabText,{color:i===value?p.onPrimary:p.muted}]}>{name}</Text></Pressable>)}
   </View>;
 }
-export function Scope({id,setting,onSet,lens,onLens,disabled=false}: {id:CaseId;setting:Setting;onSet:(s:Setting)=>void;lens:Setting;onLens:(s:Setting)=>void;disabled?:boolean}) {
+export function Scope({id,setting,onSet,lens,onLens,disabled=false,compact=false}: {compact?:boolean;id:CaseId;setting:Setting;onSet:(s:Setting)=>void;lens:Setting;onLens:(s:Setting)=>void;disabled?:boolean}) {
   const {palette:p,dark}=useTheme();
   const c=CASEBOOK[id], clocks=id==='two-clocks', read=readInstrument(id,setting);
   const metric = read.metrics[clocks?lens:lens+1];
-  return <View testID="field-instrument" style={s.scope}>
+  return <View testID="field-instrument" style={[s.scope,compact&&{gap:4}]}>
     <View style={s.meter}><Text style={[s.metricLabel,{color:p.muted}]}>{metric.label}</Text>
       <Text style={[s.metricValue,{color:motionTrace[dark?'dark':'light'].teal.edge}]} accessibilityLiveRegion="polite">{metric.value}</Text></View>
-    <FieldPlate id={id} setting={setting} lens={lens}/>
+    <FieldPlate id={id} setting={setting} lens={lens} small={compact}/>
     <Tabs values={clocks?['Whole trip','Moving time']:['Distance','Displacement']} value={lens} onPick={onLens} label="Select a measurement" disabled={disabled}/>
     <Text style={[s.control,{color:p.ink}]}>{c.instrument.control}</Text>
     <Tabs values={c.instrument.settings} value={setting} onPick={onSet} label={c.instrument.control} disabled={disabled}/>

@@ -66,11 +66,14 @@ function Tile({c,visited,onPress,disabled}:{c:FieldCase;visited:boolean;onPress:
     style={({pressed})=>[s.tile,{backgroundColor:pressed?p.selectBg:p.paper,opacity:disabled?.6:1}]}>
     <FieldStamp id={c.id}/>
     <View style={s.tileWords}><Text style={[s.tileTitle,{color:p.ink}]}>{c.title}</Text>
-      <Text style={[s.tileHook,{color:p.muted}]}>{compact&&!visited? c.id==='two-clocks'?'Compare two clocks.':'Trace a return trip.':visited?'Resume your investigation':c.hook}</Text></View><Arrow/>
+      {!compact&&<Text style={[s.tileHook,{color:p.muted}]}>{visited?'Resume your investigation':c.hook}</Text>}</View><Arrow/>
   </Pressable>;
 }
 export function FieldCasebook({visited,busy,onChoose,unavailable}:{visited:(id:CaseId)=>boolean;busy:boolean;onChoose:(id:CaseId)=>void;unavailable:boolean}) {
   const {wide,compact}=useSize();
+  if(compact&&!wide)return <View style={s.compactBook}><T role="question">Pick a case</T>
+    {CASE_IDS.map(id=><Tile key={id} c={CASEBOOK[id]} visited={visited(id)} disabled={busy} onPress={()=>onChoose(id)}/>)}
+    {unavailable&&<T role="note">Device saving unavailable this visit.</T>}</View>;
   const intro=<View style={s.group}><T role="title">Physics Fieldwork</T>{!compact&&<T>Make a prediction, then choose what to measure.</T>}</View>;
   return <Sheet art={wide?<View style={s.group}>{intro}<FieldPlate id="two-clocks" preview/></View>:undefined}
     blocks={[...(!wide?[<View key="intro">{intro}</View>]:[]),
@@ -119,7 +122,7 @@ export function Investigation({session,apply,busy,lesson,onCases,temporary}:{
   const compactPrompt=narrowPrompt[id][isCoach?'coach':isPredict?'prediction':'transfer']||q.prompt;
   if(panel==='lesson')return <Sheet blocks={[<LessonAction key="lesson" c={c} link={lesson}/>]}
     footer={<MainButton label="Back to fieldwork" onPress={()=>setPanel('main')}/>}/>;
-  if(panel==='why')return <Sheet blocks={[<T key="why" role="question">{isPredict?'Why the readings differ':isCoach?'Check the working':'Why this answer works'}</T>,<T key="reason">{q.why}</T>]}
+  if(panel==='why')return <Sheet blocks={[<T key="why" role="question">{isPredict?'What the readings mean':isCoach?'Check the working':'Why this answer works'}</T>,<T key="reason">{q.why}</T>]}
     footer={<MainButton label="Back to result" onPress={()=>setPanel(previous)}/>}/>;
   if(panel==='more')return <Sheet blocks={[<T key="heading" role="question">Keep exploring</T>,
     <Link key="lesson" label="Related lesson" onPress={()=>setPanel('lesson')}/>,
@@ -136,7 +139,9 @@ export function Investigation({session,apply,busy,lesson,onCases,temporary}:{
       footer={<MainButton label={phase==='prediction'?'Test prediction':phase==='coach'?'Check the line':'Check answer'} disabled={busy||picked===null} onPress={()=>act({type:'check'})}/>}/>;
   }
   if(phase==='instrument'){
-    const scope=<Scope id={id} setting={session.setting} lens={session.lens} onLens={value=>{void apply({type:'lens',value});}} disabled={busy} onSet={value=>{void apply({type:'setting',value});}}/>;
+    const scope=<Scope compact={compact&&!wide} id={id} setting={session.setting} lens={session.lens} onLens={value=>{void apply({type:'lens',value});}} disabled={busy} onSet={value=>{void apply({type:'setting',value});}}/>;
+    if(compact&&!wide&&panel==='main') return <View style={s.fixedFrame}><View style={s.scopeBody}>{scope}</View>
+      <VerdictButton label="Readings" resultStatus={status} onPress={()=>setPanel('readings')}/></View>;
     if(!wide && panel==='main') return <Sheet blocks={[<View key="scope">{scope}</View>]} footer={
       <VerdictButton label="Review measurements" resultStatus={status} onPress={()=>setPanel('readings')}/>}/>;
     return <Sheet art={wide?scope:undefined} blocks={[
@@ -164,6 +169,7 @@ export function Investigation({session,apply,busy,lesson,onCases,temporary}:{
     footer={<VerdictButton label={isCoach?'Back to problem':'Back to cases'} resultStatus={status} disabled={busy} onPress={isCoach?()=>act({type:'back-to-result'}):onCases}/>}/>;
 }
 const s=StyleSheet.create({
+  fixedFrame:{flex:1,minHeight:0,paddingHorizontal:12,paddingTop:6,paddingBottom:8,gap:6},scopeBody:{flex:1,minHeight:0,justifyContent:'center'},compactBook:{flex:1,justifyContent:'center',gap:12,paddingHorizontal:12,paddingVertical:8},
   nav:{width:'100%',maxWidth:1050,minHeight:52,flexDirection:'row',alignItems:'center',alignSelf:'center',gap:4,borderBottomWidth:1,paddingHorizontal:9},
   navTitle:{fontFamily:font.displaySemi,fontSize:17,lineHeight:22,flex:1},back:{minHeight:44,width:44,borderRadius:12,alignItems:'center',justifyContent:'center'},
   deskWrap:{flex:1,justifyContent:'center',paddingHorizontal:30,paddingVertical:16},deskBody:{width:'100%',maxWidth:980,alignSelf:'center',flexDirection:'row',alignItems:'center',gap:48},

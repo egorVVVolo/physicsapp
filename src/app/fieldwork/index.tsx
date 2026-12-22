@@ -9,10 +9,11 @@ import { useFieldwork, useFieldworkLesson } from '@/fieldwork/useFieldwork';
 import { usePracticeEscape } from '@/practice/usePracticeEscape';
 
 export default function FieldworkRoute(){
-  const {palette:p}=useTheme(),safe=useSafeAreaInsets(),work=useFieldwork();
+  const {palette:p}=useTheme(),safe=useSafeAreaInsets();
   const params=useLocalSearchParams<{case?:string;returnCase?:string}>();
   const requested=params.case||params.returnCase;
   const id=requested==='two-clocks'||requested==='turning-point'?requested:null;
+  const work=useFieldwork(id);
   // Only an already-selected, validated record may restore from a URL. An
   // unknown or stale link opens the case list, never initiates a lesson or writes.
   const cases=useCallback(()=>router.setParams({case:'',returnCase:''}),[]);
