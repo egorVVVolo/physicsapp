@@ -4,8 +4,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const base = new URL(process.argv[2] || 'http://127.0.0.1:8431/physicsapp/');
 assert.ok(['localhost','127.0.0.1','[::1]'].includes(base.hostname));
 const cases=[
-  {day:21, pick:0, values:['0.60 kg·m/s','0.90 kg·m/s','1.20 kg·m/s'], label:'Change the rebound'},
-  {day:26, pick:1, values:['0.125 J','0.50 J','2.00 J'], label:'Stretch the spring'},
+  {day:21, pick:0, values:['0.60 kg·m/s','0.90 kg·m/s','1.20 kg·m/s'], label:'Ball B’s rebound'},
+  {day:26, pick:1, values:['0.125 J','0.50 J','2.00 J'], label:'Spring energy'},
 ];
 const modes=[[320,568,true],[390,844,false],[1024,720,false]];
 const issues=[];

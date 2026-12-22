@@ -21,14 +21,14 @@ export function ChangeOneThing({ kind, back }: { kind: Variation; back: () => vo
   const speed = reboundSpeeds[index], cm = extensionsCm[index];
   const hit = rebound(speed), spring = stretch(cm);
   const value = ball ? hit.magnitude.toFixed(2) + ' kg·m/s' : spring.energy.toFixed(index === 0 ? 3 : 2) + ' J';
-  const label = ball ? 'Momentum change (size)' : 'Stored energy';
+  const label = ball ? 'Size of momentum change' : 'Stored energy';
   const unit = ball ? 'm/s' : 'cm';
   const control = ball ? 'Rebound speed' : 'Extension';
 
   return <View style={[s.screen, { backgroundColor: p.page, paddingTop: safe.top + (small ? 12 : 26), paddingBottom: safe.bottom + 12 }]}
     testID="daily-variation">
     <View style={[s.frame, { gap: small ? 6 : 13 }]}>
-      <Text accessibilityRole="header" style={[s.heading, { color: p.ink }]}>{ball ? 'Change the rebound' : 'Stretch the spring'}</Text>
+      <Text accessibilityRole="header" style={[s.heading, { color: p.ink }]}>{ball ? "Ball B’s rebound" : "Spring energy"}</Text>
       <Text style={[s.context, { color: p.muted }]}>{ball ? `Ball B: ${ballMass.toFixed(2)} kg, arriving at +${incomingSpeed} m/s.` : `Same ${stiffness} N/m spring. Shaded area is stored energy.`}</Text>
       <View style={[s.instrument, { backgroundColor: p.paper, paddingVertical: small ? 6 : 14 }]}>
         <Instrument kind={kind} value={values[index]} short={small} />
@@ -58,7 +58,7 @@ export function ChangeOneThing({ kind, back }: { kind: Variation; back: () => vo
 function Instrument({ kind, value, short }: {kind: Variation; value: number; short: boolean}) {
   const { palette: p, dark } = useTheme();
   const trace = dark ? motionTrace.dark : motionTrace.light;
-  const sign = value === 0 ? 'Stops' : '−'+value+' m/s';
+  const after = value === 0 ? 'Ball stops' : 'After: −'+value+' m/s';
   const plotHeight = short ? 100 : 138;
   if (kind === 'rebound') {
     // Both arrows use the same origin and fixed velocity scale. A stopped ball has no arrow.
@@ -66,12 +66,12 @@ function Instrument({ kind, value, short }: {kind: Variation; value: number; sho
     return <Svg width="100%" height={plotHeight} viewBox="0 0 280 108" accessibilityRole="image"
       accessibilityLabel={`Incoming: +3 m/s. After impact: ${value === 0 ? 'the ball stops' : value+' m/s in the opposite direction'}.`}>
       <Path d="M153 23v58" stroke={p.paperLine} strokeDasharray="3 4" strokeWidth={1.5} />
-      <SvgText x={center} y={17} fill={p.label} fontSize={15} textAnchor="middle">In · +3 m/s</SvgText>
+      <SvgText fontFamily={font.bodyMedium} x={center} y={17} fill={p.label} fontSize={15} textAnchor="middle">Before: +3 m/s</SvgText>
       <Path d={`M${center} 33h99m-8-6 8 6-8 6`} fill="none" stroke={trace.blue.edge} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
       {value > 0 && <Path d={`M${center} 65H${tip}m8-6-8 6 8 6`} fill="none" stroke={trace.teal.edge} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />}
       <Circle cx={center} cy={33} r={6} fill={trace.blue.fill} stroke={trace.blue.edge} strokeWidth={2} />
       <Circle cx={center} cy={65} r={6} fill={trace.teal.fill} stroke={trace.teal.edge} strokeWidth={2} />
-      <SvgText x={center} y={95} fill={p.ink} fontSize={17} textAnchor="middle">{'Out · '+sign}</SvgText>
+      <SvgText fontFamily={font.bodyMedium} x={center} y={95} fill={p.ink} fontSize={17} textAnchor="middle">{after}</SvgText>
     </Svg>;
   }
   // 20 cm / 20 N are the full extents in every setting; both legs, not just the height, grow.
@@ -84,9 +84,10 @@ function Instrument({ kind, value, short }: {kind: Variation; value: number; sho
     <Path d="M56 89 226 24" stroke={p.lineStrong} strokeWidth={2} fill="none" />
     <Path d={`M56 89L${x} ${y}V89`} stroke={trace.teal.edge} strokeWidth={2.2} fill="none" />
     <Circle cx={x} cy={y} r={4} fill={trace.teal.edge} />
-    <SvgText x={51} y={28} textAnchor="end" fill={p.label} fontSize={15}>20 N</SvgText>
-    <SvgText x={55} y={108} textAnchor="middle" fill={p.label} fontSize={15}>0</SvgText>
-    <SvgText x={226} y={108} textAnchor="middle" fill={p.label} fontSize={15}>20 cm</SvgText>
+    <SvgText fontFamily={font.bodyMedium} x={x - 6} y={y - 7} textAnchor="end" fill={p.ink} fontSize={16}>{value+' N'}</SvgText>
+    <SvgText fontFamily={font.bodyMedium} x={51} y={28} textAnchor="end" fill={p.label} fontSize={17}>20 N</SvgText>
+    <SvgText fontFamily={font.bodyMedium} x={55} y={108} textAnchor="middle" fill={p.label} fontSize={15}>0</SvgText>
+    <SvgText fontFamily={font.bodyMedium} x={226} y={108} textAnchor="middle" fill={p.label} fontSize={17}>20 cm</SvgText>
   </Svg>;
 }
 const s = StyleSheet.create({
