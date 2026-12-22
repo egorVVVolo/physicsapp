@@ -66,12 +66,12 @@ function Instrument({ kind, value, short }: {kind: Variation; value: number; sho
     return <Svg width="100%" height={plotHeight} viewBox="0 0 280 108" accessibilityRole="image"
       accessibilityLabel={`Incoming: +3 m/s. After impact: ${value === 0 ? 'the ball stops' : value+' m/s in the opposite direction'}.`}>
       <Path d="M153 23v58" stroke={p.paperLine} strokeDasharray="3 4" strokeWidth={1.5} />
-      <SvgText fontFamily={font.bodyMedium} x={center} y={17} fill={p.label} fontSize={15} textAnchor="middle">Before: +3 m/s</SvgText>
+      <SvgText fontFamily={font.bodyMedium} x={center} y={17} fill={p.label} fontSize={19} textAnchor="middle">Before: +3 m/s</SvgText>
       <Path d={`M${center} 33h99m-8-6 8 6-8 6`} fill="none" stroke={trace.blue.edge} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
       {value > 0 && <Path d={`M${center} 65H${tip}m8-6-8 6 8 6`} fill="none" stroke={trace.teal.edge} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />}
       <Circle cx={center} cy={33} r={6} fill={trace.blue.fill} stroke={trace.blue.edge} strokeWidth={2} />
       <Circle cx={center} cy={65} r={6} fill={trace.teal.fill} stroke={trace.teal.edge} strokeWidth={2} />
-      <SvgText fontFamily={font.bodyMedium} x={center} y={95} fill={p.ink} fontSize={17} textAnchor="middle">{after}</SvgText>
+      <SvgText fontFamily={font.bodyMedium} x={center} y={95} fill={p.ink} fontSize={19} textAnchor="middle">{after}</SvgText>
     </Svg>;
   }
   // 20 cm / 20 N are the full extents in every setting; both legs, not just the height, grow.
@@ -84,10 +84,10 @@ function Instrument({ kind, value, short }: {kind: Variation; value: number; sho
     <Path d="M56 89 226 24" stroke={p.lineStrong} strokeWidth={2} fill="none" />
     <Path d={`M56 89L${x} ${y}V89`} stroke={trace.teal.edge} strokeWidth={2.2} fill="none" />
     <Circle cx={x} cy={y} r={4} fill={trace.teal.edge} />
-    <SvgText fontFamily={font.bodyMedium} x={x - 6} y={y - 7} textAnchor="end" fill={p.ink} fontSize={16}>{value+' N'}</SvgText>
-    <SvgText fontFamily={font.bodyMedium} x={51} y={28} textAnchor="end" fill={p.label} fontSize={17}>20 N</SvgText>
-    <SvgText fontFamily={font.bodyMedium} x={55} y={108} textAnchor="middle" fill={p.label} fontSize={15}>0</SvgText>
-    <SvgText fontFamily={font.bodyMedium} x={226} y={108} textAnchor="middle" fill={p.label} fontSize={17}>20 cm</SvgText>
+    <SvgText fontFamily={font.bodyMedium} x={x - 6} y={y - 7} textAnchor="end" fill={p.ink} fontSize={18}>{value+' N'}</SvgText>
+    <SvgText fontFamily={font.bodyMedium} x={51} y={28} textAnchor="end" fill={p.label} fontSize={19}>20 N</SvgText>
+    <SvgText fontFamily={font.bodyMedium} x={55} y={108} textAnchor="middle" fill={p.label} fontSize={18}>0</SvgText>
+    <SvgText fontFamily={font.bodyMedium} x={226} y={108} textAnchor="middle" fill={p.label} fontSize={19}>20 cm</SvgText>
   </Svg>;
 }
 const s = StyleSheet.create({
