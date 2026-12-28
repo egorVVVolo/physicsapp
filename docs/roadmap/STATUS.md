@@ -2,6 +2,12 @@
 
 [Индекс](README.md) · [Развилки](decisions/together/README.md)
 
+## 28 December 2026 · Stage 2 engineering comparison, 8ef25290
+
+[Demonstration, source audit and limitations](specs/stage2-results.md) · [L01B–L28C by ID](specs/stage2-comparison.md)
+
+2.01–2.07 and 2.10–2.19 have a reversible practice pilot. The synthetic 2.20 replay and 2.21–2.26 authoring trials reached 2.27 with 84 browser paths. No learner benefit established. **Keep the full course for every lesson.** D03 and D05–D07 remain open. No extension into the default experience. The stage still needs phone editing (2.08), real entry observations (2.09), independent educational review, learner trials (2.20) and any lesson-specific scene work justified by those findings.
+
 ## 28 December 2026 · Stage 1 engineering complete
 
 [Demonstration and coverage gaps](specs/stage1-results.md) · [Lesson actions](specs/stage1-actions.tsv)

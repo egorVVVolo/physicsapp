@@ -2,6 +2,8 @@
 
 ## Где мы сейчас
 
+[Stage 2 results](roadmap/specs/stage2-results.md) cover the opt-in practice lab through the 2.27 comparison. All 28 course lessons stay full. Classroom and phone acceptance remain open. No automatic shortening, entry replacement or change to grades.
+
 [Stage 1 results](roadmap/specs/stage1-results.md) cover the engineering audit of all 28 lessons. Keep the new reader outside the app. Next, use the coverage gaps to prioritise lesson authoring before expanding adaptive routes.
 
 The [stage 1 Momentum pilot](roadmap/STATUS.md) adds optional rebound practice to the lesson breakdown and Me behind `EXPO_PUBLIC_REBOUND_PILOT=1`. The default course and its scoring remain unchanged.
