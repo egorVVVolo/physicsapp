@@ -9,6 +9,8 @@ export type Observation = Readonly<{
   result: Result;
   at: number;
   first: 'right' | 'wrong' | 'unknown';
+  // null means that only completion was observed. Directly timed answers omit the bound.
+  earliestAt?: number | null;
   cue?: string;
   historyLimited?: boolean;
 }>;
@@ -28,7 +30,7 @@ export const week = 7 * 86400000;
 
 // Fold by timestamp, not array order. A conflict at the same instant prevents shortening.
 // Only the first exposure of a family can establish independent breadth.
-function project(skill: Skill, history: Observation[], reviewDue: boolean, complete: boolean): View {
+export function foldHistory<T extends Omit<Observation, 'skill'>>(history: T[], reviewDue: boolean, complete: boolean, fallback: string) {
   const exposed = new Set<string>();
   const successes = new Set<string>();
   let applied = false, conflict = false, retained = false;
@@ -49,12 +51,13 @@ function project(skill: Skill, history: Observation[], reviewDue: boolean, compl
       if (row.format === 'apply') {
         applied = true;
         freshSuccess = true;
-        if (!trouble && confirmedAt !== undefined && at - confirmedAt >= week) retained = true;
+        if (!trouble && confirmedAt !== undefined && row.earliestAt !== null
+          && (row.earliestAt ?? at) - confirmedAt >= week) retained = true;
       }
     }
     if (trouble) {
       conflict = true;
-      cue = trouble.cue ?? graph[skill][2];
+      cue = trouble.cue ?? fallback;
     } else if (freshSuccess) {
       conflict = false;
       cue = '';
@@ -65,7 +68,7 @@ function project(skill: Skill, history: Observation[], reviewDue: boolean, compl
     : applied ? 'independent' : successes.size ? 'recognised' : history.length ? 'practising' : 'unseen';
   const action: Action = !complete ? 'reload' : conflict ? 'clarify' : reviewDue ? 'review'
     : confirmedAt !== undefined ? 'offer-shorter' : history.length ? 'transfer' : 'try';
-  return { skill, level, action, reviewDue, cue: complete ? cue : '', evidence: history, families: successes.size };
+  return { level, action, reviewDue, cue: complete ? cue : '', evidence: history, families: successes.size, confirmedAt };
 }
 
 export function projectSkills(rows: readonly Observation[], now: number,
@@ -74,6 +77,7 @@ export function projectSkills(rows: readonly Observation[], now: number,
   const invalid = new Set<string>();
   for (const row of rows) {
     if (!Number.isSafeInteger(row.at) || row.at < 0 || row.at > now || !row.id || !row.family ||
+        (row.earliestAt != null && (!Number.isSafeInteger(row.earliestAt) || row.earliestAt < 0 || row.earliestAt > row.at)) ||
         !Object.hasOwn(graph, row.skill) || (row.result === 'solo' && row.first !== 'right')) {
       complete = false;
       invalid.add(row.id);
@@ -81,7 +85,7 @@ export function projectSkills(rows: readonly Observation[], now: number,
     }
     const prior = unique.get(row.id);
     if (prior && (prior.skill !== row.skill || prior.family !== row.family || prior.at !== row.at ||
-        prior.historyLimited !== row.historyLimited || prior.result !== row.result || prior.first !== row.first || prior.format !== row.format || prior.cue !== row.cue)) {
+        prior.earliestAt !== row.earliestAt || prior.historyLimited !== row.historyLimited || prior.result !== row.result || prior.first !== row.first || prior.format !== row.format || prior.cue !== row.cue)) {
       invalid.add(row.id);
       complete = false;
     }
@@ -90,7 +94,7 @@ export function projectSkills(rows: readonly Observation[], now: number,
   for (const id of invalid) unique.delete(id);
   const ordered = [...unique.values()].sort((a,b) => a.at - b.at || a.id.localeCompare(b.id));
   const profiles = {} as Record<Skill, View>;
-  for (const skill of skills) profiles[skill] = project(skill, ordered.filter(r => r.skill === skill), due.has(skill), complete);
+  for (const skill of skills) profiles[skill] = { skill, ...foldHistory(ordered.filter(r => r.skill === skill), due.has(skill), complete, graph[skill][2]) };
   return { complete, profiles };
 }
 

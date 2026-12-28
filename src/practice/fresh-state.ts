@@ -107,6 +107,12 @@ function readState(raw: string | null): FreshState {
   return state;
 }
 
+// Include reserved families so an abandoned or active question is never advertised as new.
+export function readFreshSnapshot(raw: string | null) {
+  const { history, active, seenFamilyIds } = readState(raw);
+  return { history, active, seenFamilyIds };
+}
+
 // Recommendations only need receipts. Reading them must not settle a pending day or reserve an item.
 export function readFreshHistory(raw: string | null): readonly FreshResult[] {
   return readState(raw).history;

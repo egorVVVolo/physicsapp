@@ -2,6 +2,8 @@
 
 ## Где мы сейчас
 
+[Stage 1 results](roadmap/specs/stage1-results.md) cover the engineering audit of all 28 lessons. Keep the new reader outside the app. Next, use the coverage gaps to prioritise lesson authoring before expanding adaptive routes.
+
 The [stage 1 Momentum pilot](roadmap/STATUS.md) adds optional rebound practice to the lesson breakdown and Me behind `EXPO_PUBLIC_REBOUND_PILOT=1`. The default course and its scoring remain unchanged.
 
 В **Practice → Fieldwork → Test a claim** (на узком экране вкладка **Claims**) есть два опыта с контрольной переменной. Ученик сам настраивает два прогона и решает, проверяют ли они утверждение, а не только совпали ли числа. В воде меняются балласт и объём полностью погружённой капсулы; выталкивающая сила определяется по разности показаний динамометра в воздухе и в воде. У проволоки меняются длина и площадь сечения, но материал и сила натяжения неизменны. Если изменились обе величины, вывод о действии одной из них не подтверждён: нужно выбрать другую пару. После честного сравнения даётся задача с новыми измерениями. Это практика без оценки, отдельно от уроков, Daily Lab и Graph lab. [Модель двух опытов](../src/fieldwork/claimModel.ts) · [проверка через Practice](../scripts/qa/claim-lab.cjs).

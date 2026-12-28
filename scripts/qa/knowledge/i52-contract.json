@@ -1,0 +1,508 @@
+{
+  "rows": [
+    {
+      "id": "average-speed",
+      "topic": "motion",
+      "checkpoints": 11,
+      "route": "average-speed",
+      "progressRevision": 3,
+      "asSaved": "c6e56ebad5e7af7ad185b55379e39129d049134ce07425e8e23b59824db2137f",
+      "checkpointSequence": "4d03451f7920857c91bfe28673cb33eb533c9e115671295f0acb7104be3c1519",
+      "skillCheckIds": [
+        "photo-speed-si",
+        "inspection-window"
+      ],
+      "skillCheckItems": "c199147a57b17b3096aa706b51ad49f88f0eacf012bf79f5daa84868c6bde38f",
+      "challenge": "challenge"
+    },
+    {
+      "id": "distance-direction",
+      "topic": "motion",
+      "checkpoints": 11,
+      "route": "distance-direction",
+      "progressRevision": 2,
+      "asSaved": "505161359ac076f0053ef22a0b42fe7d8111932d051d884d8db9b5c7c0da83c2",
+      "checkpointSequence": "4e63c88e0bd2d532546b0bc07e507b45629a0cec2749c3ed3c1f4858f900f99f",
+      "skillCheckIds": [
+        "yard-distance",
+        "yard-velocity",
+        "vector-pair"
+      ],
+      "skillCheckItems": "af6526cef0df09abecd4d3103370fcfee78f43cdd2385963a3b475779fb91a06",
+      "challenge": "challenge"
+    },
+    {
+      "id": "position-graph",
+      "topic": "motion",
+      "checkpoints": 11,
+      "route": "position-graph",
+      "progressRevision": 3,
+      "asSaved": "8c6f8e2b3822f1732475ed12019f04959b45addfe8adfa68e9cc00803d017aba",
+      "checkpointSequence": "69404d80fdcd81748e40cba1e3ce5842071ec3dc1c5b53481d24e3326f8f32ce",
+      "skillCheckIds": [
+        "stop-at-seven",
+        "sled-tangent",
+        "turn-or-cross"
+      ],
+      "skillCheckItems": "f2125c1731d46baf187d447766ec3a8b03f193d1663627e45e10d00bb36019d1",
+      "challenge": "challenge"
+    },
+    {
+      "id": "velocity-graph",
+      "topic": "motion",
+      "checkpoints": 10,
+      "route": "velocity-graph",
+      "progressRevision": 6,
+      "asSaved": "ec67b8f85d55b9564801b51d4ab1bdc68e7c569f0f38ac77e2add1dfeca455a9",
+      "checkpointSequence": "1adcd18a64806063feb33bcb8d63e19e1897200ebbd4ff84ae52c5a654fecdaf",
+      "skillCheckIds": [
+        "hoist-velocity-trace",
+        "carriage-acceleration",
+        "greenhouse-cart.gradient",
+        "greenhouse-cart.displacement",
+        "greenhouse-cart.distance"
+      ],
+      "skillCheckItems": "1ba815b48c20c516b9818a438071e8faef0ba3069c7d42e693f02768e832579d",
+      "challenge": "challenge"
+    },
+    {
+      "id": "another-seat",
+      "topic": "motion",
+      "checkpoints": 10,
+      "route": "another-seat",
+      "progressRevision": null,
+      "asSaved": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738",
+      "checkpointSequence": "cf3ce25a56b064f1d5a2dc5a41c8b861af7c54f55d3d78e512e06b5641374e3e",
+      "skillCheckIds": [
+        "camera-speed",
+        "overtake",
+        "frame-sign"
+      ],
+      "skillCheckItems": "7d4c0924bfd944a42b7774e6835460033f5ceea0b7487fdeb6fe7bda2f5e6f0b",
+      "challenge": null
+    },
+    {
+      "id": "constant-acceleration",
+      "topic": "motion",
+      "checkpoints": 12,
+      "route": "constant-acceleration",
+      "progressRevision": null,
+      "asSaved": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738",
+      "checkpointSequence": "8866fec6e5add2bbcad38cc01f139bbb14a27ca7440682b52a1ce22c3e5d8008",
+      "skillCheckIds": [
+        "without-time",
+        "gate",
+        "assume",
+        "westbound-gate",
+        "scan-displacement"
+      ],
+      "skillCheckItems": "006c72e6bafcf67b108c2b835417a50e8399379649f71dc2a693a15becbb8332",
+      "challenge": null
+    },
+    {
+      "id": "measuring-g",
+      "topic": "motion",
+      "checkpoints": 10,
+      "route": "measuring-g",
+      "progressRevision": null,
+      "asSaved": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738",
+      "checkpointSequence": "61c51d7a6c2ec3c0fa2669df3d8dc775c91d888e45d1439ce9ead84a0dd76b7d",
+      "skillCheckIds": [
+        "fit",
+        "downward",
+        "systematic"
+      ],
+      "skillCheckItems": "41002704c4754e8b2ba340167ce6d4aa605c69793064bd5bd1c93f6c6f087263",
+      "challenge": null
+    },
+    {
+      "id": "adding-vectors",
+      "topic": "motion",
+      "checkpoints": 12,
+      "route": "adding-vectors",
+      "progressRevision": null,
+      "asSaved": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738",
+      "checkpointSequence": "44117fcbfbe465a8a9ab336844788cc7639fd5fa623c3c2319d87d41c59ef674",
+      "skillCheckIds": [
+        "north-ref",
+        "result",
+        "oblique",
+        "scaled-route"
+      ],
+      "skillCheckItems": "eebbd956d2b91cafc88cb9f71ba2442ab94b88db6a01d148e49f843f79cc95c8",
+      "challenge": null
+    },
+    {
+      "id": "one-clock",
+      "topic": "motion",
+      "checkpoints": 12,
+      "route": "one-clock",
+      "progressRevision": null,
+      "asSaved": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738",
+      "checkpointSequence": "b70e224be2eac69aed76dfc7c27fed4e4114d739c66a2ed1811e7f51fe85eaaa",
+      "skillCheckIds": [
+        "time",
+        "range",
+        "shelf",
+        "tray-transfer"
+      ],
+      "skillCheckItems": "a66a575accebbc9c2c9583a1e36d589f78122b31b7cf66aeaec8aa831bdf1c98",
+      "challenge": null
+    },
+    {
+      "id": "motion-workout",
+      "topic": "motion",
+      "checkpoints": 12,
+      "route": "motion-workout",
+      "progressRevision": null,
+      "asSaved": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738",
+      "checkpointSequence": "342d260db57a444ef10b58aefaf6eaa26b426448587991e628cb0f9234b4fd66",
+      "skillCheckIds": [
+        "inspection",
+        "encoder",
+        "sled",
+        "beacon",
+        "drop-data",
+        "film",
+        "same-speed-or-place",
+        "runway-clearance",
+        "cp1-raw-g",
+        "cp1-trigger"
+      ],
+      "skillCheckItems": "3e73eecc787b80fb0a5bcf8b8a19af2c7724ae2fa1589f3d0f7267e99bbfba38",
+      "challenge": null
+    },
+    {
+      "id": "free-body",
+      "topic": "forces",
+      "checkpoints": 20,
+      "route": "free-body",
+      "progressRevision": 1,
+      "asSaved": "20002c649a5139ebdb67632488dea30a0b7d3d12eb558ac0da72dff212677cd0",
+      "checkpointSequence": "8c414135afaea272822d18286bd9f924e0d933654096c6c147919d111350de25",
+      "skillCheckIds": [
+        "table",
+        "pole",
+        "ice",
+        "ladder-card.a",
+        "ladder-card.b"
+      ],
+      "skillCheckItems": "68391401c9fa33a37364dc84a33ad7823063949285d2aeb87fc5417c8d6922a3",
+      "challenge": "panel-diagram"
+    },
+    {
+      "id": "f-ma",
+      "topic": "forces",
+      "checkpoints": 21,
+      "route": "f-ma",
+      "progressRevision": 1,
+      "asSaved": "3cbbd2596c9855f085ec1d4a54cfd6104e57a970407ca65c138fd3c1b74aaa10",
+      "checkpointSequence": "d2a5deb3e56f1b1393309b91049301f9e97aad4b59c4362d1a8d95d9899babba",
+      "skillCheckIds": [
+        "rocket",
+        "book-graph",
+        "puck",
+        "tow.a",
+        "tow.b"
+      ],
+      "skillCheckItems": "f479d682e919b92e4450591dbdc4b9d152a0b11f23d0c0b3b9e07f80ad85d86a",
+      "challenge": "force-direction"
+    },
+    {
+      "id": "normal-reaction",
+      "topic": "forces",
+      "checkpoints": 21,
+      "route": "normal-reaction",
+      "progressRevision": 1,
+      "asSaved": "0468aed7d0eb486f811b3dc652661214574829b33f7ed079e0beaf40d9194739",
+      "checkpointSequence": "22b48cf14b6439d55785a2c43c73100fa187f4247774ccbe5ecf09c224652c6e",
+      "skillCheckIds": [
+        "down-slow",
+        "scales-sort",
+        "free-fall",
+        "passenger.a",
+        "passenger.b"
+      ],
+      "skillCheckItems": "e17170e521cd9c90aa18fe8a50d730c1f054a7de7dfcf8cc22dcac11542cc302",
+      "challenge": "contact-pair"
+    },
+    {
+      "id": "terminal-velocity",
+      "topic": "forces",
+      "checkpoints": 21,
+      "route": "terminal-velocity",
+      "progressRevision": 1,
+      "asSaved": "f12bcf403145a467c1f43535ba7cf32b5695686c5dcd1774b5ca43fe7c17cd5d",
+      "checkpointSequence": "fad079f59517f586a364bb739b4e5478a26eb13c1354bdfe80905996dd74d919",
+      "skillCheckIds": [
+        "cyclist",
+        "tuck",
+        "down",
+        "shuttle.a",
+        "shuttle.b"
+      ],
+      "skillCheckItems": "f6d4ebb28664670636487e260642e6867d7360d94fd5b4e6d86ccf34ece80269",
+      "challenge": null
+    },
+    {
+      "id": "momentum",
+      "topic": "momentum-moments",
+      "checkpoints": 17,
+      "route": "momentum",
+      "progressRevision": null,
+      "asSaved": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738",
+      "checkpointSequence": "b82f114432634b572a5780226596a846fd465b86e36ff195452bce808f14b419",
+      "skillCheckIds": [
+        "skaters",
+        "drop-error",
+        "tennis",
+        "rebound.a",
+        "rebound.b"
+      ],
+      "skillCheckItems": "c7611c120b60f565ad87503d9c629424c298df100de032ddd440ecc464c2c48e",
+      "challenge": null
+    },
+    {
+      "id": "collisions",
+      "topic": "momentum-moments",
+      "checkpoints": 20,
+      "route": "collisions",
+      "progressRevision": null,
+      "asSaved": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738",
+      "checkpointSequence": "6dd7cce0b0cc55cc25f8fbb981bd9d412eab191e877417dd552064089909adb2",
+      "skillCheckIds": [
+        "wagons",
+        "gliders",
+        "falling",
+        "release.a",
+        "release.b"
+      ],
+      "skillCheckItems": "9c90e13ab9f52224c7307e3ac62dad080cabad413c873e3b131a2a808411b382",
+      "challenge": "missing-gate"
+    },
+    {
+      "id": "moments",
+      "topic": "momentum-moments",
+      "checkpoints": 17,
+      "route": "moments",
+      "progressRevision": null,
+      "asSaved": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738",
+      "checkpointSequence": "dfbd3093c26e012ed1f2299587e7af5ba6a93d8446c6b52d8aae890d20905a66",
+      "skillCheckIds": [
+        "pedal",
+        "wheel",
+        "slide",
+        "bolt.a",
+        "bolt.b"
+      ],
+      "skillCheckItems": "c2d295cd599a6a3ccdfe137e5dcf8c9a5285de91f6dcc3c523bec4a70d46cf22",
+      "challenge": null
+    },
+    {
+      "id": "balance",
+      "topic": "momentum-moments",
+      "checkpoints": 18,
+      "route": "balance",
+      "progressRevision": null,
+      "asSaved": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738",
+      "checkpointSequence": "e0c12c1e6114e40fc18c7b4079a5839930caf92e67eb622e087ec502779f35b1",
+      "skillCheckIds": [
+        "barrow",
+        "moment-about",
+        "any",
+        "trestles.a",
+        "trestles.b"
+      ],
+      "skillCheckItems": "7e28b674274f1e47f4df1be25b2a7bdfa3af4f0e6453acc850df142415b3c5af",
+      "challenge": null
+    },
+    {
+      "id": "work",
+      "topic": "energy",
+      "checkpoints": 19,
+      "route": "work",
+      "progressRevision": 1,
+      "asSaved": "93588a12b276de47c135da3a1557b1101a45da7f0083e7318df15e5fc6fcc3fc",
+      "checkpointSequence": "4924db88a6ca4bb60d364b786db70ac72336d5dc2143b21c99067556a318bc37",
+      "skillCheckIds": [
+        "mower",
+        "work-sort",
+        "joule",
+        "stairs.a",
+        "stairs.b"
+      ],
+      "skillCheckItems": "30becf6dada934029e5eee6e5b64f77e0ae387b33128ef58f4e569a1195a68c0",
+      "challenge": null
+    },
+    {
+      "id": "ke-gpe",
+      "topic": "energy",
+      "checkpoints": 20,
+      "route": "ke-gpe",
+      "progressRevision": 1,
+      "asSaved": "f8d745367693e01ece30c7579f3ecc59c0b3b4a96884a3489bd76b1229a82d0e",
+      "checkpointSequence": "df2ab692f64e751f3bdf53f98c0801e80b8792cbdd75f032894378f5d2263079",
+      "skillCheckIds": [
+        "cricket",
+        "braking",
+        "half-speed",
+        "serve.a",
+        "serve.b"
+      ],
+      "skillCheckItems": "63937fc5d644ecc202020a339172643606c38e4dffea9bfce8ad6a82f4f93323",
+      "challenge": null
+    },
+    {
+      "id": "conservation",
+      "topic": "energy",
+      "checkpoints": 20,
+      "route": "conservation",
+      "progressRevision": 1,
+      "asSaved": "f8d745367693e01ece30c7579f3ecc59c0b3b4a96884a3489bd76b1229a82d0e",
+      "checkpointSequence": "7742c6efb8ed7c1271b010580b9f9ba23a49488f42aa7b3421a9d0738255bb21",
+      "skillCheckIds": [
+        "coaster",
+        "skater",
+        "ramps",
+        "freewheel.a",
+        "freewheel.b"
+      ],
+      "skillCheckItems": "7db345ddb15b279790cdea9d9ef7a2f4057da86bfc5338530b27711fce13503f",
+      "challenge": null
+    },
+    {
+      "id": "power",
+      "topic": "energy",
+      "checkpoints": 22,
+      "route": "power",
+      "progressRevision": 1,
+      "asSaved": "0fbbcd0c9669b7a82f9d48c7389ab89d6544835029a1279cac5669931e8d5df4",
+      "checkpointSequence": "5b63d62fc697058fae7f58ca4978b89073b5ab8557b14bda1887dd7eeadd3c76",
+      "skillCheckIds": [
+        "car",
+        "max-eff",
+        "lift-power",
+        "crane.a",
+        "crane.b"
+      ],
+      "skillCheckItems": "4cad9256ad17285b599a19c6c6c720a3b1a49cddc75c285a1a99f060e535cf4d",
+      "challenge": "energy-ledger"
+    },
+    {
+      "id": "density-upthrust",
+      "topic": "fluids",
+      "checkpoints": 18,
+      "route": "density-upthrust",
+      "progressRevision": null,
+      "asSaved": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738",
+      "checkpointSequence": "b81701badd8b020a83660ada0f6b17b4c01774f49e37bb97cb935b8605315400",
+      "skillCheckIds": [
+        "balloon",
+        "forces",
+        "river",
+        "ice.a",
+        "ice.b"
+      ],
+      "skillCheckItems": "ecb4c2a060c757fe4235650d6282b396ae44b02f9e2736cee4df952d3ad635a2",
+      "challenge": null
+    },
+    {
+      "id": "viscosity",
+      "topic": "fluids",
+      "checkpoints": 19,
+      "route": "viscosity",
+      "progressRevision": null,
+      "asSaved": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738",
+      "checkpointSequence": "9d0610139ae34a5f34b825d85417f8b47f07d044873dd6a35c1492921d5080d0",
+      "skillCheckIds": [
+        "castor",
+        "stokes-sort",
+        "bubble",
+        "fall-method.a",
+        "fall-method.b"
+      ],
+      "skillCheckItems": "7d1988a4a0a05ce35cd42c1e3e8174122d05700dd505691510a513b87ff3d779",
+      "challenge": "viscosity-trace"
+    },
+    {
+      "id": "hooke",
+      "topic": "materials",
+      "checkpoints": 19,
+      "route": "hooke",
+      "progressRevision": 1,
+      "asSaved": "93588a12b276de47c135da3a1557b1101a45da7f0083e7318df15e5fc6fcc3fc",
+      "checkpointSequence": "d5accd7e583c1d48b13782a89511eed4dddcc678b191a25d497e50253a412968",
+      "skillCheckIds": [
+        "launcher",
+        "pair-error",
+        "coils",
+        "side-by-side.a",
+        "side-by-side.b"
+      ],
+      "skillCheckItems": "4b73b1dcab8879f579ddf1e4cf37acc018ffa3a1f0833bc00b30ccc1c73009b5",
+      "challenge": null
+    },
+    {
+      "id": "young",
+      "topic": "materials",
+      "checkpoints": 20,
+      "route": "young",
+      "progressRevision": 1,
+      "asSaved": "1e33c9aa49508f89f69797c8c2369d9e2754b5040948ad496e2f1593c0503866",
+      "checkpointSequence": "42df191868f98a8f5e286e386f0f86956d04e52b9982c16e6437199542ee2cbd",
+      "skillCheckIds": [
+        "extension",
+        "elastic-why",
+        "halved",
+        "steel-wire.a",
+        "steel-wire.b"
+      ],
+      "skillCheckItems": "8999a6c8607558391655018989597313c2a133ecc910bc335c5c0dc61c4a9d37",
+      "challenge": null
+    },
+    {
+      "id": "material-graphs",
+      "topic": "materials",
+      "checkpoints": 20,
+      "route": "material-graphs",
+      "progressRevision": 1,
+      "asSaved": "be4499c3407843f8c6819766a6872deb78cab0c8027a13a1b290e5cba5892047",
+      "checkpointSequence": "89dac553be065bcace7b96ecd86fc820839edd53d18dff25779ebe66d6599135",
+      "skillCheckIds": [
+        "breaking",
+        "unloading",
+        "describe",
+        "copper-wire.a",
+        "copper-wire.b"
+      ],
+      "skillCheckItems": "7f581f841bec027253f9762b5f02e269f5d771173fa8ac20b0afb809719abee8",
+      "challenge": null
+    },
+    {
+      "id": "strain-energy",
+      "topic": "materials",
+      "checkpoints": 20,
+      "route": "strain-energy",
+      "progressRevision": 1,
+      "asSaved": "b736ab953364e8afc77a8e068418db324041f95d948aae961e70082f824b7c2b",
+      "checkpointSequence": "63f5b89d8a1d8df8b1548bf615e62f311004ba2b147b8bbc6957c1d2fdefd828",
+      "skillCheckIds": [
+        "stretch",
+        "wire-error",
+        "band",
+        "ball-up.a",
+        "ball-up.b"
+      ],
+      "skillCheckItems": "8e0df4fbe36fb0ce31d9d52c6e839dd82a4e10f200a21618f9a78065aa2b2023",
+      "challenge": "wire-test"
+    }
+  ],
+  "redirects": {
+    "vectors-signs": "distance-direction",
+    "motion-graphs": "velocity-graph",
+    "suvat": "constant-acceleration",
+    "up-stop-down": "measuring-g",
+    "resolving": "adding-vectors",
+    "projectiles": "one-clock"
+  }
+}

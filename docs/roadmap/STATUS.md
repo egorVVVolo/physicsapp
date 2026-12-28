@@ -2,6 +2,12 @@
 
 [Индекс](README.md) · [Развилки](decisions/together/README.md)
 
+## 28 December 2026 · Stage 1 engineering complete
+
+[Demonstration and coverage gaps](specs/stage1-results.md) · [Lesson actions](specs/stage1-actions.tsv)
+
+All six sections passed the simulated restart and switch-off checks. Keep main as the baseline. Defer expansion until lesson authoring addresses the gaps in numerical answers (24 skills) and dedicated Fresh items (21 skills). These sets overlap. The new reader runs only in QA. Independent educational review and real learner trials remain outstanding. D01 and D03 stay open.
+
 ## 28 December 2026 · Second look and Me
 
 Me now honours the same “Done for now” receipt as Practice. Starting the rebound pilot checks that the original miss is still eligible. Dismissal never adds independent credit. A new missed run has its own timestamp. Verified in the browser with a dismissed receipt and in the store tests with a later miss.
@@ -38,5 +44,57 @@ Me now honours the same “Done for now” receipt as Practice. Starting the reb
 | 25.12.2026 | 1.01 | подтверждено | Ассистент | Проверены c033343, 6b330d9 и d94e3ff, параметры off и both описаны в разборе | Сборки и сценарии восстановления относятся к 1.02 |
 | 25.12.2026 | 1.03 | на проверке | Ассистент | Для main и I52 совпал полный JSON контракта, 28 уроков и 463 шага | После выбора базы D01 повторить на интеграционной ветке |
 | 25.12.2026 | 2.01 | в работе | Ассистент | US02, US03, US06 и разметка проверок Momentum | Согласовать условие сокращения D03 и D07 |
+| 28.12.2026 | 1.01 | подтверждено | Ассистент | [Git and flag comparison with d94e3ff](specs/stage1-results.md) | D01 open |
+| 28.12.2026 | 1.02 | подтверждено | Ассистент | [Isolated I52 builds and browser routes](specs/stage1-results.md) | — |
+| 28.12.2026 | 1.03 | подтверждено | Ассистент | [28 lessons and 463 positions](specs/stage1-results.md) | — |
+| 28.12.2026 | 1.04 | подтверждено | Ассистент | [Three pilot action inventories](specs/stage1-results.md) | — |
+| 28.12.2026 | 1.05 | подтверждено | Ассистент | [Versioned skill IDs and aliases](specs/stage1-results.md) | — |
+| 28.12.2026 | 1.06 | подтверждено | Ассистент | [Required edges and cycle checks](specs/stage1-results.md) | — |
+| 28.12.2026 | 1.07 | подтверждено | Ассистент | [Pilot roles and families](specs/stage1-results.md) | — |
+| 28.12.2026 | 1.08 | подтверждено | Ассистент | [Diagnostic questions for ambiguous errors](specs/stage1-results.md) | — |
+| 28.12.2026 | 1.09 | подтверждено | Ассистент | [All lesson inventories below](specs/stage1-results.md) | Coverage gaps recorded |
+| 28.12.2026 | 1.10 | подтверждено | Ассистент | [Storage ownership and versions](specs/stage1-results.md) | — |
+| 28.12.2026 | 1.11 | подтверждено | Ассистент | [Pure attempt reader](specs/stage1-results.md) | — |
+| 28.12.2026 | 1.12 | подтверждено | Ассистент | [Revision and help checks](specs/stage1-results.md) | — |
+| 28.12.2026 | 1.13 | подтверждено | Ассистент | [Fresh and review deduplication](specs/stage1-results.md) | — |
+| 28.12.2026 | 1.14 | подтверждено | Ассистент | [Starting Point full and forget](specs/stage1-results.md) | — |
+| 28.12.2026 | 1.15 | подтверждено | Ассистент | [Ordering and conflicting receipts](specs/stage1-results.md) | — |
+| 28.12.2026 | 1.16 | подтверждено | Ассистент | [Evidence transitions](specs/stage1-results.md) | — |
+| 28.12.2026 | 1.17 | подтверждено | Ассистент | [Due dates and delayed success](specs/stage1-results.md) | — |
+| 28.12.2026 | 1.18 | подтверждено | Ассистент | [Recommendation explanations](specs/stage1-results.md) | — |
+| 28.12.2026 | 1.19 | подтверждено | Ассистент | [Incomplete reads and opt-out](specs/stage1-results.md) | — |
+| 28.12.2026 | 1.20 | подтверждено | Ассистент | [265 legacy positions and restart checks](specs/stage1-results.md) | — |
+| 28.12.2026 | 1.21 | подтверждено | Ассистент | [19 prelabelled cases matched](specs/stage1-results.md) | Independent human review pending |
+| 28.12.2026 | 1.22 | подтверждено | Ассистент | [Three shadow comparisons](specs/stage1-results.md) | — |
+| 28.12.2026 | 1.23 | подтверждено | Ассистент | [Median, p95 and superseded reads](specs/stage1-results.md) | — |
+| 28.12.2026 | 1.24 | подтверждено | Ассистент | [Six sections restored and switched off](specs/stage1-results.md) | No rollout |
+| 28.12.2026 | L01A | подтверждено | Ассистент | [average-speed](specs/stage1-actions.tsv#L2-L12) | — |
+| 28.12.2026 | L02A | подтверждено | Ассистент | [distance-direction](specs/stage1-actions.tsv#L13-L23) | — |
+| 28.12.2026 | L03A | подтверждено | Ассистент | [position-graph](specs/stage1-actions.tsv#L24-L34) | — |
+| 28.12.2026 | L04A | подтверждено | Ассистент | [velocity-graph](specs/stage1-actions.tsv#L35-L46) | — |
+| 28.12.2026 | L05A | подтверждено | Ассистент | [another-seat](specs/stage1-actions.tsv#L47-L56) | — |
+| 28.12.2026 | L06A | подтверждено | Ассистент | [constant-acceleration](specs/stage1-actions.tsv#L57-L68) | — |
+| 28.12.2026 | L07A | подтверждено | Ассистент | [measuring-g](specs/stage1-actions.tsv#L69-L78) | — |
+| 28.12.2026 | L08A | подтверждено | Ассистент | [adding-vectors](specs/stage1-actions.tsv#L79-L90) | — |
+| 28.12.2026 | L09A | подтверждено | Ассистент | [one-clock](specs/stage1-actions.tsv#L91-L102) | — |
+| 28.12.2026 | L10A | подтверждено | Ассистент | [motion-workout](specs/stage1-actions.tsv#L103-L114) | — |
+| 28.12.2026 | L11A | подтверждено | Ассистент | [free-body](specs/stage1-actions.tsv#L115-L135) | — |
+| 28.12.2026 | L12A | подтверждено | Ассистент | [f-ma](specs/stage1-actions.tsv#L136-L157) | — |
+| 28.12.2026 | L13A | подтверждено | Ассистент | [normal-reaction](specs/stage1-actions.tsv#L158-L179) | — |
+| 28.12.2026 | L14A | подтверждено | Ассистент | [terminal-velocity](specs/stage1-actions.tsv#L180-L201) | — |
+| 28.12.2026 | L15A | подтверждено | Ассистент | [momentum](specs/stage1-actions.tsv#L202-L219) | — |
+| 28.12.2026 | L16A | подтверждено | Ассистент | [collisions](specs/stage1-actions.tsv#L220-L240) | — |
+| 28.12.2026 | L17A | подтверждено | Ассистент | [moments](specs/stage1-actions.tsv#L241-L258) | — |
+| 28.12.2026 | L18A | подтверждено | Ассистент | [balance](specs/stage1-actions.tsv#L259-L277) | — |
+| 28.12.2026 | L19A | подтверждено | Ассистент | [work](specs/stage1-actions.tsv#L278-L297) | — |
+| 28.12.2026 | L20A | подтверждено | Ассистент | [ke-gpe](specs/stage1-actions.tsv#L298-L318) | — |
+| 28.12.2026 | L21A | подтверждено | Ассистент | [conservation](specs/stage1-actions.tsv#L319-L339) | — |
+| 28.12.2026 | L22A | подтверждено | Ассистент | [power](specs/stage1-actions.tsv#L340-L362) | — |
+| 28.12.2026 | L23A | подтверждено | Ассистент | [density-upthrust](specs/stage1-actions.tsv#L363-L381) | — |
+| 28.12.2026 | L24A | подтверждено | Ассистент | [viscosity](specs/stage1-actions.tsv#L382-L401) | — |
+| 28.12.2026 | L25A | подтверждено | Ассистент | [hooke](specs/stage1-actions.tsv#L402-L421) | — |
+| 28.12.2026 | L26A | подтверждено | Ассистент | [young](specs/stage1-actions.tsv#L422-L442) | — |
+| 28.12.2026 | L27A | подтверждено | Ассистент | [material-graphs](specs/stage1-actions.tsv#L443-L463) | — |
+| 28.12.2026 | L28A | подтверждено | Ассистент | [strain-energy](specs/stage1-actions.tsv#L464-L484) | — |
 
 Статусы — в работе, на проверке, подтверждено, отложено, заблокировано, открыто повторно. Для блокировки назвать конкретную зависимость и доступную параллельную работу. Если обнаружен новый пробел, добавить новый постоянный ID без перенумерации старых. Исправление принятого решения оформлять новой записью со ссылкой на прежнюю.

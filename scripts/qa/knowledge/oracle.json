@@ -1,0 +1,21 @@
+[
+  ["Only viewed", "", "unseen", 0, "try"],
+  ["Skipped", "A:skip", "unseen", 0, "try"],
+  ["Probe only", "A:probe", "unseen", 0, "try"],
+  ["Self assessment", "A:self", "unseen", 0, "try"],
+  ["Revealed", "A:revealed", "practising", 0, "clarify"],
+  ["Wrong then helped then familiar", "A:miss A:assisted A:solo", "practising", 0, "clarify"],
+  ["Correction without a hint", "A:corrected", "practising", 0, "clarify"],
+  ["Repeated application", "B:solo B:solo", "independent", 1, "transfer"],
+  ["Two new methods today", "B:solo C:solo", "consistent", 2, "offer-shorter"],
+  ["Delayed by less than a week", "B:solo C:solo D:solo:6", "consistent", 3, "offer-shorter"],
+  ["Delayed new application", "B:solo C:solo D:solo:7", "retained", 3, "offer-shorter"],
+  ["Delayed repeat", "B:solo C:solo B:solo:7", "consistent", 2, "offer-shorter"],
+  ["Sign conflict", "B:solo C:solo A:miss:1 A:assisted:2", "consistent", 2, "clarify"],
+  ["Familiar after conflict", "B:solo C:solo A:miss:1 B:solo:2", "consistent", 2, "clarify"],
+  ["New after conflict", "B:solo C:solo A:miss:1 D:solo:2", "consistent", 3, "offer-shorter"],
+  ["Missing history", "A:limited", "practising", 0, "transfer"],
+  ["Recognition only", "A:choice", "recognised", 1, "transfer"],
+  ["Two choices", "A:choice B:choice", "recognised", 2, "transfer"],
+  ["Tied conflicting family", "A:solo A:miss", "practising", 0, "clarify"]
+]

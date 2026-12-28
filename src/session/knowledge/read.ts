@@ -13,7 +13,7 @@ import { projectSkills, type Observation } from './model.ts';
 
 type ReadOnlyDevice = { getItem(key: string): Promise<string | null> };
 const keys = ['finished/v1', 'memory/v1', FRESH_KEY, ...pilots.map(id => 'runs/v1/' + id)];
-const cues = new Map([
+export const cues = new Map([
   ['tennis/speeds', 'What sign does velocity have after the bounce?'],
   ['tennis/toward', 'Which way does the change in momentum point?'],
   ['rebound.a/plus', 'Which direction did you choose as positive?'],
@@ -76,7 +76,7 @@ export async function readKnowledge(device: ReadOnlyDevice, now: number) {
           }
           const result = outcome === 'independent' ? 'solo' :
             score && score[0] > 0 ? 'partial' : outcome;
-          rows.push({ id: 'run/' + id + '/' + run.at + '/' + part, at: run.at, skill, family, format,
+          rows.push({ id: 'run/' + id + '/' + run.at + '/' + part, at: run.at, skill, family, format, earliestAt:null,
             result, first: result === 'solo' ? 'right' : wrong.length ? 'wrong' : 'unknown',
             historyLimited: history.length >= 5 || (memory.cards[id + '/' + part]?.n ?? 0) > history.length,
             cue: cues.get(part + '/' + wrong[0]) });
@@ -109,7 +109,7 @@ export async function readKnowledge(device: ReadOnlyDevice, now: number) {
         const result = attempt.outcome === 'independent' ? 'solo'
           : attempt.outcome === 'incorrect' ? 'miss' : attempt.outcome;
         rows.push({ id: 'fresh/' + set.sessionId + '/' + item.id, skill, family: item.familyId,
-          format: item.screen.kind === 'choice' ? 'recognise' : 'apply', at: set.finishedAt, result,
+          format: item.screen.kind === 'choice' ? 'recognise' : 'apply', at: set.finishedAt, earliestAt:set.startedAt, result,
           first: attempt.usedHint || attempt.solutionBeforeCorrect ? 'unknown' : attempt.firstTryCorrect ? 'right' : 'wrong' });
       }
     }
