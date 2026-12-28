@@ -5,6 +5,7 @@ Speak Russian to Egor. Use English for UI, lessons, code and commits. Work auton
 ## Context
 
 - For “continue”, run `sh scripts/resume.sh` once. It prints [CURRENT.md](CURRENT.md) and local Git changes. Verify relevant changes against source. For a specific request, inspect local changes and the affected files directly.
+- Look up just the IDs needed with `node scripts/context.mjs 2.01 US02 D03 L15 steps:L15` (task, story, decision, lesson, inventory).
 - Use `rg -n` and focused ranges. Reuse unchanged findings. Consult only relevant sections of docs/PLAN.md, docs/roadmap/STATUS.md or archives when needed. Investigate deeper for physics, data loss or conflicting evidence.
 - After a work block replace the relevant CURRENT.md notes (under 1,000 tokens). Keep the last verified code SHA, decisions, checks, gaps and next task with paths. No running log. Update docs/PLAN.md on stage changes.
 
@@ -17,4 +18,4 @@ Speak Russian to Egor. Use English for UI, lessons, code and commits. Work auton
 
 ## Delivery
 
-Reproduce bugs, add regression tests where practical and recheck. Run focused tests during edits. Before delivering code run `sh scripts/check-quiet.sh` (npm run check and WPH11 scenes). Inspect failures from saved logs. Report gaps. Review the diff, commit only related changes and push to origin main unless directed otherwise.
+Reproduce bugs, add regression tests where practical and recheck. During edits use `sh scripts/check-quiet.sh path/to/file.test.ts` for focused tests. Before delivering code run `sh scripts/check-quiet.sh` (npm run check and WPH11 scenes). Inspect failures from saved logs. Report gaps. Review the diff, commit only related changes and push to origin main unless directed otherwise.
