@@ -421,7 +421,11 @@ function PracticeLanding() {
       ? <Action label="More" buttonRef={moreButton} onPress={openMore} wide={wide} />
       : <Action label="Review past work" onPress={history} icon="replay" wide={wide} />}
   </>);
-  const tools = alternatives && <View>{alternatives}</View>;
+  const tools = alternatives && <View>
+    {alternatives}
+    {(process.env.EXPO_PUBLIC_ROUTE_LAB === 'pilot' || process.env.EXPO_PUBLIC_ROUTE_LAB === 'all') &&
+      <Action label="Try a prediction" detail="Optional practice routes" onPress={() => router.push('/pilot/routes')} wide={wide} />}
+  </View>;
   const drawing = !hubLarge && <>
     {preview && <View style={[styles.apparatus, { justifyContent: 'center' }]}>
       <MixedIllustration lessonId={preview} height={wide ? 164 : compact ? 84 : 112} />

@@ -399,3 +399,12 @@ export const reboundPractice = createReboundStore(AsyncStorage, withStudyWrite, 
     { lessonId: 'momentum', partId: 'rebound.a' })) return;
   return state.lastRuns.momentum;
 });
+
+// A stale tab must never overwrite a newer draft. Keep pilot writes out of study progress.
+const labKey = 'pilot/routes/v1';
+const labWrite = writerFor(labKey);
+export const loadLab = () => labWrite(() => AsyncStorage.getItem(labKey));
+export const saveLab = (previous: string | null, next: string) => labWrite(async () => {
+  if (await AsyncStorage.getItem(labKey) !== previous) throw Error('Practice changed');
+  await AsyncStorage.setItem(labKey, next);
+});
