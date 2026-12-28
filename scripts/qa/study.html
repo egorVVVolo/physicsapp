@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Physics • Study map</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f3f6ff;background:radial-gradient(ellipse at 70% 0%,#192640,transparent 58%),#0a101d;min-height:100vh;font:16px/1.45 system-ui,sans-serif}
+main{width:min(100%,1030px);margin:auto;padding:20px clamp(15px,4vw,36px)}
+header,nav,.line,label{display:flex;justify-content:space-between;align-items:center;gap:8px}
+header{margin-bottom:26px}header strong{letter-spacing:-.7px;font-size:21px}header span,b{color:#61e6ca}
+button,input{font:inherit;border:0;color:inherit;background:#202e46;padding:12px 16px;border-radius:15px;cursor:pointer;font-weight:600;transition:background .18s,transform .15s}
+button:hover{background:#324667}button:active{transform:scale(.97)}button:focus-visible,input:focus-visible{outline:3px solid #aea4ff}
+nav{display:none}header button,nav button,.small{font-size:13px;padding:10px 12px}
+.grid{display:grid;grid-template-columns:1.04fr 1fr;gap:24px;align-items:start}
+article,aside{padding:clamp(16px,2.4vw,28px);background:#101a2bee;border-radius:26px;box-shadow:0 12px 42px #050c1929}
+small,footer,p{color:#a7b9d1}small{font-size:13px}p{margin:10px 0 16px;font-size:15px}
+h1,h2{line-height:1.2;letter-spacing:-.65px;margin:12px 0 18px;font-size:clamp(21px,3vw,26px);font-weight:620}
+h2{font-size:21px;margin:0}figure{margin:0 0 16px;background:#141e31;border-radius:18px;overflow:hidden}svg{display:block;width:100%}
+label{color:#c1d1ea}input{width:0;flex:1;font-size:20px;cursor:text}label button{font-size:20px}
+.primary{display:block;width:100%;background:#61e6ca;color:#0c292a;margin-top:14px;padding:15px}.primary:hover{background:#90f4dd}
+.kicker{font-size:12px;letter-spacing:1.4px;text-transform:uppercase;font-weight:650;color:#61e6ca}
+#atlas{position:relative;aspect-ratio:340/322;margin:8px auto;width:100%;max-width:420px}
+#atlas button{position:absolute;transform:translate(-50%,-50%);background:transparent;width:31%;padding:0;font-size:12px;color:#bfcee6}
+i{background:#192941;display:grid;place-items:center;border-radius:50%;margin:0 auto 4px;font:600 16px system-ui;height:39px;width:39px;color:var(--tone);box-shadow:0 0 0 1.6px var(--tone)}
+#atlas button:hover i,#atlas button.active i{box-shadow:0 0 0 2px var(--tone),0 0 0 7px #abbdfa1c,0 0 24px #70f8d743}
+#atlas button.active{color:white}#atlas button em{color:#ffcb84;font-style:normal;position:absolute;top:-3px;margin-left:12px}
+.summary{background:#19263c;border-radius:18px;padding:15px}.summary p{margin:7px 0 0}
+footer{font-size:12px;padding:18px 0}footer button{padding:8px;background:transparent;color:inherit}
+#notice{color:#ffca80}details{margin-top:12px;color:#bdd1ee;font-size:14px}summary{cursor:pointer}
+@media(max-width:740px){main{max-width:506px;padding-top:12px}nav{display:flex;margin-bottom:12px;background:#151f34;padding:4px;border-radius:16px}nav button{flex:1;background:transparent}nav .on{background:#2c405e}header{margin-bottom:14px}.grid{display:block}.grid:not(.map) aside,.grid.map article{display:none}article,aside{padding:15px}h1{font-size:21px}}
+@media(prefers-reduced-motion:no-preference){figure,.summary{animation:appear .24s ease-out}@keyframes appear{from{opacity:.3;transform:translateY(4px)}}}
+</style></head>
+<body><main><header><strong><span>◒</span> Physics</strong><button id="sample">Explore a sample profile</button></header>
+<nav><button id="learn">Practice</button><button id="show">Skill map</button></nav>
+<div id="notice" role="status"></div><div class="grid"><article aria-live="polite"></article><aside></aside></div>
+<footer class="line"><span id="save"></span><button id="reset">Reset practice</button></footer></main>
+<script>
+/*ENGINE*/
+const $=s=>document.querySelector(s), panel=$('article'), map=$('aside');
+const names={speed:'Mean speed',stop:'Stops',direction:'Direction',slope:'Slope',area:'Signed area',distance:'Distance',momentum:'Momentum',total:'Total',change:'Change'};
+const marks={speed:'v̄',stop:'Δt',direction:'±',slope:'a',area:'Δx',distance:'s',momentum:'p',total:'Σp',change:'Δp'};
+const positions={speed:[54,31],stop:[54,114],direction:[211,31],slope:[159,114],area:[279,114],distance:[279,197],momentum:[104,197],change:[54,278],total:[159,278]};
+const levels={unseen:'Not tried',practising:'Practising',recognised:'Recognised',independent:'Solved solo',consistent:'Consistent',retained:'Recalled later'};
+const escapeText=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+let store, mine=[],sample=false,example=[],focus,plan,answered=false,hinted=false,step=0;
+try{store=openJournal(localStorage);mine=store.read(Date.now())}catch{store=null}
+function rows(){return sample?example:mine}
+function page(atlas){
+ $('.grid').className=atlas?'grid map':'grid';
+ $('#learn').className=atlas?'':'on';$('#show').className=atlas?'on':'';
+}
+function status(){
+ $('#notice').textContent=sample?'Sample history · separate from your practice':store?'':'Storage unavailable. This session stays in memory only.';
+ $('#save').textContent=sample?'Sample session':store?'Saved on this device · Offline practice':'Temporary session';
+ $('#sample').textContent=sample?'Back to my profile':'Explore a sample profile';
+ $('#reset').hidden=sample;
+}
+function draw(){
+ const state=coach(rows(),Date.now(),focus), profiles=state.profiles;
+ const current=focus||state.target, v=profiles[current];
+ const tone=p=>p.action==='clarify'?'#ffbf81':p.families>=2?'#61e6ca':p.families?'#aba2ff':'#637995';
+ const edges=skills.flatMap(s=>graph[s][1].map(parent=>{
+   const [x,y]=positions[parent],[a,b]=positions[s];
+   return '<path d="M'+x+' '+(y+48)+' V'+(y+55)+' H'+a+' V'+b+'" fill="none" stroke="#435675" stroke-width="1.6"/>';
+ })).join('');
+ const nodes=skills.map(s=>{
+   const [x,y]=positions[s],p=profiles[s];
+   return '<button data-id="'+s+'" class="'+(s===current?'active':'')+'" aria-label="'+graph[s][0]+', '+levels[p.level]+(p.reviewDue?', review due':'')+'" style="left:'+x/3.4+'%;top:'+(y+8)/3.22+'%;--tone:'+tone(p)+'"><i>'+marks[s]+'</i>'+names[s]+(p.reviewDue?'<em>●</em>':'')+'</button>';
+ }).join('');
+ map.innerHTML='<div class="line"><h2>Skill map</h2><small>'+skills.filter(s=>profiles[s].evidence.length).length+' / 9 explored</small></div><div id="atlas"><svg viewBox="0 0 340 322">'+edges+'</svg>'+nodes+'</div><div class="summary"><div class="line"><strong>'+graph[current][0]+'</strong><small style="color:'+(v.level==='unseen'?'#b3c1d8':tone(v))+'">'+levels[v.level]+'</small></div><p>'+v.families+' distinct solo solves · '+v.evidence.length+' observations</p><p>'+(v.reviewDue?'● Review due. ':'')+escapeText(state.reason)+'</p><button class="primary" id="pick">'+(state.familiar?'Practise again':'Practise this skill')+' →</button></div><details><summary>How to read the map</summary><p>Lines connect building blocks to related skills below. Purple marks one independent solve, mint marks two or more, and amber suggests a check. A dot means review is due. Only new problems add evidence.</p></details>';
+ map.querySelectorAll('[data-id]').forEach(el=>el.onclick=()=>{focus=el.dataset.id;draw()});
+ $('#pick').onclick=()=>{step=0;question(focus)};
+}
+function record(event){
+ if(!sample&&store){try{store.append(event)}catch{store=null}}
+ rows().push(event);status();
+}
+function question(id){
+ focus=id;plan=coach(rows(),Date.now(),id);answered=false;hinted=false;
+ const [s,name,q,a,u]=plan.problem;
+ panel.innerHTML='<div class="line"><div class="kicker">'+graph[s][0]+'</div><small>Question '+(step+1)+'</small></div><h1>'+q+'</h1><figure>'+figure(name)+'</figure><div id="answer"><form><label><button type="button" aria-label="Change sign" id="sign">±</button><input autocomplete="off" inputmode="decimal" aria-label="Answer" placeholder="Answer">'+u+'</label><button class="primary">Check answer</button></form><div class="line"><small id="msg"></small><button class="small" id="hint">Hint</button></div></div><details><summary>Why this question?</summary><p>'+escapeText(plan.reason)+'</p></details>';
+ const input=$('input');
+ $('#sign').onclick=()=>{input.value=input.value.startsWith('-')?input.value.slice(1):'-'+input.value;input.focus()};
+ $('#hint').onclick=()=>{if(hinted)return;
+ hinted=true;
+ const at=Date.now();
+ record({id:'help-'+at+'-'+rows().length,at,skill:s,family:name,format:'apply',result:'assisted',first:'unknown'});
+ draw();$('#msg').textContent=graph[s][2];$('#hint').hidden=true};
+ $('form').onsubmit=e=>{
+   e.preventDefault();if(answered)return;
+   const good=gradeNumber(plan.problem,input.value);
+   if(good===null){$('#msg').textContent='Enter one number.';return}
+   answered=true;step++;
+   const extra=extension.find(x=>x[1]===name);
+   const detail=extra?{why:extra[7]}:feedback(name,Number(input.value.replace('−','-').replace(',','.')));
+   const at=Date.now();
+   const event={id:'try-'+at+'-'+rows().length,at,skill:s,family:name,format:'apply',result:good?(hinted?'assisted':'solo'):'miss',first:hinted?'unknown':good?'right':'wrong',cue:good?undefined:detail.cue};
+   record(event);
+   const next=coach(rows(),Date.now());
+   const finish=step>=6||(step>=2&&good&&!hinted&&next.profiles[next.target].action!=='clarify'&&!next.profiles[next.target].reviewDue);
+   $('#answer').innerHTML='<div class="summary"><b style="color:'+(good?'#61e6ca':'#ffbf81')+'">'+(good?(hinted?'Solved with a hint':'Correct'):'Answer: '+a+' '+u)+'</b><p>'+escapeText(detail.cue||'')+'</p><p>'+escapeText(detail.why)+'</p></div><p>Next · '+graph[next.target][0]+'<br>'+escapeText(next.reason)+'</p><button class="primary" id="next">'+(finish?'View progress':'Continue →')+'</button>';
+   $('#next').onclick=()=>{if(finish){step=0;focus=undefined;draw();page(true);panel.innerHTML='<h2>Practice complete</h2><p>Choose a skill on your map or follow the recommendation.</p><button id="more" class="primary">Continue practice →</button>';$('#more').onclick=()=>question()}else question()};
+   draw();
+ };
+ status();draw();page(false);
+}
+$('#show').onclick=()=>page(true);$('#learn').onclick=()=>page(false);
+$('#sample').onclick=()=>{
+ sample=!sample;step=0;
+ if(sample)example=['walk','ferry','west','cross','triangle','mass','brake'].map((name,i)=>{
+  const p=bank.find(x=>x[1]===name);
+  return {id:'sample-'+i,skill:p[0],family:name,format:'apply',first:i===6?'wrong':'right',result:i===6?'miss':'solo',at:Date.now()-(i<2?9:1)*86400000+i};
+ });
+ question();if(sample)page(true);
+};
+$('#reset').onclick=()=>{
+ if(!confirm('Clear this offline practice history?'))return;
+ try{if(!store)store=openJournal(localStorage);store.reset()}catch{store=null;$('#notice').textContent='Saved history could not be cleared.';return}
+ mine=[];step=0;question();
+};
+question();
+</script></body></html>

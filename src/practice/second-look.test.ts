@@ -342,3 +342,19 @@ test('finishing a guided example does not dismiss an unused authored variant', a
   assert.deepEqual(await store.load(), {});
   assert.deepEqual(await store.loadRecommendations(), { [key(camera, cameraLesson)]: at });
 });
+
+test('a dismissed rebound stays out of recommendations without credit or hiding a later miss', async () => {
+  const part = 'rebound.a';
+  const target = { lessonId: 'momentum', partId: part };
+  const state = pack({ momentum: miss(part, 'momentum') });
+  const { store, kv } = storage(state);
+  const name = key(part, 'momentum');
+  kv.set(SECOND_LOOK_KEY, JSON.stringify({
+    v: 2, reviewed: { [name]: at }, closed: { [name]: at - 1 }, attempts: {}, used: {},
+  }));
+  assert.deepEqual(await store.load(), { [name]: at - 1 });
+  const retired = await store.loadRecommendations();
+  assert.equal(secondLook(state, retired, target), undefined);
+  state.lastRuns.momentum = miss(part, 'momentum', tomorrow);
+  assert.equal(secondLook(state, retired, target)?.at, tomorrow);
+});

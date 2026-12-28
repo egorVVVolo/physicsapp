@@ -61,15 +61,15 @@ export default function Me() {
   // Me's recommendations are only a preview, not a reason to repair a
   // pending Practice credit when the learner merely visits during the tour.
   const fresh = useFreshOverview(true, true).snapshot;
-  const [closedChecks, setClosedChecks] = useState<Awaited<ReturnType<typeof secondLookStore.load>> | null>();
+  const [retiredChecks, setRetiredChecks] = useState<Awaited<ReturnType<typeof secondLookStore.loadRecommendations>> | null>();
   useFocusEffect(useCallback(() => {
     let live = true;
-    setClosedChecks(undefined);
+    setRetiredChecks(undefined);
     // Refresh on return from a transfer. Until the receipt is known, do not
     // relaunch a task the learner might just have finished.
-    secondLookStore.load().then(records => { if (live) setClosedChecks(records); },
-      () => { if (live) setClosedChecks(null); });
-    return () => { live = false; setClosedChecks(undefined); };
+    secondLookStore.loadRecommendations().then(records => { if (live) setRetiredChecks(records); },
+      () => { if (live) setRetiredChecks(null); });
+    return () => { live = false; setRetiredChecks(undefined); };
   }, [readAttempt]));
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
@@ -375,8 +375,8 @@ export default function Me() {
   const displayed = evidence?.levels.find(l => l.id === picked);
   // A tab may still show the last visit's marks during a read. Never launch
   // a stale practice set, lesson or replay from that cached snapshot.
-  const action = !guided && current && evidence && profileReady && closedChecks && fresh.kind !== 'loading'
-    ? resultAction(evidence.levels, current, view, readyState, fresh.kind === 'ready' ? fresh : null, closedChecks)
+  const action = !guided && current && evidence && profileReady && retiredChecks && fresh.kind !== 'loading'
+    ? resultAction(evidence.levels, current, view, readyState, fresh.kind === 'ready' ? fresh : null, retiredChecks)
     : null;
   const go = () => {
     if (!action || launching.current || !visible || !interactable || desktopBackPending.current) return;
@@ -407,6 +407,7 @@ export default function Me() {
     </Pressable> : <View style={styles.target} />);
   const detailTitle = view.kind === 'detail' ? current?.lessons.find(row => row.id === view.lessonId)?.title : undefined;
   const results = current && <LessonResults level={current} view={view} onChange={moveView}
+    reboundAction={!!action && typeof action.href !== 'string' && action.href.pathname === '/quick-check' && action.href.params.item === 'rebound'}
     recommendation={action && <Suggestion action={action} onPress={go} detailTitle={detailTitle} />}
     compactRecommendation={action && <Suggestion action={action} onPress={go} compact />} />;
   const canStart = tour.firstVisit && profileReady && !readError && !retrying && isNewLearner(readyState);

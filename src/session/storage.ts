@@ -1,4 +1,5 @@
 // Progress is kept on the device (in the browser: localStorage). The only file that touches storage.
+import { createReboundStore } from './knowledge/rebound';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import type { Lesson } from '@/content/types';
@@ -12,7 +13,7 @@ import { parseMemory, type Memory } from '@/practice/memory';
 import { createTutorVisitStore } from '@/tutor/visit';
 import { createReadinessStore } from '@/practice/readiness';
 import { createMixedStore } from '@/practice/mixed-storage';
-import { createSecondLookStore } from '@/practice/second-look';
+import { createSecondLookStore, readRetiredChecks, secondLook, type SecondLookState } from '@/practice/second-look';
 import { lessons } from '@/content/lessons';
 import { createFieldworkStore, FIELDWORK_KEY, type FieldworkId } from '../fieldwork/state';
 import { createClaimStore, CLAIM_KEY } from '../fieldwork/claimState';
@@ -373,7 +374,7 @@ export async function resetProgress(): Promise<void> {
   await firstFlight.reset(previous, keys);
 }
 
-export const secondLookStore = createSecondLookStore(AsyncStorage, withStudyWrite, async lessonId => {
+async function secondLookState(lessonId: string): Promise<SecondLookState> {
   const [registeredFinished, memory, runs, progress] = await Promise.all([
     loadFinishedLessons(true), loadMemory(true), loadRuns(lessonId, true),
     loadProgress(lessons[lessonId], true),
@@ -382,9 +383,19 @@ export const secondLookStore = createSecondLookStore(AsyncStorage, withStudyWrit
     registeredFinished, memory, lastRuns: { [lessonId]: runs.at(-1) },
     saved: progress ? { [lessonId]: { index: progress.state.index, finished: progress.state.finished, updatedAt: progress.updatedAt } } : {},
   };
-});
+}
 
+export const secondLookStore = createSecondLookStore(AsyncStorage, withStudyWrite, secondLookState);
 export const mixedReview = createMixedStore(AsyncStorage, withStudyWrite, () => loadFinishedLessons(true));
 export const readinessCheck = createReadinessStore(AsyncStorage, withStudyWrite);
 export const tutorVisits = createTutorVisitStore(AsyncStorage);
 export const freshPractice = createFreshPractice(AsyncStorage, () => loadFinishedLessons(true), date => recordFinishedDay(date, true));
+
+export const reboundPractice = createReboundStore(AsyncStorage, withStudyWrite, async started => {
+  const state = await secondLookState('momentum');
+  if (!state.registeredFinished.has('momentum') || state.saved.momentum?.finished === false) return;
+  // A later review may retire the offer. Keep the learner's own practice history.
+  if (!started && !secondLook(state, await readRetiredChecks(AsyncStorage),
+    { lessonId: 'momentum', partId: 'rebound.a' })) return;
+  return state.lastRuns.momentum;
+});

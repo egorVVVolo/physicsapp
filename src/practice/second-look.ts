@@ -170,15 +170,26 @@ function freshFor(repair: Repair, variantFor: (check: QuickCheck) => QuickCheck 
     && alt.options[alt.correct] !== repair.check.options[repair.check.correct]) return alt;
 }
 
+// Dismissals suppress a suggestion without claiming an independent answer.
+function hidden({ closed, reviewed }: Notebook): SecondLookRecords {
+  const records = { ...closed };
+  for (const [key, at] of Object.entries(reviewed)) {
+    if (at > (records[key] ?? -1)) records[key] = at;
+  }
+  return records;
+}
+
+/** Read inside an existing study transaction without re-entering the write queue. */
+export async function readRetiredChecks(io: Pick<FreshIO, 'getItem'>) {
+  return hidden(readNotebook(await io.getItem(SECOND_LOOK_KEY)));
+}
+
 /** Run identity is scoped to the exact missed part and original item; a used
  * variant ID is reserved separately so a reused sibling cannot offer the same
  * seen solution as fresh. No source receipt or ordinary Quick check is edited. */
 export function createSecondLookStore(io: FreshIO, write: <T>(task: () => Promise<T>) => Promise<T>,
   source: (lessonId: string) => Promise<SecondLookState>, variantFor: (check: QuickCheck) => QuickCheck | undefined = secondLookVariant) {
   const read = async () => readNotebook(await io.getItem(SECOND_LOOK_KEY));
-  const hidden = ({ closed, reviewed }: Notebook) => ({ ...reviewed, ...closed, ...Object.fromEntries(
-    Object.entries(reviewed).filter(([key, at]) => at > (closed[key] ?? 0))),
-  });
   const resolve = async (repair: Repair, notebook: Notebook) => {
     const key = partKey(repair);
     if (!writableKeys.has(key) || !timestamp(repair.at)) throw new SecondLookChanged();
@@ -195,7 +206,7 @@ export function createSecondLookStore(io: FreshIO, write: <T>(task: () => Promis
   };
   return {
     load: () => write(async () => (await read()).closed),
-    loadRecommendations: () => write(async () => hidden(await read())),
+    loadRecommendations: () => write(() => readRetiredChecks(io)),
     list(lessonId: string) {
       return write(async () => isSecondLookLesson(lessonId)
         ? secondLookChoices(await source(lessonId), hidden(await read()), lessonId) : []);

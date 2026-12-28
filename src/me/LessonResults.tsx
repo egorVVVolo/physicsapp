@@ -1,3 +1,4 @@
+import { ReboundPractice } from '@/me/ReboundPractice';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -14,6 +15,7 @@ type Props = {
   level: LevelEvidence;
   view: ResultsView;
   onChange: (view: ResultsView) => void;
+  reboundAction?: boolean;
   recommendation?: ReactNode;
   compactRecommendation?: ReactNode;
 };
@@ -89,7 +91,7 @@ export function LessonResults(props: Props) {
   return <TopicResults key={props.level.id} {...props} />;
 }
 
-function TopicResults({ level, view, onChange, recommendation, compactRecommendation }: Props) {
+function TopicResults({ reboundAction, level, view, onChange, recommendation, compactRecommendation }: Props) {
   const { palette: p } = useTheme();
   const desktop = useDesktopAnswer();
   const { width, height } = useWindowDimensions();
@@ -155,6 +157,9 @@ function TopicResults({ level, view, onChange, recommendation, compactRecommenda
     );
   };
 
+  const suggestion = !all && !!recommendation && <View key={String(useCompact)} onLayout={measure(scope + (useCompact ? ':compact' : ':full'))}>
+    {useCompact ? compactRecommendation : recommendation}
+  </View>;
   return (
     <ScrollView ref={viewport} testID="me-results" onLayout={measure('viewport')}
       bounces={false} alwaysBounceVertical={false} style={styles.viewport}
@@ -192,9 +197,9 @@ function TopicResults({ level, view, onChange, recommendation, compactRecommenda
           {pagerButton(false)}
         </View>}
       </>}
-      {!all && !!recommendation && <View key={String(useCompact)} onLayout={measure(scope + (useCompact ? ':compact' : ':full'))}>
-        {useCompact ? compactRecommendation : recommendation}
-      </View>}
+      {detail && detail.id === 'momentum' && detail.registered && detail.score && !detail.retrying
+        ? <ReboundPractice fallback={suggestion} replace={reboundAction} />
+        : suggestion}
     </ScrollView>
   );
 }

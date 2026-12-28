@@ -2,6 +2,16 @@
 
 [Индекс](README.md) · [Развилки](decisions/together/README.md)
 
+## 28 December 2026 · Second look and Me
+
+Me now honours the same “Done for now” receipt as Practice. Starting the rebound pilot checks that the original miss is still eligible. Dismissal never adds independent credit. A new missed run has its own timestamp. Verified in the browser with a dismissed receipt and in the store tests with a later miss.
+
+## 26 December 2026 · Stage 1 in progress
+
+[US13](decisions/egor/adaptive-check.md) now runs behind an opt-in Expo flag on the full main baseline 86cf955. [Implementation, checks and limits](decisions/engineering/I54.md#us13-integration-on-86cf955). Chromium covered a wrong final velocity, optional review, a retry resumed in Me, reload and a time-shifted transfer. The original 6/7 stayed intact. The pilot still needs a physical phone and learner observation. The I52 bundle was not applied.
+
+## Earlier record
+
 25 декабря 2026. Составлена первая редакция плана. Задачи реализации не начаты. Предыдущий аудит не заменяет воспроизведение на выбранной базе. Действующая сборка и публичная версия могут различаться.
 
 Начат анализ по [первым историям](stories.md). [Версии, материалы и варианты модели](specs/pilot.md). Изменений приложения нет.

@@ -1,3 +1,4 @@
+import { ReboundPractice } from '@/me/ReboundPractice';
 // Start with the actual final-check result and one follow-up when the receipt
 // supports it. The original drawing-sheet details remain available on request.
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
@@ -139,6 +140,10 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
   const stacked = labelWidth < 90 * fontScale;
   const rule = [styles.rule, stacked && styles.stackedRule, { backgroundColor: p.paperLine }] as const;
   const cell = { compact, stacked, weighted, caption: type.context };
+  const reviewCard = review && <View style={[styles.focusCard, { backgroundColor: p.paper }]}>
+    <LessonCheckAction testID="lesson-miss-action" check={review} onPress={() => tryReview(review)} note="Ungraded" embedded />
+    {!!review.cue && <Text style={[styles.body, type.answer, styles.focusCue, { color: p.ink, borderTopColor: p.line }]}>{review.cue}</Text>}
+  </View>;
   const footer = <MainButton label={nextLabel} onPress={onNext ?? onDone} tone="level" color={c} />;
   const displayedScore = scoreAvailable ? `${score.earned}/${score.available} marks in the final check` : 'No complete score saved';
   const scoreBlock = (
@@ -169,10 +174,7 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
           <ScrollView bounces={false} alwaysBounceVertical={false} contentContainerStyle={styles.summaryReading}>
             <View style={[styles.summaryColumn, tightSummary && styles.summaryColumnTight]}>
               {scoreBlock}
-              {review && <View style={[styles.focusCard, { backgroundColor: p.paper }]}>
-                <LessonCheckAction testID="lesson-miss-action" check={review} onPress={() => tryReview(review)} note="Ungraded" embedded />
-                {!!review.cue && <Text style={[styles.body, type.answer, styles.focusCue, { color: p.ink, borderTopColor: p.line }]}>{review.cue}</Text>}
-              </View>}
+              {lesson.id === 'momentum' ? <ReboundPractice replace={review?.id === 'rebound.a'} fallback={reviewCard} /> : reviewCard}
               <View style={[styles.summaryActions, tightSummary && styles.summaryActionsTight]}>
                 <Pressable testID="lesson-revisit-steps" accessibilityRole="button"
                   accessibilityLabel={finalMisses.length === 1 ? 'Review this step' : `Review ${finalMisses.length} steps`}
@@ -201,6 +203,7 @@ export function Breakdown({ lesson, state, feel, feelFailed, onRate, onClose, on
         </Frame>
       ) : <Frame key="full" settleOnOpen footer={footer}>
         {scoreBlock}
+        {lesson.id === 'momentum' && <ReboundPractice />}
 
         {/* Legacy missing outcomes are not evidence that an answer was shown. */}
         {scoreAvailable && hasCompleteRibbon(ribbon, state) && <>
