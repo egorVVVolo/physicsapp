@@ -20,6 +20,6 @@ To open the scene previews, run `node prototypes/wph11/serve.mjs` and visit [the
 | `src/physics/`, `src/figures/` | Physics models and lesson diagrams |
 | `src/session/`, `src/practice/` | Saved progress and review |
 | `src/theme/`, `src/ui/` | Theme, shared controls and feedback |
-| [Project plan](docs/PLAN.md), [working rules](AGENTS.md) | Roadmap and current status |
+| [Current task](CURRENT.md), [working rules](AGENTS.md), [plan](docs/PLAN.md) | Resume with `sh scripts/resume.sh` |
 | [Codex guide](docs/CODEX.md) | Model settings, prompts and verification examples (Russian) |
 | [Archive](docs/archive/README.md) | Earlier plans, decisions and prototypes |

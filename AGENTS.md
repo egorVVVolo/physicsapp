@@ -1,25 +1,20 @@
-# Physicsapp
+# Physicsapp · Edexcel IAL WPH11
 
-Интерактивные уроки Pearson Edexcel International A Level Physics, Unit 1 (WPH11). С Егором общайся по-русски. Интерфейс, учебный материал, код и коммиты пиши по-английски.
+Speak Russian to Egor. Use English for UI, lessons, code and commits. Work autonomously within scope. Ask only about significant product decisions. Preserve others' work and model settings. Recent screen feedback takes priority.
 
-## Где искать контекст
+## Context
 
-- Для «продолжай» сверь [текущий этап](docs/PLAN.md) с последними изменениями в Git. [Архив](docs/archive/README.md) хранит историю. Свежий отзыв Егора о конкретном экране важнее старого согласования.
-- Для интерфейса и текста используй [принципы композиции и языка](docs/PRODUCT_CRAFT.md) и [дизайн-систему](docs/DESIGN.md). Для нового экрана используй навык frontend-design, если он доступен.
-- Для урока сверь [методику](docs/LESSON_FRAMEWORK.md#teaching-through-the-screen), [границы WPH11](docs/WPH11_AUDIT.md) и источники Pearson. Для Motion смотри [подборку задач](docs/lessons/MOTION_EDITORIAL.md) и [аудит](docs/lessons/motion-learning-audit-dec12.md).
-- [README](README.md) даёт карту кода и запуск прототипов. В чистой копии выполни `npm ci`. Для браузера используй `npm run web`, для Expo Go — `npm start`.
+- For “continue”, run `sh scripts/resume.sh` once. It prints [CURRENT.md](CURRENT.md) and local Git changes. Verify relevant changes against source. For a specific request, inspect local changes and the affected files directly.
+- Use `rg -n` and focused ranges. Reuse unchanged findings. Consult only relevant sections of docs/PLAN.md, docs/roadmap/STATUS.md or archives when needed. Investigate deeper for physics, data loss or conflicting evidence.
+- After a work block replace the relevant CURRENT.md notes (under 1,000 tokens). Keep the last verified code SHA, decisions, checks, gaps and next task with paths. No running log. Update docs/PLAN.md on stage changes.
 
-## Что сохранить
+## Task rules
 
-- Работай самостоятельно в согласованных границах. Проверь исходное поведение и локальные правки. Сохрани чужие изменения. Настройки модели меняй только по просьбе Егора.
-- Оставь Expo, TypeScript, Expo Router и совместимость пилотов с Expo Go. Бери `APP_NAME` из `src/config.ts`, тему и элементы управления из `src/theme/` и `src/ui/`. Учитывай настройки звука и вибрации.
-- Для вычислений и движения используй `src/physics/`. Проверь задачу независимым расчётом с выбранной осью, знаками и единицами. Дай ученику попытку до раскрытия ответа. Обратная связь должна объяснять конкретную ошибку.
-- Храни прогресс через `src/session/`. Различай самостоятельную попытку, помощь и раскрытый ответ. При перестановке шагов проверь `progressRevision`, карты переноса и продолжение со старого сохранения.
-- [Tutor](PRODUCT.md) работает по сценарию. Черновик домашнего задания остаётся в памяти. Урок, разбор и баллы должны работать без Tutor. Для оценки подсказок используй [слепые примеры](evals/motion-tutor/README.md).
+- Keep Expo Go, TypeScript and Expo Router. Use APP_NAME from src/config.ts, src/theme and src/ui. Respect sound and haptics.
+- UI and copy follow docs/PRODUCT_CRAFT.md and docs/DESIGN.md. Use frontend-design for new screens when available. Show the changed flow through completion. Check gestures, narrow screens, large text, 4.5:1 text contrast, 44 pt targets, accessible labels, non-colour cues and reduced motion. Distinguish browser and phone results.
+- Lessons follow docs/LESSON_FRAMEWORK.md, docs/WPH11_AUDIT.md and Pearson. For Motion see docs/lessons/{MOTION_EDITORIAL,motion-learning-audit-dec12}.md. Use src/physics for calculations and motion. Independently check axes, signs and units. Allow attempts before reveal and explain specific mistakes.
+- Use src/session for progress. Separate solo, assisted and revealed answers. On reorder check progressRevision, migrations and old saves. Tutor is scripted (PRODUCT.md), homework drafts stay in memory. Keep lessons, review and scoring independent of Tutor. Evaluate hints with evals/motion-tutor/README.md.
 
-## Как проверить результат
+## Delivery
 
-- Для исправления воспроизведи сбой и проверь тот же сценарий после правки. Добавь регрессионный тест рядом с логикой, где это возможно. Перед сдачей кода запусти `npm run check` (TypeScript и тесты). Для сцен WPH11 отдельно запусти `node --test prototypes/wph11/scene.test.mjs`.
-- Для интерфейса пройди обычный путь ученика до результата, включая жесты и движение. Готовые проверки есть в `scripts/qa/`. Проверь узкий экран, крупный текст, контраст обычного текста ≥ 4.5:1, цели касания ≥ 44 pt, доступные названия, смысл без цвета и reduced motion.
-- Покажи изменённый экран в работе. Разделяй проверку в браузере и на физическом телефоне. Кратко сообщи результат, проверки и пробелы. Если часть проверки заблокирована, выполни остальные и назови причину.
-- При изменении этапа обнови [план](docs/PLAN.md). Проверь diff, закоммить только связанные изменения и отправь в `origin main`, если Егор не указал другой порядок.
+Reproduce bugs, add regression tests where practical and recheck. Run focused tests during edits. Before delivering code run `sh scripts/check-quiet.sh` (npm run check and WPH11 scenes). Inspect failures from saved logs. Report gaps. Review the diff, commit only related changes and push to origin main unless directed otherwise.
